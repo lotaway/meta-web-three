@@ -38,7 +38,8 @@
 - [ ] 补齐两个客户端的响应式与可访问性缺口。
   - 问题（HIGH，client）：约 92 个 TSX 文件中仅 15 处 `accessibility*` 标注；`app/auth/login.tsx:227,241-248,292-296`、`forgot-password.tsx:209,240-248,321-325` 的按钮与 `TextInput`（`login.tsx:277-285`）无角色/标签/状态；`constants/Colors.ts:14` primary 对白底对比度 3.46:1、`:23` textSecondary 3.08:1、`:15` secondary 2.92:1，均低于 WCAG AA 4.5:1；`hooks/useResponsive.ts:13-24` 从未在生产使用；无溢出/横竖屏测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
-  - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度；`views/rma/RmaDetailDialog.vue:74` 等 4 处硬编码 768px 未用共享断点 mixin。
+  - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（待提交）
+  - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度。
   - 建议：补齐交互元素标签/角色/状态、把对比度调到 AA、扩展门禁到已登录页面与 640px、统一断点来源并加视口测试。
 
 - [x] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。补全 `SERVICE_PREFIX_MAP` 覆盖全部 629 个静态 URL；新增 `tests/api-service-prefix.spec.ts` 断言零未映射 URL 及 `/api/supplier`、admin 子路径的最长前缀归属。（b4a999bf）

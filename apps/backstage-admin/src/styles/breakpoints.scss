@@ -1,5 +1,8 @@
 // Single source of truth for responsive breakpoints, shared by styles and components.
 $breakpoint-compact: 640px;
+// Dialogs need a slightly wider threshold than page layouts before they
+// switch to a fluid width, otherwise form fields get cramped.
+$breakpoint-dialog: 768px;
 $breakpoint-expanded: 1024px;
 
 // Compact: single column, sidebar becomes a drawer, tables become cards.
@@ -19,6 +22,13 @@ $breakpoint-expanded: 1024px;
 // Expanded: full layout with the sidebar expanded.
 @mixin expanded {
   @media (min-width: $breakpoint-expanded) {
+    @content;
+  }
+}
+
+// Dialogs: fluid width below the dialog breakpoint.
+@mixin dialog-compact {
+  @media (max-width: $breakpoint-dialog) {
     @content;
   }
 }

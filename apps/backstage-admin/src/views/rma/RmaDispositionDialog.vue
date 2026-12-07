@@ -90,8 +90,10 @@ watch(() => props.visible, (val) => {
   </el-dialog>
 </template>
 
-<style scoped>
-@media (max-width: 768px) {
+<style scoped lang="scss">
+@use '@/styles/breakpoints.scss' as bp;
+
+@include bp.dialog-compact {
   :deep(.el-dialog) {
     width: 92% !important;
     max-width: 92% !important;

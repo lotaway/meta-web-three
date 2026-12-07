@@ -67,11 +67,13 @@ const formatAmount = (amount?: number) => {
   </el-dialog>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
+@use '@/styles/breakpoints.scss' as bp;
+
 .detail-items-table {
   margin-top: 16px;
 }
-@media (max-width: 768px) {
+@include bp.dialog-compact {
   :deep(.el-dialog) {
     width: 92% !important;
     max-width: 92% !important;
