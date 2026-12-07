@@ -14,7 +14,7 @@
 ### 1. 需人工决策
 
 - [ ] 清理 common 模块剩余的扫描遗留，统一到自动装配。
-  - 已完成：删除 data-pipeline 启动类上错误且重复的 `@ComponentScan`（本模块组件全在 `com.metaweb.datasource.pipeline` 下，已被 `@SpringBootApplication` 覆盖）；`mvn -pl data-pipeline -am test` EXIT 0。（待提交）
+  - 已完成：删除 data-pipeline 启动类上错误且重复的 `@ComponentScan`（本模块组件全在 `com.metaweb.datasource.pipeline` 下，已被 `@SpringBootApplication` 覆盖）；`mvn -pl data-pipeline -am test` EXIT 0。（fffdaed3）
   - 问题（HIGH）：`server/gateway/src/main/java/com/metawebthree/GatewayApplication.java:1,13` 无 `scanBasePackages`，全量扫描 common；`common/elasticsearch/ElasticsearchConfig.java:13-19`、`MQProducer.java:20`、`MQConsumer.java:21` 的条件被绕过；common 的 `AiTestController.java:19-20`、`OperationLogController.java:16-17`、`AlertController.java:12-13`、`LogQueryController.java:13-14`、`PerformanceMetricsController.java:13-14`、`TraceController.java:14-15` 被注册进网关，而 `UserAuthFilter` 只作用于路由、不覆盖这些本地映射，形成未鉴权接口面。
   - 问题（MEDIUM）：大量 `@Component/@Service` 成为孤儿（trace/audit/metrics/alert/字段加密/租户过滤等特性静默消失），如 `TenantContextFilter.java:17`、`RequestIdFilter.java:17`、`TraceAspect.java:14-15`、`OperationLogService.java:11`、`EncryptionService.java:23`；`mallcatalog/config/RestClientConfig.java:9-26` 与 `malltrade/config/RestClientConfig.java:9-26` 重复实现 common 版本。
   - 建议：删除 data-pipeline 的 `@ComponentScan`；网关限定扫描自有包；common 能力类去掉 stereotype、统一由带 `@ConditionalOnProperty` 的 `@AutoConfiguration` 注册并补上下文测试；删除服务本地重复的 `RestClientConfig`。
@@ -22,7 +22,7 @@
 - [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。
   - 遗留（HIGH）：`InventoryServiceMockClient`/`WarehouseServiceMockClient` 仍是 `@Service` 生产 mock（`@Profile("dev")`）；两个 HttpClient 直连内部服务并吞异常返回假值，改用 Dubbo RPC 或网关+令牌属架构决策，未处理。
-  - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（待提交）
+  - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（fffdaed3）
   - 遗留（MEDIUM）：`InventoryAlertNotificationListener` URL 未定义、POST 不带令牌；仅 factory-service 启用 filter；`data-pipeline/.../DashboardWebSocketConfig.java` 的 `/ws/dashboard` 握手无鉴权且 `setAllowedOrigins("*")`；共享 WS 握手拦截器经自动配置注册未做。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
