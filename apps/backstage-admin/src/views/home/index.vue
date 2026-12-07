@@ -207,21 +207,21 @@ const chartOption = computed(() => {
       <el-row :gutter="20">
         <el-col :span="6">
           <div class="total-frame">
-            <img :src="img_home_order" class="total-icon">
+            <img :src="img_home_order" class="total-icon" alt="">
             <div class="total-title">{{ t('home.todayOrders') }}</div>
             <div class="total-value">200</div>
           </div>
         </el-col>
         <el-col :span="6">
           <div class="total-frame">
-            <img :src="img_home_today_amount" class="total-icon">
+            <img :src="img_home_today_amount" class="total-icon" alt="">
             <div class="total-title">{{ t('home.todaySales') }}</div>
             <div class="total-value">￥5000.00</div>
           </div>
         </el-col>
         <el-col :span="6">
           <div class="total-frame">
-            <img :src="img_home_yesterday_amount" class="total-icon">
+            <img :src="img_home_yesterday_amount" class="total-icon" alt="">
             <div class="total-title">{{ t('home.yesterdaySales') }}</div>
             <div class="total-value">￥5000.00</div>
           </div>

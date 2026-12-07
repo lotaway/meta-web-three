@@ -2856,4 +2856,13 @@ export default {
     demo: '演示',
     real: '真实',
   },
+  imageAlt: {
+    userAvatar: '用户头像',
+    productImage: '商品图片',
+    proofImage: '凭证图片',
+    advertisement: '广告图片',
+    orderIcon: '订单',
+    todayAmountIcon: '今日金额',
+    yesterdayAmountIcon: '昨日金额',
+  },
 }

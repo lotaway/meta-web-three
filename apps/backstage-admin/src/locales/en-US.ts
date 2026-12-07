@@ -2780,4 +2780,13 @@ export default {
     demo: 'Demo',
     real: 'Real',
   },
+  imageAlt: {
+    userAvatar: 'User avatar',
+    productImage: 'Product image',
+    proofImage: 'Proof image',
+    advertisement: 'Advertisement image',
+    orderIcon: 'Orders',
+    todayAmountIcon: 'Today amount',
+    yesterdayAmountIcon: 'Yesterday amount',
+  },
 }

@@ -30,13 +30,15 @@
   - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
 
 - [ ] 清理两个客户端里的代码原则违规项。
-  - 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts:4-18,30-38`、`contexts/AuthContext.tsx:87,91,126` 等）；5 个文件超 500 行（`app/search.tsx` 611、`components/product/SKUSelector.tsx` 558、`app/orders/index.tsx` 546、`app/auth/login.tsx` 546、`app/checkout.tsx` 517）；`AuthContext.tsx:69-200` 多个函数 26-40 行；`tokenStorage.ts:7-18` 的 `getToken()` 既清理又返回；`components/product/SKUSelector.tsx` 未被使用且与 `src/components/product/SkuSelector.tsx` 重复；`baseUrl.ts:7,25,27`、`client.ts:230-232` 硬编码端口与阈值；`interceptors.ts:6-80` import 时修改单例、`initializeApiInterceptors()` 从未调用。
+  - 已完成：删除 8 个无引用文件（死组件 `components/product/SKUSelector.tsx` 旧版 + 5 个 Expo 模板残留 Collapsible/ExternalLink/HelloWave/ParallaxScrollView + 2 个 OrderSignature Demo/Beta + 引用旧组件的 `[id].tsx.backup`）；client tsc 0 错误、Jest 14 suites/125 tests 全通过。（待提交）
+  - 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts:4-18,30-38`、`contexts/AuthContext.tsx:87,91,126` 等）；4 个文件超 500 行（`app/search.tsx` 611、`app/orders/index.tsx` 546、`app/auth/login.tsx` 546、`app/checkout.tsx` 517）；`AuthContext.tsx:69-200` 多个函数 26-40 行；`tokenStorage.ts:7-18` 的 `getToken()` 既清理又返回；`baseUrl.ts:7,25,27`、`client.ts:230-232` 硬编码端口与阈值；`interceptors.ts:6-80` import 时修改单例、`initializeApiInterceptors()` 从未调用。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 364 个文件残留 2175 行注释；63 个非 locales 文件有 924 行中文硬编码（`views/normal/login/index.vue:35,44,101,111,116`、`router/guard.ts:43`、`views/ai-shopping/index.vue:203-326` 等），违反 DEVELOPMENT.md:102；9 个文件超 500 行（`views/oms/order/orderDetail.vue` 712 等）；`views/cash/account/index.vue:46-48`、`cash/transfer/index.vue:47`、`cash/reconciliation/index.vue:47`、`cash/forecast/index.vue:47`、`cash/plan/index.vue:66,71,76` 用 `ElMessage.info('not implemented yet')` 代替 Add/Edit/Detail 实现。
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
 
 - [ ] 补齐两个客户端的响应式与可访问性缺口。
   - 问题（HIGH，client）：约 92 个 TSX 文件中仅 15 处 `accessibility*` 标注；`app/auth/login.tsx:227,241-248,292-296`、`forgot-password.tsx:209,240-248,321-325` 的按钮与 `TextInput`（`login.tsx:277-285`）无角色/标签/状态；`constants/Colors.ts:14` primary 对白底对比度 3.46:1、`:23` textSecondary 3.08:1、`:15` secondary 2.92:1，均低于 WCAG AA 4.5:1；`hooks/useResponsive.ts:13-24` 从未在生产使用；无溢出/横竖屏测试。
-  - 问题（MEDIUM，admin）：`views/layout/components/Navbar.vue:77`、`views/home/index.vue:210,217,224`、`views/cart/index.vue:275` 等 9 处 `<img>` 无 `alt`；a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度；`views/rma/RmaDetailDialog.vue:74` 等 4 处硬编码 768px 未用共享断点 mixin。
+  - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（待提交）
+  - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度；`views/rma/RmaDetailDialog.vue:74` 等 4 处硬编码 768px 未用共享断点 mixin。
   - 建议：补齐交互元素标签/角色/状态、把对比度调到 AA、扩展门禁到已登录页面与 640px、统一断点来源并加视口测试。
 
 - [x] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。补全 `SERVICE_PREFIX_MAP` 覆盖全部 629 个静态 URL；新增 `tests/api-service-prefix.spec.ts` 断言零未映射 URL 及 `/api/supplier`、admin 子路径的最长前缀归属。（b4a999bf）

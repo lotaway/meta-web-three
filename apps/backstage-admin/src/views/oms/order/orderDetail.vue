@@ -478,7 +478,7 @@ const showLogisticsDialog = () => {
       <el-table ref="orderItemTable" :data="order.orderItemList" style="width: 100%;margin-top: 20px" border>
         <el-table-column label="商品图片" width="120" align="center">
           <template v-slot="scope">
-            <img :src="scope.row.productPic" style="height: 80px">
+            <img :src="scope.row.productPic" style="height: 80px" :alt="scope.row.productName || t('imageAlt.productImage')">
           </template>
         </el-table-column>
         <el-table-column label="商品名称" align="center">

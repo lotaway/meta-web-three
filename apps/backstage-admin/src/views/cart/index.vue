@@ -272,7 +272,7 @@ onMounted(() => {
       <el-table-column label="Product" min-width="200">
         <template #default="{ row }">
           <div class="product-info">
-            <img v-if="row.productPic" :src="row.productPic" class="product-pic" />
+            <img v-if="row.productPic" :src="row.productPic" class="product-pic" :alt="row.productName || t('imageAlt.productImage')" />
             <div class="product-detail">
               <div class="product-name">{{ row.productName }}</div>
               <div class="product-subtitle">{{ row.productSubTitle }}</div>

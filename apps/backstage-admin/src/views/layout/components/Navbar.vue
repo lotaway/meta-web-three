@@ -74,7 +74,7 @@ const handleSwitchLanguage = (lang: LocaleType) => {
     
     <el-dropdown class="avatar-container" trigger="click">
       <div class="avatar-wrapper">
-        <img class="user-avatar" :src="avatar">
+        <img class="user-avatar" :src="avatar" :alt="t('imageAlt.userAvatar')">
         <el-icon class="el-icon-caret-bottom">
           <arrow-down />
         </el-icon>

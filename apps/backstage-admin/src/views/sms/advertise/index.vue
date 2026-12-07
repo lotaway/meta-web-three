@@ -224,7 +224,7 @@ const formatType = (type: number) => {
           <template #default="scope">{{ formatType(scope.row.type) }}</template>
         </el-table-column>
         <el-table-column label="广告图片" width="180" align="center">
-          <template #default="scope"><img style="height: 80px;width: 150px;" :src="scope.row.pic"></template>
+          <template #default="scope"><img style="height: 80px;width: 150px;" :src="scope.row.pic" :alt="scope.row.name || t('imageAlt.advertisement')"></template>
         </el-table-column>
         <el-table-column label="时间" width="240" align="center">
           <template #default="scope">

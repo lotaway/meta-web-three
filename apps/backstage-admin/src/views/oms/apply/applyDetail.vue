@@ -144,7 +144,7 @@ const handleUpdateStatus = async (status: number) => {
       <el-table border class="standard-margin" ref="productTable" :data="productList">
         <el-table-column :label="t('product.productImage')" width="160" align="center">
           <template #default="scope">
-            <img style="height:80px" :src="scope.row.productPic">
+            <img style="height:80px" :src="scope.row.productPic" :alt="scope.row.productName || t('imageAlt.productImage')">
           </template>
         </el-table-column>
         <el-table-column label="商品名称" align="center">
@@ -221,7 +221,7 @@ const handleUpdateStatus = async (status: number) => {
           <el-col class="form-border form-left-bg font-small" :span="6" style="height:100px;line-height:80px">凭证图片
           </el-col>
           <el-col class="form-border font-small" :span="18" style="height:100px">
-            <img v-for="item in proofPics" style="width:80px;height:80px" :src="item" :key="item">
+            <img v-for="(item, index) in proofPics" style="width:80px;height:80px" :src="item" :key="item" :alt="`${t('imageAlt.proofImage')} ${index + 1}`">
           </el-col>
         </el-row>
       </div>
