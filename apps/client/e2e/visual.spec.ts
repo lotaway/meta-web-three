@@ -3,9 +3,10 @@ import { device, expect as detoxExpect, element, by } from 'detox'
 import fs from 'fs'
 import path from 'path'
 import { compareScreenshots } from './visual-compare'
+import { qualityConfig } from '../quality.config'
 
 const BASELINE_DIR = path.join(__dirname, 'visual-baselines')
-const MAX_DIFF_RATIO = 0.002 // industry-standard pixelmatch default
+const MAX_DIFF_RATIO = qualityConfig.visual.maxPixelDiffRatio
 const SCREEN = 'home'
 
 function baselinePath(): string {

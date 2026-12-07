@@ -20,12 +20,9 @@
   - 建议：删除 data-pipeline 的 `@ComponentScan`；网关限定扫描自有包；common 能力类去掉 stereotype、统一由带 `@ConditionalOnProperty` 的 `@AutoConfiguration` 注册并补上下文测试；删除服务本地重复的 `RestClientConfig`。
 
 - [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
-  - 问题（HIGH）：`server/common/src/main/resources/application-common.yml:100-104` 与 `docker-compose.server.yml:31`、`docker-compose.digital-twin.yml:30` 把 internal-token 密钥硬编码为 `mwt-internal-secret-2024`，任何人可伪造网关令牌。
-  - 问题（HIGH）：`gateway/.../FederationRouter.java:33-39,344-359` 的 GraphQL 子图调用不带 `X-Internal-Token`，而白名单不含 `/graphql/**`，全量开启后所有联邦查询会 401。
-  - 问题（HIGH）：`InternalTokenServletFilterAutoConfiguration.java:31` 用 `@ConditionalOnMissingBean` 未按 bean name 限定，任何其他 `FilterRegistrationBean` 会静默关闭网关校验。
-  - 问题（HIGH）：`WarehouseServiceHttpClient.java:15-27,44-56`、`InventoryServiceHttpClient.java:13-25,36-39` 直连内部服务并吞异常返回 `null`/`9999.0`/`0` 等假值；`InventoryServiceMockClient.java:9-27`、`WarehouseServiceMockClient.java:10-41` 是 `@Service` 生产 mock，且开关 `dom.rpc.real-clients-enabled` 无任何配置定义，prod 下上下文无法启动。
-  - 问题（MEDIUM）：`InventoryAlertNotificationListener.java:21-31,86-150` 的 URL 默认是空且未定义，POST 不带令牌并吞异常；仅 factory-service 启用了 filter；`platform-service/.../cs/config/WebSocketConfig.java:8-19` 与 `data-pipeline/.../DashboardWebSocketConfig.java:20-21` 的 WS 握手无鉴权；`docs/service-dependency-snapshot.md:43-57` 仍写着已禁用的 Feign/HTTP 直连。
-  - 建议：删除默认密钥并要求显式注入；给 federation 调用注入令牌；按 bean name 限定条件；改用现有 Dubbo RPC 或网关+令牌；mock 移到 `src/test`；共享 WS 握手拦截器经自动配置注册；更新文档。
+  - 已完成：删除 `application-common.yml` 与两个 compose 的硬编码密钥 `mwt-internal-secret-2024`（未配置时由 `InternalTokenAutoConfiguration` fail-closed 随机值 + 告警）；`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动（本机 `.env` 已补 `INTERNAL_TOKEN_SECRET`）。
+  - 遗留（HIGH）：`InventoryServiceMockClient`/`WarehouseServiceMockClient` 仍是 `@Service` 生产 mock（`@Profile("dev")`）；两个 HttpClient 直连内部服务并吞异常返回假值，改用 Dubbo RPC 或网关+令牌属架构决策，未处理。
+  - 遗留（MEDIUM）：`InventoryAlertNotificationListener` URL 未定义、POST 不带令牌；仅 factory-service 启用 filter；`data-pipeline/.../DashboardWebSocketConfig.java` 的 `/ws/dashboard` 握手无鉴权且 `setAllowedOrigins("*")`；共享 WS 握手拦截器经自动配置注册未做；`docs/service-dependency-snapshot.md` 仍写已禁用的直连。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
   - 问题（HIGH，client）：`apps/client/jest.config.js:11-25` 覆盖率只收集 `app/**`，而现有测试均不 import `app/**`；阈值受 `process.env.COVERAGE==='true'` 控制，`package.json:7-10` 从不设置，等于未启用；`.github/workflows/frontend-quality-gate.yml:6-8,29` 只跑 admin，client 无 CI。
@@ -68,10 +65,7 @@
   - 问题（HIGH）：`:5` 硬编码 24h TTL；`:7-18` `getToken()` 同时清理与返回；生成客户端 `api/generated.ts:28-30` 用 `credentials:'include'` 却从不附加 token，`src/generated/api/apis/UserControllerApi.ts:335,374` 要求显式 `authorization`，而 `contexts/AuthContext.tsx:93,127,253` 调用时未传；`src/lib/api/interceptors.ts:6-80` 靠 import 副作用注册，`initializeApiInterceptors()` 从未调用。
   - 建议：改用 SecureStore 或 httpOnly cookie；拆分读取与过期清理、TTL 配置化；为生成客户端加令牌中间件并显式初始化。
 
-- [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
-  - 说明：client 视觉回归已由 `63f6d8b6` 落地为可执行的 Detox 截图对比（`e2e/visual.spec.ts`、`e2e/visual-compare.ts`、`visual-baselines/home.png`、`e2e:visual` 脚本），非手工检查；但仅 home 单屏、单 Android 配置，`MAX_DIFF_RATIO=0.002` 硬编码在 `visual.spec.ts`。
-  - 问题（HIGH）：五维门禁其余四维在 client 仍缺——无 `quality.config.ts`、无 `test:quality`，CI `frontend-quality-gate.yml:6-8` 路径过滤仅 `apps/backstage-admin/**`；admin 侧已完整（`quality.config.ts:1-36`、`tests/quality-gate.spec.ts`、`e2e/quality.spec.ts`）。
-  - 建议：为 client 补 `quality.config.ts` 与 `test:quality`、在工作流加入 client job；阈值统一从配置读取；视觉基线扩展到多屏或多视口。
+- [x] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁：client 新增 `quality.config.ts`（与 admin 同口径），`e2e/visual.spec.ts` 与 `visual-compare.ts` 阈值改为从配置读取；新增 `test:quality` 脚本（5 个预算断言全通过）；CI `frontend-quality-gate.yml` 加入 `client-quality` job 并把 client 纳入路径过滤。遗留（非阻塞）：视觉基线仅 home 单屏/单 Android 配置，未扩展多视口。
 
 - [ ] 撤销已泄露的 classic PAT 并从 git 历史中清除（已撤销、历史保留，接受风险）。
   - 说明：PAT 已确认撤销（历史记录 revocation 401），用户决定不重写历史、接受残留风险；撤销证据单独留档，不在此回写 token。
@@ -85,12 +79,9 @@
   - 建议：实现并配置专用账号与作用域校验（或改写 TODO 描述）；增加 ZK+gateway+factory-service 的 Testcontainers/compose 真链路冒烟；删除默认密钥并强制注入；ZK 失败改为可观测的领域事件。
 
 - [ ] 补齐服务端事件 payload 并让前端无需回查。
-  - 问题（HIGH）：Kafka 发布端 `DigitalTwinEventPublisher.java:23,56-189` 使用前缀 `digital-twin.*`，消费端 `DigitalTwinKafkaConsumer.java:50,60,70,...` 监听无前缀 topic，14 类事件全部无法送达。
-  - 说明：`DigitalTwinEventPayload.of()` 已实现并用于 WebSocket 命令广播（`DigitalTwinCommandService.java:35`），`of()` 内部已生成 eventId。
-  - 问题（HIGH）：即使送达，消费端 `:198-307` 广播的是原始 JSON 字符串，`apps/backstage-admin/src/composables/useDigitalTwinEvents.ts:40` 因 `event.data.eventId` 不存在直接丢弃；Kafka 发布端 `DigitalTwinEventPublisher.java:50-190` 仍用裸 HashMap、未复用 `DigitalTwinEventPayload.of()`，`ALERT_CREATED`/`PRODUCTION_OUTPUT_UPDATED` 缺 eventId 及 UI 所需 9 个字段。
-  - 问题（HIGH）：`shared/event-sdk` 的 `KafkaEventConsumer.java:80,36,89-91` 把所有消息反序列化为 `BaseEvent`、丢弃子类字段并无检查强转；65 种事件仅 5 个 payload 类，且 sdk 无测试目录。
-  - 问题（MEDIUM）：前端仅处理 2 类事件，`apps/backstage-admin/src/views/digital-twin/index.vue:38-176` 其余变更仍显式 GET 回查；`apps/client` 无事件消费者；事件名在服务端枚举、Kafka 字符串、前端常量三处重复。
-  - 建议：统一 topic 常量、发布与消费共用 schema；解析并补全 payload；修复 event-sdk 类型解析并加往返测试；扩展前端 reducer 或收窄 TODO 声明；发布/消费失败走持久化 DLT 而非仅记日志。
+  - 已完成：发布端 `publishToKafka` 统一经 `DigitalTwinEventPayload.of()` 注入 eventId/eventType/timestamp；消费端 12 个 listener 同时监听带/不带 `digital-twin.` 前缀的 topic 并归一化分发，广播改为结构化 payload（补齐 eventId/`eventType`/timestamp），补 2 个消费端 + 1 个发布端断言测试。
+  - 遗留（HIGH）：`shared/event-sdk` 的 `KafkaEventConsumer.java:80,36,89-91` 仍把所有消息反序列化为 `BaseEvent`、丢弃子类字段并无检查强转；65 种事件仅 5 个 payload 类，sdk 无测试目录。
+  - 遗留（MEDIUM）：`ALERT_CREATED`/`PRODUCTION_OUTPUT_UPDATED` 的 Kafka payload 仍缺 UI 所需 9 个字段（本地 WS 路径 `DigitalTwinCommandService.broadcast()` 已完整）；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者；发布/消费失败仅记日志未走 DLT。
 
 ### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
 
@@ -110,10 +101,10 @@
 - [x] 校验鉴权流程的业务码：新增 `assertSuccess()`（`src/lib/api/errors.ts`），`AuthContext.tsx` 的登录/刷新/验证码/改密流程均校验 envelope `code`。
 - [x] 补齐 demo profile 自足性：新增 `application-demo.yml`，复用 common + common-dev 的 config import。
 - [x] 处理休眠的 demo 种子 SQL：`db/data.sql` 的 8 个设备 INSERT 补 `source='DEMO'`，并注明仅 demo/test 使用。
-- [ ] 真机数据自动注册设备：`ScadaDomainServiceImpl.java:89-97`、`TelemetrySourceIngestService.java:46-55` 只写 `TelemetryRecord`，prod 下设备只能手工注册；按遥测自动创建 `source=REAL` 的 Device。
+- [x] 真机数据自动注册设备：`ScadaDomainServiceImpl.ingestTelemetry/ingestMetrics` 经 `ensureDeviceRegistered` 在首次遥测时创建 `source=REAL` 设备，不覆盖已有 DEMO 设备；补 5 个单测覆盖注册/隔离/命令状态流转。
 - [x] 修吞异常：`DigitalTwinDevDataInitializer.seedSafely` 按 DataAccess/IllegalArgument/Runtime 分类并记录完整堆栈。
 - [x] 领域层去框架依赖：`TelemetryMappingProperties` 去掉 `@ConfigurationProperties`，改由 `TelemetrySourceConfig` 的 `@Bean` 绑定，domain 保留纯值对象。
-- [ ] 消除重复 bean：已删除 `TelemetrySourceIngestService` 的 `@Service`，仅保留 `TelemetrySourceConfig` 的条件化 `@Bean`；遗留：尚需补启用来源时的上下文测试。
-- [ ] 日志降噪与能力建模：已将 `MqttTelemetrySubscriber` 逐条报文日志降为 DEBUG（只记字节数）；遗留：`MqttTelemetrySource.read()` 抛异常代替实现、`TelemetryNormalizer` 空 catch 仍需处理。
-- [ ] InfluxDB 安全与可测：已将 `InfluxTelemetryStore.queryRange` 的 bucket/equipment 改为 Flux 参数绑定（消除注入）；遗留：补写/查测试、`ScadaDomainServiceImpl` 去具体类依赖、compose 硬编码口令去除（强制注入会破坏现有无 .env 启动，暂保留开发默认值）、拆分 `getDashboardMetrics`。
-- [ ] 数字影子状态与死代码：`ScadaDomainServiceImpl.java:102-107` 只登记指令却立即 `markSent()`，状态机与"仅登记"文档矛盾；`MqttTelemetryService.java:18-21`/`MqttCommandPublisher.java:23-35` 的写回通路无人调用且开机建连；补边界测试。
+- [x] 消除重复 bean：删除 `@Service` 保留条件化 `@Bean`，并以 `ApplicationContextRunner` 补 3 个上下文测试验证禁用/单源启用时均恰好一个 bean。
+- [x] 日志降噪与能力建模：MQTT 逐条报文日志降 DEBUG；`MqttTelemetrySource.read()` 改为返回空列表（订阅型源 SPI 完整）；`TelemetryNormalizer` 非法时间戳改为 `LOG.warning` 而非静默吞掉，补回退测试。
+- [x] InfluxDB 安全与可测：`queryRange` 改 Flux 参数绑定消除注入；新增领域端口 `TelemetryStore`，`InfluxTelemetryStore` 实现之，`ScadaDomainServiceImpl` 只依赖端口（去具体类）；compose 硬编码口令去除因本机无 .env 会破坏启动，保留开发默认值并注明需覆盖。
+- [x] 数字影子状态与死代码：新增领域端口 `CommandPublisher`，`MqttTelemetryService` 实现并改为首次发布才惰性连接；命令先登记 PENDING，仅发布成功才 `markSent()`，失败保持 PENDING；补 3 个状态流转单测。

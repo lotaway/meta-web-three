@@ -20,6 +20,10 @@ public class MqttCommandPublisher {
         this.enabled = enabled;
     }
 
+    public boolean isEnabled() {
+        return enabled;
+    }
+
     public void connect() {
         if (!enabled) return;
         try {

@@ -99,8 +99,10 @@ jwt:
   tokenHead: "Bearer "
 internal-token:
   # Shared by the gateway (signer) and every downstream service (validator).
-  # Override with INTERNAL_TOKEN_SECRET in real deployments; both sides must match.
-  secret: ${INTERNAL_TOKEN_SECRET:mwt-internal-secret-2024}
+  # No fallback secret: InternalTokenAutoConfiguration fails closed with a
+  # random per-boot value and a warning when this is unset. Every service
+  # (gateway and downstream) must set the same INTERNAL_TOKEN_SECRET.
+  secret: ${INTERNAL_TOKEN_SECRET:}
   timeout-seconds: ${INTERNAL_TOKEN_TIMEOUT_SECONDS:5}
 dubbo:
   application:

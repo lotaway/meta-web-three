@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +26,9 @@ public class DigitalTwinKafkaConsumer {
     private final DigitalTwinWebSocketHandler webSocketHandler;
     private final WarehouseAIService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${digital-twin.kafka.topic-prefix:digital-twin}")
+    private String topicPrefix;
 
     // Kafka consumer group provides built-in deduplication via offset commits
     // No additional in-memory state required - relying on at-least-once delivery semantics
@@ -47,7 +51,7 @@ public class DigitalTwinKafkaConsumer {
         dltStrategy = DltStrategy.FAIL_ON_ERROR,
         include = {Exception.class}
     )
-    @KafkaListener(topics = "device.status.changed", groupId = "digital-twin")
+    @KafkaListener(topics = {"device.status.changed", "${digital-twin.kafka.topic-prefix:digital-twin}.device.status.changed"}, groupId = "digital-twin")
     public void consumeDeviceStatusChanged(String message) {
         processMessage("device.status.changed", message);
     }
@@ -57,7 +61,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "device.position.updated", groupId = "digital-twin")
+    @KafkaListener(topics = {"device.position.updated", "${digital-twin.kafka.topic-prefix:digital-twin}.device.position.updated"}, groupId = "digital-twin")
     public void consumeDevicePositionUpdated(String message) {
         processMessage("device.position.updated", message);
     }
@@ -67,7 +71,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "device.heartbeat", groupId = "digital-twin")
+    @KafkaListener(topics = {"device.heartbeat", "${digital-twin.kafka.topic-prefix:digital-twin}.device.heartbeat"}, groupId = "digital-twin")
     public void consumeDeviceHeartbeat(String message) {
         processMessage("device.heartbeat", message);
     }
@@ -77,7 +81,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "alert.created", groupId = "digital-twin")
+    @KafkaListener(topics = {"alert.created", "${digital-twin.kafka.topic-prefix:digital-twin}.alert.created"}, groupId = "digital-twin")
     public void consumeAlertCreated(String message) {
         processMessage("alert.created", message);
     }
@@ -87,7 +91,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "production.output.updated", groupId = "digital-twin")
+    @KafkaListener(topics = {"production.output.updated", "${digital-twin.kafka.topic-prefix:digital-twin}.production.output.updated"}, groupId = "digital-twin")
     public void consumeProductionOutputUpdated(String message) {
         processMessage("production.output.updated", message);
     }
@@ -97,7 +101,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "agv.position.updated", groupId = "digital-twin")
+    @KafkaListener(topics = {"agv.position.updated", "${digital-twin.kafka.topic-prefix:digital-twin}.agv.position.updated"}, groupId = "digital-twin")
     public void consumeAgvPositionUpdated(String message) {
         processMessage("agv.position.updated", message);
     }
@@ -107,7 +111,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "warehouse.status.changed", groupId = "digital-twin")
+    @KafkaListener(topics = {"warehouse.status.changed", "${digital-twin.kafka.topic-prefix:digital-twin}.warehouse.status.changed"}, groupId = "digital-twin")
     public void consumeWarehouseStatusChanged(String message) {
         processMessage("warehouse.status.changed", message);
     }
@@ -117,7 +121,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "inventory.level.changed", groupId = "digital-twin")
+    @KafkaListener(topics = {"inventory.level.changed", "${digital-twin.kafka.topic-prefix:digital-twin}.inventory.level.changed"}, groupId = "digital-twin")
     public void consumeInventoryLevelChanged(String message) {
         processMessage("inventory.level.changed", message);
     }
@@ -127,7 +131,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "inventory.alert.created", groupId = "digital-twin")
+    @KafkaListener(topics = {"inventory.alert.created", "${digital-twin.kafka.topic-prefix:digital-twin}.inventory.alert.created"}, groupId = "digital-twin")
     public void consumeInventoryAlertCreated(String message) {
         processMessage("inventory.alert.created", message);
     }
@@ -137,7 +141,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "restock.suggestion.created", groupId = "digital-twin")
+    @KafkaListener(topics = {"restock.suggestion.created", "${digital-twin.kafka.topic-prefix:digital-twin}.restock.suggestion.created"}, groupId = "digital-twin")
     public void consumeRestockSuggestionCreated(String message) {
         processMessage("restock.suggestion.created", message);
     }
@@ -147,7 +151,7 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "shelf.status.changed", groupId = "digital-twin")
+    @KafkaListener(topics = {"shelf.status.changed", "${digital-twin.kafka.topic-prefix:digital-twin}.shelf.status.changed"}, groupId = "digital-twin")
     public void consumeShelfStatusChanged(String message) {
         processMessage("shelf.status.changed", message);
     }
@@ -157,23 +161,49 @@ public class DigitalTwinKafkaConsumer {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "forecast.computed", groupId = "digital-twin")
+    @KafkaListener(topics = {"forecast.computed", "${digital-twin.kafka.topic-prefix:digital-twin}.forecast.computed"}, groupId = "digital-twin")
     public void consumeForecastComputed(String message) {
         processMessage("forecast.computed", message);
     }
 
     private void processMessage(String topic, String message) {
         try {
+            String logicalTopic = stripTopicPrefix(topic);
             String messageId = extractMessageId(message);
             if (isDuplicate(messageId)) {
                 logger.info("Duplicate message detected, skipping: {}", messageId);
                 return;
             }
             logger.info("Received {}: {}", topic, message);
-            dispatchToHandler(topic, message);
+            dispatchToHandler(logicalTopic, message);
         } catch (Exception e) {
             logger.error("Error processing message from topic {}: {}", topic, message, e);
         }
+    }
+
+    private String stripTopicPrefix(String topic) {
+        String prefix = topicPrefix + ".";
+        return topic != null && topic.startsWith(prefix) ? topic.substring(prefix.length()) : topic;
+    }
+
+    /**
+     * Broadcasts a structured payload so the UI can read data.eventId directly
+     * instead of receiving an opaque JSON string it must parse and enrich.
+     */
+    private void broadcast(String eventType, String message) {
+        Map<String, Object> data;
+        try {
+            JsonNode node = objectMapper.readTree(message);
+            data = objectMapper.convertValue(node, Map.class);
+        } catch (Exception e) {
+            logger.warn("Failed to parse message as JSON, wrapping raw payload: {}", e.getMessage());
+            data = new java.util.HashMap<>();
+            data.put("raw", message);
+        }
+        data.putIfAbsent("eventId", java.util.UUID.randomUUID().toString());
+        data.putIfAbsent("eventType", eventType);
+        data.putIfAbsent("timestamp", System.currentTimeMillis());
+        webSocketHandler.broadcast(Map.of("type", eventType, "data", data));
     }
 
     private void dispatchToHandler(String topic, String message) {
@@ -195,11 +225,11 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void handleDeviceStatusChanged(String message) {
-        webSocketHandler.broadcast(Map.of("type", "DEVICE_STATUS_CHANGED", "data", message));
+        broadcast("DEVICE_STATUS_CHANGED", message);
     }
 
     private void handleDevicePositionUpdated(String message) {
-        webSocketHandler.broadcast(Map.of("type", "DEVICE_POSITION_UPDATED", "data", message));
+        broadcast("DEVICE_POSITION_UPDATED", message);
     }
 
     private void handleDeviceHeartbeat(String message) {
@@ -207,23 +237,23 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void handleAlertCreated(String message) {
-        webSocketHandler.broadcast(Map.of("type", "ALERT_CREATED", "data", message));
+        broadcast("ALERT_CREATED", message);
     }
 
     private void handleProductionOutputUpdated(String message) {
-        webSocketHandler.broadcast(Map.of("type", "PRODUCTION_OUTPUT_UPDATED", "data", message));
+        broadcast("PRODUCTION_OUTPUT_UPDATED", message);
     }
 
     private void handleAgvPositionUpdated(String message) {
-        webSocketHandler.broadcast(Map.of("type", "AGV_POSITION_UPDATED", "data", message));
+        broadcast("AGV_POSITION_UPDATED", message);
     }
 
     private void handleWarehouseStatusChanged(String message) {
-        webSocketHandler.broadcast(Map.of("type", "WAREHOUSE_STATUS_CHANGED", "data", message));
+        broadcast("WAREHOUSE_STATUS_CHANGED", message);
     }
 
     private void handleInventoryLevelChanged(String message) {
-        webSocketHandler.broadcast(Map.of("type", "INVENTORY_LEVEL_CHANGED", "data", message));
+        broadcast("INVENTORY_LEVEL_CHANGED", message);
         detectAnomalyForInventory(message);
     }
 
@@ -273,7 +303,7 @@ public class DigitalTwinKafkaConsumer {
                 adjustSafetyStock(warehouseId, skuCode, predictedQty, confidence);
             }
             
-            webSocketHandler.broadcast(Map.of("type", "FORECAST_COMPUTED", "data", message));
+            broadcast("FORECAST_COMPUTED", message);
         } catch (Exception e) {
             logger.error("Failed to process forecast.computed message: {}", message, e);
         }
@@ -296,15 +326,15 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void handleInventoryAlertCreated(String message) {
-        webSocketHandler.broadcast(Map.of("type", "INVENTORY_ALERT_CREATED", "data", message));
+        broadcast("INVENTORY_ALERT_CREATED", message);
     }
 
     private void handleRestockSuggestionCreated(String message) {
-        webSocketHandler.broadcast(Map.of("type", "RESTOCK_SUGGESTION_CREATED", "data", message));
+        broadcast("RESTOCK_SUGGESTION_CREATED", message);
     }
 
     private void handleShelfStatusChanged(String message) {
-        webSocketHandler.broadcast(Map.of("type", "SHELF_STATUS_CHANGED", "data", message));
+        broadcast("SHELF_STATUS_CHANGED", message);
     }
 
     private String extractMessageId(String message) {

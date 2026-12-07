@@ -2,6 +2,7 @@ package com.metawebthree.mes.infrastructure.influx;
 
 import com.influxdb.client.InfluxDBClient;
 import com.influxdb.client.InfluxDBClientFactory;
+import com.metawebthree.mes.domain.service.scada.TelemetryStore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -25,7 +26,7 @@ public class InfluxConfig {
     }
 
     @Bean
-    public InfluxTelemetryStore influxTelemetryStore(InfluxDBClient client) {
+    public TelemetryStore influxTelemetryStore(InfluxDBClient client) {
         return new InfluxTelemetryStore(client, bucket);
     }
 }

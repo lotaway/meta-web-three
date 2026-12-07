@@ -1,5 +1,6 @@
 package com.metawebthree.gateway.graphql;
 
+import com.metawebthree.common.utils.InternalTokenUtil;
 import graphql.GraphQL;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
@@ -31,7 +32,7 @@ class GraphQLHandlerTest {
     @BeforeEach
     void setUp() {
         restTemplate = Mockito.mock(RestTemplate.class);
-        federationRouter = new FederationRouter(restTemplate);
+        federationRouter = new FederationRouter(restTemplate, Mockito.mock(InternalTokenUtil.class));
         federationRouter.graphQL();
         graphQL = federationRouter.getGraphQL();
         graphQLHandler = new GraphQLHandler(graphQL, federationRouter);
@@ -80,7 +81,7 @@ class GraphQLHandlerTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-catalog-service/graphql/product"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(subgraphResponse);
 
@@ -97,7 +98,7 @@ class GraphQLHandlerTest {
                     assertEquals(200, response.statusCode().value());
                     verify(restTemplate).postForObject(
                             eq("http://mall-catalog-service/graphql/product"),
-                            any(Map.class),
+                            any(org.springframework.http.HttpEntity.class),
                             eq(Map.class)
                     );
                 })
@@ -116,7 +117,7 @@ class GraphQLHandlerTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-trade-service/graphql/order"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(subgraphResponse);
 
@@ -133,7 +134,7 @@ class GraphQLHandlerTest {
                     assertEquals(200, response.statusCode().value());
                     verify(restTemplate).postForObject(
                             eq("http://mall-trade-service/graphql/order"),
-                            any(Map.class),
+                            any(org.springframework.http.HttpEntity.class),
                             eq(Map.class)
                     );
                 })
@@ -152,7 +153,7 @@ class GraphQLHandlerTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-trade-service/graphql/cart"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(subgraphResponse);
 
@@ -169,7 +170,7 @@ class GraphQLHandlerTest {
                     assertEquals(200, response.statusCode().value());
                     verify(restTemplate).postForObject(
                             eq("http://mall-trade-service/graphql/cart"),
-                            any(Map.class),
+                            any(org.springframework.http.HttpEntity.class),
                             eq(Map.class)
                     );
                 })
@@ -180,7 +181,7 @@ class GraphQLHandlerTest {
     void shouldHandleSubgraphFailureGracefully() {
         when(restTemplate.postForObject(
                 anyString(),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenThrow(new RuntimeException("Service unavailable"));
 

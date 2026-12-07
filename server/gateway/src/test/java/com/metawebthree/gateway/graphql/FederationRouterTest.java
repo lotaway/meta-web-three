@@ -1,5 +1,6 @@
 package com.metawebthree.gateway.graphql;
 
+import com.metawebthree.common.utils.InternalTokenUtil;
 import graphql.ExecutionInput;
 import graphql.ExecutionResult;
 import graphql.GraphQL;
@@ -27,12 +28,33 @@ class FederationRouterTest {
 
     private FederationRouter federationRouter;
     private RestTemplate restTemplate;
+    private InternalTokenUtil internalTokenUtil;
 
     @BeforeEach
     void setUp() {
         restTemplate = Mockito.mock(RestTemplate.class);
-        federationRouter = new FederationRouter(restTemplate);
+        internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
+        Mockito.when(internalTokenUtil.generate()).thenReturn("test-internal-token");
+        federationRouter = new FederationRouter(restTemplate, internalTokenUtil);
         federationRouter.graphQL();
+    }
+
+    @Test
+    void subgraphCallsCarryInternalToken() {
+        when(restTemplate.postForObject(
+                anyString(),
+                any(org.springframework.http.HttpEntity.class),
+                eq(Map.class)
+        )).thenReturn(new ConcurrentHashMap<>());
+
+        federationRouter.executeOnSubgraph("http://mall-catalog-service/graphql/product", "{ product { id } }", null);
+
+        ArgumentCaptor<org.springframework.http.HttpEntity> captor =
+            ArgumentCaptor.forClass(org.springframework.http.HttpEntity.class);
+        verify(restTemplate).postForObject(anyString(), captor.capture(), eq(Map.class));
+        org.springframework.http.HttpHeaders headers = captor.getValue().getHeaders();
+        assertEquals("test-internal-token", headers.getFirst("X-Internal-Token"));
+        verify(internalTokenUtil).generate();
     }
 
     // ── Schema Bootstrap ──────────────────────────────────────────────
@@ -185,7 +207,7 @@ class FederationRouterTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-catalog-service/graphql/product"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(subgraphResponse);
 
@@ -225,7 +247,7 @@ class FederationRouterTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-user-service/graphql"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(subgraphResponse);
 
@@ -267,7 +289,7 @@ class FederationRouterTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-catalog-service/graphql/product"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(subgraphResponse);
 
@@ -285,7 +307,7 @@ class FederationRouterTest {
     void shouldHandleSubgraphError() {
         when(restTemplate.postForObject(
                 anyString(),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenThrow(new RuntimeException("Connection refused"));
 
@@ -329,7 +351,7 @@ class FederationRouterTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-trade-service/graphql/cart"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(cartResponse);
 
@@ -347,7 +369,7 @@ class FederationRouterTest {
 
         when(restTemplate.postForObject(
                 eq("http://mall-catalog-service/graphql/product"),
-                any(Map.class),
+                any(org.springframework.http.HttpEntity.class),
                 eq(Map.class)
         )).thenReturn(productResponse);
 

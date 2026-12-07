@@ -1,6 +1,7 @@
 package com.metawebthree.gateway.graphql;
 
 import com.apollographql.federation.graphqljava.Federation;
+import com.metawebthree.common.utils.InternalTokenUtil;
 import graphql.*;
 import graphql.language.FloatValue;
 import graphql.language.IntValue;
@@ -25,6 +26,7 @@ public class FederationRouter {
     private static final Logger log = LoggerFactory.getLogger(FederationRouter.class);
 
     private final RestTemplate restTemplate;
+    private final InternalTokenUtil internalTokenUtil;
 
     private GraphQL graphQL;
 
@@ -145,8 +147,9 @@ public class FederationRouter {
             })
             .build();
 
-    public FederationRouter(@LoadBalanced RestTemplate restTemplate) {
+    public FederationRouter(@LoadBalanced RestTemplate restTemplate, InternalTokenUtil internalTokenUtil) {
         this.restTemplate = restTemplate;
+        this.internalTokenUtil = internalTokenUtil;
     }
 
     @Bean
@@ -348,7 +351,16 @@ public class FederationRouter {
             body.put("variables", variables);
         }
         try {
-            return restTemplate.postForObject(url, body, Map.class);
+            // Subgraph calls originate from the gateway, so they must carry the
+            // same internal token that UserAuthFilter injects for routed calls.
+            // Without it, enabling internal-token everywhere would make all
+            // federation queries return 401.
+            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            headers.set("X-Internal-Token", internalTokenUtil.generate());
+            headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+            org.springframework.http.HttpEntity<Map<String, Object>> request =
+                new org.springframework.http.HttpEntity<>(body, headers);
+            return restTemplate.postForObject(url, request, Map.class);
         } catch (Exception e) {
             log.error("Subgraph call failed: url={}, error={}", url, e.getMessage());
             Map<String, Object> errorMap = new ConcurrentHashMap<>();

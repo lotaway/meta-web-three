@@ -47,7 +47,10 @@ public class MqttTelemetrySource implements TelemetrySource {
 
     @Override
     public List<TelemetryPoint> read() throws TelemetrySourceException {
-        throw new TelemetrySourceException("MQTT source is subscription-only");
+        // Subscription-only source: points are pushed to the registered consumer.
+        // Returning an empty list keeps the SPI total and avoids an exception on
+        // the pull path while the push path remains the only data source.
+        return List.of();
     }
 
     @Override

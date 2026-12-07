@@ -67,4 +67,17 @@ class TelemetryNormalizerTest {
     void returnsEmptyForUnexpectedTopic() {
         assertTrue(normalizer.normalize(null, Map.of("v", 1.0)).isEmpty());
     }
+
+    @Test
+    void fallsBackToNowForMalformedIsoTimestamp() {
+        Instant before = Instant.now();
+        List<TelemetryPoint> points = normalizer.normalize(
+            "mes/equipment/DEV/telemetry",
+            Map.of("v", 1.0, "timestamp", "not-a-timestamp"));
+
+        assertEquals(1, points.size());
+        Instant result = points.get(0).timestamp();
+        assertTrue(!result.isBefore(before) && !result.isAfter(Instant.now()),
+            "timestamp should fall back to wall clock when ISO parsing fails");
+    }
 }

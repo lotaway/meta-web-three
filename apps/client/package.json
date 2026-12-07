@@ -7,6 +7,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:quality": "jest --runInBand test/quality-gate.test.ts",
     "test:ci": "jest --ci --reporters=default --reporters=jest-junit",
     "e2e": "detox test --config-path e2e/detox.config.js -c android.emu.debug",
     "e2e:build": "detox build --config-path e2e/detox.config.js -c android.emu.debug",

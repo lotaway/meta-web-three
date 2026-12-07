@@ -1,5 +1,6 @@
 import fs from 'fs'
 import { PNG } from 'pngjs'
+import { qualityConfig } from '../quality.config'
 
 export interface VisualDiffResult {
   ratio: number
@@ -8,6 +9,7 @@ export interface VisualDiffResult {
 }
 
 const IGNORE_TOP_PX = 100 // status bar is nondeterministic (clock, signal)
+const MAX_CHANNEL_DELTA = qualityConfig.visual.maxPerChannelDelta
 
 export function compareScreenshots(baselinePath: string, actualPath: string): VisualDiffResult {
   const baseline = PNG.sync.read(fs.readFileSync(baselinePath))
@@ -27,7 +29,7 @@ export function compareScreenshots(baselinePath: string, actualPath: string): Vi
       const dg = Math.abs(baseline.data[idx + 1] - actual.data[idx + 1])
       const db = Math.abs(baseline.data[idx + 2] - actual.data[idx + 2])
       total++
-      if (dr + dg + db > 30) changed++ // per-channel delta budget from quality config
+      if (dr + dg + db > MAX_CHANNEL_DELTA) changed++
     }
   }
 

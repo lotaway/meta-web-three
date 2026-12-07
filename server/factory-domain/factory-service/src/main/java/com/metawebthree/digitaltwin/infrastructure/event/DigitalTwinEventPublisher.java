@@ -21,7 +21,7 @@ public class DigitalTwinEventPublisher {
     private final ObjectMapper objectMapper;
     
     @Value("${digital-twin.kafka.topic-prefix:digital-twin}")
-    private String topicPrefix;
+    private String topicPrefix = "digital-twin";
 
     public DigitalTwinEventPublisher(KafkaTemplate<String, String> kafkaTemplate) {
         this.kafkaTemplate = kafkaTemplate;
@@ -30,7 +30,18 @@ public class DigitalTwinEventPublisher {
 
     private void publishToKafka(String topic, Map<String, Object> event) {
         try {
-            String json = objectMapper.writeValueAsString(event);
+            // Enrich every outbound event through the shared payload factory so
+            // consumers always receive eventId + eventType + timestamp.
+            String eventType = String.valueOf(event.get("eventType"));
+            Map<String, Object> enriched;
+            try {
+                enriched = DigitalTwinEventPayload.of(DigitalTwinEventType.valueOf(eventType), event);
+            } catch (IllegalArgumentException ex) {
+                logger.warn("Unknown digital twin event type {}, publishing raw payload", eventType);
+                enriched = new HashMap<>(event);
+                enriched.put("eventId", java.util.UUID.randomUUID().toString());
+            }
+            String json = objectMapper.writeValueAsString(enriched);
             CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, json);
              
             future.whenComplete((result, ex) -> {

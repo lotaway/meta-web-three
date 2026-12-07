@@ -11,7 +11,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.Map;
 
 @Service
-@ConditionalOnProperty(name = "dom.rpc.real-clients-enabled", havingValue = "true")
+@ConditionalOnProperty(name = "dom.rpc.real-clients-enabled", havingValue = "true", matchIfMissing = true)
 @Profile("!dev")
 public class InventoryServiceHttpClient implements InventoryServiceClient {
 

@@ -13,7 +13,7 @@ import org.springframework.web.client.RestTemplate;
 import java.util.List;
 
 @Service
-@ConditionalOnProperty(name = "dom.rpc.real-clients-enabled", havingValue = "true")
+@ConditionalOnProperty(name = "dom.rpc.real-clients-enabled", havingValue = "true", matchIfMissing = true)
 @Profile("!dev")
 public class WarehouseServiceHttpClient implements WarehouseServiceClient {
 

@@ -1,11 +1,15 @@
 package com.metawebthree.mes.domain.telemetry;
 
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
 public final class TelemetryNormalizer {
+
+    private static final Logger LOG = Logger.getLogger(TelemetryNormalizer.class.getName());
 
     private final TelemetryMappingProperties properties;
 
@@ -46,7 +50,13 @@ public final class TelemetryNormalizer {
         Object raw = payload.get(properties.getTimestampField());
         if (raw instanceof Number) return Instant.ofEpochMilli(((Number) raw).longValue());
         if (raw instanceof String) {
-            try { return Instant.parse((String) raw); } catch (Exception ignored) { }
+            try {
+                return Instant.parse((String) raw);
+            } catch (DateTimeParseException e) {
+                // Malformed timestamp falls back to wall clock; surface the
+                // dropped value so bad producers are visible in logs.
+                LOG.warning("Invalid telemetry timestamp, falling back to now: " + raw);
+            }
         }
         return Instant.now();
     }

@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - 'apps/backstage-admin/**'
+      - 'apps/client/**'
       - '.github/workflows/frontend-quality-gate.yml'
 
 env:
@@ -44,3 +45,20 @@ jobs:
         with:
           name: visual-diff
           path: apps/backstage-admin/test-results
+
+  client-quality:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      - name: Type check
+        run: npx tsc --noEmit -p tsconfig.json
+      - name: Quality budgets + unit tests
+        run: yarn test:quality && yarn test --runInBand

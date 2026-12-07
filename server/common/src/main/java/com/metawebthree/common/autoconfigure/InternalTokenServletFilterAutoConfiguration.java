@@ -28,7 +28,9 @@ import jakarta.servlet.Filter;
 public class InternalTokenServletFilterAutoConfiguration {
 
     @Bean
-    @ConditionalOnMissingBean
+    // Restrict the condition to this specific bean name/type. An unrelated
+    // FilterRegistrationBean must not silently disable gateway-only enforcement.
+    @ConditionalOnMissingBean(name = "internalTokenFilter")
     public FilterRegistrationBean<InternalTokenFilter> internalTokenFilter(
             InternalTokenUtil internalTokenUtil,
             InternalTokenProperties properties) {

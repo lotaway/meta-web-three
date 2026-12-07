@@ -9,6 +9,7 @@ import com.influxdb.query.FluxRecord;
 import com.influxdb.query.FluxTable;
 import com.metawebthree.mes.domain.entity.scada.TelemetryMetric;
 import com.metawebthree.mes.domain.entity.scada.TelemetryRecord;
+import com.metawebthree.mes.domain.service.scada.TelemetryStore;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -18,7 +19,7 @@ import java.util.Map;
 
 // Registered by InfluxConfig only when meta.influx.enabled=true, so a default
 // (Influx-disabled) deployment starts without needing an InfluxDBClient bean.
-public class InfluxTelemetryStore {
+public class InfluxTelemetryStore implements TelemetryStore {
 
     private static final String MEASUREMENT = "telemetry";
     private static final String TAG_EQUIPMENT = "equipmentCode";
@@ -31,6 +32,7 @@ public class InfluxTelemetryStore {
         this.bucket = bucket;
     }
 
+    @Override
     public void write(TelemetryRecord record) {
         Point point = Point.measurement(MEASUREMENT)
             .addTag(TAG_EQUIPMENT, record.getEquipmentCode())
@@ -44,6 +46,7 @@ public class InfluxTelemetryStore {
         writeApi.writePoint(point);
     }
 
+    @Override
     public List<TelemetryRecord> queryRange(String equipmentCode, LocalDateTime start, LocalDateTime end) {
         // Bind user-controlled values as Flux parameters instead of concatenating
         // them into the query string (avoids Flux injection via bucket / tag values).

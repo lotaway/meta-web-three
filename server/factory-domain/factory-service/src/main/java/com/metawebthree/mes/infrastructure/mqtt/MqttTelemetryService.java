@@ -1,31 +1,45 @@
 package com.metawebthree.mes.infrastructure.mqtt;
 
-import jakarta.annotation.PostConstruct;
+import com.metawebthree.mes.domain.service.scada.CommandPublisher;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+/**
+ * MQTT-backed {@link CommandPublisher}. Connection is established lazily on
+ * first publish instead of at startup, so deployments with MQTT disabled (or
+ * no reachable broker) do not open a socket merely by booting the service.
+ */
 @Slf4j
 @Service
-public class MqttTelemetryService {
+public class MqttTelemetryService implements CommandPublisher {
 
     private final MqttCommandPublisher publisher;
+    private volatile boolean connected;
 
     public MqttTelemetryService(MqttCommandPublisher publisher) {
         this.publisher = publisher;
     }
 
-    @PostConstruct
-    public void init() {
+    @Override
+    public boolean enabled() {
+        return publisher.isEnabled();
+    }
+
+    @Override
+    public boolean publish(String equipmentCode, String payload) {
+        ensureConnected();
+        return publisher.publish(equipmentCode, payload);
+    }
+
+    private synchronized void ensureConnected() {
+        if (connected) return;
         publisher.connect();
+        connected = true;
     }
 
     @PreDestroy
     public void shutdown() {
         publisher.disconnect();
-    }
-
-    public boolean sendCommand(String equipmentCode, String payload) {
-        return publisher.publish(equipmentCode, payload);
     }
 }
