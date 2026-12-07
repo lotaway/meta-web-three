@@ -8,15 +8,20 @@ import com.metawebthree.mes.domain.telemetry.TelemetrySource;
 import com.metawebthree.mes.infrastructure.mqtt.MqttTelemetrySubscriber;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
 @Configuration
-@EnableConfigurationProperties(TelemetryMappingProperties.class)
 public class TelemetrySourceConfig {
+
+    @Bean
+    @ConfigurationProperties(prefix = "mes.telemetry")
+    public TelemetryMappingProperties telemetryMappingProperties() {
+        return new TelemetryMappingProperties();
+    }
 
     @Bean
     public TelemetryNormalizer telemetryNormalizer(TelemetryMappingProperties properties) {

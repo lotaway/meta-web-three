@@ -1,0 +1,18 @@
+# Demo profile: boots factory-service with the shared dev infrastructure
+# (datasource / ZK / token) and activates DigitalTwinDevDataInitializer, which
+# seeds demonstrative devices, alerts and telemetry with source=DEMO.
+# This makes `SPRING_PROFILES_ACTIVE=demo` self-contained like dev/prod.
+spring:
+  config:
+    activate:
+      on-profile: demo
+    import:
+      - optional:classpath:application-common.yml
+      - optional:classpath:application-common-dev.yml
+
+# Demo data is seeded by DigitalTwinDevDataInitializer (@Profile("demo"));
+# keep the simulated telemetry source opt-in so demo boot stays deterministic.
+mes:
+  telemetry:
+    simulated:
+      enabled: ${TELEMETRY_SIMULATED_ENABLED:false}

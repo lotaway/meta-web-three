@@ -64,7 +64,9 @@ intentional and documented below, not inconsistencies to unify.
 - The generator reads `NEXT_PUBLIC_BACK_API_HOST` / `NEXT_PUBLIC_BACK_API_DOC_HOST`
   from `.env` (then `.env.development` / `.env.local`) and emits both REST and
   GraphQL clients to `src/generated/api/` (and `src/generated/graphql/`).
-  `NEXT_PUBLIC_*` here is a code-generation / web-build variable only.
+  `NEXT_PUBLIC_*` is primarily a code-generation / web-build variable; note that
+  `NEXT_PUBLIC_BACK_API_HOST` is also retained as a legacy runtime fallback in
+  `src/lib/api/baseUrl.ts` (see `apps/client/.env.example`).
 - `src/generated/` is gitignored (React Native cannot commit the generated
   output here). A fresh checkout must run `yarn generate:api` with a reachable
   gateway before `tsc` / tests pass — `api/generated.ts` imports from
@@ -74,8 +76,8 @@ intentional and documented below, not inconsistencies to unify.
   (Android emulator `10.0.2.2`, iOS simulator `localhost`).
 
 **Prerequisites (generator route):** a running gateway exposing the aggregated
-OpenAPI doc at `{host}/meta/v3/api-docs`, and
-`npm install -g @openapitools/openapi-generator-cli`.
+OpenAPI doc at `{host}/meta/v3/api-docs`, and npm registry access — the generator
+runs via `npx @openapitools/openapi-generator-cli` (no global install needed).
 See [apps/client/README.md](./apps/client/README.md#generate-api-interfaces)
 and [apps/backstage-admin/README.md](./apps/backstage-admin/README.md#api-client) for full details.
 

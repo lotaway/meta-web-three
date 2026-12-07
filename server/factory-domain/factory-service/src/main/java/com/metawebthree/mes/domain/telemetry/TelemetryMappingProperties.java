@@ -1,13 +1,15 @@
 package com.metawebthree.mes.domain.telemetry;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-@ConfigurationProperties(prefix = "mes.telemetry")
+/**
+ * Plain value object for telemetry field mapping. Bound to configuration by
+ * {@code TelemetrySourceConfig}, which owns the Spring {@code @ConfigurationProperties}
+ * annotation so the domain package stays framework-free.
+ */
 public class TelemetryMappingProperties {
 
     private String sourceName = "FIELD";

@@ -9,7 +9,7 @@ export const useCsStore = defineStore('cs', () => {
   function buildWsUrl(agentId: number) {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const host = import.meta.env.VITE_WS_HOST || window.location.hostname
-    const port = import.meta.env.VITE_WS_PORT || '10091'
+    const port = import.meta.env.VITE_WS_PORT || '10081'
     return `${protocol}//${host}:${port}/ws/cs/agent-${agentId}`
   }
 

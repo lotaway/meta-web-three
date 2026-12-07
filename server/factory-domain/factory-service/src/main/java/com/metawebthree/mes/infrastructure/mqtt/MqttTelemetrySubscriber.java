@@ -57,7 +57,7 @@ public class MqttTelemetrySubscriber {
 
     private void handleMessage(String topic, MqttMessage message) {
         String payload = new String(message.getPayload());
-        log.info("MQTT received from {}: {}", topic, payload);
+        log.debug("MQTT received from {}: {} bytes", topic, payload.length());
         if (messageHandler != null) {
             messageHandler.accept(topic, payload);
         }

@@ -36,8 +36,12 @@ public class DigitalTwinDevDataInitializer {
     private static void seedSafely(String step, Runnable action) {
         try {
             action.run();
-        } catch (Exception e) {
-            log.warn("数字孪生演示数据[{}]初始化失败，继续执行后续步骤: {}", step, e.getMessage());
+        } catch (org.springframework.dao.DataAccessException e) {
+            log.error("数字孪生演示数据[{}]数据库访问失败，跳过该步骤", step, e);
+        } catch (IllegalArgumentException e) {
+            log.error("数字孪生演示数据[{}]参数非法，跳过该步骤", step, e);
+        } catch (RuntimeException e) {
+            log.error("数字孪生演示数据[{}]初始化失败，跳过该步骤（完整上下文见堆栈）", step, e);
         }
     }
 

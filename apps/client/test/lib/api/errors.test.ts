@@ -1,4 +1,4 @@
-import { ApiError, ErrorCodes, isApiError, getErrorMessage } from '../../../src/lib/api/errors'
+import { ApiError, ErrorCodes, isApiError, getErrorMessage, assertSuccess } from '../../../src/lib/api/errors'
 
 describe('ApiError', () => {
   it('should create error with all properties', () => {
@@ -39,6 +39,29 @@ describe('ApiError', () => {
     expect(getErrorMessage(apiError)).toBe('API Error')
     expect(getErrorMessage(regularError)).toBe('Regular Error')
     expect(getErrorMessage('string error')).toBe('string error')
+  })
+})
+
+describe('assertSuccess', () => {
+  it('passes for success code and for envelopes without a code', () => {
+    expect(() => assertSuccess({ code: '0000' })).not.toThrow()
+    expect(() => assertSuccess({})).not.toThrow()
+    expect(() => assertSuccess(null)).not.toThrow()
+  })
+
+  it('throws ApiError carrying the business code and message', () => {
+    try {
+      assertSuccess({ code: '2002', message: '密码错误' }, '登录失败')
+      throw new Error('should have thrown')
+    } catch (error) {
+      expect(isApiError(error)).toBe(true)
+      expect((error as ApiError).code).toBe('2002')
+      expect((error as ApiError).message).toBe('密码错误')
+    }
+  })
+
+  it('uses fallback message when envelope has none', () => {
+    expect(() => assertSuccess({ code: '1000' }, '请求失败')).toThrow('请求失败')
   })
 })
 

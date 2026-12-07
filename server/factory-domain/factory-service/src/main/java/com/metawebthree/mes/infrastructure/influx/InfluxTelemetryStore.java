@@ -45,12 +45,22 @@ public class InfluxTelemetryStore {
     }
 
     public List<TelemetryRecord> queryRange(String equipmentCode, LocalDateTime start, LocalDateTime end) {
-        String flux = String.format(
-            "from(bucket: \"%s\") |> range(start: %s, stop: %s) " +
-            "|> filter(fn: (r) => r._measurement == \"%s\" and r.%s == \"%s\")",
-            bucket, toInstant(start), toInstant(end), MEASUREMENT, TAG_EQUIPMENT, equipmentCode);
+        // Bind user-controlled values as Flux parameters instead of concatenating
+        // them into the query string (avoids Flux injection via bucket / tag values).
+        // Measurement / tag names are fixed constants; bucket and equipment are
+        // bound as parameters to avoid Flux injection through external values.
+        // Timestamps are generated server-side from LocalDateTime (not user input).
+        String flux =
+            "from(bucket: params.bucket) |> range(start: " + toInstant(start) + ", stop: " + toInstant(end) + ") " +
+            "|> filter(fn: (r) => r._measurement == \"" + MEASUREMENT + "\"" +
+            " and r." + TAG_EQUIPMENT + " == params.equipment)";
+        Map<String, Object> params = new java.util.HashMap<>();
+        params.put("bucket", bucket);
+        params.put("equipment", equipmentCode);
+        com.influxdb.client.domain.Query query =
+            new com.influxdb.client.domain.Query().query(flux).params(params);
         QueryApi queryApi = client.getQueryApi();
-        List<FluxTable> tables = queryApi.query(flux);
+        List<FluxTable> tables = queryApi.query(query);
         return toRecords(tables, equipmentCode);
     }
 

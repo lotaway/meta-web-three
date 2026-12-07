@@ -24,6 +24,16 @@ interface ImportMetaEnv {
    * Optional: falls back to false (see src/utils/env.ts).
    */
   readonly VITE_BLOCKCHAIN_ENABLED?: string
+  /**
+   * WebSocket host used by the digital-twin and CS agent sockets.
+   * Optional: falls back to `window.location.hostname`.
+   */
+  readonly VITE_WS_HOST?: string
+  /**
+   * WebSocket port shared by all admin WS connections (gateway port 10081).
+   * Optional: falls back to `10081`.
+   */
+  readonly VITE_WS_PORT?: string
 }
 /** Extends the import.meta type */
 interface ImportMeta {

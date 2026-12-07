@@ -7,14 +7,17 @@ import com.metawebthree.mes.domain.telemetry.TelemetrySource;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
+/**
+ * Registered solely by {@code TelemetrySourceConfig.telemetrySourceIngestService()}
+ * under a condition on mqtt/simulated sources; no stereotype here to avoid a
+ * duplicate bean definition when those sources are enabled.
+ */
 @Slf4j
-@Service
 public class TelemetrySourceIngestService {
 
     private final List<TelemetrySource> sources;

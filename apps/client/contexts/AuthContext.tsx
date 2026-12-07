@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { userApi, ssoApi, DEFAULT_USER_ID } from '@/api/generated';
 import type { UserDTO, LoginResponseDTO } from '@/src/generated/api/models';
 import { getToken, setToken, clearToken } from '@/lib/auth/tokenStorage';
+import { assertSuccess } from '@/lib/api/errors';
 
 const USER_ID_KEY = '@meta_web_three:user_id';
 const USER_DATA_KEY = '@meta_web_three:user_data';
@@ -15,11 +16,13 @@ interface PhoneLoginSession {
 
 async function requestPhoneLogin(phone: string, authCode: string): Promise<PhoneLoginSession> {
   const response = await ssoApi.loginByPhone({ telephone: phone, authCode });
+  assertSuccess(response, '手机号登录失败');
   const { token, tokenHead } = response.data ?? {};
   if (!token || !tokenHead) {
     throw new Error('Invalid phone login response');
   }
   const infoResponse = await ssoApi.info1({ xUserId: 0 });
+  assertSuccess(infoResponse, '登录信息校验失败');
   const userData = infoResponse.data as UserDTO | undefined;
   if (!userData) {
     throw new Error('Unable to load user profile after phone login');
@@ -138,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function loginWithCredentials(email: string, password: string): Promise<LoginResponseDTO> {
     try {
       const response = await userApi.signIn({ email, password });
+      assertSuccess(response, '登录失败');
       if (response.data && response.data.token && response.data.user) {
         const { token: newToken, user: userData } = response.data;
         const uid = userData.id ?? 0;
@@ -251,6 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     try {
       const response = await userApi.info({ xUserId: userId });
+      assertSuccess(response, '用户信息刷新失败');
       if (response.data) {
         setUser(response.data);
         await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(response.data));
@@ -277,7 +282,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function getAuthCode(telephone: string) {
     try {
-      await ssoApi.getAuthCode({ telephone });
+      assertSuccess(await ssoApi.getAuthCode({ telephone }), '验证码发送失败');
     } catch (error) {
       console.error('Failed to get auth code:', error);
       throw error;
@@ -286,7 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function forgotPassword(telephone: string, password: string, authCode: string) {
     try {
-      await ssoApi.updatePassword({ telephone, password, authCode });
+      assertSuccess(await ssoApi.updatePassword({ telephone, password, authCode }), '密码修改失败');
     } catch (error) {
       console.error('Failed to update password:', error);
       throw error;

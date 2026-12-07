@@ -80,6 +80,20 @@ export function isApiError(error: unknown): error is ApiError {
   return typeof error === 'object' && error !== null && 'isApiError' in error
 }
 
+/**
+ * Assert that a generated-client envelope carries the success business code.
+ * HTTP 200 with a non-success `code` is otherwise silently treated as success,
+ * because the shared interceptor only logs a warning (see interceptors.ts:26).
+ */
+export function assertSuccess(
+  envelope: { code?: string; message?: string } | null | undefined,
+  fallbackMessage = '请求失败'
+): void {
+  if (!envelope || !envelope.code) return
+  if (envelope.code === ErrorCodes.SUCCESS) return
+  throw new ApiError(envelope.message || fallbackMessage, envelope.code)
+}
+
 export function getErrorMessage(error: unknown): string {
   if (isApiError(error)) {
     return error.message

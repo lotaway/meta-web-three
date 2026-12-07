@@ -47,15 +47,12 @@
   - 问题（HIGH）：`src/utils/http.ts:17-67` 的 `SERVICE_PREFIX_MAP` 只覆盖 47 个前缀；对 `src/apis` 中 629 个 `url:` 静态重放，193 个（31%）请求拿不到服务前缀，例如 `src/apis/afterSale.ts:57-59` 的 `/api/after-sale/list`、`dataAnalysis.ts:67` 的 `/api/v1/analysis/sales/trend`、`rma.ts:74,82-144`，经网关会 404。
   - 建议：补全前缀映射或让模块显式声明 serviceId；添加测试断言每个 `src/apis/*.ts` 的 URL 都能解析出服务前缀。
 
-- [ ] 让 DEVELOPMENT.md 第 3 节与实际的 env 和生成器契约对齐。
-  - 问题（LOW）：`DEVELOPMENT.md:67`、`apps/client/.env.example:11-15` 称 `NEXT_PUBLIC_BACK_API_HOST` 仅用于生成/web 构建，但 `apps/client/src/lib/api/baseUrl.ts:40-50` 在 RN 运行时使用；`DEVELOPMENT.md:76-78` 要求全局安装 `@openapitools/openapi-generator-cli`，实际 `apps/tools/OpenApiToTS.js:107` 用 `npx`。
-  - 建议：删除运行时回退或在文档/env 示例中明确其为遗留运行时变量；把前置条件改为 npx 方式并说明需 npm 网络。
+- [x] 让 DEVELOPMENT.md 第 3 节与实际的 env 和生成器契约对齐。
+  - 已在文档/.env.example 明确 `NEXT_PUBLIC_BACK_API_HOST` 为遗留运行时回退变量；生成器前置条件改为 npx 方式。
 
 - [ ] 统一本地工厂单档部署的端口、环境变量与 compose 口径。
-  - 问题（MEDIUM）：`apps/backstage-admin/src/composables/useDigitalTwinEvents.ts:18-20` 的 `VITE_WS_PORT` 默认 `10081`，而 `src/stores/cs.ts:11-13` 默认旧端口 `10091`（`docs/microservice-consolidation.md:12` 中已废弃）；`VITE_WS_HOST/VITE_WS_PORT` 未在 `.env.example` 与 `env.d.ts` 登记。
-  - 问题（MEDIUM）：`docker-compose.digital-twin.yml:86-87` 重复 `restart: unless-stopped`；`:88-93` InfluxDB 容器 healthcheck 探测 `localhost:10101/actuator/health`（factory-service 端口），应为 8086。
-  - 问题（MEDIUM）：`.env.example:30-39` 缺 `KAFKA_PORT1/KAFKA_PORT2`（`docker-compose.env.yml:173-174` 使用）；`docker-compose.server.yml:25-26` 硬编码 `10081:10081`，不支持 `SERVER_PORT_OFFSET`。
-  - 建议：统一端口变量并登记；修复 healthcheck 与重复键；补齐 env；决定是否让 compose 支持端口偏移。
+  - 已完成：`cs.ts` WS 默认端口改为 10081；`VITE_WS_HOST/VITE_WS_PORT` 登记到 admin `.env.example` 与 `env.d.ts`；删除 compose 重复 `restart`；InfluxDB healthcheck 改探 8086/health；`.env.example` 补 `KAFKA_PORT1/KAFKA_PORT2`。
+  - 遗留（需决策）：`docker-compose.server.yml:25-26` 仍硬编码 `10081:10081`，是否支持 `SERVER_PORT_OFFSET` 未定。
 
 ### 2. 需环境 / 权限
 
@@ -72,12 +69,14 @@
   - 建议：改用 SecureStore 或 httpOnly cookie；拆分读取与过期清理、TTL 配置化；为生成客户端加令牌中间件并显式初始化。
 
 - [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
-  - 问题（HIGH）：唯一可执行的五维门禁在 admin（`apps/backstage-admin/quality.config.ts:1-36`、`tests/quality-gate.spec.ts`、`e2e/quality.spec.ts`），且 CI `frontend-quality-gate.yml:6-8` 路径过滤仅 `apps/backstage-admin/**`；`apps/client` 没有 quality config、没有 test:quality、没有 CI job，仅 `e2e/visual.spec.ts:21-33` 单屏手工视觉检查，阈值 `0.002` 硬编码。
-  - 建议：为 client 增加同口径的 `quality.config.ts` 与 `test:quality` 脚本，在工作流中加入 client job；阈值统一从配置读取；补齐或修正设备矩阵。
+  - 说明：client 视觉回归已由 `63f6d8b6` 落地为可执行的 Detox 截图对比（`e2e/visual.spec.ts`、`e2e/visual-compare.ts`、`visual-baselines/home.png`、`e2e:visual` 脚本），非手工检查；但仅 home 单屏、单 Android 配置，`MAX_DIFF_RATIO=0.002` 硬编码在 `visual.spec.ts`。
+  - 问题（HIGH）：五维门禁其余四维在 client 仍缺——无 `quality.config.ts`、无 `test:quality`，CI `frontend-quality-gate.yml:6-8` 路径过滤仅 `apps/backstage-admin/**`；admin 侧已完整（`quality.config.ts:1-36`、`tests/quality-gate.spec.ts`、`e2e/quality.spec.ts`）。
+  - 建议：为 client 补 `quality.config.ts` 与 `test:quality`、在工作流加入 client job；阈值统一从配置读取；视觉基线扩展到多屏或多视口。
 
-- [ ] 撤销已泄露的 classic PAT 并从 git 历史中清除。
-  - 问题（HIGH）：泄露的 PAT 仍可从对象库取回（`git show 3c07b882:package.json` 仍含完整 `ghp_...`），该提交仍在 master；历史上有"确认 revocation 401，但用户决定不重写历史、接受残留风险"的记录，当前 TODO 已把该说明删掉，呈现为完全完成。
-  - 建议：如已授权则 `git filter-repo`/BFG 重写并协调强推、用失败模式 gitleaks 全历史校验；否则把该项改为"已撤销、历史保留（接受风险）"并在当前文档记录，撤销证据单独留档且不得回写 token。
+- [ ] 撤销已泄露的 classic PAT 并从 git 历史中清除（已撤销、历史保留，接受风险）。
+  - 说明：PAT 已确认撤销（历史记录 revocation 401），用户决定不重写历史、接受残留风险；撤销证据单独留档，不在此回写 token。
+  - 问题（HIGH）：泄露的 PAT 仍可从对象库取回（`git show 3c07b882:package.json` 仍含完整 `ghp_...`），该提交仍在 master，历史清除未完成。
+  - 建议：如授权重写则 `git filter-repo`/BFG 重写并协调强推、用失败模式 gitleaks 全历史校验；否则本项以"已撤销、历史保留（接受风险）"结案，不再追踪历史清除。
 
 - [ ] 验证 zk + gateway + 数字孪生专用账号 token 的整条链路。
   - 问题（HIGH）："数字孪生专用账号 token" 不存在——全库只在本 TODO 与测试夹具 `UserAuthFilterWebSocketTest.java:37` 出现；admin 实际用普通登录 JWT（`apps/backstage-admin/src/composables/useDigitalTwinEvents.ts:51-53`），WS 拦截器不校验账号/audience。
@@ -87,12 +86,13 @@
 
 - [ ] 补齐服务端事件 payload 并让前端无需回查。
   - 问题（HIGH）：Kafka 发布端 `DigitalTwinEventPublisher.java:23,56-189` 使用前缀 `digital-twin.*`，消费端 `DigitalTwinKafkaConsumer.java:50,60,70,...` 监听无前缀 topic，14 类事件全部无法送达。
-  - 问题（HIGH）：即使送达，消费端 `:198-307` 广播的是原始 JSON 字符串，`apps/backstage-admin/src/composables/useDigitalTwinEvents.ts:40` 因 `event.data.eventId` 不存在直接丢弃；发布端 `:50-190` 用裸 HashMap、未调用 `DigitalTwinEventPayload.of()`，`ALERT_CREATED`/`PRODUCTION_OUTPUT_UPDATED` 缺 eventId 及 UI 所需 9 个字段。
+  - 说明：`DigitalTwinEventPayload.of()` 已实现并用于 WebSocket 命令广播（`DigitalTwinCommandService.java:35`），`of()` 内部已生成 eventId。
+  - 问题（HIGH）：即使送达，消费端 `:198-307` 广播的是原始 JSON 字符串，`apps/backstage-admin/src/composables/useDigitalTwinEvents.ts:40` 因 `event.data.eventId` 不存在直接丢弃；Kafka 发布端 `DigitalTwinEventPublisher.java:50-190` 仍用裸 HashMap、未复用 `DigitalTwinEventPayload.of()`，`ALERT_CREATED`/`PRODUCTION_OUTPUT_UPDATED` 缺 eventId 及 UI 所需 9 个字段。
   - 问题（HIGH）：`shared/event-sdk` 的 `KafkaEventConsumer.java:80,36,89-91` 把所有消息反序列化为 `BaseEvent`、丢弃子类字段并无检查强转；65 种事件仅 5 个 payload 类，且 sdk 无测试目录。
   - 问题（MEDIUM）：前端仅处理 2 类事件，`apps/backstage-admin/src/views/digital-twin/index.vue:38-176` 其余变更仍显式 GET 回查；`apps/client` 无事件消费者；事件名在服务端枚举、Kafka 字符串、前端常量三处重复。
   - 建议：统一 topic 常量、发布与消费共用 schema；解析并补全 payload；修复 event-sdk 类型解析并加往返测试；扩展前端 reducer 或收窄 TODO 声明；发布/消费失败走持久化 DLT 而非仅记日志。
 
-### 4. 区块链 devnet 联调（新增，待测试币）
+### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
 
 > 环境探测结论（2026-11-27）：Windows 原生缺 Solana/Anchor CLI 与 SBF 工具，必须在 WSL 中操作；
 > WSL 已具备 solana-cli 3.1.10、anchor-cli 1.0.0、cargo-build-sbf 3.1.10（platform-tools v1.52），
@@ -107,13 +107,13 @@
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
-- [ ] 校验鉴权流程的业务码：`apps/client/contexts/AuthContext.tsx:280,287-294` 未检查 `ApiResponse.data.code`，HTTP 200 但业务码非 `0000` 会被当作成功。
-- [ ] 补齐 demo profile 自足性：`server/factory-domain/factory-service/src/main/resources/application.yml:85-100` 只有 dev/prod 的 config import，没有 `application-demo.yml`，`SPRING_PROFILES_ACTIVE=demo` 单独启动会缺数据源/ZK/token 配置。
-- [ ] 处理休眠的 demo 种子 SQL：`.../db/data.sql:6-30` 插入 8 个 demo 设备/告警但无 `source` 列，一旦被指向会标记为 REAL；删除或补 `source='DEMO'` 并限定 demo/test。
+- [x] 校验鉴权流程的业务码：新增 `assertSuccess()`（`src/lib/api/errors.ts`），`AuthContext.tsx` 的登录/刷新/验证码/改密流程均校验 envelope `code`。
+- [x] 补齐 demo profile 自足性：新增 `application-demo.yml`，复用 common + common-dev 的 config import。
+- [x] 处理休眠的 demo 种子 SQL：`db/data.sql` 的 8 个设备 INSERT 补 `source='DEMO'`，并注明仅 demo/test 使用。
 - [ ] 真机数据自动注册设备：`ScadaDomainServiceImpl.java:89-97`、`TelemetrySourceIngestService.java:46-55` 只写 `TelemetryRecord`，prod 下设备只能手工注册；按遥测自动创建 `source=REAL` 的 Device。
-- [ ] 修吞异常：`DigitalTwinDevDataInitializer.java:36-42` 捕获全部异常仅记录 message，改为分类异常并记录完整上下文。
-- [ ] 领域层去框架依赖：`TelemetryMappingProperties.java:1,10` 位于 domain 却标 `@ConfigurationProperties`，移到 infrastructure config，domain 只保留值对象。
-- [ ] 消除重复 bean：`TelemetrySourceIngestService.java:17` 的 `@Service` 与 `TelemetrySourceConfig.java:47-52` 的同名 `@Bean` 在启用来源时会触发 `BeanDefinitionOverrideException`；二选一并补上下文测试。
-- [ ] 日志降噪与能力建模：`MqttTelemetrySubscriber.java:60` 逐条 INFO 记录报文；`MqttTelemetrySource.java:49-51` 的 `read()` 用抛异常代替实现；`TelemetryNormalizer.java:49` 空 catch 吞掉解析失败。
-- [ ] InfluxDB 安全与可测：`InfluxTelemetryStore.java:48-51` 将 bucket/equipmentCode 直接拼入 Flux 字符串，存在注入风险；补写/查测试；`ScadaDomainServiceImpl.java:59-62,127-132` 通过领域端口依赖抽象而非具体类；去掉 `docker-compose.digital-twin.yml:77-81` 硬编码口令；拆分 `getDashboardMetrics`（`:145-192`）。
+- [x] 修吞异常：`DigitalTwinDevDataInitializer.seedSafely` 按 DataAccess/IllegalArgument/Runtime 分类并记录完整堆栈。
+- [x] 领域层去框架依赖：`TelemetryMappingProperties` 去掉 `@ConfigurationProperties`，改由 `TelemetrySourceConfig` 的 `@Bean` 绑定，domain 保留纯值对象。
+- [ ] 消除重复 bean：已删除 `TelemetrySourceIngestService` 的 `@Service`，仅保留 `TelemetrySourceConfig` 的条件化 `@Bean`；遗留：尚需补启用来源时的上下文测试。
+- [ ] 日志降噪与能力建模：已将 `MqttTelemetrySubscriber` 逐条报文日志降为 DEBUG（只记字节数）；遗留：`MqttTelemetrySource.read()` 抛异常代替实现、`TelemetryNormalizer` 空 catch 仍需处理。
+- [ ] InfluxDB 安全与可测：已将 `InfluxTelemetryStore.queryRange` 的 bucket/equipment 改为 Flux 参数绑定（消除注入）；遗留：补写/查测试、`ScadaDomainServiceImpl` 去具体类依赖、compose 硬编码口令去除（强制注入会破坏现有无 .env 启动，暂保留开发默认值）、拆分 `getDashboardMetrics`。
 - [ ] 数字影子状态与死代码：`ScadaDomainServiceImpl.java:102-107` 只登记指令却立即 `markSent()`，状态机与"仅登记"文档矛盾；`MqttTelemetryService.java:18-21`/`MqttCommandPublisher.java:23-35` 的写回通路无人调用且开机建连；补边界测试。

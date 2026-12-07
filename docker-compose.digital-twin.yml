@@ -74,6 +74,7 @@ services:
     container_name: influxdb
     environment:
       - DOCKER_INFLUXDB_INIT_MODE=setup
+      # Dev-only defaults; override all three in .env for any shared deployment.
       - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUX_USERNAME:-admin}
       - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_PASSWORD:-123123456}
       - DOCKER_INFLUXDB_INIT_ORG=${INFLUX_ORG:-meta}
@@ -84,9 +85,8 @@ services:
     networks:
       - meta-web-three
     restart: unless-stopped
-    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:10101/actuator/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8086/health"]
       interval: 30s
       timeout: 10s
       retries: 3
