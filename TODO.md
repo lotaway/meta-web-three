@@ -31,14 +31,15 @@
 
 - [ ] 清理两个客户端里的代码原则违规项。
   - 已完成：删除 8 个无引用文件（死组件 `components/product/SKUSelector.tsx` 旧版 + 5 个 Expo 模板残留 Collapsible/ExternalLink/HelloWave/ParallaxScrollView + 2 个 OrderSignature Demo/Beta + 引用旧组件的 `[id].tsx.backup`）；client tsc 0 错误、Jest 14 suites/125 tests 全通过。（e49a6beb）
-  - 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts:4-18,30-38`、`contexts/AuthContext.tsx:87,91,126` 等）；4 个文件超 500 行（`app/search.tsx` 611、`app/orders/index.tsx` 546、`app/auth/login.tsx` 546、`app/checkout.tsx` 517）；`AuthContext.tsx:69-200` 多个函数 26-40 行；`tokenStorage.ts:7-18` 的 `getToken()` 既清理又返回；`baseUrl.ts:7,25,27`、`client.ts:230-232` 硬编码端口与阈值；`interceptors.ts:6-80` import 时修改单例、`initializeApiInterceptors()` 从未调用。
+  - 已完成（client）：端口与阈值配置化——`baseUrl.ts` 的端口改由 `EXPO_PUBLIC_API_PORT` 覆盖（非法值回退 10081）、`client.ts` 的 timeout/retryTimes/retryDelay 改由 `EXPO_PUBLIC_*` 覆盖，均登记到 `.env.example`，补 2 个端口回退测试；tsc 0 错误、Jest 14 suites/127 tests 通过。（待提交）
+  - 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts`、`contexts/AuthContext.tsx` 等）；4 个文件超 500 行（`app/search.tsx` 611、`app/orders/index.tsx` 546、`app/auth/login.tsx` 546、`app/checkout.tsx` 517）；`AuthContext.tsx:69-200` 多个函数 26-40 行；`tokenStorage.ts:7-18` 的 `getToken()` 既清理又返回；`interceptors.ts:6-80` import 时修改单例、`initializeApiInterceptors()` 从未调用。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 364 个文件残留 2175 行注释；63 个非 locales 文件有 924 行中文硬编码（`views/normal/login/index.vue:35,44,101,111,116`、`router/guard.ts:43`、`views/ai-shopping/index.vue:203-326` 等），违反 DEVELOPMENT.md:102；9 个文件超 500 行（`views/oms/order/orderDetail.vue` 712 等）；`views/cash/account/index.vue:46-48`、`cash/transfer/index.vue:47`、`cash/reconciliation/index.vue:47`、`cash/forecast/index.vue:47`、`cash/plan/index.vue:66,71,76` 用 `ElMessage.info('not implemented yet')` 代替 Add/Edit/Detail 实现。
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
 
 - [ ] 补齐两个客户端的响应式与可访问性缺口。
   - 问题（HIGH，client）：约 92 个 TSX 文件中仅 15 处 `accessibility*` 标注；`app/auth/login.tsx:227,241-248,292-296`、`forgot-password.tsx:209,240-248,321-325` 的按钮与 `TextInput`（`login.tsx:277-285`）无角色/标签/状态；`constants/Colors.ts:14` primary 对白底对比度 3.46:1、`:23` textSecondary 3.08:1、`:15` secondary 2.92:1，均低于 WCAG AA 4.5:1；`hooks/useResponsive.ts:13-24` 从未在生产使用；无溢出/横竖屏测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
-  - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（待提交）
+  - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
   - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度。
   - 建议：补齐交互元素标签/角色/状态、把对比度调到 AA、扩展门禁到已登录页面与 640px、统一断点来源并加视口测试。
 

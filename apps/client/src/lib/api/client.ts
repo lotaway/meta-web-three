@@ -225,9 +225,21 @@ export class ApiClient {
   }
 }
 
+/**
+ * Numeric runtime options can be tuned without a rebuild via EXPO_PUBLIC_*
+ * variables (Metro only inlines that prefix). Invalid values fall back to the
+ * original defaults so a malformed env can never break the client.
+ */
+function readPositiveInt(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim()
+  if (!raw) return fallback
+  const parsed = Number(raw)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
+}
+
 export const apiClient = new ApiClient({
   baseUrl: getApiBaseUrl(),
-  timeout: 10000,
-  retryTimes: 2,
-  retryDelay: 1000,
+  timeout: readPositiveInt('EXPO_PUBLIC_API_TIMEOUT', 10000),
+  retryTimes: readPositiveInt('EXPO_PUBLIC_API_RETRY_TIMES', 2),
+  retryDelay: readPositiveInt('EXPO_PUBLIC_API_RETRY_DELAY', 1000),
 })

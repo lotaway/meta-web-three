@@ -3,8 +3,17 @@ import { Platform } from 'react-native'
 
 /**
  * Backend gateway port (gateway service, see scripts/server-services-registry.sh).
+ * Can be overridden with EXPO_PUBLIC_API_PORT for non-default gateway setups;
+ * Metro only inlines EXPO_PUBLIC_* variables.
  */
-export const DEFAULT_API_PORT = 10081
+function resolveDefaultPort(): number {
+  const raw = process.env.EXPO_PUBLIC_API_PORT?.trim()
+  if (!raw) return 10081
+  const parsed = Number(raw)
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= 65535 ? parsed : 10081
+}
+
+export const DEFAULT_API_PORT = resolveDefaultPort()
 
 /**
  * Resolve the dev machine's host reachable from the app.

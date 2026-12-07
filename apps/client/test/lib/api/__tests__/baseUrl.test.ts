@@ -32,7 +32,11 @@ const setOS = (os: MockState['os']) => {
   })
 }
 
-const ENV_KEYS = ['EXPO_PUBLIC_BACK_API_HOST', 'NEXT_PUBLIC_BACK_API_HOST'] as const
+const ENV_KEYS = [
+  'EXPO_PUBLIC_BACK_API_HOST',
+  'NEXT_PUBLIC_BACK_API_HOST',
+  'EXPO_PUBLIC_API_PORT',
+] as const
 const originalEnv: Record<string, string | undefined> = {}
 
 beforeAll(() => {
@@ -109,6 +113,29 @@ describe('api/baseUrl', () => {
     it('honours an explicit port argument', () => {
       expect(getApiBaseUrl(9999)).toBe('http://localhost:9999')
       expect(DEFAULT_API_PORT).toBe(10081)
+    })
+  })
+
+  describe('configurable default port', () => {
+    const loadPort = (value?: string): number => {
+      if (value === undefined) delete process.env.EXPO_PUBLIC_API_PORT
+      else process.env.EXPO_PUBLIC_API_PORT = value
+      let port = 10081
+      jest.isolateModules(() => {
+        port = require('../../../../src/lib/api/baseUrl').DEFAULT_API_PORT
+      })
+      return port
+    }
+
+    it('uses EXPO_PUBLIC_API_PORT when it is a valid port', () => {
+      expect(loadPort('18081')).toBe(18081)
+    })
+
+    it('falls back to 10081 for blank, non-numeric or out-of-range values', () => {
+      expect(loadPort('')).toBe(10081)
+      expect(loadPort('abc')).toBe(10081)
+      expect(loadPort('0')).toBe(10081)
+      expect(loadPort('70000')).toBe(10081)
     })
   })
 })
