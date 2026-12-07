@@ -49,7 +49,7 @@
   - `OrderClient` → `mall-trade-service`
   - `UserClient` → `mall-user-service`
 
-- CS 模块 [`platform-domain/platform-service/.../UserQueryPortImpl.java`](../server/platform-domain/platform-service/src/main/java/com/metawebthree/cs/infrastructure/client/UserQueryPortImpl.java)（HTTP fallback/default）：默认 URL `http://mall-user-service:10083`（已修复）。
+- CS 模块 [`platform-domain/platform-service/.../UserQueryPortImpl.java`](../server/platform-domain/platform-service/src/main/java/com/metawebthree/cs/infrastructure/client/UserQueryPortImpl.java)：已改为纯 Dubbo 调用（`@DubboReference`，目标 `mall-user-service`）；旧 HTTP fallback（`http://mall-user-service:10083`）已移除，不再直连。
 
 ### Feign（REST 声明式客户端）
 - [`scm-inventory-service/.../ProcurementServiceClient.java`](../server/supply-chain-domain/scm-inventory-service/src/main/java/com/metawebthree/supplier/infrastructure/rpc/ProcurementServiceClient.java)：`@FeignClient(name = "scm-logistics-service", path = "/api/procurement")` —— 指向合并后的 `scm-logistics-service`。
@@ -59,15 +59,18 @@
 ## 4. 前端调用映射
 
 ### 后台管理端（backstage-admin）
-[`apps/backstage-admin/src/utils/http.ts`](../apps/backstage-admin/src/utils/http.ts) 的 `SERVICE_PREFIX_MAP`（按长度倒序匹配）包含：
+[`apps/backstage-admin/src/utils/http.ts`](../apps/backstage-admin/src/utils/http.ts) 的 `SERVICE_PREFIX_MAP`（按前缀长度倒序匹配）把前端路径前缀映射到目标服务 id，例如：
 ```text
-/api/forecasting, /api/v1/route-optimizer -> ai-service
-/project-service -> erp-management-service
-/mall-trade-service, /mall-catalog-service, /mall-user-service, /platform-service,
-/factory-service, /ai-service, /scm-inventory-service, /scm-logistics-service,
-/finance-service, /erp-management-service, /blockchain-service, /data-pipeline
+/product, /brand, /sku              -> mall-catalog-service
+/order, /coupon, /api/after-sale    -> mall-trade-service
+/admin, /role, /api/admin/user      -> mall-user-service
+/api/mes, /api/digital-twin         -> factory-service
+/api/inventory, /api/warehouse      -> scm-inventory-service
+/api/logistics, /api/rma            -> scm-logistics-service
+/api/cash, /api/fixed-asset         -> finance-service
+/api/v1/wallets, /api/v1/solana     -> blockchain-service
 ```
-匹配规则：`url.startsWith(prefix)` 时，拼接 `/{serviceId}{url}` 转发到网关（网关再按服务名路由）。
+完整映射（覆盖 `src/apis` 全部 629 个静态 URL）以源码为准，由 `tests/api-service-prefix.spec.ts` 断言零未映射。匹配规则：`url.startsWith(prefix)` 时拼接 `/{serviceId}{url}` 转发到网关（网关再按服务名路由）。`/api/supplier` 等歧义前缀按更长子路径归属不同服务。
 
 ### C 端（client）
 [`apps/client/src/lib/query/hooks.ts`](../apps/client/src/lib/query/hooks.ts) 等文件中的硬编码服务名已同步为合后服务：
