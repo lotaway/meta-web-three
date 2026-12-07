@@ -44,7 +44,7 @@
   - 问题（HIGH）：`src/utils/http.ts:17-67` 的 `SERVICE_PREFIX_MAP` 只覆盖 47 个前缀；对 `src/apis` 中 629 个 `url:` 静态重放，193 个（31%）请求拿不到服务前缀，例如 `src/apis/afterSale.ts:57-59` 的 `/api/after-sale/list`、`dataAnalysis.ts:67` 的 `/api/v1/analysis/sales/trend`、`rma.ts:74,82-144`，经网关会 404。
   - 建议：补全前缀映射或让模块显式声明 serviceId；添加测试断言每个 `src/apis/*.ts` 的 URL 都能解析出服务前缀。
 
-- [x] 让 DEVELOPMENT.md 第 3 节与实际的 env 和生成器契约对齐。
+- [x] 让 DEVELOPMENT.md 第 3 节与实际的 env 和生成器契约对齐。（e0163f9e）
   - 已在文档/.env.example 明确 `NEXT_PUBLIC_BACK_API_HOST` 为遗留运行时回退变量；生成器前置条件改为 npx 方式。
 
 - [ ] 统一本地工厂单档部署的端口、环境变量与 compose 口径。
@@ -65,7 +65,7 @@
   - 问题（HIGH）：`:5` 硬编码 24h TTL；`:7-18` `getToken()` 同时清理与返回；生成客户端 `api/generated.ts:28-30` 用 `credentials:'include'` 却从不附加 token，`src/generated/api/apis/UserControllerApi.ts:335,374` 要求显式 `authorization`，而 `contexts/AuthContext.tsx:93,127,253` 调用时未传；`src/lib/api/interceptors.ts:6-80` 靠 import 副作用注册，`initializeApiInterceptors()` 从未调用。
   - 建议：改用 SecureStore 或 httpOnly cookie；拆分读取与过期清理、TTL 配置化；为生成客户端加令牌中间件并显式初始化。
 
-- [x] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁：client 新增 `quality.config.ts`（与 admin 同口径），`e2e/visual.spec.ts` 与 `visual-compare.ts` 阈值改为从配置读取；新增 `test:quality` 脚本（5 个预算断言全通过）；CI `frontend-quality-gate.yml` 加入 `client-quality` job 并把 client 纳入路径过滤。遗留（非阻塞）：视觉基线仅 home 单屏/单 Android 配置，未扩展多视口。
+- [x] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁：client 新增 `quality.config.ts`（与 admin 同口径），`e2e/visual.spec.ts` 与 `visual-compare.ts` 阈值改为从配置读取；新增 `test:quality` 脚本（5 个预算断言全通过）；CI `frontend-quality-gate.yml` 加入 `client-quality` job 并把 client 纳入路径过滤。遗留（非阻塞）：视觉基线仅 home 单屏/单 Android 配置，未扩展多视口。（ed93b294）
 
 - [ ] 撤销已泄露的 classic PAT 并从 git 历史中清除（已撤销、历史保留，接受风险）。
   - 说明：PAT 已确认撤销（历史记录 revocation 401），用户决定不重写历史、接受残留风险；撤销证据单独留档，不在此回写 token。
@@ -98,13 +98,13 @@
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
-- [x] 校验鉴权流程的业务码：新增 `assertSuccess()`（`src/lib/api/errors.ts`），`AuthContext.tsx` 的登录/刷新/验证码/改密流程均校验 envelope `code`。
-- [x] 补齐 demo profile 自足性：新增 `application-demo.yml`，复用 common + common-dev 的 config import。
-- [x] 处理休眠的 demo 种子 SQL：`db/data.sql` 的 8 个设备 INSERT 补 `source='DEMO'`，并注明仅 demo/test 使用。
-- [x] 真机数据自动注册设备：`ScadaDomainServiceImpl.ingestTelemetry/ingestMetrics` 经 `ensureDeviceRegistered` 在首次遥测时创建 `source=REAL` 设备，不覆盖已有 DEMO 设备；补 5 个单测覆盖注册/隔离/命令状态流转。
-- [x] 修吞异常：`DigitalTwinDevDataInitializer.seedSafely` 按 DataAccess/IllegalArgument/Runtime 分类并记录完整堆栈。
-- [x] 领域层去框架依赖：`TelemetryMappingProperties` 去掉 `@ConfigurationProperties`，改由 `TelemetrySourceConfig` 的 `@Bean` 绑定，domain 保留纯值对象。
-- [x] 消除重复 bean：删除 `@Service` 保留条件化 `@Bean`，并以 `ApplicationContextRunner` 补 3 个上下文测试验证禁用/单源启用时均恰好一个 bean。
-- [x] 日志降噪与能力建模：MQTT 逐条报文日志降 DEBUG；`MqttTelemetrySource.read()` 改为返回空列表（订阅型源 SPI 完整）；`TelemetryNormalizer` 非法时间戳改为 `LOG.warning` 而非静默吞掉，补回退测试。
-- [x] InfluxDB 安全与可测：`queryRange` 改 Flux 参数绑定消除注入；新增领域端口 `TelemetryStore`，`InfluxTelemetryStore` 实现之，`ScadaDomainServiceImpl` 只依赖端口（去具体类）；compose 硬编码口令去除因本机无 .env 会破坏启动，保留开发默认值并注明需覆盖。
-- [x] 数字影子状态与死代码：新增领域端口 `CommandPublisher`，`MqttTelemetryService` 实现并改为首次发布才惰性连接；命令先登记 PENDING，仅发布成功才 `markSent()`，失败保持 PENDING；补 3 个状态流转单测。
+- [x] 校验鉴权流程的业务码：新增 `assertSuccess()`（`src/lib/api/errors.ts`），`AuthContext.tsx` 的登录/刷新/验证码/改密流程均校验 envelope `code`。（e0163f9e）
+- [x] 补齐 demo profile 自足性：新增 `application-demo.yml`，复用 common + common-dev 的 config import。（e0163f9e）
+- [x] 处理休眠的 demo 种子 SQL：`db/data.sql` 的 8 个设备 INSERT 补 `source='DEMO'`，并注明仅 demo/test 使用。（e0163f9e）
+- [x] 真机数据自动注册设备：`ScadaDomainServiceImpl.ingestTelemetry/ingestMetrics` 经 `ensureDeviceRegistered` 在首次遥测时创建 `source=REAL` 设备，不覆盖已有 DEMO 设备；补 5 个单测覆盖注册/隔离/命令状态流转。（ed93b294）
+- [x] 修吞异常：`DigitalTwinDevDataInitializer.seedSafely` 按 DataAccess/IllegalArgument/Runtime 分类并记录完整堆栈。（ed93b294）
+- [x] 领域层去框架依赖：`TelemetryMappingProperties` 去掉 `@ConfigurationProperties`，改由 `TelemetrySourceConfig` 的 `@Bean` 绑定，domain 保留纯值对象。（ed93b294）
+- [x] 消除重复 bean：删除 `@Service` 保留条件化 `@Bean`，并以 `ApplicationContextRunner` 补 3 个上下文测试验证禁用/单源启用时均恰好一个 bean。（ed93b294）
+- [x] 日志降噪与能力建模：MQTT 逐条报文日志降 DEBUG；`MqttTelemetrySource.read()` 改为返回空列表（订阅型源 SPI 完整）；`TelemetryNormalizer` 非法时间戳改为 `LOG.warning` 而非静默吞掉，补回退测试。（ed93b294）
+- [x] InfluxDB 安全与可测：`queryRange` 改 Flux 参数绑定消除注入；新增领域端口 `TelemetryStore`，`InfluxTelemetryStore` 实现之，`ScadaDomainServiceImpl` 只依赖端口（去具体类）；compose 硬编码口令去除因本机无 .env 会破坏启动，保留开发默认值并注明需覆盖。（ed93b294）
+- [x] 数字影子状态与死代码：新增领域端口 `CommandPublisher`，`MqttTelemetryService` 实现并改为首次发布才惰性连接；命令先登记 PENDING，仅发布成功才 `markSent()`，失败保持 PENDING；补 3 个状态流转单测。（ed93b294）
