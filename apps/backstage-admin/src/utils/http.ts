@@ -64,6 +64,43 @@ const SERVICE_PREFIX_MAP: Record<string, string> = {
   '/api/traceability': 'blockchain-service',
   '/api/v1/wallets': 'blockchain-service',
   '/commission': 'platform-service',
+  // Supply-chain / logistics
+  '/api/after-sale': 'mall-trade-service',
+  '/api/admin/after-sale': 'mall-trade-service',
+  '/api/admin/payment': 'mall-trade-service',
+  '/api/cart': 'mall-trade-service',
+  '/api/cash': 'finance-service',
+  '/api/exchange-rates': 'finance-service',
+  '/api/fixed-asset': 'finance-service',
+  '/api/invoice': 'finance-service',
+  '/api/dom': 'scm-inventory-service',
+  '/api/inventory': 'scm-inventory-service',
+  '/api/admin/inventory-alert': 'scm-inventory-service',
+  '/api/warehouse': 'scm-inventory-service',
+  '/api/supplier-performance': 'scm-inventory-service',
+  // /api/supplier is served by two services; the longer key wins for the
+  // supply-chain CRUD sub-path, everything else goes to the catalog domain.
+  '/api/supplier/suppliers': 'scm-inventory-service',
+  '/api/supplier': 'mall-catalog-service',
+  '/api/logistics': 'scm-logistics-service',
+  '/api/procurement': 'scm-logistics-service',
+  '/api/rma': 'scm-logistics-service',
+  '/api/admin/rma': 'scm-logistics-service',
+  // Live / social / notification
+  '/api/live': 'mall-social-service',
+  '/api/admin/group-buy': 'mall-social-service',
+  '/api/notification': 'platform-service',
+  '/api/admin/notification': 'platform-service',
+  '/api/admin/media': 'platform-service',
+  // AI / analytics / blockchain
+  '/api/ai-warehouse': 'ai-warehouse-service',
+  '/api/analytics': 'data-pipeline',
+  '/api/olap': 'data-pipeline',
+  '/api/v1/analysis': 'platform-service',
+  '/api/v1/solana': 'blockchain-service',
+  '/api/admin/wallet': 'blockchain-service',
+  '/api/recommendation': 'mall-catalog-service',
+  '/api/admin/recommendation': 'mall-catalog-service',
 }
 
 const service: AxiosInstance = axios.create({

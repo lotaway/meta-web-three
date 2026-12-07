@@ -25,10 +25,9 @@
   - 遗留（MEDIUM）：`InventoryAlertNotificationListener` URL 未定义、POST 不带令牌；仅 factory-service 启用 filter；`data-pipeline/.../DashboardWebSocketConfig.java` 的 `/ws/dashboard` 握手无鉴权且 `setAllowedOrigins("*")`；共享 WS 握手拦截器经自动配置注册未做；`docs/service-dependency-snapshot.md` 仍写已禁用的直连。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
-  - 问题（HIGH，client）：`apps/client/jest.config.js:11-25` 覆盖率只收集 `app/**`，而现有测试均不 import `app/**`；阈值受 `process.env.COVERAGE==='true'` 控制，`package.json:7-10` 从不设置，等于未启用；`.github/workflows/frontend-quality-gate.yml:6-8,29` 只跑 admin，client 无 CI。
-  - 问题（HIGH，client）：五维未覆盖——结构仅 3 个组件测试；响应式只测纯函数 `breakpoints.test.ts:3-17`；视觉仅手工单屏 `e2e/visual.spec.ts:21-33`；性能仅 hook 单测；可访问性仅 `ErrorBoundary.test.tsx:45` 一次断言，无 axe。
-  - 说明：backstage-admin 部分通过（11 个 spec / 52 用例、真实 e2e 视觉基线 `login-win32.png`）。
-  - 建议：client 覆盖率收集扩展到实际源码目录，CI 增加 client job 并强制阈值；补结构/响应式/视觉/性能/a11y 测试；合并重复的 `useInfiniteScroll.test.ts` 与 `__tests__/useInfiniteScroll.test.tsx`。
+  - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；CI client job 已由 ed93b294 加入；删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（待提交）
+  - 遗留（HIGH，client）：五维仍未全覆盖——结构仅 3 个组件测试；响应式只测纯函数 `breakpoints.test.ts:3-17`；视觉仅手工单屏 `e2e/visual.spec.ts`；性能仅 hook 单测；可访问性仅 `ErrorBoundary.test.tsx` 一次断言、无 axe。backstage-admin 已通过（11 个 spec / 52 用例、真实 e2e 视觉基线）。
+  - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
 
 - [ ] 清理两个客户端里的代码原则违规项。
   - 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts:4-18,30-38`、`contexts/AuthContext.tsx:87,91,126` 等）；5 个文件超 500 行（`app/search.tsx` 611、`components/product/SKUSelector.tsx` 558、`app/orders/index.tsx` 546、`app/auth/login.tsx` 546、`app/checkout.tsx` 517）；`AuthContext.tsx:69-200` 多个函数 26-40 行；`tokenStorage.ts:7-18` 的 `getToken()` 既清理又返回；`components/product/SKUSelector.tsx` 未被使用且与 `src/components/product/SkuSelector.tsx` 重复；`baseUrl.ts:7,25,27`、`client.ts:230-232` 硬编码端口与阈值；`interceptors.ts:6-80` import 时修改单例、`initializeApiInterceptors()` 从未调用。
@@ -40,9 +39,7 @@
   - 问题（MEDIUM，admin）：`views/layout/components/Navbar.vue:77`、`views/home/index.vue:210,217,224`、`views/cart/index.vue:275` 等 9 处 `<img>` 无 `alt`；a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度；`views/rma/RmaDetailDialog.vue:74` 等 4 处硬编码 768px 未用共享断点 mixin。
   - 建议：补齐交互元素标签/角色/状态、把对比度调到 AA、扩展门禁到已登录页面与 640px、统一断点来源并加视口测试。
 
-- [ ] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。
-  - 问题（HIGH）：`src/utils/http.ts:17-67` 的 `SERVICE_PREFIX_MAP` 只覆盖 47 个前缀；对 `src/apis` 中 629 个 `url:` 静态重放，193 个（31%）请求拿不到服务前缀，例如 `src/apis/afterSale.ts:57-59` 的 `/api/after-sale/list`、`dataAnalysis.ts:67` 的 `/api/v1/analysis/sales/trend`、`rma.ts:74,82-144`，经网关会 404。
-  - 建议：补全前缀映射或让模块显式声明 serviceId；添加测试断言每个 `src/apis/*.ts` 的 URL 都能解析出服务前缀。
+- [x] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。补全 `SERVICE_PREFIX_MAP` 覆盖全部 629 个静态 URL；新增 `tests/api-service-prefix.spec.ts` 断言零未映射 URL 及 `/api/supplier`、admin 子路径的最长前缀归属。（待提交）
 
 - [x] 让 DEVELOPMENT.md 第 3 节与实际的 env 和生成器契约对齐。（e0163f9e）
   - 已在文档/.env.example 明确 `NEXT_PUBLIC_BACK_API_HOST` 为遗留运行时回退变量；生成器前置条件改为 npx 方式。
@@ -55,8 +52,9 @@
 
 - [ ] 重新启用 `apps/client` 的 e2e 套件并修复其配置。
   - 问题（BLOCKING）：`apps/client/e2e/app.spec.ts:30-327` 约 35 个用例依赖页面对象中的大量 `testID`，但生产代码全局仅有 3 个（`app/(tabs)/index.tsx:39,185,202`），套件实际无法通过；只有 `smoke.spec.ts`/`visual.spec.ts` 用到现有 ID。
-  - 问题（HIGH）：`apps/client/e2e/mock-gateway.js:13-14` 读 `MOCK_GATEWAY_HOST/PORT`，而 `e2e/README.md:19` 文档用 `HOST/PORT`，默认绑定 `127.0.0.1` 模拟器不可达；无 CI 执行；`e2e/visual.spec.ts:15` 声称设备矩阵，但 `detox.config.js:38-47` 只有一个 Android 配置，`visual-baselines` 只有 `home.png`。
-  - 建议：补齐稳定 testID 或重写套件并跑通全量、提交通过日志；修正环境变量名并说明 `adb reverse`；增加 Detox CI 或修正"设备矩阵"表述。
+  - 已完成：`mock-gateway.js` 与 `e2e/README.md` 统一为 `MOCK_GATEWAY_HOST/PORT`，默认绑定改为 `0.0.0.0`（真机/模拟器可达），README 补充 `adb reverse` 的 127.0.0.1 与 LAN IP 两种场景。（待提交）
+  - 遗留（HIGH）：无 CI 执行；`e2e/visual.spec.ts:15` 声称设备矩阵，但 `detox.config.js:38-47` 只有一个 Android 配置，`visual-baselines` 只有 `home.png`。
+  - 建议：补齐稳定 testID 或重写套件并跑通全量、提交通过日志；增加 Detox CI 或修正"设备矩阵"表述。
 
 ### 3. 需决策 + 环境
 

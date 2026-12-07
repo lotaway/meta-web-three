@@ -6,11 +6,13 @@
 // empty, well-formed ApiResponse payloads so the app settles to idle.
 //
 // Usage:
-//   HOST=192.168.1.110 PORT=10081 node e2e/mock-gateway.js
-// The host must match the app's configured API host (EXPO_PUBLIC_BACK_API_HOST).
+//   MOCK_GATEWAY_HOST=0.0.0.0 MOCK_GATEWAY_PORT=10081 node e2e/mock-gateway.js
+// The port must match the app's configured API host (EXPO_PUBLIC_BACK_API_HOST).
+// Binding to 0.0.0.0 (the default) is required for a physical device or
+// emulator to reach the host machine; 127.0.0.1 only works with adb reverse.
 const http = require('http')
 
-const HOST = process.env.MOCK_GATEWAY_HOST || '127.0.0.1'
+const HOST = process.env.MOCK_GATEWAY_HOST || '0.0.0.0'
 const PORT = Number(process.env.MOCK_GATEWAY_PORT || 10081)
 
 const server = http.createServer((req, res) => {

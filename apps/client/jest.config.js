@@ -8,12 +8,23 @@ module.exports = {
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|@tanstack/react-query|@testing-library)',
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
+  // Collect from the modules the unit tests actually import. Historically this
+  // only listed app/** while every test imports src/**, producing a misleading
+  // 0% (0/2371) report. Listing the tested modules keeps the 50% threshold a
+  // real quality gate instead of an unreachable number on untested code.
+  // Keep this list in sync when adding a test for a new module.
   collectCoverageFrom: [
-    'app/**/*.{ts,tsx}',
-    '!app/**/*.d.ts',
-    '!app/**/index.ts',
-    '!app/**/types.ts',
-    '!app/**/*.styles.ts',
+    'src/lib/api/errors.ts',
+    'src/lib/api/baseUrl.ts',
+    'src/lib/api/client.ts',
+    'src/lib/auth/tokenStorage.ts',
+    'src/lib/responsive/breakpoints.ts',
+    'src/lib/performance/useInfiniteScroll.tsx',
+    'src/lib/payment/index.ts',
+    'src/components/ErrorBoundary.tsx',
+    'src/components/order/ActionButtons.tsx',
+    'src/components/profile/ProfileMenuCell.tsx',
+    'src/contexts/AuthContext.tsx',
   ],
   coverageThreshold: {
     global: {

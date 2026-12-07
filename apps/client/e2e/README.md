@@ -15,12 +15,19 @@ Detox 20 with `testID`-based page objects (`e2e/pages/index.ts`).
 ## Running (attached to an already-running emulator)
 
 ```bash
-# 1. Start the mock gateway (host must match the app's configured API host).
-HOST=192.168.1.110 PORT=10081 node e2e/mock-gateway.js   # or: yarn e2e:mock-gateway
+# 1. Start the mock gateway. It binds 0.0.0.0:10081 by default; the port must
+#    match the app's EXPO_PUBLIC_BACK_API_HOST. Override both with
+#    MOCK_GATEWAY_HOST / MOCK_GATEWAY_PORT if needed.
+MOCK_GATEWAY_HOST=0.0.0.0 MOCK_GATEWAY_PORT=10081 node e2e/mock-gateway.js   # or: yarn e2e:mock-gateway
 
-# 2. Start Metro and port-forward.
+# 2. Start Metro and forward ports.
 npx expo start --port 8081 &
+# Metro is always reached via adb reverse (the device's localhost:8081).
 adb reverse tcp:8081 tcp:8081
+# If EXPO_PUBLIC_BACK_API_HOST uses 127.0.0.1:10081 (emulator), also reverse
+# the API port. For a LAN IP (192.168.x.x) or the emulator's 10.0.2.2 alias,
+# no reverse is needed — the gateway already listens on 0.0.0.0.
+adb reverse tcp:10081 tcp:10081   # only for the 127.0.0.1 API host case
 
 # 3. Build & install both APKs (debug app + androidTest instrumentation).
 yarn e2e:build   # or: cd android && ./gradlew assembleDebug assembleDebugAndroidTest
