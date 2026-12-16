@@ -94,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // 获取最新用户信息
         try {
           const response = await userApi.info({ xUserId: uid });
+          assertSuccess(response, '登录信息校验失败');
           if (response.data) {
             setUser(response.data);
             await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(response.data));
@@ -128,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // 获取用户信息
       const response = await userApi.info({ xUserId: newUserId });
+      assertSuccess(response, '登录信息校验失败');
       if (response.data) {
         setUser(response.data);
         await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(response.data));
@@ -169,6 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function loginWithSso(username: string, password: string): Promise<{ token: string; tokenHead: string }> {
     try {
       const response = await ssoApi.login({ username, password });
+      assertSuccess(response, 'SSO 登录失败');
       const loginData = response.data;
       if (!loginData?.token || !loginData?.tokenHead) {
         throw new Error('Invalid SSO login response');
@@ -178,6 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const fullToken = tokenHead + newToken;
       
       const infoResponse = await ssoApi.info1({ xUserId: 0 });
+      assertSuccess(infoResponse, '登录信息校验失败');
       let uid = 0;
       
       if (infoResponse.data) {
@@ -214,7 +218,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         params.referrerId = referrerId;
       }
       
-      await userApi.create({ requestBody: params });
+      const response = await userApi.create({ requestBody: params });
+      assertSuccess(response, '注册失败');
     } catch (error) {
       console.error('Failed to register:', error);
       throw error;
@@ -223,7 +228,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function registerWithSso(username: string, password: string) {
     try {
-      await ssoApi.register({ username, password });
+      const response = await ssoApi.register({ username, password });
+      assertSuccess(response, 'SSO 注册失败');
     } catch (error) {
       console.error('Failed to register with SSO:', error);
       throw error;

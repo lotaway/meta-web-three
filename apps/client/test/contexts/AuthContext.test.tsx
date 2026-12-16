@@ -41,7 +41,7 @@ describe('AuthContext auth flows', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
-    (userApi.info as jest.Mock).mockResolvedValue({ data: null });
+    (userApi.info as jest.Mock).mockResolvedValue({ code: '0000', data: null });
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -50,8 +50,8 @@ describe('AuthContext auth flows', () => {
   });
 
   it('logs in with phone and persists the session', async () => {
-    (ssoApi.loginByPhone as jest.Mock).mockResolvedValue({ data: { token: 'tok', tokenHead: 'head' } });
-    (ssoApi.info1 as jest.Mock).mockResolvedValue({ data: { id: 7, username: 'user' } });
+    (ssoApi.loginByPhone as jest.Mock).mockResolvedValue({ code: '0000', data: { token: 'tok', tokenHead: 'head' } });
+    (ssoApi.info1 as jest.Mock).mockResolvedValue({ code: '0000', data: { id: 7, username: 'user' } });
     renderAuth();
     await waitFor(() => expect(auth.isLoading).toBe(false));
 
@@ -66,7 +66,7 @@ describe('AuthContext auth flows', () => {
   });
 
   it('rejects an invalid phone login response', async () => {
-    (ssoApi.loginByPhone as jest.Mock).mockResolvedValue({ data: null });
+    (ssoApi.loginByPhone as jest.Mock).mockResolvedValue({ code: '0000', data: null });
     renderAuth();
     await waitFor(() => expect(auth.isLoading).toBe(false));
 
@@ -75,7 +75,7 @@ describe('AuthContext auth flows', () => {
   });
 
   it('requests an auth code and surfaces rate limiting', async () => {
-    (ssoApi.getAuthCode as jest.Mock).mockResolvedValueOnce({ data: 'ok' });
+    (ssoApi.getAuthCode as jest.Mock).mockResolvedValueOnce({ code: '0000', data: 'ok' });
     renderAuth();
     await waitFor(() => expect(auth.isLoading).toBe(false));
 
@@ -89,7 +89,7 @@ describe('AuthContext auth flows', () => {
   });
 
   it('resets the password and propagates failures', async () => {
-    (ssoApi.updatePassword as jest.Mock).mockResolvedValueOnce({ data: null });
+    (ssoApi.updatePassword as jest.Mock).mockResolvedValueOnce({ code: '0000', data: null });
     renderAuth();
     await waitFor(() => expect(auth.isLoading).toBe(false));
 

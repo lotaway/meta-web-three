@@ -43,10 +43,19 @@ describe('ApiError', () => {
 })
 
 describe('assertSuccess', () => {
-  it('passes for success code and for envelopes without a code', () => {
+  it('passes only for the success business code', () => {
     expect(() => assertSuccess({ code: '0000' })).not.toThrow()
-    expect(() => assertSuccess({})).not.toThrow()
-    expect(() => assertSuccess(null)).not.toThrow()
+  })
+
+  it('rejects missing business codes as response contract errors', () => {
+    for (const envelope of [{}, null, undefined]) {
+      expect(() => assertSuccess(envelope, '响应缺少业务码')).toThrow('响应缺少业务码')
+    }
+    try {
+      assertSuccess({}, '响应缺少业务码')
+    } catch (error) {
+      expect((error as ApiError).code).toBe(ErrorCodes.RESPONSE_CONTRACT_ERROR)
+    }
   })
 
   it('throws ApiError carrying the business code and message', () => {

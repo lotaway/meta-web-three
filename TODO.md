@@ -44,10 +44,9 @@
   - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度。
   - 建议：补齐交互元素标签/角色/状态、把对比度调到 AA、扩展门禁到已登录页面与 640px、统一断点来源并加视口测试。
 
-- [x] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。补全 `SERVICE_PREFIX_MAP` 覆盖全部 629 个静态 URL；新增 `tests/api-service-prefix.spec.ts` 断言零未映射 URL 及 `/api/supplier`、admin 子路径的最长前缀归属。（b4a999bf）
-
-- [x] 让 DEVELOPMENT.md 第 3 节与实际的 env 和生成器契约对齐。（e0163f9e）
-  - 已在文档/.env.example 明确 `NEXT_PUBLIC_BACK_API_HOST` 为遗留运行时回退变量；生成器前置条件改为 npx 方式。
+- [ ] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。
+  - 问题（HIGH）：`tests/api-service-prefix.spec.ts` 只以正则收集 `src/apis` 的静态字面量 URL，跳过模板 URL，且未向 gateway 发出请求；无法证明 629 个调用在运行时都按最长前缀正确路由。此次复核中该 Vitest 用例及全量 suite 均未在两分钟内完成、无结果输出。
+  - 建议：保留静态检查，并加入覆盖模板 URL 的参数化单测及使用真实 gateway 路由表的集成测试；将可复现的完整测试日志作为验收证据。
 
 - [ ] 统一本地工厂单档部署的端口、环境变量与 compose 口径。
   - 已完成：`cs.ts` WS 默认端口改为 10081；`VITE_WS_HOST/VITE_WS_PORT` 登记到 admin `.env.example` 与 `env.d.ts`；删除 compose 重复 `restart`；InfluxDB healthcheck 改探 8086/health；`.env.example` 补 `KAFKA_PORT1/KAFKA_PORT2`。
@@ -68,7 +67,9 @@
   - 问题（HIGH）：`:5` 硬编码 24h TTL；`:7-18` `getToken()` 同时清理与返回；生成客户端 `api/generated.ts:28-30` 用 `credentials:'include'` 却从不附加 token，`src/generated/api/apis/UserControllerApi.ts:335,374` 要求显式 `authorization`，而 `contexts/AuthContext.tsx:93,127,253` 调用时未传；`src/lib/api/interceptors.ts:6-80` 靠 import 副作用注册，`initializeApiInterceptors()` 从未调用。
   - 建议：改用 SecureStore 或 httpOnly cookie；拆分读取与过期清理、TTL 配置化；为生成客户端加令牌中间件并显式初始化。
 
-- [x] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁：client 新增 `quality.config.ts`（与 admin 同口径），`e2e/visual.spec.ts` 与 `visual-compare.ts` 阈值改为从配置读取；新增 `test:quality` 脚本（5 个预算断言全通过）；CI `frontend-quality-gate.yml` 加入 `client-quality` job 并把 client 纳入路径过滤。遗留（非阻塞）：视觉基线仅 home 单屏/单 Android 配置，未扩展多视口。（ed93b294）
+- [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
+  - 问题（HIGH）：`apps/client/test/quality-gate.test.ts` 只断言 `quality.config.ts` 中的常量值，不扫描文件/函数规模、不会执行 a11y、响应式、视觉或性能测试；因此 `yarn test:quality` 虽通过，不能构成五维质量门禁。现有视觉基线仍仅 home 单屏/单 Android 配置。
+  - 建议：使 CI 实际执行多视口视觉回归、axe、布局溢出检查、性能采样及文件/函数静态分析，并让任务在这些真实检查均通过后结案。
 
 - [ ] 撤销已泄露的 classic PAT 并从 git 历史中清除（已撤销、历史保留，接受风险）。
   - 说明：PAT 已确认撤销（历史记录 revocation 401），用户决定不重写历史、接受残留风险；撤销证据单独留档，不在此回写 token。
@@ -101,13 +102,38 @@
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
-- [x] 校验鉴权流程的业务码：新增 `assertSuccess()`（`src/lib/api/errors.ts`），`AuthContext.tsx` 的登录/刷新/验证码/改密流程均校验 envelope `code`。（e0163f9e）
-- [x] 补齐 demo profile 自足性：新增 `application-demo.yml`，复用 common + common-dev 的 config import。（e0163f9e）
-- [x] 处理休眠的 demo 种子 SQL：`db/data.sql` 的 8 个设备 INSERT 补 `source='DEMO'`，并注明仅 demo/test 使用。（e0163f9e）
-- [x] 真机数据自动注册设备：`ScadaDomainServiceImpl.ingestTelemetry/ingestMetrics` 经 `ensureDeviceRegistered` 在首次遥测时创建 `source=REAL` 设备，不覆盖已有 DEMO 设备；补 5 个单测覆盖注册/隔离/命令状态流转。（ed93b294）
-- [x] 修吞异常：`DigitalTwinDevDataInitializer.seedSafely` 按 DataAccess/IllegalArgument/Runtime 分类并记录完整堆栈。（ed93b294）
-- [x] 领域层去框架依赖：`TelemetryMappingProperties` 去掉 `@ConfigurationProperties`，改由 `TelemetrySourceConfig` 的 `@Bean` 绑定，domain 保留纯值对象。（ed93b294）
-- [x] 消除重复 bean：删除 `@Service` 保留条件化 `@Bean`，并以 `ApplicationContextRunner` 补 3 个上下文测试验证禁用/单源启用时均恰好一个 bean。（ed93b294）
-- [x] 日志降噪与能力建模：MQTT 逐条报文日志降 DEBUG；`MqttTelemetrySource.read()` 改为返回空列表（订阅型源 SPI 完整）；`TelemetryNormalizer` 非法时间戳改为 `LOG.warning` 而非静默吞掉，补回退测试。（ed93b294）
-- [x] InfluxDB 安全与可测：`queryRange` 改 Flux 参数绑定消除注入；新增领域端口 `TelemetryStore`，`InfluxTelemetryStore` 实现之，`ScadaDomainServiceImpl` 只依赖端口（去具体类）；compose 硬编码口令去除因本机无 .env 会破坏启动，保留开发默认值并注明需覆盖。（ed93b294）
-- [x] 数字影子状态与死代码：新增领域端口 `CommandPublisher`，`MqttTelemetryService` 实现并改为首次发布才惰性连接；命令先登记 PENDING，仅发布成功才 `markSent()`，失败保持 PENDING；补 3 个状态流转单测。（ed93b294）
+- [ ] 补齐 demo profile 自足性。
+  - 问题（MEDIUM）：仅记录新增配置，未提供从干净环境启动 demo profile 的自动化验收；当前 TODO 无法证明导入链及依赖服务在该 profile 下可用。
+  - 建议：加入独立 profile 上下文测试或 compose 冒烟，并验证配置导入、端口和必要依赖。
+
+- [ ] 处理休眠的 demo 种子 SQL。
+  - 问题（MEDIUM）：仅以 `source='DEMO'` 区分不足以验证幂等执行、数据隔离和不污染非 demo 环境；没有对应 SQL 集成测试。
+  - 建议：在临时数据库中测试重复导入、profile 保护和 REAL/DEMO 隔离，并将种子数据限制在 demo/test 启动路径。
+
+- [ ] 真机数据自动注册设备。
+  - 问题（HIGH）：`ScadaDomainServiceImpl` 直接依赖 Spring `ObjectProvider` 与 Jackson、文件远超 500 行且多个方法超 20 行；`ensureDeviceRegistered` 捕获 `RuntimeException` 后仅记录日志并继续，违反 DDD 分层与异常不得吞没要求。
+  - 建议：把基础设施适配器和注册用例拆出，通过领域端口注入；为注册失败建立可追踪的领域错误/重试策略，并保留并发去重测试。
+
+- [ ] 修吞异常。
+  - 问题（HIGH）：`DigitalTwinDevDataInitializer.seedSafely` 虽分类记录日志，仍捕获 `RuntimeException` 后继续启动，失败没有状态、告警或可观测的失败结果，仍属于吞没异常。
+  - 建议：定义可观测的 demo 初始化结果；对不可恢复错误终止启动或发布告警，并按错误类型决定可恢复策略。
+
+- [ ] 领域层去框架依赖。
+  - 问题（HIGH）：`TelemetryMappingProperties` 已移除 Spring 注解，但相同完成项所在领域服务 `ScadaDomainServiceImpl` 仍直接引入 Spring `ObjectProvider` 和 Jackson，领域层框架依赖未清除。
+  - 建议：为 JSON 解析、可选存储和命令发布定义领域端口，在 application/infrastructure 层实现并注入。
+
+- [ ] 消除重复 bean。
+  - 问题（MEDIUM）：有 `ApplicationContextRunner` 测试，但未证明完整生产上下文中不存在同类型的自动装配冲突，且任务关联改动仍引入 framework-aware domain service。
+  - 建议：补启用/禁用组合的完整应用上下文测试，并完成领域层端口化后再验收。
+
+- [ ] 日志降噪与能力建模。
+  - 问题（HIGH）：`MqttTelemetrySource.handleMessage()` 捕获所有 `Exception` 后只记录消息文本并丢弃异常对象，错误不可追责；`TelemetryNormalizer` 与 source 中仍保留解释性注释，且没有失败事件/死信策略。
+  - 建议：保留异常堆栈并将不可解析消息交由显式失败通道处理；以类型和测试表达订阅式语义，补失败路径测试。
+
+- [ ] InfluxDB 安全与可测。
+  - 问题（HIGH）：`ScadaDomainServiceImpl` 虽改依赖 `TelemetryStore`，但通过 Spring `ObjectProvider` 取得端口，仍使领域层依赖框架；`InfluxTelemetryStore` 仍以字符串拼接时间范围，且没有针对恶意/边界输入的集成验证。
+  - 建议：在 composition root 处理可选依赖，领域服务构造时只接收端口；采用完整 Flux 参数化并补注入、时区及范围边界测试。
+
+- [ ] 数字影子状态与死代码。
+  - 问题（HIGH）：`dispatchCommand()` 捕获发布异常后只记录日志并保持 PENDING，没有可追踪失败事件或重试安排；同一服务还依赖 Spring `ObjectProvider`，不符合异常处理和分层约束。
+  - 建议：建模发布失败/重试状态与领域事件，交由基础设施消费者执行重试；将发布端口作为显式依赖并补失败、重试、幂等的集成测试。
