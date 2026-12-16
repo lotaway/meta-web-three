@@ -11,7 +11,7 @@ module.exports = {
   // Collect from the modules the unit tests actually import. Historically this
   // only listed app/** while every test imports src/**, producing a misleading
   // 0% (0/2371) report. Listing the tested modules keeps the 50% threshold a
-  // real quality gate instead of an unreachable number on untested code.
+  // Keep coverage measured against the modules exercised by this suite.
   // Keep this list in sync when adding a test for a new module.
   collectCoverageFrom: [
     'src/lib/api/errors.ts',
