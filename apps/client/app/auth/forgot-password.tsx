@@ -203,72 +203,82 @@ function useResetActions(
   return { onSendCode, onSubmit, onBack }
 }
 
-function ResetHeader({ colors, onBack }: ResetViewProps) {
+function ResetHeader({ colors, onBack, t }: ResetViewProps) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity
+        style={styles.backBtn}
+        onPress={onBack}
+        accessibilityRole="button"
+        accessibilityLabel={t('auth.back')}
+      >
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.title, { color: colors.text }]}>
-        忘记密码
+        {t('auth.reset_title')}
       </Text>
     </View>
   )
 }
 
-function PhoneNumberField({ colors, phone, setPhone }: ResetViewProps) {
+function PhoneNumberField({ colors, phone, setPhone, t }: ResetViewProps) {
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>
-        手机号
+        {t('auth.phone_number')}
       </Text>
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-        placeholder="请输入手机号"
+        placeholder={t('auth.phone_placeholder')}
         placeholderTextColor={colors.textSecondary}
         value={phone}
         onChangeText={setPhone}
         keyboardType="phone-pad"
         maxLength={11}
+        accessibilityLabel={t('auth.phone_number')}
       />
     </View>
   )
 }
 
-function CodeSendButton({ colors, countdown, loading, onSendCode }: ResetViewProps) {
+function CodeSendButton({ colors, countdown, loading, onSendCode, t }: ResetViewProps) {
   return (
     <TouchableOpacity
       style={[styles.codeBtn, { backgroundColor: countdown > 0 ? colors.border : colors.primary }]}
       onPress={onSendCode}
       disabled={countdown > 0 || loading}
+      accessibilityRole="button"
+      accessibilityLabel={t('auth.code_send')}
+      accessibilityState={{ disabled: countdown > 0 || loading }}
     >
       <Text style={styles.codeBtnText}>
-        {countdown > 0 ? `${countdown}s` : '获取验证码'}
+        {countdown > 0 ? `${countdown}s` : t('auth.code_send')}
       </Text>
     </TouchableOpacity>
   )
 }
 
-function CodeInput({ colors, verificationCode, setVerificationCode }: ResetViewProps) {
+function CodeInput({ colors, verificationCode, setVerificationCode, t }: ResetViewProps) {
   return (
     <TextInput
       style={[styles.codeInput, { color: colors.text, borderColor: colors.border }]}
-      placeholder="请输入验证码"
+      placeholder={t('auth.code_placeholder')}
       placeholderTextColor={colors.textSecondary}
       value={verificationCode}
       onChangeText={setVerificationCode}
       keyboardType="number-pad"
       maxLength={6}
+      accessibilityLabel={t('auth.verification_code')}
     />
   )
 }
 
 function VerificationCodeField(props: ResetViewProps) {
-  const { colors } = props
+  const { colors, t } = props
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>
-        验证码
+        {t('auth.verification_code')}
       </Text>
       <View style={styles.codeRow}>
         <CodeInput {...props} />
@@ -278,55 +288,60 @@ function VerificationCodeField(props: ResetViewProps) {
   )
 }
 
-function NewPasswordField({ colors, newPassword, setNewPassword }: ResetViewProps) {
+function NewPasswordField({ colors, newPassword, setNewPassword, t }: ResetViewProps) {
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>
-        新密码
+        {t('auth.new_password')}
       </Text>
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-        placeholder="8-18位密码"
+        placeholder={t('auth.password_length_hint')}
         placeholderTextColor={colors.textSecondary}
         value={newPassword}
         onChangeText={setNewPassword}
         secureTextEntry
         autoCapitalize="none"
+        accessibilityLabel={t('auth.new_password')}
       />
     </View>
   )
 }
 
-function ConfirmPasswordField({ colors, confirmPassword, setConfirmPassword }: ResetViewProps) {
+function ConfirmPasswordField({ colors, confirmPassword, setConfirmPassword, t }: ResetViewProps) {
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>
-        确认密码
+        {t('auth.confirm_password')}
       </Text>
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
-        placeholder="再次输入新密码"
+        placeholder={t('auth.confirm_password_placeholder')}
         placeholderTextColor={colors.textSecondary}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
         secureTextEntry
         autoCapitalize="none"
+        accessibilityLabel={t('auth.confirm_password')}
       />
     </View>
   )
 }
 
-function ResetSubmitButton({ colors, loading, onSubmit }: ResetViewProps) {
+function ResetSubmitButton({ colors, loading, onSubmit, t }: ResetViewProps) {
   return (
     <TouchableOpacity
       style={[styles.submitBtn, { backgroundColor: colors.primary }]}
       onPress={onSubmit}
       disabled={loading}
+      accessibilityRole="button"
+      accessibilityLabel={t('auth.reset_password')}
+      accessibilityState={{ disabled: loading, busy: loading }}
     >
       {loading ? (
         <ActivityIndicator color="#fff" />
       ) : (
-        <Text style={styles.submitBtnText}>重置密码</Text>
+        <Text style={styles.submitBtnText}>{t('auth.reset_password')}</Text>
       )}
     </TouchableOpacity>
   )

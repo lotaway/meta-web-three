@@ -224,7 +224,12 @@ function useLoginActions(
 function AuthHeader({ colors, t, onBack }: LoginViewProps) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity
+        style={styles.backBtn}
+        onPress={onBack}
+        accessibilityRole="button"
+        accessibilityLabel={t('auth.back')}
+      >
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.title, { color: colors.text }]}>
@@ -241,6 +246,9 @@ function TabButton({ label, isActive, colors, onPress }: {
     <TouchableOpacity
       style={[styles.tab, isActive && { borderBottomColor: colors.primary }]}
       onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: isActive }}
     >
       <Text style={[styles.tabText, { color: isActive ? colors.primary : colors.textSecondary }]}>
         {label}
@@ -282,6 +290,7 @@ function PhoneNumberField({ colors, phone, setPhone, t }: LoginViewProps) {
         onChangeText={setPhone}
         keyboardType="phone-pad"
         maxLength={11}
+        accessibilityLabel={t('auth.phone_number')}
       />
     </View>
   )
@@ -293,6 +302,9 @@ function CodeSendButton({ colors, countdown, loading, onSendCode, t }: LoginView
       style={[styles.codeBtn, { backgroundColor: countdown > 0 ? colors.border : colors.primary }]}
       onPress={onSendCode}
       disabled={countdown > 0 || loading}
+      accessibilityRole="button"
+      accessibilityLabel={t('auth.code_send')}
+      accessibilityState={{ disabled: countdown > 0 || loading }}
     >
       <Text style={styles.codeBtnText}>
         {countdown > 0 ? `${countdown}s` : t('auth.code_send')}
@@ -311,6 +323,7 @@ function CodeInput({ colors, verificationCode, setVerificationCode, t }: LoginVi
       onChangeText={setVerificationCode}
       keyboardType="number-pad"
       maxLength={6}
+      accessibilityLabel={t('auth.verification_code')}
     />
   )
 }
@@ -352,6 +365,7 @@ function UsernameField({ colors, username, setUsername, t }: LoginViewProps) {
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"
+        accessibilityLabel={t('auth.username')}
       />
     </View>
   )
@@ -371,6 +385,7 @@ function PasswordField({ colors, password, setPassword, t }: LoginViewProps) {
         onChangeText={setPassword}
         secureTextEntry
         autoCapitalize="none"
+        accessibilityLabel={t('auth.password')}
       />
     </View>
   )
@@ -378,7 +393,12 @@ function PasswordField({ colors, password, setPassword, t }: LoginViewProps) {
 
 function ForgotPasswordLink({ colors, onForgotPassword, t }: LoginViewProps) {
   return (
-    <TouchableOpacity style={styles.forgotLink} onPress={onForgotPassword}>
+    <TouchableOpacity
+      style={styles.forgotLink}
+      onPress={onForgotPassword}
+      accessibilityRole="button"
+      accessibilityLabel={t('auth.forgot_password')}
+    >
       <Text style={[styles.forgotText, { color: colors.primary }]}>
         {t('auth.forgot_password')}
       </Text>
@@ -402,6 +422,9 @@ function LoginSubmitButton({ colors, loading, onLogin, t }: LoginViewProps) {
       style={[styles.loginBtn, { backgroundColor: colors.primary }]}
       onPress={onLogin}
       disabled={loading}
+      accessibilityRole="button"
+      accessibilityLabel={t('auth.login_btn')}
+      accessibilityState={{ disabled: loading, busy: loading }}
     >
       {loading ? (
         <ActivityIndicator color="#fff" />

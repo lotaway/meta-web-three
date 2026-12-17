@@ -18,6 +18,11 @@
   },
   "auth": {
     "login_title": "登录",
+    "back": "返回",
+    "reset_title": "忘记密码",
+    "new_password": "新密码",
+    "password_length_hint": "8-18位密码",
+    "reset_password": "重置密码",
     "register_title": "注册",
     "login_phone": "验证码登录",
     "login_password": "密码登录",

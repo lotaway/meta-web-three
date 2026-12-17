@@ -18,6 +18,11 @@
   },
   "auth": {
     "login_title": "Login",
+    "back": "Back",
+    "reset_title": "Reset Password",
+    "new_password": "New Password",
+    "password_length_hint": "8-18 characters",
+    "reset_password": "Reset Password",
     "register_title": "Register",
     "login_phone": "SMS Login",
     "login_password": "Password Login",
