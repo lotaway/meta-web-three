@@ -64,9 +64,9 @@
 ### 3. 需决策 + 环境
 
 - [ ] 修复 `apps/client` 的鉴权 token 存储。
-  - 问题（BLOCKING）：`apps/client/src/lib/auth/tokenStorage.ts:3,23` 用 AsyncStorage 明文存储 Bearer token，无 `expo-secure-store`/Keychain/Keystore；应用含 `react-native-web`，web 端可直接被 XSS 读取。
-  - 问题（HIGH）：`:5` 硬编码 24h TTL；`:7-18` `getToken()` 同时清理与返回；生成客户端 `api/generated.ts:28-30` 用 `credentials:'include'` 却从不附加 token，`src/generated/api/apis/UserControllerApi.ts:335,374` 要求显式 `authorization`，而 `contexts/AuthContext.tsx:93,127,253` 调用时未传；`src/lib/api/interceptors.ts:6-80` 靠 import 副作用注册，`initializeApiInterceptors()` 从未调用。
-  - 建议：改用 SecureStore 或 httpOnly cookie；拆分读取与过期清理、TTL 配置化；为生成客户端加令牌中间件并显式初始化。
+  - 已完成：`tokenStorage.ts` 改用 `expo-secure-store`（iOS Keychain / Android Keystore）；TTL 由 `EXPO_PUBLIC_TOKEN_TTL_MS` 配置（默认 24h）并登记到 `.env.example`；`getToken()` 改为纯读取，过期清理拆成显式 `purgeExpiredToken()`；client jest 13 suites/124 tests、`tsc` 通过。（43430812）
+  - 遗留（HIGH）：生成客户端 `api/generated.ts:28-30` 用 `credentials:'include'` 却从不附加 token，`src/generated/api/apis/UserControllerApi.ts:335,374` 要求显式 `authorization`，而 `contexts/AuthContext.tsx:93,127,253` 调用时未传；`src/lib/api/interceptors.ts:6-80` 靠 import 副作用注册，`initializeApiInterceptors()` 从未调用。
+  - 建议：为生成客户端加令牌中间件并显式初始化；web 端若要彻底消除 XSS 风险需改 httpOnly cookie（需网关侧配合）。
 
 - [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
   - 问题（HIGH）：`apps/client/test/quality-gate.test.ts` 只断言 `quality.config.ts` 中的常量值，不扫描文件/函数规模、不会执行 a11y、响应式、视觉或性能测试；因此 `yarn test:quality` 虽通过，不能构成五维质量门禁。现有视觉基线仍仅 home 单屏/单 Android 配置。
