@@ -71,7 +71,3 @@ export function getWalletTransactionsAPI(walletId: number, params?: { pageNum?: 
     params,
   })
 }
-
-export function getTransactionByTxHashAPI(txHash: string) {
-  return http<WalletTransaction>({ url: `/api/v1/transactions/${txHash}`, method: 'get' })
-}
