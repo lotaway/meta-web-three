@@ -38,7 +38,8 @@
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
 
 - [ ] 补齐两个客户端的响应式与可访问性缺口。
-  - 问题（HIGH，client）：约 92 个 TSX 文件中仅 15 处 `accessibility*` 标注；`app/auth/login.tsx:227,241-248,292-296`、`forgot-password.tsx:209,240-248,321-325` 的按钮与 `TextInput`（`login.tsx:277-285`）无角色/标签/状态；`constants/Colors.ts:14` primary 对白底对比度 3.46:1、`:23` textSecondary 3.08:1、`:15` secondary 2.92:1，均低于 WCAG AA 4.5:1；`hooks/useResponsive.ts:13-24` 从未在生产使用；无溢出/横竖屏测试。
+  - 已完成（client）：登录与重置密码页所有按钮/输入框补 `accessibilityRole`/`accessibilityLabel`/`accessibilityState`，并把剩余硬编码中文改为 i18n；浅色主题 primary/secondary/textSecondary/fontColorLight 调至 WCAG AA（≥4.5:1），新增对比度回归测试；client jest 14 suites/126 tests、`tsc` 通过。（c64cc720）
+  - 遗留（HIGH，client）：其他约 90 个 TSX 文件的 a11y 标注仍稀疏；`hooks/useResponsive.ts:13-24` 从未在生产使用；无溢出/横竖屏视口测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
   - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度。
