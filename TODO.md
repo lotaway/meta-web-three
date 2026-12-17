@@ -45,8 +45,9 @@
   - 建议：补齐交互元素标签/角色/状态、把对比度调到 AA、扩展门禁到已登录页面与 640px、统一断点来源并加视口测试。
 
 - [ ] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。
-  - 问题（HIGH）：`tests/api-service-prefix.spec.ts` 只以正则收集 `src/apis` 的静态字面量 URL，跳过模板 URL，且未向 gateway 发出请求；无法证明 629 个调用在运行时都按最长前缀正确路由。此次复核中该 Vitest 用例及全量 suite 均未在两分钟内完成、无结果输出。
-  - 建议：保留静态检查，并加入覆盖模板 URL 的参数化单测及使用真实 gateway 路由表的集成测试；将可复现的完整测试日志作为验收证据。
+  - 已完成：把前缀映射与最长前缀解析抽到独立模块 `src/utils/servicePrefixMap.ts`，测试改为直接导入真实映射并覆盖模板 URL；删除无后端接口且无调用方的死函数 `getTransactionByTxHashAPI`；admin vitest 56/56、`vue-tsc` 通过，测试耗时 3.7 秒。（e5ea5cf4）
+  - 遗留（LOW）：尚未加入使用真实 gateway 路由表的端到端集成测试，当前断言停在前端解析层。
+  - 建议：如需进一步验收，增加 Testcontainers/compose 下经网关的路由冒烟；将可复现的完整测试日志作为证据。
 
 - [ ] 统一本地工厂单档部署的端口、环境变量与 compose 口径。
   - 已完成：`cs.ts` WS 默认端口改为 10081；`VITE_WS_HOST/VITE_WS_PORT` 登记到 admin `.env.example` 与 `env.d.ts`；删除 compose 重复 `restart`；InfluxDB healthcheck 改探 8086/health；`.env.example` 补 `KAFKA_PORT1/KAFKA_PORT2`。
