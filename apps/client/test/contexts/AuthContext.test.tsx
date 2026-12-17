@@ -1,8 +1,15 @@
 import { act, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { ssoApi, userApi } from '@/api/generated';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn().mockResolvedValue(null),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
 
 jest.mock('@/api/generated', () => ({
   ssoApi: {
@@ -60,7 +67,7 @@ describe('AuthContext auth flows', () => {
     });
 
     expect(ssoApi.loginByPhone).toHaveBeenCalledWith({ telephone: '13800000000', authCode: '123456' });
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith('@meta_web_three:auth_token', 'headtok');
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('meta_web_three_auth_token', 'headtok');
     expect(auth.isAuthenticated).toBe(true);
     expect(auth.userId).toBe(7);
   });

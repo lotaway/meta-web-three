@@ -1,7 +1,7 @@
 import { apiClient } from './client'
 import { clearToken, getToken } from '@/lib/auth/tokenStorage'
 
-export { getToken, setToken, clearToken } from '@/lib/auth/tokenStorage'
+export { getToken, setToken, clearToken, purgeExpiredToken } from '@/lib/auth/tokenStorage'
 
 apiClient.addRequestInterceptor(async (config: any) => {
   const token = await getToken()
