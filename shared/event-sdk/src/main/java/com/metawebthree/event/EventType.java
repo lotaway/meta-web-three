@@ -1,23 +1,27 @@
 package com.metawebthree.event;
 
+import com.metawebthree.event.domain.InventoryReleasedEvent;
+import com.metawebthree.event.domain.PaymentCompletedEvent;
+import com.metawebthree.event.domain.ShipmentCreatedEvent;
+
 public enum EventType {
 
-    ORDER_CREATED("order.created"),
+    ORDER_CREATED("order.created", OrderCreatedEvent.class),
     ORDER_UPDATED("order.updated"),
     ORDER_CANCELLED("order.cancelled"),
     ORDER_COMPLETED("order.completed"),
 
-    INVENTORY_RESERVED("inventory.reserved"),
-    INVENTORY_RELEASED("inventory.released"),
+    INVENTORY_RESERVED("inventory.reserved", InventoryReservedEvent.class),
+    INVENTORY_RELEASED("inventory.released", InventoryReleasedEvent.class),
     INVENTORY_ADJUSTED("inventory.adjusted"),
     INVENTORY_LOW_STOCK("inventory.low_stock"),
 
     PAYMENT_INITIATED("payment.initiated"),
-    PAYMENT_COMPLETED("payment.completed"),
+    PAYMENT_COMPLETED("payment.completed", PaymentCompletedEvent.class),
     PAYMENT_FAILED("payment.failed"),
     PAYMENT_REFUNDED("payment.refunded"),
 
-    SHIPMENT_CREATED("shipment.created"),
+    SHIPMENT_CREATED("shipment.created", ShipmentCreatedEvent.class),
     SHIPMENT_DISPATCHED("shipment.dispatched"),
     SHIPMENT_DELIVERED("shipment.delivered"),
 
@@ -87,12 +91,29 @@ public enum EventType {
     public static final String PRODUCTION_EVENTS_TOPIC = "production.events";
 
     private final String topic;
+    private final Class<? extends BaseEvent> eventClass;
 
     EventType(String topic) {
+        this(topic, BaseEvent.class);
+    }
+
+    EventType(String topic, Class<? extends BaseEvent> eventClass) {
         this.topic = topic;
+        this.eventClass = eventClass;
     }
 
     public String getTopic() {
         return topic;
+    }
+
+    public Class<? extends BaseEvent> getEventClass() {
+        return eventClass;
+    }
+
+    public static EventType fromTopic(String topic) {
+        for (EventType type : values()) {
+            if (type.topic.equals(topic)) return type;
+        }
+        throw new IllegalArgumentException("Unknown event topic: " + topic);
     }
 }

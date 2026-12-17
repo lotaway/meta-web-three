@@ -10,7 +10,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import com.metawebthree.common.BaseApplication;
 import com.metawebthree.gateway.auth.GatewayAuthProperties;
 
-@SpringBootApplication(exclude = QuartzAutoConfiguration.class)
+@SpringBootApplication(exclude = QuartzAutoConfiguration.class, scanBasePackages = {
+        "com.metawebthree.config",
+        "com.metawebthree.Filters",
+        "com.metawebthree.gateway"
+})
 @EnableDiscoveryClient
 @EnableScheduling
 @EnableConfigurationProperties(GatewayAuthProperties.class)

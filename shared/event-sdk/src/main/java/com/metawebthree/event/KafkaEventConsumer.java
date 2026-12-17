@@ -1,6 +1,7 @@
 package com.metawebthree.event;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -32,9 +33,16 @@ public class KafkaEventConsumer implements EventConsumer {
 
     @Override
     public <T extends BaseEvent> void subscribe(EventType eventType, EventHandler<T> handler) {
-        @SuppressWarnings("unchecked")
-        EventHandler<BaseEvent> castHandler = event -> handler.handle((T) event);
-        handlers.put(eventType.getTopic(), castHandler);
+        Class<? extends BaseEvent> expected = eventType.getEventClass();
+        EventHandler<BaseEvent> typedHandler = event -> {
+            if (!expected.isInstance(event)) {
+                throw new EventTypeMismatchException(expected, event.getClass(), eventType);
+            }
+            @SuppressWarnings("unchecked")
+            T typedEvent = (T) expected.cast(event);
+            handler.handle(typedEvent);
+        };
+        handlers.put(eventType.getTopic(), typedHandler);
     }
 
     @Override
@@ -76,18 +84,37 @@ public class KafkaEventConsumer implements EventConsumer {
     @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released}", 
                    groupId = "${spring.kafka.consumer.group-id:meta-web-three}")
     public void consume(String message) {
+        JsonNode node;
         try {
-            BaseEvent event = objectMapper.readValue(message, BaseEvent.class);
-            String topic = event.getEventType().getTopic();
-
-            EventHandler<BaseEvent> handler = handlers.get(topic);
-            if (handler != null) {
-                executor.submit(() -> handler.handle(event));
-            } else {
-                log.debug("No handler registered for topic: {}, skipping", topic);
-            }
+            node = objectMapper.readTree(message);
         } catch (JsonProcessingException e) {
-            log.error("Failed to deserialize event message: {}", message, e);
+            throw new EventDeserializationException("Invalid event JSON", e);
+        }
+
+        JsonNode typeNode = node.get("eventType");
+        if (typeNode == null || typeNode.isNull()) {
+            throw new EventDeserializationException("Missing eventType in event message");
+        }
+
+        EventType eventType;
+        try {
+            eventType = EventType.valueOf(typeNode.asText());
+        } catch (IllegalArgumentException e) {
+            throw new EventDeserializationException("Unknown eventType: " + typeNode.asText(), e);
+        }
+
+        BaseEvent event;
+        try {
+            event = objectMapper.treeToValue(node, eventType.getEventClass());
+        } catch (JsonProcessingException e) {
+            throw new EventDeserializationException("Failed to deserialize event " + eventType, e);
+        }
+
+        EventHandler<BaseEvent> handler = handlers.get(eventType.getTopic());
+        if (handler != null) {
+            executor.submit(() -> handler.handle(event));
+        } else {
+            log.debug("No handler registered for topic: {}", eventType.getTopic());
         }
     }
 

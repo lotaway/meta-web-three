@@ -16,7 +16,7 @@ import com.metawebthree.common.utils.UserJwtUtil;
  * beans are on by default; only storage-facing beans require an opt-in.
  */
 @AutoConfiguration
-@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@ConditionalOnWebApplication
 @ConditionalOnClass(StringRedisTemplate.class)
 @Import({TokenBlacklistService.class, PageConfigVO.class, JwtUtil.class, UserJwtUtil.class})
 public class CommonSecurityBeansAutoConfiguration {
