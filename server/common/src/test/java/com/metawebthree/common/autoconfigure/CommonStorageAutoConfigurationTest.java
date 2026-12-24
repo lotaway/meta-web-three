@@ -185,6 +185,22 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void serviceStringRedisTemplateDoesNotSuppressCommonGenericRedisTemplate() {
+        RedisConnectionFactory connectionFactory = mock(RedisConnectionFactory.class);
+        StringRedisTemplate customStringRedisTemplate = mock(StringRedisTemplate.class);
+
+        runner.withPropertyValues("meta.common.storage.redis.enabled=true")
+                .withBean("stringRedisTemplate", StringRedisTemplate.class, () -> customStringRedisTemplate)
+                .withBean(RedisConnectionFactory.class, () -> connectionFactory)
+                .withConfiguration(AutoConfigurations.of(RedisCacheAutoConfiguration.class, RedisAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean("stringRedisTemplate")).isSameAs(customStringRedisTemplate);
+                    assertThat(context.getBean("redisTemplate")).isInstanceOf(RedisTemplate.class);
+                    assertThat(context.getBean("redisTemplate")).isNotSameAs(customStringRedisTemplate);
+                });
+    }
+
+    @Test
     void redisHelpersAreCreatedOnlyWhenEnabledAndUseServiceBeans() {
         RedisConnectionFactory connectionFactory = mock(RedisConnectionFactory.class);
         RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
