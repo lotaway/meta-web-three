@@ -81,6 +81,7 @@
     - CI 编译验证发现 common 含有生成后的 gRPC/Protobuf Java API，且多个服务直接引用这些消息/Stub；已恢复 `grpc-protobuf`、`grpc-stub`、`protobuf-java` 作为 common 公共 RPC API 的必需依赖，仅将没有服务端通道创建代码使用的 `grpc-netty` 传输实现保留为 optional。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
     - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis/pool/cache 依赖（gateway、mall-user、platform）；JWT 依赖仅由 gateway/mall-user 显式声明；factory/data-pipeline 不再声明未使用的 Redis starter；12 个 PostgreSQL 服务直接声明 MyBatis/PostgreSQL，且 12 个服务均使用分页拦截器并直接声明 jsqlparser；data-pipeline 保留自有 ClickHouse/MyBatis 依赖并关闭 common database；MyBatis-Plus Join 由使用 MPJBaseMapper 的 mall-catalog/mall-trade/mall-user/platform 声明；common 不再依赖或默认创建 WebClient，WebFlux 仅由 gateway/catalog/trade 在各自 POM 显式声明；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
+    - 依赖边界复查发现 `DefaultS3Service` 使用 Dubbo 的 `HttpStatus` 判断 S3 404，但 Dubbo 已是 optional，S3 客户端不应依赖 Dubbo；现改为直接判断 HTTP 404，解除 S3 provider 对 Dubbo runtime 的隐式依赖。
   - [ ] 7. 明确微服务启用清单并迁移配置。
     - 已迁移已确认的使用方：Redis（gateway/mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）、方法日志（mall-trade）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
     - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。

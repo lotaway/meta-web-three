@@ -10,7 +10,6 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 import java.io.IOException;
 import java.util.Optional;
 
-import org.apache.dubbo.remoting.http12.HttpStatus;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
@@ -42,7 +41,7 @@ public class DefaultS3Service {
         try {
             return Optional.of(s3Client.getObject(builder -> builder.bucket(bucketName).key(key)).readAllBytes());
         } catch (S3Exception e) {
-            if (e.statusCode() == HttpStatus.NOT_FOUND.getCode()) {
+            if (e.statusCode() == 404) {
                 return Optional.empty();
             } else {
                 throw e;
