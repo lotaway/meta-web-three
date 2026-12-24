@@ -178,7 +178,8 @@
     <!-- Redis + Cache -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-data-redis</artifactId>\n      <optional>true</optional>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>org.apache.commons</groupId>
@@ -196,13 +197,15 @@
     <!-- AWS S3 -->
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
-      <artifactId>s3</artifactId>\n      <optional>true</optional>
+      <artifactId>s3</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- MinIO -->
     <dependency>
       <groupId>io.minio</groupId>
-      <artifactId>minio</artifactId>\n      <optional>true</optional>
+      <artifactId>minio</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- RocksDB -->
@@ -226,17 +229,20 @@
     <!-- Elasticsearch -->
     <dependency>
       <groupId>co.elastic.clients</groupId>
-      <artifactId>elasticsearch-java</artifactId>\n      <optional>true</optional>
+      <artifactId>elasticsearch-java</artifactId>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>org.elasticsearch.client</groupId>
-      <artifactId>elasticsearch-rest-client</artifactId>\n      <optional>true</optional>
+      <artifactId>elasticsearch-rest-client</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- Spring Kafka -->
     <dependency>
       <groupId>org.springframework.kafka</groupId>
-      <artifactId>spring-kafka</artifactId>\n      <optional>true</optional>
+      <artifactId>spring-kafka</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- Resilience4j -->
@@ -252,13 +258,15 @@
     <!-- RocketMQ -->
     <dependency>
       <groupId>org.apache.rocketmq</groupId>
-      <artifactId>rocketmq-client</artifactId>\n      <optional>true</optional>
+      <artifactId>rocketmq-client</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- Quartz Scheduler -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-quartz</artifactId>\n      <optional>true</optional>
+      <artifactId>spring-boot-starter-quartz</artifactId>
+      <optional>true</optional>
     </dependency>
 
     <!-- GraphQL (for Federation subgraph services) -->

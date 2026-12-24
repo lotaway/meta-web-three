@@ -31,15 +31,12 @@ public class RocksDBManager {
     @Value("${logging.expire-time}")
     private long EXPIRE_TIME;
 
-    static {
-        RocksDB.loadLibrary();
-    }
-
     private RocksDB db;
     private final ObjectMapper mapper = new ObjectMapper();
 
     @PostConstruct
     public void init() throws RocksDBException {
+        RocksDB.loadLibrary();
         boolean result = createDirectory(BASE_PATH);
         if (!result) {
             throw new RocksDBException("Failed to create directory: " + BASE_PATH);

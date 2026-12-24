@@ -1,9 +1,7 @@
 package com.metawebthree.common.VO;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 
-@Component
 @ConfigurationProperties(prefix = "project.author")
 public class ProjectAuthorVO {
     private String name;

@@ -16,6 +16,8 @@ meta:
     features:
       scheduler:
         enabled: true
+      method-logging:
+        enabled: true
 spring:
   application:
     name: mall-trade-service

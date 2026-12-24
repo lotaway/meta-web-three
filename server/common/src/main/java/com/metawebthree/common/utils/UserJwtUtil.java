@@ -1,11 +1,9 @@
 package com.metawebthree.common.utils;
 
 import io.jsonwebtoken.Claims;
-import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.Map;
 
-@Component
 public class UserJwtUtil extends JwtUtil {
 
     private final static String USER_NAME_KEY = "name";

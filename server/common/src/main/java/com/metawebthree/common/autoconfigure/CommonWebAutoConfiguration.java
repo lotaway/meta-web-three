@@ -11,9 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.metawebthree.common.config.CommonSecurityConfig;
 import com.metawebthree.common.config.RestClientConfig;
 import com.metawebthree.common.config.SwaggerConfig;
-import com.metawebthree.common.config.WebConfig;
 import com.metawebthree.common.exception.GlobalExceptionHandler;
-import com.metawebthree.common.interceptor.SecurityInterceptor;
 
 /**
  * Security and web infrastructure that is on by default for every servlet
@@ -24,8 +22,6 @@ import com.metawebthree.common.interceptor.SecurityInterceptor;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Import({
         CommonSecurityConfig.class,
-        WebConfig.class,
-        SecurityInterceptor.class,
         RestClientConfig.class,
         SwaggerConfig.class,
         GlobalExceptionHandler.class
