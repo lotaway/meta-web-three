@@ -171,140 +171,145 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
 
     @Override
     public DashboardMetrics getDashboardMetrics(String workshopId) {
-        List<Equipment> equipments = workshopId != null && !workshopId.isEmpty()
-            ? equipmentRepository.findByWorkshopId(workshopId)
-            : equipmentRepository.findByStatusCode("ONLINE");
-
-        int totalEquipment = equipments.size();
-        int onlineEquipment = (int) equipments.stream()
-            .filter(e -> e.getStatus() != null && e.getStatus() == Equipment.EquipmentStatus.ONLINE)
-            .count();
-        int runningEquipment = (int) equipments.stream()
-            .filter(e -> e.getStatus() != null && e.getStatus() == Equipment.EquipmentStatus.RUNNING)
-            .count();
-        int idleEquipment = (int) equipments.stream()
-            .filter(e -> e.getStatus() != null && e.getStatus() == Equipment.EquipmentStatus.IDLE)
-            .count();
-        int warningEquipment = (int) equipments.stream()
-            .filter(e -> e.getStatus() != null && e.getStatus() == Equipment.EquipmentStatus.WARNING)
-            .count();
-        int errorEquipment = (int) equipments.stream()
-            .filter(e -> e.getStatus() != null && e.getStatus() == Equipment.EquipmentStatus.ERROR)
-            .count();
-        int offlineEquipment = (int) equipments.stream()
-            .filter(e -> e.getStatus() != null && e.getStatus() == Equipment.EquipmentStatus.OFFLINE)
-            .count();
-
-        double avgOee = equipments.stream()
-            .filter(e -> e.getUtilizationRate() != null)
-            .mapToDouble(Equipment::getUtilizationRate)
-            .average()
-            .orElse(0.0);
-
-        int todayOutput = equipments.stream()
-            .filter(e -> e.getTodayOutput() != null)
-            .mapToInt(Equipment::getTodayOutput)
-            .sum();
-
-        List<AndonEvent> activeAlerts = andonEventRepository.findByStatus(AndonEvent.AndonEventStatus.PENDING);
-        int activeAlertCount = activeAlerts.size();
-
-        List<WorkOrder> pendingOrders = workOrderRepository.findByStatus(WorkOrder.WorkOrderStatus.PENDING);
-        int pendingOrderCount = pendingOrders.size();
-
+        List<Equipment> equipments = findDashboardEquipments(workshopId);
         return new DashboardMetrics(
-            totalEquipment, onlineEquipment, runningEquipment, idleEquipment,
-            warningEquipment, errorEquipment, offlineEquipment,
-            Math.round(avgOee * 100.0) / 100.0, todayOutput, activeAlertCount, pendingOrderCount
+            equipments.size(),
+            countEquipment(equipments, Equipment.EquipmentStatus.ONLINE),
+            countEquipment(equipments, Equipment.EquipmentStatus.RUNNING),
+            countEquipment(equipments, Equipment.EquipmentStatus.IDLE),
+            countEquipment(equipments, Equipment.EquipmentStatus.WARNING),
+            countEquipment(equipments, Equipment.EquipmentStatus.ERROR),
+            countEquipment(equipments, Equipment.EquipmentStatus.OFFLINE),
+            averageUtilization(equipments),
+            sumTodayOutput(equipments),
+            andonEventRepository.findByStatus(AndonEvent.AndonEventStatus.PENDING).size(),
+            workOrderRepository.findByStatus(WorkOrder.WorkOrderStatus.PENDING).size()
         );
     }
 
     @Override
     public List<EquipmentStatusSummary> getEquipmentStatusSummary(String workshopId) {
-        List<Equipment> equipments = workshopId != null && !workshopId.isEmpty()
-            ? equipmentRepository.findByWorkshopId(workshopId)
-            : equipmentRepository.findByStatusCode("ONLINE");
-
-        return equipments.stream()
-            .map(e -> new EquipmentStatusSummary(
-                e.getId(),
-                e.getEquipmentCode(),
-                e.getEquipmentName(),
-                e.getStatus() != null ? e.getStatus().name() : "UNKNOWN",
-                e.getUtilizationRate(),
-                e.getTodayOutput(),
-                e.getLastHeartbeat() != null ? e.getLastHeartbeat().format(FORMATTER) : "-",
-                e.getCurrentTaskNo()
-            ))
+        return findDashboardEquipments(workshopId).stream()
+            .map(this::toEquipmentStatusSummary)
             .collect(Collectors.toList());
     }
 
     @Override
     public List<AlertSummary> getActiveAlerts(String workshopId) {
         List<AndonEvent> events = andonEventRepository.findByStatus(AndonEvent.AndonEventStatus.PENDING);
-        
         if (workshopId != null && !workshopId.isEmpty()) {
             events = events.stream()
-                .filter(e -> workshopId.equals(e.getWorkshopId()))
+                .filter(event -> workshopId.equals(event.getWorkshopId()))
                 .collect(Collectors.toList());
         }
-
-        return events.stream()
-            .map(e -> {
-                String eqName = null;
-                if (e.getEquipmentId() != null) {
-                    eqName = equipmentRepository.findById(Long.parseLong(e.getEquipmentId()))
-                        .map(Equipment::getEquipmentName)
-                        .orElse(null);
-                }
-                return new AlertSummary(
-                    e.getId(),
-                    e.getEventNo(),
-                    e.getLevelCode(),
-                    e.getLevelName(),
-                    e.getEquipmentId(),
-                    e.getEquipmentId(),
-                    eqName,
-                    e.getDescription(),
-                    e.getStatus() != null ? e.getStatus().name() : "UNKNOWN",
-                    e.getOccurredAt() != null ? e.getOccurredAt().format(FORMATTER) : "-",
-                    e.getReporterName()
-                );
-            })
-            .collect(Collectors.toList());
+        return events.stream().map(this::toAlertSummary).collect(Collectors.toList());
     }
 
     @Override
     public ProductionStats getProductionStats(String workshopId) {
-        List<WorkOrder> orders = workshopId != null && !workshopId.isEmpty()
+        List<WorkOrder> orders = findProductionOrders(workshopId);
+        int completedOutput = sumCompletedOutput(orders);
+        int plannedOutput = sumPlannedOutput(orders);
+        return new ProductionStats(
+            orders.size(),
+            countWorkOrders(orders, WorkOrder.WorkOrderStatus.IN_PROGRESS),
+            countWorkOrders(orders, WorkOrder.WorkOrderStatus.COMPLETED),
+            countWorkOrders(orders, WorkOrder.WorkOrderStatus.PENDING),
+            completedOutput,
+            plannedOutput,
+            0,
+            0,
+            completionRate(completedOutput, plannedOutput)
+        );
+    }
+
+    private List<Equipment> findDashboardEquipments(String workshopId) {
+        return workshopId != null && !workshopId.isEmpty()
+            ? equipmentRepository.findByWorkshopId(workshopId)
+            : equipmentRepository.findByStatusCode("ONLINE");
+    }
+
+    private int countEquipment(List<Equipment> equipments, Equipment.EquipmentStatus status) {
+        return (int) equipments.stream().filter(equipment -> equipment.getStatus() == status).count();
+    }
+
+    private double averageUtilization(List<Equipment> equipments) {
+        double average = equipments.stream()
+            .filter(equipment -> equipment.getUtilizationRate() != null)
+            .mapToDouble(Equipment::getUtilizationRate)
+            .average()
+            .orElse(0.0);
+        return Math.round(average * 100.0) / 100.0;
+    }
+
+    private int sumTodayOutput(List<Equipment> equipments) {
+        return equipments.stream()
+            .filter(equipment -> equipment.getTodayOutput() != null)
+            .mapToInt(Equipment::getTodayOutput)
+            .sum();
+    }
+
+    private EquipmentStatusSummary toEquipmentStatusSummary(Equipment equipment) {
+        return new EquipmentStatusSummary(
+            equipment.getId(),
+            equipment.getEquipmentCode(),
+            equipment.getEquipmentName(),
+            equipment.getStatus() != null ? equipment.getStatus().name() : "UNKNOWN",
+            equipment.getUtilizationRate(),
+            equipment.getTodayOutput(),
+            equipment.getLastHeartbeat() != null ? equipment.getLastHeartbeat().format(FORMATTER) : "-",
+            equipment.getCurrentTaskNo()
+        );
+    }
+
+    private AlertSummary toAlertSummary(AndonEvent event) {
+        String equipmentName = event.getEquipmentId() == null
+            ? null
+            : equipmentRepository.findById(Long.parseLong(event.getEquipmentId()))
+                .map(Equipment::getEquipmentName)
+                .orElse(null);
+        return new AlertSummary(
+            event.getId(),
+            event.getEventNo(),
+            event.getLevelCode(),
+            event.getLevelName(),
+            event.getEquipmentId(),
+            event.getEquipmentId(),
+            equipmentName,
+            event.getDescription(),
+            event.getStatus() != null ? event.getStatus().name() : "UNKNOWN",
+            event.getOccurredAt() != null ? event.getOccurredAt().format(FORMATTER) : "-",
+            event.getReporterName()
+        );
+    }
+
+    private List<WorkOrder> findProductionOrders(String workshopId) {
+        return workshopId != null && !workshopId.isEmpty()
             ? workOrderRepository.findByWorkshopId(workshopId)
             : workOrderRepository.findAll();
+    }
 
-        int totalWorkOrders = orders.size();
-        int inProgressWorkOrders = (int) orders.stream()
-            .filter(o -> o.getStatus() == WorkOrder.WorkOrderStatus.IN_PROGRESS)
-            .count();
-        int completedWorkOrders = (int) orders.stream()
-            .filter(o -> o.getStatus() == WorkOrder.WorkOrderStatus.COMPLETED)
-            .count();
-        int pendingWorkOrders = (int) orders.stream()
-            .filter(o -> o.getStatus() == WorkOrder.WorkOrderStatus.PENDING)
-            .count();
+    private int countWorkOrders(List<WorkOrder> orders, WorkOrder.WorkOrderStatus status) {
+        return (int) orders.stream().filter(order -> order.getStatus() == status).count();
+    }
 
-        int todayOutput = orders.stream()
-            .filter(o -> o.getCompletedQuantity() != null)
+    private int sumCompletedOutput(List<WorkOrder> orders) {
+        return orders.stream()
+            .filter(order -> order.getCompletedQuantity() != null)
             .mapToInt(WorkOrder::getCompletedQuantity)
             .sum();
+    }
 
-        int todayPlannedOutput = orders.stream()
-            .filter(o -> o.getQuantity() != null)
+    private int sumPlannedOutput(List<WorkOrder> orders) {
+        return orders.stream()
+            .filter(order -> order.getQuantity() != null)
             .mapToInt(WorkOrder::getQuantity)
             .sum();
+    }
 
-        return new ProductionStats(
-            totalWorkOrders, inProgressWorkOrders, completedWorkOrders, pendingWorkOrders,
-            todayOutput, todayPlannedOutput, 0, 0,
-            todayPlannedOutput > 0 ? Math.round((double) todayOutput / todayPlannedOutput * 10000.0) / 100.0 : 0.0
-        );
+    private double completionRate(int completedOutput, int plannedOutput) {
+        return plannedOutput > 0
+            ? Math.round((double) completedOutput / plannedOutput * 10000.0) / 100.0
+            : 0.0;
     }
 }
