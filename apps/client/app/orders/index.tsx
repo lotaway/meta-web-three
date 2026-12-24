@@ -18,14 +18,15 @@ import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { orderApi } from '@/api/generated'
 import { useAuth } from '@/contexts/AuthContext'
+import type { OrderView, OrderItemView } from '@/src/types/order'
 
-type OrderStatus = 'all' | 'unpaid' | 'undelivered' | 'received' | 'completed' | 'refund'
+type OrderStatus = 'all' | 'unpaid' | 'undelivered' | 'received' | 'completed' | 'refund' | 'cancelled'
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
 type AppRouter = ReturnType<typeof useRouter>
 type UserId = NonNullable<ReturnType<typeof useAuth>['userId']>
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
-type SetOrders = React.Dispatch<React.SetStateAction<any[]>>
+type SetOrders = React.Dispatch<React.SetStateAction<OrderView[]>>
 type PageNumRef = React.MutableRefObject<number>
 
 const STATUS_TABS: { key: OrderStatus; label: string }[] = [
@@ -35,6 +36,7 @@ const STATUS_TABS: { key: OrderStatus; label: string }[] = [
   { key: 'received', label: '待收货' },
   { key: 'completed', label: '已完成' },
   { key: 'refund', label: '退款' },
+  { key: 'cancelled', label: '已取消' },
 ]
 
 const STATUS_MAP: Record<OrderStatus, number | undefined> = {
@@ -44,6 +46,7 @@ const STATUS_MAP: Record<OrderStatus, number | undefined> = {
   received: 2,
   completed: 3,
   refund: 4,
+  cancelled: 5,
 }
 
 const PAGE_SIZE = 10
@@ -55,6 +58,8 @@ function getStatusText(status: number, t: Translate): string {
     2: t('orders.status_received'),
     3: t('orders.status_completed'),
     4: t('orders.status_refund'),
+    5: t('orders.status_cancelled'),
+    6: t('orders.status_unknown'),
   }
   return statusTexts[status] || ''
 }
@@ -74,14 +79,14 @@ async function fetchOrderPage(
   userId: UserId,
   status: number | undefined,
   pageNum: number
-): Promise<any[] | undefined> {
+): Promise<OrderView[] | undefined> {
   const response = await orderApi.list4({
-    userId,
+    xUserId: userId,
     status,
     pageNum,
     pageSize: PAGE_SIZE,
-  } as any)
-  return response.data ? (response.data as any[]) : undefined
+  })
+  return Array.isArray(response.data) ? response.data as OrderView[] : undefined
 }
 
 function beginOrdersLoad(
@@ -102,7 +107,7 @@ function beginOrdersLoad(
 }
 
 function applyLoadedOrders(
-  newOrders: any[],
+  newOrders: OrderView[],
   isRefresh: boolean,
   setOrders: SetOrders,
   setHasMore: SetBoolean,
@@ -148,7 +153,7 @@ async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
 
 function useListState(initialStatus: OrderStatus) {
   const [activeTab, setActiveTab] = useState<OrderStatus>(initialStatus)
-  const [orders, setOrders] = useState<any[]>([])
+  const [orders, setOrders] = useState<OrderView[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
@@ -200,7 +205,7 @@ interface OrdersViewProps extends ListActions {
   t: Translate
   router: AppRouter
   activeTab: OrderStatus
-  orders: any[]
+  orders: OrderView[]
   loading: boolean
   loadingMore: boolean
   hasMore: boolean
@@ -296,7 +301,7 @@ function OrderFooterActions({ status, colors, t }: { status: number; colors: App
   )
 }
 
-function OrderCardFooter({ item, colors, t }: { item: any; colors: AppColors; t: Translate }) {
+function OrderCardFooter({ item, colors, t }: { item: OrderView; colors: AppColors; t: Translate }) {
   return (
     <View style={[styles.orderFooter, { borderTopColor: colors.border }]}>
       <Text style={[styles.totalText, { color: colors.text }]}>
@@ -307,7 +312,7 @@ function OrderCardFooter({ item, colors, t }: { item: any; colors: AppColors; t:
   )
 }
 
-function OrderProductRow({ product, colors }: { product: any; colors: AppColors }) {
+function OrderProductRow({ product, colors }: { product: OrderItemView; colors: AppColors }) {
   return (
     <View style={styles.orderItemRow}>
       <Image source={{ uri: product.productPic || '' }} style={styles.productImage} />
@@ -324,10 +329,10 @@ function OrderProductRow({ product, colors }: { product: any; colors: AppColors 
   )
 }
 
-function OrderProductList({ item, colors, t }: { item: any; colors: AppColors; t: Translate }) {
+function OrderProductList({ item, colors, t }: { item: OrderView; colors: AppColors; t: Translate }) {
   return (
     <View style={styles.orderContent}>
-      {item.orderItems?.slice(0, 3).map((product: any, index: number) => (
+      {item.orderItems?.slice(0, 3).map((product: OrderItemView, index: number) => (
         <OrderProductRow key={index} product={product} colors={colors} />
       ))}
       {item.orderItems?.length > 3 && (
@@ -339,7 +344,7 @@ function OrderProductList({ item, colors, t }: { item: any; colors: AppColors; t
   )
 }
 
-function OrderCardHeader({ item, colors, t }: { item: any; colors: AppColors; t: Translate }) {
+function OrderCardHeader({ item, colors, t }: { item: OrderView; colors: AppColors; t: Translate }) {
   return (
     <View style={styles.orderHeader}>
       <Text style={[styles.orderNo, { color: colors.text }]}>
@@ -352,7 +357,7 @@ function OrderCardHeader({ item, colors, t }: { item: any; colors: AppColors; t:
   )
 }
 
-function OrderCard({ item, colors, t, onPress }: { item: any; colors: AppColors; t: Translate; onPress: () => void }) {
+function OrderCard({ item, colors, t, onPress }: { item: OrderView; colors: AppColors; t: Translate; onPress: () => void }) {
   return (
     <TouchableOpacity
       style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}
