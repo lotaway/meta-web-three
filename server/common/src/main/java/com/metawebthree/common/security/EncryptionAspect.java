@@ -7,6 +7,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 
 /**
@@ -64,14 +65,13 @@ public class EncryptionAspect {
         
         // Decrypt sensitive fields in result
         if (result != null) {
-            if (result instanceof List) {
-                List<?> list = (List<?>) result;
-                for (Object item : list) {
+            if (result instanceof Iterable<?> items) {
+                for (Object item : items) {
                     if (item != null) {
                         decryptFields(item);
                     }
                 }
-            } else {
+            } else if (!decryptPageRecords(result)) {
                 decryptFields(result);
             }
         }
@@ -79,6 +79,26 @@ public class EncryptionAspect {
         return result;
     }
     
+    private boolean decryptPageRecords(Object result) {
+        try {
+            Method getRecords = result.getClass().getMethod("getRecords");
+            Object records = getRecords.invoke(result);
+            if (records instanceof Iterable<?> items) {
+                for (Object item : items) {
+                    if (item != null) {
+                        decryptFields(item);
+                    }
+                }
+                return true;
+            }
+        } catch (NoSuchMethodException e) {
+            return false;
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to decrypt paged records", e);
+        }
+        return false;
+    }
+
     /**
      * Encrypt fields annotated with @EncryptField
      */
