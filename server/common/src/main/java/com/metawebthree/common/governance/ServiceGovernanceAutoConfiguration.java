@@ -30,7 +30,7 @@ import java.time.Duration;
  */
 @AutoConfiguration
 @Slf4j
-@ConditionalOnClass(CircuitBreakerRegistry.class)
+@ConditionalOnClass(value = CircuitBreakerRegistry.class, name = "org.apache.dubbo.config.annotation.DubboService")
 @ConditionalOnProperty(prefix = "meta.common.features.service-governance", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(ServiceGovernanceProperties.class)
 @Import({ServiceGovernanceAspect.class, ServiceGovernanceController.class})
