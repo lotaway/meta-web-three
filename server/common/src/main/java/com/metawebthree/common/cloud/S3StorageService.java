@@ -17,6 +17,7 @@ import java.util.Date;
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "storage.type", havingValue = "s3")
+@ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class S3StorageService implements StorageService {
 
