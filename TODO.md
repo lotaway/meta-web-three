@@ -295,6 +295,8 @@
   - 遗留：补充 `DigitalTwinDeviceRegistrationAdapter` 的新设备注册、已有 DEMO 设备不覆盖、并发重复注册测试；确定注册失败的重试策略。
 
 - [ ] 修吞异常。
+  - 已修复（gateway）：API Key 验证 Dubbo RPC 不可用时不再返回 null 并伪装成 401 凭据错误，改为 HTTP 503；明确区分服务不可用与 API Key/Secret 无效。
+  - 已修复（gateway）：CategoryClient 和 InventoryClient 的 Dubbo 查询失败不再返回空 map/list/connection 伪装成无数据，改为抛出带原始 cause 的 `BusinessException(SYSTEM_ERROR)`，与 UserClient、OrderClient、ProductClient 的错误传播行为保持一致。
   - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
 - 已补齐：demo 种子初始化为车间、产线、设备、告警四个步骤记录开始/完成/失败日志和耗时；失败日志保留完整堆栈，且仍 fail-fast 终止启动。
   - 遗留：评估按错误类型区分可恢复与不可恢复策略；当前所有种子写入失败均按不可恢复处理并终止启动。
