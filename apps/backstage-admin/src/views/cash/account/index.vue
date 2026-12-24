@@ -116,6 +116,7 @@ const handleDelete = async (row: BankAccount) => {
     ElMessage.success(t('cash.account.deleteSuccess'))
     getList()
   } catch (error) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete account:', error)
     ElMessage.error(t('cash.account.deleteFailed'))
   }
