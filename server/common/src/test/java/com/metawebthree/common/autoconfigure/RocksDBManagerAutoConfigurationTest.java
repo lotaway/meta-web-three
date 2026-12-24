@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.context.FilteredClassLoader;
 
 import java.nio.file.Path;
 
@@ -22,6 +23,13 @@ class RocksDBManagerAutoConfigurationTest {
     @Test
     void rocksDbManagerIsDisabledByDefault() {
         runner.run(context -> assertThat(context).doesNotHaveBean(RocksDBManager.class));
+    }
+
+    @Test
+    void rocksDbManagerIsSkippedWhenOptionalRuntimeIsMissing() {
+        runner.withClassLoader(new FilteredClassLoader("org.rocksdb"))
+                .withPropertyValues("meta.common.features.rocksdb-manager.enabled=true")
+                .run(context -> assertThat(context).doesNotHaveBean("rocksDBManager"));
     }
 
     @Test
