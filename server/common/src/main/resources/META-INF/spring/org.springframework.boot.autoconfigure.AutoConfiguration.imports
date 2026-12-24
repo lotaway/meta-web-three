@@ -1,6 +1,7 @@
 com.metawebthree.common.autoconfigure.CommonWebAutoConfiguration
 com.metawebthree.common.autoconfigure.CommonSecurityBeansAutoConfiguration
 com.metawebthree.common.autoconfigure.DatabaseAutoConfiguration
+com.metawebthree.common.autoconfigure.MybatisPlusDefaultsAutoConfiguration
 com.metawebthree.common.autoconfigure.RedisCacheAutoConfiguration
 com.metawebthree.common.autoconfigure.ElasticsearchAutoConfiguration
 com.metawebthree.common.autoconfigure.RocketMQAutoConfiguration
