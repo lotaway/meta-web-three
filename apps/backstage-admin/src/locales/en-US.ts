@@ -1996,6 +1996,7 @@ export default {
       remark: 'Remark',
     },
     reconciliation: {
+      invalidItem: 'Check reconciliation item type, amounts and transaction date within the statement period',
       items: 'Reconciliation Items',
       addItem: 'Add Item',
       itemType: 'Item Type',
