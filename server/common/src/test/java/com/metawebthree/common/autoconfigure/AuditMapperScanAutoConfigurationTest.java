@@ -29,6 +29,28 @@ class AuditMapperScanAutoConfigurationTest {
             });
 
     @Test
+    void auditCannotBeEnabledWithoutDatabaseOptIn() {
+        runner.withPropertyValues("meta.common.features.audit.enabled=true")
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(OperationLogRepository.class);
+                    assertThat(context).doesNotHaveBean(OperationLogService.class);
+                });
+    }
+
+    @Test
+    void customAuditRepositoryOverridesMapperScanDefault() {
+        OperationLogRepository custom = mock(OperationLogRepository.class);
+        runner.withPropertyValues(
+                        "meta.common.storage.database.enabled=true",
+                        "meta.common.features.audit.enabled=true")
+                .withBean(OperationLogRepository.class, () -> custom)
+                .run(context -> {
+                    assertThat(context.getBean(OperationLogRepository.class)).isSameAs(custom);
+                    assertThat(context).hasSingleBean(OperationLogService.class);
+                });
+    }
+
+    @Test
     void auditMapperAndServicesAreCreatedOnlyWhenDatabaseAndAuditAreEnabled() {
         runner.run(context -> {
             assertThat(context).doesNotHaveBean(GlobalConfig.class);
