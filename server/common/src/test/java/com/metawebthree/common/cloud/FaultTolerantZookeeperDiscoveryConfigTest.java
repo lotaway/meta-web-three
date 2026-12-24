@@ -27,6 +27,8 @@ class FaultTolerantZookeeperDiscoveryConfigTest {
     void discoveryClientReplacesSpringCloudDefaultAfterExplicitOptIn() {
         runner.withPropertyValues(
                         "meta.common.discovery.zookeeper.enabled=true",
+                        "spring.cloud.discovery.enabled=true",
+                        "spring.cloud.discovery.reactive.enabled=true",
                         "spring.cloud.zookeeper.enabled=true",
                         "spring.cloud.zookeeper.discovery.enabled=true")
                 .withConfiguration(AutoConfigurations.of(
