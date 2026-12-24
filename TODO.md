@@ -72,6 +72,7 @@
   - [ ] 6. 梳理 common Maven 依赖边界。
     - 已将 MyBatis-Plus、MyBatis-Plus Join、jsqlparser、PostgreSQL、JJWT、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 依赖也改为 optional，gateway/erp-management/scm-inventory 显式声明，mall-user/mall-trade/mall-catalog 原本已有直接声明；`mybatis-plus-jsqlparser` 由使用 PaginationInnerInterceptor 的 8 个服务直接声明，`mybatis-plus-join` 由使用 MPJBaseMapper 的 catalog/trade/user/platform 直接声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖；data-pipeline 仅保留自有 ClickHouse/MyBatis 所需依赖。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
+    - Lombok 已改为 common optional；gateway/finance/erp-management 因源码使用 Lombok 注解而补充 `provided` 直接依赖，其他使用方已在各自 POM 显式声明。
     - `spring-boot-starter-web` 已改为 common optional；platform/factory/ai/scm-inventory/scm-logistics/finance/erp-management/blockchain 8 个 Servlet 服务补充直接依赖，catalog/trade/user/social/data-pipeline 原本已直接声明，gateway 保持仅声明 WebFlux，避免 common 把 Spring MVC 传递给 Reactive Gateway。
     - 源码检索确认 common 与服务端没有 gRPC/Protobuf API 使用或 `.proto` 文件，已从 common 移除未使用的 `grpc-netty`、`grpc-protobuf`、`grpc-stub` 和 `protobuf-java`，避免所有服务被动携带 Netty gRPC 运行库。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
