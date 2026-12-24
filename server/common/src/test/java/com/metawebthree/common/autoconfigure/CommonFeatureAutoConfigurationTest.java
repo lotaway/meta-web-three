@@ -37,6 +37,17 @@ class CommonFeatureAutoConfigurationTest {
     }
 
     @Test
+    void customEncryptionServiceOverridesTheDefault() {
+        EncryptionService custom = new EncryptionService();
+        runner.withPropertyValues("meta.common.features.encryption.enabled=true")
+                .withBean(EncryptionService.class, () -> custom)
+                .run(context -> {
+                    assertThat(context.getBean(EncryptionService.class)).isSameAs(custom);
+                    assertThat(context).hasSingleBean(EncryptionAspect.class);
+                });
+    }
+
+    @Test
     void tenantContextCanBeEnabledIndependently() {
         runner.withPropertyValues("meta.common.features.tenant.enabled=true")
                 .run(context -> {
