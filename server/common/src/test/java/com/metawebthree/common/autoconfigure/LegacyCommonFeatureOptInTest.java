@@ -36,12 +36,22 @@ class LegacyCommonFeatureOptInTest {
 
     @Test
     void legacyAuditComponentsCanBeEnabledTogether() {
-        auditRunner.withPropertyValues("meta.common.features.audit.enabled=true")
+        auditRunner.withPropertyValues("meta.common.features.legacy-audit.enabled=true")
                 .withBean(AuditLogRepository.class, () -> mock(AuditLogRepository.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(AuditLogService.class);
                     assertThat(context).hasSingleBean(AuditAspect.class);
                     assertThat(context).hasSingleBean(AuditController.class);
+                });
+    }
+
+    @Test
+    void newAuditFeatureDoesNotEnableLegacyAuditComponents() {
+        auditRunner.withPropertyValues("meta.common.features.audit.enabled=true")
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(AuditLogService.class);
+                    assertThat(context).doesNotHaveBean(AuditAspect.class);
+                    assertThat(context).doesNotHaveBean(AuditController.class);
                 });
     }
 
