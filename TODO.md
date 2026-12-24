@@ -13,12 +13,65 @@
 
 ### 1. 需人工决策
 
-- [ ] 清理 common 模块剩余的扫描遗留，统一到自动装配。
-  - 已完成：删除 data-pipeline 启动类上错误且重复的 `@ComponentScan`（本模块组件全在 `com.metaweb.datasource.pipeline` 下，已被 `@SpringBootApplication` 覆盖）；`mvn -pl data-pipeline -am test` EXIT 0。（fffdaed3）
-  - 已完成：网关扫描范围限定为 `com.metawebthree.{config,Filters,gateway}`，common 的 Controller/条件配置不再被意外注册；`CommonSecurityBeansAutoConfiguration` 改为同时匹配响应式应用，保证网关仍拿到 TokenBlacklistService/UserJwtUtil；补 `GatewayComponentScanTest` 与 reactive 上下文测试，common 50 项 + gateway 43 项测试通过。（13414491）
-  - 已完成（本分支）：common 的 Servlet trace、租户上下文、操作审计、指标/告警与字段加密能力移除 `@Component/@Service` stereotype，统一由 `CommonFeatureAutoConfiguration` 显式注册；操作审计依赖 Mapper，指标/告警依赖 Actuator 与 Micrometer Bean 条件启用。新增 `CommonFeatureAutoConfigurationTest` 验证窄扫描环境下核心 Bean 可注册。
-  - 审计修正：common 的 `RestClientConfig` 提供 `WebClient`，mall-catalog 与 mall-trade 的配置提供 `RestTemplate`，并非重复实现；保留服务本地配置，避免删除业务依赖。
-  - 待验证：执行 `mvn -pl common test` 及依赖 common 的服务编译/上下文测试，通过后再结案。
+- [ ] 重构 common 模块为显式 opt-in 的可复用自动配置，确保引用 common 不会自动启用未使用的能力。
+  - 目标约束：
+    - common 负责提供统一依赖、默认实现和可覆盖的配置，不替具体微服务决定启用哪些能力。
+    - 每个能力必须由微服务通过独立配置显式启用；未启用时不创建对应 Bean、不初始化外部客户端、不尝试连接外部服务。
+    - 默认实现必须使用 `@ConditionalOnMissingBean` 等条件允许微服务替换实现；配置属性遵循 Spring Boot 标准覆盖规则，数据库等连接凭据由服务自身配置。
+    - 兼容 Servlet 与 Reactive 服务，不因自动配置扫描导致错误注册 Web 组件。
+  - [ ] 1. 建立 common 自动配置清单与依赖关系图。
+    - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
+    - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
+    - 对每项记录触发条件、Bean、初始化副作用、外部连接目标、依赖库及当前使用服务。
+    - 标记 Spring Boot 自身的 classpath 自动配置可能造成的隐式连接，不能只检查 common 自己声明的 Bean。
+  - [ ] 2. 定义统一的配置约定与默认行为。
+    - 统一使用 `meta.common.storage.*.enabled` 管理数据库、Redis、Elasticsearch、RocketMQ、对象存储、Kafka Domain Event 等外部能力。
+    - 统一使用 `meta.common.features.*.enabled` 管理 trace、audit、metrics、alert、encryption、tenant 等横切能力。
+    - 所有可选外部能力和横切功能默认关闭；确需保持兼容的既有服务必须在服务自己的配置文件中显式开启。
+    - 为每项配置定义明确的默认值、条件装配边界和启动日志，避免“配置存在但能力未启用”的歧义。
+  - [ ] 3. 拆分横切功能自动配置。
+    - 将当前 `CommonFeatureAutoConfiguration` 拆分为 trace、tenant、audit、metrics、alert、encryption 等独立自动配置。
+    - 每个自动配置分别使用自己的 `@ConditionalOnProperty`，默认不匹配。
+    - Web Filter/Aspect/Service/Controller 只在功能启用且应用类型、所需依赖满足时注册。
+    - 对默认 Service、Filter、Aspect、Controller 使用 `@ConditionalOnMissingBean` 或等价条件，支持微服务覆盖。
+    - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
+  - [ ] 4. 审计并改造数据库能力。
+    - 明确 common 的数据库自动配置只提供哪些 MyBatis/MyBatis-Plus 默认项，不把它误描述为统一 DataSource/连接池配置。
+    - 通过 Spring Boot 标准 `spring.datasource.*` 由每个服务提供 URL、用户名、密码、驱动和连接池参数；验证服务可只覆盖账号/密码或完整替换 DataSource。
+    - 默认 Bean 均允许服务自定义 Bean 覆盖，禁止 common 固定数据库账号、连接地址或连接池实例。
+    - 验证关闭数据库能力时 common 不创建数据库专属 Bean；同时确认业务服务自身声明的数据库依赖不会被误关闭。
+  - [ ] 5. 审计 Redis、Elasticsearch、RocketMQ、Kafka 与对象存储。
+    - 对 Redis/Elasticsearch/RocketMQ/Kafka/MinIO/S3 等逐项追踪客户端、连接工厂、Template、Producer、Consumer、StorageService 的创建路径。
+    - 未显式启用时不创建客户端/连接工厂、不执行 ping/health check/初始化、不启动消费者或后台线程。
+    - 显式启用后才装配默认客户端；服务自定义客户端/连接工厂/Template/StorageService 时优先使用自定义 Bean。
+    - 检查 Spring Boot 第三方 starter 的自动配置是否会绕过 common 开关；必要时调整依赖为 optional、排除自动配置或提供明确的服务级排除方式。
+    - Kafka Domain Event 未启用时使用无外部连接的 No-op 实现，且不得意外创建 Kafka Producer/Consumer。
+  - [ ] 6. 梳理 common Maven 依赖边界。
+    - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
+    - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
+    - 对每个微服务核对实际引用，必要时在服务 POM 显式声明所需 starter，避免 common 把全部外部基础设施强制传递给所有服务。
+  - [ ] 7. 明确微服务启用清单并迁移配置。
+    - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
+    - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
+    - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
+    - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
+  - [ ] 8. 建立自动配置行为测试矩阵。
+    - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
+    - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
+    - 覆盖配置：服务自定义 Bean 生效，common 默认 Bean 不重复创建。
+    - 数据库配置：验证服务级账号/密码覆盖与自定义 DataSource 替换，不将真实凭据写入测试。
+    - 应用类型：分别验证 Servlet 与 Reactive 上下文，确认 Filter/Controller/Aspect 注册边界。
+    - 连接副作用：使用 mock/spy 或无服务上下文验证未启用时没有连接、健康检查、消费者线程和网络请求。
+  - [ ] 9. 完成兼容性与回归验证。
+    - 执行 `mvn -pl common test`、受影响服务的 test/package 与必要的全量后端编译。
+    - 对每个服务启动 ApplicationContextRunner 或 Spring 上下文测试，核对启用清单与 Bean 清单。
+    - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
+    - 更新 common 配置文档和各服务配置示例，记录开关、默认值、覆盖方式及迁移说明。
+  - [ ] 10. 清理旧装配入口并验收。
+    - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
+    - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
+    - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
+  - 当前状态：本轮先完成任务拆解并按此清单实施；上一轮 `CommonFeatureAutoConfiguration` 仅把 stereotype 改为自动配置，并未达到 opt-in 目标，不能视为本任务完成。
 
 - [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。
