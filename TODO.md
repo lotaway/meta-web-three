@@ -70,7 +70,7 @@
     - 检查 Spring Boot 第三方 starter 的自动配置是否会绕过 common 开关；必要时调整依赖为 optional、排除自动配置或提供明确的服务级排除方式。
     - Kafka Domain Event 未启用时使用无外部连接的 No-op 实现，且不得意外创建 Kafka Producer/Consumer。
   - [ ] 6. 梳理 common Maven 依赖边界。
-    - 已将 Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖。
+    - 已将 Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 依赖也改为 optional，gateway/erp-management/scm-inventory 显式声明，mall-user/mall-trade/mall-catalog 原本已有直接声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
     - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis/pool/cache 依赖（gateway、mall-user、platform）；factory/data-pipeline 不再声明未使用的 Redis starter；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
