@@ -43,6 +43,8 @@ All feature switches default to `false`.
 | `meta.common.features.log-storage.enabled` | Logback RocksDB appender; off by default so ordinary service startup does not open a local RocksDB database |
 | `meta.common.features.log-query.enabled` | RocksDB log query service and controller; also requires `log-storage.enabled=true` |
 | `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; off by default |
+| `meta.common.features.method-logging.enabled` | `@LogMethod` aspect; off by default and enabled by mall-trade because it uses the annotation |
+| `meta.common.features.controller-logging.enabled` | Legacy controller invocation logging aspect; off by default |
 
 ## Service configuration examples
 
@@ -97,5 +99,5 @@ The following common dependencies are optional. A service must declare the relev
 
 Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
-A disabled switch prevents common auto-configuration and, for Redis/Kafka/Quartz, filters the corresponding Spring Boot auto-configuration so a transitive starter cannot silently create the integration.
+A disabled switch prevents common auto-configuration and, for Redis/Kafka/Quartz, filters the corresponding Spring Boot auto-configuration so a transitive starter cannot silently create the integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints.
 
