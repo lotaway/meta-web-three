@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
+import org.springframework.boot.test.context.FilteredClassLoader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -16,7 +17,8 @@ class CommonSecurityBeansAutoConfigurationTest {
     private final ReactiveWebApplicationContextRunner runner = new ReactiveWebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(
                     ConfigurationPropertiesAutoConfiguration.class,
-                    CommonSecurityBeansAutoConfiguration.class));
+                    CommonSecurityBeansAutoConfiguration.class,
+                    JwtAutoConfiguration.class));
 
     @Test
     void optionalSecurityHelpersAreDisabledByDefault() {
@@ -36,6 +38,13 @@ class CommonSecurityBeansAutoConfigurationTest {
         runner.withPropertyValues("meta.common.features.jwt.enabled=true")
                 .withBean(UserJwtUtil.class, () -> custom)
                 .run(context -> assertThat(context.getBean(UserJwtUtil.class)).isSameAs(custom));
+    }
+
+    @Test
+    void jwtHelperIsSkippedWhenOptionalJjwtClassesAreMissing() {
+        runner.withClassLoader(new FilteredClassLoader("io.jsonwebtoken"))
+                .withPropertyValues("meta.common.features.jwt.enabled=true")
+                .run(context -> assertThat(context).doesNotHaveBean("userJwtUtil"));
     }
 
     @Test
