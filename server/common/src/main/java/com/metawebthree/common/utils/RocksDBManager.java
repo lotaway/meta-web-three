@@ -3,6 +3,7 @@ package com.metawebthree.common.utils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 import org.rocksdb.Options;
 import org.rocksdb.RocksDB;
@@ -44,8 +45,9 @@ public class RocksDBManager {
             throw new RocksDBException("Failed to create directory: " + BASE_PATH);
         }
         String basePath = new File(BASE_PATH).getAbsolutePath();
-        Options options = new Options().setCreateIfMissing(true);
-        this.db = RocksDB.open(options, basePath);
+        try (Options options = new Options().setCreateIfMissing(true)) {
+            this.db = RocksDB.open(options, basePath);
+        }
     }
 
     public void init(String path, long expireTime) throws RocksDBException {
@@ -104,7 +106,12 @@ public class RocksDBManager {
                 String[] parts = key.split(":");
                 if (parts.length < 4)
                     continue;
-                long ts = Long.parseLong(parts[parts.length - 1]);
+                long ts;
+                try {
+                    ts = Long.parseLong(parts[parts.length - 1]);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
                 if (now - ts > EXPIRE_TIME) {
                     db.delete(it.key());
                 }
@@ -124,8 +131,11 @@ public class RocksDBManager {
         }
     }
 
+    @PreDestroy
     public void close() {
-        if (db != null)
+        if (db != null) {
             db.close();
+            db = null;
+        }
     }
 }
