@@ -42,15 +42,35 @@ const statusOptions = computed(() => [
   { label: t('cash.plan.closed'), value: 'CLOSED' }
 ])
 
-const periodOptions = [
-  'FY2025', 'FY2026', 'FY2027',
-  'Q1_2025', 'Q2_2025', 'Q3_2025', 'Q4_2025', 'Q1_2026', 'Q2_2026'
-]
-
 const typeOptions = computed(() => [
   { label: t('cash.plan.annual'), value: 'ANNUAL' },
   { label: t('cash.plan.quarterly'), value: 'QUARTERLY' },
+  { label: t('cash.plan.monthly'), value: 'MONTHLY' },
+  { label: t('cash.plan.weekly'), value: 'WEEKLY' }
 ])
+
+const currentYear = new Date().getFullYear()
+const periodOptions = computed(() => {
+  const years = Array.from({ length: 5 }, (_, index) => currentYear - 1 + index)
+  if (planForm.type === 'ANNUAL') return years.map(year => `FY${year}`)
+  if (planForm.type === 'QUARTERLY') return years.flatMap(year => [1, 2, 3, 4].map(quarter => `Q${quarter}_${year}`))
+  if (planForm.type === 'MONTHLY') return years.flatMap(year => Array.from({ length: 12 }, (_, index) => `M${year}_${String(index + 1).padStart(2, '0')}`))
+  return years.flatMap(year => {
+    const date = new Date(Date.UTC(year, 11, 28))
+    const day = (date.getUTCDay() + 6) % 7
+    const thursday = new Date(date)
+    thursday.setUTCDate(date.getUTCDate() - day + 3)
+    const januaryFourth = new Date(Date.UTC(year, 0, 4))
+    const firstDay = (januaryFourth.getUTCDay() + 6) % 7
+    januaryFourth.setUTCDate(januaryFourth.getUTCDate() - firstDay + 3)
+    const weekCount = 1 + Math.round((thursday.getTime() - januaryFourth.getTime()) / 604800000)
+    return Array.from({ length: weekCount }, (_, index) => `W${year}_${String(index + 1).padStart(2, '0')}`)
+  })
+})
+
+const handlePlanTypeChange = () => {
+  planForm.period = periodOptions.value[0] || ''
+}
 
 const getList = async () => {
   listLoading.value = true
@@ -84,7 +104,7 @@ const handleAdd = () => {
     planCode: '',
     planName: '',
     type: 'ANNUAL',
-    period: 'FY2026',
+    period: `FY${currentYear}`,
     startDate: '',
     endDate: '',
     departmentId: undefined,
@@ -361,7 +381,7 @@ onMounted(() => {
           </el-col>
           <el-col :span="12">
             <el-form-item :label="t('cash.plan.type')">
-              <el-select v-model="planForm.type" :disabled="editingId !== null">
+              <el-select v-model="planForm.type" :disabled="editingId !== null" @change="handlePlanTypeChange">
                 <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
