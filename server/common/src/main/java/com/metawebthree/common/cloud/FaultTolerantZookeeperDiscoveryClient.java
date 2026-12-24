@@ -1,41 +1,39 @@
 package com.metawebthree.common.cloud;
 
 import lombok.extern.slf4j.Slf4j;
+import org.apache.curator.x.discovery.ServiceDiscovery;
 import org.springframework.cloud.client.ServiceInstance;
-import org.springframework.cloud.client.discovery.ReactiveDiscoveryClient;
+import org.springframework.cloud.zookeeper.discovery.ZookeeperDependencies;
+import org.springframework.cloud.zookeeper.discovery.ZookeeperDiscoveryProperties;
+import org.springframework.cloud.zookeeper.discovery.ZookeeperInstance;
 import org.springframework.cloud.zookeeper.discovery.reactive.ZookeeperReactiveDiscoveryClient;
 import reactor.core.publisher.Flux;
 
-
 @Slf4j
-public class FaultTolerantZookeeperDiscoveryClient implements ReactiveDiscoveryClient {
+public class FaultTolerantZookeeperDiscoveryClient extends ZookeeperReactiveDiscoveryClient {
 
-    private final ZookeeperReactiveDiscoveryClient delegate;
-
-    public FaultTolerantZookeeperDiscoveryClient(ZookeeperReactiveDiscoveryClient delegate) {
-        this.delegate = delegate;
-    }
-
-    @Override
-    public String description() {
-        return "Fault-Tolerant Zookeeper Reactive Discovery Client";
+    public FaultTolerantZookeeperDiscoveryClient(
+            ServiceDiscovery<ZookeeperInstance> serviceDiscovery,
+            ZookeeperDependencies zookeeperDependencies,
+            ZookeeperDiscoveryProperties discoveryProperties) {
+        super(serviceDiscovery, zookeeperDependencies, discoveryProperties);
     }
 
     @Override
     public Flux<ServiceInstance> getInstances(String serviceId) {
-        return delegate.getInstances(serviceId)
+        return Flux.defer(() -> super.getInstances(serviceId))
                 .onErrorResume(throwable -> {
-                    log.warn("Error getting instances for service '{}': {}. Returning empty list.",
-                            serviceId, throwable.getMessage());
+                    log.warn("Failed to discover instances for service '{}'; returning an empty result",
+                            serviceId, throwable);
                     return Flux.empty();
                 });
     }
 
     @Override
     public Flux<String> getServices() {
-        return delegate.getServices()
+        return Flux.defer(super::getServices)
                 .onErrorResume(throwable -> {
-                    log.warn("Error getting services list: {}. Returning empty list.", throwable.getMessage());
+                    log.warn("Failed to enumerate Zookeeper services; returning an empty result", throwable);
                     return Flux.empty();
                 });
     }
