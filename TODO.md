@@ -183,7 +183,7 @@
 - 已实现（admin）：`views/cash/plan/index.vue` 新增资金计划创建、草稿编辑、详情查看及可增删明细；计划类型/期间下拉选项与后端枚举保持一致，计划明细支持分类、流入/流出、金额和日期。
 - 已修复（finance/admin）：草稿资金计划编辑现可回显并替换全部明细；服务端在事务内校验明细、重算流入/流出/净额并持久化，编辑不再仅更新计划头信息。
 - 已修复（finance/admin）：资金计划期间改为动态字符串编码，不再受固定枚举年份限制；支持年度 `FYyyyy`、季度 `Qn_yyyy`、月度 `Myyyy_MM` 和 ISO 周 `Wyyyy_WW`。管理端按计划类型动态生成期间选项，服务端校验编码、ISO 周有效性以及起止日期必须精确匹配期间。
-- 已实现（admin）：`views/cash/forecast/index.vue` 新增预测日期、预测区间、币种、期初余额及可增删预测明细表单；明细支持分类、流入/流出、金额、预计日期和置信度。
+- 已实现（admin）：`views/cash/forecast/index.vue` 新增预测日期、预测区间、币种、期初余额及可增删预测明细表单；明细支持分类、流入/流出、金额、预计日期和置信度；列表支持查看完整预测及明细详情。
 - 已实现（admin）：`views/cash/reconciliation/index.vue` 新增银行账户选择、对账日期区间、银行余额、账面余额和备注表单；服务端从可信 `X-User-Id` 记录创建人，并从银行账户数据读取名称。列表状态筛选、操作反馈、状态标签和列标题已统一中英文 i18n，加载/提交/审批/删除均提供失败反馈；列表可展开查看持久化的逐笔对账明细、匹配状态与差额。
 - 已实现（admin）：`views/cash/account/index.vue` 新增银行账户表单与创建流程，调用已有 `createBankAccountAPI`，包含必填校验、成功后刷新列表，并将账户操作反馈、状态和表单文案改为中英文 i18n；gateway 对 `/finance-service/api/cash/**` 增加 ADMIN-only 限制，并在 finance `schema.sql` 补充此前缺失的 `bank_account` 表与查询索引。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及中文硬编码，违反 DEVELOPMENT.md:102；多个文件超过 500 行（`views/oms/order/orderDetail.vue` 等），需重新统计并拆分。
