@@ -84,40 +84,43 @@ public class RocksDBManager {
     public <T> List<T> getLogs(String topic, String type, Class<T> clazz) throws Exception {
         List<T> result = new ArrayList<>();
         String prefix = getPrefix(topic, type).toString();
-        RocksIterator it = db.newIterator();
-        for (it.seek(prefix.getBytes()); it.isValid(); it.next()) {
-            String k = new String(it.key());
-            if (!k.startsWith(prefix))
-                break;
-            result.add(mapper.readValue(it.value(), clazz));
+        try (RocksIterator it = db.newIterator()) {
+            for (it.seek(prefix.getBytes()); it.isValid(); it.next()) {
+                String k = new String(it.key());
+                if (!k.startsWith(prefix))
+                    break;
+                result.add(mapper.readValue(it.value(), clazz));
+            }
         }
         return result;
     }
 
     @Scheduled(cron = "0 0 3 * * ? ")
     public void cleanExpired() throws RocksDBException {
-        RocksIterator it = db.newIterator();
-        long now = Instant.now().toEpochMilli();
-        for (it.seekToFirst(); it.isValid(); it.next()) {
-            String key = new String(it.key());
-            String[] parts = key.split(":");
-            if (parts.length < 4)
-                continue;
-            long ts = Long.parseLong(parts[parts.length - 1]);
-            if (now - ts > EXPIRE_TIME) {
-                db.delete(it.key());
+        try (RocksIterator it = db.newIterator()) {
+            long now = Instant.now().toEpochMilli();
+            for (it.seekToFirst(); it.isValid(); it.next()) {
+                String key = new String(it.key());
+                String[] parts = key.split(":");
+                if (parts.length < 4)
+                    continue;
+                long ts = Long.parseLong(parts[parts.length - 1]);
+                if (now - ts > EXPIRE_TIME) {
+                    db.delete(it.key());
+                }
             }
         }
     }
 
     public void clean(String topic, String type) throws RocksDBException {
         String prefix = getPrefix(topic, type).toString();
-        RocksIterator it = db.newIterator();
-        for (it.seek(prefix.getBytes()); it.isValid(); it.next()) {
-            String k = new String(it.key());
-            if (!k.startsWith(prefix))
-                break;
-            db.delete(it.key());
+        try (RocksIterator it = db.newIterator()) {
+            for (it.seek(prefix.getBytes()); it.isValid(); it.next()) {
+                String k = new String(it.key());
+                if (!k.startsWith(prefix))
+                    break;
+                db.delete(it.key());
+            }
         }
     }
 
