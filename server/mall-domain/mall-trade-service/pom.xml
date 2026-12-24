@@ -18,6 +18,10 @@
             <artifactId>common</artifactId>
             <version>1.0.0</version>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-quartz</artifactId>
+        </dependency>
         <!-- Event SDK (order + after-sale) -->
         <dependency>
             <groupId>com.metawebthree</groupId>
