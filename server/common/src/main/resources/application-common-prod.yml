@@ -17,12 +17,6 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:123123}
 spring.quartz.jdbc.initialize-schema: never
-minio:
-  endpoint: http://localhost:9000
-  bucket-name: metawebthree
-  access-key: minioadmin
-  secret-key: minioadmin
-
 logging:
   level:
     com.metawebthree: ERROR
