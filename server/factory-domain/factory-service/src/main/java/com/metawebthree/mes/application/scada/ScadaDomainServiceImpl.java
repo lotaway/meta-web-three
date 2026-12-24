@@ -101,13 +101,13 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
             throw new IllegalArgumentException("Telemetry payload must be a JSON object");
         }
         for (Map.Entry<String, Object> entry : data.entrySet()) {
-                TelemetryMetric metric = new TelemetryMetric();
-                metric.setMetricCode(entry.getKey());
-                metric.setMetricName(entry.getKey());
-                if (entry.getValue() instanceof Number) {
-                    metric.setValue(((Number) entry.getValue()).doubleValue());
-                }
-                record.getMetrics().add(metric);
+            TelemetryMetric metric = new TelemetryMetric();
+            metric.setMetricCode(entry.getKey());
+            metric.setMetricName(entry.getKey());
+            if (entry.getValue() instanceof Number) {
+                metric.setValue(((Number) entry.getValue()).doubleValue());
+            }
+            record.getMetrics().add(metric);
         }
         TelemetryRecord saved = telemetryRecordRepository.save(record);
         writeToInflux(saved);
