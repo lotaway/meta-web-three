@@ -10,7 +10,7 @@ const USER_DATA_KEY = '@meta_web_three:user_data';
 export interface AuthSession {
   token: string;
   userId: number;
-  userData: UserDTO;
+  userData: UserDTO | null;
 }
 
 export interface CredentialLoginResult {
@@ -26,7 +26,9 @@ export async function persistSession(session: AuthSession): Promise<void> {
   await Promise.all([
     persistToken(session.token),
     AsyncStorage.setItem(USER_ID_KEY, session.userId.toString()),
-    AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(session.userData)),
+    session.userData
+      ? AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(session.userData))
+      : AsyncStorage.removeItem(USER_DATA_KEY),
   ]);
 }
 
@@ -60,7 +62,7 @@ export async function restoreAuthSession(): Promise<AuthSession | null> {
     }
   }
   const userData = await loadUserProfile(userId);
-  return { token, userId, userData: userData ?? cachedUser as UserDTO };
+  return { token, userId, userData: userData ?? cachedUser };
 }
 
 export async function clearStoredAuthSession(): Promise<void> {
