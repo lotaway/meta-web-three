@@ -51,7 +51,16 @@ public class MqttTelemetrySubscriber {
             }
             log.info("MQTT subscriber connected to {} subscribed to {}", brokerUrl, topicFilters);
         } catch (MqttException e) {
-            log.error("MQTT subscriber connection failed: {}", e);
+            if (client != null) {
+                try {
+                    client.close();
+                } catch (MqttException closeException) {
+                    e.addSuppressed(closeException);
+                } finally {
+                    client = null;
+                }
+            }
+            throw new IllegalStateException("MQTT subscriber connection failed for " + brokerUrl, e);
         }
     }
 
@@ -64,13 +73,16 @@ public class MqttTelemetrySubscriber {
     }
 
     public void disconnect() {
-        if (client != null && client.isConnected()) {
-            try {
+        if (client == null) return;
+        try {
+            if (client.isConnected()) {
                 client.disconnect();
-                client.close();
-            } catch (MqttException e) {
-                log.warn("MQTT disconnect error: {}", e.getMessage());
             }
+            client.close();
+        } catch (MqttException e) {
+            log.warn("MQTT disconnect failed", e);
+        } finally {
+            client = null;
         }
     }
 }
