@@ -27,6 +27,14 @@ class ServiceGovernanceAutoConfigurationTest {
     }
 
     @Test
+    void customGovernanceAspectOverridesTheDefault() {
+        ServiceGovernanceAspect custom = mock(ServiceGovernanceAspect.class);
+        runner.withPropertyValues("meta.common.features.service-governance.enabled=true")
+                .withBean(ServiceGovernanceAspect.class, () -> custom)
+                .run(context -> assertThat(context.getBean(ServiceGovernanceAspect.class)).isSameAs(custom));
+    }
+
+    @Test
     void governanceCanBeEnabledExplicitly() {
         runner.withPropertyValues("meta.common.features.service-governance.enabled=true")
                 .run(context -> {

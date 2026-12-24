@@ -21,7 +21,7 @@
     - 兼容 Servlet 与 Reactive 服务，不因自动配置扫描导致错误注册 Web 组件。
   - [ ] 1. 建立 common 自动配置清单与依赖关系图。
     - 已完成首轮盘点：自动配置入口、数据库/Redis/ES/RocketMQ/Kafka/对象存储/Quartz，以及 trace/tenant/audit/metrics/alert/encryption；发现 Redis、Kafka、Quartz 的 Spring Boot classpath 自动配置会绕过 common 自身开关，已增加统一导入过滤器。
-    - 已完成 Zookeeper/Dubbo 首轮迁移：common 默认关闭 Spring Cloud Zookeeper discovery、Dubbo registry 默认 `N/A`；13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper，已识别的 Dubbo provider/consumer 显式设置 registry address；遗留：`FaultTolerantZookeeperDiscoveryConfig` 未注册进 `AutoConfiguration.imports`，当前 wrapper 实际不会启用；后续需先验证如何替换 composite 中原始 `ZookeeperReactiveDiscoveryClient`，不能简单增加第二个 ReactiveDiscoveryClient。
+    - 已完成 Zookeeper/Dubbo 首轮迁移：common 默认关闭 Spring Cloud Zookeeper discovery、Dubbo registry 默认 `N/A`；13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper，已识别的 Dubbo provider/consumer 显式设置 registry address；已删除原 `FaultTolerantZookeeperDiscoveryConfig`/Client：它实际注册为第二个 `ReactiveDiscoveryClient`，不会替换 composite 中的原始 Zookeeper client，可能导致重复发现和错误仍然传播。遗留：如需容错，必须设计能真正替换/装饰原始 client 的实现并添加集成测试。
     - 已补齐 legacy audit 与 RocksDB：旧 `com.meta.common.audit` Service/Aspect/Controller 受 audit 开关控制；Logback RocksDB appender 默认不打开数据库；`LogQueryService` 通过独立自动配置注册且同时要求 log-storage 与 log-query 开启；独立 `RocksDBManager` 的定时清理默认关闭。
     - 本轮补充扫描发现并修复：`DatabaseConfig` 无条件注册 `GlobalConfig`，绕过数据库开关；删除该旧配置。移除重复的 `PasswordConfig`，统一由 `CommonWebAutoConfiguration` 提供可覆盖的 `PasswordEncoder`。
     - 删除旧 `WebConfig`/`SecurityInterceptor`：它们会全局拦截 URL 中包含 `/config` 的请求，误伤 `/configuration` 等合法业务路由。
