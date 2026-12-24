@@ -139,6 +139,7 @@ Servlet applications receive the common web defaults when the required Spring cl
 | `MybatisPlusDefaultsAutoConfiguration` | Database switch and MyBatis-Plus extension available | Replaceable configuration customizer and meta-object handler |
 | `MybatisPlusPaginationAutoConfiguration` | Database switch and pagination classes available | Optional pagination interceptor |
 | `RedisCacheAutoConfiguration` | `storage.redis.enabled=true` and Redis classes available | Replaceable Redis templates, cache manager and blacklist/cache helpers |
+| `CaffeineCacheAutoConfiguration` | Redis switch, Caffeine and Spring cache classes available | Optional local Caffeine cache manager; absence of Caffeine does not prevent Redis integration |
 | `ElasticsearchAutoConfiguration` | `storage.elasticsearch.enabled=true` and Elasticsearch classes available | Elasticsearch clients and operations |
 | `RocketMQAutoConfiguration` | RocketMQ parent and producer/consumer child switches | Lazy producer and explicitly started consumer |
 | `ObjectStorageAutoConfiguration` | `storage.object.enabled=true` | Provider selection and shared storage contract |
@@ -212,7 +213,7 @@ The following common dependencies are optional. A service must declare the relev
 - Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
 - RocksDB: `org.rocksdb:rocksdbjni`; required only for services enabling `log-storage`, `log-query` or `rocksdb-manager`
 - JWT: `jjwt-api`, `jjwt-impl`, `jjwt-jackson`; only gateway and mall-user enable JWT
-- Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
+- Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`; optional local cache fallback: `caffeine`
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
 - Elasticsearch: `elasticsearch-java` and `elasticsearch-rest-client`
