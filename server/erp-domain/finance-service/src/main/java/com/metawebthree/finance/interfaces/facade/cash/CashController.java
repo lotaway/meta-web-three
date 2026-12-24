@@ -259,6 +259,14 @@ public class CashController {
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
 
+    @PutMapping("/reconciliation/{id}")
+    public ResponseEntity<Map<String, Object>> updateBankReconciliation(
+            @PathVariable Long id,
+            @RequestBody BankReconciliationUpdateCommand command) {
+        commandService.updateBankReconciliation(id, command);
+        return ResponseEntity.ok(Map.of("success", true));
+    }
+
     @GetMapping("/reconciliation/{id}")
     public ResponseEntity<BankReconciliation> getBankReconciliation(@PathVariable Long id) {
         BankReconciliation reconciliation = queryService.getBankReconciliationById(id);
