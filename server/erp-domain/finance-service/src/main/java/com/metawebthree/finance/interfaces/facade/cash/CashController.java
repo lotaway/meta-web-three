@@ -319,6 +319,24 @@ public class CashController {
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
 
+    @PostMapping("/forecast/{id}/versions")
+    public ResponseEntity<Map<String, Object>> createCashFlowForecastVersion(
+            @PathVariable Long id,
+            @RequestBody CashFlowForecastCreateCommand command,
+            @RequestHeader("X-User-Id") Long userId) {
+        command.setCreatedBy(userId);
+        command.setCreatorName(String.valueOf(userId));
+        Long versionId = commandService.createCashFlowForecastVersion(id, command);
+        return ResponseEntity.ok(Map.of("id", versionId, "success", true));
+    }
+
+    @GetMapping("/forecast/{id}/versions")
+    public ResponseEntity<List<CashFlowForecast>> getCashFlowForecastVersions(@PathVariable Long id) {
+        CashFlowForecast forecast = queryService.getCashFlowForecastById(id);
+        if (forecast == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(queryService.getCashFlowForecastVersions(forecast.getVersionGroupId()));
+    }
+
     @GetMapping("/forecast/{id}")
     public ResponseEntity<CashFlowForecast> getCashFlowForecast(@PathVariable Long id) {
         CashFlowForecast forecast = queryService.getCashFlowForecastById(id);

@@ -9,6 +9,8 @@ public interface CashFlowForecastRepository {
     Long save(CashFlowForecast forecast);
     Optional<CashFlowForecast> findById(Long id);
     Optional<CashFlowForecast> findByForecastNo(String forecastNo);
+    Optional<CashFlowForecast> findLatestByVersionGroupId(String versionGroupId);
+    List<CashFlowForecast> findVersionsByVersionGroupId(String versionGroupId);
     List<CashFlowForecast> findAll();
     List<CashFlowForecast> findByForecastDate(LocalDate forecastDate);
     List<CashFlowForecast> findByDateRange(LocalDate startDate, LocalDate endDate);

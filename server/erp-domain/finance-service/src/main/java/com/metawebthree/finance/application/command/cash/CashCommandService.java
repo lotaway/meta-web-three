@@ -560,7 +560,9 @@ public class CashCommandService {
                         || item.getFlowDirection() == null || item.getAmount() == null
                         || item.getAmount().signum() < 0 || item.getPredictedDate() == null
                         || item.getPredictedDate().isBefore(command.getStartDate())
-                        || item.getPredictedDate().isAfter(command.getEndDate())) {
+                        || item.getPredictedDate().isAfter(command.getEndDate())
+                        || (item.getConfidenceLevel() != null
+                            && (item.getConfidenceLevel() < 0 || item.getConfidenceLevel() > 100))) {
                     throw new IllegalArgumentException("Cash flow forecast item details are invalid");
                 }
             }
@@ -577,6 +579,8 @@ public class CashCommandService {
             command.getCreatorName()
         );
         forecast.setRemark(command.getRemark());
+        forecast.setVersionGroupId(UUID.randomUUID().toString());
+        forecast.setVersionNumber(1);
         
         Long forecastId = cashFlowForecastRepository.save(forecast);
         
@@ -604,7 +608,72 @@ public class CashCommandService {
     }
 
     @Transactional
+    public Long createCashFlowForecastVersion(Long sourceId, CashFlowForecastCreateCommand command) {
+        CashFlowForecast source = cashFlowForecastRepository.findById(sourceId)
+                .orElseThrow(() -> new IllegalArgumentException("Cash flow forecast not found"));
+        CashFlowForecast latest = cashFlowForecastRepository.findLatestByVersionGroupId(source.getVersionGroupId())
+                .orElseThrow(() -> new IllegalStateException("Cash flow forecast version history is missing"));
+        if (!latest.getId().equals(sourceId)) {
+            throw new IllegalStateException("A new version can only be created from the latest forecast version");
+        }
+        if (command.getForecastDate() == null || command.getStartDate() == null || command.getEndDate() == null
+                || command.getStartDate().isAfter(command.getEndDate())) {
+            throw new IllegalArgumentException("Forecast date range is invalid");
+        }
+        if (command.getOpeningBalance() != null && command.getOpeningBalance().signum() < 0) {
+            throw new IllegalArgumentException("Opening balance cannot be negative");
+        }
+        if (command.getItems() != null) {
+            for (CashFlowForecastCreateCommand.ForecastItemCreateCommand item : command.getItems()) {
+                if (item == null || item.getCategoryCode() == null || item.getCategoryCode().isBlank()
+                        || item.getCategoryName() == null || item.getCategoryName().isBlank()
+                        || item.getFlowDirection() == null || item.getAmount() == null
+                        || item.getAmount().signum() < 0 || item.getPredictedDate() == null
+                        || item.getPredictedDate().isBefore(command.getStartDate())
+                        || item.getPredictedDate().isAfter(command.getEndDate())
+                        || (item.getConfidenceLevel() != null
+                            && (item.getConfidenceLevel() < 0 || item.getConfidenceLevel() > 100))) {
+                    throw new IllegalArgumentException("Cash flow forecast item details are invalid");
+                }
+            }
+        }
+        CashFlowForecast version = new CashFlowForecast();
+        version.create(generateForecastNo(), command.getForecastDate(), command.getStartDate(), command.getEndDate(),
+                command.getCurrency() != null ? command.getCurrency() : source.getCurrency(),
+                command.getOpeningBalance() != null ? command.getOpeningBalance() : BigDecimal.ZERO,
+                command.getCreatedBy(), command.getCreatorName());
+        version.setRemark(command.getRemark());
+        version.setVersionGroupId(source.getVersionGroupId());
+        version.setVersionNumber(source.getVersionNumber() + 1);
+        version.setPreviousVersionId(source.getId());
+        Long versionId = cashFlowForecastRepository.save(version);
+        if (command.getItems() != null) {
+            for (CashFlowForecastCreateCommand.ForecastItemCreateCommand itemCommand : command.getItems()) {
+                CashFlowForecast.ForecastItem item = new CashFlowForecast.ForecastItem();
+                item.setForecastId(versionId);
+                item.setCategoryCode(itemCommand.getCategoryCode());
+                item.setCategoryName(itemCommand.getCategoryName());
+                item.setFlowDirection(CashFlowForecast.ForecastItem.FlowDirection.valueOf(itemCommand.getFlowDirection()));
+                item.setAmount(itemCommand.getAmount());
+                item.setPredictedDate(itemCommand.getPredictedDate());
+                item.setDescription(itemCommand.getDescription());
+                item.setConfidenceLevel(itemCommand.getConfidenceLevel());
+                item.setRemark(itemCommand.getRemark());
+                cashFlowForecastRepository.saveItem(item);
+            }
+        }
+        return versionId;
+    }
+
+    @Transactional
     public void deleteCashFlowForecast(Long id) {
+        CashFlowForecast forecast = cashFlowForecastRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Cash flow forecast not found"));
+        CashFlowForecast latest = cashFlowForecastRepository.findLatestByVersionGroupId(forecast.getVersionGroupId())
+                .orElseThrow(() -> new IllegalStateException("Cash flow forecast version history is missing"));
+        if (!latest.getId().equals(id) || forecast.getVersionNumber() > 1) {
+            throw new IllegalStateException("Forecast versions with revision history cannot be deleted");
+        }
         cashFlowForecastRepository.deleteById(id);
     }
 

@@ -12,6 +12,9 @@ public class CashFlowForecastDO {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
     private String forecastNo;
+    private String versionGroupId;
+    private Integer versionNumber;
+    private Long previousVersionId;
     private LocalDate forecastDate;
     private LocalDate startDate;
     private LocalDate endDate;
@@ -26,6 +29,12 @@ public class CashFlowForecastDO {
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getForecastNo() { return forecastNo; }
+    public String getVersionGroupId() { return versionGroupId; }
+    public void setVersionGroupId(String versionGroupId) { this.versionGroupId = versionGroupId; }
+    public Integer getVersionNumber() { return versionNumber; }
+    public void setVersionNumber(Integer versionNumber) { this.versionNumber = versionNumber; }
+    public Long getPreviousVersionId() { return previousVersionId; }
+    public void setPreviousVersionId(Long previousVersionId) { this.previousVersionId = previousVersionId; }
     public void setForecastNo(String forecastNo) { this.forecastNo = forecastNo; }
     public LocalDate getForecastDate() { return forecastDate; }
     public void setForecastDate(LocalDate forecastDate) { this.forecastDate = forecastDate; }

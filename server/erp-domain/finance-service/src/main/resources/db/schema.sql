@@ -489,6 +489,9 @@ CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_item_date ON bank_reconciliat
 CREATE TABLE IF NOT EXISTS cash_flow_forecast (
     id BIGINT PRIMARY KEY,
     forecast_no VARCHAR(64) NOT NULL UNIQUE,
+    version_group_id VARCHAR(64) NOT NULL,
+    version_number INTEGER NOT NULL DEFAULT 1,
+    previous_version_id BIGINT REFERENCES cash_flow_forecast(id),
     forecast_date DATE NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
@@ -501,6 +504,8 @@ CREATE TABLE IF NOT EXISTS cash_flow_forecast (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_date ON cash_flow_forecast (forecast_date);
+CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_version ON cash_flow_forecast (version_group_id, version_number DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_cash_flow_forecast_version ON cash_flow_forecast (version_group_id, version_number);
 
 CREATE TABLE IF NOT EXISTS cash_flow_forecast_item (
     id BIGINT PRIMARY KEY,

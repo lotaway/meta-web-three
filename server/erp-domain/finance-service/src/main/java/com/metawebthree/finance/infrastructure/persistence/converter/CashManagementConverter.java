@@ -253,6 +253,9 @@ public class CashManagementConverter {
         CashFlowForecast entity = new CashFlowForecast();
         entity.setId(data.getId());
         entity.setForecastNo(data.getForecastNo());
+        entity.setVersionGroupId(data.getVersionGroupId());
+        entity.setVersionNumber(data.getVersionNumber());
+        entity.setPreviousVersionId(data.getPreviousVersionId());
         entity.setForecastDate(data.getForecastDate());
         entity.setStartDate(data.getStartDate());
         entity.setEndDate(data.getEndDate());
@@ -271,6 +274,9 @@ public class CashManagementConverter {
         CashFlowForecastDO data = new CashFlowForecastDO();
         data.setId(entity.getId());
         data.setForecastNo(entity.getForecastNo());
+        data.setVersionGroupId(entity.getVersionGroupId());
+        data.setVersionNumber(entity.getVersionNumber());
+        data.setPreviousVersionId(entity.getPreviousVersionId());
         data.setForecastDate(entity.getForecastDate());
         data.setStartDate(entity.getStartDate());
         data.setEndDate(entity.getEndDate());
