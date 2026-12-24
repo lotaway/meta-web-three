@@ -9,6 +9,7 @@ import org.rocksdb.RocksDB;
 import org.rocksdb.RocksDBException;
 import org.rocksdb.RocksIterator;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -22,6 +23,7 @@ import java.util.StringJoiner;
 
 @EnableScheduling
 @Component
+@ConditionalOnMissingBean(RocksDBManager.class)
 @ConditionalOnProperty(prefix = "meta.common.features.rocksdb-manager", name = "enabled", havingValue = "true")
 public class RocksDBManager {
 
