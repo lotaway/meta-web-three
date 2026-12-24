@@ -7,12 +7,12 @@ import com.metawebthree.digitaltwin.domain.repository.AlertRepository;
 import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.digitaltwin.domain.repository.ProductionLineRepository;
 import com.metawebthree.digitaltwin.domain.repository.WorkshopRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Configuration
 @Profile("demo")
