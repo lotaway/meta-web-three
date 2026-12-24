@@ -1,6 +1,7 @@
 package com.metawebthree.common.aitest;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import java.util.Map;
  * - POST /ai-test/test-flow         - Generate natural language test flow
  */
 @RestController
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnMissingBean(AiTestController.class)
 @ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 @RequestMapping("/ai-test")
