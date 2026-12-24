@@ -2,7 +2,6 @@ package com.metawebthree.common.security;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import javax.crypto.Cipher;
@@ -20,7 +19,6 @@ import java.util.Base64;
  * Uses PBKDF2 for key derivation from password
  */
 @Slf4j
-@Service
 public class EncryptionService {
     
     private static final String AES_ALGORITHM = "AES";
