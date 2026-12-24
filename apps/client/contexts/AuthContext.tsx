@@ -2,8 +2,9 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { ssoApi } from '@/api/generated';
 import type { UserDTO, LoginResponseDTO } from '@/src/generated/api/models';
 import { assertSuccess } from '@/lib/api/errors';
+import type { AuthSession } from './auth/authSession';
 import {
-  AuthSession,
+  
   clearStoredAuthSession,
   isValidUserId,
   loadUserProfile,
