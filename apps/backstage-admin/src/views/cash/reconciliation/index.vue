@@ -86,6 +86,14 @@ const handleCreate = async () => {
     ElMessage.warning(t('cash.reconciliation.invalidDateRange'))
     return
   }
+  const invalidItem = reconciliationForm.items.some(item =>
+    !item.itemType.trim() || !item.itemDate || item.bankAmount < 0 || item.bookAmount < 0
+    || item.itemDate < reconciliationForm.statementDate || item.itemDate > reconciliationForm.statementEndDate
+  )
+  if (invalidItem) {
+    ElMessage.warning(t('cash.reconciliation.invalidItem'))
+    return
+  }
   const account = accounts.value.find(item => item.id === reconciliationForm.bankAccountId)
   if (!account) {
     ElMessage.warning(t('cash.reconciliation.accountUnavailable'))
