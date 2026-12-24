@@ -21,7 +21,7 @@ Zookeeper discovery and the Dubbo registry are independently configured.
 
 | Property | Default | Purpose |
 | --- | --- | --- |
-| `meta.common.discovery.zookeeper.enabled` | `false` | Enables Spring Cloud Zookeeper discovery. The gateway enables this for `lb://` and `lb:ws://` routing. |
+| `meta.common.discovery.zookeeper.enabled` | `false` | Enables Spring Cloud Zookeeper discovery. Services using `@EnableDiscoveryClient` explicitly enable this; services that do not use discovery leave it disabled. |
 | `meta.common.discovery.dubbo.registry-address` | `N/A` | Dubbo registry address. Services using `@DubboReference` or `@DubboService` set this to `zookeeper://${spring.cloud.zookeeper.connect-string}`. |
 
 Services that only depend on common but do not use service discovery or Dubbo do not connect to Zookeeper.
