@@ -31,20 +31,22 @@ const defaultOptions: Required<Omit<ApiClientOptions, 'baseUrl'>> = {
 }
 
 function buildRequestConfig(options: RequestInit): RequestInit {
+  const headers = new Headers(options.headers)
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
   return {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
+    headers,
   }
 }
 
 async function readErrorBody(response: Response): Promise<unknown> {
+  const body = await response.text()
   try {
-    return await response.json()
+    return JSON.parse(body)
   } catch {
-    return response.text()
+    return body
   }
 }
 
@@ -200,7 +202,7 @@ export class ApiClient {
     return this.request<T>(url, {
       ...options,
       method: 'POST',
-      body: body ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
   }
 
