@@ -52,6 +52,29 @@ public class BankReconciliation {
         this.items = new ArrayList<>();
     }
 
+    public void updateDraft(Long bankAccountId, String bankAccountName, String bankName,
+                            LocalDate statementDate, LocalDate statementEndDate,
+                            BigDecimal bankBalance, BigDecimal bookBalance,
+                            String remark, List<ReconciliationItem> items) {
+        if (status != ReconciliationStatus.DRAFT) {
+            throw new IllegalStateException("Only draft reconciliations can be updated");
+        }
+        if (bankAccountId == null || statementDate == null || statementEndDate == null
+                || statementDate.isAfter(statementEndDate) || bankBalance == null || bookBalance == null
+                || bankBalance.signum() < 0 || bookBalance.signum() < 0) {
+            throw new IllegalArgumentException("Reconciliation details are invalid");
+        }
+        this.bankAccountId = bankAccountId;
+        this.bankAccountName = bankAccountName;
+        this.bankName = bankName;
+        this.statementDate = statementDate;
+        this.statementEndDate = statementEndDate;
+        updateBalances(bankBalance, bookBalance);
+        this.remark = remark;
+        this.items = items == null ? new ArrayList<>() : new ArrayList<>(items);
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void submitForApproval() {
         if (status != ReconciliationStatus.DRAFT) {
             return;
