@@ -44,14 +44,15 @@ public class LogQueryService {
             String path = new File(logPath).getAbsolutePath();
             
             File dir = new File(path);
-            if (!dir.exists()) {
-                dir.mkdirs();
+            if (!dir.exists() && !dir.mkdirs()) {
+                throw new IllegalStateException("Failed to create RocksDB log directory: " + path);
             }
             
             db = RocksDB.open(options, path);
             ownsDatabase = true;
         } catch (RocksDBException e) {
-            logger.error("Failed to open RocksDB for log querying", e);
+            logger.error("Failed to open RocksDB for log querying at {}", logPath, e);
+            throw new IllegalStateException("Failed to open RocksDB for log querying at " + logPath, e);
         }
     }
     
@@ -62,7 +63,7 @@ public class LogQueryService {
         List<LogEntry> results = new ArrayList<>();
         
         if (db == null) {
-            return results;
+            throw new IllegalStateException("RocksDB log query is not initialized");
         }
         
         try (final RocksIterator iterator = db.newIterator()) {
@@ -85,6 +86,7 @@ public class LogQueryService {
             }
         } catch (Exception e) {
             logger.error("Error querying logs", e);
+            throw new IllegalStateException("Failed to query logs from RocksDB", e);
         }
         
         return results;
@@ -156,7 +158,7 @@ public class LogQueryService {
         LogStatistics stats = new LogStatistics();
         
         if (db == null) {
-            return stats;
+            throw new IllegalStateException("RocksDB log query is not initialized");
         }
         
         try (final RocksIterator iterator = db.newIterator()) {
@@ -185,6 +187,7 @@ public class LogQueryService {
             }
         } catch (Exception e) {
             logger.error("Error getting log statistics", e);
+            throw new IllegalStateException("Failed to get log statistics from RocksDB", e);
         }
         
         return stats;
