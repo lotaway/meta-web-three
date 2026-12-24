@@ -20,4 +20,5 @@ public interface CashPlanRepository {
     Long saveLine(CashPlanLine line);
     List<CashPlanLine> findLinesByCashPlanId(Long cashPlanId);
     void deleteLine(Long lineId);
+    void replaceLines(Long cashPlanId, List<CashPlanLine> lines);
 }
