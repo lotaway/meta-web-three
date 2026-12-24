@@ -10,6 +10,7 @@ import './../i18n';
 import { STRIPE_PUBLISHABLE_KEY } from '@/api/generated';
 import { useColorScheme } from '../hooks/useColorScheme';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { initializeApiInterceptors } from '@/lib/api';
 import ErrorBoundary from '../components/ErrorBoundary';
 
 function PaymentProviders({ children }: { children: ReactNode }) {
@@ -34,6 +35,8 @@ function NavigationStack() {
     </>
   );
 }
+
+initializeApiInterceptors();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
