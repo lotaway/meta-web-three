@@ -82,7 +82,7 @@
     - 显式启用后才装配默认客户端；服务自定义客户端/连接工厂/Template/StorageService 时优先使用自定义 Bean。
     - 检查 Spring Boot 第三方 starter 的自动配置是否会绕过 common 开关；必要时调整依赖为 optional、排除自动配置或提供明确的服务级排除方式。
     - Kafka Domain Event 仅在 Kafka 开关开启且 `KafkaTemplate` 存在时创建；No-op Publisher 需单独设置 `meta.common.features.domain-event.no-op-enabled=true`，默认不注册。 No-op 配置现额外要求 Kafka storage 未启用，避免两种 Publisher 同时 opt-in 时依赖自动配置顺序。
-  - [ ] 6. 梳理 common Maven 依赖边界。
+  - [x] 6. 梳理 common Maven 依赖边界。
     - 已将 MyBatis-Plus、MyBatis-Plus Join、jsqlparser、PostgreSQL、JJWT、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 代码不属于 common，相关依赖已从 common POM 完全移除；gateway、erp-management、scm-inventory、mall-user、mall-trade、mall-catalog 各自显式声明所需依赖；`mybatis-plus-jsqlparser` 由使用 PaginationInnerInterceptor 的 12 个 PostgreSQL 服务直接声明，`mybatis-plus-join` 由使用 MPJBaseMapper 的 catalog/trade/user/platform 直接声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖；data-pipeline 仅保留自有 ClickHouse/MyBatis 所需依赖。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
     - SpringDoc MVC UI 已改为 common 的 optional 依赖；全部 13 个 Servlet 服务均在各自 POM 显式声明 `springdoc-openapi-starter-webmvc-ui`，gateway 继续排除 MVC UI 并只声明 `springdoc-openapi-starter-webflux-ui`。Swagger `OpenAPI` Bean 已拆为 classpath 条件自动配置，`SwaggerConfig` 自身也有 classpath 条件，避免宽组件扫描绕过可选依赖边界。
@@ -96,7 +96,7 @@
     - common 原先非 optional 传递 `spring-boot-starter-validation`，但 common 源码不使用 Bean Validation；已改为 optional，并为使用 `@Valid`/`jakarta.validation` 的 data-pipeline、platform、scm-inventory、mall-trade、mall-catalog、finance、mall-user 显式声明，factory 原本已有直接依赖。
     - 进一步静态审查发现 common 从未使用 GraphQL/Federation、MyBatis-Plus Join、PostgreSQL driver、Zookeeper discovery starter、Commons Pool、gRPC Netty transport；已从 common POM 移除这些未使用依赖。 继续按 common 源码 import 核查，移除未使用的 Gson、org.json、Commons Lang 和 Commons Codec；保留实际使用的 Commons IO。`SQLIntegerArrayHandler` 改用标准 JDBC `Connection.createArrayOf`，删除未使用的 PGobject 引用。对应服务按需保留直接依赖。 同时移除 common 未使用的 `dubbo-registry-zookeeper`，Dubbo registry provider 由服务自行声明。
     - Elasticsearch provider 原先只检查 `ElasticsearchClient`，但默认实现同时需要 `RestClient` 与 `RestClientTransport`；已在 `ElasticsearchConfig` 增加完整 classpath 条件，避免只引入 Java API 而缺少 HTTP transport 时加载不完整配置。 同时为 `ElasticsearchService` 增加 `@ConditionalOnBean(ElasticsearchClient.class)`，允许缺少默认 transport 时不注册服务适配器，且服务自定义 client 仍可使用该适配器。
-    - common POM 与源码 import 的静态依赖审查已完成：区分必需/optional/test scope，删除未使用依赖，修复隐式 Dubbo/PG/Caffeine/Elasticsearch 依赖，并补齐服务直接依赖。剩余 `mvn dependency:tree` 全服务依赖树检查与实际构建验证统一放到最终验证阶段。
+    - common POM 与源码 import 的静态依赖审查已完成：区分必需/optional/test scope，删除未使用依赖，修复隐式 Dubbo/PG/Caffeine/Elasticsearch 依赖，并补齐服务直接依赖。全服务 `mvn dependency:tree` 仍列入最终验证阶段。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
     - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis/pool/cache 依赖（gateway、mall-user、platform）；JWT 依赖仅由 gateway/mall-user 显式声明；factory/data-pipeline 不再声明未使用的 Redis starter；12 个 PostgreSQL 服务直接声明 MyBatis/PostgreSQL，且 12 个服务均使用分页拦截器并直接声明 jsqlparser；data-pipeline 保留自有 ClickHouse/MyBatis 依赖并关闭 common database；MyBatis-Plus Join 由使用 MPJBaseMapper 的 mall-catalog/mall-trade/mall-user/platform 声明；common 不再依赖或默认创建 WebClient，WebFlux 仅由 gateway 在自身 POM 显式声明；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
     - 依赖边界复查发现 `DefaultS3Service` 使用 Dubbo 的 `HttpStatus` 判断 S3 404，但 Dubbo 已是 optional，S3 客户端不应依赖 Dubbo；现改为直接判断 HTTP 404，解除 S3 provider 对 Dubbo runtime 的隐式依赖。
@@ -125,6 +125,7 @@
   - [ ] 9. 完成兼容性与回归验证。
     - 当前尚未执行 Maven 测试/编译；需在可运行仓库的环境中执行 common 与受影响服务验证，并修复实际编译或上下文问题。
     - 已检查最新 master 的 Core Services Tests 工作流：编译与单元测试均在 Maven 模型读取阶段失败，根因是 `server/data-pipeline/pom.xml` 缺少 `</dependencies>`/`</project>` 及原有 build plugin；已恢复完整 POM 结构，并确认 data-pipeline 无 RocketMQ API 使用后移除未使用的 `rocketmq-spring-boot-starter`；待后续工作流验证。
+    - 执行 `mvn dependency:tree` 复核所有服务的最终依赖闭包，确认 optional 依赖未意外传递、各服务直接依赖齐全。
     - 执行 `mvn -pl common test`、受影响服务的 test/package 与必要的全量后端编译。
     - 对每个服务启动 ApplicationContextRunner 或 Spring 上下文测试，核对启用清单与 Bean 清单。
     - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
