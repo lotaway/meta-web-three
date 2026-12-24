@@ -4,6 +4,7 @@ import java.nio.file.Path;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,6 +19,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 @Slf4j
 @Configuration
+@ConditionalOnClass(name = "software.amazon.awssdk.services.s3.S3Client")
 @ConditionalOnMissingBean({DefaultS3Config.class, StorageService.class})
 @ConditionalOnProperty(name = "storage.type", havingValue = "s3")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
