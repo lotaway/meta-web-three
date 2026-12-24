@@ -265,7 +265,9 @@
         "score": "评分 {{score}}",
         "fallback_reason": "推荐 #{{id}}"
       }
-    }
+    },
+    "scan": "扫一扫",
+    "notifications": "通知"
   },
   "profile": {
     "nickname_guest": "游客",

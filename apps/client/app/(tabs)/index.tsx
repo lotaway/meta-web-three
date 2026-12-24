@@ -14,6 +14,7 @@ import { router } from 'expo-router';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { AdvertiseItem, BrandItem, FlashPromotion, ProductItem } from '@/adapters/homeAdapter';
 import { HomeContainer } from '@/containers/home/HomeContainer';
 
@@ -36,15 +37,15 @@ function HomeHeader({ colors }: { colors: AppColors }) {
   const { t } = useTranslation();
   return (
     <View style={[styles.header, { backgroundColor: colors.background }]}>
-      <TouchableOpacity testID="search-input" style={styles.searchBox} onPress={() => router.push('/search')}>
+      <TouchableOpacity testID="search-input" style={styles.searchBox} onPress={() => router.push('/search')} accessibilityRole="button" accessibilityLabel={t('common.search_placeholder')}>
         <IconSymbol name="magnifyingglass" size={20} color={colors.fontColorLight} />
         <Text style={[styles.searchText, { color: colors.fontColorLight }]}>{t('common.search_placeholder')}</Text>
       </TouchableOpacity>
       <View style={styles.headerIcons}>
-        <TouchableOpacity style={styles.headerIcon} onPress={() => router.push('/scanner')}>
+        <TouchableOpacity style={styles.headerIcon} onPress={() => router.push('/scanner')} accessibilityRole="button" accessibilityLabel={t('home.scan')}>
           <IconSymbol name="qrcode.viewfinder" size={24} color={colors.fontColorDark} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.headerIcon} onPress={() => router.push('/notifications')}>
+        <TouchableOpacity style={styles.headerIcon} onPress={() => router.push('/notifications')} accessibilityRole="button" accessibilityLabel={t('home.notifications')}>
           <IconSymbol name="bell" size={24} color={colors.fontColorDark} />
         </TouchableOpacity>
       </View>
@@ -88,9 +89,11 @@ function CategorySection({ colors }: { colors: AppColors }) {
 
 function BrandItemView({ item, colors }: { item: BrandItem; colors: AppColors }) {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  const { width, columns: responsiveColumns } = useResponsive();
+  const columns = Math.max(2, responsiveColumns);
+  const cardWidth = (width - 20 - columns * 10) / columns;
   return (
-    <TouchableOpacity style={[styles.brandItem, { width: (width - 40) / 2 }]} onPress={() => router.push({ pathname: '/brand/[id]', params: { id: item.id } })}>
+    <TouchableOpacity style={[styles.brandItem, { width: cardWidth }]} onPress={() => router.push({ pathname: '/brand/[id]', params: { id: item.id } })} accessibilityRole="button" accessibilityLabel={item.name}>
       <Image source={{ uri: item.logo }} style={styles.brandLogo} resizeMode="contain" />
       <Text style={[styles.brandName, { color: colors.fontColorDark }]}>{item.name}</Text>
       <Text style={[styles.brandCount, { color: colors.fontColorLight }]}>
@@ -124,7 +127,7 @@ function FlashSection({ promotion, colors, onProductPress }: { promotion: FlashP
       <SectionHeader title={t('home.sections.flash_sale')} subtitle={t('home.sections.flash_sale_subtitle')} colors={colors} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flashScroll}>
         {promotion.productList.map((item) => (
-          <TouchableOpacity key={item.id} style={styles.flashItem} onPress={() => onProductPress(item.id)}>
+          <TouchableOpacity key={item.id} style={styles.flashItem} onPress={() => onProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
             <Image source={{ uri: item.pic }} style={styles.flashImage} />
             <Text numberOfLines={1} style={[styles.productTitle, { color: colors.fontColorDark }]}>
               {item.name}
@@ -138,10 +141,11 @@ function FlashSection({ promotion, colors, onProductPress }: { promotion: FlashP
 }
 
 function ProductGridItem({ item, colors, onProductPress }: { item: ProductItem; colors: AppColors; onProductPress: ProductPress }) {
-  const { width } = useWindowDimensions();
-  const cardSize = (width - 30) / 2;
+  const { width, columns: responsiveColumns } = useResponsive();
+  const columns = Math.max(2, responsiveColumns);
+  const cardSize = (width - 20 - columns * 10) / columns;
   return (
-    <TouchableOpacity style={[styles.productItem, { width: cardSize }]} onPress={() => onProductPress(item.id)}>
+    <TouchableOpacity style={[styles.productItem, { width: cardSize }]} onPress={() => onProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
       <Image source={{ uri: item.pic }} style={[styles.productImage, { width: cardSize, height: cardSize }]} />
       <View style={styles.productInfo}>
         <Text numberOfLines={1} style={[styles.productTitle, { color: colors.fontColorDark }]}>{item.name}</Text>
