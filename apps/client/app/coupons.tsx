@@ -24,8 +24,8 @@ interface CouponItem {
   useStatus: number
   minimumOrderAmount: number
   discountAmount: number
-  startTime: number
-  endTime: number
+  startTime: number | string
+  endTime: number | string
 }
 
 const USE_STATUS_TABS = [
@@ -57,8 +57,8 @@ function isCouponItem(value: unknown): value is CouponItem {
     && typeof item.useStatus === 'number'
     && typeof item.minimumOrderAmount === 'number'
     && typeof item.discountAmount === 'number'
-    && typeof item.startTime === 'number'
-    && typeof item.endTime === 'number'
+    && (typeof item.startTime === 'number' || typeof item.startTime === 'string')
+    && (typeof item.endTime === 'number' || typeof item.endTime === 'string')
 }
 
 function toCouponItems(data: unknown): CouponItem[] {
