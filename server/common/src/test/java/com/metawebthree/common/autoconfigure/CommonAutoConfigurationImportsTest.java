@@ -17,6 +17,7 @@ class CommonAutoConfigurationImportsTest {
             var imports = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
 
             assertThat(imports).contains(
+                    JwtAutoConfiguration.class.getName(),
                     MybatisPlusDefaultsAutoConfiguration.class.getName(),
                     AuditMapperScanAutoConfiguration.class.getName(),
                     LegacyAuditMapperScanAutoConfiguration.class.getName(),
