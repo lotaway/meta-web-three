@@ -8,6 +8,7 @@ import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.common.message.Message;
 import org.apache.rocketmq.remoting.exception.RemotingException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import jakarta.annotation.PostConstruct;
@@ -18,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @ConditionalOnProperty(prefix = "meta.common.storage.rocketmq", name = "enabled", havingValue = "true")
+@ConditionalOnMissingBean(MQProducer.class)
 public class MQProducer {
 
     private final DefaultMQProducer producer;
