@@ -7,6 +7,11 @@ import com.metawebthree.common.trace.DistributedTraceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.metawebthree.common.alert.AlertService;
+import com.metawebthree.common.metrics.PerformanceMetricsAspect;
+import com.metawebthree.common.metrics.PerformanceMetricsService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,6 +38,17 @@ class CommonFeatureAutoConfigurationTest {
                     assertThat(context).hasSingleBean(EncryptionAspect.class);
                     assertThat(context).doesNotHaveBean(TenantContextFilter.class);
                     assertThat(context).doesNotHaveBean(DistributedTraceService.class);
+                });
+    }
+
+    @Test
+    void metricsCanBeEnabledWithoutAlerting() {
+        runner.withPropertyValues("meta.common.features.metrics.enabled=true")
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .run(context -> {
+                    assertThat(context).hasSingleBean(PerformanceMetricsService.class);
+                    assertThat(context).hasSingleBean(PerformanceMetricsAspect.class);
+                    assertThat(context).doesNotHaveBean(AlertService.class);
                 });
     }
 
