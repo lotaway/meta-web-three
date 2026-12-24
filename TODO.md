@@ -134,6 +134,7 @@
 - [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。
   - 网关信任边界审查发现外部请求可预置 `X-User-Id`/`X-User-Role`/`X-Tenant-Id`/`X-Internal-Token`/`X-Original-Token`，且 `ClientIpHeaderFilter` 通过追加方式写入 `X-Client-IP`；已在 UserAuthFilter 入口清除不可信身份/token headers，校验后用 set 写入 JWT claims，只对已验证请求传递 Original-Token；ClientIpHeaderFilter 清除并重写客户端 IP。
+  - GraphQL Federation 原先只给 subgraph 注入 internal token，没有透传 UserAuthFilter 已验证的 user/role/tenant/client-ip/original-token，导致子图权限与租户上下文丢失；现由 GraphQLHandler 将当前请求 headers 传给 FederationRouter，Router 只复制 allowlist 中的可信上下文并重新生成 internal token，不转发 Authorization 或客户端自带 internal token。
   - 遗留（HIGH）：`InventoryServiceMockClient`/`WarehouseServiceMockClient` 仍是 `@Service` 生产 mock（`@Profile("dev")`）；两个 HttpClient 直连内部服务并吞异常返回假值，改用 Dubbo RPC 或网关+令牌属架构决策，未处理。
   - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（fffdaed3）
   - 遗留（MEDIUM）：`InventoryAlertNotificationListener` URL 未定义、POST 不带令牌；仅 factory-service 启用 filter；`data-pipeline/.../DashboardWebSocketConfig.java` 的 `/ws/dashboard` 握手无鉴权且 `setAllowedOrigins("*")`；共享 WS 握手拦截器经自动配置注册未做。
