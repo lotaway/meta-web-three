@@ -87,7 +87,8 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
             repo.save(device);
             log.info("Auto-registered REAL device {} from telemetry topic {}", equipmentCode, topic);
         } catch (RuntimeException e) {
-            log.warn("Failed to auto-register device {} from telemetry: {}", equipmentCode, e.getMessage());
+            throw new IllegalStateException(
+                    "Failed to auto-register device " + equipmentCode + " from telemetry topic " + topic, e);
         }
     }
 
@@ -118,7 +119,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
                 record.getMetrics().add(metric);
             }
         } catch (Exception e) {
-            log.warn("Failed to parse telemetry payload for {}: {}", equipmentCode, e);
+            throw new IllegalArgumentException("Invalid telemetry payload for " + equipmentCode, e);
         }
         TelemetryRecord saved = telemetryRecordRepository.save(record);
         writeToInflux(saved);
@@ -158,7 +159,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
                     log.warn("Command {} accepted by broker but publish failed, kept PENDING", commandCode);
                 }
             } catch (RuntimeException e) {
-                log.warn("Failed to publish command {}: {}", commandCode, e.getMessage());
+                log.warn("Failed to publish command {}; command remains PENDING", commandCode, e);
             }
         }
         log.info("Registered command {} for {} (status={}): {}", commandCode, equipmentCode, saved.getStatus(), commandType);
