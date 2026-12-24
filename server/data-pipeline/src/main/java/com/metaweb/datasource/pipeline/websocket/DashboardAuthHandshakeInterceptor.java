@@ -1,11 +1,31 @@
 package com.metaweb.datasource.pipeline.websocket;
 
+import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.common.utils.InternalTokenUtil;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.web.socket.WebSocketHandler;
+
+import java.util.Map;
 import com.metawebthree.common.websocket.GatewayAuthenticatedHandshakeInterceptor;
 
 public class DashboardAuthHandshakeInterceptor extends GatewayAuthenticatedHandshakeInterceptor {
 
     public DashboardAuthHandshakeInterceptor(InternalTokenUtil internalTokenUtil) {
         super(internalTokenUtil);
+    }
+
+    @Override
+    public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
+                                   WebSocketHandler wsHandler, Map<String, Object> attributes) {
+        if (!super.beforeHandshake(request, response, wsHandler, attributes)) {
+            return false;
+        }
+        if (!"ADMIN".equals(request.getHeaders().getFirst(HeaderConstants.USER_ROLE))) {
+            response.setStatusCode(HttpStatus.FORBIDDEN);
+            return false;
+        }
+        return true;
     }
 }

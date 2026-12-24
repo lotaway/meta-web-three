@@ -141,6 +141,7 @@
   - 遗留（HIGH，需先确定模块边界与调用协议）：`InventoryServiceMockClient`/`WarehouseServiceMockClient` 仅在 `dev` profile 注册，不会进入 prod；`!dev` 下的 `InventoryServiceHttpClient`/`WarehouseServiceHttpClient` 默认启用，通过 `http://scm-inventory-service` 从同一个 scm-inventory-service 内部回调本服务的 `/api/inventory`、`/api/warehouse`，属于跨领域自 HTTP 调用。两者未注入或转发 internal token，并将远端异常吞掉后分别返回 `0`、`null`，仓库距离再退化为 `9999/500/50/200` 等固定值。应先决定 DOM 与 inventory/warehouse 是否属于同一服务边界：若同服务则改为应用层端口适配器直接调用；若拆为独立服务则采用 Dubbo 或带可信内部令牌的服务调用，并定义失败语义，不能继续把远端故障伪装成业务结果。
   - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（fffdaed3）
   - 已修复（data-pipeline）：`/ws/dashboard` 增加 HMAC `X-Internal-Token` + `X-User-Id` 握手校验；移除 `setAllowedOrigins("*")`，默认仅同源，允许通过 `DATA_PIPELINE_WS_ALLOWED_ORIGINS` 显式配置来源；服务显式启用 common internal-token、Zookeeper discovery，并通过 gateway `lb:ws://data-pipeline` 路由，Compose 向服务注入与 gateway 相同的 `INTERNAL_TOKEN_SECRET`。
+- 已修复（data-pipeline）：Dashboard WebSocket 只允许 `ADMIN` 角色；服务端握手拦截器和 gateway RBAC 双重限制，避免普通用户或租户管理员接收跨租户聚合指标。
 - 已完成：工厂数字孪生与 data-pipeline dashboard WebSocket 共用 `common.websocket.GatewayAuthenticatedHandshakeInterceptor`，统一验证 gateway HMAC internal token 与 userId，并向 session attributes 传递 userId/userRole/tenantId；common 对 `spring-websocket` 采用 optional 依赖，WebSocket 服务自行声明 starter。
 - 遗留（MEDIUM）：`InventoryAlertNotificationListener` URL 未定义、POST 不带令牌。
 
