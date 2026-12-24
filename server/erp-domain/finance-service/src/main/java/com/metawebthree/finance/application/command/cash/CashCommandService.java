@@ -58,9 +58,11 @@ public class CashCommandService {
                            lineCmd.getPlannedAmount(), lineCmd.getPlannedDate(), sort++);
                 line.setRemark(lineCmd.getRemark());
                 cashPlanRepository.saveLine(line);
+                cashPlan.addLine(line);
             }
+            cashPlanRepository.update(cashPlan);
         }
-        
+
         return planId;
     }
 
