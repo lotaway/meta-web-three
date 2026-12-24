@@ -169,7 +169,8 @@
 - 已修复（client）：`app/orders/index.tsx` 将样式表提取至 `app/orders/orders.styles.ts`，页面逻辑文件从 584 行降至 433 行。
 - 已修复（client）：`app/auth/login.tsx` 的状态/验证/登录动作提取至 `login.controller.ts`，样式提取至 `login.styles.ts`，UI 文件从 607 行降至 315 行。
 - 已修复（client）：`app/checkout.tsx` 的订单创建、支付流程、状态管理和加载逻辑提取至 `checkout.controller.ts`，UI 文件从 560 行降至 111 行。
-- 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts`、`contexts/AuthContext.tsx` 等）；`AuthContext.tsx` 多个函数 26-40 行。
+- 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
+- 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。
   - 已修复（admin）：`views/normal/login/index.vue` 的密码 placeholder、登录按钮、开发者注册按钮及用户名/密码校验文案全部改为 i18n，补齐中英文 locale；移除未使用背景图导入与解释性注释，并确保 loading 状态通过 finally 复位。
 - 已修复（admin）：`router/guard.ts` 的区块链功能禁用提示改为中英文 i18n，并移除该文件的解释性注释。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 364 个文件残留 2175 行注释；63 个非 locales 文件仍有约 918 行中文硬编码（`views/ai-shopping/index.vue:203-326` 等），违反 DEVELOPMENT.md:102；9 个文件超 500 行（`views/oms/order/orderDetail.vue` 712 等）；`views/cash/account/index.vue:46-48`、`cash/transfer/index.vue:47`、`cash/reconciliation/index.vue:47`、`cash/forecast/index.vue:47`、`cash/plan/index.vue:66,71,76` 用 `ElMessage.info('not implemented yet')` 代替 Add/Edit/Detail 实现。
