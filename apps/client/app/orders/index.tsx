@@ -71,6 +71,7 @@ function getStatusColor(status: number, colors: AppColors): string {
     2: '#5fcda2',
     3: '#8E8E93',
     4: '#FF3B30',
+    5: '#8E8E93',
   }
   return statusColors[status] || colors.textSecondary
 }
