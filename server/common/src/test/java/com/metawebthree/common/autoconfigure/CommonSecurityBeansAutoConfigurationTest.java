@@ -5,6 +5,7 @@ import com.metawebthree.common.auth.TokenBlacklistService;
 import com.metawebthree.common.utils.UserJwtUtil;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,7 +14,9 @@ import static org.mockito.Mockito.mock;
 class CommonSecurityBeansAutoConfigurationTest {
 
     private final ReactiveWebApplicationContextRunner runner = new ReactiveWebApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(CommonSecurityBeansAutoConfiguration.class));
+            .withConfiguration(AutoConfigurations.of(
+                    ConfigurationPropertiesAutoConfiguration.class,
+                    CommonSecurityBeansAutoConfiguration.class));
 
     @Test
     void optionalSecurityHelpersAreDisabledByDefault() {
