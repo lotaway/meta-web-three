@@ -30,7 +30,7 @@
     - `RocksDBManager` 将 RocksDB native library 加载从静态初始化移至启用后的 `init()`，避免仅加载类时触发 native 初始化。
     - 修复 `common/pom.xml` 中 8 处把字面量 `\\n` 写入 XML 的格式错误，恢复为合法换行。
     - 本轮扫描又发现 `ServiceGovernanceAutoConfiguration` 使用 `matchIfMissing=true`，会在所有引用 common 的服务默认创建 Resilience4j Registry、Aspect、HealthIndicator 和治理 Controller；现已改为 `meta.common.features.service-governance.enabled=true` 才启用，并限制治理 Controller 只在 Servlet 服务注册。
-    - JWT helper、PageConfigVO 和 InternalTokenUtil 也改为独立 opt-in：gateway/mall-user 显式启用 JWT，mall-user 启用 page-config，gateway/factory 启用 internal-token；factory 的 servlet filter 还要求 `internal-token.enabled=true`。
+    - JWT helper、PageConfigVO 和 InternalTokenUtil 也改为独立 opt-in：gateway/mall-user 显式启用 JWT；gateway 同时启用 Redis blacklist 并在 POM 显式声明 Redis/cache/pool 依赖，mall-user 启用 page-config，gateway/factory 启用 internal-token；factory 的 servlet filter 还要求 `internal-token.enabled=true`。
     - 新增服务治理默认关闭/显式开启测试；新增 optional provider classpath guard；JWT/PageConfig/InternalToken 默认关闭及服务启用测试。
     - 遗留：继续扫描 common 全量 stereotype 和其他本地组件，形成完整清单。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
@@ -73,7 +73,7 @@
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
     - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis pool/cache 依赖；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
   - [ ] 7. 明确微服务启用清单并迁移配置。
-    - 已迁移已确认的使用方：Redis（mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）、方法日志（mall-trade）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
+    - 已迁移已确认的使用方：Redis（gateway/mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）、方法日志（mall-trade）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
     - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；gateway 显式启用 reactive discovery；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
     - 遗留：继续逐服务核对其他 common 功能配置与真实注入点，确认没有遗漏或误启用。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
