@@ -8,6 +8,7 @@ import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
 import org.apache.rocketmq.client.exception.MQClientException;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 
 import jakarta.annotation.PostConstruct;
@@ -19,6 +20,7 @@ import java.util.List;
 
 @Slf4j
 @Configuration
+@ConditionalOnProperty(prefix = "meta.common.storage.rocketmq", name = "enabled", havingValue = "true")
 public class MQConsumer {
     private final DefaultMQPushConsumer consumer;
     
