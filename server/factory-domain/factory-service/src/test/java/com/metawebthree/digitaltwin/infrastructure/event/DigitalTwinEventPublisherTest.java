@@ -68,18 +68,18 @@ class DigitalTwinEventPublisherTest {
     void publishedAlertContainsFieldsRequiredByLiveClients() throws Exception {
         when(kafkaTemplate.send(anyString(), anyString())).thenReturn(completed());
 
-        publisher.publishAlertCreated(Map.of(
-                "alertId", 1L,
-                "alertCode", "ALERT-001",
-                "deviceCode", "PLC-001",
-                "workshopId", "WS-01",
-                "level", "CRITICAL",
-                "type", "DEVICE_ERROR",
-                "title", "PLC error",
-                "description", "Communication lost",
-                "status", "TRIGGERED",
-                "occurredAt", "2026-12-24T10:00:00",
-                "createdAt", "2026-12-24T10:00:00"));
+        publisher.publishAlertCreated(Map.ofEntries(
+                Map.entry("alertId", 1L),
+                Map.entry("alertCode", "ALERT-001"),
+                Map.entry("deviceCode", "PLC-001"),
+                Map.entry("workshopId", "WS-01"),
+                Map.entry("level", "CRITICAL"),
+                Map.entry("type", "DEVICE_ERROR"),
+                Map.entry("title", "PLC error"),
+                Map.entry("description", "Communication lost"),
+                Map.entry("status", "TRIGGERED"),
+                Map.entry("occurredAt", "2026-12-24T10:00:00"),
+                Map.entry("createdAt", "2026-12-24T10:00:00")));
 
         ArgumentCaptor<String> jsonCaptor = ArgumentCaptor.forClass(String.class);
         verify(kafkaTemplate).send(anyString(), jsonCaptor.capture());
