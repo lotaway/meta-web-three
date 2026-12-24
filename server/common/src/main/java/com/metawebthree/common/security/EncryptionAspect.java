@@ -1,10 +1,12 @@
 package com.metawebthree.common.security;
 
+import com.metawebthree.common.dto.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.http.ResponseEntity;
 
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
@@ -64,9 +66,8 @@ public class EncryptionAspect {
             return;
         }
 
-        Object data = invokeGetter(value, "getData");
-        if (data != null) {
-            process(data, encrypt, visited);
+        if (value instanceof ApiResponse<?> response) {
+            process(response.getData(), encrypt, visited);
             return;
         }
 
@@ -76,9 +77,8 @@ public class EncryptionAspect {
             return;
         }
 
-        Object body = invokeGetter(value, "getBody");
-        if (body != null) {
-            process(body, encrypt, visited);
+        if (value instanceof ResponseEntity<?> response) {
+            process(response.getBody(), encrypt, visited);
             return;
         }
 
