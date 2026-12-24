@@ -7,6 +7,7 @@ import com.metawebthree.common.trace.DistributedTraceService;
 import com.metawebthree.common.trace.RootCauseAnalysis;
 import com.metawebthree.common.trace.TraceRecord;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +25,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * - Natural language test flow generation
  */
 @Service
+@ConditionalOnMissingBean(AiTestService.class)
 @ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 public class AiTestService {
     
