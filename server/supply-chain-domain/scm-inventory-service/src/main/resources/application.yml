@@ -8,11 +8,20 @@ meta:
         enabled: true
       dubbo:
         registry-address: zookeeper://${spring.cloud.zookeeper.connect-string}
+    features:
+      internal-token:
+        enabled: true
     storage:
       database:
         enabled: true
       kafka:
         enabled: true
+internal-token:
+  enabled: true
+
+notification:
+  message-service-url: ${NOTIFICATION_MESSAGE_SERVICE_URL:http://platform-service}
+
 spring:
   application:
     name: scm-inventory-service
