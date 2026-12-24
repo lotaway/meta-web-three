@@ -181,6 +181,7 @@
 - 已补齐（finance schema/security）：增加 `cash_transfer` 表及银行账户外键/索引；创建人与审批人改为使用 gateway 注入的 `X-User-Id`，前端不再提交伪造的 `1/Admin` 审批身份。
 - 已实现（admin）：`views/cash/transfer/index.vue` 新增银行账户选择、转入/转出账户、金额、类型、用途和备注表单，调用 `createCashTransferAPI`，使用服务端可信创建人信息并在成功后刷新列表。
 - 已实现（admin）：`views/cash/plan/index.vue` 新增资金计划创建、草稿编辑、详情查看及可增删明细；计划类型/期间下拉选项与后端枚举保持一致，计划明细支持分类、流入/流出、金额和日期。
+- 已修复（finance/admin）：草稿资金计划编辑现可回显并替换全部明细；服务端在事务内校验明细、重算流入/流出/净额并持久化，编辑不再仅更新计划头信息。
 - 遗留（finance）：`CashPlanType` 仍声明 MONTHLY/WEEKLY，但 `CashPlanPeriod` 没有对应月/周期间枚举；当前创建接口与管理端只开放年度/季度，需定义月/周期间编码后再开放。
 - 已实现（admin）：`views/cash/forecast/index.vue` 新增预测日期、预测区间、币种、期初余额及可增删预测明细表单；明细支持分类、流入/流出、金额、预计日期和置信度。
 - 已实现（admin）：`views/cash/reconciliation/index.vue` 新增银行账户选择、对账日期区间、银行余额、账面余额和备注表单；服务端从可信 `X-User-Id` 记录创建人，并从银行账户数据读取名称。
