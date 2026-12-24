@@ -34,7 +34,7 @@
     - 新增服务治理默认关闭/显式开启测试；新增 optional provider classpath guard；JWT/PageConfig/InternalToken 默认关闭及服务启用测试。
     - NoOpDomainEventConfiguration 原先默认注册空操作 Publisher，可能掩盖 Kafka 未启用；现改为 `meta.common.features.domain-event.no-op-enabled=true` 才注册，并增加默认关闭/显式启用/自定义覆盖测试。
     - common 的 `GlobalExceptionHandler` 原先直接引用 optional 的 `RequestNotPermitted`，导致没有 Resilience4j 的服务可能在加载 common web 默认配置时缺类；现拆分为 classpath-conditional `Resilience4jExceptionHandlerAutoConfiguration`。
-    - 遗留：继续扫描 common 全量 stereotype 和其他本地组件，形成完整清单。
+    - 已补充 `AuditMapperScanAutoConfiguration`、`LegacyAuditMapperScan/FeatureAutoConfiguration`、`AiTestAutoConfiguration` 和 `RocksDBManagerAutoConfiguration` 到 `AutoConfiguration.imports`，并增加注册清单测试，防止后续分支更新意外丢失自动配置入口。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
     - 对每项记录触发条件、Bean、初始化副作用、外部连接目标、依赖库及当前使用服务。
@@ -47,16 +47,16 @@
     - 为每项配置定义明确的默认值、条件装配边界和启动日志，避免“配置存在但能力未启用”的歧义。
   - [x] 3. 拆分横切功能自动配置。
     - 已拆分 trace、tenant、audit、metrics、alert、encryption 六项配置；所有默认 Bean 支持 `@ConditionalOnMissingBean`，Servlet 条件独立处理；metrics 不再强制依赖 alert。
-    - `AiTestService`、`LogQueryService` 及对应 Controller 已增加默认关闭的独立条件，避免宽扫描时自动注册。
+    - `AiTestService`、`LogQueryService` 及对应 Controller 已增加默认关闭的独立条件；AiTest 通过独立 AutoConfiguration 注册，且要求 trace/metrics/alert Bean 可用；RocksDBManager 也通过独立 AutoConfiguration 按需注册。
     - 将当前 `CommonFeatureAutoConfiguration` 拆分为 trace、tenant、audit、metrics、alert、encryption 等独立自动配置。
     - 每个自动配置分别使用自己的 `@ConditionalOnProperty`，默认不匹配。
     - Web Filter/Aspect/Service/Controller 只在功能启用且应用类型、所需依赖满足时注册。
     - 对默认 Service、Filter、Aspect、Controller 使用 `@ConditionalOnMissingBean` 或等价条件，支持微服务覆盖。
     - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
   - [x] 4. 审计并改造数据库能力。
-    - 已扩展数据库 opt-in 边界：数据库开关关闭时，`CommonOptionalAutoConfigurationImportFilter` 同时过滤 Spring Boot JDBC/DataSource/JPA 与 MyBatis-Plus 自动配置，避免 common 公共配置中的 datasource URL 在未使用服务中创建连接池。13 个使用数据库的服务显式开启数据库能力并在自身 POM 声明 MyBatis/PostgreSQL 依赖。
-    - 已增加 JDBC/DataSource/MyBatis 自动配置默认关闭/显式开启过滤测试、`spring.datasource.url/username/password` 属性绑定测试及服务自定义 DataSource 保留测试。服务仍通过自己的 `spring.datasource.*` 覆盖 URL、账号、密码和连接池参数。
-    - 明确 common 的数据库自动配置只提供哪些 MyBatis/MyBatis-Plus 默认项，不把它误描述为统一 DataSource/连接池配置。
+    - 已扩展数据库 opt-in 边界：数据库开关关闭时，`CommonOptionalAutoConfigurationImportFilter` 同时过滤 Spring Boot JDBC/DataSource/JPA 与 MyBatis-Plus 自动配置，避免 common 公共配置中的 datasource URL 在未使用服务中创建连接池。13 个使用数据库的服务显式开启数据库能力并在自身 POM 声明 MyBatis、jsqlparser/PostgreSQL 依赖。
+    - 已增加 JDBC/DataSource/MyBatis 自动配置默认关闭/显式开启过滤测试、MyBatis 默认 Bean 注册/服务配置覆盖测试、`spring.datasource.url/username/password` 属性绑定测试及服务自定义 DataSource 保留测试。服务仍通过自己的 `spring.datasource.*` 覆盖 URL、账号、密码和连接池参数。
+    - common 除 `GlobalConfig` 外，通过 `MybatisPlusDefaultsAutoConfiguration` 提供默认分页拦截器、`ConfigurationCustomizer` 和 `MetaObjectHandler`；默认 Bean 均 `@ConditionalOnMissingBean`，服务配置可覆盖。
     - 通过 Spring Boot 标准 `spring.datasource.*` 由每个服务提供 URL、用户名、密码、驱动和连接池参数；验证服务可只覆盖账号/密码或完整替换 DataSource。
     - 默认 Bean 均允许服务自定义 Bean 覆盖，禁止 common 固定数据库账号、连接地址或连接池实例。
     - 验证关闭数据库能力时 common 不创建数据库专属 Bean；同时确认业务服务自身声明的数据库依赖不会被误关闭。
@@ -68,9 +68,9 @@
     - 未显式启用时不创建客户端/连接工厂、不执行 ping/health check/初始化、不启动消费者或后台线程。
     - 显式启用后才装配默认客户端；服务自定义客户端/连接工厂/Template/StorageService 时优先使用自定义 Bean。
     - 检查 Spring Boot 第三方 starter 的自动配置是否会绕过 common 开关；必要时调整依赖为 optional、排除自动配置或提供明确的服务级排除方式。
-    - Kafka Domain Event 未启用时使用无外部连接的 No-op 实现，且不得意外创建 Kafka Producer/Consumer。
+    - Kafka Domain Event 仅在 Kafka 开关开启且 `KafkaTemplate` 存在时创建；No-op Publisher 需单独设置 `meta.common.features.domain-event.no-op-enabled=true`，默认不注册。
   - [ ] 6. 梳理 common Maven 依赖边界。
-    - 已将 MyBatis-Plus、MyBatis-Plus Join、jsqlparser、PostgreSQL、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 依赖也改为 optional，gateway/erp-management/scm-inventory 显式声明，mall-user/mall-trade/mall-catalog 原本已有直接声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖。
+    - 已将 MyBatis-Plus、MyBatis-Plus Join、jsqlparser、PostgreSQL、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 依赖也改为 optional，gateway/erp-management/scm-inventory 显式声明，mall-user/mall-trade/mall-catalog 原本已有直接声明；`mybatis-plus-jsqlparser` 已由全部 13 个数据库服务直接声明，`mybatis-plus-join` 仅由 mall-user/platform 声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
     - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis/pool/cache 依赖（gateway、mall-user、platform）；factory/data-pipeline 不再声明未使用的 Redis starter；数据库依赖已在 13 个实际使用数据库的服务中直接声明，MyBatis-Plus Join 仅由 catalog/trade/user/platform 声明，jsqlparser 由使用 PaginationInnerInterceptor 的 8 个服务声明；common 不再依赖或默认创建 WebClient，WebFlux 仅由 gateway/catalog/trade 在各自 POM 显式声明；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
