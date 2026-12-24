@@ -14,6 +14,7 @@ import org.quartz.Trigger;
 import org.quartz.TriggerBuilder;
 import org.quartz.TriggerKey;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import com.metawebthree.common.annotations.LogMethod;
@@ -23,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @ConditionalOnProperty(prefix = "meta.common.features.scheduler", name = "enabled", havingValue = "true")
+@ConditionalOnMissingBean(QuartzManager.class)
 @RequiredArgsConstructor
 public class QuartzManager {
 
