@@ -280,7 +280,7 @@ The following common dependencies are optional. A service must declare the relev
 - RocksDB: `org.rocksdb:rocksdbjni`; required only for services enabling `log-storage`, `log-query` or `rocksdb-manager`
 - JWT: `jjwt-api`, `jjwt-impl`, `jjwt-jackson`; only gateway and mall-user enable JWT
 - OpenAPI UI: `springdoc-openapi-starter-webmvc-ui` is optional in common; Servlet services declare it directly, while gateway declares `springdoc-openapi-starter-webflux-ui`
-- Redis: `spring-boot-starter-data-redis`, `spring-boot-starter-cache`; optional local cache fallback: `caffeine`. Services that configure Lettuce pooling declare `commons-pool2` directly.
+- Redis: `spring-boot-starter-data-redis`; optional local Caffeine fallback: `spring-boot-starter-cache` plus `caffeine`. Services that configure Lettuce pooling declare `commons-pool2` directly.
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
 - Elasticsearch: `elasticsearch-java` and `elasticsearch-rest-client`
