@@ -181,7 +181,8 @@
 - 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
 - 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
 - 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
-- 新发现（HIGH，client/API contract）：订单详情接口后端 `OrderController.detail()` 返回 `OrderWithItems { order: OrderDO, items: List<OrderItemDO> }`，但客户端 `app/orders/[id].tsx` 按扁平 `status/orderItems` 结构读取；列表接口 `listOrdersByUser()` 的响应 DTO 也需核对。后端 `OrderDO` 未包含客户端详情页使用的收货地址、配送公司/电话等字段。需先统一服务端响应 DTO 与客户端 view model，再清理该区域残余 `any`/`as any`，不得仅通过类型断言掩盖字段不匹配。
+- 已修复（client/API contract）：新增 `adapters/orderAdapter.ts`，将后端订单详情 `{ order: OrderDO, items: OrderItemDO[] }` 运行时校验并映射为客户端详情 ViewModel，明确映射订单状态、订单号、商品图片/单价/数量、金额和时间；详情、取消、确认收货、客服会话、退款历史及退款提交改走带 SecureStore Bearer token 拦截器的 `apiClient`，移除订单详情/退款页硬编码 `DEFAULT_USER_ID` 和无认证 `fetch`；评价页改用 AuthContext 当前用户 ID，底部评价入口携带真实商品信息。未运行构建或测试，按约定留待最后验证。
+- 遗留（HIGH，client/API contract）：订单列表接口仍返回 `OrderDO[]`，没有商品明细，且 `OrderController.list()` 用户分支未应用 status 筛选；需实现批量加载商品明细与正确状态过滤，避免逐订单 N+1 查询。`OrderDO`/`OrderWithItems` 也未包含收货地址快照、配送公司/电话及运费/优惠拆分，需定义后端订单快照 DTO 和创建订单时持久化策略后再展示，不能用空值或静态假数据填充。
   - 已修复（admin）：`views/normal/login/index.vue` 的密码 placeholder、登录按钮、开发者注册按钮及用户名/密码校验文案全部改为 i18n，补齐中英文 locale；移除未使用背景图导入与解释性注释，并确保 loading 状态通过 finally 复位。
 - 已修复（admin）：`router/guard.ts` 的区块链功能禁用提示改为中英文 i18n，并移除该文件的解释性注释。
 - 已修复（admin）：`views/ai-shopping/index.vue` 的配置、索引重建、Provider 测试、搜索日志标签及状态文案改为中英文 i18n；移除该页面的分区解释性注释。
