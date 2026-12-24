@@ -140,6 +140,7 @@
   - GraphQL Federation 原先只给 subgraph 注入 internal token，没有透传 UserAuthFilter 已验证的 user/role/tenant/client-ip/original-token，导致子图权限与租户上下文丢失；现由 GraphQLHandler 将当前请求 headers 传给 FederationRouter，Router 只复制 allowlist 中的可信上下文并重新生成 internal token，不转发 Authorization 或客户端自带 internal token。 同时修复 root-field 代理遗漏 `operationName` 的问题，避免多 operation 文档在子图端无法选择 operation。 对 `_entities` 二阶段解析也通过 GraphQLContext 传递同一组可信 headers，避免只有 root-field 直代理路径保留租户上下文。
   - 已完成（inventory）：确认 DOM、inventory、warehouse 同属 `scm-inventory-service`，生产环境的库存查询改为直接调用 `InventoryApplicationService.queryBySku()`；删除生产 `InventoryServiceHttpClient`，数据库异常不再被吞掉或伪装成零库存。dev profile 的显式 mock 保留。
 - 已完成（warehouse）：删除生产环境 `WarehouseServiceHttpClient`，改为直接调用同一服务内的 `WarehouseApplicationService.queryWarehouse()`，移除自 HTTP、RestTemplate、伪造响应 DTO 及吞异常返回 null 的路径。dev mock 保留。
+- 已修复（warehouse）：`listWarehouses(status)` 不再固定返回空列表；Repository 增加可选状态筛选查询，Application Service 映射并返回仓库 DTO。
 - 遗留（warehouse distance）：仓库模型没有经纬度字段，DOM 订单只提供区域字符串；当前 50/200/500/9999 距离值仍是估算占位，不能作为真实运输距离或运费依据。需先确定仓库/收货地址坐标模型与地理编码来源，再实现真实距离计算。
   - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（fffdaed3）
   - 已修复（data-pipeline）：`/ws/dashboard` 增加 HMAC `X-Internal-Token` + `X-User-Id` 握手校验；移除 `setAllowedOrigins("*")`，默认仅同源，允许通过 `DATA_PIPELINE_WS_ALLOWED_ORIGINS` 显式配置来源；服务显式启用 common internal-token、Zookeeper discovery，并通过 gateway `lb:ws://data-pipeline` 路由，Compose 向服务注入与 gateway 相同的 `INTERNAL_TOKEN_SECRET`。
