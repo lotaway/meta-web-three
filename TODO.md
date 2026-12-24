@@ -29,6 +29,8 @@
     - `LoggerAop` 与 `LogMethodAspect` 改由独立自动配置和默认关闭开关注册；mall-trade 因使用 `@LogMethod` 显式启用 `method-logging`。
     - `RocksDBManager` 将 RocksDB native library 加载从静态初始化移至启用后的 `init()`，避免仅加载类时触发 native 初始化。
     - 修复 `common/pom.xml` 中 8 处把字面量 `\\n` 写入 XML 的格式错误，恢复为合法换行。
+    - 本轮扫描又发现 `ServiceGovernanceAutoConfiguration` 使用 `matchIfMissing=true`，会在所有引用 common 的服务默认创建 Resilience4j Registry、Aspect、HealthIndicator 和治理 Controller；现已改为 `meta.common.features.service-governance.enabled=true` 才启用，并限制治理 Controller 只在 Servlet 服务注册。
+    - 新增服务治理默认关闭/显式开启测试。
     - 遗留：继续扫描 common 全量 stereotype 和其他本地组件，形成完整清单。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
@@ -78,7 +80,7 @@
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [x] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 自动配置注册与替换行为尚未实现；legacy audit/RocksDB 默认关闭。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 自动配置注册与替换行为尚未实现；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
@@ -97,7 +99,7 @@
     - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
     - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
     - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
-  - 当前状态：已修复 common POM 的 XML 格式错误，并继续清理会绕过 opt-in 的旧配置与组件注册入口；新增方法日志/控制器日志独立开关。Maven 验证及完整组件扫描审计尚未完成，整体任务保持未结案。
+  - 当前状态：已修复 common POM 的 XML 格式错误，并继续清理会绕过 opt-in 的旧配置与组件注册入口；新增方法日志/控制器日志独立开关，并将 Service Governance 改为默认关闭。Maven 验证及完整组件扫描审计尚未完成，整体任务保持未结案。
 
 - [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。

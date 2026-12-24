@@ -26,12 +26,12 @@ import java.time.Duration;
  * - Rate Limiter (限流器)
  * - Retry (重试机制)
  * 
- * This configuration is automatically applied to all services that depend on the common module.
+ * Services opt in explicitly through meta.common.features.service-governance.enabled.
  */
 @AutoConfiguration
 @Slf4j
 @ConditionalOnClass(CircuitBreakerRegistry.class)
-@ConditionalOnProperty(prefix = "service-governance", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "meta.common.features.service-governance", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(ServiceGovernanceProperties.class)
 @Import({ServiceGovernanceAspect.class, ServiceGovernanceController.class})
 public class ServiceGovernanceAutoConfiguration {

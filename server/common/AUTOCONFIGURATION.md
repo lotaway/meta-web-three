@@ -45,6 +45,7 @@ All feature switches default to `false`.
 | `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; off by default |
 | `meta.common.features.method-logging.enabled` | `@LogMethod` aspect; off by default and enabled by mall-trade because it uses the annotation |
 | `meta.common.features.controller-logging.enabled` | Legacy controller invocation logging aspect; off by default |
+| `meta.common.features.service-governance.enabled` | Resilience4j circuit-breaker, retry, rate-limiter and governance health components; off by default |
 
 ## Service configuration examples
 
@@ -99,5 +100,5 @@ The following common dependencies are optional. A service must declare the relev
 
 Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
-A disabled switch prevents common auto-configuration and, for Redis/Kafka/Quartz, filters the corresponding Spring Boot auto-configuration so a transitive starter cannot silently create the integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints.
+A disabled switch prevents common auto-configuration and, for Redis/Kafka/Quartz, filters the corresponding Spring Boot auto-configuration so a transitive starter cannot silently create the integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints. Service governance is also disabled unless `meta.common.features.service-governance.enabled=true`; its tuning remains under `service-governance.*`.
 
