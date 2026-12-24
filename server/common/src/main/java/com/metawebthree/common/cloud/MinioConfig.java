@@ -2,6 +2,8 @@ package com.metawebthree.common.cloud;
 
 import io.minio.MinioClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Configuration
+@ConditionalOnProperty(name = "storage.type", havingValue = "minio")
 public class MinioConfig {
 
     @Value("${minio.endpoint:http://localhost:9000}")
@@ -28,6 +31,7 @@ public class MinioConfig {
     private String secretKey;
 
     @Bean
+    @ConditionalOnMissingBean(MinioClient.class)
     public MinioClient minioClient() {
         log.info("Initializing MinIO Client - endpoint: {}, bucketName: {}", endpoint, bucketName);
         return MinioClient.builder()
