@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
@@ -20,7 +19,6 @@ import java.util.List;
 /**
  * Service for querying logs from RocksDB with multi-dimensional filtering
  */
-@Service
 @ConditionalOnProperty(prefix = "meta.common.features.log-query", name = "enabled", havingValue = "true")
 @ConditionalOnProperty(prefix = "meta.common.features.log-storage", name = "enabled", havingValue = "true")
 public class LogQueryService {
