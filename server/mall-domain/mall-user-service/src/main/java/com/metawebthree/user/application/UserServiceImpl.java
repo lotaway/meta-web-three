@@ -213,7 +213,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             throws NoSuchAlgorithmException {
         UserDO userDO = new UserDO();
         userDO.setId(IdWorker.getId());
-        userDO.setEmail(email);
+        userDO.setEmail(encryptionService.encryptEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
         UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO
@@ -425,7 +425,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     @Override
     public UserDTO validateUserByPhone(String telephone, String authCode) {
-        UserDO user = userMapper.selectByTelephone(telephone);
+        UserDO user = userMapper.selectByTelephone(encryptionService.encrypt(telephone), telephone);
         if (user == null) {
             log.warn("用户不存在 - 手机号: {}", telephone);
             return null;
