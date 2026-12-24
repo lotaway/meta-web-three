@@ -263,7 +263,8 @@
 - [ ] 日志降噪与能力建模。
   - 已修复：MQTT telemetry 消息处理日志现在保留异常对象与完整堆栈；MQTT subscriber 连接失败不再吞掉异常，连接失败时关闭并清空 client；`TelemetrySourceIngestService` 对已显式启用的 source 启动失败改为 fail-fast，避免日志显示失败却继续将服务标记为正常启动。
 - 已修复：MQTT command publisher 连接失败现在清理半初始化 client 并向上抛出异常；`MqttTelemetryService` 仅在底层 client 确认已连接后才缓存 connected 状态，发布失败日志保留完整堆栈，断开时即使 client 已离线也会执行 close。
-- 遗留（HIGH）：`MqttTelemetrySource.handleMessage()` 仍捕获所有 `Exception` 并丢弃当前消息；虽已记录完整堆栈，但没有按解析失败/消费端失败分类，也没有失败事件、重试或死信策略。`TelemetryNormalizer` 与 source 中仍有解释性注释。
+- 已修复：`MqttTelemetrySource.handleMessage()` 将 JSON/归一化错误与下游 consumer 错误分开记录，保留完整异常堆栈；无 consumer 时明确告警；单个 point 的 consumer 异常不再阻断同一消息中的后续 point。`TelemetryNormalizer` 修复命名 topic segment 提取逻辑，并将格式错误的 timestamp 从静默回退当前时间改为明确拒绝。
+- 遗留（HIGH）：MQTT 不可解析消息与下游消费失败仍没有持久化失败事件、重试或死信通道；需定义失败消息保存、重放和幂等语义。
   - 建议：将不可解析消息与下游消费失败分流到显式失败通道；明确是否重试及 DLT 语义，并清理解释性注释。
 
 - [ ] InfluxDB 安全与可测。

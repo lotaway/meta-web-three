@@ -5,11 +5,8 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 public final class TelemetryNormalizer {
-
-    private static final Logger LOG = Logger.getLogger(TelemetryNormalizer.class.getName());
 
     private final TelemetryMappingProperties properties;
 
@@ -53,9 +50,7 @@ public final class TelemetryNormalizer {
             try {
                 return Instant.parse((String) raw);
             } catch (DateTimeParseException e) {
-                // Malformed timestamp falls back to wall clock; surface the
-                // dropped value so bad producers are visible in logs.
-                LOG.warning("Invalid telemetry timestamp, falling back to now: " + raw);
+                throw new IllegalArgumentException("Invalid telemetry timestamp: " + raw, e);
             }
         }
         return Instant.now();
@@ -86,11 +81,8 @@ public final class TelemetryNormalizer {
             return idx >= 0 && idx < segments.length ? segments[idx] : null;
         }
         if (segment != null && !segment.isBlank()) {
-            for (String s : segments) {
-                if (segment.equalsIgnoreCase(s)) continue;
-                int idx = indexOfSegment(segments, segment);
-                if (idx >= 0 && idx + 1 < segments.length) return segments[idx + 1];
-            }
+            int idx = indexOfSegment(segments, segment);
+            return idx >= 0 && idx + 1 < segments.length ? segments[idx + 1] : null;
         }
         return segments.length >= 3 ? segments[segments.length - 2] : null;
     }
