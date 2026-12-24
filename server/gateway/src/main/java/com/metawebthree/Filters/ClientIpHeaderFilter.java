@@ -21,6 +21,10 @@ public class ClientIpHeaderFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        ServerHttpRequest sanitizedRequest = exchange.getRequest().mutate()
+                .headers(headers -> headers.remove(HeaderConstants.CLIENT_IP))
+                .build();
+        exchange = exchange.mutate().request(sanitizedRequest).build();
         InetSocketAddress remoteAddress = exchange.getRequest().getRemoteAddress();
         if (remoteAddress == null || remoteAddress.getAddress() == null) {
             log.warn("Client IP unavailable for {}", exchange.getRequest().getPath());
@@ -28,7 +32,7 @@ public class ClientIpHeaderFilter implements GlobalFilter, Ordered {
         }
         String clientIp = remoteAddress.getAddress().getHostAddress();
         ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
-                .header(HeaderConstants.CLIENT_IP, clientIp)
+                .headers(headers -> headers.set(HeaderConstants.CLIENT_IP, clientIp))
                 .build();
         return chain.filter(exchange.mutate().request(mutatedRequest).build());
     }
