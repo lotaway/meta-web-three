@@ -13,15 +13,10 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.connection.lettuce.LettucePoolingClientConfiguration;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -33,57 +28,6 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnProperty(prefix = "meta.common.storage.redis", name = "enabled", havingValue = "true")
 @EnableCaching
 public class RedisCacheConfig {
-
-    @Value("${spring.data.redis.host:localhost}")
-    private String redisHost;
-
-    @Value("${spring.data.redis.port:6379}")
-    private int redisPort;
-
-    @Value("${spring.data.redis.password:}")
-    private String redisPassword;
-
-    @Value("${spring.data.redis.database:0}")
-    private int redisDatabase;
-
-    @Value("${spring.data.redis.lettuce.pool.max-active:50}")
-    private int maxActive;
-
-    @Value("${spring.data.redis.lettuce.pool.max-idle:10}")
-    private int maxIdle;
-
-    @Value("${spring.data.redis.lettuce.pool.min-idle:5}")
-    private int minIdle;
-
-    @Value("${spring.data.redis.cluster.enabled:false}")
-    private boolean clusterEnabled;
-
-    @Bean
-    @ConditionalOnMissingBean(RedisConnectionFactory.class)
-    @ConditionalOnProperty(name = "spring.data.redis.cluster.enabled", havingValue = "false", matchIfMissing = true)
-    public LettuceConnectionFactory redisConnectionFactory() {
-        RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
-        config.setHostName(redisHost);
-        config.setPort(redisPort);
-        config.setDatabase(redisDatabase);
-        if (redisPassword != null && !redisPassword.isEmpty()) {
-            config.setPassword(redisPassword);
-        }
-
-        @SuppressWarnings("rawtypes")
-        GenericObjectPoolConfig poolConfig = new GenericObjectPoolConfig();
-        poolConfig.setMaxTotal(maxActive);
-        poolConfig.setMaxIdle(maxIdle);
-        poolConfig.setMinIdle(minIdle);
-        poolConfig.setMaxWait(Duration.ofMillis(3000));
-
-        LettucePoolingClientConfiguration clientConfig = LettucePoolingClientConfiguration.builder()
-                .poolConfig(poolConfig)
-                .commandTimeout(Duration.ofMillis(3000))
-                .build();
-
-        return new LettuceConnectionFactory(config, clientConfig);
-    }
 
     @Bean
     @ConditionalOnMissingBean(RedisTemplate.class)
