@@ -37,7 +37,7 @@ public class RequirePermissionAspect {
     private final ObjectProvider<TokenBlacklistChecker> tokenBlacklistService;
 
     public RequirePermissionAspect(ObjectProvider<PermissionChecker> permissionCheckers,
-                                   ObjectProvider<TokenBlacklistService> tokenBlacklistService) {
+                                   ObjectProvider<TokenBlacklistChecker> tokenBlacklistService) {
         this.permissionCheckers = permissionCheckers;
         this.tokenBlacklistService = tokenBlacklistService;
     }
