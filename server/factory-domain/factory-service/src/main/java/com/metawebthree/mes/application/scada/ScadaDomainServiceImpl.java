@@ -1,9 +1,5 @@
 package com.metawebthree.mes.application.scada;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.metawebthree.digitaltwin.domain.entity.Device;
-import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.mes.domain.entity.AndonEvent;
 import com.metawebthree.mes.domain.entity.Equipment;
 import com.metawebthree.mes.domain.entity.WorkOrder;
@@ -18,8 +14,9 @@ import com.metawebthree.mes.domain.repository.scada.TelemetryRecordRepository;
 import com.metawebthree.mes.domain.service.scada.CommandPublisher;
 import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
 import com.metawebthree.mes.domain.service.scada.TelemetryStore;
+import com.metawebthree.mes.application.scada.port.DeviceRegistrationPort;
+import com.metawebthree.mes.application.scada.port.TelemetryPayloadParser;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -27,6 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -39,10 +37,10 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
     private final EquipmentRepository equipmentRepository;
     private final AndonEventRepository andonEventRepository;
     private final WorkOrderRepository workOrderRepository;
-    private final ObjectMapper objectMapper;
-    private final ObjectProvider<TelemetryStore> influxStore;
-    private final ObjectProvider<DeviceRepository> deviceRepository;
-    private final ObjectProvider<CommandPublisher> commandPublisher;
+    private final TelemetryPayloadParser payloadParser;
+    private final Optional<TelemetryStore> telemetryStore;
+    private final Optional<DeviceRegistrationPort> deviceRegistration;
+    private final Optional<CommandPublisher> commandPublisher;
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -51,55 +49,27 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
                                    EquipmentRepository equipmentRepository,
                                    AndonEventRepository andonEventRepository,
                                    WorkOrderRepository workOrderRepository,
-                                   ObjectMapper objectMapper,
-                                   ObjectProvider<TelemetryStore> influxStore,
-                                   ObjectProvider<DeviceRepository> deviceRepository,
-                                   ObjectProvider<CommandPublisher> commandPublisher) {
+                                   TelemetryPayloadParser payloadParser,
+                                   Optional<TelemetryStore> telemetryStore,
+                                   Optional<DeviceRegistrationPort> deviceRegistration,
+                                   Optional<CommandPublisher> commandPublisher) {
         this.telemetryRecordRepository = telemetryRecordRepository;
         this.deviceCommandRepository = deviceCommandRepository;
         this.equipmentRepository = equipmentRepository;
         this.andonEventRepository = andonEventRepository;
         this.workOrderRepository = workOrderRepository;
-        this.objectMapper = objectMapper;
-        this.influxStore = influxStore;
-        this.deviceRepository = deviceRepository;
+        this.payloadParser = payloadParser;
+        this.telemetryStore = telemetryStore;
+        this.deviceRegistration = deviceRegistration;
         this.commandPublisher = commandPublisher;
     }
 
     private void writeToInflux(TelemetryRecord record) {
-        TelemetryStore store = influxStore.getIfAvailable();
-        if (store != null) store.write(record);
+        telemetryStore.ifPresent(store -> store.write(record));
     }
 
-    /**
-     * Auto-register a real device on first telemetry. Existing devices (including
-     * DEMO seeds) are never overwritten so a demo fixture stays isolated from
-     * live data. Missing repository is tolerated for legacy deployments.
-     */
     private void ensureDeviceRegistered(String equipmentCode, String topic) {
-        DeviceRepository repo = deviceRepository.getIfAvailable();
-        if (repo == null || equipmentCode == null || equipmentCode.isBlank()) return;
-        if (repo.findByDeviceCode(equipmentCode).isPresent()) return;
-        try {
-            Device device = new Device();
-            device.create(equipmentCode, equipmentCode, inferDeviceType(equipmentCode), null, null);
-            device.setMqttTopic(topic);
-            device.goOnline();
-            repo.save(device);
-            log.info("Auto-registered REAL device {} from telemetry topic {}", equipmentCode, topic);
-        } catch (RuntimeException e) {
-            throw new IllegalStateException(
-                    "Failed to auto-register device " + equipmentCode + " from telemetry topic " + topic, e);
-        }
-    }
-
-    private static String inferDeviceType(String equipmentCode) {
-        String code = equipmentCode.toUpperCase();
-        if (code.startsWith("AGV")) return "AGV";
-        if (code.startsWith("ROBOT")) return "ROBOT";
-        if (code.startsWith("PLC")) return "PLC";
-        if (code.startsWith("CONVEYOR")) return "CONVEYOR";
-        return "GENERIC";
+        deviceRegistration.ifPresent(registration -> registration.ensureRegistered(equipmentCode, topic));
     }
 
     @Override
@@ -109,7 +79,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         record.create(equipmentCode, topic, collectTime != null ? collectTime : LocalDateTime.now());
 
         try {
-            Map<String, Object> data = objectMapper.readValue(payload, new TypeReference<Map<String, Object>>() {});
+            Map<String, Object> data = payloadParser.parse(payload);
             for (Map.Entry<String, Object> entry : data.entrySet()) {
                 TelemetryMetric metric = new TelemetryMetric();
                 metric.setMetricCode(entry.getKey());
@@ -150,7 +120,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         // Register first, then mark SENT only when a configured transport
         // actually accepts the command. A disabled or unavailable publisher
         // leaves the command PENDING so the status never lies about delivery.
-        CommandPublisher publisher = commandPublisher.getIfAvailable();
+        CommandPublisher publisher = commandPublisher.orElse(null);
         if (publisher != null && publisher.enabled()) {
             try {
                 if (publisher.publish(equipmentCode, payload)) {
@@ -185,8 +155,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
 
     @Override
     public List<TelemetryRecord> getTelemetryByRange(String equipmentCode, LocalDateTime start, LocalDateTime end) {
-        TelemetryStore store = influxStore.getIfAvailable();
-        if (store != null) return store.queryRange(equipmentCode, start, end);
+        if (telemetryStore.isPresent()) return telemetryStore.get().queryRange(equipmentCode, start, end);
         return telemetryRecordRepository.findByEquipmentCodeAndTimeRange(equipmentCode, start, end);
     }
 
