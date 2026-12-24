@@ -8,8 +8,8 @@ All storage switches default to `false`.
 
 | Property | Capability | Notes |
 | --- | --- | --- |
-| `meta.common.storage.database.enabled` | MyBatis-Plus defaults | Enables the common `GlobalConfig` only. Each service owns `spring.datasource.*`, including URL, username, password and pool settings. |
-| `meta.common.storage.redis.enabled` | Redis cache and blacklist helpers | Enables the common Redis connection factory and templates unless the service provides replacements. |
+| `meta.common.storage.database.enabled` | JDBC/DataSource/JPA and MyBatis-Plus auto-configuration | Enables Spring Boot JDBC/DataSource/JPA and MyBatis-Plus auto-configuration. When false, the common import filter excludes them so a shared `spring.datasource.*` URL cannot create a connection pool. Database services explicitly enable this switch and declare MyBatis/PostgreSQL dependencies in their own POM. Each service owns `spring.datasource.*`, including URL, username, password and pool settings. |
+| `meta.common.storage.redis.enabled` | Redis connection, templates, cache and blacklist helpers | Enables Spring Boot Redis auto-configuration and common templates/cache helpers. The connection factory is created by Spring Boot from `spring.data.redis.*`, including host, port, username, password, database, SSL, cluster/sentinel and pool settings. A service can override the connection factory, templates or cache manager. When false, both Redis data and Redis Actuator health auto-configurations are filtered out. |
 | `meta.common.storage.elasticsearch.enabled` | Elasticsearch client and operations | Uses `elasticsearch.hosts`; a service can provide its own `ElasticsearchClient` or `ElasticsearchOperations`. |
 | `meta.common.storage.rocketmq.enabled` | RocketMQ producer and consumer helpers | Registers helpers only. Producers and consumers are not started automatically. |
 | `meta.common.storage.kafka.enabled` | Kafka integration and common domain-event publisher | Allows Spring Boot Kafka auto-configuration and the common Kafka-backed `DomainEventPublisher`. |
@@ -110,5 +110,5 @@ The following common dependencies are optional. A service must declare the relev
 
 Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
-A disabled switch prevents common auto-configuration and, for Redis/Kafka/Quartz, filters the corresponding Spring Boot auto-configuration so a transitive starter cannot silently create the integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints. Service governance is also disabled unless `meta.common.features.service-governance.enabled=true`; its tuning remains under `service-governance.*`.
+A disabled switch prevents common auto-configuration and filters the corresponding Spring Boot auto-configuration, including JDBC/DataSource/JPA, Redis data/health, Kafka, Quartz and RocketMQ, so an unused starter cannot silently create the integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints. Service governance is also disabled unless `meta.common.features.service-governance.enabled=true`; its tuning remains under `service-governance.*`.
 
