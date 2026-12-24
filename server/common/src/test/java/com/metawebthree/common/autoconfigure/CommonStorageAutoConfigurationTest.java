@@ -17,6 +17,8 @@ import com.metawebthree.common.utils.RocketMQ.MQConsumer;
 import com.metawebthree.common.utils.RocketMQ.MQProducer;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import io.minio.MinioClient;
+import software.amazon.awssdk.services.s3.S3Client;
 
 class CommonStorageAutoConfigurationTest {
 
@@ -57,6 +59,38 @@ class CommonStorageAutoConfigurationTest {
                     assertThat(context).doesNotHaveBean(MQProducer.class);
                     assertThat(context).doesNotHaveBean(MQConsumer.class);
                     assertThat(context).doesNotHaveBean(StorageService.class);
+                });
+    }
+
+    @Test
+    void localObjectStorageDoesNotCreateRemoteClients() {
+        runner.withPropertyValues(
+                "meta.common.storage.object.enabled=true",
+                "storage.type=local")
+                .withConfiguration(AutoConfigurations.of(
+                        ObjectStorageAutoConfiguration.class,
+                        MinioStorageAutoConfiguration.class,
+                        S3StorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(StorageService.class);
+                    assertThat(context.getBean(StorageService.class).getClass().getSimpleName())
+                            .isEqualTo("LocalStorageService");
+                    assertThat(context).doesNotHaveBean(MinioClient.class);
+                    assertThat(context).doesNotHaveBean(S3Client.class);
+                });
+    }
+
+    @Test
+    void customObjectStorageBeanOverridesTheDefault() {
+        StorageService custom = mock(StorageService.class);
+        runner.withPropertyValues(
+                "meta.common.storage.object.enabled=true",
+                "storage.type=local")
+                .withBean(StorageService.class, () -> custom)
+                .withConfiguration(AutoConfigurations.of(ObjectStorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean(StorageService.class)).isSameAs(custom);
+                    assertThat(context).doesNotHaveBean("localStorageService");
                 });
     }
 
