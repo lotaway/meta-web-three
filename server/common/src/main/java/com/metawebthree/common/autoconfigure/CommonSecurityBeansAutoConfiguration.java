@@ -7,18 +7,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.context.annotation.Bean;
 
 import com.metawebthree.common.VO.PageConfigVO;
-import com.metawebthree.common.utils.UserJwtUtil;
 
 @AutoConfiguration
 @ConditionalOnWebApplication
 public class CommonSecurityBeansAutoConfiguration {
-
-    @Bean
-    @ConditionalOnMissingBean(UserJwtUtil.class)
-    @ConditionalOnProperty(prefix = "meta.common.features.jwt", name = "enabled", havingValue = "true")
-    UserJwtUtil userJwtUtil() {
-        return new UserJwtUtil();
-    }
 
     @Bean
     @ConditionalOnMissingBean(PageConfigVO.class)
