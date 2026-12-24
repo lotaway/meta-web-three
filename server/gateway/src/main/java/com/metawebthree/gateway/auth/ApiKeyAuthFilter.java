@@ -115,8 +115,20 @@ public class ApiKeyAuthFilter implements GlobalFilter, Ordered {
         
         // Validate API key via platform-service Dubbo RPC. The response also
         // carries the developer id, so no second lookup is needed.
-        ValidateApiKeyResponse validation = validateApiKey(apiKeyId, apiSecret);
-        if (validation == null || !validation.getValid()) {
+        ValidateApiKeyResponse validation;
+        try {
+            validation = validateApiKey(apiKeyId, apiSecret);
+        } catch (RuntimeException e) {
+            return writeErrorResponse(exchange, HttpStatus.SERVICE_UNAVAILABLE,
+                    "API_KEY_VALIDATION_UNAVAILABLE",
+                    "API key validation service is temporarily unavailable");
+        }
+        if (validation == null) {
+            return writeErrorResponse(exchange, HttpStatus.SERVICE_UNAVAILABLE,
+                    "API_KEY_VALIDATION_UNAVAILABLE",
+                    "API key validation service returned no response");
+        }
+        if (!validation.getValid()) {
             return writeErrorResponse(exchange, HttpStatus.UNAUTHORIZED,
                 "INVALID_API_CREDENTIALS",
                 "Invalid API key or secret");
@@ -163,8 +175,8 @@ public class ApiKeyAuthFilter implements GlobalFilter, Ordered {
                     .setApiSecret(apiSecret == null ? "" : apiSecret)
                     .build());
         } catch (Exception e) {
-            log.warn("API key validation RPC failed for key: {}", apiKeyId, e);
-            return null;
+            log.error("API key validation RPC failed for key: {}", apiKeyId, e);
+            throw new IllegalStateException("API key validation service unavailable", e);
         }
     }
 
