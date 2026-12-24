@@ -57,6 +57,10 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
 
             super.start();
         } catch (RocksDBException e) {
+            if (db != null) {
+                db.close();
+                db = null;
+            }
             addError("Failed to open RocksDB", e);
         }
     }
