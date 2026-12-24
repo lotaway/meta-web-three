@@ -14,6 +14,7 @@ com.metawebthree.common.autoconfigure.InternalTokenServletFilterAutoConfiguratio
 com.metawebthree.common.autoconfigure.PermissionAutoConfiguration
 com.metawebthree.common.autoconfigure.QuartzAutoConfiguration
 com.metawebthree.common.governance.ServiceGovernanceAutoConfiguration
+com.metawebthree.common.autoconfigure.AuditMapperScanAutoConfiguration
 com.metawebthree.common.autoconfigure.CommonFeatureAutoConfiguration
 com.metawebthree.common.autoconfigure.LogQueryAutoConfiguration
 com.metawebthree.common.autoconfigure.MethodLoggingAutoConfiguration
