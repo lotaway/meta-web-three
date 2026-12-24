@@ -209,6 +209,7 @@ storage:
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
 
 - Lombok: `org.projectlombok:lombok` is compile-time only; services using Lombok annotations declare it directly with `provided` scope
+- Bean Validation: `spring-boot-starter-validation` is optional in common; services using `jakarta.validation` annotations declare it directly
 - gRPC transport: `io.grpc:grpc-netty` is optional; common keeps `grpc-protobuf`, `grpc-stub` and `protobuf-java` as required dependencies because its generated RPC message/stub classes are part of the shared API
 - Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
 - RocksDB: `org.rocksdb:rocksdbjni`; required only for services enabling `log-storage`, `log-query` or `rocksdb-manager`
