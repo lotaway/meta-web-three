@@ -70,7 +70,7 @@ async function loadOrderDetail(
 
 async function cancelOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
   try {
-    await apiClient.post(`/mall-trade-service/order/cancel/${orderId}`)
+    unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/cancel/${orderId}`))
     Alert.alert(t('common.success'), t('orders.cancel_success'))
     reload()
   } catch (error) {
@@ -80,7 +80,7 @@ async function cancelOrder(orderId: number, reload: () => void, t: Translate): P
 
 async function receiveOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
   try {
-    await apiClient.post(`/mall-trade-service/order/confirm-receive/${orderId}`)
+    unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/confirm-receive/${orderId}`))
     Alert.alert(t('common.success'), t('orders.confirm_receive_success'))
     reload()
   } catch (error) {
