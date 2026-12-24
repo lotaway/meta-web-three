@@ -6,6 +6,7 @@ option java_multiple_files = true;
 
 service MessageService {
     rpc SendEmail (SendEmailRequest) returns (SendEmailResponse);
+    rpc SendInAppNotification (SendInAppNotificationRequest) returns (SendInAppNotificationResponse);
 }
 
 message SendEmailRequest {
@@ -15,5 +16,18 @@ message SendEmailRequest {
 }
 
 message SendEmailResponse {
+    bool success = 1;
+}
+message SendInAppNotificationRequest {
+    int64 user_id = 1;
+    string title = 2;
+    string content = 3;
+    string type = 4;
+    string related_id = 5;
+    string icon = 6;
+    string image_url = 7;
+}
+
+message SendInAppNotificationResponse {
     bool success = 1;
 }

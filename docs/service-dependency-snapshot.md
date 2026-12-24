@@ -40,7 +40,7 @@
 
 （其余域如 platform/factory/ai/scm-logistics/finance/blockchain/data-pipeline/mall-social 未注册 GraphQL Federation 子图，以 REST 为主。）
 
-## 3. RPC 调用（Dubbo / Feign）
+## 3. RPC 调用（Dubbo）
 
 ### Dubbo（ZK + Triple，gRPC 协议族）
 - 服务间内部调用优先使用 Dubbo（`@DubboReference`）。网关侧的 Dubbo 客户端位于 [`server/gateway/src/main/java/com/metawebthree/gateway/client/`](../server/gateway/src/main/java/com/metawebthree/gateway/client/)：
@@ -51,10 +51,11 @@
 
 - CS 模块 [`platform-domain/platform-service/.../UserQueryPortImpl.java`](../server/platform-domain/platform-service/src/main/java/com/metawebthree/cs/infrastructure/client/UserQueryPortImpl.java)：已改为纯 Dubbo 调用（`@DubboReference`，目标 `mall-user-service`）；旧 HTTP fallback（`http://mall-user-service:10083`）已移除，不再直连。
 
-### Feign（REST 声明式客户端）
-- [`scm-inventory-service/.../ProcurementServiceClient.java`](../server/supply-chain-domain/scm-inventory-service/src/main/java/com/metawebthree/supplier/infrastructure/rpc/ProcurementServiceClient.java)：`@FeignClient(name = "scm-logistics-service", path = "/api/procurement")` —— 指向合并后的 `scm-logistics-service`。
+### 其他服务间 RPC
+- `scm-inventory-service` 的 `ProcurementServiceClient` 通过 `SupplierOrderService` Dubbo RPC 调用 `scm-logistics-service`。
+- `scm-inventory-service` 的库存预警 IN_APP 通知通过 platform `MessageService` Dubbo RPC 发送；EMAIL/SMS/DingTalk 仍调用外部通知服务。
 
-> 注：绝大部分跨服务调用走 ZK + Dubbo（推荐），少量场景使用 Feign/HTTP。所有目标服务名均已更新为合后拓扑。
+> 服务间业务调用优先使用 Zookeeper + Dubbo；HTTP 仅用于网关聚合或外部第三方 API。
 
 ## 4. 前端调用映射
 

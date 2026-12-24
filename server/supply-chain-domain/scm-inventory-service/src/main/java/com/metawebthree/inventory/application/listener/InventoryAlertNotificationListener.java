@@ -2,19 +2,19 @@ package com.metawebthree.inventory.application.listener;
 
 import com.metawebthree.inventory.application.dto.AlertNotificationDTO;
 import com.metawebthree.inventory.application.event.InventoryAlertCreatedEvent;
-import com.metawebthree.common.constants.HeaderConstants;
-import com.metawebthree.common.utils.InternalTokenUtil;
+import com.metawebthree.common.generated.rpc.platform.MessageService;
+import com.metawebthree.common.generated.rpc.platform.SendInAppNotificationRequest;
+import com.metawebthree.common.generated.rpc.platform.SendInAppNotificationResponse;
+import org.apache.dubbo.config.annotation.DubboReference;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -22,7 +22,8 @@ import java.util.Map;
 public class InventoryAlertNotificationListener {
 
     private final RestTemplate restTemplate;
-    private final InternalTokenUtil internalTokenUtil;
+    @DubboReference(check = false, lazy = true)
+    private MessageService messageService;
     
     @Value("${notification.email-service-url:}")
     private String emailServiceUrl;
@@ -30,15 +31,11 @@ public class InventoryAlertNotificationListener {
     @Value("${notification.sms-service-url:}")
     private String smsServiceUrl;
     
-    @Value("${notification.message-service-url:}")
-    private String messageServiceUrl;
-    
     @Value("${notification.dingtalk-webhook-url:}")
     private String dingTalkWebhookUrl;
 
-    public InventoryAlertNotificationListener(RestTemplate restTemplate, InternalTokenUtil internalTokenUtil) {
+    public InventoryAlertNotificationListener(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
-        this.internalTokenUtil = internalTokenUtil;
     }
 
     @Async
@@ -118,32 +115,24 @@ public class InventoryAlertNotificationListener {
     }
 
     private void sendInAppNotification(AlertNotificationDTO notification) {
-        if (messageServiceUrl == null || messageServiceUrl.isEmpty()) {
-            log.warn("Message service URL not configured, cannot send in-app notification");
-            return;
-        }
-        try {
-            String url = messageServiceUrl + "/notification/send";
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("title", notification.getTitle());
-            payload.put("content", notification.getDescription());
-            payload.put("type", "INVENTORY_ALERT");
-            payload.put("relatedId", notification.getAlertCode());
-            payload.put("icon", "warning");
-            for (Long userId : parseRecipientIds(notification.getNotifyUsers())) {
-                HttpHeaders headers = new HttpHeaders();
-                headers.setContentType(MediaType.APPLICATION_JSON);
-                headers.set(HeaderConstants.INTERNAL_TOKEN, internalTokenUtil.generate());
-                headers.set(HeaderConstants.USER_ID, String.valueOf(userId));
-                try {
-                    restTemplate.postForEntity(url, new HttpEntity<>(payload, headers), Void.class);
-                    log.info("In-app inventory alert sent: alertCode={}, userId={}", notification.getAlertCode(), userId);
-                } catch (Exception e) {
-                    log.error("Failed to send in-app inventory alert: alertCode={}, userId={}", notification.getAlertCode(), userId, e);
+        for (Long userId : parseRecipientIds(notification.getNotifyUsers())) {
+            try {
+                SendInAppNotificationResponse response = messageService.sendInAppNotification(
+                        SendInAppNotificationRequest.newBuilder()
+                                .setUserId(userId)
+                                .setTitle(notification.getTitle())
+                                .setContent(notification.getDescription())
+                                .setType("INVENTORY_ALERT")
+                                .setRelatedId(notification.getAlertCode())
+                                .setIcon("warning")
+                                .build());
+                if (response == null || !response.getSuccess()) {
+                    throw new IllegalStateException("Platform notification service rejected the request");
                 }
+                log.info("In-app inventory alert sent: alertCode={}, userId={}", notification.getAlertCode(), userId);
+            } catch (Exception e) {
+                log.error("Failed to send in-app inventory alert: alertCode={}, userId={}", notification.getAlertCode(), userId, e);
             }
-        } catch (Exception e) {
-            log.error("Failed to prepare in-app inventory alert: alertCode={}", notification.getAlertCode(), e);
         }
     }
 
