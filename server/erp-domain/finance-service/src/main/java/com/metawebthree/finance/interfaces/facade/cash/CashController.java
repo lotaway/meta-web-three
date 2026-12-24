@@ -163,7 +163,11 @@ public class CashController {
 
     // ==================== Cash Transfer APIs ====================
     @PostMapping("/transfer")
-    public ResponseEntity<Map<String, Object>> createCashTransfer(@RequestBody CashTransferCreateCommand command) {
+    public ResponseEntity<Map<String, Object>> createCashTransfer(
+            @RequestBody CashTransferCreateCommand command,
+            @RequestHeader("X-User-Id") Long userId) {
+        command.setCreatedBy(userId);
+        command.setCreatorName(String.valueOf(userId));
         Long id = commandService.createCashTransfer(command);
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
@@ -198,8 +202,8 @@ public class CashController {
     @PostMapping("/transfer/{id}/approve")
     public ResponseEntity<Map<String, Object>> approveCashTransfer(
             @PathVariable Long id,
-            @RequestBody ApproveRequest request) {
-        commandService.approveCashTransfer(id, request.getApproverId(), request.getApproverName());
+            @RequestHeader("X-User-Id") Long approverId) {
+        commandService.approveCashTransfer(id, approverId, String.valueOf(approverId));
         return ResponseEntity.ok(Map.of("success", true));
     }
 
