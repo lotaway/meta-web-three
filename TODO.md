@@ -72,7 +72,7 @@
     - 检查 Spring Boot 第三方 starter 的自动配置是否会绕过 common 开关；必要时调整依赖为 optional、排除自动配置或提供明确的服务级排除方式。
     - Kafka Domain Event 未启用时使用无外部连接的 No-op 实现，且不得意外创建 Kafka Producer/Consumer。
   - [ ] 6. 梳理 common Maven 依赖边界。
-    - 已将数据库（MyBatis-Plus starter、join、jsqlparser、PostgreSQL driver）、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务。已逐一检查 13 个使用数据库的服务 POM，均直接声明 MyBatis-Plus starter 与 PostgreSQL driver；仅使用 join/jsqlparser 的服务直接声明对应依赖。其他服务按实际使用情况显式声明基础设施依赖。
+    - 已将数据库（MyBatis-Plus starter、join、jsqlparser、PostgreSQL driver）、WebFlux、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务。已逐一检查 13 个使用数据库的服务 POM，均直接声明 MyBatis-Plus starter 与 PostgreSQL driver；仅使用 join/jsqlparser 的服务直接声明对应依赖。WebClient 实际使用方 gateway、mall-catalog、mall-trade 已直接声明 WebFlux starter。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
     - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis pool/cache 依赖；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
@@ -85,7 +85,7 @@
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [x] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库 DataSource/MyBatis 自动配置默认关闭/显式开启、默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 自动配置注册及替换 Spring Cloud 默认客户端的唯一性测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库 DataSource/MyBatis 自动配置默认关闭/显式开启、默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 自动配置注册及替换 Spring Cloud 默认客户端的唯一性测试；WebClient 自动配置默认创建与自定义 Bean 覆盖测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
