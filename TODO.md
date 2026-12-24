@@ -143,7 +143,8 @@
   - 已修复（data-pipeline）：`/ws/dashboard` 增加 HMAC `X-Internal-Token` + `X-User-Id` 握手校验；移除 `setAllowedOrigins("*")`，默认仅同源，允许通过 `DATA_PIPELINE_WS_ALLOWED_ORIGINS` 显式配置来源；服务显式启用 common internal-token、Zookeeper discovery，并通过 gateway `lb:ws://data-pipeline` 路由，Compose 向服务注入与 gateway 相同的 `INTERNAL_TOKEN_SECRET`。
 - 已修复（data-pipeline）：Dashboard WebSocket 只允许 `ADMIN` 角色；服务端握手拦截器和 gateway RBAC 双重限制，避免普通用户或租户管理员接收跨租户聚合指标。
 - 已完成：工厂数字孪生与 data-pipeline dashboard WebSocket 共用 `common.websocket.GatewayAuthenticatedHandshakeInterceptor`，统一验证 gateway HMAC internal token 与 userId，并向 session attributes 传递 userId/userRole/tenantId；common 对 `spring-websocket` 采用 optional 依赖，WebSocket 服务自行声明 starter。
-- 遗留（MEDIUM）：`InventoryAlertNotificationListener` URL 未定义、POST 不带令牌。
+- 已修复：`InventoryAlertNotificationListener` 的 IN_APP 通知默认通过服务发现地址 `http://platform-service` 调用 platform `/notification/send`；按 `notifyUsers` 中的逗号分隔用户 ID 分别发送，并附带 gateway 同一 HMAC internal token 与目标 `X-User-Id`。platform/scm-inventory 显式启用 internal-token filter，Compose 注入共享必填密钥。
+- 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；IN_APP 收件人配置需提供有效用户 ID。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
   - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；CI client job 已由 ed93b294 加入；删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
