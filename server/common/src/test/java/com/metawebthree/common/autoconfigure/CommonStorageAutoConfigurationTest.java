@@ -144,6 +144,32 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void elasticsearchDefaultClientUsesManagedRestClient() {
+        runner.withPropertyValues(
+                        "meta.common.storage.elasticsearch.enabled=true",
+                        "elasticsearch.hosts=127.0.0.1:1")
+                .withConfiguration(AutoConfigurations.of(ElasticsearchAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(RestClient.class);
+                    assertThat(context).hasSingleBean(ElasticsearchClient.class);
+                    assertThat(context).hasSingleBean(ElasticsearchOperations.class);
+                });
+    }
+
+    @Test
+    void customElasticsearchOperationsPreventDefaultClientCreation() {
+        ElasticsearchOperations custom = mock(ElasticsearchOperations.class);
+        runner.withPropertyValues("meta.common.storage.elasticsearch.enabled=true")
+                .withBean(ElasticsearchOperations.class, () -> custom)
+                .withConfiguration(AutoConfigurations.of(ElasticsearchAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean(ElasticsearchOperations.class)).isSameAs(custom);
+                    assertThat(context).doesNotHaveBean(ElasticsearchClient.class);
+                    assertThat(context).doesNotHaveBean(RestClient.class);
+                });
+    }
+
+    @Test
     void elasticsearchUsesTheServiceProvidedClient() {
         ElasticsearchClient client = mock(ElasticsearchClient.class);
         runner.withPropertyValues("meta.common.storage.elasticsearch.enabled=true")
@@ -151,6 +177,7 @@ class CommonStorageAutoConfigurationTest {
                 .withConfiguration(AutoConfigurations.of(ElasticsearchAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(ElasticsearchOperations.class);
+                    assertThat(context).doesNotHaveBean(RestClient.class);
                     assertThat(context.getBean(ElasticsearchService.class)).isNotNull();
                 });
     }
