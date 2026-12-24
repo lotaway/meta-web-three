@@ -50,6 +50,11 @@ public class MessageRPCServiceImpl implements MessageService {
     }
 
     @Override
+    public CompletableFuture<SendInAppNotificationResponse> sendInAppNotificationAsync(SendInAppNotificationRequest request) {
+        return CompletableFuture.completedFuture(sendInAppNotification(request));
+    }
+
+    @Override
     public CompletableFuture<SendEmailResponse> sendEmailAsync(SendEmailRequest request) {
         return CompletableFuture.completedFuture(sendEmail(request));
     }
