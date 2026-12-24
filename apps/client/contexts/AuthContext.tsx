@@ -21,13 +21,20 @@ async function requestPhoneLogin(phone: string, authCode: string): Promise<Phone
   if (!token || !tokenHead) {
     throw new Error('Invalid phone login response');
   }
-  const infoResponse = await ssoApi.info1({ xUserId: 0 });
-  assertSuccess(infoResponse, '登录信息校验失败');
-  const userData = infoResponse.data as UserDTO | undefined;
-  if (!userData) {
-    throw new Error('Unable to load user profile after phone login');
+  const fullToken = tokenHead + token;
+  await persistToken(fullToken);
+  try {
+    const infoResponse = await ssoApi.info1({ xUserId: 0 });
+    assertSuccess(infoResponse, '登录信息校验失败');
+    const userData = infoResponse.data as UserDTO | undefined;
+    if (!userData) {
+      throw new Error('Unable to load user profile after phone login');
+    }
+    return { token: fullToken, userId: userData.id ?? 0, userData };
+  } catch (error) {
+    await clearToken();
+    throw error;
   }
-  return { token: tokenHead + token, userId: userData.id ?? 0, userData };
 }
 
 async function persistSession(token: string, userId: number, userData: UserDTO): Promise<void> {
@@ -179,27 +186,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { token: newToken, tokenHead } = loginData;
       
       const fullToken = tokenHead + newToken;
-      
-      const infoResponse = await ssoApi.info1({ xUserId: 0 });
-      assertSuccess(infoResponse, '登录信息校验失败');
-      let uid = 0;
-      
-      if (infoResponse.data) {
-        const userData: UserDTO = infoResponse.data;
-        uid = userData.id ?? 0;
-        
+      await persistToken(fullToken);
+      try {
+        const infoResponse = await ssoApi.info1({ xUserId: 0 });
+        assertSuccess(infoResponse, '登录信息校验失败');
+        const userData = infoResponse.data as UserDTO | undefined;
+        if (!userData) {
+          throw new Error('Unable to load user profile after SSO login');
+        }
+        const uid = userData.id ?? 0;
         await Promise.all([
-          persistToken(fullToken),
           AsyncStorage.setItem(USER_ID_KEY, uid.toString()),
           AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
         ]);
-
         setAuthToken(fullToken);
         setUserId(uid);
         setUser(userData);
         setIsAuthenticated(true);
+      } catch (error) {
+        await clearToken();
+        throw error;
       }
-      
       return loginData as { token: string; tokenHead: string };
     } catch (error) {
       console.error('Failed to login with SSO:', error);
