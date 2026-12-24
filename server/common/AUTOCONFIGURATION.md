@@ -24,7 +24,7 @@ Zookeeper discovery and the Dubbo registry are independently configured.
 | `meta.common.discovery.zookeeper.enabled` | `false` | Enables Spring Cloud Zookeeper and discovery auto-configuration. Services using `@EnableDiscoveryClient` explicitly enable this; services that do not use discovery leave it disabled. |
 | `meta.common.discovery.dubbo.registry-address` | `N/A` | Dubbo registry address. Services using `@DubboReference` or `@DubboService` set this to `zookeeper://${spring.cloud.zookeeper.connect-string}`. |
 
-Services that only depend on common but do not use service discovery or Dubbo do not connect to Zookeeper.
+Services that only depend on common but do not use service discovery or Dubbo do not connect to Zookeeper. Reactive services that opt in receive the common fault-tolerant subclass as the single `ZookeeperReactiveDiscoveryClient` bean; it replaces Spring Cloud's default bean rather than adding a second client to the composite. Discovery errors are logged and returned as an empty result.
 
 ## Cross-cutting features
 
