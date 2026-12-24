@@ -179,7 +179,7 @@
 - 已实现（finance）：银行对账明细新增 MyBatis DO/Mapper/仓储持久化；创建对账单时校验明细金额、日期范围与分类，未显式指定状态时按银行金额/账面金额自动标记 MATCHED/PENDING；读取对账单时加载明细，删除主单由外键级联删除明细。
 - 已补齐（finance schema）：`schema.sql` 增加 `cash_plan`、`cash_plan_line`、`bank_reconciliation`、`cash_flow_forecast`、`cash_flow_forecast_item` 五张缺失表及外键/查询索引，字段按现有 MyBatis DO 定义对齐。
 - 已补齐（finance schema/security）：增加 `cash_transfer` 表及银行账户外键/索引；创建人与审批人改为使用 gateway 注入的 `X-User-Id`，前端不再提交伪造的 `1/Admin` 审批身份。
-- 已实现（admin）：`views/cash/transfer/index.vue` 新增银行账户选择、转入/转出账户、金额、类型、用途和备注表单，调用 `createCashTransferAPI`，使用服务端可信创建人信息并在成功后刷新列表。
+- 已实现（admin）：`views/cash/transfer/index.vue` 新增银行账户选择、转入/转出账户、金额、类型、用途和备注表单，调用 `createCashTransferAPI`，使用服务端可信创建人信息并在成功后刷新列表；增加详情查看、状态筛选、操作反馈与中英文 i18n。
 - 已实现（admin）：`views/cash/plan/index.vue` 新增资金计划创建、草稿编辑、详情查看及可增删明细；计划类型/期间下拉选项与后端枚举保持一致，计划明细支持分类、流入/流出、金额和日期。
 - 已修复（finance/admin）：草稿资金计划编辑现可回显并替换全部明细；服务端在事务内校验明细、重算流入/流出/净额并持久化，编辑不再仅更新计划头信息。
 - 已修复（finance/admin）：资金计划期间改为动态字符串编码，不再受固定枚举年份限制；支持年度 `FYyyyy`、季度 `Qn_yyyy`、月度 `Myyyy_MM` 和 ISO 周 `Wyyyy_WW`。管理端按计划类型动态生成期间选项，服务端校验编码、ISO 周有效性以及起止日期必须精确匹配期间。
