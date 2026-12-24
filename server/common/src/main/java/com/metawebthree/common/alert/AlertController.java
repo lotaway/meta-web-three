@@ -1,6 +1,7 @@
 package com.metawebthree.common.alert;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import java.util.Map;
  * REST controller for alert querying and management
  */
 @RestController
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnMissingBean(AlertController.class)
 @ConditionalOnProperty(prefix = "meta.common.features.alert", name = "enabled", havingValue = "true")
 @RequestMapping("/alert")

@@ -5,9 +5,11 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
 import com.metawebthree.common.exception.GlobalExceptionHandler;
+import com.metawebthree.common.config.RestClientConfig;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.client.RestTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,6 +20,13 @@ class CommonWebAutoConfigurationTest {
 
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(CommonWebAutoConfiguration.class));
+
+    @Test
+    void defaultRestTemplateIsNotRegisteredInReactiveApplications() {
+        new ReactiveWebApplicationContextRunner()
+                .withUserConfiguration(RestClientConfig.class)
+                .run(context -> assertThat(context).doesNotHaveBean(RestTemplate.class));
+    }
 
     @Test
     void servletDefaultsAreNotRegisteredInReactiveApplications() {
