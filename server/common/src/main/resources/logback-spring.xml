@@ -11,10 +11,8 @@
         <logPath>${rocksdbLogPath}</logPath>
     </appender>
     <root level="INFO">
-        <appender-ref ref="ROCKSDB" />
-    </root>
-    <root level="ERROR">
         <appender-ref ref="CONSOLE" />
+        <appender-ref ref="ROCKSDB" />
     </root>
     <logger name="org.springframework.cloud.zookeeper" level="DEBUG" additivity="false">
         <appender-ref ref="CONSOLE" />
