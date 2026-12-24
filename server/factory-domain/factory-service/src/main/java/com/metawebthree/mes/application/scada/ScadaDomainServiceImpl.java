@@ -64,6 +64,15 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         this.commandPublisher = commandPublisher;
     }
 
+    private void validateTelemetryIdentity(String equipmentCode, String topic) {
+        if (equipmentCode == null || equipmentCode.isBlank()) {
+            throw new IllegalArgumentException("Equipment code must not be blank");
+        }
+        if (topic == null || topic.isBlank()) {
+            throw new IllegalArgumentException("Telemetry topic must not be blank");
+        }
+    }
+
     private void writeToInflux(TelemetryRecord record) {
         telemetryStore.ifPresent(store -> store.write(record));
     }
@@ -74,13 +83,24 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
 
     @Override
     public TelemetryRecord ingestTelemetry(String equipmentCode, String topic, String payload, LocalDateTime collectTime) {
+        validateTelemetryIdentity(equipmentCode, topic);
+        if (payload == null || payload.isBlank()) {
+            throw new IllegalArgumentException("Telemetry payload must not be blank");
+        }
         ensureDeviceRegistered(equipmentCode, topic);
         TelemetryRecord record = new TelemetryRecord();
         record.create(equipmentCode, topic, collectTime != null ? collectTime : LocalDateTime.now());
 
+        Map<String, Object> data;
         try {
-            Map<String, Object> data = payloadParser.parse(payload);
-            for (Map.Entry<String, Object> entry : data.entrySet()) {
+            data = payloadParser.parse(payload);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid telemetry payload for " + equipmentCode, e);
+        }
+        if (data == null) {
+            throw new IllegalArgumentException("Telemetry payload must be a JSON object");
+        }
+        for (Map.Entry<String, Object> entry : data.entrySet()) {
                 TelemetryMetric metric = new TelemetryMetric();
                 metric.setMetricCode(entry.getKey());
                 metric.setMetricName(entry.getKey());
@@ -88,9 +108,6 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
                     metric.setValue(((Number) entry.getValue()).doubleValue());
                 }
                 record.getMetrics().add(metric);
-            }
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Invalid telemetry payload for " + equipmentCode, e);
         }
         TelemetryRecord saved = telemetryRecordRepository.save(record);
         writeToInflux(saved);
@@ -100,6 +117,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
     @Override
     public TelemetryRecord ingestMetrics(String equipmentCode, String topic,
                                           List<TelemetryMetric> metrics, LocalDateTime collectTime) {
+        validateTelemetryIdentity(equipmentCode, topic);
         ensureDeviceRegistered(equipmentCode, topic);
         TelemetryRecord record = new TelemetryRecord();
         record.create(equipmentCode, topic, collectTime != null ? collectTime : LocalDateTime.now());
