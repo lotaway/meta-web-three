@@ -5,16 +5,17 @@ import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useRouter } from 'expo-router'
+import type { OrderItemView } from '@/src/types/order'
 
 type AppColors = typeof Colors.light
 
 interface ProductListProps {
-  orderItems: any[]
+  orderItems: OrderItemView[]
   status: number
-  onReview: (item: any) => void
+  onReview: (item: OrderItemView) => void
 }
 
-function ProductRowContent({ item, colors, onOpen }: { item: any; colors: AppColors; onOpen: () => void }) {
+function ProductRowContent({ item, colors, onOpen }: { item: OrderItemView; colors: AppColors; onOpen: () => void }) {
   return (
     <TouchableOpacity style={styles.productRowContent} onPress={onOpen}>
       <Image source={{ uri: item.productPic || '' }} style={styles.productImage} />
@@ -44,7 +45,7 @@ function ProductRow({ item, status, colors, onReview, onOpen }: {
   item: any
   status: number
   colors: AppColors
-  onReview: (item: any) => void
+  onReview: (item: OrderItemView) => void
   onOpen: () => void
 }) {
   return (
@@ -59,11 +60,11 @@ export function ProductList({ orderItems, status, onReview }: ProductListProps) 
   const { t } = useTranslation()
   const colors = Colors[useColorScheme() ?? 'light']
   const router = useRouter()
-  const openProduct = (item: any) => router.push({ pathname: '/product/[id]', params: { id: item.productId } })
+  const openProduct = (item: OrderItemView) => router.push({ pathname: '/product/[id]', params: { id: item.productId } })
   return (
     <View style={[styles.section, { backgroundColor: colors.card }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('orders.products_title')}</Text>
-      {orderItems?.map((item: any, index: number) => (
+      {orderItems?.map((item: OrderItemView, index: number) => (
         <ProductRow key={index} item={item} status={status} colors={colors} onReview={onReview} onOpen={() => openProduct(item)} />
       ))}
     </View>
