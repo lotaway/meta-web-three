@@ -12,9 +12,11 @@ import java.time.LocalDateTime;
 
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.context.annotation.Bean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 
 public abstract class MybatisPlusDefaultConfig {
     @Bean
+    @ConditionalOnMissingBean(MybatisPlusInterceptor.class)
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
         interceptor.addInnerInterceptor(new PaginationInnerInterceptor(getInterceptorParams()));
@@ -26,11 +28,13 @@ public abstract class MybatisPlusDefaultConfig {
     }
 
     @Bean
+    @ConditionalOnMissingBean(ConfigurationCustomizer.class)
     public ConfigurationCustomizer configurationCustomizer() {
         return configuration -> configuration.setUseGeneratedShortKey(false);
     }
 
     @Bean
+    @ConditionalOnMissingBean(MetaObjectHandler.class)
     public MetaObjectHandler metaObjectHandler() {
         return new MetaObjectHandler() {
             @Override
