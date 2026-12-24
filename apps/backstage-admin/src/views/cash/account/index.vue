@@ -1,107 +1,137 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listBankAccountsAPI, deleteBankAccountAPI, freezeBankAccountAPI, unfreezeBankAccountAPI, closeBankAccountAPI } from '@/apis/cash'
+import { createBankAccountAPI, listBankAccountsAPI, deleteBankAccountAPI, freezeBankAccountAPI, unfreezeBankAccountAPI, closeBankAccountAPI } from '@/apis/cash'
 import type { BankAccount } from '@/apis/cash'
-import { DEFAULT_PAGE_SIZE } from '@/constants'
-import { t } from '@/locales'
-import { Search, Plus, Delete, Lock, Unlock } from '@element-plus/icons-vue'
+import { getLocale, t } from '@/locales'
+import type { FormInstance, FormRules } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 
-const listQuery = reactive({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  status: ''
-})
 const list = ref<BankAccount[]>([])
-const total = ref(0)
 const listLoading = ref(true)
+const dialogVisible = ref(false)
+const saveLoading = ref(false)
+const accountFormRef = ref<FormInstance>()
+const accountForm = reactive({
+  accountCode: '',
+  accountName: '',
+  bankName: '',
+  accountNumber: '',
+  accountType: '',
+  currency: 'CNY',
+  remark: ''
+})
+const accountRules = reactive<FormRules>({
+  accountCode: [{ required: true, message: t('cash.account.accountCodeRequired'), trigger: 'blur' }],
+  accountName: [{ required: true, message: t('cash.account.accountNameRequired'), trigger: 'blur' }],
+  bankName: [{ required: true, message: t('cash.account.bankNameRequired'), trigger: 'blur' }],
+  accountNumber: [{ required: true, message: t('cash.account.accountNumberRequired'), trigger: 'blur' }],
+  accountType: [{ required: true, message: t('cash.account.accountTypeRequired'), trigger: 'blur' }]
+})
 
 const getList = async () => {
   listLoading.value = true
   try {
-    const params: Record<string, any> = {}
-    if (listQuery.status) params.status = listQuery.status
-    
-    const response = await listBankAccountsAPI(params)
-    listLoading.value = false
+    const response = await listBankAccountsAPI()
     list.value = response.data || []
-    total.value = response.data?.length || 0
   } catch (error) {
-    listLoading.value = false
     console.error('Failed to load bank account list:', error)
+    ElMessage.error(t('cash.account.loadFailed'))
+  } finally {
+    listLoading.value = false
   }
 }
 
-const handleSearch = () => {
-  listQuery.pageNum = 1
-  getList()
-}
-
-const handleReset = () => {
-  listQuery.status = ''
-  listQuery.pageNum = 1
-  getList()
-}
-
 const handleAdd = () => {
-  ElMessage.info('Create page not implemented yet')
+  Object.assign(accountForm, {
+    accountCode: '',
+    accountName: '',
+    bankName: '',
+    accountNumber: '',
+    accountType: '',
+    currency: 'CNY',
+    remark: ''
+  })
+  dialogVisible.value = true
+}
+
+const handleCreate = async () => {
+  const valid = await accountFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  saveLoading.value = true
+  try {
+    await createBankAccountAPI({ ...accountForm })
+    ElMessage.success(t('cash.account.createSuccess'))
+    dialogVisible.value = false
+    await getList()
+  } catch (error) {
+    console.error('Failed to create bank account:', error)
+    ElMessage.error(t('cash.account.createFailed'))
+  } finally {
+    saveLoading.value = false
+  }
 }
 
 const handleFreeze = async (row: BankAccount) => {
   try {
     await freezeBankAccountAPI(row.id)
-    ElMessage.success('Frozen successfully')
+    ElMessage.success(t('cash.account.freezeSuccess'))
     getList()
   } catch (error) {
     console.error('Failed to freeze account:', error)
+    ElMessage.error(t('cash.account.freezeFailed'))
   }
 }
 
 const handleUnfreeze = async (row: BankAccount) => {
   try {
     await unfreezeBankAccountAPI(row.id)
-    ElMessage.success('Unfrozen successfully')
+    ElMessage.success(t('cash.account.unfreezeSuccess'))
     getList()
   } catch (error) {
     console.error('Failed to unfreeze account:', error)
+    ElMessage.error(t('cash.account.unfreezeFailed'))
   }
 }
 
 const handleClose = async (row: BankAccount) => {
   try {
     await closeBankAccountAPI(row.id)
-    ElMessage.success('Closed successfully')
+    ElMessage.success(t('cash.account.closeSuccess'))
     getList()
   } catch (error) {
     console.error('Failed to close account:', error)
+    ElMessage.error(t('cash.account.closeFailed'))
   }
 }
 
 const handleDelete = async (row: BankAccount) => {
   try {
-    await ElMessageBox.confirm('Are you sure to delete this account?', 'Warning', {
-      confirmButtonText: 'Confirm',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('cash.account.confirmDelete'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
     await deleteBankAccountAPI(row.id)
-    ElMessage.success('Deleted successfully')
+    ElMessage.success(t('cash.account.deleteSuccess'))
     getList()
   } catch (error) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete account:', error)
+    ElMessage.error(t('cash.account.deleteFailed'))
   }
 }
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
 
 const getStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
-    ACTIVE: 'Active',
-    FROZEN: 'Frozen',
-    CLOSED: 'Closed'
+    ACTIVE: t('cash.account.active'),
+    FROZEN: t('cash.account.frozen'),
+    CLOSED: t('cash.account.closed')
   }
   return statusMap[status] || status
 }
@@ -125,7 +155,7 @@ onMounted(() => {
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ t('cash.account.title') || 'Bank Account Management' }}</span>
+          <span>{{ t('cash.account.title') }}</span>
           <el-button type="primary" @click="handleAdd">
             <el-icon><Plus /></el-icon>
             {{ t('common.add') }}
@@ -134,33 +164,62 @@ onMounted(() => {
       </template>
       
       <el-table v-loading="listLoading" :data="list" border style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="accountCode" label="Account Code" width="150" />
-        <el-table-column prop="accountName" label="Account Name" min-width="150" />
-        <el-table-column prop="bankName" label="Bank" width="150" />
-        <el-table-column prop="accountNumber" label="Account Number" width="180" />
-        <el-table-column prop="balance" label="Balance" width="150">
+        <el-table-column prop="id" :label="t('cash.account.id')" width="80" />
+        <el-table-column prop="accountCode" :label="t('cash.account.accountCode')" width="150" />
+        <el-table-column prop="accountName" :label="t('cash.account.accountName')" min-width="150" />
+        <el-table-column prop="bankName" :label="t('cash.account.bankName')" width="150" />
+        <el-table-column prop="accountNumber" :label="t('cash.account.accountNumber')" width="180" />
+        <el-table-column prop="balance" :label="t('cash.account.balance')" width="150">
           <template #default="{ row }">
             ¥{{ formatMoney(row.balance) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="Status" width="100">
+        <el-table-column prop="status" :label="t('cash.account.status')" width="100">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" size="small">
               {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column fixed="right" label="Operations" width="200">
+        <el-table-column fixed="right" :label="t('cash.account.operations')" width="200">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="handleFreeze(row as BankAccount)">Freeze</el-button>
-            <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="handleUnfreeze(row as BankAccount)">Unfreeze</el-button>
-            <el-button v-if="row.status !== 'CLOSED'" link type="info" size="small" @click="handleClose(row as BankAccount)">Close</el-button>
-            <el-button v-if="row.status === 'CLOSED'" link type="danger" size="small" @click="handleDelete(row as BankAccount)">Delete</el-button>
+            <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="handleFreeze(row as BankAccount)">{{ t('cash.account.freeze') }}</el-button>
+            <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="handleUnfreeze(row as BankAccount)">{{ t('cash.account.unfreeze') }}</el-button>
+            <el-button v-if="row.status !== 'CLOSED'" link type="info" size="small" @click="handleClose(row as BankAccount)">{{ t('cash.account.close') }}</el-button>
+            <el-button v-if="row.status === 'CLOSED'" link type="danger" size="small" @click="handleDelete(row as BankAccount)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
     </el-card>
+    <el-dialog v-model="dialogVisible" :title="t('cash.account.createTitle')" width="560px">
+      <el-form ref="accountFormRef" :model="accountForm" :rules="accountRules" label-width="120px">
+        <el-form-item :label="t('cash.account.accountCode')" prop="accountCode">
+          <el-input v-model="accountForm.accountCode" />
+        </el-form-item>
+        <el-form-item :label="t('cash.account.accountName')" prop="accountName">
+          <el-input v-model="accountForm.accountName" />
+        </el-form-item>
+        <el-form-item :label="t('cash.account.bankName')" prop="bankName">
+          <el-input v-model="accountForm.bankName" />
+        </el-form-item>
+        <el-form-item :label="t('cash.account.accountNumber')" prop="accountNumber">
+          <el-input v-model="accountForm.accountNumber" />
+        </el-form-item>
+        <el-form-item :label="t('cash.account.accountType')" prop="accountType">
+          <el-input v-model="accountForm.accountType" />
+        </el-form-item>
+        <el-form-item :label="t('cash.account.currency')" prop="currency">
+          <el-input v-model="accountForm.currency" />
+        </el-form-item>
+        <el-form-item :label="t('cash.account.remark')" prop="remark">
+          <el-input v-model="accountForm.remark" type="textarea" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 

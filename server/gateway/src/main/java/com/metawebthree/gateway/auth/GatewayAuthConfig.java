@@ -67,6 +67,7 @@ public class GatewayAuthConfig {
         routeRoles.put("/mall-user-service/admin/**", List.of("ADMIN"));
         routeRoles.put("/mall-user-service/role/**", List.of("ADMIN"));
         routeRoles.put("/mall-trade-service/admin/**", List.of("ADMIN", "MANAGER"));
+        routeRoles.put("/finance-service/api/cash/**", List.of("ADMIN"));
         routeRoles.put("/mall-trade-service/**", List.of("ADMIN", "MANAGER", "USER"));
         // Public promotion storefront paths exposed to guests
         routeRoles.put("/mall-trade-service/flash/**", List.of("ADMIN", "MANAGER", "USER", "GUEST"));

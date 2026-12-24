@@ -382,3 +382,24 @@ CREATE INDEX IF NOT EXISTS idx_logistics_status ON logistics_settlement (status)
 CREATE INDEX IF NOT EXISTS idx_logistics_billing_cycle ON logistics_settlement (billing_cycle);
 CREATE INDEX IF NOT EXISTS idx_logistics_settlement_date ON logistics_settlement (settlement_date);
 CREATE INDEX IF NOT EXISTS idx_logistics_paid_at ON logistics_settlement (paid_at);
+
+CREATE TABLE IF NOT EXISTS bank_account (
+    id BIGINT PRIMARY KEY,
+    account_code VARCHAR(64) NOT NULL UNIQUE,
+    account_name VARCHAR(128) NOT NULL,
+    bank_name VARCHAR(128) NOT NULL,
+    account_number VARCHAR(128) NOT NULL,
+    account_type VARCHAR(32) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    balance DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    frozen_amount DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
+    remark VARCHAR(500),
+    created_by BIGINT,
+    creator_name VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE INDEX IF NOT EXISTS idx_bank_account_status ON bank_account (status);
+CREATE INDEX IF NOT EXISTS idx_bank_account_is_active ON bank_account (is_active);
