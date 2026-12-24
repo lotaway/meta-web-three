@@ -16,6 +16,8 @@ meta:
         enabled: true
       rocketmq:
         enabled: true
+        producer:
+          enabled: true
       elasticsearch:
         enabled: true
       kafka:
