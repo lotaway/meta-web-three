@@ -13,6 +13,7 @@ import java.util.Map;
  */
 @RestController
 @ConditionalOnProperty(prefix = "meta.common.features.log-query", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "meta.common.features.log-storage", name = "enabled", havingValue = "true")
 @RequestMapping("/logs")
 public class LogQueryController {
     
