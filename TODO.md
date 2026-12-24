@@ -23,6 +23,12 @@
     - 已完成首轮盘点：自动配置入口、数据库/Redis/ES/RocketMQ/Kafka/对象存储/Quartz，以及 trace/tenant/audit/metrics/alert/encryption；发现 Redis、Kafka、Quartz 的 Spring Boot classpath 自动配置会绕过 common 自身开关，已增加统一导入过滤器。
     - 已完成 Zookeeper/Dubbo 首轮迁移：common 默认关闭 Spring Cloud Zookeeper discovery、Dubbo registry 默认 `N/A`；13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper，已识别的 Dubbo provider/consumer 显式设置 registry address；Reactive discovery wrapper 仅在 Reactive 应用且开关开启时注册。
     - 已补齐 legacy audit 与 RocksDB：旧 `com.meta.common.audit` Service/Aspect/Controller 受 audit 开关控制；Logback RocksDB appender 默认不打开数据库；`LogQueryService` 通过独立自动配置注册且同时要求 log-storage 与 log-query 开启；独立 `RocksDBManager` 的定时清理默认关闭。
+    - 本轮补充扫描发现并修复：`DatabaseConfig` 无条件注册 `GlobalConfig`，绕过数据库开关；删除该旧配置。移除重复的 `PasswordConfig`，统一由 `CommonWebAutoConfiguration` 提供可覆盖的 `PasswordEncoder`。
+    - 删除旧 `WebConfig`/`SecurityInterceptor`：它们会全局拦截 URL 中包含 `/config` 的请求，误伤 `/configuration` 等合法业务路由。
+    - `JwtUtil`、`UserJwtUtil`、`PageConfigVO` 已由安全自动配置显式导入，移除其 stereotype，避免宽扫描重复注册；未使用的 `ProjectAuthorVO` 移除 stereotype。
+    - `LoggerAop` 与 `LogMethodAspect` 改由独立自动配置和默认关闭开关注册；mall-trade 因使用 `@LogMethod` 显式启用 `method-logging`。
+    - `RocksDBManager` 将 RocksDB native library 加载从静态初始化移至启用后的 `init()`，避免仅加载类时触发 native 初始化。
+    - 修复 `common/pom.xml` 中 8 处把字面量 `\\n` 写入 XML 的格式错误，恢复为合法换行。
     - 遗留：继续扫描 common 全量 stereotype 和其他本地组件，形成完整清单。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
@@ -64,7 +70,7 @@
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
     - 对每个微服务核对实际引用，必要时在服务 POM 显式声明所需 starter，避免 common 把全部外部基础设施强制传递给所有服务。
   - [ ] 7. 明确微服务启用清单并迁移配置。
-    - 已迁移已确认的使用方：Redis（mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
+    - 已迁移已确认的使用方：Redis（mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）、方法日志（mall-trade）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
     - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；gateway 显式启用 reactive discovery；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
     - 遗留：继续逐服务核对其他 common 功能配置与真实注入点，确认没有遗漏或误启用。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
@@ -91,7 +97,7 @@
     - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
     - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
     - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
-  - 当前状态：实现已推进到功能开关拆分、外部自动配置过滤、可选依赖拆分和已识别微服务迁移；Maven 验证及完整组件扫描审计尚未完成，整体任务保持未结案。
+  - 当前状态：已修复 common POM 的 XML 格式错误，并继续清理会绕过 opt-in 的旧配置与组件注册入口；新增方法日志/控制器日志独立开关。Maven 验证及完整组件扫描审计尚未完成，整体任务保持未结案。
 
 - [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。
