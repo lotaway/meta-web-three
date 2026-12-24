@@ -212,6 +212,10 @@ export function createBankAccountAPI(data: any) {
   return http<{ id: number }>({ url: '/api/cash/account', method: 'post', data })
 }
 
+export function updateBankAccountAPI(id: number, data: { accountName: string; remark?: string }) {
+  return http({ url: `/api/cash/account/${id}`, method: 'put', data })
+}
+
 export function getBankAccountAPI(id: number) {
   return http<BankAccount>({ url: `/api/cash/account/${id}`, method: 'get' })
 }
