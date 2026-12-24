@@ -8,6 +8,9 @@ meta:
         enabled: true
       dubbo:
         registry-address: zookeeper://${spring.cloud.zookeeper.connect-string}
+    features:
+      internal-token:
+        enabled: true
     storage:
       database:
         enabled: true

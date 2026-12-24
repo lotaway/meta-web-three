@@ -45,6 +45,9 @@ All feature switches default to `false`.
 | `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; off by default |
 | `meta.common.features.method-logging.enabled` | `@LogMethod` aspect; off by default and enabled by mall-trade because it uses the annotation |
 | `meta.common.features.controller-logging.enabled` | Legacy controller invocation logging aspect; off by default |
+| `meta.common.features.jwt.enabled` | Shared `UserJwtUtil` helper; off by default |
+| `meta.common.features.page-config.enabled` | `PageConfigVO` pagination defaults; off by default |
+| `meta.common.features.internal-token.enabled` | Shared internal HMAC token utility; off by default. Servlet enforcement additionally requires `internal-token.enabled=true`. |
 | `meta.common.features.service-governance.enabled` | Resilience4j circuit-breaker, retry, rate-limiter and governance health components; off by default |
 
 ## Service configuration examples
@@ -102,7 +105,7 @@ The following common dependencies are optional. A service must declare the relev
 - Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
 - SkyWalking trace: `apm-toolkit-trace`
 
-`spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies.
+`spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. JWT helpers are enabled only by services that use them; mall-user and gateway opt in. Pagination configuration is enabled only by mall-user. Internal token utilities are enabled only by gateway and factory; factory also enables the servlet enforcement filter. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies.
 
 Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 

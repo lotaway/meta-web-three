@@ -8,6 +8,14 @@ meta:
         enabled: true
       dubbo:
         registry-address: zookeeper://${spring.cloud.zookeeper.connect-string}
+    storage:
+      redis:
+        enabled: true
+    features:
+      jwt:
+        enabled: true
+      internal-token:
+        enabled: true
 spring:
   application:
     name: gateway

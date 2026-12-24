@@ -1,19 +1,29 @@
 package com.metawebthree.common.autoconfigure;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Bean;
 
 import com.metawebthree.common.VO.PageConfigVO;
-import com.metawebthree.common.utils.JwtUtil;
 import com.metawebthree.common.utils.UserJwtUtil;
 
-/**
- * Shared authentication helpers used by servlet services. Security-related
- * beans are on by default; only storage-facing beans require an opt-in.
- */
 @AutoConfiguration
 @ConditionalOnWebApplication
-@Import({PageConfigVO.class, JwtUtil.class, UserJwtUtil.class})
 public class CommonSecurityBeansAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean(UserJwtUtil.class)
+    @ConditionalOnProperty(prefix = "meta.common.features.jwt", name = "enabled", havingValue = "true")
+    UserJwtUtil userJwtUtil() {
+        return new UserJwtUtil();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(PageConfigVO.class)
+    @ConditionalOnProperty(prefix = "meta.common.features.page-config", name = "enabled", havingValue = "true")
+    PageConfigVO pageConfigVO() {
+        return new PageConfigVO();
+    }
 }
