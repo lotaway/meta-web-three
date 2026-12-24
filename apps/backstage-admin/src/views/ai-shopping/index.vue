@@ -186,7 +186,7 @@ onMounted(() => {
     </div>
 
     <el-tabs v-model="activeTab" class="ai-tabs">
-      
+
       <el-tab-pane :label="t('aiShopping.providerConfig')" name="config">
         <el-row :gutter="16">
           <el-col :span="10">
@@ -236,7 +236,6 @@ onMounted(() => {
         </el-row>
       </el-tab-pane>
 
-      
       <el-tab-pane :label="t('aiShopping.vectorIndex')" name="index">
         <el-card shadow="never" class="mb-16">
           <template #header>
@@ -271,7 +270,6 @@ onMounted(() => {
         </el-card>
       </el-tab-pane>
 
-      
       <el-tab-pane :label="t('aiShopping.providerTests')" name="provider">
         <el-card shadow="never">
           <template #header>
@@ -279,27 +277,26 @@ onMounted(() => {
           </template>
           <div class="provider-row">
             <el-button
-              v-for="t in ['embedding', 'image', 'llm']"
-              :key="t"
-              :loading="providerTesting === t"
-              @click="testProvider(t)"
+              v-for="providerType in ['embedding', 'image', 'llm']"
+              :key="providerType"
+              :loading="providerTesting === providerType"
+              @click="testProvider(providerType)"
             >
-              {{ t === 'embedding' ? t('aiShopping.testTextEmbedding') : t === 'image' ? t('aiShopping.testImageEmbedding') : t('aiShopping.testLlm') }}
+              {{ providerType === 'embedding' ? t('aiShopping.testTextEmbedding') : providerType === 'image' ? t('aiShopping.testImageEmbedding') : t('aiShopping.testLlm') }}
             </el-button>
             <span
-              v-for="t in ['embedding', 'image', 'llm']"
-              :key="`r-${t}`"
-              v-show="providerResults[t]"
+              v-for="providerType in ['embedding', 'image', 'llm']"
+              :key="`r-${providerType}`"
+              v-show="providerResults[providerType]"
               class="provider-result"
-              :class="{ error: providerResults[t]?.startsWith(t('aiShopping.failurePrefix')) }"
+              :class="{ error: providerResults[providerType]?.startsWith(t('aiShopping.failurePrefix')) }"
             >
-              [{{ t }}] {{ providerResults[t] }}
+              [{{ providerType }}] {{ providerResults[providerType] }}
             </span>
           </div>
         </el-card>
       </el-tab-pane>
 
-      
       <el-tab-pane :label="t('aiShopping.searchLogs')" name="logs">
         <el-card shadow="never">
           <template #header>
