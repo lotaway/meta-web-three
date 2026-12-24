@@ -5,6 +5,7 @@ import graphql.GraphQL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
@@ -38,11 +39,11 @@ public class GraphQLHandler {
                                 .bodyValue(Map.of("errors", Map.of("message", "Query is required")));
                     }
 
-                    return routeQuery(query, variables, operationName);
+                    return routeQuery(request, query, variables, operationName);
                 });
     }
 
-    private Mono<ServerResponse> routeQuery(String query, Map<String, Object> variables, String operationName) {
+    private Mono<ServerResponse> routeQuery(ServerRequest request, String query, Map<String, Object> variables, String operationName) {
         String firstField = FederationRouter.extractFirstRootField(query);
 
         if (firstField == null) {
@@ -65,7 +66,7 @@ public class GraphQLHandler {
                 if (operationName != null && !operationName.isEmpty()) {
                     body.put("operationName", operationName);
                 }
-                Map<String, Object> subgraphResult = router.executeOnSubgraph(subgraphUrl, query, variables);
+                Map<String, Object> subgraphResult = router.executeOnSubgraph(subgraphUrl, query, variables, request.headers().asHttpHeaders());
                 if (subgraphResult != null) {
                     return ServerResponse.ok()
                             .contentType(MediaType.APPLICATION_JSON)
