@@ -34,16 +34,16 @@ public class ReconciliationServiceImpl {
     private final ReconciliationDiffRepository reconciliationDiffRepository;
     private final RestTemplate restTemplate;
 
-    @Value("${reconciliation.payment-platform-api-url:}")
+    @Value("${payment.reconciliation.payment-platform-api-url:}")
     private String paymentPlatformApiUrl;
     
-    @Value("${reconciliation.notification-recipient-ids:}")
+    @Value("${payment.reconciliation.notification-recipient-ids:}")
     private String notificationRecipientIds;
 
     @DubboReference(check = false, lazy = true)
     private MessageService messageService;
     
-    @Value("${reconciliation.dingtalk-webhook-url:}")
+    @Value("${payment.reconciliation.dingtalk-webhook-url:}")
     private String dingTalkWebhookUrl;
 
     public static class DailyReconciliationJob implements Job {
