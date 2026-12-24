@@ -97,7 +97,11 @@ public class CashController {
 
     // ==================== Bank Account APIs ====================
     @PostMapping("/account")
-    public ResponseEntity<Map<String, Object>> createBankAccount(@RequestBody BankAccountCreateCommand command) {
+    public ResponseEntity<Map<String, Object>> createBankAccount(
+            @RequestBody BankAccountCreateCommand command,
+            @RequestHeader("X-User-Id") Long userId) {
+        command.setCreatedBy(userId);
+        command.setCreatorName(String.valueOf(userId));
         Long id = commandService.createBankAccount(command);
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
