@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listCashPlansAPI, deleteCashPlanAPI, submitCashPlanAPI, approveCashPlanAPI, rejectCashPlanAPI } from '@/apis/cash'
+import { createCashPlanAPI, updateCashPlanAPI, listCashPlansAPI, deleteCashPlanAPI, submitCashPlanAPI, approveCashPlanAPI, rejectCashPlanAPI } from '@/apis/cash'
 import type { CashPlan } from '@/apis/cash'
-import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE } from '@/constants'
+import { DEFAULT_PAGE_SIZE } from '@/constants'
 import { t } from '@/locales'
 import { Search, Plus, Edit, Delete, Check, Close } from '@element-plus/icons-vue'
 
@@ -15,24 +15,50 @@ const listQuery = reactive({
 const list = ref<CashPlan[]>([])
 const total = ref(0)
 const listLoading = ref(true)
+const dialogVisible = ref(false)
+const detailVisible = ref(false)
+const saveLoading = ref(false)
+const editingId = ref<number | null>(null)
+const selectedPlan = ref<CashPlan | null>(null)
+const planForm = reactive({
+  planCode: '',
+  planName: '',
+  type: 'ANNUAL',
+  period: 'FY2026',
+  startDate: '',
+  endDate: '',
+  departmentId: undefined as number | undefined,
+  departmentName: '',
+  remark: '',
+  lines: [] as Array<{
+    categoryCode: string
+    categoryName: string
+    flowDirection: string
+    plannedAmount: number
+    plannedDate: string
+    remark: string
+  }>
+})
 
-const statusOptions = [
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Pending Approval', value: 'PENDING_APPROVAL' },
-  { label: 'Approved', value: 'APPROVED' },
-  { label: 'Rejected', value: 'REJECTED' }
-]
+const statusOptions = computed(() => [
+  { label: t('cash.plan.draft'), value: 'DRAFT' },
+  { label: t('cash.plan.pending'), value: 'PENDING_APPROVAL' },
+  { label: t('cash.plan.approved'), value: 'APPROVED' },
+  { label: t('cash.plan.rejected'), value: 'REJECTED' },
+  { label: t('cash.plan.closed'), value: 'CLOSED' }
+])
 
 const periodOptions = [
-  { label: 'Annual', value: 'ANNUAL' },
-  { label: 'Quarterly', value: 'QUARTERLY' },
-  { label: 'Monthly', value: 'MONTHLY' }
+  'FY2025', 'FY2026', 'FY2027',
+  'Q1_2025', 'Q2_2025', 'Q3_2025', 'Q4_2025', 'Q1_2026', 'Q2_2026'
 ]
 
-const typeOptions = [
-  { label: 'Inflow', value: 'INFLOW' },
-  { label: 'Outflow', value: 'OUTFLOW' }
-]
+const typeOptions = computed(() => [
+  { label: t('cash.plan.annual'), value: 'ANNUAL' },
+  { label: t('cash.plan.quarterly'), value: 'QUARTERLY' },
+  { label: t('cash.plan.monthly'), value: 'MONTHLY' },
+  { label: t('cash.plan.weekly'), value: 'WEEKLY' }
+])
 
 const getList = async () => {
   listLoading.value = true
@@ -41,12 +67,13 @@ const getList = async () => {
     if (listQuery.status) params.status = listQuery.status
     
     const response = await listCashPlansAPI(params)
-    listLoading.value = false
     list.value = response.data || []
     total.value = response.data?.length || 0
   } catch (error) {
-    listLoading.value = false
     console.error('Failed to load cash plan list:', error)
+    ElMessage.error(t('cash.plan.loadFailed'))
+  } finally {
+    listLoading.value = false
   }
 }
 
@@ -62,62 +89,160 @@ const handleReset = () => {
 }
 
 const handleAdd = () => {
-  // TODO: Navigate to create page
-  ElMessage.info('Create page not implemented yet')
+  editingId.value = null
+  Object.assign(planForm, {
+    planCode: '',
+    planName: '',
+    type: 'ANNUAL',
+    period: 'FY2026',
+    startDate: '',
+    endDate: '',
+    departmentId: undefined,
+    departmentName: '',
+    remark: '',
+    lines: []
+  })
+  dialogVisible.value = true
+}
+
+const handleAddLine = () => {
+  planForm.lines.push({
+    categoryCode: '',
+    categoryName: '',
+    flowDirection: 'INFLOW',
+    plannedAmount: 0,
+    plannedDate: '',
+    remark: ''
+  })
+}
+
+const handleCreate = async () => {
+  if (!planForm.planCode.trim() || !planForm.planName.trim() || !planForm.type
+      || !planForm.period || !planForm.startDate || !planForm.endDate
+      || planForm.startDate > planForm.endDate) {
+    ElMessage.warning(t('cash.plan.requiredFields'))
+    return
+  }
+  if (editingId.value === null && planForm.lines.length === 0) {
+    ElMessage.warning(t('cash.plan.linesRequired'))
+    return
+  }
+  const invalidLine = planForm.lines.some(line =>
+    !line.categoryCode.trim() || !line.categoryName.trim()
+    || !line.plannedDate || line.plannedAmount < 0
+    || line.plannedDate < planForm.startDate || line.plannedDate > planForm.endDate
+  )
+  if (invalidLine) {
+    ElMessage.warning(t('cash.plan.invalidLine'))
+    return
+  }
+  saveLoading.value = true
+  try {
+    const payload = {
+      planCode: planForm.planCode,
+      planName: planForm.planName,
+      type: planForm.type,
+      period: planForm.period,
+      startDate: planForm.startDate,
+      endDate: planForm.endDate,
+      departmentId: planForm.departmentId,
+      departmentName: planForm.departmentName,
+      remark: planForm.remark,
+      lines: planForm.lines
+    }
+    if (editingId.value === null) {
+      await createCashPlanAPI(payload)
+      ElMessage.success(t('cash.plan.createSuccess'))
+    } else {
+      await updateCashPlanAPI(editingId.value, {
+        planName: planForm.planName,
+        startDate: planForm.startDate,
+        endDate: planForm.endDate,
+        remark: planForm.remark
+      })
+      ElMessage.success(t('cash.plan.updateSuccess'))
+    }
+    dialogVisible.value = false
+    await getList()
+  } catch (error) {
+    console.error('Failed to save cash plan:', error)
+    ElMessage.error(editingId.value === null ? t('cash.plan.createFailed') : t('cash.plan.updateFailed'))
+  } finally {
+    saveLoading.value = false
+  }
 }
 
 const handleEdit = (row: CashPlan) => {
-  // TODO: Navigate to edit page
-  ElMessage.info('Edit page not implemented yet')
+  if (row.status !== 'DRAFT') return
+  editingId.value = row.id
+  Object.assign(planForm, {
+    planCode: row.planCode,
+    planName: row.planName,
+    type: row.type,
+    period: row.period,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    departmentId: row.departmentId,
+    departmentName: row.departmentName,
+    remark: row.remark || '',
+    lines: []
+  })
+  dialogVisible.value = true
 }
 
 const handleView = (row: CashPlan) => {
-  // TODO: Navigate to detail page
-  ElMessage.info('Detail page not implemented yet')
+  selectedPlan.value = row
+  detailVisible.value = true
 }
 
 const handleDelete = async (row: CashPlan) => {
   try {
-    await ElMessageBox.confirm('Are you sure to delete this cash plan?', 'Warning', {
-      confirmButtonText: 'Confirm',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('cash.plan.confirmDelete'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
     await deleteCashPlanAPI(row.id)
-    ElMessage.success('Deleted successfully')
+    ElMessage.success(t('cash.plan.deleteSuccess'))
     getList()
   } catch (error) {
-    console.error('Failed to delete cash plan:', error)
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete cash plan:', error)
+      ElMessage.error(t('cash.plan.deleteFailed'))
+    }
   }
 }
 
 const handleSubmit = async (row: CashPlan) => {
   try {
     await submitCashPlanAPI(row.id)
-    ElMessage.success('Submitted successfully')
+    ElMessage.success(t('cash.plan.submitSuccess'))
     getList()
   } catch (error) {
     console.error('Failed to submit cash plan:', error)
+    ElMessage.error(t('cash.plan.submitFailed'))
   }
 }
 
 const handleApprove = async (row: CashPlan) => {
   try {
     await approveCashPlanAPI(row.id)
-    ElMessage.success('Approved successfully')
+    ElMessage.success(t('cash.plan.approveSuccess'))
     getList()
   } catch (error) {
     console.error('Failed to approve cash plan:', error)
+    ElMessage.error(t('cash.plan.approveFailed'))
   }
 }
 
 const handleReject = async (row: CashPlan) => {
   try {
     await rejectCashPlanAPI(row.id)
-    ElMessage.success('Rejected successfully')
+    ElMessage.success(t('cash.plan.rejectSuccess'))
     getList()
   } catch (error) {
     console.error('Failed to reject cash plan:', error)
+    ElMessage.error(t('cash.plan.rejectFailed'))
   }
 }
 
@@ -128,10 +253,11 @@ const formatMoney = (value: number | undefined | null) => {
 
 const getStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
-    DRAFT: 'Draft',
-    PENDING_APPROVAL: 'Pending',
-    APPROVED: 'Approved',
-    REJECTED: 'Rejected'
+    DRAFT: t('cash.plan.draft'),
+    PENDING_APPROVAL: t('cash.plan.pending'),
+    APPROVED: t('cash.plan.approved'),
+    REJECTED: t('cash.plan.rejected'),
+    CLOSED: t('cash.plan.closed')
   }
   return statusMap[status] || status
 }
