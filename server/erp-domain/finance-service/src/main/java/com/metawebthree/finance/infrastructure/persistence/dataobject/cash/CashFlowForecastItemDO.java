@@ -17,7 +17,7 @@ public class CashFlowForecastItemDO {
     private BigDecimal amount;
     private LocalDate predictedDate;
     private String description;
-    private String confidenceLevel;
+    private Integer confidenceLevel;
     private String remark;
 
     public Long getId() { return id; }
@@ -36,8 +36,8 @@ public class CashFlowForecastItemDO {
     public void setPredictedDate(LocalDate predictedDate) { this.predictedDate = predictedDate; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public String getConfidenceLevel() { return confidenceLevel; }
-    public void setConfidenceLevel(String confidenceLevel) { this.confidenceLevel = confidenceLevel; }
+    public Integer getConfidenceLevel() { return confidenceLevel; }
+    public void setConfidenceLevel(Integer confidenceLevel) { this.confidenceLevel = confidenceLevel; }
     public String getRemark() { return remark; }
     public void setRemark(String remark) { this.remark = remark; }
 }
