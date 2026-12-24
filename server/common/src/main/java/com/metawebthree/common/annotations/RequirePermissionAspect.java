@@ -49,8 +49,12 @@ public class RequirePermissionAspect {
     @Around("permissionPointcut()")
     public Object checkPermission(ProceedingJoinPoint joinPoint) throws Throwable {
         List<PermissionChecker> checkers = permissionCheckers.orderedStream().toList();
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        Method method = signature.getMethod();
+        RequirePermission annotation = method.getAnnotation(RequirePermission.class);
         if (checkers.isEmpty()) {
-            return joinPoint.proceed();
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "No PermissionChecker is configured for this service");
         }
         TokenBlacklistChecker blacklist = tokenBlacklistService.getIfAvailable();
         if (blacklist != null) {
@@ -59,9 +63,6 @@ public class RequirePermissionAspect {
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token has been revoked");
             }
         }
-        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        Method method = signature.getMethod();
-        RequirePermission annotation = method.getAnnotation(RequirePermission.class);
         Long userId = getUserIdFromRequest();
         if (userId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing X-User-Id header");
