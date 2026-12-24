@@ -350,7 +350,7 @@ public class FederationRouter {
     }
 
     public Map<String, Object> executeOnSubgraph(String url, String query, Map<String, Object> variables) {
-        return executeOnSubgraph(url, query, variables, HttpHeaders.EMPTY);
+        return executeOnSubgraph(url, query, variables, null, HttpHeaders.EMPTY);
     }
 
     public Map<String, Object> executeOnSubgraph(
@@ -358,10 +358,22 @@ public class FederationRouter {
             String query,
             Map<String, Object> variables,
             HttpHeaders forwardedHeaders) {
+        return executeOnSubgraph(url, query, variables, null, forwardedHeaders);
+    }
+
+    public Map<String, Object> executeOnSubgraph(
+            String url,
+            String query,
+            Map<String, Object> variables,
+            String operationName,
+            HttpHeaders forwardedHeaders) {
         Map<String, Object> body = new ConcurrentHashMap<>();
         body.put("query", query);
         if (variables != null && !variables.isEmpty()) {
             body.put("variables", variables);
+        }
+        if (operationName != null && !operationName.isBlank()) {
+            body.put("operationName", operationName);
         }
         try {
             HttpHeaders headers = new HttpHeaders();
