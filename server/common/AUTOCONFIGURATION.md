@@ -40,7 +40,7 @@ All feature switches default to `false`.
 | `meta.common.features.encryption.enabled` | Field encryption service and aspect |
 | `meta.common.features.scheduler.enabled` | Shared Quartz manager and Spring Boot Quartz scheduler |
 | `meta.common.features.ai-test.enabled` | AI-assisted test service and controller; requires trace, metrics and alert services to be enabled and available |
-| `meta.common.features.log-storage.enabled` | Logback RocksDB appender; off by default so ordinary service startup does not open a local RocksDB database |
+| `meta.common.features.log-storage.enabled` | Optional Logback RocksDB appender; the default Logback config is console-only, and the RocksDB-specific config must be selected explicitly |
 | `meta.common.features.log-query.enabled` | RocksDB log query service and controller; also requires `log-storage.enabled=true` |
 | `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; registered through opt-in auto-configuration and off by default |
 | `meta.common.features.method-logging.enabled` | `@LogMethod` aspect; off by default and enabled by mall-trade because it uses the annotation |
@@ -96,6 +96,7 @@ The following common dependencies are optional. A service must declare the relev
 
 - Lombok: `org.projectlombok:lombok` is compile-time only; services using Lombok annotations declare it directly with `provided` scope
 - Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
+- RocksDB: `org.rocksdb:rocksdbjni`; required only for services enabling `log-storage`, `log-query` or `rocksdb-manager`
 - JWT: `jjwt-api`, `jjwt-impl`, `jjwt-jackson`; only gateway and mall-user enable JWT
 - Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
 - Kafka: `spring-kafka`
