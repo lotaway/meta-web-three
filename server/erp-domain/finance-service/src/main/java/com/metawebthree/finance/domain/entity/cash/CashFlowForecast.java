@@ -9,6 +9,9 @@ import java.util.List;
 public class CashFlowForecast {
     private Long id;
     private String forecastNo;
+    private String versionGroupId;
+    private Integer versionNumber;
+    private Long previousVersionId;
     private LocalDate forecastDate;
     private LocalDate startDate;
     private LocalDate endDate;
@@ -86,6 +89,9 @@ public class CashFlowForecast {
     // Getters and Setters
     public Long getId() { return id; }
     public String getForecastNo() { return forecastNo; }
+    public String getVersionGroupId() { return versionGroupId; }
+    public Integer getVersionNumber() { return versionNumber; }
+    public Long getPreviousVersionId() { return previousVersionId; }
     public LocalDate getForecastDate() { return forecastDate; }
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getEndDate() { return endDate; }
@@ -103,6 +109,9 @@ public class CashFlowForecast {
 
     public void setId(Long id) { this.id = id; }
     public void setForecastNo(String forecastNo) { this.forecastNo = forecastNo; }
+    public void setVersionGroupId(String versionGroupId) { this.versionGroupId = versionGroupId; }
+    public void setVersionNumber(Integer versionNumber) { this.versionNumber = versionNumber; }
+    public void setPreviousVersionId(Long previousVersionId) { this.previousVersionId = previousVersionId; }
     public void setForecastDate(LocalDate forecastDate) { this.forecastDate = forecastDate; }
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
