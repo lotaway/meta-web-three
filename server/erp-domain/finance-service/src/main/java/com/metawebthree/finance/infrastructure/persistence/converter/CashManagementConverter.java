@@ -24,7 +24,7 @@ public class CashManagementConverter {
         entity.setPlanCode(data.getPlanCode());
         entity.setPlanName(data.getPlanName());
         entity.setType(data.getType() != null ? CashPlan.CashPlanType.valueOf(data.getType()) : null);
-        entity.setPeriod(data.getPeriod() != null ? CashPlan.CashPlanPeriod.valueOf(data.getPeriod()) : null);
+        entity.setPeriod(data.getPeriod());
         entity.setStartDate(data.getStartDate());
         entity.setEndDate(data.getEndDate());
         entity.setStatus(data.getStatus() != null ? CashPlan.CashPlanStatus.valueOf(data.getStatus()) : null);
@@ -52,7 +52,7 @@ public class CashManagementConverter {
         data.setPlanCode(entity.getPlanCode());
         data.setPlanName(entity.getPlanName());
         data.setType(entity.getType() != null ? entity.getType().name() : null);
-        data.setPeriod(entity.getPeriod() != null ? entity.getPeriod().name() : null);
+        data.setPeriod(entity.getPeriod());
         data.setStartDate(entity.getStartDate());
         data.setEndDate(entity.getEndDate());
         data.setStatus(entity.getStatus() != null ? entity.getStatus().name() : null);
