@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 
 import javax.annotation.Nullable;
@@ -23,12 +24,17 @@ import java.nio.charset.StandardCharsets;
 public class MQProducer {
 
     private final DefaultMQProducer producer;
+    private volatile boolean started;
 
     @Value("${rocketmq.client.namesrv}")
     public String namesrv;
 
     MQProducer() {
-        producer = new DefaultMQProducer("MQProducer");
+        this(new DefaultMQProducer("MQProducer"));
+    }
+
+    MQProducer(DefaultMQProducer producer) {
+        this.producer = producer;
     }
 
     @PostConstruct
@@ -36,8 +42,10 @@ public class MQProducer {
         producer.setNamesrvAddr(namesrv);
     }
 
-    public void start() throws MQClientException {
+    public synchronized void start() throws MQClientException {
+        if (started) return;
         producer.start();
+        started = true;
     }
 
     public void test() throws MQClientException, MQBrokerException, RemotingException, InterruptedException {
@@ -54,11 +62,13 @@ public class MQProducer {
     }
 
     public SendResult send(String topic, String content, @Nullable String tags) throws MQBrokerException, RemotingException, InterruptedException, MQClientException {
+        start();
         Message message = new Message(topic, tags, content.getBytes(StandardCharsets.UTF_8));
         return producer.send(message);
     }
 
     public void send(String topic, String content, @Nullable String tags, @Nullable SendCallback sendCallback) throws RemotingException, InterruptedException, MQClientException {
+        start();
         Message message = new Message(topic, tags, content.getBytes(StandardCharsets.UTF_8));
         if (sendCallback == null) {
             sendCallback = new SendCallback() {
@@ -76,7 +86,8 @@ public class MQProducer {
         producer.send(message, sendCallback);
     }
 
-    public void end() {
-        producer.shutdown();
+    @PreDestroy
+    public synchronized void end() {
+        if (started) producer.shutdown();
     }
 }
