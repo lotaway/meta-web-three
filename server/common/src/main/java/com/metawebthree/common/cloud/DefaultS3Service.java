@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.util.Optional;
 
 import org.apache.dubbo.remoting.http12.HttpStatus;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "s3")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
+@ConditionalOnMissingBean(DefaultS3Service.class)
 @RequiredArgsConstructor
 public class DefaultS3Service {
 
