@@ -2,9 +2,9 @@ package com.metawebthree.common.services;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
+import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
@@ -17,9 +17,11 @@ public class DistributedCacheService {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
-    @Autowired
-    @Qualifier("caffeineCacheManager")
-    private CacheManager caffeineCacheManager;
+    private final CaffeineCacheManager caffeineCacheManager;
+
+    public DistributedCacheService(ObjectProvider<CaffeineCacheManager> caffeineCacheManagerProvider) {
+        this.caffeineCacheManager = caffeineCacheManagerProvider.getIfAvailable(CaffeineCacheManager::new);
+    }
 
     private static final String CACHE_PREFIX = "metaweb:cache:";
 
