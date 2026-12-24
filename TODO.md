@@ -76,14 +76,15 @@
     - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis/pool/cache 依赖（gateway、mall-user、platform）；factory/data-pipeline 不再声明未使用的 Redis starter；数据库依赖已在 13 个实际使用数据库的服务中直接声明，MyBatis-Plus Join 仅由 catalog/trade/user/platform 声明，jsqlparser 由使用 PaginationInnerInterceptor 的 8 个服务声明；common 不再依赖或默认创建 WebClient，WebFlux 仅由 gateway/catalog/trade 在各自 POM 显式声明；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
   - [ ] 7. 明确微服务启用清单并迁移配置。
     - 已迁移已确认的使用方：Redis（gateway/mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）、方法日志（mall-trade）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
-    - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；gateway 显式启用 reactive discovery；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
+    - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
+    - mall-trade/mall-catalog 因使用 `MultiTenantMybatisConfig` 已显式启用 `tenant.enabled`；gateway 将 JWT tenantId 写入 `X-Tenant-Id`，由 TenantContextFilter 设置 ThreadLocal。遗留：验证匿名/公共路由无 tenant header 时的行为，以及绕过网关直连服务的租户上下文策略。
     - 遗留：继续逐服务核对其他 common 功能配置与真实注入点，确认没有遗漏或误启用。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
     - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [x] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定和服务自定义 ConnectionFactory）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；Zookeeper Reactive discovery wrapper 自动配置注册与替换行为尚未实现；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭、MyBatis 默认分页/填充 Bean 和服务覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定和服务自定义 ConnectionFactory）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；Audit/Legacy Audit mapper scan 默认关闭和启用测试；AiTest 依赖条件和 RocksDB manager opt-in 测试；AutoConfiguration.imports 注册清单测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。Zookeeper Reactive wrapper 已移除，后续如需容错必须实现真正替换原 client 的集成方案。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
