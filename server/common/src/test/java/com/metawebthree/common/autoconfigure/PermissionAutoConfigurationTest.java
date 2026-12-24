@@ -15,14 +15,17 @@ class PermissionAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(PermissionAutoConfiguration.class));
 
     @Test
-    void permissionAspectRequiresAServicePermissionChecker() {
-        runner.run(context -> assertThat(context).doesNotHaveBean(RequirePermissionAspect.class));
+    void permissionAspectIsRegisteredEvenWhenNoCheckerIsProvided() {
+        runner.run(context -> {
+            assertThat(context).hasSingleBean(RequirePermissionAspect.class);
+            assertThat(context).doesNotHaveBean(com.metawebthree.common.auth.TokenBlacklistService.class);
+        });
+    }
 
+    @Test
+    void permissionAspectIsAlsoRegisteredWhenAServiceCheckerIsProvided() {
         runner.withBean(PermissionChecker.class, () -> mock(PermissionChecker.class))
-                .run(context -> {
-                    assertThat(context).hasSingleBean(RequirePermissionAspect.class);
-                    assertThat(context).doesNotHaveBean(com.metawebthree.common.auth.TokenBlacklistService.class);
-                });
+                .run(context -> assertThat(context).hasSingleBean(RequirePermissionAspect.class));
     }
 
     @Test
