@@ -18,7 +18,7 @@ const selectedPlan = ref<CashPlan | null>(null)
 const planForm = reactive({
   planCode: '',
   planName: '',
-  type: 'ANNUAL',
+  type: 'ANNUAL' as 'ANNUAL' | 'QUARTERLY' | 'MONTHLY' | 'WEEKLY',
   period: `FY${currentYear}`,
   startDate: '',
   endDate: '',
@@ -28,7 +28,7 @@ const planForm = reactive({
   lines: [] as Array<{
     categoryCode: string
     categoryName: string
-    flowDirection: string
+    flowDirection: 'INFLOW' | 'OUTFLOW'
     plannedAmount: number
     plannedDate: string
     remark: string
