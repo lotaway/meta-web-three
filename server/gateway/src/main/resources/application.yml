@@ -44,6 +44,13 @@ spring:
             - Path=/factory-service/ws/**
           filters:
             - StripPrefix=1
+        - id: data-pipeline-dashboard-ws
+          uri: lb:ws://data-pipeline
+          order: -1
+          predicates:
+            - Path=/data-pipeline/ws/**
+          filters:
+            - StripPrefix=1
   main:
     web-application-type: reactive
   
