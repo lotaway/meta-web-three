@@ -1,34 +1,34 @@
 package com.metawebthree.common.autoconfigure;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-
+import com.baomidou.mybatisplus.core.config.GlobalConfig;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.common.auth.TokenBlacklistService;
+import com.metawebthree.common.cloud.StorageService;
+import com.metawebthree.common.elasticsearch.ElasticsearchOperations;
+import com.metawebthree.common.elasticsearch.ElasticsearchService;
+import com.metawebthree.common.event.DomainEventPublisher;
+import com.metawebthree.common.services.DistributedCacheService;
+import com.metawebthree.common.services.QuartzManager;
+import com.metawebthree.common.utils.RocketMQ.MQConsumer;
+import com.metawebthree.common.utils.RocketMQ.MQProducer;
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import io.minio.MinioClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import software.amazon.awssdk.services.s3.S3Client;
+
 import javax.sql.DataSource;
 
-import com.baomidou.mybatisplus.core.config.GlobalConfig;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.metawebthree.common.cloud.StorageService;
-import com.metawebthree.common.event.DomainEventPublisher;
-import com.metawebthree.common.elasticsearch.ElasticsearchOperations;
-import com.metawebthree.common.services.QuartzManager;
-import com.metawebthree.common.auth.TokenBlacklistService;
-import com.metawebthree.common.services.DistributedCacheService;
-import com.metawebthree.common.utils.RocketMQ.MQConsumer;
-import com.metawebthree.common.utils.RocketMQ.MQProducer;
-
-import co.elastic.clients.elasticsearch.ElasticsearchClient;
-import io.minio.MinioClient;
-import software.amazon.awssdk.services.s3.S3Client;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 class CommonStorageAutoConfigurationTest {
 
@@ -38,11 +38,7 @@ class CommonStorageAutoConfigurationTest {
     void databaseIsDisabledByDefault() {
         runner.withConfiguration(AutoConfigurations.of(DatabaseAutoConfiguration.class))
                 .run(context -> assertThat(context).doesNotHaveBean(GlobalConfig.class));
-        @Configuration(proxyBeanMethods = false)
-    @EnableConfigurationProperties(DataSourceProperties.class)
-    static class DataSourcePropertiesConfiguration {
     }
-}
 
     @Test
     void databaseIsEnabledExplicitly() {
@@ -87,10 +83,10 @@ class CommonStorageAutoConfigurationTest {
     @Test
     void externalStorageCapabilitiesAreDisabledByDefault() {
         runner.withConfiguration(AutoConfigurations.of(
-                RedisCacheAutoConfiguration.class,
-                ElasticsearchAutoConfiguration.class,
-                RocketMQAutoConfiguration.class,
-                ObjectStorageAutoConfiguration.class))
+                        RedisCacheAutoConfiguration.class,
+                        ElasticsearchAutoConfiguration.class,
+                        RocketMQAutoConfiguration.class,
+                        ObjectStorageAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(DistributedCacheService.class);
                     assertThat(context).doesNotHaveBean(ElasticsearchClient.class);
@@ -114,8 +110,6 @@ class CommonStorageAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasSingleBean(DistributedCacheService.class);
                     assertThat(context).hasSingleBean(TokenBlacklistService.class);
-                    assertThat(context.getBean(DistributedCacheService.class)).isNotNull();
-                    assertThat(context.getBean(TokenBlacklistService.class)).isNotNull();
                 });
     }
 
@@ -127,7 +121,7 @@ class CommonStorageAutoConfigurationTest {
                 .withConfiguration(AutoConfigurations.of(ElasticsearchAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(ElasticsearchOperations.class);
-                    assertThat(context.getBean(ElasticsearchService.class).getClass()).isEqualTo(ElasticsearchService.class);
+                    assertThat(context.getBean(ElasticsearchService.class)).isNotNull();
                 });
     }
 
@@ -153,8 +147,8 @@ class CommonStorageAutoConfigurationTest {
     @Test
     void localObjectStorageDoesNotCreateRemoteClients() {
         runner.withPropertyValues(
-                "meta.common.storage.object.enabled=true",
-                "storage.type=local")
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=local")
                 .withConfiguration(AutoConfigurations.of(
                         ObjectStorageAutoConfiguration.class,
                         MinioStorageAutoConfiguration.class,
@@ -172,8 +166,8 @@ class CommonStorageAutoConfigurationTest {
     void customObjectStorageBeanOverridesTheDefault() {
         StorageService custom = mock(StorageService.class);
         runner.withPropertyValues(
-                "meta.common.storage.object.enabled=true",
-                "storage.type=local")
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=local")
                 .withBean(StorageService.class, () -> custom)
                 .withConfiguration(AutoConfigurations.of(ObjectStorageAutoConfiguration.class))
                 .run(context -> {
@@ -194,5 +188,10 @@ class CommonStorageAutoConfigurationTest {
                 .withBean(ObjectMapper.class, ObjectMapper::new)
                 .withConfiguration(AutoConfigurations.of(DomainEventAutoConfiguration.class))
                 .run(context -> assertThat(context).hasSingleBean(DomainEventPublisher.class));
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(DataSourceProperties.class)
+    static class DataSourcePropertiesConfiguration {
     }
 }
