@@ -40,7 +40,7 @@
 
 （其余域如 platform/factory/ai/scm-logistics/finance/blockchain/data-pipeline/mall-social 未注册 GraphQL Federation 子图，以 REST 为主。）
 
-## 3. RPC 调用（Dubbo / Feign）
+## 3. RPC 调用（Dubbo）
 
 ### Dubbo（ZK + Triple，gRPC 协议族）
 - 服务间内部调用优先使用 Dubbo（`@DubboReference`）。网关侧的 Dubbo 客户端位于 [`server/gateway/src/main/java/com/metawebthree/gateway/client/`](../server/gateway/src/main/java/com/metawebthree/gateway/client/)：
