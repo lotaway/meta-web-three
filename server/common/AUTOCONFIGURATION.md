@@ -67,7 +67,7 @@ Servlet applications receive the common web defaults when the required Spring cl
 | --- | --- | --- |
 | `CommonWebAutoConfiguration` | Servlet application | Shared security, exception handling, replaceable password encoder and REST client defaults |
 | `SwaggerAutoConfiguration` | Swagger classes on classpath | Shared OpenAPI model defaults; MVC/WebFlux UI starter is declared by each service |
-| `CommonSecurityBeansAutoConfiguration` | Shared security classes available | Shared security helper beans |
+| `CommonSecurityBeansAutoConfiguration` | Web application and `features.page-config.enabled=true` | Replaceable `PageConfigVO` pagination defaults |
 | `JwtAutoConfiguration` | `features.jwt.enabled=true` and JJWT classes available | JWT helper |
 | `DatabaseAutoConfiguration` | `storage.database.enabled=true` and MyBatis-Plus core available | Replaceable MyBatis-Plus `GlobalConfig` |
 | `MybatisPlusDefaultsAutoConfiguration` | Database switch and MyBatis-Plus extension available | Replaceable configuration customizer and meta-object handler |
@@ -85,6 +85,9 @@ Servlet applications receive the common web defaults when the required Spring cl
 | `PermissionAutoConfiguration` | Servlet application | Enforces `@RequirePermission`; missing checker denies access |
 | `QuartzAutoConfiguration` | `features.scheduler.enabled=true` | Shared Quartz manager |
 | `ServiceGovernanceAutoConfiguration` | `features.service-governance.enabled=true` and Resilience4j classes | Circuit-breaker, retry, rate-limit and governance endpoints |
+| `AuditMapperScanAutoConfiguration` | Database and audit switches, MyBatis classes and no service-owned repository | Mapper scan for common operation logs |
+| `LegacyAuditMapperScanAutoConfiguration` | Database and legacy-audit switches, MyBatis classes and no service-owned repository | Mapper scan for legacy audit records |
+| `LegacyAuditFeatureAutoConfiguration` | Database and legacy-audit switches, MyBatis classes and Servlet application | Legacy audit service, aspect and controller |
 | `CommonFeatureAutoConfiguration` | Individual feature switches | Trace, tenant, audit, metrics, alert and encryption |
 | `AiTestAutoConfiguration` | AI-test switch plus trace, metrics and alert dependencies | AI-assisted test service and controller |
 | `RocksDBManagerAutoConfiguration` | RocksDB manager switch and RocksDB classes | Legacy RocksDB manager |
