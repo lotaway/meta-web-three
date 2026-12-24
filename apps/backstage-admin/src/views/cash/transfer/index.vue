@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createCashTransferAPI, listActiveBankAccountsAPI, listCashTransfersAPI, deleteCashTransferAPI, submitCashTransferAPI, approveCashTransferAPI, rejectCashTransferAPI, cancelCashTransferAPI } from '@/apis/cash'
+import { createCashTransferAPI, getCashTransferAPI, listActiveBankAccountsAPI, listCashTransfersAPI, deleteCashTransferAPI, submitCashTransferAPI, approveCashTransferAPI, rejectCashTransferAPI, cancelCashTransferAPI } from '@/apis/cash'
 import type { BankAccount, CashTransfer } from '@/apis/cash'
 import { DEFAULT_PAGE_SIZE } from '@/constants'
-import { t } from '@/locales'
+import { getLocale, t } from '@/locales'
 import { Search, Plus, Delete, Check, Close } from '@element-plus/icons-vue'
 
 const listQuery = reactive({
@@ -17,6 +17,9 @@ const total = ref(0)
 const listLoading = ref(true)
 const accounts = ref<BankAccount[]>([])
 const dialogVisible = ref(false)
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const selectedTransfer = ref<CashTransfer | null>(null)
 const saveLoading = ref(false)
 const transferForm = reactive({
   fromAccountId: undefined as number | undefined,
@@ -112,6 +115,20 @@ const handleCreate = async () => {
   }
 }
 
+const handleView = async (row: CashTransfer) => {
+  detailLoading.value = true
+  try {
+    const response = await getCashTransferAPI(row.id)
+    selectedTransfer.value = response.data
+    detailVisible.value = true
+  } catch (error) {
+    console.error('Failed to load transfer details:', error)
+    ElMessage.error(t('cash.transfer.detailFailed'))
+  } finally {
+    detailLoading.value = false
+  }
+}
+
 const handleSubmit = async (row: CashTransfer) => {
   try {
     await submitCashTransferAPI(row.id)
@@ -171,17 +188,17 @@ const handleDelete = async (row: CashTransfer) => {
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
 
 const getStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
-    DRAFT: 'Draft',
-    PENDING_APPROVAL: 'Pending',
-    APPROVED: 'Approved',
-    REJECTED: 'Rejected',
-    EXECUTED: 'Executed',
-    CANCELLED: 'Cancelled'
+    DRAFT: t('cash.transfer.draft'),
+    PENDING_APPROVAL: t('cash.transfer.pending'),
+    APPROVED: t('cash.transfer.approved'),
+    REJECTED: t('cash.transfer.rejected'),
+    EXECUTED: t('cash.transfer.executed'),
+    CANCELLED: t('cash.transfer.cancelled')
   }
   return statusMap[status] || status
 }
@@ -234,8 +251,9 @@ onMounted(() => {
           </template>
         </el-table-column>
         <el-table-column prop="createdAt" label="Created At" width="180" />
-        <el-table-column fixed="right" label="Operations" width="200">
+        <el-table-column fixed="right" label="Operations" width="260">
           <template #default="{ row }">
+            <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as CashTransfer)">{{ t('cash.transfer.view') }}</el-button>
             <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as CashTransfer)">Submit</el-button>
             <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as CashTransfer)">Approve</el-button>
             <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="danger" size="small" @click="handleReject(row as CashTransfer)">Reject</el-button>
@@ -245,6 +263,28 @@ onMounted(() => {
         </el-table-column>
       </el-table>
     </el-card>
+    <el-dialog v-model="detailVisible" :title="t('cash.transfer.detailTitle')" width="760px">
+      <el-descriptions v-if="selectedTransfer" :column="2" border>
+        <el-descriptions-item :label="t('cash.transfer.transferNo')">{{ selectedTransfer.transferNo }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.status')">{{ getStatusLabel(selectedTransfer.status) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.fromAccount')">{{ selectedTransfer.fromAccountName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.toAccount')">{{ selectedTransfer.toAccountName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.amount')">{{ selectedTransfer.currency }} {{ formatMoney(selectedTransfer.amount) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.type')">{{ selectedTransfer.type === 'INTERNAL_TRANSFER' ? t('cash.transfer.internal') : t('cash.transfer.external') }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.purpose')" :span="2">{{ selectedTransfer.purpose }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.transferDate')">{{ selectedTransfer.transferDate || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.createdAt')">{{ selectedTransfer.createdAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.creatorName')">{{ selectedTransfer.creatorName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.approverName')">{{ selectedTransfer.approverName || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.approvedAt')">{{ selectedTransfer.approvedAt || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.executorName')">{{ selectedTransfer.executorName || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.executedAt')">{{ selectedTransfer.executedAt || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.remark')" :span="2">{{ selectedTransfer.remark || '-' }}</el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <el-button @click="detailVisible = false">{{ t('common.cancel') }}</el-button>
+      </template>
+    </el-dialog>
     <el-dialog v-model="dialogVisible" :title="t('cash.transfer.createTitle')" width="560px">
       <el-form :model="transferForm" label-width="130px">
         <el-form-item :label="t('cash.transfer.fromAccount')">
