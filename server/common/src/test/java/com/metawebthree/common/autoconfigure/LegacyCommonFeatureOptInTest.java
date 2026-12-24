@@ -10,6 +10,7 @@ import com.metawebthree.common.utils.RocksDBManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.boot.test.context.FilteredClassLoader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -78,6 +79,18 @@ class LegacyCommonFeatureOptInTest {
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(LogQueryService.class);
                     assertThat(context).doesNotHaveBean(LogQueryController.class);
+                });
+    }
+
+    @Test
+    void logQueryAutoConfigurationIsSkippedWhenOptionalRuntimeIsMissing() {
+        logQueryAutoConfigurationRunner.withClassLoader(new FilteredClassLoader("org.rocksdb"))
+                .withPropertyValues(
+                        "meta.common.features.log-storage.enabled=true",
+                        "meta.common.features.log-query.enabled=true")
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean("logQueryService");
+                    assertThat(context).doesNotHaveBean("logQueryController");
                 });
     }
 
