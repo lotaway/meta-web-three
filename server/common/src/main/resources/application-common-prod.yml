@@ -9,13 +9,13 @@ spring:
   # compose network, and every value stays overridable from .env only.
   datasource:
     url: ${DATASOURCE_URL:jdbc:postgresql://postgres:5432/metawebthree}
-    username: ${DATASOURCE_USERNAME:admin}
-    password: ${DATASOURCE_PASSWORD:123123}
+    username: ${DATASOURCE_USERNAME}
+    password: ${DATASOURCE_PASSWORD}
   data:
     redis:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:123123}
+      password: ${REDIS_PASSWORD}
 spring.quartz.jdbc.initialize-schema: never
 logging:
   level:

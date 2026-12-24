@@ -31,9 +31,8 @@ services:
       # prod profile reads its stores from application-common-prod.yml; the
       # account follows the postgres service so the two never drift apart.
       - DATASOURCE_URL=${DATASOURCE_URL:-jdbc:postgresql://postgres:5432/metawebthree}
-      - DATASOURCE_USERNAME=${POSTGRES_USER:-admin}
-      - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-123123}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-123123}
+      - DATASOURCE_USERNAME=${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       # The renderer is a file:// Electron page; the gateway already validates
       # the JWT, so all handshake origins are accepted here.
       - DIGITAL_TWIN_WEBSOCKET_ALLOWED_ORIGINS=*
@@ -92,24 +91,24 @@ services:
       retries: 3
       start_period: 60s
 
-  # docker-compose.server.yml starts gateway and mall-user-service on the dev
-  # profile, which would pick up the LAN-only datasource from
+  # docker-compose.server.yml defaults gateway and mall-user-service to the dev
+  # profile, which picks up the LAN-only datasource from
   # application-common-dev.yml. The digital-twin stack needs all three Java
   # services on prod with the same store settings when layered on top.
   gateway:
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - DATASOURCE_URL=${DATASOURCE_URL:-jdbc:postgresql://postgres:5432/metawebthree}
-      - DATASOURCE_USERNAME=${POSTGRES_USER:-admin}
-      - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-123123}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-123123}
+      - DATASOURCE_USERNAME=${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
   mall-user-service:
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - DATASOURCE_URL=${DATASOURCE_URL:-jdbc:postgresql://postgres:5432/metawebthree}
-      - DATASOURCE_USERNAME=${POSTGRES_USER:-admin}
-      - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-123123}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-123123}
+      - DATASOURCE_USERNAME=${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
 
 
 networks:
