@@ -494,3 +494,31 @@ CREATE TABLE IF NOT EXISTS cash_flow_forecast_item (
     remark VARCHAR(500)
 );
 CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_item_forecast ON cash_flow_forecast_item (forecast_id);
+
+CREATE TABLE IF NOT EXISTS cash_transfer (
+    id BIGINT PRIMARY KEY,
+    transfer_no VARCHAR(64) NOT NULL UNIQUE,
+    from_account_id BIGINT NOT NULL REFERENCES bank_account(id),
+    from_account_name VARCHAR(128) NOT NULL,
+    to_account_id BIGINT NOT NULL REFERENCES bank_account(id),
+    to_account_name VARCHAR(128) NOT NULL,
+    amount DECIMAL(18, 2) NOT NULL CHECK (amount > 0),
+    currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    type VARCHAR(32) NOT NULL,
+    purpose VARCHAR(500) NOT NULL,
+    transfer_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    remark VARCHAR(500),
+    created_by BIGINT NOT NULL,
+    creator_name VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_at TIMESTAMP,
+    approved_by BIGINT,
+    approver_name VARCHAR(100),
+    executed_at TIMESTAMP,
+    executor_name VARCHAR(100)
+);
+CREATE INDEX IF NOT EXISTS idx_cash_transfer_status ON cash_transfer (status);
+CREATE INDEX IF NOT EXISTS idx_cash_transfer_from_account ON cash_transfer (from_account_id);
+CREATE INDEX IF NOT EXISTS idx_cash_transfer_to_account ON cash_transfer (to_account_id);
