@@ -235,7 +235,8 @@
 
 - [ ] 真机数据自动注册设备。
   - 已修复异常处理：`ensureDeviceRegistered` 失败时抛出包含设备/Topic 上下文且保留 cause 的异常，不再继续写入未完成设备注册的遥测；非法 JSON payload 不再落库为空 metrics 记录，而是抛出带原始解析异常的参数错误；命令发布失败保留 PENDING 状态并记录完整异常堆栈。
-- 问题（HIGH）：`ScadaDomainServiceImpl` 直接依赖 Spring `ObjectProvider` 与 Jackson、文件远超 500 行且多个方法超 20 行；`ensureDeviceRegistered` 捕获 `RuntimeException` 后仅记录日志并继续，违反 DDD 分层与异常不得吞没要求。
+- 已完成：`ScadaDomainServiceImpl` 已从 `mes.domain.service.scada` 移至 `mes.application.scada`，测试源码同步迁移，避免将 Spring `@Service`/`ObjectProvider` 和 Jackson 实现直接放在 domain 包。设备注册与 payload 解析的异常吞没也已修复。
+- 遗留：应用服务仍直接使用 Spring `ObjectProvider` 与 Jackson；下一步应将可选遥测存储、设备注册、命令发布和 payload 解析改为显式端口/适配器注入，并继续拆分过长方法。
   - 建议：把基础设施适配器和注册用例拆出，通过领域端口注入；为注册失败建立可追踪的领域错误/重试策略，并保留并发去重测试。
 
 - [ ] 修吞异常。

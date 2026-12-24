@@ -1,4 +1,4 @@
-package com.metawebthree.mes.domain.service.scada;
+package com.metawebthree.mes.application.scada;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.digitaltwin.domain.entity.Device;
@@ -12,6 +12,8 @@ import com.metawebthree.mes.domain.repository.EquipmentRepository;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.repository.scada.DeviceCommandRepository;
 import com.metawebthree.mes.domain.repository.scada.TelemetryRecordRepository;
+import com.metawebthree.mes.domain.service.scada.CommandPublisher;
+import com.metawebthree.mes.domain.service.scada.TelemetryStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

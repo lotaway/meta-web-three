@@ -1,4 +1,4 @@
-package com.metawebthree.mes.domain.service.scada;
+package com.metawebthree.mes.application.scada;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,6 +16,7 @@ import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.repository.scada.DeviceCommandRepository;
 import com.metawebthree.mes.domain.repository.scada.TelemetryRecordRepository;
 import com.metawebthree.mes.domain.service.scada.CommandPublisher;
+import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
 import com.metawebthree.mes.domain.service.scada.TelemetryStore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
