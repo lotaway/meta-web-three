@@ -69,7 +69,7 @@ public class OrderController {
             @RequestParam(required = false) Integer sourceType,
             @RequestParam(required = false) String createTime) {
         if (userId != null) {
-            var orders = orderService.listOrdersByUser(userId, pageNum, pageSize);
+            var orders = orderService.listOrderDetailsByUser(userId, pageNum, pageSize, status);
             return ApiResponse.success(orders);
         }
         LambdaQueryWrapper<AdminOrderDO> wrapper = new LambdaQueryWrapper<>();
