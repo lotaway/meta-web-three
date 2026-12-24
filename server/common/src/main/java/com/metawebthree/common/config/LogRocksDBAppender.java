@@ -1,52 +1,55 @@
 package com.metawebthree.common.config;
 
-import ch.qos.logback.core.AppenderBase;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-
-import java.io.File;
-import java.util.Properties;
-import java.util.StringJoiner;
-
+import ch.qos.logback.core.AppenderBase;
 import org.rocksdb.Options;
 import org.rocksdb.RocksDB;
 import org.rocksdb.RocksDBException;
 
+import java.io.File;
+import java.util.StringJoiner;
+
 public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
-    private static final String DEFAULT_LOG_PATH = "logs/rocksdb-logs";
-    private RocksDB db;
-    private static long seq = 0;
+
     private static final String SEQ_KEY = "SystemOut";
+    private static long seq;
+    private RocksDB db;
+    private boolean enabled;
+    private String logPath = "logs/rocksdb-logs";
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public void setLogPath(String logPath) {
+        this.logPath = logPath;
+    }
 
     @Override
     public void start() {
-        // var supportUtil = new JavaUtil();
-        // String instanceId = supportUtil.getInstanceId();
-        Properties properties = System.getProperties();
-        addInfo("properties: " + properties);
-        String serviceName = System.getProperty("APPLICATION_NAME");
-        if (serviceName == null) {
-            serviceName = System.getProperty("spring.boot.project.name", "default");
+        if (!enabled) {
+            super.start();
+            return;
         }
-        String logPath = System.getProperty("logging.data-path", DEFAULT_LOG_PATH);
+
         RocksDB.loadLibrary();
-        try (final Options options = new Options().setCreateIfMissing(true)) {
-            var sj = new StringJoiner("/");
-            sj.add(logPath).add(serviceName);
-            // sj.add(instanceId);
-            String path = new File(sj.toString()).getAbsolutePath();
-            boolean result = createDirectory(path);
-            if (!result) {
+
+        try (Options options = new Options().setCreateIfMissing(true)) {
+            String path = new File(logPath).getAbsolutePath();
+            if (!createDirectory(path)) {
                 addWarn("Log directory creation failed.");
             }
+
             db = RocksDB.open(options, path);
-            byte[] preSeq = db.get(SEQ_KEY.getBytes());
-            if (preSeq != null && preSeq.length > 0) {
+            byte[] previousSequence = db.get(SEQ_KEY.getBytes());
+            if (previousSequence != null && previousSequence.length > 0) {
                 try {
-                    seq = Long.parseLong(new String(preSeq));
-                } catch (NumberFormatException e) {
-                    // do nothing
+                    seq = Long.parseLong(new String(previousSequence));
+                } catch (NumberFormatException ignored) {
+                    seq = 0;
                 }
             }
+
             super.start();
         } catch (RocksDBException e) {
             addError("Failed to open RocksDB", e);
@@ -55,32 +58,27 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
 
     private boolean createDirectory(String path) {
         File file = new File(path);
-        if (!file.exists()) {
-            return file.mkdirs();
-        }
-        return true;
+        return file.exists() || file.mkdirs();
     }
 
     @Override
     protected void append(ILoggingEvent eventObject) {
+        if (db == null) {
+            return;
+        }
+
         try {
             String message = eventObject.getFormattedMessage();
             String level = eventObject.getLevel().toString();
             String thread = eventObject.getThreadName();
             long timestamp = eventObject.getTimeStamp();
             String loggerName = eventObject.getLoggerName();
-            
-            // Store structured log with timestamp for querying
-            String log = String.format("%d|%s|%s|%s|%s", 
-                    timestamp, level, thread, loggerName, message);
-            
-            byte[] seqKey = SEQ_KEY.getBytes();
-            db.put(seqKey, String.valueOf(seq).getBytes());
-            
-            // Use timestamp in key for time-based querying
-            String keyStr = String.format("%s:%d:%d", SEQ_KEY, timestamp, seq++);
-            byte[] key = keyStr.getBytes();
-            db.put(key, log.getBytes());
+            String log = String.format("%d|%s|%s|%s|%s", timestamp, level, thread, loggerName, message);
+
+            db.put(SEQ_KEY.getBytes(), String.valueOf(seq).getBytes());
+            StringJoiner key = new StringJoiner(":");
+            key.add(SEQ_KEY).add(String.valueOf(timestamp)).add(String.valueOf(seq++));
+            db.put(key.toString().getBytes(), log.getBytes());
         } catch (Exception e) {
             addError("Error writing log to RocksDB", e);
         }
@@ -90,6 +88,7 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
     public void stop() {
         if (db != null) {
             db.close();
+            db = null;
         }
         super.stop();
     }
