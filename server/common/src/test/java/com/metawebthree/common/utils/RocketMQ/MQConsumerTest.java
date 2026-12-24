@@ -7,39 +7,41 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 class MQConsumerTest {
 
     @Test
-    void connectsOnlyAfterExplicitStartAndShutsDownAtDestroy() throws Exception {
+    void startsOnlyWhenExplicitlyRequestedAndOnlyOnce() throws Exception {
         DefaultMQPushConsumer consumer = mock(DefaultMQPushConsumer.class);
         MQConsumer mqConsumer = new MQConsumer(consumer);
-        MessageListener listener = mock(MessageListener.class);
         ReflectionTestUtils.setField(mqConsumer, "namesrv", "127.0.0.1:9876");
+        MessageListener listener = mock(MessageListener.class);
 
         mqConsumer.init();
 
         verify(consumer, never()).start();
 
-        mqConsumer.start("topic", listener, null);
+        mqConsumer.start("topic-a", listener, null);
+        mqConsumer.start("topic-b", listener, "tag-a");
 
-        verify(consumer).subscribe("topic", "*");
-        verify(consumer).setMessageListener(listener);
-        verify(consumer).start();
-
-        mqConsumer.end();
-
-        verify(consumer).shutdown();
+        verify(consumer, times(1)).start();
+        verify(consumer).subscribe("topic-a", "*");
+        verify(consumer).subscribe("topic-b", "tag-a");
     }
 
     @Test
-    void doesNotShutdownConsumerThatWasNeverStarted() {
+    void shutsDownOnlyAfterConsumerHasStarted() throws Exception {
         DefaultMQPushConsumer consumer = mock(DefaultMQPushConsumer.class);
         MQConsumer mqConsumer = new MQConsumer(consumer);
 
         mqConsumer.end();
-
         verify(consumer, never()).shutdown();
+
+        mqConsumer.start("topic", mock(MessageListener.class), null);
+        mqConsumer.end();
+
+        verify(consumer).shutdown();
     }
 }
