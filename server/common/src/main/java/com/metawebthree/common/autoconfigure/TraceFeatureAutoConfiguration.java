@@ -13,7 +13,7 @@ import com.metawebthree.common.trace.TraceAspect;
 import com.metawebthree.common.trace.TraceController;
 
 @AutoConfiguration
-@ConditionalOnClass(name = "org.apache.skywalking.apm.toolkit.trace.TraceContext")
+@ConditionalOnClass(name = {"org.apache.skywalking.apm.toolkit.trace.TraceContext", "org.apache.dubbo.config.annotation.DubboService"})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnProperty(prefix = "meta.common.features.trace", name = "enabled", havingValue = "true")
 public class TraceFeatureAutoConfiguration {
