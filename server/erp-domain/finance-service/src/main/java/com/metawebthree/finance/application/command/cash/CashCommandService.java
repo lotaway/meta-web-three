@@ -239,6 +239,14 @@ public class CashCommandService {
     }
 
     @Transactional
+    public void updateBankAccount(Long id, BankAccountUpdateCommand command) {
+        BankAccount account = bankAccountRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Bank account not found"));
+        account.updateProfile(command.getAccountName(), command.getRemark());
+        bankAccountRepository.update(account);
+    }
+
+    @Transactional
     public void freezeBankAccount(Long id) {
         BankAccount account = bankAccountRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Bank account not found"));
