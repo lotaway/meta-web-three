@@ -32,6 +32,13 @@ public class CashCommandService {
     // Cash Plan operations
     @Transactional
     public Long createCashPlan(CashPlanCreateCommand command) {
+        if (command.getPlanCode() == null || command.getPlanCode().isBlank()
+                || command.getPlanName() == null || command.getPlanName().isBlank()
+                || command.getType() == null || command.getPeriod() == null
+                || command.getStartDate() == null || command.getEndDate() == null
+                || command.getStartDate().isAfter(command.getEndDate())) {
+            throw new IllegalArgumentException("Cash plan details and a valid date range are required");
+        }
         CashPlan cashPlan = new CashPlan();
         cashPlan.create(
             command.getPlanCode(),
@@ -52,21 +59,31 @@ public class CashCommandService {
         if (command.getLines() != null && !command.getLines().isEmpty()) {
             int sort = 0;
             for (CashPlanCreateCommand.CashPlanLineCreateCommand lineCmd : command.getLines()) {
+                if (lineCmd == null || lineCmd.getCategoryCode() == null || lineCmd.getCategoryCode().isBlank()
+                        || lineCmd.getCategoryName() == null || lineCmd.getCategoryName().isBlank()
+                        || lineCmd.getFlowDirection() == null || lineCmd.getPlannedAmount() == null
+                        || lineCmd.getPlannedAmount().signum() < 0 || lineCmd.getPlannedDate() == null
+                        || lineCmd.getPlannedDate().isBefore(command.getStartDate())
+                        || lineCmd.getPlannedDate().isAfter(command.getEndDate())) {
+                    throw new IllegalArgumentException("Cash plan line details are invalid");
+                }
                 CashPlanLine line = new CashPlanLine();
                 line.create(planId, lineCmd.getCategoryCode(), lineCmd.getCategoryName(),
                            CashPlanLine.CashFlowDirection.valueOf(lineCmd.getFlowDirection()),
                            lineCmd.getPlannedAmount(), lineCmd.getPlannedDate(), sort++);
                 line.setRemark(lineCmd.getRemark());
                 cashPlanRepository.saveLine(line);
+                cashPlan.addLine(line);
             }
+            cashPlanRepository.update(cashPlan);
         }
-        
+
         return planId;
     }
 
     @Transactional
-    public void updateCashPlan(CashPlanCreateCommand command) {
-        CashPlan cashPlan = cashPlanRepository.findByPlanCode(command.getPlanCode())
+    public void updateCashPlan(Long id, CashPlanCreateCommand command) {
+        CashPlan cashPlan = cashPlanRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Cash plan not found"));
         
         if (cashPlan.getStatus() != CashPlan.CashPlanStatus.DRAFT) {
@@ -327,6 +344,25 @@ public class CashCommandService {
     // Cash Flow Forecast operations
     @Transactional
     public Long createCashFlowForecast(CashFlowForecastCreateCommand command) {
+        if (command.getForecastDate() == null || command.getStartDate() == null || command.getEndDate() == null
+                || command.getStartDate().isAfter(command.getEndDate())) {
+            throw new IllegalArgumentException("Forecast date range is invalid");
+        }
+        if (command.getOpeningBalance() != null && command.getOpeningBalance().signum() < 0) {
+            throw new IllegalArgumentException("Opening balance cannot be negative");
+        }
+        if (command.getItems() != null) {
+            for (CashFlowForecastCreateCommand.ForecastItemCreateCommand item : command.getItems()) {
+                if (item == null || item.getCategoryCode() == null || item.getCategoryCode().isBlank()
+                        || item.getCategoryName() == null || item.getCategoryName().isBlank()
+                        || item.getFlowDirection() == null || item.getAmount() == null
+                        || item.getAmount().signum() < 0 || item.getPredictedDate() == null
+                        || item.getPredictedDate().isBefore(command.getStartDate())
+                        || item.getPredictedDate().isAfter(command.getEndDate())) {
+                    throw new IllegalArgumentException("Cash flow forecast item details are invalid");
+                }
+            }
+        }
         CashFlowForecast forecast = new CashFlowForecast();
         forecast.create(
             command.getForecastNo() != null ? command.getForecastNo() : generateForecastNo(),
@@ -334,7 +370,7 @@ public class CashCommandService {
             command.getStartDate(),
             command.getEndDate(),
             command.getCurrency() != null ? command.getCurrency() : "CNY",
-            command.getOpeningBalance(),
+            command.getOpeningBalance() != null ? command.getOpeningBalance() : BigDecimal.ZERO,
             command.getCreatedBy(),
             command.getCreatorName()
         );
@@ -348,6 +384,10 @@ public class CashCommandService {
                 item.setForecastId(forecastId);
                 item.setCategoryCode(itemCmd.getCategoryCode());
                 item.setCategoryName(itemCmd.getCategoryName());
+                if (itemCmd.getFlowDirection() == null || itemCmd.getAmount() == null || itemCmd.getAmount().signum() < 0
+                        || itemCmd.getPredictedDate() == null) {
+                    throw new IllegalArgumentException("Forecast item direction, amount and date are required");
+                }
                 item.setFlowDirection(CashFlowForecast.ForecastItem.FlowDirection.valueOf(itemCmd.getFlowDirection()));
                 item.setAmount(itemCmd.getAmount());
                 item.setPredictedDate(itemCmd.getPredictedDate());
