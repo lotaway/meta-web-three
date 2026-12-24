@@ -36,7 +36,7 @@ public class TelemetrySourceIngestService {
                 source.connect();
                 log.info("Telemetry source {} started", source.name());
             } catch (Exception e) {
-                log.error("Failed to start telemetry source {}: {}", source.name(), e.getMessage());
+                throw new IllegalStateException("Failed to start telemetry source " + source.name(), e);
             }
         }
     }
