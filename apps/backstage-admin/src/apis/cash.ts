@@ -283,8 +283,8 @@ export function submitBankReconciliationAPI(id: number) {
   return http({ url: `/api/cash/reconciliation/${id}/submit`, method: 'post' })
 }
 
-export function approveBankReconciliationAPI(id: number, approverId: number, approverName: string) {
-  return http({ url: `/api/cash/reconciliation/${id}/approve`, method: 'post', data: { approverId, approverName } })
+export function approveBankReconciliationAPI(id: number) {
+  return http({ url: `/api/cash/reconciliation/${id}/approve`, method: 'post' })
 }
 
 export function deleteBankReconciliationAPI(id: number) {

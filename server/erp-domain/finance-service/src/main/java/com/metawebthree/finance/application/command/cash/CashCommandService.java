@@ -270,12 +270,28 @@ public class CashCommandService {
     // Bank Reconciliation operations
     @Transactional
     public Long createBankReconciliation(BankReconciliationCreateCommand command) {
+        if (command.getBankAccountId() == null) {
+            throw new IllegalArgumentException("Bank account is required");
+        }
+        if (command.getStatementDate() == null || command.getStatementEndDate() == null
+                || command.getStatementDate().isAfter(command.getStatementEndDate())) {
+            throw new IllegalArgumentException("Statement date range is invalid");
+        }
+        if (command.getBankBalance() == null || command.getBookBalance() == null) {
+            throw new IllegalArgumentException("Bank and book balances are required");
+        }
+        BankAccount account = bankAccountRepository.findById(command.getBankAccountId())
+            .orElseThrow(() -> new IllegalArgumentException("Bank account not found"));
+        if (account.getStatus() != BankAccount.BankAccountStatus.ACTIVE
+                || !Boolean.TRUE.equals(account.getIsActive())) {
+            throw new IllegalStateException("Bank account must be active");
+        }
         BankReconciliation reconciliation = new BankReconciliation();
         reconciliation.create(
             command.getReconciliationNo() != null ? command.getReconciliationNo() : generateReconciliationNo(),
-            command.getBankAccountId(),
-            command.getBankAccountName(),
-            command.getBankName(),
+            account.getId(),
+            account.getAccountName(),
+            account.getBankName(),
             command.getStatementDate(),
             command.getStatementEndDate(),
             command.getBankBalance(),
