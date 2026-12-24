@@ -665,6 +665,13 @@ public class CashCommandService {
 
     @Transactional
     public void deleteCashFlowForecast(Long id) {
+        CashFlowForecast forecast = cashFlowForecastRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Cash flow forecast not found"));
+        CashFlowForecast latest = cashFlowForecastRepository.findLatestByVersionGroupId(forecast.getVersionGroupId())
+                .orElseThrow(() -> new IllegalStateException("Cash flow forecast version history is missing"));
+        if (!latest.getId().equals(id)) {
+            throw new IllegalStateException("Only the latest forecast version can be deleted");
+        }
         cashFlowForecastRepository.deleteById(id);
     }
 
