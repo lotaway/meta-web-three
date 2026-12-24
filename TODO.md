@@ -173,8 +173,10 @@
 - 已修复（client）：`app/checkout.tsx` 的订单创建、支付流程、状态管理和加载逻辑提取至 `checkout.controller.ts`，UI 文件从 560 行降至 111 行。
 - 已清理（client）：优惠券列表移除指向不存在页面的伪点击跳转并用运行时类型守卫解析 API 数据；个人资料和钱包页移除 `any` 断言；钱包操作图标改为受 IconSymbol 名称类型约束，并补齐对应 Material Icons 映射。
 - 已重构（client API）：`ApiClient` 增加类型化 query 参数支持，统一编码数组/基础类型并跳过 nullish 值；修复品牌与订单查询原先把参数对象当作 `RequestInit` 传入而未编码到 URL 的问题；移除 API 响应拦截器及请求参数中的 `any` 断言，购物车/用户资料 mutation 改为 `Record<string, unknown>`。
+- 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
 - 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
-- 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。
+- 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
+- 新发现（HIGH，client/API contract）：订单详情接口后端 `OrderController.detail()` 返回 `OrderWithItems { order: OrderDO, items: List<OrderItemDO> }`，但客户端 `app/orders/[id].tsx` 按扁平 `status/orderItems` 结构读取；列表接口 `listOrdersByUser()` 的响应 DTO 也需核对。后端 `OrderDO` 未包含客户端详情页使用的收货地址、配送公司/电话等字段。需先统一服务端响应 DTO 与客户端 view model，再清理该区域残余 `any`/`as any`，不得仅通过类型断言掩盖字段不匹配。
   - 已修复（admin）：`views/normal/login/index.vue` 的密码 placeholder、登录按钮、开发者注册按钮及用户名/密码校验文案全部改为 i18n，补齐中英文 locale；移除未使用背景图导入与解释性注释，并确保 loading 状态通过 finally 复位。
 - 已修复（admin）：`router/guard.ts` 的区块链功能禁用提示改为中英文 i18n，并移除该文件的解释性注释。
 - 已修复（admin）：`views/ai-shopping/index.vue` 的配置、索引重建、Provider 测试、搜索日志标签及状态文案改为中英文 i18n；移除该页面的分区解释性注释。
