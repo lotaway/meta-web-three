@@ -147,6 +147,7 @@ public class CashCommandService {
                 || command.getStartDate().isAfter(command.getEndDate())) {
             throw new IllegalArgumentException("Cash plan name and valid date range are required");
         }
+        validateCashPlanPeriod(cashPlan.getType(), cashPlan.getPeriod(), command.getStartDate(), command.getEndDate());
         cashPlan.setPlanName(command.getPlanName());
         cashPlan.setStartDate(command.getStartDate());
         cashPlan.setEndDate(command.getEndDate());
