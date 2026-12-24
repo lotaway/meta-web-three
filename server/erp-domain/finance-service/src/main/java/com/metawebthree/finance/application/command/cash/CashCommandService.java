@@ -560,7 +560,9 @@ public class CashCommandService {
                         || item.getFlowDirection() == null || item.getAmount() == null
                         || item.getAmount().signum() < 0 || item.getPredictedDate() == null
                         || item.getPredictedDate().isBefore(command.getStartDate())
-                        || item.getPredictedDate().isAfter(command.getEndDate())) {
+                        || item.getPredictedDate().isAfter(command.getEndDate())
+                        || (item.getConfidenceLevel() != null
+                            && (item.getConfidenceLevel() < 0 || item.getConfidenceLevel() > 100))) {
                     throw new IllegalArgumentException("Cash flow forecast item details are invalid");
                 }
             }
@@ -669,8 +671,8 @@ public class CashCommandService {
                 .orElseThrow(() -> new IllegalArgumentException("Cash flow forecast not found"));
         CashFlowForecast latest = cashFlowForecastRepository.findLatestByVersionGroupId(forecast.getVersionGroupId())
                 .orElseThrow(() -> new IllegalStateException("Cash flow forecast version history is missing"));
-        if (!latest.getId().equals(id)) {
-            throw new IllegalStateException("Only the latest forecast version can be deleted");
+        if (!latest.getId().equals(id) || forecast.getVersionNumber() > 1) {
+            throw new IllegalStateException("Forecast versions with revision history cannot be deleted");
         }
         cashFlowForecastRepository.deleteById(id);
     }
