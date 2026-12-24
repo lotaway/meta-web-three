@@ -297,6 +297,7 @@
 - [ ] 修吞异常。
   - 已修复（gateway）：API Key 验证 Dubbo RPC 不可用时不再返回 null 并伪装成 401 凭据错误，改为 HTTP 503；明确区分服务不可用与 API Key/Secret 无效。
   - 已修复（gateway）：CategoryClient 和 InventoryClient 的 Dubbo 查询失败不再返回空 map/list/connection 伪装成无数据，改为抛出带原始 cause 的 `BusinessException(SYSTEM_ERROR)`，与 UserClient、OrderClient、ProductClient 的错误传播行为保持一致。
+  - 已修复（common/data-pipeline）：LogQueryService 在 RocksDB 打开、查询或统计失败时不再返回空列表/零统计，启用功能后初始化失败会直接终止启动；LineageRepository 的节点/边/列血缘读写和 JSON 序列化/反序列化失败不再吞异常或返回空数据，统一保留原始 cause 并向调用方抛出。
   - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
 - 已补齐：demo 种子初始化为车间、产线、设备、告警四个步骤记录开始/完成/失败日志和耗时；失败日志保留完整堆栈，且仍 fail-fast 终止启动。
   - 遗留：评估按错误类型区分可恢复与不可恢复策略；当前所有种子写入失败均按不可恢复处理并终止启动。

@@ -42,6 +42,7 @@ public class LineageRepository {
             nodeMapper.insert(toNodeDO(node));
         } catch (Exception e) {
             log.error("Failed to save lineage node: {}", node.getNodeId(), e);
+            throw new IllegalStateException("Failed to save lineage node: " + node.getNodeId(), e);
         }
     }
 
@@ -52,7 +53,7 @@ public class LineageRepository {
                     .collect(Collectors.toList());
         } catch (Exception e) {
             log.error("Failed to query lineage nodes", e);
-            return List.of();
+            throw new IllegalStateException("Failed to query lineage nodes", e);
         }
     }
 
@@ -64,7 +65,7 @@ public class LineageRepository {
             ).stream().map(this::toLineageNode).collect(Collectors.toList());
         } catch (Exception e) {
             log.error("Failed to query lineage nodes by type", e);
-            return List.of();
+            throw new IllegalStateException("Failed to query lineage nodes by type", e);
         }
     }
 
@@ -73,6 +74,7 @@ public class LineageRepository {
             edgeMapper.insert(toEdgeDO(edge));
         } catch (Exception e) {
             log.error("Failed to save lineage edge: {}", edge.getEdgeId(), e);
+            throw new IllegalStateException("Failed to save lineage edge: " + edge.getEdgeId(), e);
         }
     }
 
@@ -83,7 +85,7 @@ public class LineageRepository {
                     .collect(Collectors.toList());
         } catch (Exception e) {
             log.error("Failed to query lineage edges", e);
-            return List.of();
+            throw new IllegalStateException("Failed to query lineage edges", e);
         }
     }
 
@@ -94,7 +96,7 @@ public class LineageRepository {
                     .collect(Collectors.toList());
         } catch (Exception e) {
             log.error("Failed to query upstream nodes for: {}", nodeId, e);
-            return List.of();
+            throw new IllegalStateException("Failed to query upstream nodes for: " + nodeId, e);
         }
     }
 
@@ -105,7 +107,7 @@ public class LineageRepository {
                     .collect(Collectors.toList());
         } catch (Exception e) {
             log.error("Failed to query downstream nodes for: {}", nodeId, e);
-            return List.of();
+            throw new IllegalStateException("Failed to query downstream nodes for: " + nodeId, e);
         }
     }
 
@@ -114,6 +116,7 @@ public class LineageRepository {
             columnMapper.insert(toColumnLineageDO(columnLineage));
         } catch (Exception e) {
             log.error("Failed to save column lineage", e);
+            throw new IllegalStateException("Failed to save column lineage", e);
         }
     }
 
@@ -127,7 +130,7 @@ public class LineageRepository {
             ).stream().map(this::toColumnLineage).collect(Collectors.toList());
         } catch (Exception e) {
             log.error("Failed to query column lineage for: {}", nodeId, e);
-            return List.of();
+            throw new IllegalStateException("Failed to query column lineage for: " + nodeId, e);
         }
     }
 
@@ -207,8 +210,8 @@ public class LineageRepository {
         try {
             return value != null ? objectMapper.writeValueAsString(value) : null;
         } catch (Exception e) {
-            log.warn("Failed to serialize to JSON", e);
-            return null;
+            log.error("Failed to serialize lineage data", e);
+            throw new IllegalStateException("Failed to serialize lineage data", e);
         }
     }
 
@@ -219,8 +222,8 @@ public class LineageRepository {
         try {
             return objectMapper.readValue(json, type);
         } catch (Exception e) {
-            log.warn("Failed to parse JSON: {}", json, e);
-            return null;
+            log.error("Failed to deserialize lineage data", e);
+            throw new IllegalStateException("Failed to deserialize lineage data", e);
         }
     }
 }
