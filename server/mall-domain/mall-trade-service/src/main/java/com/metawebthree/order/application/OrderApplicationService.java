@@ -261,10 +261,43 @@ public class OrderApplicationService {
         return Optional.of(detail);
     }
 
-    public List<OrderDO> listOrdersByUser(Long userId, int pageNum, int pageSize) {
-        return orderMapper.selectList(new LambdaQueryWrapper<OrderDO>()
+    public List<OrderWithItems> listOrderDetailsByUser(Long userId, int pageNum, int pageSize, Integer status) {
+        int safePageNum = Math.max(1, pageNum);
+        int safePageSize = Math.min(100, Math.max(1, pageSize));
+        LambdaQueryWrapper<OrderDO> query = new LambdaQueryWrapper<OrderDO>()
                 .eq(OrderDO::getUserId, userId)
-                .last("limit " + pageSize + " offset " + Math.max(0, (pageNum - 1) * pageSize)));
+                .and(wrapper -> wrapper.isNull(OrderDO::getDeleteStatus).or().ne(OrderDO::getDeleteStatus, 1));
+
+        if (status != null) {
+            switch (status) {
+                case 0 -> query.in(OrderDO::getOrderStatus, "CREATED", "PENDING_PAYMENT");
+                case 1 -> query.eq(OrderDO::getOrderStatus, "PAID");
+                case 2 -> query.eq(OrderDO::getOrderStatus, "SHIPPED");
+                case 3 -> query.in(OrderDO::getOrderStatus, "DELIVERED", "COMPLETED");
+                case 4 -> query.eq(OrderDO::getOrderStatus, "REFUNDING");
+                default -> throw new BusinessException(ResponseStatus.PARAM_ERROR, "Unsupported order status");
+            }
+        }
+
+        List<OrderDO> orders = orderMapper.selectList(query
+                .orderByDesc(OrderDO::getCreatedAt)
+                .last("limit " + safePageSize + " offset " + (safePageNum - 1) * safePageSize));
+        if (orders.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> orderIds = orders.stream().map(OrderDO::getId).toList();
+        java.util.Map<Long, List<OrderItemDO>> itemsByOrder = orderItemMapper.selectList(
+                        new LambdaQueryWrapper<OrderItemDO>().in(OrderItemDO::getOrderId, orderIds))
+                .stream()
+                .collect(Collectors.groupingBy(OrderItemDO::getOrderId));
+
+        return orders.stream().map(order -> {
+            OrderWithItems detail = new OrderWithItems();
+            detail.setOrder(order);
+            detail.setItems(itemsByOrder.getOrDefault(order.getId(), List.of()));
+            return detail;
+        }).toList();
     }
 
     @Transactional
@@ -815,7 +848,10 @@ public class OrderApplicationService {
         private List<OrderItemDO> items;
 
         public BigDecimal getTotalPrice() {
-            return items.stream().map(OrderItemDO::getTotalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (items == null) return BigDecimal.ZERO;
+            return items.stream()
+                    .map(item -> item.getTotalPrice() == null ? BigDecimal.ZERO : item.getTotalPrice())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
     }
 }
