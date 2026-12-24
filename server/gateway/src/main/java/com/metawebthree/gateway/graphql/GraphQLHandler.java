@@ -47,7 +47,7 @@ public class GraphQLHandler {
         String firstField = FederationRouter.extractFirstRootField(query);
 
         if (firstField == null) {
-            return executeLocal(query, variables, operationName);
+            return executeLocal(query, variables, operationName, request.headers().asHttpHeaders());
         }
 
         if ("_service".equals(firstField) || "_entities".equals(firstField)) {
@@ -81,10 +81,11 @@ public class GraphQLHandler {
         return executeLocal(query, variables, operationName);
     }
 
-    private Mono<ServerResponse> executeLocal(String query, Map<String, Object> variables, String operationName) {
+    private Mono<ServerResponse> executeLocal(String query, Map<String, Object> variables, String operationName, HttpHeaders forwardedHeaders) {
         ExecutionInput.Builder builder = ExecutionInput.newExecutionInput().query(query);
         if (variables != null) builder.variables(variables);
         if (operationName != null && !operationName.isEmpty()) builder.operationName(operationName);
+        builder.graphQLContext(context -> context.put("forwardedHeaders", forwardedHeaders));
 
         return Mono.fromFuture(() -> graphQL.executeAsync(builder.build()))
                 .flatMap(executionResult -> {
