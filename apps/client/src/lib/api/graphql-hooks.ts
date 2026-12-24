@@ -37,7 +37,6 @@ type MarkRecommendationClickedMutationVariables = MutationMarkRecommendationClic
 type MarkRecommendationPurchasedMutation = Pick<Mutation, 'markRecommendationPurchased'>
 type MarkRecommendationPurchasedMutationVariables = MutationMarkRecommendationPurchasedArgs
 
-// These mutations don't exist in the current schema; use void/any shapes if needed
 type MarkPurchasedByProductMutation = Record<string, never>
 type MarkPurchasedByProductMutationVariables = Record<string, unknown>
 type MarkPurchasedByProductsMutation = Record<string, never>
