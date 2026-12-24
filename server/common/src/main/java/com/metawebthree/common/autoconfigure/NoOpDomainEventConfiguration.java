@@ -15,6 +15,7 @@ import com.metawebthree.common.event.DomainEventPublisher;
  */
 @AutoConfiguration
 @ConditionalOnProperty(prefix = "meta.common.features.domain-event", name = "no-op-enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "meta.common.storage.kafka", name = "enabled", havingValue = "false", matchIfMissing = true)
 public class NoOpDomainEventConfiguration {
 
     @Bean
