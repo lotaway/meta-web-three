@@ -1,5 +1,6 @@
 package com.metawebthree.mes.adapter.http.controller;
 
+import com.metawebthree.mes.application.scada.exception.DeviceRegistrationException;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
@@ -9,11 +10,18 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Map;
 
 @Order(-10)
-@RestControllerAdvice(basePackages = "com.metawebthree.mes.adapter.http.controller")
+@RestControllerAdvice(basePackages = {
+        "com.metawebthree.mes.adapter.http.controller",
+        "com.metawebthree.mes.interfaces.controller"
+})
 public class MesOperationExceptionHandler {
     @ExceptionHandler(com.metawebthree.mes.domain.exception.EquipmentException.class)
     public ResponseEntity<?> equipment(com.metawebthree.mes.domain.exception.EquipmentException error) {
         return response(409, error.getMessage());
+    }
+    @ExceptionHandler(DeviceRegistrationException.class)
+    public ResponseEntity<?> registration(DeviceRegistrationException error) {
+        return response(503, error.getMessage());
     }
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<?> invalid(IllegalArgumentException error) { return response(400, error.getMessage()); }
