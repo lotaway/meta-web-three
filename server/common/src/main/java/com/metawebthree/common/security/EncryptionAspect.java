@@ -101,7 +101,7 @@ public class EncryptionAspect {
                 }
             }
         } catch (Exception e) {
-            log.error("Failed to encrypt fields for object: {}", obj, e);
+            log.error("Failed to encrypt fields for class {}", obj.getClass().getName(), e);
         }
     }
     
@@ -127,7 +127,7 @@ public class EncryptionAspect {
                 }
             }
         } catch (Exception e) {
-            log.error("Failed to decrypt fields for object: {}", obj, e);
+            log.error("Failed to decrypt fields for class {}", obj.getClass().getName(), e);
         }
     }
 }
