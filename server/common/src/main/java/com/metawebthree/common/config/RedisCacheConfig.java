@@ -57,7 +57,7 @@ public class RedisCacheConfig {
 
     @Bean
     @Primary
-    @ConditionalOnMissingBean(name = "cacheManager")
+    @ConditionalOnMissingBean(CacheManager.class)
     public CacheManager redisCacheManager(RedisConnectionFactory connectionFactory) {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
