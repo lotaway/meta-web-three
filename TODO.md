@@ -174,7 +174,7 @@
   - 已修复（admin）：`views/normal/login/index.vue` 的密码 placeholder、登录按钮、开发者注册按钮及用户名/密码校验文案全部改为 i18n，补齐中英文 locale；移除未使用背景图导入与解释性注释，并确保 loading 状态通过 finally 复位。
 - 已修复（admin）：`router/guard.ts` 的区块链功能禁用提示改为中英文 i18n，并移除该文件的解释性注释。
 - 已修复（admin）：`views/ai-shopping/index.vue` 的配置、索引重建、Provider 测试、搜索日志标签及状态文案改为中英文 i18n；移除该页面的分区解释性注释。
-- 已实现（admin）：`views/cash/account/index.vue` 新增银行账户表单与创建流程，调用已有 `createBankAccountAPI`，包含必填校验、成功后刷新列表，并将账户操作反馈、状态和表单文案改为中英文 i18n。
+- 已实现（admin）：`views/cash/account/index.vue` 新增银行账户表单与创建流程，调用已有 `createBankAccountAPI`，包含必填校验、成功后刷新列表，并将账户操作反馈、状态和表单文案改为中英文 i18n；gateway 对 `/finance-service/api/cash/**` 增加 ADMIN-only 限制。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及中文硬编码，违反 DEVELOPMENT.md:102；9 个文件超 500 行（`views/oms/order/orderDetail.vue` 712 等）；`cash/transfer/index.vue:47`、`cash/reconciliation/index.vue:47`、`cash/forecast/index.vue:47`、`cash/plan/index.vue:66,71,76` 仍用 `ElMessage.info('not implemented yet')` 代替 Add/Edit/Detail 实现。
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
 
