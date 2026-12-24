@@ -2,7 +2,6 @@ package com.metawebthree.common.trace;
 
 import org.apache.skywalking.apm.toolkit.trace.TraceContext;
 import org.slf4j.MDC;
-import org.springframework.stereotype.Service;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,7 +17,6 @@ import java.util.stream.Collectors;
  * - Service topology auto-discovery from trace data
  * - Performance bottleneck detection and root cause analysis
  */
-@Service
 public class DistributedTraceService {
     
     private final Map<String, TraceRecord> traceRecords = new ConcurrentHashMap<>();
