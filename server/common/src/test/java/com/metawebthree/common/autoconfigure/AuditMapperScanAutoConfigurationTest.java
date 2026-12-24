@@ -21,7 +21,7 @@ class AuditMapperScanAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(
                     DatabaseAutoConfiguration.class,
                     AuditMapperScanAutoConfiguration.class,
-                    AuditFeatureAutoConfiguration.class))
+                    CommonFeatureAutoConfiguration.class))
             .withBean(SqlSessionFactory.class, () -> {
                 SqlSessionFactory factory = mock(SqlSessionFactory.class);
                 when(factory.getConfiguration()).thenReturn(new Configuration());
