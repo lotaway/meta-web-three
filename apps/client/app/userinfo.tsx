@@ -17,16 +17,17 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { useAuth } from '@/contexts/AuthContext';
-import { userApi, API_BASE_URL } from '@/api/generated';
+import { userApi } from '@/api/generated'
+import { apiClient } from '@/src/lib/api';
 
 type AppColors = typeof Colors.light;
 type AppRouter = ReturnType<typeof useRouter>;
 type AuthUserId = ReturnType<typeof useAuth>['userId'];
 
-async function loadUserInfoData(userId: AuthUserId, state: UserInfoState) {
+async function loadUserInfoData(userId: number, state: UserInfoState) {
   state.setLoading(true);
   try {
-    const response = await userApi.info({ xUserId: userId! });
+    const response = await userApi.info({ xUserId: userId });
     const user = response.data;
     if (user) {
       state.setNickname(user.nickname || user.username || '');
@@ -41,13 +42,8 @@ async function loadUserInfoData(userId: AuthUserId, state: UserInfoState) {
   }
 }
 
-async function requestSaveNickname(nickname: string) {
-  const response = await fetch(`${API_BASE_URL}/user/info`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nickname: nickname.trim() }),
-  });
-  return response.ok;
+async function requestSaveNickname(nickname: string): Promise<void> {
+  await apiClient.put('/mall-user-service/user/info', { nickname: nickname.trim() })
 }
 
 async function saveUserInfo(nickname: string, router: AppRouter, state: UserInfoState) {
@@ -57,12 +53,9 @@ async function saveUserInfo(nickname: string, router: AppRouter, state: UserInfo
   }
   state.setSaving(true);
   try {
-    if (await requestSaveNickname(nickname)) {
-      Alert.alert('成功', '个人信息已更新');
-      router.back();
-    } else {
-      Alert.alert('失败', '更新失败，请重试');
-    }
+    await requestSaveNickname(nickname)
+    Alert.alert('成功', '个人信息已更新')
+    router.back()
   } catch (error) {
     Alert.alert('错误', '网络请求失败');
   } finally {
@@ -104,12 +97,12 @@ interface UserInfoViewProps extends UserInfoState {
 function UserInfoHeader({ colors, handleBack, handleSave, saving, showSave }: Pick<UserInfoViewProps, 'colors' | 'handleBack' | 'handleSave'> & { saving: boolean; showSave: boolean }) {
   return (
     <View style={showSave ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel="返回">
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>编辑资料</Text>
       {showSave ? (
-        <TouchableOpacity onPress={handleSave} disabled={saving}>
+        <TouchableOpacity onPress={handleSave} disabled={saving} accessibilityRole="button" accessibilityLabel="保存" accessibilityState={{ disabled: saving, busy: saving }}>
           <Text style={[styles.saveBtn, { color: colors.primary }]}>{saving ? '保存中...' : '保存'}</Text>
         </TouchableOpacity>
       ) : (
@@ -147,7 +140,7 @@ function FormSection({ nickname, setNickname, email, colors }: Pick<UserInfoView
     <View style={[styles.formSection, { backgroundColor: colors.card }]}>
       <View style={[styles.formRow, { borderBottomColor: colors.border }]}>
         <Text style={[styles.formLabel, { color: colors.text }]}>昵称</Text>
-        <TextInput style={[styles.formInput, { color: colors.text }]} value={nickname} onChangeText={setNickname} placeholder="请输入昵称" placeholderTextColor={colors.textSecondary} />
+        <TextInput style={[styles.formInput, { color: colors.text }]} value={nickname} onChangeText={setNickname} accessibilityLabel="昵称" placeholder="请输入昵称" placeholderTextColor={colors.textSecondary} />
       </View>
       <View style={styles.formRow}>
         <Text style={[styles.formLabel, { color: colors.text }]}>邮箱</Text>

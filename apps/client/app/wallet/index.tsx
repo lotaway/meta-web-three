@@ -106,7 +106,7 @@ interface WalletViewProps extends WalletState {
 function WalletHeader({ colors, handleBack }: { colors: AppColors; handleBack: () => void }) {
   return (
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel="返回">
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>我的钱包</Text>
@@ -138,10 +138,10 @@ function BalanceCard({ integration, colors }: { integration: number; colors: App
 
 function QuickActionItem({ action, colors }: { action: typeof QUICK_ACTIONS[number]; colors: AppColors }) {
   return (
-    <TouchableOpacity style={[styles.actionItem, { backgroundColor: colors.card }]}>
+    <View accessible accessibilityLabel={action.label} style={[styles.actionItem, { backgroundColor: colors.card }]}>
       <IconSymbol name={action.icon} size={28} color={action.color} />
       <Text style={[styles.actionText, { color: colors.text }]}>{action.label}</Text>
-    </TouchableOpacity>
+    </View>
   );
 }
 
