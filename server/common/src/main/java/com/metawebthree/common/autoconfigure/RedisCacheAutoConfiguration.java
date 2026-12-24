@@ -22,6 +22,10 @@ import com.metawebthree.common.services.DistributedCacheService;
 public class RedisCacheAutoConfiguration {
 
     @Bean
+    @ConditionalOnClass(name = {
+            "org.springframework.cache.caffeine.CaffeineCacheManager",
+            "com.github.benmanes.caffeine.cache.Caffeine"
+    })
     @ConditionalOnMissingBean
     DistributedCacheService distributedCacheService() {
         return new DistributedCacheService();
