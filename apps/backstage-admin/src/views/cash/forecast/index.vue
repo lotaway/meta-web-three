@@ -43,12 +43,13 @@ const getList = async () => {
     if (listQuery.forecastDate) params.forecastDate = listQuery.forecastDate
     
     const response = await listCashFlowForecastsAPI(params)
-    listLoading.value = false
     list.value = response.data || []
     total.value = response.data?.length || 0
   } catch (error) {
-    listLoading.value = false
     console.error('Failed to load forecast list:', error)
+    ElMessage.error(t('cash.forecast.loadFailed'))
+  } finally {
+    listLoading.value = false
   }
 }
 
@@ -128,22 +129,25 @@ const handleCreate = async () => {
 
 const handleDelete = async (row: CashFlowForecast) => {
   try {
-    await ElMessageBox.confirm('Are you sure to delete this forecast?', 'Warning', {
-      confirmButtonText: 'Confirm',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('cash.forecast.confirmDelete'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
     await deleteCashFlowForecastAPI(row.id)
-    ElMessage.success('Deleted successfully')
+    ElMessage.success(t('cash.forecast.deleteSuccess'))
     getList()
   } catch (error) {
-    console.error('Failed to delete forecast:', error)
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete forecast:', error)
+      ElMessage.error(t('cash.forecast.deleteFailed'))
+    }
   }
 }
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
 
 onMounted(() => {
@@ -156,7 +160,7 @@ onMounted(() => {
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ t('cash.forecast.title') || 'Cash Flow Forecast Management' }}</span>
+          <span>{{ t('cash.forecast.title') }}</span>
           <el-button type="primary" @click="handleAdd">
             <el-icon><Plus /></el-icon>
             {{ t('common.add') }}
@@ -165,35 +169,35 @@ onMounted(() => {
       </template>
       
       <el-table v-loading="listLoading" :data="list" border style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="forecastNo" label="Forecast No." width="180" />
-        <el-table-column prop="forecastDate" label="Forecast Date" width="150" />
-        <el-table-column prop="startDate" label="Start Date" width="120" />
-        <el-table-column prop="endDate" label="End Date" width="120" />
-        <el-table-column prop="openingBalance" label="Opening Balance" width="150">
+        <el-table-column prop="id"  :label="t('cash.forecast.id')" width="80" />
+        <el-table-column prop="forecastNo"  :label="t('cash.forecast.forecastNo')" width="180" />
+        <el-table-column prop="forecastDate"  :label="t('cash.forecast.forecastDate')" width="150" />
+        <el-table-column prop="startDate"  :label="t('cash.forecast.startDate')" width="120" />
+        <el-table-column prop="endDate"  :label="t('cash.forecast.endDate')" width="120" />
+        <el-table-column prop="openingBalance"  :label="t('cash.forecast.openingBalance')" width="150">
           <template #default="{ row }">
             ¥{{ formatMoney(row.openingBalance) }}
           </template>
         </el-table-column>
-        <el-table-column prop="predictedInflow" label="Predicted Inflow" width="150">
+        <el-table-column prop="predictedInflow"  :label="t('cash.forecast.predictedInflow')" width="150">
           <template #default="{ row }">
             ¥{{ formatMoney(row.predictedInflow) }}
           </template>
         </el-table-column>
-        <el-table-column prop="predictedOutflow" label="Predicted Outflow" width="150">
+        <el-table-column prop="predictedOutflow"  :label="t('cash.forecast.predictedOutflow')" width="150">
           <template #default="{ row }">
             ¥{{ formatMoney(row.predictedOutflow) }}
           </template>
         </el-table-column>
-        <el-table-column prop="predictedClosingBalance" label="Predicted Closing" width="150">
+        <el-table-column prop="predictedClosingBalance"  :label="t('cash.forecast.predictedClosing')" width="150">
           <template #default="{ row }">
             ¥{{ formatMoney(row.predictedClosingBalance) }}
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="Created At" width="180" />
-        <el-table-column fixed="right" label="Operations" width="100">
+        <el-table-column prop="createdAt"  :label="t('cash.forecast.createdAt')" width="180" />
+        <el-table-column fixed="right"  :label="t('cash.forecast.operations')" width="100">
           <template #default="{ row }">
-            <el-button link type="danger" size="small" @click="handleDelete(row as CashFlowForecast)">Delete</el-button>
+            <el-button link type="danger" size="small" @click="handleDelete(row as CashFlowForecast)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
