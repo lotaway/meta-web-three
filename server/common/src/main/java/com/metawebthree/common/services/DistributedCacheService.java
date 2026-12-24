@@ -1,5 +1,6 @@
 package com.metawebthree.common.services;
 
+import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,7 +23,14 @@ public class DistributedCacheService {
     private final CaffeineCacheManager caffeineCacheManager;
 
     public DistributedCacheService(ObjectProvider<CaffeineCacheManager> caffeineCacheManagerProvider) {
-        this.caffeineCacheManager = caffeineCacheManagerProvider.getIfAvailable(CaffeineCacheManager::new);
+        this.caffeineCacheManager = caffeineCacheManagerProvider.getIfAvailable(() -> {
+            CaffeineCacheManager cacheManager = new CaffeineCacheManager();
+            cacheManager.setCaffeine(Caffeine.newBuilder()
+                    .maximumSize(1000)
+                    .expireAfterWrite(5, TimeUnit.MINUTES)
+                    .recordStats());
+            return cacheManager;
+        });
     }
 
     private static final String CACHE_PREFIX = "metaweb:cache:";
