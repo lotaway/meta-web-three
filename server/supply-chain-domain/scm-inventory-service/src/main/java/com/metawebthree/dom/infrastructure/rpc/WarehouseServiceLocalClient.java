@@ -4,10 +4,12 @@ import com.metawebthree.dom.domain.service.WarehouseInfo;
 import com.metawebthree.dom.domain.service.WarehouseServiceClient;
 import com.metawebthree.warehouse.application.WarehouseApplicationService;
 import com.metawebthree.warehouse.application.dto.WarehouseDTO;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 @Service
+@ConditionalOnProperty(name = "dom.rpc.real-clients-enabled", havingValue = "true", matchIfMissing = true)
 @Profile("!dev")
 public class WarehouseServiceLocalClient implements WarehouseServiceClient {
 
