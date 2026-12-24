@@ -2,6 +2,8 @@ package com.metawebthree.user.interfaces.graphql;
 
 import com.apollographql.federation.graphqljava.Federation;
 import com.metawebthree.user.application.UserService;
+import com.metawebthree.user.application.dto.UserDTO;
+import com.metawebthree.common.security.EncryptionService;
 import graphql.GraphQL;
 import graphql.schema.GraphQLSchema;
 import graphql.schema.idl.*;
@@ -24,10 +26,13 @@ public class UserSubgraphConfig {
 
     private final UserService userService;
     private final ResourcePatternResolver resourceResolver;
+    private final EncryptionService encryptionService;
 
-    public UserSubgraphConfig(UserService userService, ResourcePatternResolver resourceResolver) {
+    public UserSubgraphConfig(UserService userService, ResourcePatternResolver resourceResolver,
+            EncryptionService encryptionService) {
         this.userService = userService;
         this.resourceResolver = resourceResolver;
+        this.encryptionService = encryptionService;
     }
 
     @Bean
@@ -70,7 +75,7 @@ public class UserSubgraphConfig {
         if ("User".equals(typeName)) {
             Object idObj = rep.get("id");
             Long id = idObj instanceof Number ? ((Number) idObj).longValue() : Long.valueOf((String) idObj);
-            return userService.getUserById(id);
+            return decryptUser(userService.getUserById(id));
         }
         return null;
     }
@@ -87,7 +92,14 @@ public class UserSubgraphConfig {
     private Object userDataFetcher(DataFetchingEnvironment env) {
         Object idObj = env.getArgument("id");
         Long id = idObj instanceof Number ? ((Number) idObj).longValue() : Long.valueOf((String) idObj);
-        return userService.getUserById(id);
+        return decryptUser(userService.getUserById(id));
+    }
+
+    private UserDTO decryptUser(UserDTO user) {
+        if (user != null && user.getEmail() != null) {
+            user.setEmail(encryptionService.decryptEmail(user.getEmail()));
+        }
+        return user;
     }
 
     private Map<String, Object> usersDataFetcher(DataFetchingEnvironment env) {
@@ -96,7 +108,7 @@ public class UserSubgraphConfig {
         if (page == null) page = 0;
         if (size == null) size = 10;
         var userPage = userService.getUserList(page, size);
-        List<Map<String, Object>> edges = userPage.getRecords().stream().map(u -> {
+        List<Map<String, Object>> edges = userPage.getRecords().stream().map(this::decryptUser).map(u -> {
             Map<String, Object> edge = new ConcurrentHashMap<>();
             edge.put("node", u);
             return edge;
