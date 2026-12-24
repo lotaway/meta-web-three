@@ -7,13 +7,11 @@ import com.metawebthree.digitaltwin.domain.repository.AlertRepository;
 import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.digitaltwin.domain.repository.ProductionLineRepository;
 import com.metawebthree.digitaltwin.domain.repository.WorkshopRepository;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
-@Slf4j
 @Configuration
 @Profile("demo")
 public class DigitalTwinDevDataInitializer {
@@ -26,22 +24,18 @@ public class DigitalTwinDevDataInitializer {
             AlertRepository alertRepository,
             DigitalTwinCommandService commandService) {
         return args -> {
-            seedSafely("车间", () -> seedWorkshop(workshopRepository, commandService));
-            seedSafely("产线", () -> seedProductionLine(productionLineRepository, commandService));
-            seedSafely("设备", () -> seedDevices(deviceRepository, commandService));
-            seedSafely("告警", () -> seedAlerts(alertRepository, commandService));
+            runSeedStep("车间", () -> seedWorkshop(workshopRepository, commandService));
+            runSeedStep("产线", () -> seedProductionLine(productionLineRepository, commandService));
+            runSeedStep("设备", () -> seedDevices(deviceRepository, commandService));
+            runSeedStep("告警", () -> seedAlerts(alertRepository, commandService));
         };
     }
 
-    private static void seedSafely(String step, Runnable action) {
+    private static void runSeedStep(String step, Runnable action) {
         try {
             action.run();
-        } catch (org.springframework.dao.DataAccessException e) {
-            log.error("数字孪生演示数据[{}]数据库访问失败，跳过该步骤", step, e);
-        } catch (IllegalArgumentException e) {
-            log.error("数字孪生演示数据[{}]参数非法，跳过该步骤", step, e);
         } catch (RuntimeException e) {
-            log.error("数字孪生演示数据[{}]初始化失败，跳过该步骤（完整上下文见堆栈）", step, e);
+            throw new IllegalStateException("数字孪生演示数据[" + step + "]初始化失败", e);
         }
     }
 
