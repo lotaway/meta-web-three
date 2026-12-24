@@ -27,6 +27,7 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env}
       # Must match factory-service; the gateway signs X-Internal-Token.
       - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     volumes:
@@ -58,6 +59,10 @@ services:
       - ./.aws:/.aws:ro
   mall-user-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
