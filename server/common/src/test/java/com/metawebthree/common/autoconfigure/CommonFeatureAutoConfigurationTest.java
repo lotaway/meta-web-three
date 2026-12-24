@@ -4,8 +4,6 @@ import com.metawebthree.common.filter.TenantContextFilter;
 import com.metawebthree.common.security.EncryptionAspect;
 import com.metawebthree.common.security.EncryptionService;
 import com.metawebthree.common.trace.DistributedTraceService;
-import com.metawebthree.common.trace.RequestIdFilter;
-import com.metawebthree.common.trace.TraceAspect;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -18,14 +16,33 @@ class CommonFeatureAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(CommonFeatureAutoConfiguration.class));
 
     @Test
-    void registersServletFeaturesWithoutComponentScanning() {
+    void optionalFeaturesAreDisabledByDefault() {
         runner.run(context -> {
-            assertThat(context).hasSingleBean(TenantContextFilter.class);
-            assertThat(context).hasSingleBean(RequestIdFilter.class);
-            assertThat(context).hasSingleBean(DistributedTraceService.class);
-            assertThat(context).hasSingleBean(TraceAspect.class);
-            assertThat(context).hasSingleBean(EncryptionService.class);
-            assertThat(context).hasSingleBean(EncryptionAspect.class);
+            assertThat(context).doesNotHaveBean(TenantContextFilter.class);
+            assertThat(context).doesNotHaveBean(DistributedTraceService.class);
+            assertThat(context).doesNotHaveBean(EncryptionService.class);
+            assertThat(context).doesNotHaveBean(EncryptionAspect.class);
         });
+    }
+
+    @Test
+    void encryptionCanBeEnabledIndependently() {
+        runner.withPropertyValues("meta.common.features.encryption.enabled=true")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(EncryptionService.class);
+                    assertThat(context).hasSingleBean(EncryptionAspect.class);
+                    assertThat(context).doesNotHaveBean(TenantContextFilter.class);
+                    assertThat(context).doesNotHaveBean(DistributedTraceService.class);
+                });
+    }
+
+    @Test
+    void tenantContextCanBeEnabledIndependently() {
+        runner.withPropertyValues("meta.common.features.tenant.enabled=true")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(TenantContextFilter.class);
+                    assertThat(context).doesNotHaveBean(EncryptionService.class);
+                    assertThat(context).doesNotHaveBean(DistributedTraceService.class);
+                });
     }
 }
