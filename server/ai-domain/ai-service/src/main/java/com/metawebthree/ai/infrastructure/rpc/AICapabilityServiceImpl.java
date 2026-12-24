@@ -2,7 +2,6 @@ package com.metawebthree.ai.infrastructure.rpc;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -29,11 +28,9 @@ import com.metawebthree.common.generated.rpc.AICapabilityService;
  * reach AI capabilities via {@link AICapabilityService} over Dubbo instead of
  * hard-coded HTTP endpoints.
  *
- * <p>The outbound calls from ai-service to the concrete AI/LLM runtimes are
- * calls to EXTERNAL systems (local LLM server or third-party LLM API) and by
- * design stay HTTP — that is outside the service-to-service call rule. Their
- * endpoints are configurable here (previously hard-coded in callers as
- * localhost:8082/8083/8084) so no caller embeds a URL any more.</p>
+ * <p>Forecasting capabilities are executed directly by this service's application
+ * layer. Other configured AI runtimes are external systems and use HTTP only
+ * when their endpoints are explicitly configured.</p>
  */
 @DubboService
 public class AICapabilityServiceImpl implements AICapabilityService {
@@ -45,15 +42,15 @@ public class AICapabilityServiceImpl implements AICapabilityService {
     private final ForecastingCommandService forecastingCommandService;
     private final ForecastingQueryService forecastingQueryService;
 
-    @Value("${ai.capabilities.forecasting.base-url:http://localhost:8082}")
+    @Value("${ai.capabilities.forecasting.base-url:}")
     private String forecastingBaseUrl;
-    @Value("${ai.capabilities.location.base-url:http://localhost:8083}")
+    @Value("${ai.capabilities.location.base-url:}")
     private String locationBaseUrl;
-    @Value("${ai.capabilities.anomaly.base-url:http://localhost:8084}")
+    @Value("${ai.capabilities.anomaly.base-url:}")
     private String anomalyBaseUrl;
-    @Value("${ai.capabilities.recommendation.base-url:http://localhost:8085}")
+    @Value("${ai.capabilities.recommendation.base-url:}")
     private String recommendationBaseUrl;
-    @Value("${ai.capabilities.risk.base-url:http://localhost:8086}")
+    @Value("${ai.capabilities.risk.base-url:}")
     private String riskBaseUrl;
 
     public AICapabilityServiceImpl(ObjectMapper objectMapper,
