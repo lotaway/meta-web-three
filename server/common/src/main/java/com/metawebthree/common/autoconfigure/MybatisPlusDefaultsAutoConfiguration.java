@@ -1,11 +1,8 @@
 package com.metawebthree.common.autoconfigure;
 
-import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.autoconfigure.ConfigurationCustomizer;
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
-import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
-import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -20,14 +17,6 @@ import java.time.LocalDateTime;
 @ConditionalOnClass(name = "com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor")
 @ConditionalOnProperty(prefix = "meta.common.storage.database", name = "enabled", havingValue = "true")
 public class MybatisPlusDefaultsAutoConfiguration {
-
-    @Bean
-    @ConditionalOnMissingBean(MybatisPlusInterceptor.class)
-    MybatisPlusInterceptor mybatisPlusInterceptor() {
-        MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
-        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.POSTGRE_SQL));
-        return interceptor;
-    }
 
     @Bean
     @ConditionalOnMissingBean(ConfigurationCustomizer.class)

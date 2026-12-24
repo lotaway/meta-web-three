@@ -7,6 +7,7 @@ import com.metawebthree.common.config.MybatisPlusDefaultConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.context.annotation.Configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,7 +18,8 @@ class MybatisPlusDefaultsAutoConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(
                     DatabaseAutoConfiguration.class,
-                    MybatisPlusDefaultsAutoConfiguration.class));
+                    MybatisPlusDefaultsAutoConfiguration.class,
+                    MybatisPlusPaginationAutoConfiguration.class));
 
     @Test
     void databaseDefaultsAreDisabledWhenDatabaseIsNotEnabled() {
@@ -33,6 +35,18 @@ class MybatisPlusDefaultsAutoConfigurationTest {
         runner.withPropertyValues("meta.common.storage.database.enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(MybatisPlusInterceptor.class);
+                    assertThat(context).hasSingleBean(ConfigurationCustomizer.class);
+                    assertThat(context).hasSingleBean(MetaObjectHandler.class);
+                });
+    }
+
+    @Test
+    void nonPaginationDefaultsRemainAvailableWithoutOptionalJsqlparser() {
+        runner.withClassLoader(new FilteredClassLoader(
+                        "com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor"))
+                .withPropertyValues("meta.common.storage.database.enabled=true")
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(MybatisPlusInterceptor.class);
                     assertThat(context).hasSingleBean(ConfigurationCustomizer.class);
                     assertThat(context).hasSingleBean(MetaObjectHandler.class);
                 });

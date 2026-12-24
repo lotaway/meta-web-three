@@ -19,6 +19,7 @@ class CommonAutoConfigurationImportsTest {
             assertThat(imports).contains(
                     JwtAutoConfiguration.class.getName(),
                     MybatisPlusDefaultsAutoConfiguration.class.getName(),
+                    MybatisPlusPaginationAutoConfiguration.class.getName(),
                     AuditMapperScanAutoConfiguration.class.getName(),
                     LegacyAuditMapperScanAutoConfiguration.class.getName(),
                     LegacyAuditFeatureAutoConfiguration.class.getName(),

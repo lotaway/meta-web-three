@@ -54,6 +54,7 @@
     - 对默认 Service、Filter、Aspect、Controller 使用 `@ConditionalOnMissingBean` 或等价条件，支持微服务覆盖。
     - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
   - [x] 4. 审计并改造数据库能力。
+    - MyBatis-Plus 默认分页配置已拆分为 `MybatisPlusPaginationAutoConfiguration`，单独要求可选 `PaginationInnerInterceptor`/jsqlparser classpath；缺少分页依赖时仍可使用 common 的 `ConfigurationCustomizer` 与 `MetaObjectHandler`，并新增缺少 jsqlparser 时的回归测试。
     - 已扩展数据库 opt-in 边界：数据库开关关闭时，`CommonOptionalAutoConfigurationImportFilter` 同时过滤 Spring Boot JDBC/DataSource/JPA 与 MyBatis-Plus 自动配置，避免 common 公共配置中的 datasource URL 在未使用服务中创建连接池。13 个使用数据库的服务显式开启数据库能力并在自身 POM 声明 MyBatis、jsqlparser/PostgreSQL 依赖。
     - 已增加 JDBC/DataSource/MyBatis 自动配置默认关闭/显式开启过滤测试、MyBatis 默认 Bean 注册/服务配置覆盖测试、`spring.datasource.url/username/password` 属性绑定测试及服务自定义 DataSource 保留测试。服务仍通过自己的 `spring.datasource.*` 覆盖 URL、账号、密码和连接池参数。
     - common 除 `GlobalConfig` 外，通过 `MybatisPlusDefaultsAutoConfiguration` 提供默认分页拦截器、`ConfigurationCustomizer` 和 `MetaObjectHandler`；默认 Bean 均 `@ConditionalOnMissingBean`，服务配置可覆盖。
@@ -90,7 +91,7 @@
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [x] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭、MyBatis 默认分页/填充 Bean 和服务覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖并验证 MinIO/S3 客户端不创建；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定、服务自定义 ConnectionFactory/RedisTemplate/StringRedisTemplate/CacheManager/TokenBlacklistChecker/DistributedCacheService）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；RocketMQ producer 懒启动/销毁及 consumer 显式启动/销毁测试；Audit/Legacy Audit mapper scan 默认关闭和启用测试；AiTest 依赖条件和 RocksDB manager opt-in 测试；AutoConfiguration.imports 注册清单测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。Zookeeper Reactive wrapper 已移除，后续如需容错必须实现真正替换原 client 的集成方案。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭、MyBatis 默认分页/填充 Bean 和服务覆盖、缺少可选 jsqlparser 时保留非分页默认 Bean；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖并验证 MinIO/S3 客户端不创建；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定、服务自定义 ConnectionFactory/RedisTemplate/StringRedisTemplate/CacheManager/TokenBlacklistChecker/DistributedCacheService）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；RocketMQ producer 懒启动/销毁及 consumer 显式启动/销毁测试；Audit/Legacy Audit mapper scan 默认关闭和启用测试；AiTest 依赖条件和 RocksDB manager opt-in 测试；AutoConfiguration.imports 注册清单测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。Zookeeper Reactive wrapper 已移除，后续如需容错必须实现真正替换原 client 的集成方案。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
