@@ -1,0 +1,22 @@
+package com.metawebthree.common.exception;
+
+import com.metawebthree.common.dto.ApiResponse;
+import com.metawebthree.common.enums.ResponseStatus;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@Slf4j
+@RestControllerAdvice
+public class Resilience4jExceptionHandler {
+
+    @ExceptionHandler(RequestNotPermitted.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public ApiResponse<?> handleRequestNotPermitted(RequestNotPermitted exception) {
+        log.warn("请求触发限流: {}", exception.getMessage());
+        return ApiResponse.error(ResponseStatus.REGISTRATION_RATE_LIMITED);
+    }
+}

@@ -18,3 +18,4 @@ com.metawebthree.common.autoconfigure.CommonFeatureAutoConfiguration
 com.metawebthree.common.autoconfigure.LogQueryAutoConfiguration
 com.metawebthree.common.autoconfigure.MethodLoggingAutoConfiguration
 com.metawebthree.common.autoconfigure.ControllerLoggingAutoConfiguration
+com.metawebthree.common.autoconfigure.Resilience4jExceptionHandlerAutoConfiguration

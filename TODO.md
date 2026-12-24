@@ -33,6 +33,7 @@
     - JWT helper、PageConfigVO 和 InternalTokenUtil 也改为独立 opt-in：gateway/mall-user 显式启用 JWT；gateway 同时启用 Redis blacklist 并在 POM 显式声明 Redis/cache/pool 依赖，mall-user 启用 page-config，gateway/factory 启用 internal-token；factory 的 servlet filter 还要求 `internal-token.enabled=true`。
     - 新增服务治理默认关闭/显式开启测试；新增 optional provider classpath guard；JWT/PageConfig/InternalToken 默认关闭及服务启用测试。
     - NoOpDomainEventConfiguration 原先默认注册空操作 Publisher，可能掩盖 Kafka 未启用；现改为 `meta.common.features.domain-event.no-op-enabled=true` 才注册，并增加默认关闭/显式启用/自定义覆盖测试。
+    - common 的 `GlobalExceptionHandler` 原先直接引用 optional 的 `RequestNotPermitted`，导致没有 Resilience4j 的服务可能在加载 common web 默认配置时缺类；现拆分为 classpath-conditional `Resilience4jExceptionHandlerAutoConfiguration`。
     - 遗留：继续扫描 common 全量 stereotype 和其他本地组件，形成完整清单。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
