@@ -63,7 +63,7 @@
     - 验证关闭数据库能力时 common 不创建数据库专属 Bean；同时确认业务服务自身声明的数据库依赖不会被误关闭。
   - [x] 5. 审计 Redis、Elasticsearch、RocketMQ、Kafka 与对象存储。
     - 已为 Redis/Quartz/Kafka/RocketMQ Spring starter 增加自动配置导入过滤，未启用时不创建 Boot 客户端工厂；同时移除 factory/data-pipeline 未使用的 Redis starter；权限切面改为依赖无 Redis 类型的 `TokenBlacklistChecker` 接口，避免 factory 为可选黑名单校验被迫引入 Redis starter，以及 blockchain/erp-management/mall-social 未使用的 Kafka starter；Zookeeper discovery 默认关闭，Dubbo registry 默认 `N/A`，服务按 `@EnableDiscoveryClient`/Dubbo 使用情况显式开启；common 自有配置继续按独立属性启用。Redis 的 Boot Data 与 Actuator Health 自动配置均受 Redis 开关控制。
-    - 为 RedisCacheConfig、MinioConfig、DefaultS3Config 增加自身 classpath 条件，避免宽组件扫描绕过对应 AutoConfiguration 的可选依赖检查；RestClientConfig 增加 Servlet 条件，避免 Reactive 服务宽扫描时注册阻塞式 RestTemplate。
+    - 为 RedisCacheConfig、MinioConfig、DefaultS3Config 增加自身 classpath 条件，避免宽组件扫描绕过对应 AutoConfiguration 的可选依赖检查；RestClientConfig 增加 Servlet 条件，避免 Reactive 服务宽扫描时注册阻塞式 RestTemplate。 Trace/Audit/Metrics/Alert/AiTest/LegacyAudit 控制器也增加 Servlet 应用条件，防止宽扫描在 Reactive Gateway 注册 MVC Controller。
     - Redis、Elasticsearch、RocketMQ、对象存储默认 Bean 增加覆盖条件；Redis 连接工厂改由 Spring Boot 按服务的 `spring.data.redis.*` 创建，不再在 common 中手动构造 Lettuce 工厂，支持 username/password、SSL、cluster/sentinel 和连接池等标准配置；common 仅提供可覆盖的 RedisTemplate/CacheManager。MinIO/S3 与本地存储拆分为 provider-specific 自动配置，选择 local 时不会装配远端客户端。
     - RocketMQ producer 在 Bean 初始化时不连接，首次实际发送消息时才幂等调用 `start()`，并在销毁时关闭；consumer 仍需服务显式调用 `start()` 才会连接，并在销毁时关闭；Kafka 只有对应服务显式开启后才允许 Boot 自动配置。
     - 对 Redis/Elasticsearch/RocketMQ/Kafka/MinIO/S3 等逐项追踪客户端、连接工厂、Template、Producer、Consumer、StorageService 的创建路径。
@@ -92,7 +92,7 @@
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [x] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭、MyBatis 默认分页/填充 Bean 和服务覆盖、缺少可选 jsqlparser 时保留非分页默认 Bean；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖并验证 MinIO/S3 客户端不创建；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定、服务自定义 ConnectionFactory/RedisTemplate/StringRedisTemplate/CacheManager/TokenBlacklistChecker/DistributedCacheService；Redis/MinIO/S3 配置缺少对应可选类时跳过、Reactive 上下文不注册 RestTemplate）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；RocketMQ producer 懒启动/销毁及 consumer 显式启动/销毁测试；Audit/Legacy Audit mapper scan 默认关闭和启用测试；AiTest 依赖条件和 RocksDB manager opt-in 测试；AutoConfiguration.imports 注册清单测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。Zookeeper Reactive wrapper 已移除，后续如需容错必须实现真正替换原 client 的集成方案。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭、MyBatis 默认分页/填充 Bean 和服务覆盖、缺少可选 jsqlparser 时保留非分页默认 Bean；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖并验证 MinIO/S3 客户端不创建；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定、服务自定义 ConnectionFactory/RedisTemplate/StringRedisTemplate/CacheManager/TokenBlacklistChecker/DistributedCacheService；Redis/MinIO/S3 配置缺少对应可选类时跳过、Reactive 上下文不注册 RestTemplate 或 Trace/Audit/Metrics/Alert/AiTest/LegacyAudit 控制器）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；RocketMQ producer 懒启动/销毁及 consumer 显式启动/销毁测试；Audit/Legacy Audit mapper scan 默认关闭和启用测试；AiTest 依赖条件和 RocksDB manager opt-in 测试；AutoConfiguration.imports 注册清单测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。Zookeeper Reactive wrapper 已移除，后续如需容错必须实现真正替换原 client 的集成方案。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
