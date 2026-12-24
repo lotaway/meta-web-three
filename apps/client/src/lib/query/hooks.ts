@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from './queryClient'
-import { apiClient, ApiError } from '../api'
+import { apiClient, type ApiQueryParams } from '../api'
 
 interface UseProductsParams {
   pageNum?: number
@@ -36,7 +36,7 @@ export function useProducts(params?: UseProductsParams) {
   return useQuery({
     queryKey: queryKeys.products.list(params),
     queryFn: async () => {
-      const response = await apiClient.get('/mall-catalog-service/product/list', { params } as any)
+      const response = await apiClient.get('/mall-catalog-service/product/list', { params })
       return response
     },
   })
@@ -57,7 +57,7 @@ export function useProductSearch(keyword: string) {
   return useQuery({
     queryKey: queryKeys.products.search(keyword),
     queryFn: async () => {
-      const response = await apiClient.get('/mall-catalog-service/product/search', { params: { keyword } } as any)
+      const response = await apiClient.get('/mall-catalog-service/product/search', { params: { keyword } })
       return response
     },
     enabled: keyword.length > 0,
@@ -68,17 +68,17 @@ export function useCategories(parentId?: number) {
   return useQuery({
     queryKey: queryKeys.categories.list(parentId),
     queryFn: async () => {
-      const response = await apiClient.get('/mall-catalog-service/product-category/children', { params: { parentId } } as any)
+      const response = await apiClient.get('/mall-catalog-service/product-category/children', { params: { parentId } })
       return response
     },
   })
 }
 
-export function useBrands(params?: Record<string, any>) {
+export function useBrands(params?: ApiQueryParams) {
   return useQuery({
     queryKey: queryKeys.brands.list(params),
     queryFn: async () => {
-      const response = await apiClient.get('/mall-catalog-service/brand/list', params)
+      const response = await apiClient.get('/mall-catalog-service/brand/list', { params })
       return response
     },
   })
@@ -88,7 +88,7 @@ export function useOrders(params?: Record<string, any>) {
   return useQuery({
     queryKey: queryKeys.orders.list(params),
     queryFn: async () => {
-      const response = await apiClient.get('/mall-trade-service/order/list', params)
+      const response = await apiClient.get('/mall-trade-service/order/list', { params })
       return response
     },
   })
@@ -114,7 +114,7 @@ function useCartQuery() {
 
 function useCartMutations() {
   const addItem = useInvalidatingMutation(
-    (data: any) => apiClient.post('/mall-trade-service/cart/add', data),
+    (data: Record<string, unknown>) => apiClient.post('/mall-trade-service/cart/add', data),
     queryKeys.cart.items
   )
   const removeItem = useInvalidatingMutation(
@@ -123,7 +123,7 @@ function useCartMutations() {
   )
   const updateQuantity = useInvalidatingMutation(
     ({ itemId, quantity }: { itemId: number; quantity: number }) =>
-      apiClient.get('/mall-trade-service/cart/update/quantity', { params: { id: itemId, quantity } } as any),
+      apiClient.get('/mall-trade-service/cart/update/quantity', { params: { id: itemId, quantity } }),
     queryKeys.cart.items
   )
   return { addItem, removeItem, updateQuantity }
@@ -164,7 +164,7 @@ function useProfileQuery() {
 
 function useUpdateProfileMutation() {
   return useInvalidatingMutation(
-    (data: any) => apiClient.put('/mall-user-service/user/info', data),
+    (data: Record<string, unknown>) => apiClient.put('/mall-user-service/user/info', data),
     queryKeys.user.profile
   )
 }
