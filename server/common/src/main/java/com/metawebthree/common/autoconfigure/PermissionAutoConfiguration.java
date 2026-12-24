@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
 
 import com.metawebthree.common.annotations.PermissionChecker;
 import com.metawebthree.common.annotations.RequirePermissionAspect;
-import com.metawebthree.common.auth.TokenBlacklistService;
+import com.metawebthree.common.auth.TokenBlacklistChecker;
 
 /**
  * Activates {@code @RequirePermission} only in servlet services that actually
@@ -27,7 +27,7 @@ public class PermissionAutoConfiguration {
     @ConditionalOnMissingBean
     public RequirePermissionAspect requirePermissionAspect(
             ObjectProvider<PermissionChecker> permissionCheckers,
-            ObjectProvider<TokenBlacklistService> tokenBlacklistService) {
+            ObjectProvider<TokenBlacklistChecker> tokenBlacklistService) {
         return new RequirePermissionAspect(permissionCheckers, tokenBlacklistService);
     }
 }
