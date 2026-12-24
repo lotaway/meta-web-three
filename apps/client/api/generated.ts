@@ -1,5 +1,6 @@
 import { Configuration } from '@/src/generated/api/runtime'
 import { getApiBaseUrl } from '@/src/lib/api/baseUrl'
+import { getToken } from '@/src/lib/auth/tokenStorage'
 import { ProductManagementApi } from '@/src/generated/api/apis/ProductManagementApi'
 import { ProductCategoryManagementApi } from '@/src/generated/api/apis/ProductCategoryManagementApi'
 import { ProductBrandManagementApi } from '@/src/generated/api/apis/ProductBrandManagementApi'
@@ -30,6 +31,13 @@ export const apiConfig = new Configuration({
   credentials: 'include',
   middleware: [
     {
+      pre: async ({ url, init }) => {
+        const token = await getToken()
+        if (!token) return { url, init }
+        const headers = new Headers(init.headers)
+        headers.set('Authorization', `Bearer ${token}`)
+        return { url, init: { ...init, headers } }
+      },
       onError: async ({ url, error }) => {
         console.error(
           `[API Network Error] ${url} -> ${
