@@ -98,7 +98,7 @@
     - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
     - 更新 common 配置文档和各服务配置示例，记录开关、默认值、覆盖方式及迁移说明。
   - [ ] 10. 清理旧装配入口并验收。
-    - 已移除 Redis/Quartz/RocketMQ/对象存储等部分服务类的 stereotype；legacy audit、RocksDBManager、log-query 等组件增加条件，LogQueryService 改为自动配置注册，避免宽扫描时绕过 opt-in；仍需继续扫描其他 common 配置类和组件，确认没有重复注册路径。
+    - 已移除 Redis/Quartz/RocketMQ/对象存储等部分服务类的 stereotype；legacy audit、RocksDBManager、log-query 等组件增加条件，LogQueryService 改为自动配置注册，避免宽扫描时绕过 opt-in；Alert/Trace/Metrics/OperationLog 的控制器同时存在组件扫描和自动配置导入路径，现加 `@ConditionalOnMissingBean` 避免服务宽扫描时重复注册；仍需继续扫描其他 common 配置类和组件，确认没有重复注册路径。
     - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
     - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
     - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
