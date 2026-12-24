@@ -95,7 +95,6 @@ storage:
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
 
 - Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-join-boot-starter` when using `MPJBaseMapper`, `mybatis-plus-jsqlparser` when using pagination interceptors, `postgresql`
-- WebFlux: `spring-boot-starter-webflux`; only services using `WebClient` or reactive web APIs declare it directly
 - Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
@@ -108,7 +107,7 @@ The following common dependencies are optional. A service must declare the relev
 - Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
 - SkyWalking trace: `apm-toolkit-trace`
 
-`spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. JWT helpers are enabled only by services that use them; mall-user and gateway opt in. Pagination configuration is enabled only by mall-user. Internal token utilities are enabled only by gateway and factory; factory also enables the servlet enforcement filter. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies. The Resilience4j-specific exception advice is isolated behind a classpath-conditional auto-configuration so services without the optional library can still load the common web exception handler.
+`spring-boot-starter-webflux` is not included by common. Gateway, mall-catalog and mall-trade declare it directly because they use WebClient/reactive APIs. `spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. JWT helpers are enabled only by services that use them; mall-user and gateway opt in. Pagination configuration is enabled only by mall-user. Internal token utilities are enabled only by gateway and factory; factory also enables the servlet enforcement filter. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies. The Resilience4j-specific exception advice is isolated behind a classpath-conditional auto-configuration so services without the optional library can still load the common web exception handler.
 
 Common's default HTTP client configuration supplies `RestTemplate`; it no longer creates a `WebClient` for every Servlet service. Services using `WebClient` provide their own client configuration and declare WebFlux directly. Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
