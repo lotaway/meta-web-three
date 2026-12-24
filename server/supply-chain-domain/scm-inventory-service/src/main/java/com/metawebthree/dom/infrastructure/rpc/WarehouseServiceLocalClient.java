@@ -25,8 +25,8 @@ public class WarehouseServiceLocalClient implements WarehouseServiceClient {
                 warehouse.getId(),
                 warehouse.getWarehouseName(),
                 null,
-                0,
-                0
+                null,
+                null
         );
     }
 
