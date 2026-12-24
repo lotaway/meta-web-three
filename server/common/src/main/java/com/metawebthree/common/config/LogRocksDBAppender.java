@@ -8,11 +8,12 @@ import org.rocksdb.RocksDBException;
 
 import java.io.File;
 import java.util.StringJoiner;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
 
     private static final String SEQ_KEY = "SystemOut";
-    private static long seq;
+    private static final AtomicLong seq = new AtomicLong();
     private static volatile RocksDB sharedDatabase;
     private static volatile String sharedPath;
     private RocksDB db;
@@ -48,9 +49,9 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
             byte[] previousSequence = db.get(SEQ_KEY.getBytes());
             if (previousSequence != null && previousSequence.length > 0) {
                 try {
-                    seq = Long.parseLong(new String(previousSequence));
+                    seq.set(Long.parseLong(new String(previousSequence)) + 1);
                 } catch (NumberFormatException ignored) {
-                    seq = 0;
+                    seq.set(0);
                 }
             }
 
@@ -84,9 +85,10 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
             String loggerName = eventObject.getLoggerName();
             String log = String.format("%d|%s|%s|%s|%s", timestamp, level, thread, loggerName, message);
 
-            db.put(SEQ_KEY.getBytes(), String.valueOf(seq).getBytes());
+            long currentSequence = seq.getAndIncrement();
+            db.put(SEQ_KEY.getBytes(), String.valueOf(currentSequence).getBytes());
             StringJoiner key = new StringJoiner(":");
-            key.add(SEQ_KEY).add(String.valueOf(timestamp)).add(String.valueOf(seq++));
+            key.add(SEQ_KEY).add(String.valueOf(timestamp)).add(String.valueOf(currentSequence));
             db.put(key.toString().getBytes(), log.getBytes());
         } catch (Exception e) {
             addError("Error writing log to RocksDB", e);
