@@ -290,7 +290,8 @@
 
 - [ ] 修吞异常。
   - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
-  - 建议：定义可观测的 demo 初始化结果；对不可恢复错误终止启动或发布告警，并按错误类型决定可恢复策略。
+- 已补齐：demo 种子初始化为车间、产线、设备、告警四个步骤记录开始/完成/失败日志和耗时；失败日志保留完整堆栈，且仍 fail-fast 终止启动。
+  - 遗留：评估按错误类型区分可恢复与不可恢复策略；当前所有种子写入失败均按不可恢复处理并终止启动。
 
 - [ ] 领域层去框架依赖。
   - 已完成：`ScadaDomainServiceImpl` 已迁移至 application 层，使用 `Optional<TelemetryStore>`/`Optional<CommandPublisher>` 与 `DeviceRegistrationPort`/`TelemetryPayloadParser`；Jackson 和 DeviceRepository 仅留在 infrastructure adapter，应用服务不再直接依赖 Spring `ObjectProvider` 或 Jackson。

@@ -7,6 +7,8 @@ import com.metawebthree.digitaltwin.domain.repository.AlertRepository;
 import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.digitaltwin.domain.repository.ProductionLineRepository;
 import com.metawebthree.digitaltwin.domain.repository.WorkshopRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +17,8 @@ import org.springframework.context.annotation.Profile;
 @Configuration
 @Profile("demo")
 public class DigitalTwinDevDataInitializer {
+
+    private static final Logger log = LoggerFactory.getLogger(DigitalTwinDevDataInitializer.class);
 
     @Bean
     CommandLineRunner seedDigitalTwinDemoData(
@@ -32,9 +36,15 @@ public class DigitalTwinDevDataInitializer {
     }
 
     private static void runSeedStep(String step, Runnable action) {
+        long startedAt = System.nanoTime();
+        log.info("数字孪生演示数据初始化步骤开始: {}", step);
         try {
             action.run();
+            long elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000;
+            log.info("数字孪生演示数据初始化步骤完成: {}, elapsedMs={}", step, elapsedMillis);
         } catch (RuntimeException e) {
+            long elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000;
+            log.error("数字孪生演示数据初始化步骤失败: {}, elapsedMs={}", step, elapsedMillis, e);
             throw new IllegalStateException("数字孪生演示数据[" + step + "]初始化失败", e);
         }
     }
