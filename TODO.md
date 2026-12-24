@@ -78,7 +78,7 @@
     - 未显式启用时不创建客户端/连接工厂、不执行 ping/health check/初始化、不启动消费者或后台线程。
     - 显式启用后才装配默认客户端；服务自定义客户端/连接工厂/Template/StorageService 时优先使用自定义 Bean。
     - 检查 Spring Boot 第三方 starter 的自动配置是否会绕过 common 开关；必要时调整依赖为 optional、排除自动配置或提供明确的服务级排除方式。
-    - Kafka Domain Event 仅在 Kafka 开关开启且 `KafkaTemplate` 存在时创建；No-op Publisher 需单独设置 `meta.common.features.domain-event.no-op-enabled=true`，默认不注册。
+    - Kafka Domain Event 仅在 Kafka 开关开启且 `KafkaTemplate` 存在时创建；No-op Publisher 需单独设置 `meta.common.features.domain-event.no-op-enabled=true`，默认不注册。 No-op 配置现额外要求 Kafka storage 未启用，避免两种 Publisher 同时 opt-in 时依赖自动配置顺序。
   - [ ] 6. 梳理 common Maven 依赖边界。
     - 已将 MyBatis-Plus、MyBatis-Plus Join、jsqlparser、PostgreSQL、JJWT、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 代码不属于 common，相关依赖已从 common POM 完全移除；gateway、erp-management、scm-inventory、mall-user、mall-trade、mall-catalog 各自显式声明所需依赖；`mybatis-plus-jsqlparser` 由使用 PaginationInnerInterceptor 的 12 个 PostgreSQL 服务直接声明，`mybatis-plus-join` 由使用 MPJBaseMapper 的 catalog/trade/user/platform 直接声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖；data-pipeline 仅保留自有 ClickHouse/MyBatis 所需依赖。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
