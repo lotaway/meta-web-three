@@ -11,6 +11,13 @@ type ErrorInterceptor = (
   config: RequestInit
 ) => ApiError | Promise<ApiError>
 
+export type ApiQueryValue = string | number | boolean | null | undefined | readonly (string | number | boolean)[];
+export type ApiQueryParams = Record<string, ApiQueryValue>;
+
+export interface ApiRequestOptions extends RequestInit {
+  params?: ApiQueryParams;
+}
+
 export interface ApiClientOptions {
   baseUrl: string
   timeout?: number
@@ -39,6 +46,22 @@ function buildRequestConfig(options: RequestInit): RequestInit {
     ...options,
     headers,
   }
+}
+
+function appendQueryParams(url: string, params?: ApiQueryParams): string {
+  if (!params) return url
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === null || value === undefined) continue
+    if (Array.isArray(value)) {
+      value.forEach(item => search.append(key, String(item)))
+    } else {
+      search.append(key, String(value))
+    }
+  }
+  const query = search.toString()
+  if (!query) return url
+  return `${url}${url.includes('?') ? '&' : '?'}${query}`
 }
 
 async function readErrorBody(response: Response): Promise<unknown> {
@@ -133,6 +156,14 @@ export class ApiClient {
     return response.json()
   }
 
+  private async executeResponseInterceptors(response: Response, config: RequestInit): Promise<Response> {
+    let result = response
+    for (const interceptor of this.responseInterceptors) {
+      result = await interceptor(result, config)
+    }
+    return result
+  }
+
   private async executeRequestAttempt(
     url: string,
     config: RequestInit
@@ -142,10 +173,7 @@ export class ApiClient {
       config,
       this.options.timeout
     )
-    response = (await this.executeInterceptors(
-      this.responseInterceptors as any,
-      response as any
-    )) as Response
+    response = await this.executeResponseInterceptors(response, config)
 
     if (!response.ok) {
       throw await this.buildHandledError(response, config)
@@ -178,7 +206,7 @@ export class ApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     let config = buildRequestConfig(options)
-    config = (await this.executeInterceptors(this.requestInterceptors, config)) as any
+    config = await this.executeInterceptors(this.requestInterceptors, config)
 
     let attempt = 0
     const maxAttempts = this.options.retryTimes + 1
@@ -194,8 +222,9 @@ export class ApiClient {
     throw new ApiError('Request failed', 'UNKNOWN_ERROR', 0)
   }
 
-  get<T = unknown>(url: string, options?: RequestInit): Promise<T> {
-    return this.request<T>(url, { ...options, method: 'GET' })
+  get<T = unknown>(url: string, options?: ApiRequestOptions): Promise<T> {
+    const { params, ...requestOptions } = options ?? {}
+    return this.request<T>(appendQueryParams(url, params), { ...requestOptions, method: 'GET' })
   }
 
   post<T = unknown>(url: string, body?: unknown, options?: RequestInit): Promise<T> {
@@ -214,8 +243,9 @@ export class ApiClient {
     })
   }
 
-  delete<T = unknown>(url: string, options?: RequestInit): Promise<T> {
-    return this.request<T>(url, { ...options, method: 'DELETE' })
+  delete<T = unknown>(url: string, options?: ApiRequestOptions): Promise<T> {
+    const { params, ...requestOptions } = options ?? {}
+    return this.request<T>(appendQueryParams(url, params), { ...requestOptions, method: 'DELETE' })
   }
 
   patch<T = unknown>(url: string, body?: unknown, options?: RequestInit): Promise<T> {
