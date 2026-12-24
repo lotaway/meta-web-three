@@ -100,6 +100,7 @@
     - 连接副作用：使用 mock/spy 或无服务上下文验证未启用时没有连接、健康检查、消费者线程和网络请求。
   - [ ] 9. 完成兼容性与回归验证。
     - 当前尚未执行 Maven 测试/编译；需在可运行仓库的环境中执行 common 与受影响服务验证，并修复实际编译或上下文问题。
+    - 已检查最新 master 的 Core Services Tests 工作流：编译与单元测试均在 Maven 模型读取阶段失败，根因是 `server/data-pipeline/pom.xml` 缺少 `</dependencies>`/`</project>` 及原有 build plugin；已恢复完整 POM 结构，待后续工作流验证。
     - 执行 `mvn -pl common test`、受影响服务的 test/package 与必要的全量后端编译。
     - 对每个服务启动 ApplicationContextRunner 或 Spring 上下文测试，核对启用清单与 Bean 清单。
     - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
