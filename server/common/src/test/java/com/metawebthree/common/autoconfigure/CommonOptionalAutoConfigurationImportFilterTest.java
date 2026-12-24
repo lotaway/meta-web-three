@@ -20,16 +20,18 @@ class CommonOptionalAutoConfigurationImportFilterTest {
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
                 "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration",
                 "org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration",
-                "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"
+                "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration",
+                "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration"
         }, null);
 
-        assertThat(matches).containsExactly(false, false, false, false, true);
+        assertThat(matches).containsExactly(false, false, false, false, false, false);
     }
 
     @Test
     void enablesOnlyExplicitlySelectedExternalAutoConfigurations() {
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().addFirst(new MapPropertySource("test", Map.of(
+                "meta.common.storage.database.enabled", "true",
                 "meta.common.storage.redis.enabled", "true",
                 "meta.common.features.scheduler.enabled", "true",
                 "meta.common.storage.rocketmq.enabled", "true"
@@ -42,9 +44,11 @@ class CommonOptionalAutoConfigurationImportFilterTest {
                 "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
                 "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration",
-                "org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration"
+                "org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration",
+                "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration",
+                "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration"
         }, null);
 
-        assertThat(matches).containsExactly(true, false, true, true);
+        assertThat(matches).containsExactly(true, false, true, true, true, true);
     }
 }
