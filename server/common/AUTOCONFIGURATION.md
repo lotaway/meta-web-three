@@ -2,6 +2,10 @@
 
 The `common` module provides reusable defaults. Adding it as a Maven dependency does not enable every integration. OpenAPI defaults are registered only when Swagger model classes are present. Servlet services declare `springdoc-openapi-starter-webmvc-ui` directly; the reactive gateway declares `springdoc-openapi-starter-webflux-ui`. The common module keeps the MVC starter optional so it does not add Spring MVC to the gateway.
 
+## Local configuration initializer
+
+`spring.factories` registers `LocalConfig`, which optionally loads `application-common-local.yml` from the classpath or process working directory. It is a legacy local override hook, not an auto-configuration Bean. Its property source is inserted below system properties/environment variables, so process-level secrets and deployment settings cannot be shadowed by this file; it remains above packaged config data for local overrides.
+
 ## Capability dependency graph
 
 The service owns its dependency declarations, credentials and provider selection. Common contributes conditional defaults; it does not make an unused integration mandatory.

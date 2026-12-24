@@ -5,6 +5,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertiesPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -48,7 +49,7 @@ public class LocalConfig implements ApplicationContextInitializer<ConfigurableAp
                     log.info("Removed existing localConfig PropertySource");
                 }
                 
-                propertySources.addFirst(localPropertySource);
+                propertySources.addAfter(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, localPropertySource);
                 log.info("Successfully added localConfig PropertySource to highest priority");
                 log.info("Current PropertySources order:");
                 propertySources.forEach(ps -> {

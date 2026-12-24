@@ -40,6 +40,7 @@
     - 已补充 `AuditMapperScanAutoConfiguration`、`LegacyAuditMapperScan/FeatureAutoConfiguration`、`AiTestAutoConfiguration` 和 `RocksDBManagerAutoConfiguration` 到 `AutoConfiguration.imports`，并增加注册清单测试，防止后续分支更新意外丢失自动配置入口。
     - 已新增并维护 `server/common/AUTOCONFIGURATION.md`，列出 AutoConfiguration 入口、激活条件、职责、服务级配置方式和可选 Maven 依赖；补充 Servlet 安全默认行为、`@RequirePermission` fail-closed 约束，并纠正 database 开关不会屏蔽服务自有 JDBC/JPA/MyBatis-Plus 自动配置的文档错误。自动配置清单已覆盖 imports 中的 mapper scan、legacy audit、内部 token、权限和异常处理入口；`AUTOCONFIGURATION.md` 已补充能力级依赖关系图、能力级初始化副作用表和逐 Bean 注册条件/默认 Bean/创建副作用矩阵。各服务实际启用清单单独维护在任务 7，Maven/上下文验证仍在任务 9。
     - 已补充 common 能力依赖关系 Mermaid 图、数据库/Redis/ES/RocketMQ/Kafka/对象存储/Quartz/Zookeeper/Dubbo/RocksDB/横切能力副作用表，以及覆盖全部 `AutoConfiguration.imports` 入口的逐 Bean 注册条件、默认 Bean 和副作用矩阵。
+    - `spring.factories` 仍注册 `LocalConfig` ApplicationContextInitializer，用于读取可选 `application-common-local.yml`；已调整优先级为低于系统属性/环境变量、高于打包配置，避免本地文件覆盖部署密钥和进程级设置，并在文档说明其行为。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
     - 对每项记录触发条件、Bean、初始化副作用、外部连接目标、依赖库及当前使用服务。
