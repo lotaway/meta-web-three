@@ -76,6 +76,18 @@ public class BankReconciliationRepositoryImpl implements BankReconciliationRepos
     }
 
     @Override
+    public void replaceItems(Long reconciliationId, List<BankReconciliation.ReconciliationItem> items) {
+        itemMapper.delete(new LambdaQueryWrapper<BankReconciliationItemDO>()
+                .eq(BankReconciliationItemDO::getReconciliationId, reconciliationId));
+        if (items != null) {
+            for (BankReconciliation.ReconciliationItem item : items) {
+                item.setReconciliationId(reconciliationId);
+                itemMapper.insert(converter.toDO(item));
+            }
+        }
+    }
+
+    @Override
     public List<BankReconciliation.ReconciliationItem> findItemsByReconciliationId(Long reconciliationId) {
         return itemMapper.selectList(new LambdaQueryWrapper<BankReconciliationItemDO>()
                 .eq(BankReconciliationItemDO::getReconciliationId, reconciliationId)

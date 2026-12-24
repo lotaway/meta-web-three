@@ -294,6 +294,10 @@ export function createBankReconciliationAPI(data: any) {
   return http<{ id: number }>({ url: '/api/cash/reconciliation', method: 'post', data })
 }
 
+export function updateBankReconciliationAPI(id: number, data: any) {
+  return http({ url: `/api/cash/reconciliation/${id}`, method: 'put', data })
+}
+
 export function getBankReconciliationAPI(id: number) {
   return http<BankReconciliation>({ url: `/api/cash/reconciliation/${id}`, method: 'get' })
 }

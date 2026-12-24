@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createBankReconciliationAPI, listActiveBankAccountsAPI, listBankReconciliationsAPI, deleteBankReconciliationAPI, submitBankReconciliationAPI, approveBankReconciliationAPI } from '@/apis/cash'
+import { createBankReconciliationAPI, updateBankReconciliationAPI, getBankReconciliationAPI, listActiveBankAccountsAPI, listBankReconciliationsAPI, deleteBankReconciliationAPI, submitBankReconciliationAPI, approveBankReconciliationAPI } from '@/apis/cash'
 import type { BankAccount, BankReconciliation } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import { Search, Plus } from '@element-plus/icons-vue'
@@ -11,6 +11,7 @@ const list = ref<BankReconciliation[]>([])
 const listLoading = ref(true)
 const accounts = ref<BankAccount[]>([])
 const dialogVisible = ref(false)
+const editingId = ref<number | null>(null)
 const saveLoading = ref(false)
 const reconciliationForm = reactive({
   bankAccountId: undefined as number | undefined,
@@ -39,6 +40,7 @@ const getList = async () => {
 }
 
 const handleAdd = async () => {
+  editingId.value = null
   try {
     const response = await listActiveBankAccountsAPI()
     accounts.value = response.data || []
@@ -58,7 +60,7 @@ const handleAdd = async () => {
   }
 }
 
-const handleCreate = async () => {
+const handleSave = async () => {
   if (!reconciliationForm.bankAccountId || !reconciliationForm.statementDate
       || !reconciliationForm.statementEndDate || reconciliationForm.bankBalance < 0
       || reconciliationForm.bookBalance < 0) {
@@ -84,25 +86,67 @@ const handleCreate = async () => {
   }
   saveLoading.value = true
   try {
-    await createBankReconciliationAPI({
+    const payload = {
       bankAccountId: account.id,
-      bankAccountName: account.accountName,
-      bankName: account.bankName,
       statementDate: reconciliationForm.statementDate,
       statementEndDate: reconciliationForm.statementEndDate,
       bankBalance: reconciliationForm.bankBalance,
       bookBalance: reconciliationForm.bookBalance,
       remark: reconciliationForm.remark,
       items: reconciliationForm.items
-    })
-    ElMessage.success(t('cash.reconciliation.createSuccess'))
+    }
+    if (editingId.value === null) {
+      await createBankReconciliationAPI({
+        ...payload,
+        bankAccountName: account.accountName,
+        bankName: account.bankName
+      })
+      ElMessage.success(t('cash.reconciliation.createSuccess'))
+    } else {
+      await updateBankReconciliationAPI(editingId.value, payload)
+      ElMessage.success(t('cash.reconciliation.updateSuccess'))
+    }
     dialogVisible.value = false
+    editingId.value = null
     await getList()
   } catch (error) {
-    console.error('Failed to create reconciliation:', error)
-    ElMessage.error(t('cash.reconciliation.createFailed'))
+    console.error('Failed to save reconciliation:', error)
+    ElMessage.error(editingId.value === null ? t('cash.reconciliation.createFailed') : t('cash.reconciliation.updateFailed'))
   } finally {
     saveLoading.value = false
+  }
+}
+
+const handleEdit = async (row: BankReconciliation) => {
+  try {
+    const [accountResponse, reconciliationResponse] = await Promise.all([
+      listActiveBankAccountsAPI(),
+      getBankReconciliationAPI(row.id)
+    ])
+    accounts.value = accountResponse.data || []
+    const reconciliation = reconciliationResponse.data
+    editingId.value = reconciliation.id
+    Object.assign(reconciliationForm, {
+      bankAccountId: reconciliation.bankAccountId,
+      statementDate: reconciliation.statementDate,
+      statementEndDate: reconciliation.statementEndDate,
+      bankBalance: reconciliation.bankBalance,
+      bookBalance: reconciliation.bookBalance,
+      remark: reconciliation.remark || '',
+      items: (reconciliation.items || []).map(item => ({
+        itemType: item.itemType,
+        itemNo: item.itemNo || '',
+        itemDate: item.itemDate,
+        bankAmount: item.bankAmount,
+        bookAmount: item.bookAmount,
+        description: item.description || '',
+        remark: item.remark || ''
+      }))
+    })
+    dialogVisible.value = true
+  } catch (error) {
+    console.error('Failed to load reconciliation for editing:', error)
+    ElMessage.error(t('cash.reconciliation.detailFailed'))
   }
 }
 
@@ -286,6 +330,7 @@ onMounted(() => {
         </el-table-column>
         <el-table-column fixed="right"  :label="t('cash.reconciliation.operations')"  width="180">
           <template #default="{ row }">
+            <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="handleEdit(row as BankReconciliation)">{{ t('cash.reconciliation.edit') }}</el-button>
             <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as BankReconciliation)">{{ t('cash.reconciliation.submit') }}</el-button>
             <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as BankReconciliation)">{{ t('cash.reconciliation.approve') }}</el-button>
             <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleDelete(row as BankReconciliation)">{{ t('common.delete') }}</el-button>
@@ -293,7 +338,7 @@ onMounted(() => {
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog v-model="dialogVisible" :title="t('cash.reconciliation.createTitle')" width="560px">
+    <el-dialog v-model="dialogVisible"  :title="editingId === null ? t('cash.reconciliation.createTitle') : t('cash.reconciliation.editTitle')" width="560px">
       <el-form :model="reconciliationForm" label-width="140px">
         <el-form-item :label="t('cash.reconciliation.accountName')">
           <el-select v-model="reconciliationForm.bankAccountId" filterable>
@@ -345,7 +390,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleSave">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
