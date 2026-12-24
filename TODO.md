@@ -150,7 +150,7 @@
 - 已完成：工厂数字孪生与 data-pipeline dashboard WebSocket 共用 `common.websocket.GatewayAuthenticatedHandshakeInterceptor`，统一验证 gateway HMAC internal token 与 userId，并向 session attributes 传递 userId/userRole/tenantId；common 对 `spring-websocket` 采用 optional 依赖，WebSocket 服务自行声明 starter。
 - 已修复：`InventoryAlertNotificationListener` 的 IN_APP 通知改为调用 platform `MessageService` Dubbo RPC，按 `notifyUsers` 中的用户 ID 分别发送，不再通过 `/notification/send` HTTP 接口或生成 internal token。EMAIL/SMS/DingTalk 仍使用部署配置的外部服务 URL/Webhook。
 - 已修复（trade）：对账 IN_APP 通知改为调用 platform `MessageService` Dubbo RPC，按 `payment.reconciliation.notification-recipient-ids` 中配置的用户 ID 分别发送；移除内部 `/notification/send` HTTP 依赖。同时修复对账平台 API 与 DingTalk Webhook 的 `@Value` 前缀错误，使其与 `application.yml` 的 `payment.reconciliation.*` 层级一致。
-- 已完成静态 HTTP 调用审计：生产服务间业务调用仅保留 Dubbo；其余 HTTP 客户端均为外部钱包/银行/支付/通知/LLM/向量库/链 RPC，或 gateway 明确豁免的 GraphQL Federation 与 OpenAPI 文档读取。移除 catalog/trade 未使用的 WebClient Bean 和 WebFlux starter，catalog 未使用的 RestTemplate 配置，finance/DOM 重复的 RestTemplate Bean；trade 外部支付 API 继续使用 common 提供的 RestTemplate。
+- 已完成静态 HTTP 调用审计：生产服务间业务调用使用 Dubbo；其余 HTTP 客户端为外部钱包/银行/支付/通知/LLM/向量库/链 RPC，或 gateway 明确豁免的 GraphQL Federation 与 OpenAPI 文档读取。移除 catalog/trade 未使用的 WebClient Bean 和 WebFlux starter，catalog 未使用的 RestTemplate 配置，finance/DOM 重复的 RestTemplate Bean；trade 外部支付 API 继续使用 common 提供的 RestTemplate。AI capability provider 原先将 `DEMAND_FORECASTING*` 回调 `localhost:8082`，实际对应本服务内的 ForecastingController；现改为直接调用 ForecastingCommandService/ForecastingQueryService，不再 HTTP 自调用。其他 AI runtime URL 取消 localhost 默认值，只有显式配置 `AI_*_URL` 时才启用外部 HTTP endpoint。
 - 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；库存预警与对账通知的收件人 ID 需配置有效用户 ID。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
