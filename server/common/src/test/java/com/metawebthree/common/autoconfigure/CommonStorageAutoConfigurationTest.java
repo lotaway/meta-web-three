@@ -219,6 +219,26 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void redisHelpersRemainAvailableWithoutOptionalCaffeineSupport() {
+        RedisConnectionFactory connectionFactory = mock(RedisConnectionFactory.class);
+        RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
+        StringRedisTemplate stringRedisTemplate = mock(StringRedisTemplate.class);
+
+        new ApplicationContextRunner()
+                .withClassLoader(new org.springframework.boot.test.context.FilteredClassLoader(
+                        "com.github.benmanes.caffeine"))
+                .withPropertyValues("meta.common.storage.redis.enabled=true")
+                .withBean(RedisConnectionFactory.class, () -> connectionFactory)
+                .withBean(RedisTemplate.class, () -> redisTemplate)
+                .withBean(StringRedisTemplate.class, () -> stringRedisTemplate)
+                .withConfiguration(AutoConfigurations.of(RedisCacheAutoConfiguration.class, RedisAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(DistributedCacheService.class);
+                    assertThat(context).hasSingleBean(TokenBlacklistService.class);
+                });
+    }
+
+    @Test
     void elasticsearchDefaultClientUsesManagedRestClient() {
         runner.withPropertyValues(
                         "meta.common.storage.elasticsearch.enabled=true",
