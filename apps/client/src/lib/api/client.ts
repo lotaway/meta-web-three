@@ -61,7 +61,10 @@ function appendQueryParams(url: string, params?: ApiQueryParams): string {
   }
   const query = search.toString()
   if (!query) return url
-  return `${url}${url.includes('?') ? '&' : '?'}${query}`
+  const hashIndex = url.indexOf('#')
+  const target = hashIndex < 0 ? url : url.slice(0, hashIndex)
+  const hash = hashIndex < 0 ? '' : url.slice(hashIndex)
+  return `${target}${target.includes('?') ? '&' : '?'}${query}${hash}`
 }
 
 async function readErrorBody(response: Response): Promise<unknown> {
