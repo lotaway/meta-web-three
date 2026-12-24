@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CommonOptionalAutoConfigurationImportFilterTest {
 
     @Test
-    void excludesExternalClientAutoConfigurationsByDefault() {
+    void excludesOptionalExternalClientAutoConfigurationsByDefault() {
         CommonOptionalAutoConfigurationImportFilter filter = new CommonOptionalAutoConfigurationImportFilter();
         filter.setEnvironment(new StandardEnvironment());
 
@@ -30,7 +30,7 @@ class CommonOptionalAutoConfigurationImportFilterTest {
     }
 
     @Test
-    void enablesOnlyExplicitlySelectedExternalAutoConfigurations() {
+    void enablesSelectedExternalAutoConfigurationsWithoutBlockingServiceOwnedDatabase() {
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().addFirst(new MapPropertySource("test", Map.of(
                 "meta.common.storage.database.enabled", "false",
