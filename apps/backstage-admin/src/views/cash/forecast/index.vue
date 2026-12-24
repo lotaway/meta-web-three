@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createCashFlowForecastAPI, listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
+import { createCashFlowForecastAPI, getCashFlowForecastAPI, listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
 import type { CashFlowForecast } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import { Plus } from '@element-plus/icons-vue'
@@ -9,6 +9,9 @@ import { Plus } from '@element-plus/icons-vue'
 const list = ref<CashFlowForecast[]>([])
 const listLoading = ref(true)
 const dialogVisible = ref(false)
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const selectedForecast = ref<CashFlowForecast | null>(null)
 const saveLoading = ref(false)
 const forecastForm = reactive({
   forecastDate: '',
@@ -105,6 +108,24 @@ const handleCreate = async () => {
   }
 }
 
+const handleView = async (row: CashFlowForecast) => {
+  detailLoading.value = true
+  try {
+    const response = await getCashFlowForecastAPI(row.id)
+    selectedForecast.value = response.data
+    detailVisible.value = true
+  } catch (error) {
+    console.error('Failed to load forecast details:', error)
+    ElMessage.error(t('cash.forecast.detailFailed'))
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+const getFlowDirectionLabel = (direction: string) => direction === 'INFLOW'
+  ? t('cash.forecast.inflow')
+  : t('cash.forecast.outflow')
+
 const handleDelete = async (row: CashFlowForecast) => {
   try {
     await ElMessageBox.confirm(t('cash.forecast.confirmDelete'), t('common.warning'), {
@@ -173,8 +194,9 @@ onMounted(() => {
           </template>
         </el-table-column>
         <el-table-column prop="createdAt"  :label="t('cash.forecast.createdAt')" width="180" />
-        <el-table-column fixed="right"  :label="t('cash.forecast.operations')" width="100">
+        <el-table-column fixed="right"  :label="t('cash.forecast.operations')" width="150">
           <template #default="{ row }">
+            <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as CashFlowForecast)">{{ t('cash.forecast.view') }}</el-button>
             <el-button link type="danger" size="small" @click="handleDelete(row as CashFlowForecast)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
@@ -260,6 +282,38 @@ onMounted(() => {
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+      </template>
+    </el-dialog>
+    <el-dialog v-model="detailVisible" :title="t('cash.forecast.detailTitle')" width="900px">
+      <el-descriptions v-if="selectedForecast" :column="2" border>
+        <el-descriptions-item :label="t('cash.forecast.forecastNo')">{{ selectedForecast.forecastNo }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.forecastDate')">{{ selectedForecast.forecastDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.startDate')">{{ selectedForecast.startDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.endDate')">{{ selectedForecast.endDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.openingBalance')">{{ selectedForecast.currency }} {{ formatMoney(selectedForecast.openingBalance) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.predictedInflow')">{{ selectedForecast.currency }} {{ formatMoney(selectedForecast.predictedInflow) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.predictedOutflow')">{{ selectedForecast.currency }} {{ formatMoney(selectedForecast.predictedOutflow) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.predictedClosing')">{{ selectedForecast.currency }} {{ formatMoney(selectedForecast.predictedClosingBalance) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.forecast.remark')" :span="2">{{ selectedForecast.remark || '-' }}</el-descriptions-item>
+      </el-descriptions>
+      <el-divider>{{ t('cash.forecast.items') }}</el-divider>
+      <el-table :data="selectedForecast?.items || []" border>
+        <el-table-column prop="categoryCode" :label="t('cash.forecast.categoryCode')" />
+        <el-table-column prop="categoryName" :label="t('cash.forecast.categoryName')" />
+        <el-table-column :label="t('cash.forecast.flowDirection')">
+          <template #default="{ row }">{{ getFlowDirectionLabel(row.flowDirection) }}</template>
+        </el-table-column>
+        <el-table-column prop="amount" :label="t('cash.forecast.amount')">
+          <template #default="{ row }">{{ selectedForecast?.currency }} {{ formatMoney(row.amount) }}</template>
+        </el-table-column>
+        <el-table-column prop="predictedDate" :label="t('cash.forecast.predictedDate')" />
+        <el-table-column prop="confidenceLevel" :label="t('cash.forecast.confidenceLevel')">
+          <template #default="{ row }">{{ row.confidenceLevel }}%</template>
+        </el-table-column>
+        <el-table-column prop="description" :label="t('cash.forecast.description')" />
+      </el-table>
+      <template #footer>
+        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
