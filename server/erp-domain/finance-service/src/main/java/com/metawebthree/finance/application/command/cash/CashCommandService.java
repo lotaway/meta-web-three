@@ -7,6 +7,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.DayOfWeek;
+import java.time.temporal.WeekFields;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.UUID;
 
 @Service
@@ -30,6 +34,54 @@ public class CashCommandService {
     }
 
     // Cash Plan operations
+    private void validateCashPlanPeriod(CashPlan.CashPlanType type, String period, java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        if (period == null || period.isBlank()) {
+            throw new IllegalArgumentException("Cash plan period is required");
+        }
+        java.time.LocalDate expectedStart;
+        java.time.LocalDate expectedEnd;
+        Matcher annual = Pattern.compile("FY(\\d{4})").matcher(period);
+        Matcher quarterly = Pattern.compile("Q([1-4])_(\\d{4})").matcher(period);
+        Matcher monthly = Pattern.compile("M(\\d{4})_(0[1-9]|1[0-2])").matcher(period);
+        Matcher weekly = Pattern.compile("W(\\d{4})_(0[1-9]|[1-4][0-9]|5[0-3])").matcher(period);
+        try {
+            if (type == CashPlan.CashPlanType.ANNUAL && annual.matches()) {
+                int year = Integer.parseInt(annual.group(1));
+                expectedStart = java.time.LocalDate.of(year, 1, 1);
+                expectedEnd = java.time.LocalDate.of(year, 12, 31);
+            } else if (type == CashPlan.CashPlanType.QUARTERLY && quarterly.matches()) {
+                int quarter = Integer.parseInt(quarterly.group(1));
+                int year = Integer.parseInt(quarterly.group(2));
+                int month = (quarter - 1) * 3 + 1;
+                expectedStart = java.time.LocalDate.of(year, month, 1);
+                expectedEnd = expectedStart.plusMonths(3).minusDays(1);
+            } else if (type == CashPlan.CashPlanType.MONTHLY && monthly.matches()) {
+                int year = Integer.parseInt(monthly.group(1));
+                int month = Integer.parseInt(monthly.group(2));
+                expectedStart = java.time.LocalDate.of(year, month, 1);
+                expectedEnd = expectedStart.plusMonths(1).minusDays(1);
+            } else if (type == CashPlan.CashPlanType.WEEKLY && weekly.matches()) {
+                int year = Integer.parseInt(weekly.group(1));
+                int week = Integer.parseInt(weekly.group(2));
+                java.time.LocalDate januaryFourth = java.time.LocalDate.of(year, 1, 4);
+                expectedStart = januaryFourth.with(WeekFields.ISO.weekOfWeekBasedYear(), week)
+                        .with(WeekFields.ISO.dayOfWeek(), 1);
+                if (expectedStart.get(WeekFields.ISO.weekBasedYear()) != year
+                        || expectedStart.get(WeekFields.ISO.weekOfWeekBasedYear()) != week) {
+                    throw new IllegalArgumentException("ISO week does not exist in the selected year");
+                }
+                expectedEnd = expectedStart.plusDays(6);
+            } else {
+                throw new IllegalArgumentException("Cash plan type and period are not supported together");
+            }
+        } catch (java.time.DateTimeException | NumberFormatException exception) {
+            throw new IllegalArgumentException("Cash plan period is invalid", exception);
+        }
+        if (!expectedStart.equals(startDate) || !expectedEnd.equals(endDate)) {
+            throw new IllegalArgumentException("Cash plan dates must match the selected period");
+        }
+    }
+
     @Transactional
     public Long createCashPlan(CashPlanCreateCommand command) {
         if (command.getPlanCode() == null || command.getPlanCode().isBlank()
@@ -40,18 +92,13 @@ public class CashCommandService {
             throw new IllegalArgumentException("Cash plan details and a valid date range are required");
         }
         CashPlan.CashPlanType planType = CashPlan.CashPlanType.valueOf(command.getType());
-        CashPlan.CashPlanPeriod planPeriod = CashPlan.CashPlanPeriod.valueOf(command.getPeriod());
-        if (planType == CashPlan.CashPlanType.ANNUAL && !planPeriod.name().startsWith("FY")
-                || planType == CashPlan.CashPlanType.QUARTERLY && !planPeriod.name().startsWith("Q")
-                || planType == CashPlan.CashPlanType.MONTHLY || planType == CashPlan.CashPlanType.WEEKLY) {
-            throw new IllegalArgumentException("Cash plan type and period are not supported together");
-        }
+        validateCashPlanPeriod(planType, command.getPeriod(), command.getStartDate(), command.getEndDate());
         CashPlan cashPlan = new CashPlan();
         cashPlan.create(
             command.getPlanCode(),
             command.getPlanName(),
             planType,
-            planPeriod,
+            command.getPeriod(),
             command.getStartDate(),
             command.getEndDate(),
             command.getDepartmentId(),
