@@ -76,6 +76,13 @@ public class EncryptionAspect {
             return;
         }
 
+        Object body = invokeGetter(value, "getBody");
+        if (body != null) {
+            process(body, encrypt, visited);
+            return;
+        }
+
+        if (!value.getClass().getName().startsWith("com.metawebthree.")) return;
         processAnnotatedFields(value, encrypt, visited);
     }
 
