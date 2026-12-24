@@ -24,12 +24,17 @@ import java.nio.charset.StandardCharsets;
 public class MQProducer {
 
     private final DefaultMQProducer producer;
+    private volatile boolean started;
 
     @Value("${rocketmq.client.namesrv}")
     public String namesrv;
 
     MQProducer() {
-        producer = new DefaultMQProducer("MQProducer");
+        this(new DefaultMQProducer("MQProducer"));
+    }
+
+    MQProducer(DefaultMQProducer producer) {
+        this.producer = producer;
     }
 
     @PostConstruct
@@ -57,11 +62,13 @@ public class MQProducer {
     }
 
     public SendResult send(String topic, String content, @Nullable String tags) throws MQBrokerException, RemotingException, InterruptedException, MQClientException {
+        start();
         Message message = new Message(topic, tags, content.getBytes(StandardCharsets.UTF_8));
         return producer.send(message);
     }
 
     public void send(String topic, String content, @Nullable String tags, @Nullable SendCallback sendCallback) throws RemotingException, InterruptedException, MQClientException {
+        start();
         Message message = new Message(topic, tags, content.getBytes(StandardCharsets.UTF_8));
         if (sendCallback == null) {
             sendCallback = new SendCallback() {
