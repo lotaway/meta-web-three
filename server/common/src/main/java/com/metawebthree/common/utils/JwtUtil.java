@@ -23,7 +23,7 @@ public class JwtUtil {
 
     // HS512 requires a key of at least 512 bits (64 bytes); the configured value must
     // be long enough or signing/verification fails with jjwt's WeakKeyException.
-    @Value("${jwt.secret:mwt-dev-only-jwt-secret-please-override-0123456789abcdefghijklmnopqrstuvwxyz}")
+    @Value("${jwt.secret}")
     protected String secret;
 
     @Value("${name:JWT}")
