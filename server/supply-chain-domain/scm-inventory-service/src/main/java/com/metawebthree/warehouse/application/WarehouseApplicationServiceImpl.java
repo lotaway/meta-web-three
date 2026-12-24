@@ -98,7 +98,9 @@ public class WarehouseApplicationServiceImpl implements WarehouseApplicationServ
 
     @Override
     public List<WarehouseDTO> listWarehouses(String status) {
-        return List.of();
+        return warehouseRepository.findAll(status).stream()
+                .map(this::toWarehouseDTO)
+                .collect(Collectors.toList());
     }
 
     @Override
