@@ -150,7 +150,10 @@ function createDetailActions(router: AppRouter, t: Translate, orderId: number, o
     onCancel: () => showCancelConfirm(orderId, reload, t),
     onConfirmReceive: () => showReceiveConfirm(orderId, reload, t),
     onContactDelivery: () => contactDelivery(order),
-    onReviewItem: () => router.push(`/review?orderId=${String(orderId)}` as any),
+    onReviewItem: () => {
+      const item = order?.orderItems[0]
+      if (item) navigateToReview(orderId, router, item)
+    },
     onContactService: () => createOrderConversation(orderId, router),
   }
 }
@@ -175,7 +178,10 @@ function useOrderDetailController() {
   const loadOrder = () => loadOrderDetail(orderId, state.setOrder, state.setLoading, t)
   useEffect(() => {
     if (userId) loadOrder()
-    else state.setLoading(false)
+    else {
+      state.setOrder(null)
+      state.setLoading(false)
+    }
   }, [orderId, userId])
   const actions = createDetailActions(router, t, orderId, state.order, loadOrder)
   return { t, colors, ...state, ...actions }
