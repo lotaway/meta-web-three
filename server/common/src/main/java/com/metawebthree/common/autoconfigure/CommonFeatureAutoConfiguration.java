@@ -1,9 +1,14 @@
 package com.metawebthree.common.autoconfigure;
 
+import org.springframework.boot.actuate.autoconfigure.health.HealthEndpointAutoConfiguration;
+import org.springframework.boot.actuate.autoconfigure.metrics.MetricsAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Import;
 
-@AutoConfiguration
+@AutoConfiguration(after = {
+        HealthEndpointAutoConfiguration.class,
+        MetricsAutoConfiguration.class
+})
 @Import({
         TraceFeatureAutoConfiguration.class,
         TenantFeatureAutoConfiguration.class,
