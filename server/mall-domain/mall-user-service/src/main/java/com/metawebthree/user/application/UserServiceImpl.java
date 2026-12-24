@@ -10,6 +10,7 @@ import com.metawebthree.common.VO.PageConfigVO;
 import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.enums.ResponseStatus;
 import com.metawebthree.common.utils.UserRole;
+import com.metawebthree.common.security.EncryptionService;
 import com.metawebthree.user.infrastructure.persistence.mapper.Web3UserMapper;
 import com.metawebthree.user.infrastructure.persistence.mapper.UserMapper;
 import com.metawebthree.user.infrastructure.persistence.mapper.UserRoleMappingMapper;
@@ -56,10 +57,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     private final UserJwtUtil jwtUtil;
     private final ReferralBindingPort referralBindingPort;
     private final StringRedisTemplate redisTemplate;
+    private final EncryptionService encryptionService;
 
     public UserServiceImpl(PageConfigVO pageConfigVo, UserMapper userMapper, Web3UserMapper web3UserMapper,
             UserRoleMappingMapper userRoleMappingMapper, TokenMappingMapper tokenMappingMapper, UserJwtUtil jwtUtil,
-            ReferralBindingPort referralBindingPort, StringRedisTemplate redisTemplate) {
+            ReferralBindingPort referralBindingPort, StringRedisTemplate redisTemplate,
+            EncryptionService encryptionService) {
         this.pageConfigVo = pageConfigVo;
         this.userMapper = userMapper;
         this.web3UserMapper = web3UserMapper;
@@ -68,6 +71,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         this.jwtUtil = jwtUtil;
         this.referralBindingPort = referralBindingPort;
         this.redisTemplate = redisTemplate;
+        this.encryptionService = encryptionService;
     }
 
     public IPage<UserDTO> getUserList(int pageNum, UserDTO userDTO, AuthorDO authorDO) {
@@ -103,8 +107,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
                         UserDTO::getUserRoleId,
                         userDTO.getUserRoleId())
                 .eq(
-                        UserDTO::getEmail,
-                        userDTO.getEmail());
+                        UserDO::getEmail,
+                        encryptionService.encryptEmail(userDTO.getEmail()));
         return getUserList(pageNum, wrapper);
     }
 
@@ -153,7 +157,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
                 .leftJoin(Web3UserDO.class, Web3UserDO::getUserId, UserDO::getId);
         if (userDTO != null) {
             if (userDTO.getEmail() != null) {
-                wrapper.eq(UserDO::getEmail, userDTO.getEmail());
+                wrapper.eq(UserDO::getEmail, encryptionService.encryptEmail(userDTO.getEmail()));
             }
             if (userDTO.getUserRoleId() != null) {
                 wrapper.eq(UserRoleMappingDO::getUserRoleId, userDTO.getUserRoleId());
@@ -185,7 +189,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     public Long createUserWithReferrer(String email, String password, UserRole userRoleId, Long referrerId)
             throws NoSuchAlgorithmException {
         UserDO userDO = new UserDO();
-        userDO.setEmail(email);
+        userDO.setEmail(encryptionService.encryptEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
         UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO.builder().userRoleId(userRoleId).build();
@@ -255,7 +259,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     public UserDTO validateUser(String email, String password, Long userRoleId) throws NoSuchAlgorithmException {
         // 根据邮箱和类型ID查询用户
-        UserDTO user = userMapper.findByEmailAndTypeId(email, userRoleId);
+        UserDTO user = userMapper.findByEmailAndTypeId(encryptionService.encryptEmail(email), userRoleId);
         if (user == null) {
             return null;
         }
@@ -264,6 +268,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             return null;
         }
 
+        user.setEmail(encryptionService.decryptEmail(user.getEmail()));
         return user;
     }
 
@@ -382,7 +387,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             if (!verifyAuthCode(telephone, authCode)) {
                 throw new IllegalArgumentException("验证码错误或已过期");
             }
-            UserDO user = userMapper.selectByTelephone(telephone);
+            UserDO user = userMapper.selectByTelephone(encryptionService.encrypt(telephone), telephone);
             if (user == null) {
                 throw new IllegalArgumentException("用户不存在");
             }
@@ -434,7 +439,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         
         UserDTO dto = new UserDTO();
         dto.setId(user.getId());
-        dto.setEmail(user.getEmail());
+        dto.setEmail(encryptionService.decryptEmail(user.getEmail()));
         dto.setTypeId(user.getTypeId());
         return dto;
     }
