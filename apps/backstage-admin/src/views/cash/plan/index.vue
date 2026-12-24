@@ -4,7 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCashPlanAPI, updateCashPlanAPI, listCashPlansAPI, deleteCashPlanAPI, submitCashPlanAPI, approveCashPlanAPI, rejectCashPlanAPI } from '@/apis/cash'
 import type { CashPlan } from '@/apis/cash'
 import { DEFAULT_PAGE_SIZE } from '@/constants'
-import { t } from '@/locales'
+import { getLocale, t } from '@/locales'
 import { Search, Plus, Edit, Delete, Check, Close } from '@element-plus/icons-vue'
 
 const listQuery = reactive({
@@ -248,7 +248,7 @@ const handleReject = async (row: CashPlan) => {
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
 
 const getStatusLabel = (status: string) => {
@@ -282,7 +282,7 @@ onMounted(() => {
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ t('cash.plan.title') || 'Cash Plan Management' }}</span>
+          <span>{{ t('cash.plan.title') }}</span>
           <el-button type="primary" @click="handleAdd">
             <el-icon><Plus /></el-icon>
             {{ t('common.add') }}
@@ -331,6 +331,125 @@ onMounted(() => {
         </el-table-column>
       </el-table>
     </el-card>
+    <el-dialog v-model="dialogVisible" :title="editingId === null ? t('cash.plan.createTitle') : t('cash.plan.editTitle')" width="900px">
+      <el-form :model="planForm" label-width="140px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item :label="t('cash.plan.planCode')">
+              <el-input v-model="planForm.planCode" :disabled="editingId !== null" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.plan.planName')">
+              <el-input v-model="planForm.planName" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.plan.type')">
+              <el-select v-model="planForm.type" :disabled="editingId !== null">
+                <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.plan.period')">
+              <el-select v-model="planForm.period" :disabled="editingId !== null">
+                <el-option v-for="item in periodOptions" :key="item" :label="item" :value="item" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.plan.startDate')">
+              <el-date-picker v-model="planForm.startDate" type="date" value-format="YYYY-MM-DD" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.plan.endDate')">
+              <el-date-picker v-model="planForm.endDate" type="date" value-format="YYYY-MM-DD" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12" v-if="editingId === null">
+            <el-form-item :label="t('cash.plan.departmentId')">
+              <el-input-number v-model="planForm.departmentId" :min="1" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12" v-if="editingId === null">
+            <el-form-item :label="t('cash.plan.departmentName')">
+              <el-input v-model="planForm.departmentName" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item :label="t('cash.plan.remark')">
+              <el-input v-model="planForm.remark" type="textarea" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <template v-if="editingId === null">
+          <el-divider>{{ t('cash.plan.lines') }}</el-divider>
+          <el-button type="primary" plain @click="handleAddLine">{{ t('cash.plan.addLine') }}</el-button>
+          <el-table :data="planForm.lines" border>
+            <el-table-column :label="t('cash.plan.categoryCode')" min-width="130">
+              <template #default="{ row }">
+                <el-input v-model="row.categoryCode" />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('cash.plan.categoryName')" min-width="130">
+              <template #default="{ row }">
+                <el-input v-model="row.categoryName" />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('cash.plan.flowDirection')" width="130">
+              <template #default="{ row }">
+                <el-select v-model="row.flowDirection">
+                  <el-option :label="t('cash.plan.inflow')" value="INFLOW" />
+                  <el-option :label="t('cash.plan.outflow')" value="OUTFLOW" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('cash.plan.plannedAmount')" width="150">
+              <template #default="{ row }">
+                <el-input-number v-model="row.plannedAmount" :min="0" :precision="2" />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('cash.plan.plannedDate')" width="160">
+              <template #default="{ row }">
+                <el-date-picker v-model="row.plannedDate" type="date" value-format="YYYY-MM-DD" />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('common.actions')" width="90">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="planForm.lines.splice($index, 1)">{{ t('common.delete') }}</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </template>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+      </template>
+    </el-dialog>
+    <el-dialog v-model="detailVisible" :title="t('cash.plan.detailTitle')" width="800px">
+      <el-descriptions v-if="selectedPlan" :column="2" border>
+        <el-descriptions-item :label="t('cash.plan.planCode')">{{ selectedPlan.planCode }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.planName')">{{ selectedPlan.planName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.type')">{{ selectedPlan.type }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.period')">{{ selectedPlan.period }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.startDate')">{{ selectedPlan.startDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.endDate')">{{ selectedPlan.endDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.status')">{{ getStatusLabel(selectedPlan.status) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.totalAmount')">{{ selectedPlan.currency }} {{ formatMoney(selectedPlan.totalAmount) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.remark')" :span="2">{{ selectedPlan.remark }}</el-descriptions-item>
+      </el-descriptions>
+      <el-table v-if="selectedPlan" :data="selectedPlan.lines || []" border>
+        <el-table-column prop="categoryCode" :label="t('cash.plan.categoryCode')" />
+        <el-table-column prop="categoryName" :label="t('cash.plan.categoryName')" />
+        <el-table-column prop="flowDirection" :label="t('cash.plan.flowDirection')" />
+        <el-table-column prop="plannedAmount" :label="t('cash.plan.plannedAmount')" />
+        <el-table-column prop="actualAmount" :label="t('cash.plan.actualAmount')" />
+        <el-table-column prop="plannedDate" :label="t('cash.plan.plannedDate')" />
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
