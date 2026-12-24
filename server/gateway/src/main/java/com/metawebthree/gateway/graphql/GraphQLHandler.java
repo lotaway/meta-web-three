@@ -58,15 +58,7 @@ public class GraphQLHandler {
         if (subgraphUrl != null) {
             log.debug("Proxying query to subgraph {}: {}", subgraphUrl, query.substring(0, Math.min(100, query.length())));
             try {
-                Map<String, Object> body = new ConcurrentHashMap<>();
-                body.put("query", query);
-                if (variables != null && !variables.isEmpty()) {
-                    body.put("variables", variables);
-                }
-                if (operationName != null && !operationName.isEmpty()) {
-                    body.put("operationName", operationName);
-                }
-                Map<String, Object> subgraphResult = router.executeOnSubgraph(subgraphUrl, query, variables, request.headers().asHttpHeaders());
+                Map<String, Object> subgraphResult = router.executeOnSubgraph(subgraphUrl, query, variables, operationName, request.headers().asHttpHeaders());
                 if (subgraphResult != null) {
                     return ServerResponse.ok()
                             .contentType(MediaType.APPLICATION_JSON)
