@@ -2,6 +2,7 @@ package com.metawebthree.common.cloud;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,6 +17,7 @@ import java.util.Date;
 @Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "s3")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
+@ConditionalOnMissingBean(StorageService.class)
 @RequiredArgsConstructor
 public class S3StorageService implements StorageService {
 
