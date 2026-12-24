@@ -234,7 +234,8 @@
   - 建议：在临时数据库中测试重复导入、profile 保护和 REAL/DEMO 隔离，并将种子数据限制在 demo/test 启动路径。
 
 - [ ] 真机数据自动注册设备。
-  - 问题（HIGH）：`ScadaDomainServiceImpl` 直接依赖 Spring `ObjectProvider` 与 Jackson、文件远超 500 行且多个方法超 20 行；`ensureDeviceRegistered` 捕获 `RuntimeException` 后仅记录日志并继续，违反 DDD 分层与异常不得吞没要求。
+  - 已修复异常处理：`ensureDeviceRegistered` 失败时抛出包含设备/Topic 上下文且保留 cause 的异常，不再继续写入未完成设备注册的遥测；非法 JSON payload 不再落库为空 metrics 记录，而是抛出带原始解析异常的参数错误；命令发布失败保留 PENDING 状态并记录完整异常堆栈。
+- 问题（HIGH）：`ScadaDomainServiceImpl` 直接依赖 Spring `ObjectProvider` 与 Jackson、文件远超 500 行且多个方法超 20 行；`ensureDeviceRegistered` 捕获 `RuntimeException` 后仅记录日志并继续，违反 DDD 分层与异常不得吞没要求。
   - 建议：把基础设施适配器和注册用例拆出，通过领域端口注入；为注册失败建立可追踪的领域错误/重试策略，并保留并发去重测试。
 
 - [ ] 修吞异常。
