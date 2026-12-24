@@ -2,6 +2,10 @@
 
 The `common` module provides reusable defaults. Adding it as a Maven dependency does not enable every integration.
 
+## Servlet web baseline
+
+`CommonWebAutoConfiguration` is loaded only for Servlet applications. It supplies the default `PasswordEncoder`, the documentation/Actuator `SecurityFilterChain`, the common exception handler, default `RestTemplate` and `WebClient` builders, and the shared OpenAPI description. These are local framework defaults rather than external storage integrations; constructing the HTTP clients does not issue network requests. Each default bean backs off when the service provides its own implementation. Reactive applications do not load this Servlet baseline.
+
 ## Storage capabilities
 
 All storage switches default to `false`.
