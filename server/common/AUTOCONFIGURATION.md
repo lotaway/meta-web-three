@@ -68,6 +68,46 @@ The common auto-configuration import filter additionally gates Spring Boot Redis
 | Trace / tenant / audit / metrics / alert / encryption | Each feature switch enabled and required classes available | Registers local filters/aspects/services; no broker or database client is started by these feature switches alone |
 | AI test | AI-test switch and trace/metrics/alert dependencies available | AI integrations are invoked only when the service operation is used |
 
+## Bean-level registration and side-effect matrix
+
+The table lists the default bean types registered by each common auto-configuration. A service-provided bean of the same contract takes precedence where the configuration uses `@ConditionalOnMissingBean`.
+
+| Auto-configuration | Default bean(s) | Registration condition | Creation-time and runtime side effects |
+| --- | --- | --- | --- |
+| `CommonWebAutoConfiguration` | `PasswordEncoder`, `RestTemplate`, `SecurityFilterChain`, `GlobalExceptionHandler` | Servlet application | Creates local security/web objects only. `RestTemplate` makes no request until a service invokes it. |
+| `SwaggerAutoConfiguration` | `OpenAPI` | Swagger model classes present | Creates an in-memory OpenAPI model; no network access. |
+| `CommonSecurityBeansAutoConfiguration` | `PageConfigVO` | Web application and `page-config.enabled=true` | In-memory pagination defaults only. |
+| `JwtAutoConfiguration` | `UserJwtUtil` | `jwt.enabled=true` and JJWT classes present | Local token parsing/signing; no remote calls. |
+| `DatabaseAutoConfiguration` | MyBatis-Plus `GlobalConfig` | `storage.database.enabled=true` and MyBatis-Plus core present | Registers mapping defaults only; does not create a DataSource or open a database connection. |
+| `MybatisPlusDefaultsAutoConfiguration` | `ConfigurationCustomizer`, `MetaObjectHandler` | Database switch and MyBatis-Plus extension classes present | Registers local MyBatis defaults; SQL is executed only by service operations. |
+| `MybatisPlusPaginationAutoConfiguration` | `MybatisPlusInterceptor` with pagination | Database switch and pagination/jsqlparser classes present | Creates a local interceptor; no database connection. |
+| `AuditMapperScanAutoConfiguration` | Common operation-log mapper proxies | Database and audit switches, MyBatis classes, no service-owned repository | Registers mapper proxies; database access occurs only when audit operations execute. |
+| `LegacyAuditMapperScanAutoConfiguration` | Legacy audit mapper proxies | Database and legacy-audit switches, MyBatis classes, no service-owned repository | Registers mapper proxies; database access occurs only when legacy audit operations execute. |
+| `AuditFeatureAutoConfiguration` | `OperationLogService`, `OperationLogAspect`, `OperationLogController` | Database and audit switches, MyBatis classes, Servlet application | Registers local audit components; persistence occurs on audited requests. |
+| `LegacyAuditFeatureAutoConfiguration` | `AuditLogService`, `AuditAspect`, `AuditController` | Database and legacy-audit switches, MyBatis classes, Servlet application | Registers legacy audit components; persistence occurs on audited requests. |
+| `RedisCacheAutoConfiguration` and `RedisCacheConfig` | `RedisTemplate`, `CacheManager`, `DistributedCacheService`, `TokenBlacklistService`; Spring Boot supplies `RedisConnectionFactory` | `storage.redis.enabled=true` and Redis classes present | Creates templates/cache objects and a connection factory. Redis commands and health checks can open connections; no common startup ping is performed. |
+| `ElasticsearchAutoConfiguration` | Low-level `RestClient`, `ElasticsearchClient`, `ElasticsearchService` | `storage.elasticsearch.enabled=true` and Elasticsearch classes present | Creates client/transport resources; HTTP requests occur when the client or a health indicator is used. |
+| `RocketMQAutoConfiguration` | `MQProducer`, `MQConsumer` | RocketMQ parent switch plus the corresponding producer/consumer child switch | Creates client objects only. Producer starts on first send; consumer subscribes/starts only when the service calls `start()`. Shutdown is called only for started clients. |
+| `DomainEventAutoConfiguration` | Kafka-backed `DomainEventPublisher` | Kafka switch and a `KafkaTemplate` bean | Creates a publisher wrapper. Sending events contacts Kafka; Spring Boot Kafka admin initialization may perform broker metadata operations when Kafka auto-configuration is enabled. |
+| `NoOpDomainEventConfiguration` | No-op `DomainEventPublisher` | `domain-event.no-op-enabled=true` and no other publisher | No external side effect; intentionally discards events. |
+| `ObjectStorageAutoConfiguration` | `LocalStorageService` | Object-storage switch and local provider selected (or `storage.type` omitted) | Uses the configured local filesystem path on upload; no remote client is created. |
+| `MinioStorageAutoConfiguration` | `MinioClient`, `MinioService`, `MinioStorageService` | Object-storage switch, `storage.type=minio`, MinIO classes, no custom `StorageService` | Builds a MinIO client without a startup bucket request; remote calls occur on upload/read/delete/stat operations. Access and secret keys are required. |
+| `S3StorageAutoConfiguration` | `S3Client`, `DefaultS3Service`, `S3StorageService` | Object-storage switch, `storage.type=s3`, AWS SDK classes, no custom `StorageService` | Builds an AWS client using the default credentials chain; remote requests occur on storage operations. `aws.region` is required. |
+| `QuartzAutoConfiguration` | `QuartzManager`; Spring Boot supplies `Scheduler` | `features.scheduler.enabled=true` and Quartz classes present | Enables the scheduler lifecycle and its worker threads. A JDBC job store may access the service DataSource. |
+| `InternalTokenAutoConfiguration` | `InternalTokenUtil` | `features.internal-token.enabled=true` | Creates local HMAC token utility; no external calls. |
+| `InternalTokenServletFilterAutoConfiguration` | `FilterRegistrationBean<InternalTokenFilter>` | `internal-token.enabled=true`, internal-token bean available, Servlet application | Registers a request filter; token validation is local. |
+| `PermissionAutoConfiguration` | `RequirePermissionAspect` | Servlet application | Registers a local authorization aspect. Annotated requests query the service-provided `PermissionChecker`; absence of a checker denies access with HTTP 403. |
+| `ServiceGovernanceAutoConfiguration` | Circuit-breaker/retry configs and registries, governance health indicator, aspect and controller | `service-governance.enabled=true`, Resilience4j and Dubbo API classes present | Creates in-memory registries and local AOP/health components; no broker or registry connection is initiated by these beans. |
+| `CommonFeatureAutoConfiguration` feature imports | Trace service/filter/aspect/controller; tenant filter; operation audit service/aspect/controller; metrics service/aspect/controller; alert service/aspect/controller; encryption service/aspect | Each corresponding feature switch plus its classpath/application-type conditions | Registers local filters/aspects/controllers. Trace requires SkyWalking and Dubbo API classes; metrics requires a `MeterRegistry`; alert requires Actuator health and Dubbo API classes. These beans do not themselves open database or broker connections. |
+| `AiTestAutoConfiguration` | `AiTestService`, `AiTestController` | `ai-test.enabled=true`, Servlet application, trace/metrics/alert beans available | Registers the test endpoint and service; AI/external integrations are invoked only when the endpoint/service is used. |
+| `RocksDBManagerAutoConfiguration` | `RocksDBManager` | `rocksdb-manager.enabled=true` and RocksDB native classes present | Loads the native library and opens local RocksDB resources when enabled; scheduled cleanup may run. No network connection. |
+| `LogQueryAutoConfiguration` | `LogQueryService`, `LogQueryController` | `log-storage.enabled=true`, `log-query.enabled=true`, RocksDB classes and Servlet application | Uses local RocksDB log storage/query resources; no network connection. |
+| `MethodLoggingAutoConfiguration` | `LogMethodAspect` | `method-logging.enabled=true` | Local method interception and logging only. |
+| `ControllerLoggingAutoConfiguration` | `LoggerAop` | `controller-logging.enabled=true` | Local controller invocation logging only. |
+| `Resilience4jExceptionHandlerAutoConfiguration` | `Resilience4jExceptionHandler` | Resilience4j rate-limiter classes and Servlet application | Registers local exception translation; no external connection. |
+
+Service discovery is configured outside these common bean factories: enabling Zookeeper discovery creates a discovery client that connects to the configured ensemble, and configuring a real Dubbo registry address connects Dubbo to that registry. Those integrations must remain explicitly enabled only in services that use them.
+
 ## Storage capabilities
 
 All storage switches default to `false`.
