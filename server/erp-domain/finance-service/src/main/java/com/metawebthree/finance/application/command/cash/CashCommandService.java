@@ -166,6 +166,9 @@ public class CashCommandService {
         if (command.getAmount() == null || command.getAmount().signum() <= 0) {
             throw new IllegalArgumentException("Transfer amount must be greater than zero");
         }
+        if (command.getType() == null || command.getType().isBlank()) {
+            throw new IllegalArgumentException("Transfer type is required");
+        }
         BankAccount fromAccount = bankAccountRepository.findById(command.getFromAccountId())
             .orElseThrow(() -> new IllegalArgumentException("Source bank account not found"));
         BankAccount toAccount = bankAccountRepository.findById(command.getToAccountId())
@@ -221,7 +224,18 @@ public class CashCommandService {
             .orElseThrow(() -> new IllegalArgumentException("From account not found"));
         BankAccount toAccount = bankAccountRepository.findById(transfer.getToAccountId())
             .orElseThrow(() -> new IllegalArgumentException("To account not found"));
-        
+        if (fromAccount.getStatus() != BankAccount.BankAccountStatus.ACTIVE
+                || !Boolean.TRUE.equals(fromAccount.getIsActive())
+                || toAccount.getStatus() != BankAccount.BankAccountStatus.ACTIVE
+                || !Boolean.TRUE.equals(toAccount.getIsActive())) {
+            throw new IllegalStateException("Both bank accounts must be active");
+        }
+        String fromCurrency = fromAccount.getCurrency() != null ? fromAccount.getCurrency() : "CNY";
+        String toCurrency = toAccount.getCurrency() != null ? toAccount.getCurrency() : "CNY";
+        if (!fromCurrency.equalsIgnoreCase(toCurrency)) {
+            throw new IllegalStateException("Source and destination account currencies must match");
+        }
+
         fromAccount.withdraw(transfer.getAmount());
         toAccount.deposit(transfer.getAmount());
         
