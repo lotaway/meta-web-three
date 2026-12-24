@@ -105,7 +105,7 @@ const handlePeriodChange = () => {
 }
 
 const handlePlanTypeChange = () => {
-  planForm.period = periodOptions.value[0] || ''
+  planForm.period = periodOptions.value.find(period => period.includes(String(currentYear))) || periodOptions.value[0] || ''
   handlePeriodChange()
 }
 
