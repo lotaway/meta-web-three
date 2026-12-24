@@ -238,10 +238,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     await clearAuthState();
-    setUser(null);
-    setAuthToken(null);
-    setUserId(null);
-    setIsAuthenticated(false);
   }
 
   async function clearAuthState() {
@@ -253,6 +249,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
     } catch (error) {
       console.error('Failed to clear auth state:', error);
+    } finally {
+      setUser(null);
+      setAuthToken(null);
+      setUserId(null);
+      setIsAuthenticated(false);
     }
   }
 
