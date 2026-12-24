@@ -248,6 +248,21 @@ storage:
   type: local
 ```
 
+## Required common dependencies
+
+These dependencies are compile/runtime requirements of common itself, not optional service integrations:
+
+| Dependency | Reason |
+| --- | --- |
+| `spring-boot-starter-aop` | Common permission, audit, trace, metrics, encryption and logging aspects |
+| `spring-boot-starter-actuator` | Health endpoint integration, metrics and health-aware common features |
+| `spring-security-core`, `spring-security-web`, `spring-security-config` | Shared Servlet security defaults and password/security abstractions |
+| `grpc-protobuf`, `grpc-stub`, `protobuf-java` | Generated gRPC message and Stub APIs are part of common's shared public API |
+| `commons-io` | Common file storage and key-file utilities |
+| `jackson-databind` | Common Redis/Kafka/RocksDB serialization and JSON handling |
+
+`spring-boot-starter-web` remains optional: only Servlet services declare it. Test dependencies are test-scoped and do not propagate to consumers. Optional integrations below are not required to compile or use the common baseline.
+
 ## Optional Maven dependencies
 
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
