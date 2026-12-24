@@ -176,7 +176,7 @@
 - 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
 - 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
 - 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
-- 新发现（HIGH，client/API contract）：订单详情接口后端 `OrderController.detail()` 返回 `OrderWithItems { order: OrderDO, items: List<OrderItemDO> }`，但客户端 `app/orders/[id].tsx` 按扁平 `status/orderItems` 结构读取；列表接口 `listOrdersByUser()` 的响应 DTO 也需核对。后端 `OrderDO` 未包含客户端详情页使用的收货地址、配送公司/电话等字段。需先统一服务端响应 DTO 与客户端 view model，再清理该区域残余 `any`/`as any`，不得仅通过类型断言掩盖字段不匹配。
+- 已修复（trade/client API contract）：订单详情与列表统一返回 `OrderViewDTO`，字段按 RN 页面实际使用的扁平结构输出；订单详情通过 UserService RPC 按 `memberReceiveAddressId` 获取收货地址，订单商品批量加载并映射图片/单价/数量；订单列表补齐商品明细、状态筛选和按创建时间倒序。配送公司/电话目前无订单持久化来源，不再伪造填充，物流展示需待真实物流数据接入后开放。
   - 已修复（admin）：`views/normal/login/index.vue` 的密码 placeholder、登录按钮、开发者注册按钮及用户名/密码校验文案全部改为 i18n，补齐中英文 locale；移除未使用背景图导入与解释性注释，并确保 loading 状态通过 finally 复位。
 - 已修复（admin）：`router/guard.ts` 的区块链功能禁用提示改为中英文 i18n，并移除该文件的解释性注释。
 - 已修复（admin）：`views/ai-shopping/index.vue` 的配置、索引重建、Provider 测试、搜索日志标签及状态文案改为中英文 i18n；移除该页面的分区解释性注释。
