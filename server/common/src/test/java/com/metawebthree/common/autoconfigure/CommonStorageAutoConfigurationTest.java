@@ -2,6 +2,7 @@ package com.metawebthree.common.autoconfigure;
 
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.common.auth.TokenBlacklistChecker;
 import com.metawebthree.common.auth.TokenBlacklistService;
 import com.metawebthree.common.cloud.StorageService;
 import com.metawebthree.common.elasticsearch.ElasticsearchOperations;
