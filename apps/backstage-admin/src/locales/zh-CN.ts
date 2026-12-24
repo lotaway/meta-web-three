@@ -43,6 +43,7 @@ export default {
     invalidUsername: '请输入正确的用户名',
     passwordMinLength: '密码不能小于3位',
     login: '登录',
+    blockchainDisabled: '区块链功能未启用 (VITE_BLOCKCHAIN_ENABLED=false)',
     devRegister: '开发者注册',
     clickRefresh: '点击刷新',
     getCode: '获取验证码',
