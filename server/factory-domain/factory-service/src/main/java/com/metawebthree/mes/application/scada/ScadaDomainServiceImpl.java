@@ -181,8 +181,8 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
             countEquipment(equipments, Equipment.EquipmentStatus.OFFLINE),
             averageUtilization(equipments),
             sumTodayOutput(equipments),
-            andonEventRepository.findByStatus(AndonEvent.AndonEventStatus.PENDING).size(),
-            workOrderRepository.findByStatus(WorkOrder.WorkOrderStatus.PENDING).size()
+            countPendingAlerts(workshopId),
+            countPendingWorkOrders(workshopId)
         );
     }
 
@@ -225,7 +225,25 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
     private List<Equipment> findDashboardEquipments(String workshopId) {
         return workshopId != null && !workshopId.isEmpty()
             ? equipmentRepository.findByWorkshopId(workshopId)
-            : equipmentRepository.findByStatusCode("ONLINE");
+            : equipmentRepository.findAll();
+    }
+
+    private int countPendingAlerts(String workshopId) {
+        if (workshopId == null || workshopId.isEmpty()) {
+            return andonEventRepository.findByStatus(AndonEvent.AndonEventStatus.PENDING).size();
+        }
+        return (int) andonEventRepository.findByWorkshopId(workshopId).stream()
+                .filter(event -> event.getStatus() == AndonEvent.AndonEventStatus.PENDING)
+                .count();
+    }
+
+    private int countPendingWorkOrders(String workshopId) {
+        if (workshopId == null || workshopId.isEmpty()) {
+            return workOrderRepository.findByStatus(WorkOrder.WorkOrderStatus.PENDING).size();
+        }
+        return (int) workOrderRepository.findByWorkshopId(workshopId).stream()
+                .filter(order -> order.getStatus() == WorkOrder.WorkOrderStatus.PENDING)
+                .count();
     }
 
     private int countEquipment(List<Equipment> equipments, Equipment.EquipmentStatus status) {
@@ -262,24 +280,38 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
     }
 
     private AlertSummary toAlertSummary(AndonEvent event) {
-        String equipmentName = event.getEquipmentId() == null
-            ? null
-            : equipmentRepository.findById(Long.parseLong(event.getEquipmentId()))
-                .map(Equipment::getEquipmentName)
-                .orElse(null);
+        Equipment equipment = findEquipment(event.getEquipmentId()).orElse(null);
+        String equipmentId = equipment != null ? String.valueOf(equipment.getId()) : event.getEquipmentId();
+        String equipmentCode = equipment != null ? equipment.getEquipmentCode() : event.getEquipmentId();
+        String equipmentName = equipment != null ? equipment.getEquipmentName() : null;
         return new AlertSummary(
             event.getId(),
             event.getEventNo(),
             event.getLevelCode(),
             event.getLevelName(),
-            event.getEquipmentId(),
-            event.getEquipmentId(),
+            equipmentId,
+            equipmentCode,
             equipmentName,
             event.getDescription(),
             event.getStatus() != null ? event.getStatus().name() : "UNKNOWN",
             event.getOccurredAt() != null ? event.getOccurredAt().format(FORMATTER) : "-",
             event.getReporterName()
         );
+    }
+
+    private Optional<Equipment> findEquipment(String equipmentReference) {
+        if (equipmentReference == null || equipmentReference.isBlank()) {
+            return Optional.empty();
+        }
+        Optional<Equipment> byCode = equipmentRepository.findByEquipmentCode(equipmentReference);
+        if (byCode.isPresent()) {
+            return byCode;
+        }
+        try {
+            return equipmentRepository.findById(Long.parseLong(equipmentReference));
+        } catch (NumberFormatException exception) {
+            return Optional.empty();
+        }
     }
 
     private List<WorkOrder> findProductionOrders(String workshopId) {
