@@ -8,7 +8,7 @@ All storage switches default to `false`.
 
 | Property | Capability | Notes |
 | --- | --- | --- |
-| `meta.common.storage.database.enabled` | JDBC/DataSource/JPA and MyBatis-Plus auto-configuration | Enables Spring Boot JDBC/DataSource/JPA and MyBatis-Plus auto-configuration. When false, the common import filter excludes them so a shared `spring.datasource.*` URL cannot create a connection pool. Database services explicitly enable this switch and declare MyBatis/PostgreSQL dependencies in their own POM. Each service owns `spring.datasource.*`, including URL, username, password and pool settings. |
+| `meta.common.storage.database.enabled` | JDBC/DataSource/JPA and MyBatis-Plus defaults | Enables Spring Boot JDBC/DataSource/JPA and MyBatis-Plus auto-configuration. Common supplies a default pagination interceptor, `ConfigurationCustomizer`, `MetaObjectHandler` and `GlobalConfig`; every default backs off when a service provides its own bean. When false, the common import filter excludes JDBC/DataSource/JPA and MyBatis-Plus auto-configuration so a shared `spring.datasource.*` URL cannot create a connection pool. Database services explicitly enable this switch and declare MyBatis, jsqlparser and PostgreSQL dependencies in their own POM. Each service owns `spring.datasource.*`, including URL, username, password and pool settings. |
 | `meta.common.storage.redis.enabled` | Redis connection, templates, cache and blacklist helpers | Enables Spring Boot Redis auto-configuration and common templates/cache helpers. The connection factory is created by Spring Boot from `spring.data.redis.*`, including host, port, username, password, database, SSL, cluster/sentinel and pool settings. A service can override the connection factory, templates or cache manager. When false, both Redis data and Redis Actuator health auto-configurations are filtered out. |
 | `meta.common.storage.elasticsearch.enabled` | Elasticsearch client and operations | Uses `elasticsearch.hosts`; a service can provide its own `ElasticsearchClient` or `ElasticsearchOperations`. |
 | `meta.common.storage.rocketmq.enabled` | RocketMQ producer and consumer helpers | Registers helpers only. Producers and consumers are not started automatically. |
@@ -94,7 +94,7 @@ storage:
 
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
 
-- Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-join-boot-starter` when using `MPJBaseMapper`, `mybatis-plus-jsqlparser` when using pagination interceptors, `postgresql`
+- Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
 - Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
