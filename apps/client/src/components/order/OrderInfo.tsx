@@ -3,15 +3,16 @@ import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
+import type { OrderView } from '@/src/types/order'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
 
 interface OrderInfoProps {
-  order: any
+  order: OrderView
 }
 
-function formatOrderDate(date: string) {
+function formatOrderDate(date: string | null) {
   return date ? new Date(date).toLocaleString() : '-'
 }
 
@@ -41,7 +42,7 @@ export function OrderInfo({ order }: OrderInfoProps) {
   return (
     <View style={[styles.section, { backgroundColor: colors.card }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('orders.info_title')}</Text>
-      <InfoRow label={t('orders.order_no')} value={order.orderSn || order.id} colors={colors} />
+      <InfoRow label={t('orders.order_no')} value={order.orderSn || String(order.id)} colors={colors} />
       <InfoRow label={t('orders.create_time')} value={formatOrderDate(order.createTime)} colors={colors} />
       <InfoRow label={t('orders.pay_time')} value={formatOrderDate(order.paymentTime)} colors={colors} />
       <InfoRow label={t('orders.pay_type')} value={getPayTypeText(order.payType, t)} colors={colors} />
