@@ -1,6 +1,6 @@
 # Common Auto-Configuration
 
-The `common` module provides reusable defaults. Adding it as a Maven dependency does not enable every integration.
+The `common` module provides reusable defaults. Adding it as a Maven dependency does not enable every integration. OpenAPI defaults are registered only when Swagger model classes are present. Servlet services declare `springdoc-openapi-starter-webmvc-ui` directly; the reactive gateway declares `springdoc-openapi-starter-webflux-ui`. The common module keeps the MVC starter optional so it does not add Spring MVC to the gateway.
 
 ## Storage capabilities
 
