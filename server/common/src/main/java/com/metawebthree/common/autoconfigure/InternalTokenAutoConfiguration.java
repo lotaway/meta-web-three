@@ -13,8 +13,8 @@ import org.springframework.context.annotation.Bean;
 import com.metawebthree.common.utils.InternalTokenUtil;
 
 /**
- * Registers the shared HMAC token utility for every service that depends on the
- * common module, including the reactive gateway (the token is generated there).
+ * Registers the shared HMAC token utility only for services that explicitly enable
+ * {@code meta.common.features.internal-token.enabled}, including the reactive gateway.
  *
  * <p>This replaces the old practice of listing {@code com.metawebthree.common.*}
  * subpackages in every application's {@code scanBasePackages}, or manually
