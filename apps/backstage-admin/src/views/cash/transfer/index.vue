@@ -1,19 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCashTransferAPI, getCashTransferAPI, listActiveBankAccountsAPI, listCashTransfersAPI, deleteCashTransferAPI, submitCashTransferAPI, approveCashTransferAPI, rejectCashTransferAPI, cancelCashTransferAPI } from '@/apis/cash'
 import type { BankAccount, CashTransfer } from '@/apis/cash'
-import { DEFAULT_PAGE_SIZE } from '@/constants'
 import { getLocale, t } from '@/locales'
-import { Search, Plus, Delete, Check, Close } from '@element-plus/icons-vue'
+import { Search, Plus } from '@element-plus/icons-vue'
 
-const listQuery = reactive({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  status: ''
-})
+const listQuery = reactive({ status: '' })
 const list = ref<CashTransfer[]>([])
-const total = ref(0)
 const listLoading = ref(true)
 const accounts = ref<BankAccount[]>([])
 const dialogVisible = ref(false)
@@ -37,23 +31,21 @@ const getList = async () => {
     if (listQuery.status) params.status = listQuery.status
     
     const response = await listCashTransfersAPI(params)
-    listLoading.value = false
     list.value = response.data || []
-    total.value = response.data?.length || 0
   } catch (error) {
-    listLoading.value = false
     console.error('Failed to load transfer list:', error)
+    ElMessage.error(t('cash.transfer.loadFailed'))
+  } finally {
+    listLoading.value = false
   }
 }
 
 const handleSearch = () => {
-  listQuery.pageNum = 1
   getList()
 }
 
 const handleReset = () => {
   listQuery.status = ''
-  listQuery.pageNum = 1
   getList()
 }
 
@@ -132,56 +124,61 @@ const handleView = async (row: CashTransfer) => {
 const handleSubmit = async (row: CashTransfer) => {
   try {
     await submitCashTransferAPI(row.id)
-    ElMessage.success('Submitted successfully')
-    getList()
+    ElMessage.success(t('cash.transfer.submitSuccess'))
+    await getList()
   } catch (error) {
     console.error('Failed to submit transfer:', error)
+    ElMessage.error(t('cash.transfer.submitFailed'))
   }
 }
 
 const handleApprove = async (row: CashTransfer) => {
   try {
     await approveCashTransferAPI(row.id)
-    ElMessage.success('Approved successfully')
-    getList()
+    ElMessage.success(t('cash.transfer.approveSuccess'))
+    await getList()
   } catch (error) {
     console.error('Failed to approve transfer:', error)
+    ElMessage.error(t('cash.transfer.approveFailed'))
   }
 }
 
 const handleReject = async (row: CashTransfer) => {
   try {
     await rejectCashTransferAPI(row.id)
-    ElMessage.success('Rejected successfully')
-    getList()
+    ElMessage.success(t('cash.transfer.rejectSuccess'))
+    await getList()
   } catch (error) {
     console.error('Failed to reject transfer:', error)
+    ElMessage.error(t('cash.transfer.rejectFailed'))
   }
 }
 
 const handleCancel = async (row: CashTransfer) => {
   try {
     await cancelCashTransferAPI(row.id)
-    ElMessage.success('Cancelled successfully')
-    getList()
+    ElMessage.success(t('cash.transfer.cancelSuccess'))
+    await getList()
   } catch (error) {
     console.error('Failed to cancel transfer:', error)
+    ElMessage.error(t('cash.transfer.cancelFailed'))
   }
 }
 
 const handleDelete = async (row: CashTransfer) => {
   try {
-    await ElMessageBox.confirm('Are you sure to delete this record?', 'Confirm', {
-      confirmButtonText: 'Confirm',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('cash.transfer.confirmDelete'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
     await deleteCashTransferAPI(row.id)
-    ElMessage.success('Deleted successfully')
-    getList()
+    ElMessage.success(t('cash.transfer.deleteSuccess'))
+    await getList()
   } catch (error) {
-    if (error !== 'cancel') {
+    if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete transfer:', error)
+      ElMessage.error(t('cash.transfer.deleteFailed'))
     }
   }
 }
@@ -190,6 +187,15 @@ const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
   return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
+
+const statusOptions = computed(() => [
+  { label: t('cash.transfer.draft'), value: 'DRAFT' },
+  { label: t('cash.transfer.pending'), value: 'PENDING_APPROVAL' },
+  { label: t('cash.transfer.approved'), value: 'APPROVED' },
+  { label: t('cash.transfer.rejected'), value: 'REJECTED' },
+  { label: t('cash.transfer.executed'), value: 'EXECUTED' },
+  { label: t('cash.transfer.cancelled'), value: 'CANCELLED' }
+])
 
 const getStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
@@ -225,7 +231,7 @@ onMounted(() => {
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ t('cash.transfer.title') || 'Cash Transfer Management' }}</span>
+          <span>{{ t('cash.transfer.title') }}</span>
           <el-button type="primary" @click="handleAdd">
             <el-icon><Plus /></el-icon>
             {{ t('common.add') }}
@@ -233,32 +239,46 @@ onMounted(() => {
         </div>
       </template>
       
+      <el-form inline class="search-form">
+        <el-form-item :label="t('cash.transfer.status')">
+          <el-select v-model="listQuery.status" clearable>
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">
+            <el-icon><Search /></el-icon>
+            {{ t('common.search') }}
+          </el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
+        </el-form-item>
+      </el-form>
       <el-table v-loading="listLoading" :data="list" border style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="transferNo" label="Transfer No." width="180" />
-        <el-table-column prop="fromAccountName" label="From Account" min-width="150" />
-        <el-table-column prop="toAccountName" label="To Account" min-width="150" />
-        <el-table-column prop="amount" label="Amount" width="150">
+        <el-table-column prop="id"  :label="t('cash.transfer.id')"  width="80" />
+        <el-table-column prop="transferNo"  :label="t('cash.transfer.transferNo')"  width="180" />
+        <el-table-column prop="fromAccountName"  :label="t('cash.transfer.fromAccount')"  min-width="150" />
+        <el-table-column prop="toAccountName"  :label="t('cash.transfer.toAccount')"  min-width="150" />
+        <el-table-column prop="amount"  :label="t('cash.transfer.amount')"  width="150">
           <template #default="{ row }">
-            ¥{{ formatMoney(row.amount) }}
+            {{ row.currency }} {{ formatMoney(row.amount) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="Status" width="120">
+        <el-table-column prop="status"  :label="t('cash.transfer.status')"  width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" size="small">
               {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="Created At" width="180" />
-        <el-table-column fixed="right" label="Operations" width="260">
+        <el-table-column prop="createdAt"  :label="t('cash.transfer.createdAt')"  width="180" />
+        <el-table-column fixed="right"  :label="t('cash.transfer.operations')"  width="260">
           <template #default="{ row }">
             <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as CashTransfer)">{{ t('cash.transfer.view') }}</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as CashTransfer)">Submit</el-button>
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as CashTransfer)">Approve</el-button>
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="danger" size="small" @click="handleReject(row as CashTransfer)">Reject</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleCancel(row as CashTransfer)">Cancel</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleDelete(row as CashTransfer)">Delete</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as CashTransfer)">{{ t('cash.transfer.submit') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as CashTransfer)">{{ t('cash.transfer.approve') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="danger" size="small" @click="handleReject(row as CashTransfer)">{{ t('cash.transfer.reject') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleCancel(row as CashTransfer)">{{ t('cash.transfer.cancel') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleDelete(row as CashTransfer)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -322,6 +342,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.search-form {
+  margin-bottom: 20px;
+}
+
 .cash-transfer-container {
   padding: 20px;
 }
