@@ -15,7 +15,8 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
-import { commentApi, DEFAULT_USER_ID } from '@/api/generated'
+import { commentApi } from '@/api/generated'
+import { useAuth } from '@/contexts/AuthContext'
 import * as ImagePicker from 'expo-image-picker'
 
 type AppColors = typeof Colors.light
@@ -30,6 +31,7 @@ interface OrderItem {
 }
 
 function buildCommentPayload(
+  userId: number,
   productId: number,
   productName: string,
   rating: number,
@@ -38,7 +40,7 @@ function buildCommentPayload(
   productAttr: string
 ) {
   return {
-    xUserId: DEFAULT_USER_ID,
+    xUserId: userId,
     commentParam: {
       productId,
       productName,
@@ -110,23 +112,27 @@ function useReviewState() {
 
 type ReviewState = ReturnType<typeof useReviewState>
 
-function submitReviewFromForm(productId: number, productName: string, state: ReviewState) {
+function submitReviewFromForm(userId: number | null, productId: number, productName: string, state: ReviewState) {
+  if (!userId) {
+    Alert.alert('提示', '请先登录')
+    return
+  }
   if (state.content.trim().length === 0) {
     Alert.alert('提示', '请输入评价内容')
     return
   }
-  const payload = buildCommentPayload(productId, productName, state.rating, state.content, state.images, state.productAttr)
+  const payload = buildCommentPayload(userId, productId, productName, state.rating, state.content, state.images, state.productAttr)
   submitComment(payload, state.setSubmitting, router)
 }
 
-function createReviewActions(productId: number, productName: string, state: ReviewState) {
+function createReviewActions(userId: number | null, productId: number, productName: string, state: ReviewState) {
   return {
     onBack: () => router.back(),
     onRate: state.setRating,
     onContentChange: state.setContent,
     onPickImage: () => pickReviewImage(state.images, state.setImages),
     onRemoveImage: (index: number) => removeReviewImage(index, state.images, state.setImages),
-    onSubmit: () => submitReviewFromForm(productId, productName, state),
+    onSubmit: () => submitReviewFromForm(userId, productId, productName, state),
   }
 }
 
@@ -136,12 +142,13 @@ function useReviewController() {
   const colorScheme = useColorScheme() ?? 'light'
   const colors = Colors[colorScheme]
   const params = useLocalSearchParams()
+  const { userId } = useAuth()
   const orderId = params.orderId ? parseInt(params.orderId as string, 10) : 0
   const productId = params.productId ? parseInt(params.productId as string, 10) : 0
   const productName = params.productName as string || ''
   const productPic = params.productPic as string || ''
   const state = useReviewState()
-  return { colors, orderId, productId, productName, productPic, ...state, ...createReviewActions(productId, productName, state) }
+  return { colors, orderId, productId, productName, productPic, ...state, ...createReviewActions(userId, productId, productName, state) }
 }
 
 interface ReviewViewProps extends ReviewActions {
