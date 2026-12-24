@@ -227,7 +227,11 @@ public class CashController {
 
     // ==================== Bank Reconciliation APIs ====================
     @PostMapping("/reconciliation")
-    public ResponseEntity<Map<String, Object>> createBankReconciliation(@RequestBody BankReconciliationCreateCommand command) {
+    public ResponseEntity<Map<String, Object>> createBankReconciliation(
+            @RequestBody BankReconciliationCreateCommand command,
+            @RequestHeader("X-User-Id") Long userId) {
+        command.setCreatedBy(userId);
+        command.setCreatorName(String.valueOf(userId));
         Long id = commandService.createBankReconciliation(command);
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
@@ -262,8 +266,8 @@ public class CashController {
     @PostMapping("/reconciliation/{id}/approve")
     public ResponseEntity<Map<String, Object>> approveBankReconciliation(
             @PathVariable Long id,
-            @RequestBody ApproveRequest request) {
-        commandService.approveBankReconciliation(id, request.getApproverId(), request.getApproverName());
+            @RequestHeader("X-User-Id") Long approverId) {
+        commandService.approveBankReconciliation(id, approverId, String.valueOf(approverId));
         return ResponseEntity.ok(Map.of("success", true));
     }
 
