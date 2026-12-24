@@ -265,7 +265,9 @@
         "score": "Score {{score}}",
         "fallback_reason": "Recommendation #{{id}}"
       }
-    }
+    },
+    "scan": "Scan",
+    "notifications": "Notifications"
   },
   "profile": {
     "nickname_guest": "Guest",
