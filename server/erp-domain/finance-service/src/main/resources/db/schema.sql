@@ -415,6 +415,10 @@ CREATE TABLE IF NOT EXISTS cash_plan (
     department_id BIGINT,
     department_name VARCHAR(128),
     status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+    total_amount DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    inflow_amount DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    outflow_amount DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
     remark VARCHAR(500),
     created_by BIGINT,
     creator_name VARCHAR(100),
@@ -434,6 +438,7 @@ CREATE TABLE IF NOT EXISTS cash_plan_line (
     category_name VARCHAR(128) NOT NULL,
     flow_direction VARCHAR(16) NOT NULL,
     planned_amount DECIMAL(18, 2) NOT NULL CHECK (planned_amount >= 0),
+    actual_amount DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
     planned_date DATE NOT NULL,
     sort INTEGER NOT NULL DEFAULT 0,
     remark VARCHAR(500)
@@ -490,7 +495,7 @@ CREATE TABLE IF NOT EXISTS cash_flow_forecast_item (
     amount DECIMAL(18, 2) NOT NULL CHECK (amount >= 0),
     predicted_date DATE NOT NULL,
     description VARCHAR(500),
-    confidence_level VARCHAR(32),
+    confidence_level INTEGER,
     remark VARCHAR(500)
 );
 CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_item_forecast ON cash_flow_forecast_item (forecast_id);
