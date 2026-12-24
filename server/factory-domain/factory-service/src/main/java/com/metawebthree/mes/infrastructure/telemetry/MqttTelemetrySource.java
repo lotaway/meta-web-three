@@ -65,7 +65,7 @@ public class MqttTelemetrySource implements TelemetrySource {
                 if (consumer != null) consumer.accept(point);
             }
         } catch (Exception e) {
-            log.error("Failed to normalize MQTT telemetry from {}: {}", topic, e.getMessage());
+            log.error("Failed to normalize MQTT telemetry from {}", topic, e);
         }
     }
 }
