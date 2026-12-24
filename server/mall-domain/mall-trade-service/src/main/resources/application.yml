@@ -131,7 +131,7 @@ payment:
     enabled: true
   reconciliation:
     payment-platform-api-url: ${RECONCILIATION_PAYMENT_PLATFORM_API_URL:}
-    message-service-url: ${RECONCILIATION_MESSAGE_SERVICE_URL:}
+    notification-recipient-ids: ${RECONCILIATION_NOTIFICATION_RECIPIENT_IDS:}
     dingtalk-webhook-url: ${RECONCILIATION_DINGTALK_WEBHOOK_URL:}
     report-storage-path: ${RECONCILIATION_REPORT_STORAGE_PATH:/tmp/reconciliation-reports}
 # 促销配置（promotion-service）
