@@ -15,7 +15,8 @@ import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import { orderApi, DEFAULT_USER_ID, API_BASE_URL } from '@/api/generated'
+import { orderApi, API_BASE_URL } from '@/api/generated'
+import type { OrderItemView, OrderView } from '@/src/types/order'
 import { useAuth } from '@/contexts/AuthContext'
 import { OrderInfo } from '@/components/order/OrderInfo'
 import { ProductList } from '@/components/order/ProductList'
@@ -34,6 +35,8 @@ function getStatusText(status: number, t: Translate): string {
     2: t('orders.status_received'),
     3: t('orders.status_completed'),
     4: t('orders.status_refund'),
+    5: t('orders.status_cancelled'),
+    6: t('orders.status_unknown'),
   }
   return statusTexts[status] || ''
 }
@@ -51,15 +54,16 @@ function getStatusColor(status: number, colors: AppColors): string {
 
 async function loadOrderDetail(
   orderId: number,
-  setOrder: React.Dispatch<React.SetStateAction<any>>,
+  userId: number,
+  setOrder: React.Dispatch<React.SetStateAction<OrderView | null>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   t: Translate
 ): Promise<void> {
   setLoading(true)
   try {
-    const response = await orderApi.detail1({ xUserId: DEFAULT_USER_ID, id: orderId } as any)
+    const response = await orderApi.detail1({ xUserId: userId, id: orderId })
     if (response.data) {
-      setOrder(response.data)
+      setOrder(response.data as OrderView)
     }
   } catch (error) {
     console.error('Failed to load order:', error)
@@ -69,9 +73,9 @@ async function loadOrderDetail(
   }
 }
 
-async function cancelOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
+async function cancelOrder(orderId: number, userId: number, reload: () => void, t: Translate): Promise<void> {
   try {
-    await orderApi.cancel({ id: orderId } as any)
+    await orderApi.cancel({ xUserId: userId, id: orderId })
     Alert.alert(t('common.success'), t('orders.cancel_success'))
     reload()
   } catch (error) {
@@ -79,9 +83,9 @@ async function cancelOrder(orderId: number, reload: () => void, t: Translate): P
   }
 }
 
-async function receiveOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
+async function receiveOrder(orderId: number, userId: number, reload: () => void, t: Translate): Promise<void> {
   try {
-    await orderApi.confirmReceive({ id: orderId } as any)
+    await orderApi.confirmReceive({ xUserId: userId, id: orderId })
     Alert.alert(t('common.success'), t('orders.confirm_receive_success'))
     reload()
   } catch (error) {
@@ -89,17 +93,18 @@ async function receiveOrder(orderId: number, reload: () => void, t: Translate): 
   }
 }
 
-function contactDelivery(order: any) {
+function contactDelivery(order: OrderView | null) {
   if (order?.deliveryCompanyPhone) {
     Linking.openURL(`tel:${order.deliveryCompanyPhone}`)
   }
 }
 
-async function createOrderConversation(orderId: number, router: AppRouter): Promise<void> {
+async function createOrderConversation(orderId: number, userId: number | null, router: AppRouter): Promise<void> {
+  if (!userId) return
   try {
     const res = await fetch(`${API_BASE_URL}/cs/conversation/create`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-User-Id': String(DEFAULT_USER_ID) },
+      headers: { 'Content-Type': 'application/json', 'X-User-Id': String(userId) },
       body: JSON.stringify({ channel: 'ORDER', orderId: Number(orderId) }),
     })
     const json = await res.json()
@@ -131,7 +136,7 @@ function showReceiveConfirm(orderId: number, reload: () => void, t: Translate) {
   )
 }
 
-function navigateToReview(orderId: number, router: AppRouter, item: any) {
+function navigateToReview(orderId: number, router: AppRouter, item: OrderItemView) {
   router.push({
     pathname: '/orders/[id]/review',
     params: {
@@ -143,25 +148,25 @@ function navigateToReview(orderId: number, router: AppRouter, item: any) {
   })
 }
 
-function createDetailActions(router: AppRouter, t: Translate, orderId: number, order: any, reload: () => void) {
+function createDetailActions(router: AppRouter, t: Translate, orderId: number, userId: number | null, order: OrderView | null, reload: () => void) {
   return {
     onBack: () => router.back(),
     onPay: () => router.push({ pathname: '/checkout', params: { orderId } }),
     onViewLogistics: () => router.push({ pathname: '/orders/[id]/logistics', params: { id: orderId } }),
     onRefund: () => router.push({ pathname: '/orders/[id]/refund', params: { id: orderId } }),
-    onReview: (item: any) => navigateToReview(orderId, router, item),
-    onCancel: () => showCancelConfirm(orderId, reload, t),
-    onConfirmReceive: () => showReceiveConfirm(orderId, reload, t),
+    onReview: (item: OrderItemView) => navigateToReview(orderId, router, item),
+    onCancel: () => userId && showCancelConfirm(orderId, () => cancelOrder(orderId, userId, reload, t), t),
+    onConfirmReceive: () => userId && showReceiveConfirm(orderId, () => receiveOrder(orderId, userId, reload, t), t),
     onContactDelivery: () => contactDelivery(order),
     onReviewItem: () => router.push(`/review?orderId=${String(orderId)}` as any),
-    onContactService: () => createOrderConversation(orderId, router),
+    onContactService: () => createOrderConversation(orderId, userId, router),
   }
 }
 
 type DetailActions = ReturnType<typeof createDetailActions>
 
 function useDetailState() {
-  const [order, setOrder] = useState<any>(null)
+  const [order, setOrder] = useState<OrderView | null>(null)
   const [loading, setLoading] = useState(true)
   return { order, setOrder, loading, setLoading }
 }
@@ -175,9 +180,9 @@ function useOrderDetailController() {
   const params = useLocalSearchParams()
   const orderId = params.id ? parseInt(params.id as string, 10) : 0
   const state = useDetailState()
-  const loadOrder = () => loadOrderDetail(orderId, state.setOrder, state.setLoading, t)
-  useEffect(() => { loadOrder() }, [orderId])
-  const actions = createDetailActions(router, t, orderId, state.order, loadOrder)
+  const loadOrder = () => userId ? loadOrderDetail(orderId, userId, state.setOrder, state.setLoading, t) : state.setLoading(false)
+  useEffect(() => { loadOrder() }, [orderId, userId])
+  const actions = createDetailActions(router, t, orderId, userId, state.order, loadOrder)
   return { t, colors, ...state, ...actions }
 }
 
@@ -267,7 +272,7 @@ function StatusSection({ status, deliveryCompanyName, colors, t, onViewLogistics
   )
 }
 
-function ReceiverAddress({ order }: { order: any }) {
+function ReceiverAddress({ order }: { order: OrderView }) {
   if (!order.receiverName) return null
   return (
     <AddressInfo
@@ -284,10 +289,10 @@ function ReceiverAddress({ order }: { order: any }) {
 interface OrderDetailViewProps extends DetailActions {
   colors: AppColors
   t: Translate
-  order: any
+  order: OrderView
 }
 
-function OrderPayment({ order, colors }: { order: any; colors: AppColors }) {
+function OrderPayment({ order }: { order: OrderView }) {
   return (
     <PaymentInfo
       totalAmount={order.totalAmount}
