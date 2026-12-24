@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
+import { createCashFlowForecastAPI, listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
 import type { CashFlowForecast } from '@/apis/cash'
 import { DEFAULT_PAGE_SIZE } from '@/constants'
-import { t } from '@/locales'
+import { getLocale, t } from '@/locales'
 import { Search, Plus, Delete } from '@element-plus/icons-vue'
 
 const listQuery = reactive({
@@ -15,6 +15,26 @@ const listQuery = reactive({
 const list = ref<CashFlowForecast[]>([])
 const total = ref(0)
 const listLoading = ref(true)
+const dialogVisible = ref(false)
+const saveLoading = ref(false)
+const forecastForm = reactive({
+  forecastDate: '',
+  startDate: '',
+  endDate: '',
+  currency: 'CNY',
+  openingBalance: 0,
+  remark: '',
+  items: [] as Array<{
+    categoryCode: string
+    categoryName: string
+    flowDirection: string
+    amount: number
+    predictedDate: string
+    description: string
+    confidenceLevel: number
+    remark: string
+  }>
+})
 
 const getList = async () => {
   listLoading.value = true
@@ -44,7 +64,66 @@ const handleReset = () => {
 }
 
 const handleAdd = () => {
-  ElMessage.info('Create page not implemented yet')
+  Object.assign(forecastForm, {
+    forecastDate: '',
+    startDate: '',
+    endDate: '',
+    currency: 'CNY',
+    openingBalance: 0,
+    remark: '',
+    items: []
+  })
+  dialogVisible.value = true
+}
+
+const handleAddItem = () => {
+  forecastForm.items.push({
+    categoryCode: '',
+    categoryName: '',
+    flowDirection: 'INFLOW',
+    amount: 0,
+    predictedDate: '',
+    description: '',
+    confidenceLevel: 100,
+    remark: ''
+  })
+}
+
+const handleCreate = async () => {
+  if (!forecastForm.forecastDate || !forecastForm.startDate || !forecastForm.endDate
+      || forecastForm.startDate > forecastForm.endDate || forecastForm.openingBalance < 0) {
+    ElMessage.warning(t('cash.forecast.requiredFields'))
+    return
+  }
+  const invalidItem = forecastForm.items.some(item =>
+    !item.categoryCode.trim() || !item.categoryName.trim() || !item.predictedDate
+    || item.amount < 0 || item.predictedDate < forecastForm.startDate
+    || item.predictedDate > forecastForm.endDate
+  )
+  if (invalidItem) {
+    ElMessage.warning(t('cash.forecast.invalidItem'))
+    return
+  }
+  saveLoading.value = true
+  try {
+    await createCashFlowForecastAPI({
+      forecastDate: forecastForm.forecastDate,
+      startDate: forecastForm.startDate,
+      endDate: forecastForm.endDate,
+      currency: forecastForm.currency || 'CNY',
+      openingBalance: forecastForm.openingBalance,
+      remark: forecastForm.remark,
+      items: forecastForm.items
+    })
+    ElMessage.success(t('cash.forecast.createSuccess'))
+    dialogVisible.value = false
+    await getList()
+  } catch (error) {
+    console.error('Failed to create forecast:', error)
+    ElMessage.error(t('cash.forecast.createFailed'))
+  } finally {
+    saveLoading.value = false
+  }
 }
 
 const handleDelete = async (row: CashFlowForecast) => {
