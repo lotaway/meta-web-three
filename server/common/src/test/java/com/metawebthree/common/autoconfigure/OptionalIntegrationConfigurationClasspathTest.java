@@ -3,9 +3,11 @@ package com.metawebthree.common.autoconfigure;
 import com.metawebthree.common.cloud.DefaultS3Config;
 import com.metawebthree.common.cloud.MinioConfig;
 import com.metawebthree.common.config.RedisCacheConfig;
+import com.metawebthree.common.exception.Resilience4jExceptionHandler;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ComponentScan;
 
@@ -30,11 +32,24 @@ class OptionalIntegrationConfigurationClasspathTest {
     }
 
     @Test
+    void resilience4jExceptionHandlerIsSkippedWhenOptionalClassesAreMissing() {
+        new WebApplicationContextRunner()
+                .withClassLoader(new FilteredClassLoader("io.github.resilience4j"))
+                .withUserConfiguration(Resilience4jExceptionHandlerScan.class)
+                .run(context -> assertThat(context).doesNotHaveBean(Resilience4jExceptionHandler.class));
+    }
+
+    @Test
     void s3ConfigurationIsSkippedWhenS3ClassesAreMissing() {
         new ApplicationContextRunner()
                 .withClassLoader(new FilteredClassLoader("software.amazon.awssdk.services.s3"))
                 .withUserConfiguration(S3ConfigurationImport.class)
                 .run(context -> assertThat(context).doesNotHaveBean(DefaultS3Config.class));
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ComponentScan(basePackageClasses = Resilience4jExceptionHandler.class)
+    static class Resilience4jExceptionHandlerScan {
     }
 
     @Configuration(proxyBeanMethods = false)
