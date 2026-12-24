@@ -6,7 +6,6 @@ import {
 } from 'react-native'
 import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Colors } from '@/constants/Colors'
 import AddressSection from '@/components/checkout/AddressSection'
 import ProductListSection from '@/components/checkout/ProductListSection'
 import CouponSection from '@/components/checkout/CouponSection'
