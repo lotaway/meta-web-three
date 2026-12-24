@@ -34,8 +34,21 @@ public class MqttCommandPublisher {
             client.connect(opts);
             log.info("MQTT publisher connected to {}", brokerUrl);
         } catch (MqttException e) {
-            log.error("MQTT publisher connection failed: {}", e.getMessage());
+            if (client != null) {
+                try {
+                    client.close();
+                } catch (MqttException closeException) {
+                    e.addSuppressed(closeException);
+                } finally {
+                    client = null;
+                }
+            }
+            throw new IllegalStateException("MQTT publisher connection failed for " + brokerUrl, e);
         }
+    }
+
+    public boolean isConnected() {
+        return client != null && client.isConnected();
     }
 
     public boolean publish(String equipmentCode, String payload) {
@@ -52,19 +65,22 @@ public class MqttCommandPublisher {
             log.info("MQTT published to {}: {}", topic, payload);
             return true;
         } catch (MqttException e) {
-            log.error("MQTT publish failed for {}: {}", equipmentCode, e.getMessage());
+            log.error("MQTT publish failed for {}", equipmentCode, e);
             return false;
         }
     }
 
     public void disconnect() {
-        if (client != null && client.isConnected()) {
-            try {
+        if (client == null) return;
+        try {
+            if (client.isConnected()) {
                 client.disconnect();
-                client.close();
-            } catch (MqttException e) {
-                log.warn("MQTT disconnect error: {}", e.getMessage());
             }
+            client.close();
+        } catch (MqttException e) {
+            log.warn("MQTT disconnect failed", e);
+        } finally {
+            client = null;
         }
     }
 }

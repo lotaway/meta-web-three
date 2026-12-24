@@ -35,6 +35,9 @@ public class MqttTelemetryService implements CommandPublisher {
     private synchronized void ensureConnected() {
         if (connected) return;
         publisher.connect();
+        if (!publisher.isConnected()) {
+            throw new IllegalStateException("MQTT command publisher did not establish a connection");
+        }
         connected = true;
     }
 
