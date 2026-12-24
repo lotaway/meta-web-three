@@ -187,7 +187,7 @@
 
 - [ ] 修复 `apps/client` 的鉴权 token 存储。
   - 已完成：`tokenStorage.ts` 改用 `expo-secure-store`（iOS Keychain / Android Keystore）；TTL 由 `EXPO_PUBLIC_TOKEN_TTL_MS` 配置（默认 24h）并登记到 `.env.example`；`getToken()` 改为纯读取，过期清理拆成显式 `purgeExpiredToken()`；client jest 13 suites/124 tests、`tsc` 通过。（43430812）
-  - 遗留（HIGH）：生成客户端 `api/generated.ts:28-30` 用 `credentials:'include'` 却从不附加 token，`src/generated/api/apis/UserControllerApi.ts:335,374` 要求显式 `authorization`，而 `contexts/AuthContext.tsx:93,127,253` 调用时未传；`src/lib/api/interceptors.ts:6-80` 靠 import 副作用注册，`initializeApiInterceptors()` 从未调用。
+  - 已修复：`api/generated.ts` 的 OpenAPI `Configuration` 增加异步 `pre` middleware，从 SecureStore 读取 token 并统一写入 `Authorization: Bearer ...`，覆盖所有生成 API；SSO/手机号登录先暂存新 token，再请求需要网关注入 `X-User-Id` 的 `/sso/info`，资料读取失败时清除暂存 token。
   - 建议：为生成客户端加令牌中间件并显式初始化；web 端若要彻底消除 XSS 风险需改 httpOnly cookie（需网关侧配合）。
 
 - [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
