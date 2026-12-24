@@ -83,7 +83,7 @@
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [x] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 自动配置注册与替换行为尚未实现；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定和服务自定义 ConnectionFactory）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；Zookeeper Reactive discovery wrapper 自动配置注册与替换行为尚未实现；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
