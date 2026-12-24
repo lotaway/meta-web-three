@@ -422,6 +422,41 @@ public class CashCommandService {
     }
 
     // Bank Reconciliation operations
+    private java.util.List<BankReconciliation.ReconciliationItem> buildReconciliationItems(
+            java.util.List<BankReconciliationCreateCommand.ReconciliationItemCreateCommand> itemCommands,
+            java.time.LocalDate statementDate,
+            java.time.LocalDate statementEndDate) {
+        java.util.List<BankReconciliation.ReconciliationItem> items = new java.util.ArrayList<>();
+        if (itemCommands == null) return items;
+        for (BankReconciliationCreateCommand.ReconciliationItemCreateCommand itemCommand : itemCommands) {
+            if (itemCommand == null || itemCommand.getItemType() == null || itemCommand.getItemType().isBlank()
+                    || itemCommand.getItemDate() == null || itemCommand.getBankAmount() == null
+                    || itemCommand.getBookAmount() == null || itemCommand.getBankAmount().signum() < 0
+                    || itemCommand.getBookAmount().signum() < 0
+                    || itemCommand.getItemDate().isBefore(statementDate)
+                    || itemCommand.getItemDate().isAfter(statementEndDate)) {
+                throw new IllegalArgumentException("Reconciliation item details are invalid");
+            }
+            BankReconciliation.ReconciliationItem.ReconciliationItemStatus itemStatus = itemCommand.getReconciliationStatus() == null
+                    ? (itemCommand.getBankAmount().compareTo(itemCommand.getBookAmount()) == 0
+                        ? BankReconciliation.ReconciliationItem.ReconciliationItemStatus.MATCHED
+                        : BankReconciliation.ReconciliationItem.ReconciliationItemStatus.PENDING)
+                    : BankReconciliation.ReconciliationItem.ReconciliationItemStatus.valueOf(itemCommand.getReconciliationStatus());
+            BankReconciliation.ReconciliationItem item = new BankReconciliation.ReconciliationItem();
+            item.setItemType(itemCommand.getItemType());
+            item.setItemNo(itemCommand.getItemNo());
+            item.setItemDate(itemCommand.getItemDate());
+            item.setBankAmount(itemCommand.getBankAmount());
+            item.setBookAmount(itemCommand.getBookAmount());
+            item.setAmount(itemCommand.getBankAmount().subtract(itemCommand.getBookAmount()).abs());
+            item.setReconciliationStatus(itemStatus);
+            item.setDescription(itemCommand.getDescription());
+            item.setRemark(itemCommand.getRemark());
+            items.add(item);
+        }
+        return items;
+    }
+
     @Transactional
     public Long createBankReconciliation(BankReconciliationCreateCommand command) {
         if (command.getBankAccountId() == null) {
@@ -431,8 +466,9 @@ public class CashCommandService {
                 || command.getStatementDate().isAfter(command.getStatementEndDate())) {
             throw new IllegalArgumentException("Statement date range is invalid");
         }
-        if (command.getBankBalance() == null || command.getBookBalance() == null) {
-            throw new IllegalArgumentException("Bank and book balances are required");
+        if (command.getBankBalance() == null || command.getBookBalance() == null
+                || command.getBankBalance().signum() < 0 || command.getBookBalance().signum() < 0) {
+            throw new IllegalArgumentException("Bank and book balances must be non-negative");
         }
         BankAccount account = bankAccountRepository.findById(command.getBankAccountId())
             .orElseThrow(() -> new IllegalArgumentException("Bank account not found"));
@@ -454,35 +490,36 @@ public class CashCommandService {
             command.getCreatorName()
         );
         reconciliation.setRemark(command.getRemark());
-        if (command.getItems() != null) {
-            for (BankReconciliationCreateCommand.ReconciliationItemCreateCommand itemCommand : command.getItems()) {
-                if (itemCommand == null || itemCommand.getItemType() == null || itemCommand.getItemType().isBlank()
-                        || itemCommand.getItemDate() == null || itemCommand.getBankAmount() == null
-                        || itemCommand.getBookAmount() == null || itemCommand.getBankAmount().signum() < 0
-                        || itemCommand.getBookAmount().signum() < 0
-                        || itemCommand.getItemDate().isBefore(command.getStatementDate())
-                        || itemCommand.getItemDate().isAfter(command.getStatementEndDate())) {
-                    throw new IllegalArgumentException("Reconciliation item details are invalid");
-                }
-                BankReconciliation.ReconciliationItem.ReconciliationItemStatus itemStatus = itemCommand.getReconciliationStatus() == null
-                        ? (itemCommand.getBankAmount().compareTo(itemCommand.getBookAmount()) == 0
-                            ? BankReconciliation.ReconciliationItem.ReconciliationItemStatus.MATCHED
-                            : BankReconciliation.ReconciliationItem.ReconciliationItemStatus.PENDING)
-                        : BankReconciliation.ReconciliationItem.ReconciliationItemStatus.valueOf(itemCommand.getReconciliationStatus());
-                BankReconciliation.ReconciliationItem item = new BankReconciliation.ReconciliationItem();
-                item.setItemType(itemCommand.getItemType());
-                item.setItemNo(itemCommand.getItemNo());
-                item.setItemDate(itemCommand.getItemDate());
-                item.setBankAmount(itemCommand.getBankAmount());
-                item.setBookAmount(itemCommand.getBookAmount());
-                item.setAmount(itemCommand.getBankAmount().subtract(itemCommand.getBookAmount()).abs());
-                item.setReconciliationStatus(itemStatus);
-                item.setDescription(itemCommand.getDescription());
-                item.setRemark(itemCommand.getRemark());
-                reconciliation.addItem(item);
-            }
-        }
+        reconciliation.setItems(buildReconciliationItems(command.getItems(), command.getStatementDate(), command.getStatementEndDate()));
         return bankReconciliationRepository.save(reconciliation);
+    }
+
+    @Transactional
+    public void updateBankReconciliation(Long id, BankReconciliationUpdateCommand command) {
+        BankReconciliation reconciliation = bankReconciliationRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Bank reconciliation not found"));
+        if (reconciliation.getStatus() != BankReconciliation.ReconciliationStatus.DRAFT) {
+            throw new IllegalStateException("Only draft reconciliations can be updated");
+        }
+        if (command.getBankAccountId() == null || command.getStatementDate() == null
+                || command.getStatementEndDate() == null || command.getStatementDate().isAfter(command.getStatementEndDate())
+                || command.getBankBalance() == null || command.getBookBalance() == null
+                || command.getBankBalance().signum() < 0 || command.getBookBalance().signum() < 0) {
+            throw new IllegalArgumentException("Reconciliation details are invalid");
+        }
+        BankAccount account = bankAccountRepository.findById(command.getBankAccountId())
+            .orElseThrow(() -> new IllegalArgumentException("Bank account not found"));
+        if (account.getStatus() != BankAccount.BankAccountStatus.ACTIVE
+                || !Boolean.TRUE.equals(account.getIsActive())) {
+            throw new IllegalStateException("Bank account must be active");
+        }
+        java.util.List<BankReconciliation.ReconciliationItem> items = buildReconciliationItems(
+                command.getItems(), command.getStatementDate(), command.getStatementEndDate());
+        reconciliation.updateDraft(account.getId(), account.getAccountName(), account.getBankName(),
+                command.getStatementDate(), command.getStatementEndDate(), command.getBankBalance(),
+                command.getBookBalance(), command.getRemark(), items);
+        bankReconciliationRepository.replaceItems(id, items);
+        bankReconciliationRepository.update(reconciliation);
     }
 
     @Transactional
