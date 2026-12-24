@@ -158,7 +158,10 @@ function createDetailActions(router: AppRouter, t: Translate, orderId: number, u
     onCancel: () => userId && showCancelConfirm(orderId, userId, reload, t),
     onConfirmReceive: () => userId && showReceiveConfirm(orderId, userId, reload, t),
     onContactDelivery: () => contactDelivery(order),
-    onReviewItem: () => router.push(`/review?orderId=${String(orderId)}` as any),
+    onReviewItem: () => {
+      const firstItem = order?.orderItems[0]
+      if (firstItem) navigateToReview(orderId, router, firstItem)
+    },
     onContactService: () => createOrderConversation(orderId, userId, router),
   }
 }
