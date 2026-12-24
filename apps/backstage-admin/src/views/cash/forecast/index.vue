@@ -3,17 +3,10 @@ import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCashFlowForecastAPI, listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
 import type { CashFlowForecast } from '@/apis/cash'
-import { DEFAULT_PAGE_SIZE } from '@/constants'
 import { getLocale, t } from '@/locales'
-import { Search, Plus, Delete } from '@element-plus/icons-vue'
+import { Plus } from '@element-plus/icons-vue'
 
-const listQuery = reactive({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  forecastDate: ''
-})
 const list = ref<CashFlowForecast[]>([])
-const total = ref(0)
 const listLoading = ref(true)
 const dialogVisible = ref(false)
 const saveLoading = ref(false)
@@ -39,29 +32,14 @@ const forecastForm = reactive({
 const getList = async () => {
   listLoading.value = true
   try {
-    const params: Record<string, any> = {}
-    if (listQuery.forecastDate) params.forecastDate = listQuery.forecastDate
-    
-    const response = await listCashFlowForecastsAPI(params)
+    const response = await listCashFlowForecastsAPI()
     list.value = response.data || []
-    total.value = response.data?.length || 0
   } catch (error) {
     console.error('Failed to load forecast list:', error)
     ElMessage.error(t('cash.forecast.loadFailed'))
   } finally {
     listLoading.value = false
   }
-}
-
-const handleSearch = () => {
-  listQuery.pageNum = 1
-  getList()
-}
-
-const handleReset = () => {
-  listQuery.forecastDate = ''
-  listQuery.pageNum = 1
-  getList()
 }
 
 const handleAdd = () => {
@@ -176,22 +154,22 @@ onMounted(() => {
         <el-table-column prop="endDate"  :label="t('cash.forecast.endDate')" width="120" />
         <el-table-column prop="openingBalance"  :label="t('cash.forecast.openingBalance')" width="150">
           <template #default="{ row }">
-            ¥{{ formatMoney(row.openingBalance) }}
+            {{ row.currency }} {{ formatMoney(row.openingBalance) }}
           </template>
         </el-table-column>
         <el-table-column prop="predictedInflow"  :label="t('cash.forecast.predictedInflow')" width="150">
           <template #default="{ row }">
-            ¥{{ formatMoney(row.predictedInflow) }}
+            {{ row.currency }} {{ formatMoney(row.predictedInflow) }}
           </template>
         </el-table-column>
         <el-table-column prop="predictedOutflow"  :label="t('cash.forecast.predictedOutflow')" width="150">
           <template #default="{ row }">
-            ¥{{ formatMoney(row.predictedOutflow) }}
+            {{ row.currency }} {{ formatMoney(row.predictedOutflow) }}
           </template>
         </el-table-column>
         <el-table-column prop="predictedClosingBalance"  :label="t('cash.forecast.predictedClosing')" width="150">
           <template #default="{ row }">
-            ¥{{ formatMoney(row.predictedClosingBalance) }}
+            {{ row.currency }} {{ formatMoney(row.predictedClosingBalance) }}
           </template>
         </el-table-column>
         <el-table-column prop="createdAt"  :label="t('cash.forecast.createdAt')" width="180" />
