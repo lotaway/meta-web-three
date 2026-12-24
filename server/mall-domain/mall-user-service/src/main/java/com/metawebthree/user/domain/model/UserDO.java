@@ -1,5 +1,6 @@
 package com.metawebthree.user.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -26,6 +27,7 @@ public class UserDO extends BaseDO {
     private String email;
     @EncryptField
     private String telephone;
+    @JsonIgnore
     private String password;
     private Long typeId;
     private Integer integration;
