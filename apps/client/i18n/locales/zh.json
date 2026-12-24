@@ -67,6 +67,9 @@
     "go_login": "去登录"
   },
   "search": {
+    "back": "返回",
+    "image_search": "图片搜索",
+    "clear_keyword": "清除搜索内容",,
     "btn": "搜索",
     "history": "搜索历史",
     "hot": "热门搜索",
