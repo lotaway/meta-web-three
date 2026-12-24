@@ -172,6 +172,24 @@ const getStatusLabel = (status: string) => {
   return statusMap[status] || status
 }
 
+const getItemStatusLabel = (status: string) => {
+  const statusMap: Record<string, string> = {
+    MATCHED: t('cash.reconciliation.matched'),
+    PENDING: t('cash.reconciliation.itemPending'),
+    ADJUSTED: t('cash.reconciliation.itemAdjusted')
+  }
+  return statusMap[status] || status
+}
+
+const getItemStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+  const statusMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    MATCHED: 'success',
+    PENDING: 'warning',
+    ADJUSTED: 'primary'
+  }
+  return statusMap[status] || 'info'
+}
+
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
   const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     DRAFT: 'info',
@@ -215,6 +233,33 @@ onMounted(() => {
         </el-form-item>
       </el-form>
       <el-table v-loading="listLoading" :data="list" border style="width: 100%">
+        <el-table-column type="expand">
+          <template #default="{ row }">
+            <el-table :data="row.items || []" border>
+              <el-table-column prop="itemType" :label="t('cash.reconciliation.itemType')" />
+              <el-table-column prop="itemNo" :label="t('cash.reconciliation.itemNo')" />
+              <el-table-column prop="itemDate" :label="t('cash.reconciliation.itemDate')" />
+              <el-table-column prop="bankAmount" :label="t('cash.reconciliation.itemBankAmount')">
+                <template #default="{ row: item }">{{ formatMoney(item.bankAmount) }}</template>
+              </el-table-column>
+              <el-table-column prop="bookAmount" :label="t('cash.reconciliation.itemBookAmount')">
+                <template #default="{ row: item }">{{ formatMoney(item.bookAmount) }}</template>
+              </el-table-column>
+              <el-table-column prop="amount" :label="t('cash.reconciliation.difference')">
+                <template #default="{ row: item }">{{ formatMoney(item.amount) }}</template>
+              </el-table-column>
+              <el-table-column prop="reconciliationStatus" :label="t('cash.reconciliation.itemStatus')">
+                <template #default="{ row: item }">
+                  <el-tag :type="getItemStatusType(item.reconciliationStatus)" size="small">
+                    {{ getItemStatusLabel(item.reconciliationStatus) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="description" :label="t('cash.reconciliation.description')" />
+            </el-table>
+            <el-empty v-if="!row.items?.length" :description="t('cash.reconciliation.noItems')" />
+          </template>
+        </el-table-column>
         <el-table-column prop="id"  :label="t('cash.reconciliation.id')"  width="80" />
         <el-table-column prop="reconciliationNo"  :label="t('cash.reconciliation.reconciliationNo')"  width="180" />
         <el-table-column prop="bankAccountName"  :label="t('cash.reconciliation.accountName')"  min-width="150" />
@@ -228,6 +273,9 @@ onMounted(() => {
           <template #default="{ row }">
             ¥{{ formatMoney(row.bookBalance) }}
           </template>
+        </el-table-column>
+        <el-table-column prop="variance" :label="t('cash.reconciliation.variance')" width="140">
+          <template #default="{ row }">{{ formatMoney(row.variance) }}</template>
         </el-table-column>
         <el-table-column prop="status"  :label="t('cash.reconciliation.status')"  width="120">
           <template #default="{ row }">
