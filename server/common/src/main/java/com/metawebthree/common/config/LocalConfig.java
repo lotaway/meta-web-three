@@ -50,7 +50,7 @@ public class LocalConfig implements ApplicationContextInitializer<ConfigurableAp
                 }
                 
                 propertySources.addAfter(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, localPropertySource);
-                log.info("Successfully added localConfig PropertySource to highest priority");
+                log.info("Added localConfig below system properties and environment variables");
                 log.info("Current PropertySources order:");
                 propertySources.forEach(ps -> {
                     if (ps.getName().contains("local") || ps.getName().contains("common")) {
