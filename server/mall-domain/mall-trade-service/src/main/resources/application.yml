@@ -3,6 +3,9 @@ server:
 
 meta:
   common:
+    discovery:
+      dubbo:
+        registry-address: zookeeper://${spring.cloud.zookeeper.connect-string}
     storage:
       database:
         enabled: true
