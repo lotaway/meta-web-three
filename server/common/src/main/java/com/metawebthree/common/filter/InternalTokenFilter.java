@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.util.AntPathMatcher;
 
 import com.metawebthree.common.utils.InternalTokenUtil;
+import com.metawebthree.common.constants.HeaderConstants;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -23,8 +24,6 @@ import jakarta.servlet.http.HttpServletResponse;
  * switch and it behaves identically in every servlet service.</p>
  */
 public class InternalTokenFilter implements Filter {
-
-    private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
 
     private final InternalTokenUtil internalTokenUtil;
     private final List<String> excludedPaths;
@@ -47,7 +46,7 @@ public class InternalTokenFilter implements Filter {
             return;
         }
 
-        String token = httpRequest.getHeader(INTERNAL_TOKEN_HEADER);
+        String token = httpRequest.getHeader(HeaderConstants.INTERNAL_TOKEN);
         if (token == null || !internalTokenUtil.validate(token)) {
             httpResponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             httpResponse.setContentType("application/json");

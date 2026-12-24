@@ -2,6 +2,7 @@ package com.metawebthree.gateway.graphql;
 
 import com.apollographql.federation.graphqljava.Federation;
 import com.metawebthree.common.utils.InternalTokenUtil;
+import com.metawebthree.common.constants.HeaderConstants;
 import graphql.*;
 import graphql.language.FloatValue;
 import graphql.language.IntValue;
@@ -356,7 +357,7 @@ public class FederationRouter {
             // Without it, enabling internal-token everywhere would make all
             // federation queries return 401.
             org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
-            headers.set("X-Internal-Token", internalTokenUtil.generate());
+            headers.set(HeaderConstants.INTERNAL_TOKEN, internalTokenUtil.generate());
             headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
             org.springframework.http.HttpEntity<Map<String, Object>> request =
                 new org.springframework.http.HttpEntity<>(body, headers);
