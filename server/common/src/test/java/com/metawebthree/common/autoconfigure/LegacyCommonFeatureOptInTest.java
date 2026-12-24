@@ -8,6 +8,7 @@ import com.metawebthree.common.log.LogQueryController;
 import com.metawebthree.common.log.LogQueryService;
 import com.metawebthree.common.utils.RocksDBManager;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +21,9 @@ class LegacyCommonFeatureOptInTest {
 
     private final WebApplicationContextRunner rocksDbRunner = new WebApplicationContextRunner()
             .withUserConfiguration(LogQueryService.class, LogQueryController.class, RocksDBManager.class);
+
+    private final WebApplicationContextRunner logQueryAutoConfigurationRunner = new WebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(LogQueryAutoConfiguration.class));
 
     @Test
     void legacyAuditComponentsAreDisabledByDefault() {
@@ -48,6 +52,23 @@ class LegacyCommonFeatureOptInTest {
             assertThat(context).doesNotHaveBean(LogQueryController.class);
             assertThat(context).doesNotHaveBean(RocksDBManager.class);
         });
+    }
+
+    @Test
+    void logQueryAutoConfigurationIsDisabledByDefault() {
+        logQueryAutoConfigurationRunner.run(context -> {
+            assertThat(context).doesNotHaveBean(LogQueryService.class);
+            assertThat(context).doesNotHaveBean(LogQueryController.class);
+        });
+    }
+
+    @Test
+    void logQueryAutoConfigurationRequiresBothFeatureSwitches() {
+        logQueryAutoConfigurationRunner.withPropertyValues("meta.common.features.log-query.enabled=true")
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(LogQueryService.class);
+                    assertThat(context).doesNotHaveBean(LogQueryController.class);
+                });
     }
 
     @Test
