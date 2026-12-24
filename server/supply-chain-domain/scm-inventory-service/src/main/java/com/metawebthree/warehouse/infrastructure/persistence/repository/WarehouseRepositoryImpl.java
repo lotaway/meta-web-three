@@ -7,6 +7,7 @@ import com.metawebthree.warehouse.infrastructure.persistence.dataobject.Warehous
 import com.metawebthree.warehouse.infrastructure.persistence.mapper.WarehouseMapper;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -32,6 +33,17 @@ public class WarehouseRepositoryImpl implements WarehouseRepository {
         wrapper.eq(WarehouseDO::getWarehouseCode, warehouseCode);
         WarehouseDO warehouseDO = warehouseMapper.selectOne(wrapper);
         return Optional.ofNullable(warehouseConverter.toEntity(warehouseDO));
+    }
+
+    @Override
+    public List<Warehouse> findAll(String status) {
+        LambdaQueryWrapper<WarehouseDO> wrapper = new LambdaQueryWrapper<>();
+        if (status != null && !status.isBlank()) {
+            wrapper.eq(WarehouseDO::getStatus, status);
+        }
+        return warehouseMapper.selectList(wrapper).stream()
+                .map(warehouseConverter::toEntity)
+                .toList();
     }
 
     @Override
