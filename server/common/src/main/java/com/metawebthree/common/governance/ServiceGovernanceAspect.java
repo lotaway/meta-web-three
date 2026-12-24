@@ -13,6 +13,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.core.annotation.Order;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 
 /**
  * Service Governance Aspect
@@ -25,6 +26,7 @@ import org.springframework.core.annotation.Order;
  * 2. Circuit Breaker (second line of defense)
  */
 @Aspect
+@ConditionalOnMissingBean(ServiceGovernanceAspect.class)
 @Order(1)
 @Slf4j
 @RequiredArgsConstructor
