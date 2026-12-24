@@ -59,13 +59,10 @@ function toOrderStatus(value: unknown): number {
     case 'COMPLETED':
       return 3
     case 'REFUNDING':
-    case 'CANCELED':
-    case 'CANCELLED':
-    case 'CLOSED':
-    case 'FAILED':
+    case 'REFUNDED':
       return 4
     default:
-      return 4
+      return -1
   }
 }
 
@@ -75,12 +72,18 @@ function mapOrderItem(value: unknown): OrderItemViewModel | null {
   const productId = toNumber(item.productId)
   const productName = toText(item.productName)
   if (!productId || !productName) return null
+  const productQuantity = toNumber(item.quantity ?? item.productQuantity)
+  const lineTotal = toNumber(item.totalPrice)
+  const productPrice = toNumber(
+    item.unitPrice ?? item.productPrice,
+    productQuantity > 0 ? lineTotal / productQuantity : lineTotal
+  )
   return {
     productId,
     productName,
     productPic: toText(item.imageUrl) ?? toText(item.productPic) ?? '',
-    productPrice: toNumber(item.unitPrice ?? item.productPrice),
-    productQuantity: toNumber(item.quantity ?? item.productQuantity),
+    productPrice,
+    productQuantity,
     productAttr: toText(item.productAttr),
   }
 }
