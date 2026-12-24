@@ -1,6 +1,7 @@
 spring:
   cloud:
     zookeeper:
+      enabled: ${meta.common.discovery.zookeeper.enabled:false}
       connect-string: localhost:2181
       discovery:
         enabled: ${meta.common.discovery.zookeeper.enabled:false}
