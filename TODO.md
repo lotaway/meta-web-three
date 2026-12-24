@@ -161,6 +161,7 @@
   - 已修复（client）：API 拦截器不再在 `interceptors.ts` 模块导入时修改全局 `apiClient`；改为 `initializeApiInterceptors()` 内幂等注册，并由 Expo 根布局显式初始化。
 - 已修复（client）：`ApiClient` 统一通过 `Headers` 规范化 RequestInit headers，避免 `Headers` 实例/tuple headers 被对象展开丢失；错误响应体先读取文本再尝试 JSON 解析，避免 JSON 解析失败后重复读取已消费 body；POST/PUT/PATCH 对 `false`、`0`、空字符串和 `null` 等 falsy payload 仍正常 JSON 序列化。
 - 已修复（client）：`AuthContext` 原先从 tokenStorage 导入的 `setToken` 被同名 React state setter 遮蔽，登录流程只更新内存状态、未持久化 token；现将存储函数显式别名为 `persistToken`，状态 setter 改为 `setAuthToken`，并删除未使用的 `DEFAULT_USER_ID` 导入。
+- 已重构（client）：`AuthContext` 统一通过 `persistSession()` 持久化密码、SSO、手机号及通用登录会话，并通过 `loadUserProfile()` 统一校验和缓存用户资料，减少重复存储逻辑。
 - 已修复（client）：SecureStore token TTL 元数据缺失或非数字时不再被视为永不过期；`getToken()` 返回 null，显式清理会删除无效会话；`setToken()` 对非正数或非有限 TTL 回退到默认 TTL。
 - 已修复（client）：用户信息刷新失败时原 `clearAuthState()` 只清理持久化存储，没有重置已设置的内存认证状态；现统一在 finally 中清除 user/token/userId/authenticated 状态，logout 复用同一清理路径。
 - 已修复（client）：恢复登录状态和密码/SSO/手机号登录时统一验证 userId 必须是正安全整数；缺失或非法 ID 不再建立已认证状态，恢复时清除损坏的持久化会话。
