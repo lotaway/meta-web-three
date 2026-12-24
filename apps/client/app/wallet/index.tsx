@@ -24,7 +24,7 @@ interface WalletData {
   commissionBalance: number;
 }
 
-const QUICK_ACTIONS = [
+const QUICK_ACTIONS: { label: string; icon: React.ComponentProps<typeof IconSymbol>['name']; color: string }[] = [
   { label: '积分充值', icon: 'arrow.up.circle.fill', color: '#FF6B35' },
   { label: '积分提现', icon: 'arrow.down.circle.fill', color: '#4CAF50' },
   { label: '交易记录', icon: 'clock.arrow.circlepath', color: '#2196F3' },
@@ -35,17 +35,23 @@ type AppRouter = ReturnType<typeof useRouter>;
 type AuthUserId = ReturnType<typeof useAuth>['userId'];
 type AuthFields = { isAuthenticated: boolean; userId: AuthUserId };
 
+function getAvailableBalance(data: unknown): number {
+  if (typeof data !== 'object' || data === null || !('availableBalance' in data)) return 0
+  const balance = data.availableBalance
+  return typeof balance === 'number' && Number.isFinite(balance) ? balance : 0
+}
+
 async function fetchWalletData(isAuthenticated: boolean, userId: AuthUserId): Promise<WalletData | null> {
   if (!isAuthenticated || !userId) return null;
   const [userRes, commRes] = await Promise.all([
     userApi.info({ xUserId: userId }),
     commissionApi.balance({ userId }).catch(() => null),
   ]);
-  const user = userRes.data as any;
+  const user = userRes.data;
   return {
     integration: user?.integration ?? 0,
     growth: user?.growth ?? 0,
-    commissionBalance: (commRes?.data as any)?.availableBalance ?? 0,
+    commissionBalance: getAvailableBalance(commRes?.data),
   };
 }
 
@@ -131,7 +137,7 @@ function BalanceCard({ integration, colors }: { integration: number; colors: App
 function QuickActionItem({ action, colors }: { action: typeof QUICK_ACTIONS[number]; colors: AppColors }) {
   return (
     <TouchableOpacity style={[styles.actionItem, { backgroundColor: colors.card }]}>
-      <IconSymbol name={action.icon as any} size={28} color={action.color} />
+      <IconSymbol name={action.icon} size={28} color={action.color} />
       <Text style={[styles.actionText, { color: colors.text }]}>{action.label}</Text>
     </TouchableOpacity>
   );
