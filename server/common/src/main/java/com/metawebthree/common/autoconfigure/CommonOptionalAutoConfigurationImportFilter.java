@@ -30,7 +30,8 @@ public class CommonOptionalAutoConfigurationImportFilter implements AutoConfigur
                     || candidate.startsWith("org.springframework.boot.autoconfigure.data.jdbc.")
                     || candidate.startsWith("org.springframework.boot.autoconfigure.data.jpa.")
                     || candidate.startsWith("com.baomidou.mybatisplus.autoconfigure.");
-            boolean redisAutoConfiguration = candidate.startsWith("org.springframework.boot.autoconfigure.data.redis.");
+            boolean redisAutoConfiguration = candidate.startsWith("org.springframework.boot.autoconfigure.data.redis.")
+                    || candidate.startsWith("org.springframework.boot.actuate.autoconfigure.data.redis.");
             boolean quartzAutoConfiguration = candidate.equals("org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration");
             boolean kafkaAutoConfiguration = candidate.equals("org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration");
             boolean rocketmqAutoConfiguration = candidate.startsWith("org.apache.rocketmq.spring.autoconfigure.");
