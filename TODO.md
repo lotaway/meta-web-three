@@ -286,6 +286,7 @@
   - 已修复异常处理：`ensureDeviceRegistered` 失败时抛出包含设备/Topic 上下文且保留 cause 的异常，不再继续写入未完成设备注册的遥测；非法 JSON payload 不再落库为空 metrics 记录，而是抛出带原始解析异常的参数错误；命令发布失败保留 PENDING 状态并记录完整异常堆栈。
 - 已完成：`ScadaDomainServiceImpl` 已从 `mes.domain.service.scada` 移至 `mes.application.scada`，测试源码同步迁移，避免将 Spring `@Service`/`ObjectProvider` 和 Jackson 实现直接放在 domain 包。设备注册与 payload 解析的异常吞没也已修复。
 - 已完成：`ScadaDomainServiceImpl` 已移除 Spring `ObjectProvider` 与 Jackson 依赖，改用 `Optional<TelemetryStore>`、`Optional<CommandPublisher>` 和应用层 `DeviceRegistrationPort`/`TelemetryPayloadParser`；新增 Jackson payload parser 与按 `DeviceRepository` Bean 条件注册的数字孪生设备注册适配器。应用服务测试源码已同步改为 mock 端口，未执行测试。
+  - 已修复：遥测入库入口统一校验设备编码与 topic；JSON payload 解析只将明确的 `IllegalArgumentException` 映射为 400，不再把解析器意外运行时异常伪装成客户端参数错误；JSON null/非对象 payload 明确拒绝。设备自动注册失败使用独立 `DeviceRegistrationException`，SCADA 控制器将其映射为 503，避免把数据库/注册基础设施故障错误映射为 409。
   - 已修复：设备自动注册仅在数据库唯一键冲突时重新查询并将并发创建视为幂等成功；其他持久化异常不再通过“重新查询到设备已存在”而被吞掉，保留原始 cause。`devices.device_code` 已有数据库唯一约束。
   - 遗留：补充 `DigitalTwinDeviceRegistrationAdapter` 的新设备注册、已有 DEMO 设备不覆盖、并发重复注册测试；确定注册失败的重试策略。
 
