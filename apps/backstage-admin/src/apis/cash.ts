@@ -188,6 +188,14 @@ export interface CashPlanPayload {
   lines?: CashPlanLineInput[]
 }
 
+export interface CashPlanUpdatePayload {
+  planName: string
+  startDate: string
+  endDate: string
+  remark?: string
+  lines?: CashPlanLineInput[]
+}
+
 export interface BankAccountPayload {
   accountCode: string
   accountName: string
@@ -254,7 +262,7 @@ export function createCashPlanAPI(data: CashPlanPayload) {
   return http<{ id: number }>({ url: '/api/cash/plan', method: 'post', data })
 }
 
-export function updateCashPlanAPI(id: number, data: CashPlanPayload) {
+export function updateCashPlanAPI(id: number, data: CashPlanUpdatePayload) {
   return http({ url: `/api/cash/plan/${id}`, method: 'put', data: { ...data, id } })
 }
 
