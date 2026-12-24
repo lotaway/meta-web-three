@@ -41,13 +41,6 @@
             <artifactId>spring-kafka</artifactId>
         </dependency>
         
-        <!-- RocketMQ -->
-        <dependency>
-            <groupId>org.apache.rocketmq</groupId>
-            <artifactId>rocketmq-spring-boot-starter</artifactId>
-            <version>2.2.3</version>
-        </dependency>
-        
         <!-- Database -->
         
         
