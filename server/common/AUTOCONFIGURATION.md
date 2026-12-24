@@ -40,7 +40,9 @@ All feature switches default to `false`.
 | `meta.common.features.encryption.enabled` | Field encryption service and aspect |
 | `meta.common.features.scheduler.enabled` | Shared Quartz manager and Spring Boot Quartz scheduler |
 | `meta.common.features.ai-test.enabled` | AI-assisted test service and controller |
-| `meta.common.features.log-query.enabled` | RocksDB log query service and controller |
+| `meta.common.features.log-storage.enabled` | Logback RocksDB appender; off by default so ordinary service startup does not open a local RocksDB database |
+| `meta.common.features.log-query.enabled` | RocksDB log query service and controller; also requires `log-storage.enabled=true` |
+| `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; off by default |
 
 ## Service configuration examples
 
