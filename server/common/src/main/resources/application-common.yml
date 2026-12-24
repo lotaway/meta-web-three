@@ -3,7 +3,7 @@ spring:
     zookeeper:
       connect-string: localhost:2181
       discovery:
-        enabled: true
+        enabled: ${meta.common.discovery.zookeeper.enabled:false}
         # Register this instance by IP rather than the OS hostname. On Windows dev
         # machines the hostname resolves to an FQDN (e.g. HOST.mshome.net) that DNS
         # cannot resolve (NXDOMAIN), which breaks consumers that build a URI from the
@@ -108,7 +108,7 @@ dubbo:
   registry:
     protocol: zookeeper
     timeout: 120000
-    address: ${spring.cloud.zookeeper.connect-string}
+    address: ${meta.common.discovery.dubbo.registry-address:N/A}
     group: /dev/metawebthree/dubbo # Separated from Spring Cloud to avoid JSON parsing conflict
     parameters:
       blockUntilConnectedWait: 30
