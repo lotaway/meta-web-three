@@ -3,6 +3,9 @@ export {
   ApiClient,
   apiClient,
   type ApiClientOptions,
+  type ApiRequestOptions,
+  type ApiQueryParams,
+  type ApiQueryValue,
 } from './client'
 export {
   useApi,
