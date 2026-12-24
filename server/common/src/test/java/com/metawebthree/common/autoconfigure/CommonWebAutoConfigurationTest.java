@@ -3,6 +3,7 @@ package com.metawebthree.common.autoconfigure;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import com.metawebthree.common.exception.GlobalExceptionHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -20,6 +21,16 @@ class CommonWebAutoConfigurationTest {
             assertThat(context).hasSingleBean(PasswordEncoder.class);
             assertThat(context).doesNotHaveBean(WebMvcConfigurer.class);
         });
+    }
+
+    @Test
+    void customGlobalExceptionHandlerReplacesTheCommonDefault() {
+        GlobalExceptionHandler custom = org.mockito.Mockito.mock(GlobalExceptionHandler.class);
+        runner.withBean(GlobalExceptionHandler.class, () -> custom)
+                .run(context -> {
+                    assertThat(context.getBeansOfType(GlobalExceptionHandler.class)).hasSize(1);
+                    assertThat(context.getBean(GlobalExceptionHandler.class)).isSameAs(custom);
+                });
     }
 
     @Test
