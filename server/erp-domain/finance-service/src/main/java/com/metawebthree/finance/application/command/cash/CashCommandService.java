@@ -327,6 +327,34 @@ public class CashCommandService {
             command.getCreatorName()
         );
         reconciliation.setRemark(command.getRemark());
+        if (command.getItems() != null) {
+            for (BankReconciliationCreateCommand.ReconciliationItemCreateCommand itemCommand : command.getItems()) {
+                if (itemCommand == null || itemCommand.getItemType() == null || itemCommand.getItemType().isBlank()
+                        || itemCommand.getItemDate() == null || itemCommand.getBankAmount() == null
+                        || itemCommand.getBookAmount() == null || itemCommand.getBankAmount().signum() < 0
+                        || itemCommand.getBookAmount().signum() < 0
+                        || itemCommand.getItemDate().isBefore(command.getStatementDate())
+                        || itemCommand.getItemDate().isAfter(command.getStatementEndDate())) {
+                    throw new IllegalArgumentException("Reconciliation item details are invalid");
+                }
+                BankReconciliation.ReconciliationItem.ReconciliationItemStatus itemStatus = itemCommand.getReconciliationStatus() == null
+                        ? (itemCommand.getBankAmount().compareTo(itemCommand.getBookAmount()) == 0
+                            ? BankReconciliation.ReconciliationItem.ReconciliationItemStatus.MATCHED
+                            : BankReconciliation.ReconciliationItem.ReconciliationItemStatus.PENDING)
+                        : BankReconciliation.ReconciliationItem.ReconciliationItemStatus.valueOf(itemCommand.getReconciliationStatus());
+                BankReconciliation.ReconciliationItem item = new BankReconciliation.ReconciliationItem();
+                item.setItemType(itemCommand.getItemType());
+                item.setItemNo(itemCommand.getItemNo());
+                item.setItemDate(itemCommand.getItemDate());
+                item.setBankAmount(itemCommand.getBankAmount());
+                item.setBookAmount(itemCommand.getBookAmount());
+                item.setAmount(itemCommand.getBankAmount().subtract(itemCommand.getBookAmount()).abs());
+                item.setReconciliationStatus(itemStatus);
+                item.setDescription(itemCommand.getDescription());
+                item.setRemark(itemCommand.getRemark());
+                reconciliation.addItem(item);
+            }
+        }
         return bankReconciliationRepository.save(reconciliation);
     }
 

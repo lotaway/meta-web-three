@@ -87,6 +87,20 @@ export interface CashTransfer {
 }
 
 // Bank Reconciliation Types
+export interface BankReconciliationItem {
+  id: number
+  reconciliationId: number
+  itemType: string
+  itemNo: string | null
+  itemDate: string
+  bankAmount: number
+  bookAmount: number
+  amount: number
+  reconciliationStatus: string
+  description: string | null
+  remark: string | null
+}
+
 export interface BankReconciliation {
   id: number
   reconciliationNo: string
@@ -107,6 +121,7 @@ export interface BankReconciliation {
   approvedAt: string | null
   approvedBy: number | null
   approverName: string | null
+  items: BankReconciliationItem[]
 }
 
 // Cash Flow Forecast Types

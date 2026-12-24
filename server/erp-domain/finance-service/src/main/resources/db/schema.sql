@@ -470,6 +470,22 @@ CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_account ON bank_reconciliatio
 CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_status ON bank_reconciliation (status);
 CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_statement_date ON bank_reconciliation (statement_date);
 
+CREATE TABLE IF NOT EXISTS bank_reconciliation_item (
+    id BIGINT PRIMARY KEY,
+    reconciliation_id BIGINT NOT NULL REFERENCES bank_reconciliation(id) ON DELETE CASCADE,
+    item_type VARCHAR(64) NOT NULL,
+    item_no VARCHAR(128),
+    item_date DATE NOT NULL,
+    bank_amount DECIMAL(18, 2) NOT NULL,
+    book_amount DECIMAL(18, 2) NOT NULL,
+    amount DECIMAL(18, 2) NOT NULL,
+    reconciliation_status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    description VARCHAR(500),
+    remark VARCHAR(500)
+);
+CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_item_parent ON bank_reconciliation_item (reconciliation_id);
+CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_item_date ON bank_reconciliation_item (item_date);
+
 CREATE TABLE IF NOT EXISTS cash_flow_forecast (
     id BIGINT PRIMARY KEY,
     forecast_no VARCHAR(64) NOT NULL UNIQUE,

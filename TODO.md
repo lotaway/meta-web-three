@@ -176,7 +176,7 @@
 - 已修复（admin）：`views/ai-shopping/index.vue` 的配置、索引重建、Provider 测试、搜索日志标签及状态文案改为中英文 i18n；移除该页面的分区解释性注释。
 - 已修复（finance）：四个现金管理仓储已从 `ConcurrentHashMap` 替换为 MyBatis Mapper 持久化；资金计划读取时加载明细，现金流预测读取时加载预测项并重新计算流入/流出/期末余额；DO 与 schema 补齐资金计划汇总字段、明细实际金额和预测置信度类型。
 - 已修复（finance）：创建资金计划时同步聚合明细并更新父记录，避免计划总额长期为零。
-- 遗留（finance）：银行对账领域包含 `ReconciliationItem`，但当前没有对应 DO/Mapper/表与仓储方法，尚未实现对账明细持久化。
+- 已实现（finance）：银行对账明细新增 MyBatis DO/Mapper/仓储持久化；创建对账单时校验明细金额、日期范围与分类，未显式指定状态时按银行金额/账面金额自动标记 MATCHED/PENDING；读取对账单时加载明细，删除主单由外键级联删除明细。
 - 已补齐（finance schema）：`schema.sql` 增加 `cash_plan`、`cash_plan_line`、`bank_reconciliation`、`cash_flow_forecast`、`cash_flow_forecast_item` 五张缺失表及外键/查询索引，字段按现有 MyBatis DO 定义对齐。
 - 已补齐（finance schema/security）：增加 `cash_transfer` 表及银行账户外键/索引；创建人与审批人改为使用 gateway 注入的 `X-User-Id`，前端不再提交伪造的 `1/Admin` 审批身份。
 - 已实现（admin）：`views/cash/transfer/index.vue` 新增银行账户选择、转入/转出账户、金额、类型、用途和备注表单，调用 `createCashTransferAPI`，使用服务端可信创建人信息并在成功后刷新列表。

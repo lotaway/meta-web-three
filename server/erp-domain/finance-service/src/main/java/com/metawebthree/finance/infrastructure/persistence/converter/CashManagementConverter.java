@@ -6,6 +6,7 @@ import com.metawebthree.finance.domain.entity.cash.CashPlan;
 import com.metawebthree.finance.domain.entity.cash.CashPlanLine;
 import com.metawebthree.finance.domain.entity.cash.CashTransfer;
 import com.metawebthree.finance.infrastructure.persistence.dataobject.cash.BankReconciliationDO;
+import com.metawebthree.finance.infrastructure.persistence.dataobject.cash.BankReconciliationItemDO;
 import com.metawebthree.finance.infrastructure.persistence.dataobject.cash.CashFlowForecastDO;
 import com.metawebthree.finance.infrastructure.persistence.dataobject.cash.CashFlowForecastItemDO;
 import com.metawebthree.finance.infrastructure.persistence.dataobject.cash.CashPlanDO;
@@ -209,6 +210,41 @@ public class CashManagementConverter {
         data.setApprovedBy(entity.getApprovedBy());
         data.setApproverName(entity.getApproverName());
         data.setApprovedAt(entity.getApprovedAt());
+        return data;
+    }
+
+    public BankReconciliation.ReconciliationItem toEntity(BankReconciliationItemDO data) {
+        if (data == null) return null;
+        BankReconciliation.ReconciliationItem entity = new BankReconciliation.ReconciliationItem();
+        entity.setId(data.getId());
+        entity.setReconciliationId(data.getReconciliationId());
+        entity.setItemType(data.getItemType());
+        entity.setItemNo(data.getItemNo());
+        entity.setItemDate(data.getItemDate());
+        entity.setBankAmount(data.getBankAmount());
+        entity.setBookAmount(data.getBookAmount());
+        entity.setAmount(data.getAmount());
+        entity.setReconciliationStatus(data.getReconciliationStatus() != null
+                ? BankReconciliation.ReconciliationItem.ReconciliationItemStatus.valueOf(data.getReconciliationStatus()) : null);
+        entity.setDescription(data.getDescription());
+        entity.setRemark(data.getRemark());
+        return entity;
+    }
+
+    public BankReconciliationItemDO toDO(BankReconciliation.ReconciliationItem entity) {
+        if (entity == null) return null;
+        BankReconciliationItemDO data = new BankReconciliationItemDO();
+        data.setId(entity.getId());
+        data.setReconciliationId(entity.getReconciliationId());
+        data.setItemType(entity.getItemType());
+        data.setItemNo(entity.getItemNo());
+        data.setItemDate(entity.getItemDate());
+        data.setBankAmount(entity.getBankAmount());
+        data.setBookAmount(entity.getBookAmount());
+        data.setAmount(entity.getAmount());
+        data.setReconciliationStatus(entity.getReconciliationStatus() != null ? entity.getReconciliationStatus().name() : null);
+        data.setDescription(entity.getDescription());
+        data.setRemark(entity.getRemark());
         return data;
     }
 
