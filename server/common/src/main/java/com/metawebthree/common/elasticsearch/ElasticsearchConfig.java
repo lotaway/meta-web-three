@@ -8,22 +8,28 @@ import org.apache.http.HttpHost;
 import org.elasticsearch.client.RestClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@ConditionalOnClass(name = "co.elastic.clients.elasticsearch.ElasticsearchClient")
 @ConditionalOnProperty(prefix = "meta.common.storage.elasticsearch", name = "enabled", havingValue = "true")
 public class ElasticsearchConfig {
 
     @Value("${elasticsearch.hosts:localhost:9200}")
     private String hosts;
 
+    @Bean(destroyMethod = "close")
+    @ConditionalOnMissingBean({RestClient.class, ElasticsearchClient.class, ElasticsearchOperations.class})
+    public RestClient elasticsearchRestClient() {
+        return RestClient.builder(parseHosts(hosts)).build();
+    }
+
     @Bean
-    @ConditionalOnMissingBean(ElasticsearchClient.class)
-    public ElasticsearchClient elasticsearchClient() {
-        HttpHost[] httpHosts = parseHosts(hosts);
-        RestClient restClient = RestClient.builder(httpHosts).build();
+    @ConditionalOnMissingBean({ElasticsearchClient.class, ElasticsearchOperations.class})
+    public ElasticsearchClient elasticsearchClient(RestClient restClient) {
         ElasticsearchTransport transport = new RestClientTransport(restClient, new JacksonJsonpMapper());
         return new ElasticsearchClient(transport);
     }
