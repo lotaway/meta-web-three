@@ -13,6 +13,8 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
 
     private static final String SEQ_KEY = "SystemOut";
     private static long seq;
+    private static volatile RocksDB sharedDatabase;
+    private static volatile String sharedPath;
     private RocksDB db;
     private boolean enabled;
     private String logPath = "logs/rocksdb-logs";
@@ -41,6 +43,8 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
             }
 
             db = RocksDB.open(options, path);
+            sharedPath = path;
+            sharedDatabase = db;
             byte[] previousSequence = db.get(SEQ_KEY.getBytes());
             if (previousSequence != null && previousSequence.length > 0) {
                 try {
@@ -59,6 +63,11 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
     private boolean createDirectory(String path) {
         File file = new File(path);
         return file.exists() || file.mkdirs();
+    }
+
+    public static RocksDB getSharedDatabase(String logPath) {
+        String path = new File(logPath).getAbsolutePath();
+        return path.equals(sharedPath) ? sharedDatabase : null;
     }
 
     @Override
@@ -87,6 +96,10 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
     @Override
     public void stop() {
         if (db != null) {
+            if (sharedDatabase == db) {
+                sharedDatabase = null;
+                sharedPath = null;
+            }
             db.close();
             db = null;
         }
