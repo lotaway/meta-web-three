@@ -291,8 +291,8 @@ onMounted(() => {
       </template>
       
       <el-form :inline="true" :model="listQuery" class="search-form">
-        <el-form-item label="Status">
-          <el-select v-model="listQuery.status" placeholder="Select status" clearable>
+        <el-form-item :label="t('cash.plan.status')">
+          <el-select v-model="listQuery.status"  :placeholder="t('cash.plan.selectStatus')" clearable>
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
@@ -306,27 +306,30 @@ onMounted(() => {
       </el-form>
 
       <el-table v-loading="listLoading" :data="list" border style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="planCode" label="Plan Code" width="150" />
-        <el-table-column prop="planName" label="Plan Name" min-width="150" />
-        <el-table-column prop="type" label="Type" width="100" />
-        <el-table-column prop="period" label="Period" width="120" />
-        <el-table-column prop="status" label="Status" width="120">
+        <el-table-column prop="id" :label="t('cash.plan.id')" width="80" />
+        <el-table-column prop="planCode" :label="t('cash.plan.planCode')" width="150" />
+        <el-table-column prop="planName" :label="t('cash.plan.planName')" min-width="150" />
+        <el-table-column prop="type" :label="t('cash.plan.type')" width="100" />
+        <el-table-column prop="period" :label="t('cash.plan.period')" width="120" />
+        <el-table-column prop="totalAmount" :label="t('cash.plan.totalAmount')" width="150">
+          <template #default="{ row }">{{ row.currency }} {{ formatMoney(row.totalAmount) }}</template>
+        </el-table-column>
+        <el-table-column prop="status" :label="t('cash.plan.status')" width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" size="small">
               {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="Created At" width="180" />
-        <el-table-column fixed="right" label="Operations" width="200">
+        <el-table-column prop="createdAt" :label="t('cash.plan.createdAt')" width="180" />
+        <el-table-column fixed="right" :label="t('cash.plan.operations')" width="260">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="handleView(row as CashPlan)">View</el-button>
-            <el-button link type="primary" size="small" @click="handleEdit(row as CashPlan)">Edit</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as CashPlan)">Submit</el-button>
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as CashPlan)">Approve</el-button>
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="danger" size="small" @click="handleReject(row as CashPlan)">Reject</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleDelete(row as CashPlan)">Delete</el-button>
+            <el-button link type="primary" size="small" @click="handleView(row as CashPlan)">{{ t('cash.plan.view') }}</el-button>
+            <el-button link type="primary" size="small" @click="handleEdit(row as CashPlan)">{{ t('cash.plan.edit') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as CashPlan)">{{ t('cash.plan.submit') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as CashPlan)">{{ t('cash.plan.approve') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="danger" size="small" @click="handleReject(row as CashPlan)">{{ t('cash.plan.reject') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleDelete(row as CashPlan)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
