@@ -15,7 +15,6 @@ import org.quartz.TriggerBuilder;
 import org.quartz.TriggerKey;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 
 import com.metawebthree.common.annotations.LogMethod;
 
@@ -23,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-@Service
 @ConditionalOnProperty(prefix = "meta.common.features.scheduler", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class QuartzManager {
