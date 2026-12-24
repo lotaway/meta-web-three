@@ -149,6 +149,41 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void serviceTokenBlacklistCheckerOverridesCommonDefault() {
+        RedisConnectionFactory connectionFactory = mock(RedisConnectionFactory.class);
+        RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
+        StringRedisTemplate stringRedisTemplate = mock(StringRedisTemplate.class);
+        TokenBlacklistChecker custom = mock(TokenBlacklistChecker.class);
+
+        runner.withPropertyValues("meta.common.storage.redis.enabled=true")
+                .withBean(TokenBlacklistChecker.class, () -> custom)
+                .withBean(RedisConnectionFactory.class, () -> connectionFactory)
+                .withBean(RedisTemplate.class, () -> redisTemplate)
+                .withBean(StringRedisTemplate.class, () -> stringRedisTemplate)
+                .withConfiguration(AutoConfigurations.of(RedisCacheAutoConfiguration.class, RedisAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean(TokenBlacklistChecker.class)).isSameAs(custom);
+                    assertThat(context).doesNotHaveBean(TokenBlacklistService.class);
+                });
+    }
+
+    @Test
+    void serviceDistributedCacheServiceOverridesCommonDefault() {
+        RedisConnectionFactory connectionFactory = mock(RedisConnectionFactory.class);
+        RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
+        StringRedisTemplate stringRedisTemplate = mock(StringRedisTemplate.class);
+        DistributedCacheService custom = mock(DistributedCacheService.class);
+
+        runner.withPropertyValues("meta.common.storage.redis.enabled=true")
+                .withBean(DistributedCacheService.class, () -> custom)
+                .withBean(RedisConnectionFactory.class, () -> connectionFactory)
+                .withBean(RedisTemplate.class, () -> redisTemplate)
+                .withBean(StringRedisTemplate.class, () -> stringRedisTemplate)
+                .withConfiguration(AutoConfigurations.of(RedisCacheAutoConfiguration.class, RedisAutoConfiguration.class))
+                .run(context -> assertThat(context.getBean(DistributedCacheService.class)).isSameAs(custom));
+    }
+
+    @Test
     void redisHelpersAreCreatedOnlyWhenEnabledAndUseServiceBeans() {
         RedisConnectionFactory connectionFactory = mock(RedisConnectionFactory.class);
         RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
