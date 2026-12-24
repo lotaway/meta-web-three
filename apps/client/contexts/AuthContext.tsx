@@ -44,12 +44,26 @@ async function requestPhoneLogin(phone: string, authCode: string): Promise<Phone
   }
 }
 
-async function persistSession(token: string, userId: number, userData: UserDTO): Promise<void> {
+async function persistSession(token: string, userId: number, userData?: UserDTO): Promise<void> {
   await Promise.all([
     persistToken(token),
     AsyncStorage.setItem(USER_ID_KEY, userId.toString()),
-    AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
+    userData
+      ? AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData))
+      : AsyncStorage.removeItem(USER_DATA_KEY),
   ]);
+}
+
+async function loadUserProfile(userId: number): Promise<UserDTO | null> {
+  const response = await userApi.info({ xUserId: userId });
+  assertSuccess(response, '用户信息校验失败');
+  const userData = response.data;
+  if (!userData) return null;
+  if (!isValidUserId(userData.id)) {
+    throw new Error('User profile is missing a valid user ID');
+  }
+  await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData));
+  return userData;
 }
 
 interface AuthContextType {
@@ -93,30 +107,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (storedToken && storedUserId) {
         const uid = Number(storedUserId);
-        if (!Number.isSafeInteger(uid) || uid <= 0) {
+        if (!isValidUserId(uid)) {
           await clearAuthState();
           return;
         }
         setAuthToken(storedToken);
         setUserId(uid);
         setIsAuthenticated(true);
-        
         if (storedUserData) {
           try {
             setUser(JSON.parse(storedUserData));
           } catch {
-            // userData parse error, will refresh from API
+            setUser(null);
           }
         }
         
-        // 获取最新用户信息
         try {
-          const response = await userApi.info({ xUserId: uid });
-          assertSuccess(response, '登录信息校验失败');
-          if (response.data) {
-            setUser(response.data);
-            await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(response.data));
-          }
+          const userData = await loadUserProfile(uid);
+          if (userData) setUser(userData);
         } catch (error) {
           console.error('Failed to fetch user info:', error);
           await clearAuthState();
@@ -134,27 +142,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Login requires a valid user ID');
     }
     try {
-      await Promise.all([
-        persistToken(newToken),
-        AsyncStorage.setItem(USER_ID_KEY, newUserId.toString()),
-      ]);
-
-      if (userData) {
-        await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData));
-        setUser(userData);
-      }
-
+      await persistSession(newToken, newUserId, userData);
       setAuthToken(newToken);
       setUserId(newUserId);
+      setUser(userData ?? null);
       setIsAuthenticated(true);
-
-      // 获取用户信息
-      const response = await userApi.info({ xUserId: newUserId });
-      assertSuccess(response, '登录信息校验失败');
-      if (response.data) {
-        setUser(response.data);
-        await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(response.data));
-      }
+      const profile = await loadUserProfile(newUserId);
+      if (profile) setUser(profile);
     } catch (error) {
       console.error('Failed to login:', error);
       throw error;
@@ -172,11 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const uid = userData.id;
         
-        await Promise.all([
-          persistToken(newToken),
-          AsyncStorage.setItem(USER_ID_KEY, uid.toString()),
-          AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
-        ]);
+        await persistSession(newToken, uid, userData);
 
         setAuthToken(newToken);
         setUserId(uid);
@@ -215,10 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error('SSO login response is missing a valid user ID');
         }
         const uid = userData.id;
-        await Promise.all([
-          AsyncStorage.setItem(USER_ID_KEY, uid.toString()),
-          AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
-        ]);
+        await persistSession(fullToken, uid, userData);
         setAuthToken(fullToken);
         setUserId(uid);
         setUser(userData);
@@ -288,12 +275,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     
     try {
-      const response = await userApi.info({ xUserId: userId });
-      assertSuccess(response, '用户信息刷新失败');
-      if (response.data) {
-        setUser(response.data);
-        await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(response.data));
-      }
+      const profile = await loadUserProfile(userId);
+      if (profile) setUser(profile);
     } catch (error) {
       console.error('Failed to refresh user:', error);
       throw error;
