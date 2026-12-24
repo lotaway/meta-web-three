@@ -1,4 +1,5 @@
 com.metawebthree.common.autoconfigure.CommonWebAutoConfiguration
+com.metawebthree.common.autoconfigure.SwaggerAutoConfiguration
 com.metawebthree.common.autoconfigure.CommonSecurityBeansAutoConfiguration
 com.metawebthree.common.autoconfigure.JwtAutoConfiguration
 com.metawebthree.common.autoconfigure.DatabaseAutoConfiguration
