@@ -195,7 +195,8 @@ public class FederationRouter {
                         Map<String, Object> vars = new ConcurrentHashMap<>();
                         vars.put("representations", reps);
                         try {
-                            Map<String, Object> resp = executeOnSubgraph(subgraphUrl, entitiesQuery, vars);
+                            HttpHeaders forwardedHeaders = env.getGraphQlContext().get("forwardedHeaders");
+                            Map<String, Object> resp = executeOnSubgraph(subgraphUrl, entitiesQuery, vars, forwardedHeaders);
                             if (resp != null && resp.containsKey("data")) {
                                 @SuppressWarnings("unchecked")
                                 Map<String, Object> data = (Map<String, Object>) resp.get("data");
