@@ -29,7 +29,7 @@
     - `LoggerAop` 与 `LogMethodAspect` 改由独立自动配置和默认关闭开关注册；mall-trade 因使用 `@LogMethod` 显式启用 `method-logging`。
     - `RocksDBManager` 将 RocksDB native library 加载从静态初始化移至启用后的 `init()`，避免仅加载类时触发 native 初始化。
     - 修复 `common/pom.xml` 中 8 处把字面量 `\\n` 写入 XML 的格式错误，恢复为合法换行。
-    - 本轮扫描又发现 `ServiceGovernanceAutoConfiguration` 使用 `matchIfMissing=true`，会在所有引用 common 的服务默认创建 Resilience4j Registry、Aspect、HealthIndicator 和治理 Controller；现已改为 `meta.common.features.service-governance.enabled=true` 才启用，并限制治理 Controller 只在 Servlet 服务注册。
+    - 本轮扫描又发现 `ServiceGovernanceAutoConfiguration` 使用 `matchIfMissing=true`，会在所有引用 common 的服务默认创建 Resilience4j Registry、Aspect、HealthIndicator 和治理 Controller；现已改为 `meta.common.features.service-governance.enabled=true` 才启用，并限制治理 Controller 只在 Servlet 服务注册；补充 Controller 自身的 classpath/property 条件，防止宽组件扫描绕过 feature 开关，并增加宽扫描默认关闭测试。
     - JWT helper、PageConfigVO 和 InternalTokenUtil 也改为独立 opt-in：gateway/mall-user 显式启用 JWT；gateway 同时启用 Redis blacklist 并在 POM 显式声明 Redis/cache/pool 依赖，mall-user 启用 page-config，gateway/factory 启用 internal-token；factory 的 servlet filter 还要求 `internal-token.enabled=true`。
     - 新增服务治理默认关闭/显式开启测试；新增 optional provider classpath guard；JWT/PageConfig/InternalToken 默认关闭及服务启用测试。
     - NoOpDomainEventConfiguration 原先默认注册空操作 Publisher，可能掩盖 Kafka 未启用；现改为 `meta.common.features.domain-event.no-op-enabled=true` 才注册，并增加默认关闭/显式启用/自定义覆盖测试。
@@ -98,7 +98,7 @@
     - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
     - 更新 common 配置文档和各服务配置示例，记录开关、默认值、覆盖方式及迁移说明。
   - [ ] 10. 清理旧装配入口并验收。
-    - 已移除 Redis/Quartz/RocketMQ/对象存储等部分服务类的 stereotype；legacy audit、RocksDBManager、log-query 等组件增加条件，LogQueryService 改为自动配置注册，避免宽扫描时绕过 opt-in；Alert/Trace/Metrics/OperationLog 的控制器同时存在组件扫描和自动配置导入路径，现加 `@ConditionalOnMissingBean` 避免服务宽扫描时重复注册；AiTestService/AiTestController 与 RocksDBManager 也补充自定义 Bean 回退条件及覆盖测试；新增 AiTestAutoConfiguration（要求 trace/metrics/alert 同时可用）和 RocksDBManagerAutoConfiguration，避免窄扫描服务启用开关后仍无法注册这些组件。
+    - 已移除 Redis/Quartz/RocketMQ/对象存储等部分服务类的 stereotype；legacy audit、RocksDBManager、log-query 等组件增加条件，LogQueryService 改为自动配置注册，避免宽扫描时绕过 opt-in；Alert/Trace/Metrics/OperationLog 的控制器同时存在组件扫描和自动配置导入路径，现加 `@ConditionalOnMissingBean` 避免服务宽扫描时重复注册；AiTestService/AiTestController 与 RocksDBManager 也补充自定义 Bean 回退条件及覆盖测试；新增 AiTestAutoConfiguration（要求 trace/metrics/alert 同时可用）和 RocksDBManagerAutoConfiguration，避免窄扫描服务启用开关后仍无法注册这些组件；ServiceGovernanceController 增加自身的 classpath/property 条件，避免宽扫描时绕过 governance 开关。
     - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
     - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
     - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
