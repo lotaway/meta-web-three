@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listBankReconciliationsAPI, deleteBankReconciliationAPI, submitBankReconciliationAPI, approveBankReconciliationAPI } from '@/apis/cash'
-import type { BankReconciliation } from '@/apis/cash'
+import { createBankReconciliationAPI, listActiveBankAccountsAPI, listBankReconciliationsAPI, deleteBankReconciliationAPI, submitBankReconciliationAPI, approveBankReconciliationAPI } from '@/apis/cash'
+import type { BankAccount, BankReconciliation } from '@/apis/cash'
 import { DEFAULT_PAGE_SIZE } from '@/constants'
 import { t } from '@/locales'
 import { Search, Plus, Delete, Check } from '@element-plus/icons-vue'
@@ -15,6 +15,17 @@ const listQuery = reactive({
 const list = ref<BankReconciliation[]>([])
 const total = ref(0)
 const listLoading = ref(true)
+const accounts = ref<BankAccount[]>([])
+const dialogVisible = ref(false)
+const saveLoading = ref(false)
+const reconciliationForm = reactive({
+  bankAccountId: undefined as number | undefined,
+  statementDate: '',
+  statementEndDate: '',
+  bankBalance: 0,
+  bookBalance: 0,
+  remark: ''
+})
 
 const getList = async () => {
   listLoading.value = true
@@ -43,8 +54,62 @@ const handleReset = () => {
   getList()
 }
 
-const handleAdd = () => {
-  ElMessage.info('Create page not implemented yet')
+const handleAdd = async () => {
+  try {
+    const response = await listActiveBankAccountsAPI()
+    accounts.value = response.data || []
+    Object.assign(reconciliationForm, {
+      bankAccountId: undefined,
+      statementDate: '',
+      statementEndDate: '',
+      bankBalance: 0,
+      bookBalance: 0,
+      remark: ''
+    })
+    dialogVisible.value = true
+  } catch (error) {
+    console.error('Failed to load bank accounts:', error)
+    ElMessage.error(t('cash.reconciliation.loadAccountsFailed'))
+  }
+}
+
+const handleCreate = async () => {
+  if (!reconciliationForm.bankAccountId || !reconciliationForm.statementDate
+      || !reconciliationForm.statementEndDate || reconciliationForm.bankBalance < 0
+      || reconciliationForm.bookBalance < 0) {
+    ElMessage.warning(t('cash.reconciliation.requiredFields'))
+    return
+  }
+  if (reconciliationForm.statementDate > reconciliationForm.statementEndDate) {
+    ElMessage.warning(t('cash.reconciliation.invalidDateRange'))
+    return
+  }
+  const account = accounts.value.find(item => item.id === reconciliationForm.bankAccountId)
+  if (!account) {
+    ElMessage.warning(t('cash.reconciliation.accountUnavailable'))
+    return
+  }
+  saveLoading.value = true
+  try {
+    await createBankReconciliationAPI({
+      bankAccountId: account.id,
+      bankAccountName: account.accountName,
+      bankName: account.bankName,
+      statementDate: reconciliationForm.statementDate,
+      statementEndDate: reconciliationForm.statementEndDate,
+      bankBalance: reconciliationForm.bankBalance,
+      bookBalance: reconciliationForm.bookBalance,
+      remark: reconciliationForm.remark
+    })
+    ElMessage.success(t('cash.reconciliation.createSuccess'))
+    dialogVisible.value = false
+    await getList()
+  } catch (error) {
+    console.error('Failed to create reconciliation:', error)
+    ElMessage.error(t('cash.reconciliation.createFailed'))
+  } finally {
+    saveLoading.value = false
+  }
 }
 
 const handleSubmit = async (row: BankReconciliation) => {
@@ -158,6 +223,34 @@ onMounted(() => {
         </el-table-column>
       </el-table>
     </el-card>
+    <el-dialog v-model="dialogVisible" :title="t('cash.reconciliation.createTitle')" width="560px">
+      <el-form :model="reconciliationForm" label-width="140px">
+        <el-form-item :label="t('cash.reconciliation.accountName')">
+          <el-select v-model="reconciliationForm.bankAccountId" filterable>
+            <el-option v-for="account in accounts" :key="account.id" :value="account.id" :label="account.accountName + ' (' + account.accountCode + ')'" />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('cash.reconciliation.statementDate')">
+          <el-date-picker v-model="reconciliationForm.statementDate" type="date" value-format="YYYY-MM-DD" />
+        </el-form-item>
+        <el-form-item :label="t('cash.reconciliation.statementEndDate')">
+          <el-date-picker v-model="reconciliationForm.statementEndDate" type="date" value-format="YYYY-MM-DD" />
+        </el-form-item>
+        <el-form-item :label="t('cash.reconciliation.bankBalance')">
+          <el-input-number v-model="reconciliationForm.bankBalance" :min="0" :precision="2" />
+        </el-form-item>
+        <el-form-item :label="t('cash.reconciliation.bookBalance')">
+          <el-input-number v-model="reconciliationForm.bookBalance" :min="0" :precision="2" />
+        </el-form-item>
+        <el-form-item :label="t('cash.reconciliation.remark')">
+          <el-input v-model="reconciliationForm.remark" type="textarea" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
