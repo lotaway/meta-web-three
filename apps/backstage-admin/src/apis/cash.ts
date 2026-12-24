@@ -250,8 +250,8 @@ export function submitCashTransferAPI(id: number) {
   return http({ url: `/api/cash/transfer/${id}/submit`, method: 'post' })
 }
 
-export function approveCashTransferAPI(id: number, approverId: number, approverName: string) {
-  return http({ url: `/api/cash/transfer/${id}/approve`, method: 'post', data: { approverId, approverName } })
+export function approveCashTransferAPI(id: number) {
+  return http({ url: `/api/cash/transfer/${id}/approve`, method: 'post' })
 }
 
 export function rejectCashTransferAPI(id: number) {
