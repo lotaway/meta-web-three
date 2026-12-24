@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 
 import javax.annotation.Nullable;
@@ -36,8 +37,10 @@ public class MQProducer {
         producer.setNamesrvAddr(namesrv);
     }
 
-    public void start() throws MQClientException {
+    public synchronized void start() throws MQClientException {
+        if (started) return;
         producer.start();
+        started = true;
     }
 
     public void test() throws MQClientException, MQBrokerException, RemotingException, InterruptedException {
@@ -76,7 +79,8 @@ public class MQProducer {
         producer.send(message, sendCallback);
     }
 
-    public void end() {
-        producer.shutdown();
+    @PreDestroy
+    public synchronized void end() {
+        if (started) producer.shutdown();
     }
 }
