@@ -54,7 +54,7 @@
     - 对默认 Service、Filter、Aspect、Controller 使用 `@ConditionalOnMissingBean` 或等价条件，支持微服务覆盖。
     - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
   - [x] 4. 审计并改造数据库能力。
-    - 已扩展数据库 opt-in 边界：数据库开关关闭时，`CommonOptionalAutoConfigurationImportFilter` 同时过滤 Spring Boot JDBC/DataSource/JPA 与 MyBatis-Plus 自动配置，避免 common 公共配置中的 datasource URL 在未使用服务中创建连接池。13 个使用数据库的服务显式开启数据库能力并在自身 POM 声明 MyBatis、jsqlparser/PostgreSQL 依赖。
+    - 已扩展数据库 opt-in 边界：数据库开关关闭时，`CommonOptionalAutoConfigurationImportFilter` 同时过滤 Spring Boot JDBC/DataSource/JPA 与 MyBatis-Plus 自动配置，避免 common 公共配置中的 datasource URL 在未使用服务中创建连接池。12 个使用 PostgreSQL 的服务显式开启 common 数据库能力并在自身 POM 声明 MyBatis、jsqlparser/PostgreSQL；data-pipeline 使用服务自有 ClickHouse DataSource/SqlSessionFactory，已关闭 common database opt-in 并移除 PostgreSQL/jsqlparser 依赖，但保留 MyBatis starter。
     - 已增加 JDBC/DataSource/MyBatis 自动配置默认关闭/显式开启过滤测试、MyBatis 默认 Bean 注册/服务配置覆盖测试、`spring.datasource.url/username/password` 属性绑定测试及服务自定义 DataSource 保留测试。服务仍通过自己的 `spring.datasource.*` 覆盖 URL、账号、密码和连接池参数。
     - common 除 `GlobalConfig` 外，通过 `MybatisPlusDefaultsAutoConfiguration` 提供默认分页拦截器、`ConfigurationCustomizer` 和 `MetaObjectHandler`；默认 Bean 均 `@ConditionalOnMissingBean`，服务配置可覆盖。
     - 通过 Spring Boot 标准 `spring.datasource.*` 由每个服务提供 URL、用户名、密码、驱动和连接池参数；验证服务可只覆盖账号/密码或完整替换 DataSource。
@@ -70,7 +70,7 @@
     - 检查 Spring Boot 第三方 starter 的自动配置是否会绕过 common 开关；必要时调整依赖为 optional、排除自动配置或提供明确的服务级排除方式。
     - Kafka Domain Event 仅在 Kafka 开关开启且 `KafkaTemplate` 存在时创建；No-op Publisher 需单独设置 `meta.common.features.domain-event.no-op-enabled=true`，默认不注册。
   - [ ] 6. 梳理 common Maven 依赖边界。
-    - 已将 MyBatis-Plus、MyBatis-Plus Join、jsqlparser、PostgreSQL、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 依赖也改为 optional，gateway/erp-management/scm-inventory 显式声明，mall-user/mall-trade/mall-catalog 原本已有直接声明；`mybatis-plus-jsqlparser` 已由全部 13 个数据库服务直接声明，`mybatis-plus-join` 仅由 mall-user/platform 声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖。
+    - 已将 MyBatis-Plus、MyBatis-Plus Join、jsqlparser、PostgreSQL、Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务；GraphQL/Federation 依赖也改为 optional，gateway/erp-management/scm-inventory 显式声明，mall-user/mall-trade/mall-catalog 原本已有直接声明；`mybatis-plus-jsqlparser` 已由全部 12 个 PostgreSQL 服务直接声明，`mybatis-plus-join` 仅由 mall-user/platform 声明。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖；data-pipeline 仅保留自有 ClickHouse/MyBatis 所需依赖。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
     - 源码检索确认 common 与服务端没有 gRPC/Protobuf API 使用或 `.proto` 文件，已从 common 移除未使用的 `grpc-netty`、`grpc-protobuf`、`grpc-stub` 和 `protobuf-java`，避免所有服务被动携带 Netty gRPC 运行库。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
