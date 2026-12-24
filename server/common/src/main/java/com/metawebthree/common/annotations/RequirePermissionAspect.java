@@ -20,8 +20,8 @@ import com.metawebthree.common.constants.HeaderConstants;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Enforces {@link RequirePermission} in servlet services that provide at least
- * one {@link PermissionChecker}.
+ * Enforces {@link RequirePermission} in servlet services. Missing permission
+ * checkers cause annotated requests to fail closed with HTTP 403.
  *
  * <p>When several checkers are present (for example the digital-twin and MES
  * checkers inside factory-service), permission is granted when any checker
