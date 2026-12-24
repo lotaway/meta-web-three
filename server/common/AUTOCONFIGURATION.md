@@ -165,7 +165,7 @@ All feature switches default to `false`.
 
 Servlet applications receive the common web defaults when the required Spring classes are present: the shared security configuration, a replaceable BCrypt `PasswordEncoder`, `RestTemplate` support and the common exception handler. These are not feature switches; a service can replace the corresponding beans. Reactive applications do not receive these Servlet components.
 
-JWT signing uses `JWT_SECRET`. The development profile alone provides a clearly marked development fallback; production does not. Production deployments must supply a unique secret of at least 64 characters for HS512 through the environment.
+JWT signing uses `JWT_SECRET`. The development profile alone provides a clearly marked development fallback; production does not. Production deployments must supply a unique secret of at least 64 characters for HS512 through the environment. The server Compose stack requires the same `JWT_SECRET` for gateway and mall-user.
 
 The internal token secret is not supplied by common defaults or Compose fallbacks. Set `INTERNAL_TOKEN_SECRET` explicitly in the gateway and every downstream service that validates the token. Direct application startup without the variable generates a random per-boot secret and logs a warning, which fails closed but will not interoperate across services.
 
