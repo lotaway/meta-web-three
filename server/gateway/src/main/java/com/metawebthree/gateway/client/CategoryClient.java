@@ -1,5 +1,7 @@
 package com.metawebthree.gateway.client;
 
+import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.generated.rpc.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboReference;
@@ -33,9 +35,9 @@ public class CategoryClient {
             }
             return result;
         } catch (Exception e) {
-            log.error("Failed to get category by id: {}, error: {}", id, e.getMessage());
+            log.error("Failed to get category by id: {}", id, e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get category by id: " + id, e);
         }
-        return new HashMap<>();
     }
 
     public Map<String, Object> getCategories() {
@@ -70,9 +72,9 @@ public class CategoryClient {
             ));
             return connection;
         } catch (Exception e) {
-            log.error("Failed to get categories: error: {}", e.getMessage());
+            log.error("Failed to get categories", e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get categories", e);
         }
-        return createEmptyCategoriesConnection();
     }
 
     public List<Map<String, Object>> getCategoryTree() {
@@ -86,9 +88,9 @@ public class CategoryClient {
             }
             return tree;
         } catch (Exception e) {
-            log.error("Failed to get category tree: error: {}", e.getMessage());
+            log.error("Failed to get category tree", e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get category tree", e);
         }
-        return new ArrayList<>();
     }
 
     private Map<String, Object> convertNodeToMap(CategoryNodeDTO node) {
