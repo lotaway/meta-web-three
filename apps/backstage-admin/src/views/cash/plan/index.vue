@@ -13,12 +13,13 @@ const dialogVisible = ref(false)
 const detailVisible = ref(false)
 const saveLoading = ref(false)
 const editingId = ref<number | null>(null)
+const currentYear = new Date().getFullYear()
 const selectedPlan = ref<CashPlan | null>(null)
 const planForm = reactive({
   planCode: '',
   planName: '',
   type: 'ANNUAL',
-  period: 'FY2026',
+  period: `FY${currentYear}`,
   startDate: '',
   endDate: '',
   departmentId: undefined as number | undefined,
@@ -49,7 +50,6 @@ const typeOptions = computed(() => [
   { label: t('cash.plan.weekly'), value: 'WEEKLY' }
 ])
 
-const currentYear = new Date().getFullYear()
 const periodOptions = computed(() => {
   const years = Array.from({ length: 5 }, (_, index) => currentYear - 1 + index)
   if (planForm.type === 'ANNUAL') return years.map(year => `FY${year}`)
