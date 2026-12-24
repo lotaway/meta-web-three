@@ -21,7 +21,7 @@ import { ReasonSelector } from '@/components/refund/ReasonSelector'
 import { ProofImageUploader } from '@/components/refund/ProofImageUploader'
 import { RefundHistoryList } from '@/components/refund/RefundHistoryList'
 import { apiClient } from '@/src/lib/api'
-import { unwrapApiData } from '@/adapters/orderAdapter'
+import { normalizeOrderDetail, unwrapApiData } from '@/adapters/orderAdapter'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
@@ -41,12 +41,11 @@ async function loadOrderData(orderId: OrderId, setOrder: SetOrder, setRefundAmou
   if (!orderId) return
   setLoading(true)
   try {
-    const response = unwrapApiData(await fetchRefundOrder(orderId))
-    if (response) {
-      setOrder(response)
-      const data = typeof response === 'object' && response !== null ? response as Record<string, unknown> : {}
-      const order = typeof data.order === 'object' && data.order !== null ? data.order as Record<string, unknown> : {}
-      setRefundAmount(String(order.orderAmount ?? data.totalPrice ?? 0))
+    const response = await fetchRefundOrder(orderId)
+    const order = normalizeOrderDetail(response)
+    if (order) {
+      setOrder(order)
+      setRefundAmount(String(order.payAmount))
     }
   } catch (error) {
     console.error('Failed to load order:', error)
