@@ -268,7 +268,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             return null;
         }
 
-        user.setEmail(encryptionService.decryptEmail(user.getEmail()));
         return user;
     }
 
@@ -439,7 +438,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         
         UserDTO dto = new UserDTO();
         dto.setId(user.getId());
-        dto.setEmail(encryptionService.decryptEmail(user.getEmail()));
+        dto.setEmail(user.getEmail());
         dto.setTypeId(user.getTypeId());
         return dto;
     }
