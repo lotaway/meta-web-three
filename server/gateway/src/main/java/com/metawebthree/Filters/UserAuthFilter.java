@@ -19,6 +19,7 @@ import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.metawebthree.common.constants.RequestHeaderKeys;
+import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.common.utils.InternalTokenUtil;
 import com.metawebthree.gateway.auth.GatewayAuthProperties;
 import com.metawebthree.gateway.auth.UserTokenClaims;
@@ -50,8 +51,9 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        exchange = stripUntrustedHeaders(exchange);
         if (shouldSkipAuthentication(exchange.getRequest().getPath().value())) {
-            return chain.filter(addInternalToken(exchange));
+            return chain.filter(addInternalToken(exchange, false));
         }
         String authHeader = exchange.getRequest().getHeaders().getFirst(authProperties.authorizationHeader());
         String token = resolveToken(authHeader);
@@ -75,7 +77,7 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
             // never reaches downstream access logs.
             exchange = withBearerToken(removeWsQueryToken(exchange), token);
         }
-        return chain.filter(addInternalToken(addUserHeaders(exchange, tokenClaims)));
+        return chain.filter(addUserHeaders(addInternalToken(exchange, true), tokenClaims));
     }
 
     private boolean isWebSocketUpgrade(ServerWebExchange exchange) {
@@ -122,28 +124,49 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
         return authHeader.substring(tokenPrefix.length());
     }
 
-    private ServerWebExchange addInternalToken(ServerWebExchange exchange) {
-        String internalToken = internalTokenUtil.generate();
-        return exchange.mutate().request(exchange.getRequest().mutate()
-                .header("X-Internal-Token", internalToken)
+    private ServerWebExchange stripUntrustedHeaders(ServerWebExchange exchange) {
+        ServerHttpRequest request = exchange.getRequest().mutate()
                 .headers(h -> {
-                    String auth = h.getFirst(authProperties.authorizationHeader());
-                    if (auth != null) {
-                        h.set("X-Original-Token", auth);
-                    }
-                    h.remove(authProperties.authorizationHeader());
+                    h.remove(RequestHeaderKeys.USER_ID.getValue());
+                    h.remove(RequestHeaderKeys.USER_NAME.getValue());
+                    h.remove(RequestHeaderKeys.USER_ROLE.getValue());
+                    h.remove(RequestHeaderKeys.TENANT_ID.getValue());
+                    h.remove(HeaderConstants.INTERNAL_TOKEN);
+                    h.remove(HeaderConstants.ORIGINAL_TOKEN);
                 })
-                .build()).build();
+                .build();
+        return exchange.mutate().request(request).build();
+    }
+
+    private ServerWebExchange addInternalToken(ServerWebExchange exchange, boolean includeOriginalToken) {
+        String originalAuthorization = includeOriginalToken
+                ? exchange.getRequest().getHeaders().getFirst(authProperties.authorizationHeader())
+                : null;
+        ServerHttpRequest request = exchange.getRequest().mutate()
+                .headers(h -> {
+                    h.remove(authProperties.authorizationHeader());
+                    h.set(HeaderConstants.INTERNAL_TOKEN, internalTokenUtil.generate());
+                    if (originalAuthorization == null) {
+                        h.remove(HeaderConstants.ORIGINAL_TOKEN);
+                    } else {
+                        h.set(HeaderConstants.ORIGINAL_TOKEN, originalAuthorization);
+                    }
+                })
+                .build();
+        return exchange.mutate().request(request).build();
     }
 
     private ServerWebExchange addUserHeaders(ServerWebExchange exchange, UserTokenClaims tokenClaims) {
-        return exchange.mutate().request(exchange.getRequest().mutate()
-                .header(RequestHeaderKeys.USER_ID.getValue(), String.valueOf(tokenClaims.userId()))
-                .header(RequestHeaderKeys.USER_NAME.getValue(), tokenClaims.userName())
-                .header(RequestHeaderKeys.USER_ROLE.getValue(), tokenClaims.userRole())
-                .header(RequestHeaderKeys.TENANT_ID.getValue(),
-                       tokenClaims.tenantId() != null ? String.valueOf(tokenClaims.tenantId()) : "")
-                .build()).build();
+        ServerHttpRequest request = exchange.getRequest().mutate()
+                .headers(h -> {
+                    h.set(RequestHeaderKeys.USER_ID.getValue(), String.valueOf(tokenClaims.userId()));
+                    h.set(RequestHeaderKeys.USER_NAME.getValue(), tokenClaims.userName());
+                    h.set(RequestHeaderKeys.USER_ROLE.getValue(), tokenClaims.userRole());
+                    h.set(RequestHeaderKeys.TENANT_ID.getValue(),
+                            tokenClaims.tenantId() != null ? String.valueOf(tokenClaims.tenantId()) : "");
+                })
+                .build();
+        return exchange.mutate().request(request).build();
     }
 
     private Mono<Void> writeUnauthorized(ServerWebExchange exchange, String errorCode) {
