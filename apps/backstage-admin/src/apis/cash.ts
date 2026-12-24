@@ -257,6 +257,10 @@ export function createCashTransferAPI(data: any) {
   return http<{ id: number }>({ url: '/api/cash/transfer', method: 'post', data })
 }
 
+export function updateCashTransferAPI(id: number, data: { fromAccountId: number; toAccountId: number; amount: number; type: string; purpose: string; remark?: string }) {
+  return http({ url: `/api/cash/transfer/${id}`, method: 'put', data })
+}
+
 export function getCashTransferAPI(id: number) {
   return http<CashTransfer>({ url: `/api/cash/transfer/${id}`, method: 'get' })
 }
