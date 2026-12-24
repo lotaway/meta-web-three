@@ -44,7 +44,7 @@
     - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
   - [x] 4. 审计并改造数据库能力。
     - 已确认 `DatabaseAutoConfiguration` 只提供 MyBatis-Plus `GlobalConfig`，不创建 DataSource/连接池；继续沿用服务级 `spring.datasource.*`，并补了默认关闭、自定义 `GlobalConfig` 覆盖、DataSource 保留及账号密码属性绑定测试。
-    - 遗留：补充服务级用户名/密码覆盖及自定义 DataSource 的上下文测试；核对各服务是否需要显式启用 common MyBatis 默认项。
+    - 已增加 `spring.datasource.url/username/password` 属性绑定测试，以及服务自定义 DataSource 保留测试；仍需核对各服务是否需要显式启用 common MyBatis 默认项。
     - 明确 common 的数据库自动配置只提供哪些 MyBatis/MyBatis-Plus 默认项，不把它误描述为统一 DataSource/连接池配置。
     - 通过 Spring Boot 标准 `spring.datasource.*` 由每个服务提供 URL、用户名、密码、驱动和连接池参数；验证服务可只覆盖账号/密码或完整替换 DataSource。
     - 默认 Bean 均允许服务自定义 Bean 覆盖，禁止 common 固定数据库账号、连接地址或连接池实例。
