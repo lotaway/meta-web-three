@@ -48,6 +48,7 @@ All feature switches default to `false`.
 | `meta.common.features.jwt.enabled` | Shared `UserJwtUtil` helper; off by default |
 | `meta.common.features.page-config.enabled` | `PageConfigVO` pagination defaults; off by default |
 | `meta.common.features.internal-token.enabled` | Shared internal HMAC token utility; off by default. Servlet enforcement additionally requires `internal-token.enabled=true`. |
+| `meta.common.features.domain-event.no-op-enabled` | Explicit no-op domain event publisher for services intentionally running without Kafka; off by default |
 | `meta.common.features.service-governance.enabled` | Resilience4j circuit-breaker, retry, rate-limiter and governance health components; off by default |
 
 ## Service configuration examples
