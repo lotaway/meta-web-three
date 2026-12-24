@@ -3,6 +3,7 @@ package com.metawebthree.gateway.client;
 import com.metawebthree.common.enums.ResponseStatus;
 import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.generated.rpc.*;
+import com.metawebthree.common.utils.ValidationUtils;
 import com.metawebthree.supplychain.generated.rpc.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboReference;
@@ -23,10 +24,12 @@ public class InventoryClient {
     public Map<String, Object> getInventoryByProductId(String productId) {
         try {
             GetInventoryRequest request = GetInventoryRequest.newBuilder()
-                    .setProductId(Long.parseLong(productId))
+                    .setProductId(ValidationUtils.parseLong(productId, "productId"))
                     .build();
             GetInventoryResponse response = inventoryService.getInventory(request);
             return buildInventoryResult(response);
+        } catch (BusinessException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Failed to get inventory by productId: {}", productId, e);
             throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get inventory by productId: " + productId, e);
