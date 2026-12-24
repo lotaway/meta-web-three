@@ -324,6 +324,34 @@ public class CashCommandService {
     }
 
     @Transactional
+    public void updateCashTransfer(Long id, CashTransferUpdateCommand command) {
+        CashTransfer transfer = cashTransferRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Cash transfer not found"));
+        BankAccount fromAccount = bankAccountRepository.findById(command.getFromAccountId())
+            .orElseThrow(() -> new IllegalArgumentException("Source bank account not found"));
+        BankAccount toAccount = bankAccountRepository.findById(command.getToAccountId())
+            .orElseThrow(() -> new IllegalArgumentException("Destination bank account not found"));
+        if (fromAccount.getId().equals(toAccount.getId())) {
+            throw new IllegalArgumentException("Source and destination accounts must differ");
+        }
+        if (fromAccount.getStatus() != BankAccount.BankAccountStatus.ACTIVE
+                || !Boolean.TRUE.equals(fromAccount.getIsActive())
+                || toAccount.getStatus() != BankAccount.BankAccountStatus.ACTIVE
+                || !Boolean.TRUE.equals(toAccount.getIsActive())) {
+            throw new IllegalStateException("Both bank accounts must be active");
+        }
+        String fromCurrency = fromAccount.getCurrency() != null ? fromAccount.getCurrency() : "CNY";
+        String toCurrency = toAccount.getCurrency() != null ? toAccount.getCurrency() : "CNY";
+        if (!fromCurrency.equalsIgnoreCase(toCurrency)) {
+            throw new IllegalArgumentException("Source and destination account currencies must match");
+        }
+        transfer.updateDraft(fromAccount.getId(), fromAccount.getAccountName(), toAccount.getId(),
+                toAccount.getAccountName(), command.getAmount(), fromCurrency,
+                CashTransfer.CashTransferType.valueOf(command.getType()), command.getPurpose(), command.getRemark());
+        cashTransferRepository.update(transfer);
+    }
+
+    @Transactional
     public void submitCashTransfer(Long id) {
         CashTransfer transfer = cashTransferRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Cash transfer not found"));
