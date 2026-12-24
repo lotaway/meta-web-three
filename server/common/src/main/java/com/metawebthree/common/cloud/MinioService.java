@@ -9,7 +9,6 @@ import io.minio.RemoveObjectArgs;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
@@ -22,7 +21,6 @@ import java.util.Date;
  * 参考项目: mall-admin/src/main/java/com/macro/mall/controller/MinioController.java
  */
 @Slf4j
-@Service
 @ConditionalOnProperty(name = "storage.type", havingValue = "minio")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
