@@ -7,6 +7,8 @@ meta:
       zookeeper:
         enabled: true
     storage:
+      database:
+        enabled: true
       kafka:
         enabled: true
 spring:

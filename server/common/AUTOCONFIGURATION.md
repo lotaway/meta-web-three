@@ -8,7 +8,7 @@ All storage switches default to `false`.
 
 | Property | Capability | Notes |
 | --- | --- | --- |
-| `meta.common.storage.database.enabled` | MyBatis-Plus defaults | Enables the common `GlobalConfig` only. Each service owns `spring.datasource.*`, including URL, username, password and pool settings. |
+| `meta.common.storage.database.enabled` | DataSource, MyBatis-Plus and common `GlobalConfig` | Enables JDBC/DataSource and MyBatis-Plus auto-configuration. When false, the common import filter excludes JDBC/JPA and MyBatis-Plus auto-configurations, so a shared datasource URL in common configuration cannot create a connection pool. Database services explicitly enable this switch and declare MyBatis/PostgreSQL dependencies in their own POM. Services own `spring.datasource.*` overrides, including URL, username, password and pool settings. |
 | `meta.common.storage.redis.enabled` | Redis cache and blacklist helpers | Enables the common Redis connection factory and templates unless the service provides replacements. |
 | `meta.common.storage.elasticsearch.enabled` | Elasticsearch client and operations | Uses `elasticsearch.hosts`; a service can provide its own `ElasticsearchClient` or `ElasticsearchOperations`. |
 | `meta.common.storage.rocketmq.enabled` | RocketMQ producer and consumer helpers | Registers helpers only. Producers and consumers are not started automatically. |
@@ -94,6 +94,7 @@ storage:
 
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
 
+- Database: `mybatis-plus-spring-boot3-starter`, `postgresql`; optional `mybatis-plus-join-boot-starter` and `mybatis-plus-jsqlparser` for services that use them
 - Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
@@ -108,7 +109,7 @@ The following common dependencies are optional. A service must declare the relev
 
 `spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. JWT helpers are enabled only by services that use them; mall-user and gateway opt in. Pagination configuration is enabled only by mall-user. Internal token utilities are enabled only by gateway and factory; factory also enables the servlet enforcement filter. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies. The Resilience4j-specific exception advice is isolated behind a classpath-conditional auto-configuration so services without the optional library can still load the common web exception handler.
 
-Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
+Default beans use missing-bean conditions where the integration supports replacement. After enabling the relevant capability, a service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
-A disabled switch prevents common auto-configuration and, for Redis/Kafka/Quartz, filters the corresponding Spring Boot auto-configuration so a transitive starter cannot silently create the integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints. Service governance is also disabled unless `meta.common.features.service-governance.enabled=true`; its tuning remains under `service-governance.*`.
+A disabled switch prevents common auto-configuration and filters the corresponding Spring Boot auto-configuration. This includes JDBC/DataSource/JPA and MyBatis-Plus when database is disabled, as well as Redis/Kafka/Quartz/RocketMQ, so a transitive starter or common datasource URL cannot silently create an unused integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints. Service governance is also disabled unless `meta.common.features.service-governance.enabled=true`; its tuning remains under `service-governance.*`.
 

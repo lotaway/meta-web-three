@@ -54,12 +54,12 @@
     - 对默认 Service、Filter、Aspect、Controller 使用 `@ConditionalOnMissingBean` 或等价条件，支持微服务覆盖。
     - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
   - [x] 4. 审计并改造数据库能力。
-    - 已确认 `DatabaseAutoConfiguration` 只提供 MyBatis-Plus `GlobalConfig`，不创建 DataSource/连接池；继续沿用服务级 `spring.datasource.*`，并补了默认关闭、自定义 `GlobalConfig` 覆盖、DataSource 保留及账号密码属性绑定测试。
-    - 已增加 `spring.datasource.url/username/password` 属性绑定测试，以及服务自定义 DataSource 保留测试；仍需核对各服务是否需要显式启用 common MyBatis 默认项。
+    - 已确认 `DatabaseAutoConfiguration` 只提供 MyBatis-Plus `GlobalConfig`；新增 `CommonOptionalAutoConfigurationImportFilter`，数据库开关关闭时同时过滤 Spring Boot JDBC/DataSource/JPA 与 MyBatis-Plus 自动配置，防止 common 的 `spring.datasource.*` URL 触发未使用服务的连接池。
+    - 已增加 `spring.datasource.url/username/password` 属性绑定测试、服务自定义 DataSource 保留测试和 DataSource/MyBatis 自动配置默认关闭/显式开启过滤测试。
     - 明确 common 的数据库自动配置只提供哪些 MyBatis/MyBatis-Plus 默认项，不把它误描述为统一 DataSource/连接池配置。
     - 通过 Spring Boot 标准 `spring.datasource.*` 由每个服务提供 URL、用户名、密码、驱动和连接池参数；验证服务可只覆盖账号/密码或完整替换 DataSource。
     - 默认 Bean 均允许服务自定义 Bean 覆盖，禁止 common 固定数据库账号、连接地址或连接池实例。
-    - 验证关闭数据库能力时 common 不创建数据库专属 Bean；同时确认业务服务自身声明的数据库依赖不会被误关闭。
+    - 13 个实际使用 MyBatis/PostgreSQL 的服务已显式设置 `meta.common.storage.database.enabled=true` 并在各自 POM 声明 MyBatis/PostgreSQL；gateway 不启用数据库且不再通过 common 被动获得 JDBC/MyBatis 依赖。
   - [x] 5. 审计 Redis、Elasticsearch、RocketMQ、Kafka 与对象存储。
     - 已为 Redis/Quartz/Kafka/RocketMQ Spring starter 增加自动配置导入过滤，未启用时不创建 Boot 客户端工厂；Zookeeper discovery 默认关闭，Dubbo registry 默认 `N/A`，服务按 `@EnableDiscoveryClient`/Dubbo 使用情况显式开启；common 自有配置继续按独立属性启用。
     - Redis、Elasticsearch、RocketMQ、对象存储默认 Bean 增加覆盖条件；MinIO/S3 与本地存储拆分为 provider-specific 自动配置，选择 local 时不会装配远端客户端。
@@ -83,7 +83,7 @@
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [x] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 自动配置注册与替换行为尚未实现；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库 DataSource/MyBatis 自动配置默认关闭/显式开启、默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 自动配置注册与替换行为尚未实现；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
