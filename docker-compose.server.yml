@@ -91,6 +91,10 @@ services:
       - ./.aws:/.aws:ro
   platform-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
@@ -147,6 +151,11 @@ services:
       - ./.aws:/.aws:ro
   scm-inventory-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
+      - NOTIFICATION_MESSAGE_SERVICE_URL=http://platform-service
     build:
       context: .
       dockerfile: server/Dockerfile
