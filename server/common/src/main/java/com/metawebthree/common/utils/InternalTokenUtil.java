@@ -26,6 +26,9 @@ public class InternalTokenUtil {
     private final long timeoutSeconds;
 
     public InternalTokenUtil(String secret, long timeoutSeconds) {
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalArgumentException("internal-token.secret must contain at least 32 UTF-8 bytes");
+        }
         this.secret = secret;
         this.timeoutSeconds = timeoutSeconds;
     }
