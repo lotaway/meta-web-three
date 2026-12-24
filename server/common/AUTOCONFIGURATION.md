@@ -45,7 +45,7 @@ All feature switches default to `false`.
 | `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; registered through opt-in auto-configuration and off by default |
 | `meta.common.features.method-logging.enabled` | `@LogMethod` aspect; off by default and enabled by mall-trade because it uses the annotation |
 | `meta.common.features.controller-logging.enabled` | Legacy controller invocation logging aspect; off by default |
-| `meta.common.features.jwt.enabled` | Shared `UserJwtUtil` helper; off by default |
+| `meta.common.features.jwt.enabled` | Shared `UserJwtUtil` helper; off by default and only registered when optional JJWT classes are present |
 | `meta.common.features.page-config.enabled` | `PageConfigVO` pagination defaults; off by default |
 | `meta.common.features.internal-token.enabled` | Shared internal HMAC token utility; off by default. Servlet enforcement additionally requires `internal-token.enabled=true`. |
 | `meta.common.features.domain-event.no-op-enabled` | Explicit no-op domain event publisher for services intentionally running without Kafka; off by default |
