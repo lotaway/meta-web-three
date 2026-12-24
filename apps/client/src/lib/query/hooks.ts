@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from './queryClient'
 import { apiClient, type ApiQueryParams } from '../api'
 
-interface UseProductsParams {
+interface UseProductsParams extends ApiQueryParams {
   pageNum?: number
   pageSize?: number
   keyword?: string
@@ -84,7 +84,7 @@ export function useBrands(params?: ApiQueryParams) {
   })
 }
 
-export function useOrders(params?: Record<string, any>) {
+export function useOrders(params?: ApiQueryParams) {
   return useQuery({
     queryKey: queryKeys.orders.list(params),
     queryFn: async () => {
