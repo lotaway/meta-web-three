@@ -321,10 +321,10 @@ public class OrderApplicationService {
             OrderItemViewDTO itemDTO = new OrderItemViewDTO();
             itemDTO.setId(item.getId());
             itemDTO.setProductId(item.getProductId());
-            itemDTO.setProductName(item.getProductName());
+            itemDTO.setProductName(Objects.requireNonNullElse(item.getProductName(), ""));
             itemDTO.setProductPic(item.getImageUrl());
-            itemDTO.setProductPrice(item.getUnitPrice());
-            itemDTO.setProductQuantity(item.getQuantity());
+            itemDTO.setProductPrice(Objects.requireNonNullElse(item.getUnitPrice(), BigDecimal.ZERO));
+            itemDTO.setProductQuantity(Objects.requireNonNullElse(item.getQuantity(), 0));
             return itemDTO;
         }).toList());
         if (address != null) {
