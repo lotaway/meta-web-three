@@ -267,7 +267,7 @@
   - 建议：将不可解析消息与下游消费失败分流到显式失败通道；明确是否重试及 DLT 语义，并清理解释性注释。
 
 - [ ] InfluxDB 安全与可测。
-  - 遗留（HIGH）：SCADA 应用服务已改为 `Optional<TelemetryStore>`，不再使用 Spring `ObjectProvider`；`InfluxTelemetryStore` 的 Flux 查询仍将由 `LocalDateTime` 转换得到的时间范围拼入查询文本，尚未统一使用参数绑定，也缺少时区/范围边界验证。
+  - 已修复：`InfluxTelemetryStore.queryRange()` 将 start/stop 时间改为 Flux 参数 `params.start/params.stop` 并通过 `time(v: ...)` 转换，不再拼接时间文本；明确拒绝空范围、相等或反向范围，以及空设备编码。时间仍按现有 UTC 约定解释。
   - 建议：评估 Influx Flux `range(start, stop)` 的参数化能力并采用安全参数绑定；补充时区转换、起止相等、反向范围和边界值测试。
 
 - [ ] 数字影子状态与死代码。
