@@ -1,7 +1,12 @@
 package com.metawebthree.common.cloud;
 
+import org.apache.curator.x.discovery.ServiceDiscovery;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
+import org.springframework.cloud.zookeeper.discovery.ZookeeperDependencies;
+import org.springframework.cloud.zookeeper.discovery.ZookeeperDiscoveryProperties;
+import org.springframework.cloud.zookeeper.discovery.ZookeeperInstance;
 import org.springframework.cloud.zookeeper.discovery.reactive.ZookeeperReactiveDiscoveryClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -10,17 +15,29 @@ import static org.mockito.Mockito.mock;
 class FaultTolerantZookeeperDiscoveryConfigTest {
 
     private final ReactiveWebApplicationContextRunner runner = new ReactiveWebApplicationContextRunner()
-            .withBean(ZookeeperReactiveDiscoveryClient.class, () -> mock(ZookeeperReactiveDiscoveryClient.class))
-            .withUserConfiguration(FaultTolerantZookeeperDiscoveryConfig.class);
+            .withBean(ServiceDiscovery.class, () -> mock(ServiceDiscovery.class))
+            .withBean(ZookeeperDependencies.class, () -> mock(ZookeeperDependencies.class))
+            .withBean(ZookeeperDiscoveryProperties.class, () -> mock(ZookeeperDiscoveryProperties.class));
 
     @Test
-    void discoveryWrapperIsDisabledByDefault() {
-        runner.run(context -> assertThat(context).doesNotHaveBean("faultTolerantZookeeperDiscoveryClient"));
+    void discoveryClientIsDisabledByDefault() {
+        runner.withConfiguration(AutoConfigurations.of(FaultTolerantZookeeperDiscoveryConfig.class))
+                .run(context -> assertThat(context).doesNotHaveBean(ZookeeperReactiveDiscoveryClient.class));
     }
 
     @Test
-    void discoveryWrapperRequiresExplicitOptIn() {
-        runner.withPropertyValues("meta.common.discovery.zookeeper.enabled=true")
-                .run(context -> assertThat(context).hasBean("faultTolerantZookeeperDiscoveryClient"));
+    void discoveryClientReplacesSpringCloudDefaultAfterExplicitOptIn() {
+        runner.withPropertyValues(
+                        "meta.common.discovery.zookeeper.enabled=true",
+                        "spring.cloud.zookeeper.enabled=true",
+                        "spring.cloud.zookeeper.discovery.enabled=true")
+                .withConfiguration(AutoConfigurations.of(
+                        FaultTolerantZookeeperDiscoveryConfig.class,
+                        org.springframework.cloud.zookeeper.discovery.reactive.ZookeeperReactiveDiscoveryClientConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(ZookeeperReactiveDiscoveryClient.class);
+                    assertThat(context.getBean(ZookeeperReactiveDiscoveryClient.class))
+                            .isInstanceOf(FaultTolerantZookeeperDiscoveryClient.class);
+                });
     }
 }
