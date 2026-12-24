@@ -272,5 +272,6 @@
   - 建议：评估 Influx Flux `range(start, stop)` 的参数化能力并采用安全参数绑定；补充时区转换、起止相等、反向范围和边界值测试。
 
 - [ ] 数字影子状态与死代码。
-  - 遗留（HIGH）：`dispatchCommand()` 已不再依赖 Spring `ObjectProvider`，发布异常保留完整堆栈并保持 PENDING；但没有持久化失败原因、可观测失败事件或重试调度，PENDING 可能长期滞留。
+  - 已修复：新增 `mes_scada_device_command` 建表定义及增量 SQL，字段与 `ScadaDeviceCommandDO` 对齐，增加 commandCode 唯一约束及设备/状态查询索引；此前 DO 已引用该表，但仓库 schema 与迁移目录均缺少建表语句。
+- 遗留（HIGH）：`dispatchCommand()` 发布异常仍只保持 PENDING，没有持久化失败原因、可观测失败事件或重试调度；需先明确设备命令重放的幂等协议，避免自动重试造成重复执行。
   - 建议：增加明确的发布失败状态/错误字段与重试次数、下次重试时间，交由基础设施调度器重试；保持幂等并为超过重试上限的命令提供人工处理入口。
