@@ -43,6 +43,7 @@ export default {
     invalidUsername: 'Please enter a valid username',
     passwordMinLength: 'Password must be at least 3 characters',
     login: 'Log in',
+    blockchainDisabled: 'Blockchain features are disabled (VITE_BLOCKCHAIN_ENABLED=false)',
     devRegister: 'Developer registration',
     clickRefresh: 'Click to refresh',
     getCode: 'Get code',
