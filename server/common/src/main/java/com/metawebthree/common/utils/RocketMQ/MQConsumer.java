@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 
 import javax.annotation.Nullable;
@@ -23,6 +24,7 @@ import java.util.List;
 @ConditionalOnMissingBean(MQConsumer.class)
 public class MQConsumer {
     private final DefaultMQPushConsumer consumer;
+    private volatile boolean started;
     
     @Value("${rocketmq.client.namesrv:未配置}")
     private String namesrv;
@@ -31,7 +33,11 @@ public class MQConsumer {
     private String applicationTopic;
     
     public MQConsumer() {
-        consumer = new DefaultMQPushConsumer("MQConsumer");
+        this(new DefaultMQPushConsumer("MQConsumer"));
+    }
+
+    MQConsumer(DefaultMQPushConsumer consumer) {
+        this.consumer = consumer;
     }
 
     @PostConstruct
@@ -41,16 +47,16 @@ public class MQConsumer {
         log.info("RocketMQ Common application config: " + applicationTopic);
     }
 
-    public void start(String topic, MessageListener messageListener, @Nullable String subExpression) throws MQClientException {
-        if (subExpression == null) {
-            subExpression = "*";
-        }
-        consumer.subscribe(topic, subExpression);
+    public synchronized void start(String topic, MessageListener messageListener, @Nullable String subExpression) throws MQClientException {
+        consumer.subscribe(topic, subExpression == null ? "*" : subExpression);
         consumer.setMessageListener(messageListener);
+        if (started) return;
         consumer.start();
+        started = true;
     }
 
-    public void end() {
-        consumer.shutdown();
+    @PreDestroy
+    public synchronized void end() {
+        if (started) consumer.shutdown();
     }
 }
