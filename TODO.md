@@ -252,6 +252,7 @@
 
 - [ ] 日志降噪与能力建模。
   - 已修复：MQTT telemetry 消息处理日志现在保留异常对象与完整堆栈；MQTT subscriber 连接失败不再吞掉异常，连接失败时关闭并清空 client；`TelemetrySourceIngestService` 对已显式启用的 source 启动失败改为 fail-fast，避免日志显示失败却继续将服务标记为正常启动。
+- 已修复：MQTT command publisher 连接失败现在清理半初始化 client 并向上抛出异常；`MqttTelemetryService` 仅在底层 client 确认已连接后才缓存 connected 状态，发布失败日志保留完整堆栈，断开时即使 client 已离线也会执行 close。
 - 问题（HIGH）：`MqttTelemetrySource.handleMessage()` 捕获所有 `Exception` 后只记录消息文本并丢弃异常对象，错误不可追责；`TelemetryNormalizer` 与 source 中仍保留解释性注释，且没有失败事件/死信策略。
   - 建议：保留异常堆栈并将不可解析消息交由显式失败通道处理；以类型和测试表达订阅式语义，补失败路径测试。
 
