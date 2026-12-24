@@ -42,7 +42,7 @@ function ReviewItemButton({ colors, onPress }: { colors: AppColors; onPress: () 
 }
 
 function ProductRow({ item, status, colors, onReview, onOpen }: {
-  item: any
+  item: OrderItemView
   status: number
   colors: AppColors
   onReview: (item: OrderItemView) => void
