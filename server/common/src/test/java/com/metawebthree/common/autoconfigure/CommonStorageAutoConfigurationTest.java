@@ -314,6 +314,21 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void rocketMqChildSwitchesBindToTypedStorageProperties() {
+        runner.withPropertyValues(
+                        "meta.common.storage.rocketmq.enabled=true",
+                        "meta.common.storage.rocketmq.producer.enabled=true",
+                        "rocketmq.client.namesrv=127.0.0.1:9876")
+                .withConfiguration(AutoConfigurations.of(RocketMQAutoConfiguration.class))
+                .run(context -> {
+                    CommonStorageProperties properties = context.getBean(CommonStorageProperties.class);
+                    assertThat(properties.getRocketmq().isEnabled()).isTrue();
+                    assertThat(properties.getRocketmq().getProducer().isEnabled()).isTrue();
+                    assertThat(properties.getRocketmq().getConsumer().isEnabled()).isFalse();
+                });
+    }
+
+    @Test
     void quartzManagerIsCreatedOnlyWhenEnabled() {
         runner.withPropertyValues("meta.common.features.scheduler.enabled=true")
                 .withConfiguration(AutoConfigurations.of(QuartzAutoConfiguration.class))
