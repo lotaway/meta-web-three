@@ -4,6 +4,7 @@ import org.rocksdb.Options;
 import org.rocksdb.RocksDB;
 import org.rocksdb.RocksDBException;
 import org.rocksdb.RocksIterator;
+import com.metawebthree.common.config.LogRocksDBAppender;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,10 +30,15 @@ public class LogQueryService {
     private String logPath;
 
     private RocksDB db;
+    private boolean ownsDatabase;
     private static final String SEQ_KEY = "SystemOut";
     
     @PostConstruct
     public void init() {
+        db = LogRocksDBAppender.getSharedDatabase(logPath);
+        if (db != null) {
+            return;
+        }
         RocksDB.loadLibrary();
         try (final Options options = new Options().setCreateIfMissing(true)) {
             String path = new File(logPath).getAbsolutePath();
@@ -43,6 +49,7 @@ public class LogQueryService {
             }
             
             db = RocksDB.open(options, path);
+            ownsDatabase = true;
         } catch (RocksDBException e) {
             logger.error("Failed to open RocksDB for log querying", e);
         }
@@ -185,7 +192,7 @@ public class LogQueryService {
     
     @PreDestroy
     public void cleanup() {
-        if (db != null) {
+        if (ownsDatabase && db != null) {
             db.close();
         }
     }
