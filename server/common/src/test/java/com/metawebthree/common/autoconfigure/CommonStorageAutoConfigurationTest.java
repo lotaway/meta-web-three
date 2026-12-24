@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
+import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
@@ -118,6 +119,9 @@ class CommonStorageAutoConfigurationTest {
                     assertThat(factory.getHostName()).isEqualTo("redis.internal");
                     assertThat(factory.getPort()).isEqualTo(6380);
                     assertThat(factory.getDatabase()).isEqualTo(4);
+                    RedisProperties properties = context.getBean(RedisProperties.class);
+                    assertThat(properties.getUsername()).isEqualTo("service_user");
+                    assertThat(properties.getPassword()).isEqualTo("service_secret");
                 });
     }
 
