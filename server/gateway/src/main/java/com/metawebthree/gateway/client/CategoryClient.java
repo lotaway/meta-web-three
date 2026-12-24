@@ -1,6 +1,9 @@
 package com.metawebthree.gateway.client;
 
+import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.generated.rpc.*;
+import com.metawebthree.common.utils.ValidationUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.stereotype.Component;
@@ -17,7 +20,7 @@ public class CategoryClient {
     public Map<String, Object> getCategoryById(String id) {
         try {
             GetCategoryByIdRequest request = GetCategoryByIdRequest.newBuilder()
-                    .setId(Long.parseLong(id))
+                    .setId(ValidationUtils.parseLong(id, "id"))
                     .build();
             GetCategoryByIdResponse response = categoryService.getCategoryById(request);
 
@@ -32,10 +35,12 @@ public class CategoryClient {
                 result.put("enabled", category.getEnabled());
             }
             return result;
+        } catch (BusinessException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("Failed to get category by id: {}, error: {}", id, e.getMessage());
+            log.error("Failed to get category by id: {}", id, e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get category by id: " + id, e);
         }
-        return new HashMap<>();
     }
 
     public Map<String, Object> getCategories() {
@@ -70,9 +75,9 @@ public class CategoryClient {
             ));
             return connection;
         } catch (Exception e) {
-            log.error("Failed to get categories: error: {}", e.getMessage());
+            log.error("Failed to get categories", e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get categories", e);
         }
-        return createEmptyCategoriesConnection();
     }
 
     public List<Map<String, Object>> getCategoryTree() {
@@ -86,9 +91,9 @@ public class CategoryClient {
             }
             return tree;
         } catch (Exception e) {
-            log.error("Failed to get category tree: error: {}", e.getMessage());
+            log.error("Failed to get category tree", e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get category tree", e);
         }
-        return new ArrayList<>();
     }
 
     private Map<String, Object> convertNodeToMap(CategoryNodeDTO node) {
@@ -111,14 +116,4 @@ public class CategoryClient {
         return map;
     }
 
-    private Map<String, Object> createEmptyCategoriesConnection() {
-        Map<String, Object> connection = new HashMap<>();
-        connection.put("edges", new ArrayList<>());
-        connection.put("totalCount", 0);
-        connection.put("pageInfo", Map.of(
-            "hasNextPage", false,
-            "hasPreviousPage", false
-        ));
-        return connection;
-    }
 }
