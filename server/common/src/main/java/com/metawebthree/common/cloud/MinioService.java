@@ -24,6 +24,7 @@ import java.util.Date;
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "storage.type", havingValue = "minio")
+@ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class MinioService {
 
