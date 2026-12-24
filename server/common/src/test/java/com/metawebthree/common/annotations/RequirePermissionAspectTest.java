@@ -120,7 +120,7 @@ class RequirePermissionAspectTest {
     }
 
     private RequirePermissionAspect aspect(ObjectProvider<PermissionChecker> checkers,
-                                           ObjectProvider<TokenBlacklistService> blacklist) {
+                                           ObjectProvider<TokenBlacklistChecker> blacklist) {
         return new RequirePermissionAspect(checkers, blacklist);
     }
 }
