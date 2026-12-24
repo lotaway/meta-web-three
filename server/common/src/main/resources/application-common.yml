@@ -124,6 +124,7 @@ dubbo:
     name: tri
     serialization: protobuf
 logging:
+  rocksdb-log-path: logs/rocksdb-logs/${spring.application.name}
   expire-time: 2592000000 # 30 days
   data-path: logs/rocksdb-data/${spring.application.name}
 elasticsearch:
