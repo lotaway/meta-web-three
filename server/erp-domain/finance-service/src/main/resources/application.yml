@@ -3,6 +3,9 @@ server:
 
 meta:
   common:
+    discovery:
+      zookeeper:
+        enabled: true
     storage:
       kafka:
         enabled: true
