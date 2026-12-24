@@ -9,7 +9,7 @@ import java.util.HexFormat;
 import java.util.concurrent.TimeUnit;
 
 @ConditionalOnProperty(prefix = "meta.common.storage.redis", name = "enabled", havingValue = "true")
-public class TokenBlacklistService {
+public class TokenBlacklistService implements TokenBlacklistChecker {
 
     private static final String PREFIX = "token:blacklist:";
     private final StringRedisTemplate redisTemplate;

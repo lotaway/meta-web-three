@@ -20,7 +20,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.metawebthree.common.auth.TokenBlacklistService;
+import com.metawebthree.common.auth.TokenBlacklistChecker;
 
 class RequirePermissionAspectTest {
 
@@ -85,7 +85,7 @@ class RequirePermissionAspectTest {
         RequestContextHolder.setRequestAttributes(
                 new ServletRequestAttributes(request, new MockHttpServletResponse()));
 
-        TokenBlacklistService blacklist = Mockito.mock(TokenBlacklistService.class);
+        TokenBlacklistChecker blacklist = Mockito.mock(TokenBlacklistChecker.class);
         Mockito.when(blacklist.isBlacklisted("Bearer revoked")).thenReturn(true);
         RequirePermissionAspect aspect = aspect(provider((id, permission) -> true), blacklistProvider(blacklist));
 
@@ -103,8 +103,8 @@ class RequirePermissionAspectTest {
     }
 
     @SuppressWarnings("unchecked")
-    private ObjectProvider<TokenBlacklistService> blacklistProvider(TokenBlacklistService service) {
-        ObjectProvider<TokenBlacklistService> provider = Mockito.mock(ObjectProvider.class);
+    private ObjectProvider<TokenBlacklistChecker> blacklistProvider(TokenBlacklistChecker service) {
+        ObjectProvider<TokenBlacklistChecker> provider = Mockito.mock(ObjectProvider.class);
         Mockito.when(provider.getIfAvailable()).thenReturn(service);
         return provider;
     }
@@ -120,7 +120,7 @@ class RequirePermissionAspectTest {
     }
 
     private RequirePermissionAspect aspect(ObjectProvider<PermissionChecker> checkers,
-                                           ObjectProvider<TokenBlacklistService> blacklist) {
+                                           ObjectProvider<TokenBlacklistChecker> blacklist) {
         return new RequirePermissionAspect(checkers, blacklist);
     }
 }
