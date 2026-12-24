@@ -369,6 +369,28 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void s3RequiresAnExplicitRegionWhenSelected() {
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=s3")
+                .withConfiguration(AutoConfigurations.of(S3StorageAutoConfiguration.class))
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void s3CreatesItsClientWithTheServiceRegion() {
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=s3",
+                        "aws.region=us-east-1")
+                .withConfiguration(AutoConfigurations.of(S3StorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(S3Client.class);
+                    assertThat(context).hasSingleBean(StorageService.class);
+                });
+    }
+
+    @Test
     void customStorageServicePreventsS3ClientCreation() {
         StorageService custom = mock(StorageService.class);
         runner.withPropertyValues(

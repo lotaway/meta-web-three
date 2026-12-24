@@ -17,7 +17,7 @@ All storage switches default to `false`.
 | `meta.common.storage.kafka.enabled` | Kafka integration and common domain-event publisher | Allows Spring Boot Kafka auto-configuration and the common Kafka-backed `DomainEventPublisher`. |
 | `meta.common.storage.object.enabled` | Object storage | Selects `storage.type=local`, `minio` or `s3`. Provider-specific classes are loaded only for the selected provider. |
 
-When `storage.type=minio`, configure `minio.accessKey` and `minio.secretKey` explicitly (prefer environment placeholders such as `${MINIO_ACCESS_KEY}` and `${MINIO_SECRET_KEY}`). The common module does not fall back to the public `minioadmin` credentials.
+When `storage.type=minio`, configure `minio.accessKey` and `minio.secretKey` explicitly (prefer environment placeholders such as `${MINIO_ACCESS_KEY}` and `${MINIO_SECRET_KEY}`). The common module does not fall back to the public `minioadmin` credentials. When `storage.type=s3`, `aws.region` is required and credentials use the AWS SDK default provider chain (environment variables, shared credentials/config files, or workload/instance roles). Set `AWS_SHARED_CREDENTIALS_FILE` when credentials are mounted at a non-standard path.
 
 ## Service discovery
 
