@@ -105,6 +105,7 @@ The following common dependencies are optional. A service must declare the relev
 - Dubbo RPC: `dubbo-spring-boot-starter`, `dubbo-registry-zookeeper`
 - Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
 - SkyWalking trace: `apm-toolkit-trace`
+- GraphQL Federation: `graphql-java`, `federation-graphql-java-support`
 
 `spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. JWT helpers are enabled only by services that use them; mall-user and gateway opt in. Pagination configuration is enabled only by mall-user. Internal token utilities are enabled only by gateway and factory; factory also enables the servlet enforcement filter. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies. The Resilience4j-specific exception advice is isolated behind a classpath-conditional auto-configuration so services without the optional library can still load the common web exception handler.
 
