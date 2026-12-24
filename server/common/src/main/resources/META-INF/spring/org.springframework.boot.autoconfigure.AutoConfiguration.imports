@@ -16,3 +16,5 @@ com.metawebthree.common.autoconfigure.QuartzAutoConfiguration
 com.metawebthree.common.governance.ServiceGovernanceAutoConfiguration
 com.metawebthree.common.autoconfigure.CommonFeatureAutoConfiguration
 com.metawebthree.common.autoconfigure.LogQueryAutoConfiguration
+com.metawebthree.common.autoconfigure.MethodLoggingAutoConfiguration
+com.metawebthree.common.autoconfigure.ControllerLoggingAutoConfiguration
