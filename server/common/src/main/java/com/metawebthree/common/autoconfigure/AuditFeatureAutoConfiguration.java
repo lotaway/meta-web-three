@@ -13,9 +13,10 @@ import com.metawebthree.common.audit.OperationLogController;
 import com.metawebthree.common.audit.OperationLogRepository;
 import com.metawebthree.common.audit.OperationLogService;
 
-@AutoConfiguration
+@AutoConfiguration(after = AuditMapperScanAutoConfiguration.class)
 @ConditionalOnClass(name = "com.baomidou.mybatisplus.core.mapper.BaseMapper")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@ConditionalOnProperty(prefix = "meta.common.storage.database", name = "enabled", havingValue = "true")
 @ConditionalOnProperty(prefix = "meta.common.features.audit", name = "enabled", havingValue = "true")
 @ConditionalOnBean(OperationLogRepository.class)
 public class AuditFeatureAutoConfiguration {
