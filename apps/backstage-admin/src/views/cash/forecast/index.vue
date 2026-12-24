@@ -198,6 +198,88 @@ onMounted(() => {
         </el-table-column>
       </el-table>
     </el-card>
+    <el-dialog v-model="dialogVisible" :title="t('cash.forecast.createTitle')" width="900px">
+      <el-form :model="forecastForm" label-width="140px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item :label="t('cash.forecast.forecastDate')">
+              <el-date-picker v-model="forecastForm.forecastDate" type="date" value-format="YYYY-MM-DD" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.forecast.currency')">
+              <el-input v-model="forecastForm.currency" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.forecast.startDate')">
+              <el-date-picker v-model="forecastForm.startDate" type="date" value-format="YYYY-MM-DD" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.forecast.endDate')">
+              <el-date-picker v-model="forecastForm.endDate" type="date" value-format="YYYY-MM-DD" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('cash.forecast.openingBalance')">
+              <el-input-number v-model="forecastForm.openingBalance" :min="0" :precision="2" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item :label="t('cash.forecast.remark')">
+              <el-input v-model="forecastForm.remark" type="textarea" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-divider>{{ t('cash.forecast.items') }}</el-divider>
+        <el-button type="primary" plain @click="handleAddItem">{{ t('cash.forecast.addItem') }}</el-button>
+        <el-table :data="forecastForm.items" border>
+          <el-table-column :label="t('cash.forecast.categoryCode')" min-width="130">
+            <template #default="{ row }">
+              <el-input v-model="row.categoryCode" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('cash.forecast.categoryName')" min-width="130">
+            <template #default="{ row }">
+              <el-input v-model="row.categoryName" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('cash.forecast.flowDirection')" width="130">
+            <template #default="{ row }">
+              <el-select v-model="row.flowDirection">
+                <el-option :label="t('cash.forecast.inflow')" value="INFLOW" />
+                <el-option :label="t('cash.forecast.outflow')" value="OUTFLOW" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('cash.forecast.amount')" width="140">
+            <template #default="{ row }">
+              <el-input-number v-model="row.amount" :min="0" :precision="2" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('cash.forecast.predictedDate')" width="150">
+            <template #default="{ row }">
+              <el-date-picker v-model="row.predictedDate" type="date" value-format="YYYY-MM-DD" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('cash.forecast.confidenceLevel')" width="130">
+            <template #default="{ row }">
+              <el-input-number v-model="row.confidenceLevel" :min="0" :max="100" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('common.actions')" width="90">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="forecastForm.items.splice($index, 1)">{{ t('common.delete') }}</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
