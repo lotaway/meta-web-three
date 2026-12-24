@@ -20,8 +20,8 @@ import java.util.concurrent.TimeUnit;
 public class CaffeineCacheAutoConfiguration {
 
     @Bean("caffeineCacheManager")
-    @ConditionalOnMissingBean(name = "caffeineCacheManager")
-    CacheManager caffeineCacheManager() {
+    @ConditionalOnMissingBean(CaffeineCacheManager.class)
+    CaffeineCacheManager caffeineCacheManager() {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager();
         cacheManager.setCaffeine(Caffeine.newBuilder()
                 .maximumSize(1000)
