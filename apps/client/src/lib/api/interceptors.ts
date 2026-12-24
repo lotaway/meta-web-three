@@ -53,10 +53,9 @@ export function initializeApiInterceptors() {
   apiClient.addRequestInterceptor(async (config) => {
     const token = await getToken()
     if (token) {
-      config.headers = {
-        ...config.headers,
-        Authorization: `Bearer ${token}`,
-      }
+      const headers = new Headers(config.headers)
+      headers.set('Authorization', `Bearer ${token}`)
+      config.headers = headers
     }
 
     console.log(`[API Request] ${config.method || 'GET'}`)

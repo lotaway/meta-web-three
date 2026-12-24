@@ -151,6 +151,7 @@
   - 已完成：删除 8 个无引用文件（死组件 `components/product/SKUSelector.tsx` 旧版 + 5 个 Expo 模板残留 Collapsible/ExternalLink/HelloWave/ParallaxScrollView + 2 个 OrderSignature Demo/Beta + 引用旧组件的 `[id].tsx.backup`）；client tsc 0 错误、Jest 14 suites/125 tests 全通过。（e49a6beb）
   - 已完成（client）：端口与阈值配置化——`baseUrl.ts` 的端口改由 `EXPO_PUBLIC_API_PORT` 覆盖（非法值回退 10081）、`client.ts` 的 timeout/retryTimes/retryDelay 改由 `EXPO_PUBLIC_*` 覆盖，均登记到 `.env.example`，补 2 个端口回退测试；tsc 0 错误、Jest 14 suites/127 tests 通过。（d6a15e45）
   - 已修复（client）：API 拦截器不再在 `interceptors.ts` 模块导入时修改全局 `apiClient`；改为 `initializeApiInterceptors()` 内幂等注册，并由 Expo 根布局显式初始化。
+- 已修复（client）：`ApiClient` 统一通过 `Headers` 规范化 RequestInit headers，避免 `Headers` 实例/tuple headers 被对象展开丢失；错误响应体先读取文本再尝试 JSON 解析，避免 JSON 解析失败后重复读取已消费 body；POST/PUT/PATCH 对 `false`、`0`、空字符串和 `null` 等 falsy payload 仍正常 JSON 序列化。
 - 已修复（client）：`AuthContext` 原先从 tokenStorage 导入的 `setToken` 被同名 React state setter 遮蔽，登录流程只更新内存状态、未持久化 token；现将存储函数显式别名为 `persistToken`，状态 setter 改为 `setAuthToken`，并删除未使用的 `DEFAULT_USER_ID` 导入。
 - 已修复（client）：用户信息刷新失败时原 `clearAuthState()` 只清理持久化存储，没有重置已设置的内存认证状态；现统一在 finally 中清除 user/token/userId/authenticated 状态，logout 复用同一清理路径。
 - 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts`、`contexts/AuthContext.tsx` 等）；4 个文件超 500 行（`app/search.tsx` 611、`app/orders/index.tsx` 546、`app/auth/login.tsx` 546、`app/checkout.tsx` 517）；`AuthContext.tsx:69-200` 多个函数 26-40 行；`tokenStorage.ts:7-18` 的 `getToken()` 既清理又返回；
