@@ -322,7 +322,7 @@ function OrderSections(props: OrderDetailViewProps) {
 
 function DetailActionBar(props: OrderDetailViewProps) {
   const { order, colors } = props
-  if (order.status === 4) return null
+  if (order.status >= 4) return null
   return (
     <ActionButtons
       status={order.status}
