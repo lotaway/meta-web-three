@@ -1,6 +1,5 @@
 package com.metawebthree.common.trace;
 
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import jakarta.servlet.FilterChain;
@@ -14,7 +13,6 @@ import java.util.UUID;
  * Filter to generate and propagate request ID across microservices
  * This enables distributed tracing across the entire call chain
  */
-@Component
 public class RequestIdFilter extends OncePerRequestFilter {
     
     public static final String REQUEST_ID_HEADER = "X-Request-ID";
