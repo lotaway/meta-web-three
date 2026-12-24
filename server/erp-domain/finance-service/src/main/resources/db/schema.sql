@@ -420,8 +420,8 @@ CREATE TABLE IF NOT EXISTS cash_plan (
     outflow_amount DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
     currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
     remark VARCHAR(500),
-    created_by BIGINT,
-    creator_name VARCHAR(100),
+    created_by BIGINT NOT NULL,
+    creator_name VARCHAR(100) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     approved_by BIGINT,
@@ -479,8 +479,8 @@ CREATE TABLE IF NOT EXISTS cash_flow_forecast (
     currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
     opening_balance DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
     remark VARCHAR(500),
-    created_by BIGINT,
-    creator_name VARCHAR(100),
+    created_by BIGINT NOT NULL,
+    creator_name VARCHAR(100) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
