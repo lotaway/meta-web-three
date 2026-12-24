@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createBankAccountAPI, listBankAccountsAPI, deleteBankAccountAPI, freezeBankAccountAPI, unfreezeBankAccountAPI, closeBankAccountAPI } from '@/apis/cash'
+import { createBankAccountAPI, getBankAccountAPI, listBankAccountsAPI, deleteBankAccountAPI, freezeBankAccountAPI, unfreezeBankAccountAPI, closeBankAccountAPI } from '@/apis/cash'
 import type { BankAccount } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import type { FormInstance, FormRules } from 'element-plus'
@@ -10,6 +10,9 @@ import { Plus } from '@element-plus/icons-vue'
 const list = ref<BankAccount[]>([])
 const listLoading = ref(true)
 const dialogVisible = ref(false)
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const selectedAccount = ref<BankAccount | null>(null)
 const saveLoading = ref(false)
 const accountFormRef = ref<FormInstance>()
 const accountForm = reactive({
@@ -69,6 +72,20 @@ const handleCreate = async () => {
     ElMessage.error(t('cash.account.createFailed'))
   } finally {
     saveLoading.value = false
+  }
+}
+
+const handleView = async (row: BankAccount) => {
+  detailLoading.value = true
+  try {
+    const response = await getBankAccountAPI(row.id)
+    selectedAccount.value = response.data
+    detailVisible.value = true
+  } catch (error) {
+    console.error('Failed to load bank account details:', error)
+    ElMessage.error(t('cash.account.detailFailed'))
+  } finally {
+    detailLoading.value = false
   }
 }
 
@@ -181,8 +198,9 @@ onMounted(() => {
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column fixed="right" :label="t('cash.account.operations')" width="200">
+        <el-table-column fixed="right" :label="t('cash.account.operations')" width="260">
           <template #default="{ row }">
+            <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as BankAccount)">{{ t('cash.account.view') }}</el-button>
             <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="handleFreeze(row as BankAccount)">{{ t('cash.account.freeze') }}</el-button>
             <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="handleUnfreeze(row as BankAccount)">{{ t('cash.account.unfreeze') }}</el-button>
             <el-button v-if="row.status !== 'CLOSED'" link type="info" size="small" @click="handleClose(row as BankAccount)">{{ t('cash.account.close') }}</el-button>
@@ -191,6 +209,27 @@ onMounted(() => {
         </el-table-column>
       </el-table>
     </el-card>
+    <el-dialog v-model="detailVisible" :title="t('cash.account.detailTitle')" width="760px">
+      <el-descriptions v-if="selectedAccount" :column="2" border>
+        <el-descriptions-item :label="t('cash.account.accountCode')">{{ selectedAccount.accountCode }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.accountName')">{{ selectedAccount.accountName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.bankName')">{{ selectedAccount.bankName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.accountNumber')">{{ selectedAccount.accountNumber }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.accountType')">{{ selectedAccount.accountType }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.currency')">{{ selectedAccount.currency }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.balance')">{{ selectedAccount.currency }} {{ formatMoney(selectedAccount.balance) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.frozenAmount')">{{ selectedAccount.currency }} {{ formatMoney(selectedAccount.frozenAmount) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.status')">
+          <el-tag :type="getStatusType(selectedAccount.status)">{{ getStatusLabel(selectedAccount.status) }}</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.creatorName')">{{ selectedAccount.creatorName || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.createdAt')">{{ selectedAccount.createdAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.account.remark')" :span="2">{{ selectedAccount.remark || '-' }}</el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <el-button @click="detailVisible = false">{{ t('common.cancel') }}</el-button>
+      </template>
+    </el-dialog>
     <el-dialog v-model="dialogVisible" :title="t('cash.account.createTitle')" width="560px">
       <el-form ref="accountFormRef" :model="accountForm" :rules="accountRules" label-width="120px">
         <el-form-item :label="t('cash.account.accountCode')" prop="accountCode">

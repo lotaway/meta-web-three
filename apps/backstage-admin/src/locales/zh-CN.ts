@@ -2017,6 +2017,12 @@ export default {
     },
     account: {
       title: '银行账户',
+      view: '查看',
+      detailTitle: '银行账户详情',
+      detailFailed: '加载银行账户详情失败',
+      frozenAmount: '冻结金额',
+      creatorName: '创建人',
+      createdAt: '创建时间',
       createTitle: '新增银行账户',
       createSuccess: '银行账户创建成功',
       createFailed: '银行账户创建失败',
