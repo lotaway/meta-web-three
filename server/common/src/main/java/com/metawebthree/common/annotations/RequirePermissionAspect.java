@@ -14,7 +14,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.metawebthree.common.auth.TokenBlacklistService;
+import com.metawebthree.common.auth.TokenBlacklistChecker;
 import com.metawebthree.common.constants.HeaderConstants;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +34,7 @@ import jakarta.servlet.http.HttpServletRequest;
 public class RequirePermissionAspect {
 
     private final ObjectProvider<PermissionChecker> permissionCheckers;
-    private final ObjectProvider<TokenBlacklistService> tokenBlacklistService;
+    private final ObjectProvider<TokenBlacklistChecker> tokenBlacklistService;
 
     public RequirePermissionAspect(ObjectProvider<PermissionChecker> permissionCheckers,
                                    ObjectProvider<TokenBlacklistService> tokenBlacklistService) {
@@ -52,7 +52,7 @@ public class RequirePermissionAspect {
         if (checkers.isEmpty()) {
             return joinPoint.proceed();
         }
-        TokenBlacklistService blacklist = tokenBlacklistService.getIfAvailable();
+        TokenBlacklistChecker blacklist = tokenBlacklistService.getIfAvailable();
         if (blacklist != null) {
             String originalToken = getRequestHeader("X-Original-Token");
             if (originalToken != null && blacklist.isBlacklisted(originalToken)) {
