@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -30,6 +31,8 @@ import com.metawebthree.common.generated.rpc.MemberAddressProto;
 import com.metawebthree.common.generated.rpc.ProductDetailProto;
 import com.metawebthree.order.domain.model.OrderDO;
 import com.metawebthree.order.domain.model.OrderItemDO;
+import com.metawebthree.order.application.dto.OrderViewDTO;
+import com.metawebthree.order.application.dto.OrderItemViewDTO;
 import com.metawebthree.order.domain.ports.CommissionSettlementPort;
 import com.metawebthree.order.domain.ports.PaymentRefundPort;
 import com.metawebthree.order.infrastructure.client.InventoryClient;
@@ -248,23 +251,104 @@ public class OrderApplicationService {
         }
     }
 
-    public Optional<OrderWithItems> getOrderDetail(Long orderId, Long userId) {
+    public Optional<OrderViewDTO> getOrderDetail(Long orderId, Long userId) {
         OrderDO order = orderMapper.selectById(orderId);
         if (order == null || (userId != null && !order.getUserId().equals(userId))) {
             return Optional.empty();
         }
         List<OrderItemDO> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>()
                 .eq(OrderItemDO::getOrderId, orderId));
-        OrderWithItems detail = new OrderWithItems();
-        detail.setOrder(order);
-        detail.setItems(items);
-        return Optional.of(detail);
+        MemberAddressProto address = null;
+        if (order.getMemberReceiveAddressId() != null) {
+            address = userClient.listMemberAddresses(order.getUserId()).stream()
+                    .filter(item -> item.getId() == order.getMemberReceiveAddressId())
+                    .findFirst()
+                    .orElse(null);
+        }
+        return Optional.of(toOrderView(order, items, address));
     }
 
-    public List<OrderDO> listOrdersByUser(Long userId, int pageNum, int pageSize) {
-        return orderMapper.selectList(new LambdaQueryWrapper<OrderDO>()
+    public List<OrderViewDTO> listOrdersByUser(Long userId, int pageNum, int pageSize, Integer status) {
+        LambdaQueryWrapper<OrderDO> wrapper = new LambdaQueryWrapper<OrderDO>()
                 .eq(OrderDO::getUserId, userId)
-                .last("limit " + pageSize + " offset " + Math.max(0, (pageNum - 1) * pageSize)));
+                .orderByDesc(OrderDO::getCreatedAt);
+        applyClientStatusFilter(wrapper, status);
+        List<OrderDO> orders = orderMapper.selectList(wrapper.last(
+                "limit " + Math.max(1, pageSize) + " offset " + Math.max(0, (pageNum - 1) * pageSize)));
+        if (orders.isEmpty()) return List.of();
+        List<Long> orderIds = orders.stream().map(OrderDO::getId).toList();
+        Map<Long, List<OrderItemDO>> itemsByOrder = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItemDO>().in(OrderItemDO::getOrderId, orderIds))
+                .stream().collect(Collectors.groupingBy(OrderItemDO::getOrderId));
+        return orders.stream()
+                .map(order -> toOrderView(order, itemsByOrder.getOrDefault(order.getId(), List.of()), null))
+                .toList();
+    }
+
+    private void applyClientStatusFilter(LambdaQueryWrapper<OrderDO> wrapper, Integer status) {
+        if (status == null) return;
+        switch (status) {
+            case 0 -> wrapper.in(OrderDO::getOrderStatus, "CREATED", "PENDING_PAYMENT");
+            case 1 -> wrapper.eq(OrderDO::getOrderStatus, "PAID");
+            case 2 -> wrapper.in(OrderDO::getOrderStatus, "SHIPPED", "DELIVERED");
+            case 3 -> wrapper.eq(OrderDO::getOrderStatus, "COMPLETED");
+            case 4 -> wrapper.eq(OrderDO::getOrderStatus, "REFUNDING");
+            case 5 -> wrapper.in(OrderDO::getOrderStatus, "CANCELED", "CANCELLED", "FAILED", "CLOSED");
+            default -> {
+            }
+        }
+    }
+
+    private OrderViewDTO toOrderView(OrderDO order, List<OrderItemDO> items, MemberAddressProto address) {
+        BigDecimal totalAmount = items.stream()
+                .map(item -> Objects.requireNonNullElse(item.getTotalPrice(), BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal payAmount = Objects.requireNonNullElse(order.getOrderAmount(), totalAmount);
+        OrderViewDTO dto = new OrderViewDTO();
+        dto.setId(order.getId());
+        dto.setOrderSn(order.getOrderNo());
+        dto.setStatus(toClientStatus(order.getOrderStatus()));
+        dto.setOrderStatus(order.getOrderStatus());
+        dto.setCreateTime(order.getCreatedAt() == null ? null : order.getCreatedAt().toLocalDateTime());
+        dto.setPaymentTime(order.getPaymentTime());
+        dto.setPayType(order.getPaymentType());
+        dto.setNote(order.getOrderRemark());
+        dto.setTotalAmount(totalAmount);
+        dto.setFreightAmount(BigDecimal.ZERO);
+        dto.setCouponAmount(totalAmount.subtract(payAmount).max(BigDecimal.ZERO));
+        dto.setPayAmount(payAmount);
+        dto.setOrderItems(items.stream().map(item -> {
+            OrderItemViewDTO itemDTO = new OrderItemViewDTO();
+            itemDTO.setId(item.getId());
+            itemDTO.setProductId(item.getProductId());
+            itemDTO.setProductName(item.getProductName());
+            itemDTO.setProductPic(item.getImageUrl());
+            itemDTO.setProductPrice(item.getUnitPrice());
+            itemDTO.setProductQuantity(item.getQuantity());
+            return itemDTO;
+        }).toList());
+        if (address != null) {
+            dto.setReceiverName(address.getName());
+            dto.setReceiverPhone(address.getPhoneNumber());
+            dto.setReceiverProvince(address.getProvince());
+            dto.setReceiverCity(address.getCity());
+            dto.setReceiverRegion(address.getRegion());
+            dto.setReceiverDetailAddress(address.getDetailAddress());
+        }
+        return dto;
+    }
+
+    private int toClientStatus(String status) {
+        if (status == null) return 6;
+        return switch (status) {
+            case "CREATED", "PENDING_PAYMENT" -> 0;
+            case "PAID" -> 1;
+            case "SHIPPED", "DELIVERED" -> 2;
+            case "COMPLETED" -> 3;
+            case "REFUNDING" -> 4;
+            case "CANCELED", "CANCELLED", "FAILED", "CLOSED" -> 5;
+            default -> 6;
+        };
     }
 
     @Transactional
@@ -806,17 +890,5 @@ public class OrderApplicationService {
         private Integer useIntegration;
     }
 
-    @Data
-    @io.swagger.v3.oas.annotations.media.Schema(description = "璁㈠崟璇︽儏(鍚晢鍝?")
-    public static class OrderWithItems {
-        @io.swagger.v3.oas.annotations.media.Schema(description = "璁㈠崟")
-        private OrderDO order;
-        @io.swagger.v3.oas.annotations.media.Schema(description = "鍟嗗搧鍒楄〃")
-        private List<OrderItemDO> items;
-
-        public BigDecimal getTotalPrice() {
-            return items.stream().map(OrderItemDO::getTotalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
-        }
-    }
 }
 
