@@ -204,7 +204,8 @@
   - 建议：补齐交互元素标签/角色/状态、把对比度调到 AA、扩展门禁到已登录页面与 640px、统一断点来源并加视口测试。
 
 - [ ] 让 `apps/backstage-admin` 的 API 客户端与 DEVELOPMENT.md 第 3 节保持一致。
-  - 已完成：把前缀映射与最长前缀解析抽到独立模块 `src/utils/servicePrefixMap.ts`，测试改为直接导入真实映射并覆盖模板 URL；删除无后端接口且无调用方的死函数 `getTransactionByTxHashAPI`；admin vitest 56/56、`vue-tsc` 通过，测试耗时 3.7 秒。（e5ea5cf4）
+  - 已完成：把前缀映射与最长前缀解析抽到独立模块 `src/utils/servicePrefixMap.ts`，测试改为直接导入真实映射并覆盖模板 URL；删除无后端接口且无调用方的死函数 `getTransactionByTxHashAPI`；现金管理 API 的创建/更新 payload 已从 `any` 改为按后端 Command DTO 定义的显式 TypeScript 类型。
+  - 历史验证：admin vitest 56/56、`vue-tsc` 通过，测试耗时 3.7 秒。（e5ea5cf4）
   - 遗留（LOW）：尚未加入使用真实 gateway 路由表的端到端集成测试，当前断言停在前端解析层。
   - 建议：如需进一步验收，增加 Testcontainers/compose 下经网关的路由冒烟；将可复现的完整测试日志作为证据。
 
