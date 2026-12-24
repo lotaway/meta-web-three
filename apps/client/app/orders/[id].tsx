@@ -15,7 +15,8 @@ import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import { orderApi, DEFAULT_USER_ID, API_BASE_URL } from '@/api/generated'
+import { apiClient } from '@/src/lib/api'
+import { normalizeOrderDetail, unwrapApiData, type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
 import { useAuth } from '@/contexts/AuthContext'
 import { OrderInfo } from '@/components/order/OrderInfo'
 import { ProductList } from '@/components/order/ProductList'
@@ -51,16 +52,14 @@ function getStatusColor(status: number, colors: AppColors): string {
 
 async function loadOrderDetail(
   orderId: number,
-  setOrder: React.Dispatch<React.SetStateAction<any>>,
+  setOrder: React.Dispatch<React.SetStateAction<OrderDetailViewModel | null>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   t: Translate
 ): Promise<void> {
   setLoading(true)
   try {
-    const response = await orderApi.detail1({ xUserId: DEFAULT_USER_ID, id: orderId } as any)
-    if (response.data) {
-      setOrder(response.data)
-    }
+    const response = await apiClient.get<unknown>(`/mall-trade-service/order/${orderId}`)
+    setOrder(normalizeOrderDetail(response))
   } catch (error) {
     console.error('Failed to load order:', error)
     Alert.alert(t('common.error'), t('orders.load_failed'))
@@ -71,7 +70,7 @@ async function loadOrderDetail(
 
 async function cancelOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
   try {
-    await orderApi.cancel({ id: orderId } as any)
+    await apiClient.post(`/mall-trade-service/order/cancel/${orderId}`)
     Alert.alert(t('common.success'), t('orders.cancel_success'))
     reload()
   } catch (error) {
@@ -81,7 +80,7 @@ async function cancelOrder(orderId: number, reload: () => void, t: Translate): P
 
 async function receiveOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
   try {
-    await orderApi.confirmReceive({ id: orderId } as any)
+    await apiClient.post(`/mall-trade-service/order/confirm-receive/${orderId}`)
     Alert.alert(t('common.success'), t('orders.confirm_receive_success'))
     reload()
   } catch (error) {
@@ -89,7 +88,7 @@ async function receiveOrder(orderId: number, reload: () => void, t: Translate): 
   }
 }
 
-function contactDelivery(order: any) {
+function contactDelivery(order: OrderDetailViewModel | null) {
   if (order?.deliveryCompanyPhone) {
     Linking.openURL(`tel:${order.deliveryCompanyPhone}`)
   }
@@ -97,13 +96,11 @@ function contactDelivery(order: any) {
 
 async function createOrderConversation(orderId: number, router: AppRouter): Promise<void> {
   try {
-    const res = await fetch(`${API_BASE_URL}/cs/conversation/create`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-User-Id': String(DEFAULT_USER_ID) },
-      body: JSON.stringify({ channel: 'ORDER', orderId: Number(orderId) }),
-    })
-    const json = await res.json()
-    if (json.data?.sessionId) router.push(`/cs/${json.data.sessionId}`)
+    const response = await apiClient.post<unknown>('/cs/conversation/create', { channel: 'ORDER', orderId })
+    const data = unwrapApiData(response)
+    if (typeof data === 'object' && data !== null && 'sessionId' in data && typeof data.sessionId === 'string') {
+      router.push(`/cs/${data.sessionId}`)
+    }
   } catch {
     Alert.alert('提示', '创建会话失败')
   }
@@ -131,7 +128,7 @@ function showReceiveConfirm(orderId: number, reload: () => void, t: Translate) {
   )
 }
 
-function navigateToReview(orderId: number, router: AppRouter, item: any) {
+function navigateToReview(orderId: number, router: AppRouter, item: OrderItemViewModel) {
   router.push({
     pathname: '/orders/[id]/review',
     params: {
@@ -143,13 +140,13 @@ function navigateToReview(orderId: number, router: AppRouter, item: any) {
   })
 }
 
-function createDetailActions(router: AppRouter, t: Translate, orderId: number, order: any, reload: () => void) {
+function createDetailActions(router: AppRouter, t: Translate, orderId: number, order: OrderDetailViewModel | null, reload: () => void) {
   return {
     onBack: () => router.back(),
     onPay: () => router.push({ pathname: '/checkout', params: { orderId } }),
     onViewLogistics: () => router.push({ pathname: '/orders/[id]/logistics', params: { id: orderId } }),
     onRefund: () => router.push({ pathname: '/orders/[id]/refund', params: { id: orderId } }),
-    onReview: (item: any) => navigateToReview(orderId, router, item),
+    onReview: (item: OrderItemViewModel) => navigateToReview(orderId, router, item),
     onCancel: () => showCancelConfirm(orderId, reload, t),
     onConfirmReceive: () => showReceiveConfirm(orderId, reload, t),
     onContactDelivery: () => contactDelivery(order),
@@ -161,7 +158,7 @@ function createDetailActions(router: AppRouter, t: Translate, orderId: number, o
 type DetailActions = ReturnType<typeof createDetailActions>
 
 function useDetailState() {
-  const [order, setOrder] = useState<any>(null)
+  const [order, setOrder] = useState<OrderDetailViewModel | null>(null)
   const [loading, setLoading] = useState(true)
   return { order, setOrder, loading, setLoading }
 }
@@ -176,7 +173,10 @@ function useOrderDetailController() {
   const orderId = params.id ? parseInt(params.id as string, 10) : 0
   const state = useDetailState()
   const loadOrder = () => loadOrderDetail(orderId, state.setOrder, state.setLoading, t)
-  useEffect(() => { loadOrder() }, [orderId])
+  useEffect(() => {
+    if (userId) loadOrder()
+    else state.setLoading(false)
+  }, [orderId, userId])
   const actions = createDetailActions(router, t, orderId, state.order, loadOrder)
   return { t, colors, ...state, ...actions }
 }
@@ -267,7 +267,7 @@ function StatusSection({ status, deliveryCompanyName, colors, t, onViewLogistics
   )
 }
 
-function ReceiverAddress({ order }: { order: any }) {
+function ReceiverAddress({ order }: { order: OrderDetailViewModel }) {
   if (!order.receiverName) return null
   return (
     <AddressInfo
@@ -284,10 +284,10 @@ function ReceiverAddress({ order }: { order: any }) {
 interface OrderDetailViewProps extends DetailActions {
   colors: AppColors
   t: Translate
-  order: any
+  order: OrderDetailViewModel
 }
 
-function OrderPayment({ order, colors }: { order: any; colors: AppColors }) {
+function OrderPayment({ order }: { order: OrderDetailViewModel }) {
   return (
     <PaymentInfo
       totalAmount={order.totalAmount}
@@ -306,7 +306,7 @@ function OrderSections(props: OrderDetailViewProps) {
       <ReceiverAddress order={order} />
       <ProductList orderItems={order.orderItems} status={order.status} onReview={onReview} />
       <OrderInfo order={order} />
-      <OrderPayment order={order} colors={colors} />
+      <OrderPayment order={order} />
       <View style={styles.bottomSpacer} />
     </ScrollView>
   )
