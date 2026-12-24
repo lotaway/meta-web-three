@@ -106,7 +106,7 @@ class DigitalTwinEventPublisherTest {
     void publishedEventCarriesEventIdAndPrefixedTopic() throws Exception {
         when(kafkaTemplate.send(anyString(), anyString())).thenReturn(completed());
 
-        publisher.publishAlertCreated("ALERT-001", "CRITICAL");
+        publisher.publishAlertCreated(Map.of("alertId", 1L, "alertCode", "ALERT-001", "deviceCode", "PLC-001", "workshopId", "WS-01", "level", "CRITICAL", "type", "DEVICE_ERROR", "title", "PLC error", "description", "Communication lost", "status", "TRIGGERED", "occurredAt", "2026-12-24T10:00:00", "createdAt", "2026-12-24T10:00:00"));
 
         ArgumentCaptor<String> topicCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> jsonCaptor = ArgumentCaptor.forClass(String.class);
