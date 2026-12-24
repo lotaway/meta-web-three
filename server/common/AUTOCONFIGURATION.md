@@ -94,6 +94,7 @@ storage:
 
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
 
+- Lombok: `org.projectlombok:lombok` is compile-time only; services using Lombok annotations declare it directly with `provided` scope
 - Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
 - JWT: `jjwt-api`, `jjwt-impl`, `jjwt-jackson`; only gateway and mall-user enable JWT
 - Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
