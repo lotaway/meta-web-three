@@ -10,7 +10,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.metawebthree.common.config.CommonSecurityConfig;
 import com.metawebthree.common.config.RestClientConfig;
-import com.metawebthree.common.config.SwaggerConfig;
 import com.metawebthree.common.exception.GlobalExceptionHandler;
 
 /**
@@ -23,7 +22,6 @@ import com.metawebthree.common.exception.GlobalExceptionHandler;
 @Import({
         CommonSecurityConfig.class,
         RestClientConfig.class,
-        SwaggerConfig.class,
         GlobalExceptionHandler.class
 })
 public class CommonWebAutoConfiguration {
