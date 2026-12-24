@@ -86,6 +86,7 @@ public class GatewayAuthConfig {
         routeRoles.put("/scm-inventory-service/merchant/**", List.of("MERCHANT"));
         // Tenant routes (platform-service) — public registration excluded at gateway, management ops ADMIN-only,
         // merchant self-service for shop & user association
+        routeRoles.put("/platform-service/notification/send", List.of("ADMIN"));
         routeRoles.put("/platform-service/tenant/*/approve", List.of("ADMIN"));
         routeRoles.put("/platform-service/tenant/*/reject", List.of("ADMIN"));
         routeRoles.put("/platform-service/tenant/*/disable", List.of("ADMIN"));
