@@ -1,70 +1,20 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { userApi, ssoApi } from '@/api/generated';
+import { ssoApi } from '@/api/generated';
 import type { UserDTO, LoginResponseDTO } from '@/src/generated/api/models';
-import { getToken, setToken as persistToken, clearToken } from '@/lib/auth/tokenStorage';
 import { assertSuccess } from '@/lib/api/errors';
-
-const USER_ID_KEY = '@meta_web_three:user_id';
-const USER_DATA_KEY = '@meta_web_three:user_data';
-
-function isValidUserId(userId: unknown): userId is number {
-  return typeof userId === 'number' && Number.isSafeInteger(userId) && userId > 0;
-}
-
-interface PhoneLoginSession {
-  token: string;
-  userId: number;
-  userData: UserDTO;
-}
-
-async function requestPhoneLogin(phone: string, authCode: string): Promise<PhoneLoginSession> {
-  const response = await ssoApi.loginByPhone({ telephone: phone, authCode });
-  assertSuccess(response, '手机号登录失败');
-  const { token, tokenHead } = response.data ?? {};
-  if (!token || !tokenHead) {
-    throw new Error('Invalid phone login response');
-  }
-  const fullToken = tokenHead + token;
-  await persistToken(fullToken);
-  try {
-    const infoResponse = await ssoApi.info1({ xUserId: 0 });
-    assertSuccess(infoResponse, '登录信息校验失败');
-    const userData = infoResponse.data as UserDTO | undefined;
-    if (!userData) {
-      throw new Error('Unable to load user profile after phone login');
-    }
-    if (!isValidUserId(userData.id)) {
-      throw new Error('Phone login response is missing a valid user ID');
-    }
-    return { token: fullToken, userId: userData.id, userData };
-  } catch (error) {
-    await clearToken();
-    throw error;
-  }
-}
-
-async function persistSession(token: string, userId: number, userData?: UserDTO): Promise<void> {
-  await Promise.all([
-    persistToken(token),
-    AsyncStorage.setItem(USER_ID_KEY, userId.toString()),
-    userData
-      ? AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData))
-      : AsyncStorage.removeItem(USER_DATA_KEY),
-  ]);
-}
-
-async function loadUserProfile(userId: number): Promise<UserDTO | null> {
-  const response = await userApi.info({ xUserId: userId });
-  assertSuccess(response, '用户信息校验失败');
-  const userData = response.data;
-  if (!userData) return null;
-  if (!isValidUserId(userData.id)) {
-    throw new Error('User profile is missing a valid user ID');
-  }
-  await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData));
-  return userData;
-}
+import type { AuthSession } from './auth/authSession';
+import {
+  clearStoredAuthSession,
+  isValidUserId,
+  loadUserProfile,
+  persistSession,
+  registerUser,
+  registerWithSso as requestSsoRegistration,
+  requestCredentialLogin,
+  requestPhoneLogin,
+  requestSsoLogin,
+  restoreAuthSession,
+} from './auth/authSession';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -94,88 +44,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<number | null>(null);
 
   useEffect(() => {
-    loadAuthState();
+    void loadAuthState();
   }, []);
+
+  function applySession(session: AuthSession) {
+    setAuthToken(session.token);
+    setUserId(session.userId);
+    setUser(session.userData);
+    setIsAuthenticated(true);
+  }
 
   async function loadAuthState() {
     try {
-      const [storedToken, storedUserId, storedUserData] = await Promise.all([
-        getToken(),
-        AsyncStorage.getItem(USER_ID_KEY),
-        AsyncStorage.getItem(USER_DATA_KEY),
-      ]);
-
-      if (storedToken && storedUserId) {
-        const uid = Number(storedUserId);
-        if (!isValidUserId(uid)) {
-          await clearAuthState();
-          return;
-        }
-        setAuthToken(storedToken);
-        setUserId(uid);
-        setIsAuthenticated(true);
-        if (storedUserData) {
-          try {
-            setUser(JSON.parse(storedUserData));
-          } catch {
-            setUser(null);
-          }
-        }
-        
-        try {
-          const userData = await loadUserProfile(uid);
-          if (userData) setUser(userData);
-        } catch (error) {
-          console.error('Failed to fetch user info:', error);
-          await clearAuthState();
-        }
-      }
+      const session = await restoreAuthSession();
+      if (session) applySession(session);
     } catch (error) {
-      console.error('Failed to load auth state:', error);
+      console.error('Failed to restore auth state:', error);
+      await clearAuthState();
     } finally {
       setIsLoading(false);
     }
   }
 
   async function login(newToken: string, newUserId: number, userData?: UserDTO) {
-    if (!isValidUserId(newUserId)) {
-      throw new Error('Login requires a valid user ID');
-    }
-    try {
-      await persistSession(newToken, newUserId, userData);
-      setAuthToken(newToken);
-      setUserId(newUserId);
-      setUser(userData ?? null);
-      setIsAuthenticated(true);
-      const profile = await loadUserProfile(newUserId);
-      if (profile) setUser(profile);
-    } catch (error) {
-      console.error('Failed to login:', error);
-      throw error;
-    }
+    if (!isValidUserId(newUserId)) throw new Error('Login requires a valid user ID');
+    const session = { token: newToken, userId: newUserId, userData: userData ?? null };
+    await persistSession(session);
+    applySession(session);
+    const profile = await loadUserProfile(newUserId);
+    if (profile) setUser(profile);
   }
 
   async function loginWithCredentials(email: string, password: string): Promise<LoginResponseDTO> {
     try {
-      const response = await userApi.signIn({ email, password });
-      assertSuccess(response, '登录失败');
-      if (response.data && response.data.token && response.data.user) {
-        const { token: newToken, user: userData } = response.data;
-        if (!isValidUserId(userData.id)) {
-          throw new Error('Login response is missing a valid user ID');
-        }
-        const uid = userData.id;
-        
-        await persistSession(newToken, uid, userData);
-
-        setAuthToken(newToken);
-        setUserId(uid);
-        setUser(userData);
-        setIsAuthenticated(true);
-        
-        return response.data;
-      }
-      throw new Error('Invalid login response');
+      const result = await requestCredentialLogin(email, password);
+      await persistSession(result.session);
+      applySession(result.session);
+      return result.response;
     } catch (error) {
       console.error('Failed to login with credentials:', error);
       throw error;
@@ -184,56 +89,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function loginWithSso(username: string, password: string): Promise<{ token: string; tokenHead: string }> {
     try {
-      const response = await ssoApi.login({ username, password });
-      assertSuccess(response, 'SSO 登录失败');
-      const loginData = response.data;
-      if (!loginData?.token || !loginData?.tokenHead) {
-        throw new Error('Invalid SSO login response');
-      }
-      const { token: newToken, tokenHead } = loginData;
-      
-      const fullToken = tokenHead + newToken;
-      await persistToken(fullToken);
-      try {
-        const infoResponse = await ssoApi.info1({ xUserId: 0 });
-        assertSuccess(infoResponse, '登录信息校验失败');
-        const userData = infoResponse.data as UserDTO | undefined;
-        if (!userData) {
-          throw new Error('Unable to load user profile after SSO login');
-        }
-        if (!isValidUserId(userData.id)) {
-          throw new Error('SSO login response is missing a valid user ID');
-        }
-        const uid = userData.id;
-        await persistSession(fullToken, uid, userData);
-        setAuthToken(fullToken);
-        setUserId(uid);
-        setUser(userData);
-        setIsAuthenticated(true);
-      } catch (error) {
-        await clearToken();
-        throw error;
-      }
-      return loginData as { token: string; tokenHead: string };
+      const session = await requestSsoLogin(username, password);
+      await persistSession(session);
+      applySession(session);
+      return { token: session.token.slice(session.tokenHead.length), tokenHead: session.tokenHead };
     } catch (error) {
       console.error('Failed to login with SSO:', error);
       throw error;
     }
   }
 
+  async function loginWithPhone(phone: string, authCode: string) {
+    try {
+      const session = await requestPhoneLogin(phone, authCode);
+      await persistSession(session);
+      applySession(session);
+    } catch (error) {
+      console.error('Failed to login with phone:', error);
+      throw error;
+    }
+  }
+
   async function register(email: string, password: string, referrerId?: number) {
     try {
-      const params: { [key: string]: any } = {
-        email,
-        password,
-        typeId: 1,
-      };
-      if (referrerId) {
-        params.referrerId = referrerId;
-      }
-      
-      const response = await userApi.create({ requestBody: params });
-      assertSuccess(response, '注册失败');
+      await registerUser(email, password, referrerId);
     } catch (error) {
       console.error('Failed to register:', error);
       throw error;
@@ -242,25 +121,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function registerWithSso(username: string, password: string) {
     try {
-      const response = await ssoApi.register({ username, password });
-      assertSuccess(response, 'SSO 注册失败');
+      await requestSsoRegistration(username, password);
     } catch (error) {
       console.error('Failed to register with SSO:', error);
       throw error;
     }
   }
 
-  async function logout() {
-    await clearAuthState();
-  }
-
   async function clearAuthState() {
     try {
-      await Promise.all([
-        clearToken(),
-        AsyncStorage.removeItem(USER_ID_KEY),
-        AsyncStorage.removeItem(USER_DATA_KEY),
-      ]);
+      await clearStoredAuthSession();
     } catch (error) {
       console.error('Failed to clear auth state:', error);
     } finally {
@@ -271,28 +141,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function logout() {
+    await clearAuthState();
+  }
+
   async function refreshUser() {
     if (!userId) return;
-    
     try {
       const profile = await loadUserProfile(userId);
       if (profile) setUser(profile);
     } catch (error) {
       console.error('Failed to refresh user:', error);
-      throw error;
-    }
-  }
-
-  async function loginWithPhone(phone: string, authCode: string) {
-    try {
-      const session = await requestPhoneLogin(phone, authCode);
-      await persistSession(session.token, session.userId, session.userData);
-      setAuthToken(session.token);
-      setUserId(session.userId);
-      setUser(session.userData);
-      setIsAuthenticated(true);
-    } catch (error) {
-      console.error('Failed to login with phone:', error);
       throw error;
     }
   }
@@ -342,8 +201,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (context === undefined) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 }
