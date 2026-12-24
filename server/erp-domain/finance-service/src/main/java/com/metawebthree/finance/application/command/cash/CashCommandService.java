@@ -67,8 +67,8 @@ public class CashCommandService {
     }
 
     @Transactional
-    public void updateCashPlan(CashPlanCreateCommand command) {
-        CashPlan cashPlan = cashPlanRepository.findByPlanCode(command.getPlanCode())
+    public void updateCashPlan(Long id, CashPlanCreateCommand command) {
+        CashPlan cashPlan = cashPlanRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Cash plan not found"));
         
         if (cashPlan.getStatus() != CashPlan.CashPlanStatus.DRAFT) {
@@ -329,6 +329,13 @@ public class CashCommandService {
     // Cash Flow Forecast operations
     @Transactional
     public Long createCashFlowForecast(CashFlowForecastCreateCommand command) {
+        if (command.getForecastDate() == null || command.getStartDate() == null || command.getEndDate() == null
+                || command.getStartDate().isAfter(command.getEndDate())) {
+            throw new IllegalArgumentException("Forecast date range is invalid");
+        }
+        if (command.getOpeningBalance() != null && command.getOpeningBalance().signum() < 0) {
+            throw new IllegalArgumentException("Opening balance cannot be negative");
+        }
         CashFlowForecast forecast = new CashFlowForecast();
         forecast.create(
             command.getForecastNo() != null ? command.getForecastNo() : generateForecastNo(),
@@ -336,7 +343,7 @@ public class CashCommandService {
             command.getStartDate(),
             command.getEndDate(),
             command.getCurrency() != null ? command.getCurrency() : "CNY",
-            command.getOpeningBalance(),
+            command.getOpeningBalance() != null ? command.getOpeningBalance() : BigDecimal.ZERO,
             command.getCreatedBy(),
             command.getCreatorName()
         );
@@ -350,6 +357,10 @@ public class CashCommandService {
                 item.setForecastId(forecastId);
                 item.setCategoryCode(itemCmd.getCategoryCode());
                 item.setCategoryName(itemCmd.getCategoryName());
+                if (itemCmd.getFlowDirection() == null || itemCmd.getAmount() == null || itemCmd.getAmount().signum() < 0
+                        || itemCmd.getPredictedDate() == null) {
+                    throw new IllegalArgumentException("Forecast item direction, amount and date are required");
+                }
                 item.setFlowDirection(CashFlowForecast.ForecastItem.FlowDirection.valueOf(itemCmd.getFlowDirection()));
                 item.setAmount(itemCmd.getAmount());
                 item.setPredictedDate(itemCmd.getPredictedDate());
