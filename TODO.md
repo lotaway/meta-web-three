@@ -250,7 +250,8 @@
   - 建议：补启用/禁用组合的完整应用上下文测试，并完成领域层端口化后再验收。
 
 - [ ] 日志降噪与能力建模。
-  - 问题（HIGH）：`MqttTelemetrySource.handleMessage()` 捕获所有 `Exception` 后只记录消息文本并丢弃异常对象，错误不可追责；`TelemetryNormalizer` 与 source 中仍保留解释性注释，且没有失败事件/死信策略。
+  - 已修复：MQTT telemetry 消息处理日志现在保留异常对象与完整堆栈；MQTT subscriber 连接失败不再吞掉异常，连接失败时关闭并清空 client；`TelemetrySourceIngestService` 对已显式启用的 source 启动失败改为 fail-fast，避免日志显示失败却继续将服务标记为正常启动。
+- 问题（HIGH）：`MqttTelemetrySource.handleMessage()` 捕获所有 `Exception` 后只记录消息文本并丢弃异常对象，错误不可追责；`TelemetryNormalizer` 与 source 中仍保留解释性注释，且没有失败事件/死信策略。
   - 建议：保留异常堆栈并将不可解析消息交由显式失败通道处理；以类型和测试表达订阅式语义，补失败路径测试。
 
 - [ ] InfluxDB 安全与可测。
