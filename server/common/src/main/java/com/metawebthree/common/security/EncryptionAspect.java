@@ -102,6 +102,7 @@ public class EncryptionAspect {
             }
         } catch (Exception e) {
             log.error("Failed to encrypt fields for class {}", obj.getClass().getName(), e);
+            throw new IllegalStateException("Field encryption failed", e);
         }
     }
     
@@ -128,6 +129,7 @@ public class EncryptionAspect {
             }
         } catch (Exception e) {
             log.error("Failed to decrypt fields for class {}", obj.getClass().getName(), e);
+            throw new IllegalStateException("Field decryption failed", e);
         }
     }
 }
