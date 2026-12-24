@@ -92,8 +92,8 @@ services:
       retries: 3
       start_period: 60s
 
-  # docker-compose.server.yml starts gateway and mall-user-service on the dev
-  # profile, which would pick up the LAN-only datasource from
+  # docker-compose.server.yml defaults gateway and mall-user-service to the dev
+  # profile, which picks up the LAN-only datasource from
   # application-common-dev.yml. The digital-twin stack needs all three Java
   # services on prod with the same store settings when layered on top.
   gateway:
