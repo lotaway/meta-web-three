@@ -251,22 +251,24 @@ The following common dependencies are optional. A service must declare the relev
 - Lombok: `org.projectlombok:lombok` is compile-time only; services using Lombok annotations declare it directly with `provided` scope
 - Bean Validation: `spring-boot-starter-validation` is optional in common; services using `jakarta.validation` annotations declare it directly
 - gRPC transport: `io.grpc:grpc-netty` is optional; common keeps `grpc-protobuf`, `grpc-stub` and `protobuf-java` as required dependencies because its generated RPC message/stub classes are part of the shared API
-- Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
+- Database: `mybatis-plus-spring-boot3-starter` and `mybatis-plus-jsqlparser` for common defaults; services declare `postgresql` for PostgreSQL and `mybatis-plus-join-boot-starter` when using `MPJBaseMapper`
 - RocksDB: `org.rocksdb:rocksdbjni`; required only for services enabling `log-storage`, `log-query` or `rocksdb-manager`
 - JWT: `jjwt-api`, `jjwt-impl`, `jjwt-jackson`; only gateway and mall-user enable JWT
 - OpenAPI UI: `springdoc-openapi-starter-webmvc-ui` is optional in common; Servlet services declare it directly, while gateway declares `springdoc-openapi-starter-webflux-ui`
-- Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`; optional local cache fallback: `caffeine`
+- Redis: `spring-boot-starter-data-redis`, `spring-boot-starter-cache`; optional local cache fallback: `caffeine`. Services that configure Lettuce pooling declare `commons-pool2` directly.
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
 - Elasticsearch: `elasticsearch-java` and `elasticsearch-rest-client`
 - MinIO: `minio`
 - S3: `software.amazon.awssdk:s3`
 - Quartz: `spring-boot-starter-quartz`
-- Zookeeper discovery: `spring-cloud-starter-zookeeper-discovery`
-- Dubbo RPC: `dubbo-spring-boot-starter`, `dubbo-registry-zookeeper`
+
+- Dubbo RPC: `dubbo-spring-boot-starter`; services using Zookeeper registry declare `dubbo-registry-zookeeper` directly
 - Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
 - SkyWalking trace: `apm-toolkit-trace`
-- GraphQL Federation: `graphql-java`, `federation-graphql-java-support`
+
+
+GraphQL/Federation, PostgreSQL driver, MyBatis-Plus Join, Zookeeper discovery, Commons Pool and gRPC Netty transport are not common dependencies because common source does not use them; services declare only the ones they actually use.
 
 `spring-boot-starter-webflux` is not included by common. Gateway, mall-catalog and mall-trade declare it directly because they use WebClient/reactive APIs. `spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. JWT helpers are enabled only by services that use them; mall-user and gateway opt in. Pagination configuration is enabled only by mall-user. Internal token utilities are enabled only by gateway and factory; factory also enables the servlet enforcement filter. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies. The Resilience4j-specific exception advice is isolated behind a classpath-conditional auto-configuration so services without the optional library can still load the common web exception handler.
 

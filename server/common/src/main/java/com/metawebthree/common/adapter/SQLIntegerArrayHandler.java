@@ -6,21 +6,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.Arrays;
-import java.util.stream.Collectors;
 
 import org.apache.ibatis.type.BaseTypeHandler;
 import org.apache.ibatis.type.JdbcType;
-import org.postgresql.util.PGobject;
 
 public class SQLIntegerArrayHandler extends BaseTypeHandler<Integer[]> {
 
     @Override
     public void setNonNullParameter(PreparedStatement ps, int i, Integer[] parameter, JdbcType jdbcType) throws SQLException {
-        // PGobject pgObject = new PGobject();
-        // pgObject.setType("integer[]");
-        // pgObject.setValue(Arrays.stream(parameter).map(String::valueOf).collect(Collectors.joining(",")));
-        // ps.setObject(i, pgObject);
         Connection conn = ps.getConnection();
         Array array = conn.createArrayOf("integer", parameter);
         ps.setArray(i, array);
