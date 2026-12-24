@@ -14,7 +14,7 @@ import com.metawebthree.common.dto.ApiResponse;
 import com.metawebthree.common.enums.ResponseStatus;
 import com.metawebthree.order.application.OrderApplicationService;
 import com.metawebthree.order.application.OrderApplicationService.OrderCreateRequest;
-import com.metawebthree.order.application.OrderApplicationService.OrderWithItems;
+import com.metawebthree.order.application.dto.OrderViewDTO;
 import com.metawebthree.order.application.OrderReturnApplicationService;
 import com.metawebthree.order.domain.model.AdminOrderDO;
 import com.metawebthree.order.domain.model.OrderReturnApply;
@@ -50,7 +50,7 @@ public class OrderController {
     }
 
     @GetMapping({"/{id}", "/detail/{orderId}"})
-    public ApiResponse<OrderWithItems> detail(@RequestHeader(HeaderConstants.USER_ID) Long userId,
+    public ApiResponse<OrderViewDTO> detail(@RequestHeader(HeaderConstants.USER_ID) Long userId,
             @PathVariable("id") Long id) {
         return orderService.getOrderDetail(id, userId)
                 .map(ApiResponse::success)
@@ -69,7 +69,7 @@ public class OrderController {
             @RequestParam(required = false) Integer sourceType,
             @RequestParam(required = false) String createTime) {
         if (userId != null) {
-            var orders = orderService.listOrdersByUser(userId, pageNum, pageSize);
+            var orders = orderService.listOrdersByUser(userId, pageNum, pageSize, status);
             return ApiResponse.success(orders);
         }
         LambdaQueryWrapper<AdminOrderDO> wrapper = new LambdaQueryWrapper<>();
