@@ -179,6 +179,10 @@ const getFlowDirectionLabel = (direction: string) => direction === 'INFLOW'
   ? t('cash.forecast.inflow')
   : t('cash.forecast.outflow')
 
+const isLatestVersion = (row: CashFlowForecast) => !list.value.some(candidate =>
+  candidate.versionGroupId === row.versionGroupId && candidate.versionNumber > row.versionNumber
+)
+
 const handleDelete = async (row: CashFlowForecast) => {
   try {
     await ElMessageBox.confirm(t('cash.forecast.confirmDelete'), t('common.warning'), {
@@ -251,9 +255,9 @@ onMounted(() => {
         <el-table-column fixed="right"  :label="t('cash.forecast.operations')" width="150">
           <template #default="{ row }">
             <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as CashFlowForecast)">{{ t('cash.forecast.view') }}</el-button>
-            <el-button link type="primary" size="small" @click="handleCreateVersion(row as CashFlowForecast)">{{ t('cash.forecast.newVersion') }}</el-button>
+            <el-button link type="primary" size="small" v-if="isLatestVersion(row)" @click="handleCreateVersion(row as CashFlowForecast)">{{ t('cash.forecast.newVersion') }}</el-button>
             <el-button link size="small" @click="handleViewVersions(row as CashFlowForecast)">{{ t('cash.forecast.versionHistory') }}</el-button>
-            <el-button link type="danger" size="small" @click="handleDelete(row as CashFlowForecast)">{{ t('common.delete') }}</el-button>
+            <el-button link type="danger" size="small" v-if="isLatestVersion(row)" @click="handleDelete(row as CashFlowForecast)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
