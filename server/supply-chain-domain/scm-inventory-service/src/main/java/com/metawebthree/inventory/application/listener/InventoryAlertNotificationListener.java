@@ -2,12 +2,17 @@ package com.metawebthree.inventory.application.listener;
 
 import com.metawebthree.inventory.application.dto.AlertNotificationDTO;
 import com.metawebthree.inventory.application.event.InventoryAlertCreatedEvent;
+import com.metawebthree.common.constants.HeaderConstants;
+import com.metawebthree.common.utils.InternalTokenUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,6 +22,7 @@ import java.util.Map;
 public class InventoryAlertNotificationListener {
 
     private final RestTemplate restTemplate;
+    private final InternalTokenUtil internalTokenUtil;
     
     @Value("${notification.email-service-url:}")
     private String emailServiceUrl;
@@ -30,8 +36,9 @@ public class InventoryAlertNotificationListener {
     @Value("${notification.dingtalk-webhook-url:}")
     private String dingTalkWebhookUrl;
 
-    public InventoryAlertNotificationListener(RestTemplate restTemplate) {
+    public InventoryAlertNotificationListener(RestTemplate restTemplate, InternalTokenUtil internalTokenUtil) {
         this.restTemplate = restTemplate;
+        this.internalTokenUtil = internalTokenUtil;
     }
 
     @Async
@@ -123,12 +130,42 @@ public class InventoryAlertNotificationListener {
             payload.put("type", "INVENTORY_ALERT");
             payload.put("relatedId", notification.getAlertCode());
             payload.put("icon", "warning");
-            restTemplate.postForEntity(url, payload, Void.class);
-            log.info("In-app notification sent successfully: alertCode={}", notification.getAlertCode());
+            for (Long userId : parseRecipientIds(notification.getNotifyUsers())) {
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                headers.set(HeaderConstants.INTERNAL_TOKEN, internalTokenUtil.generate());
+                headers.set(HeaderConstants.USER_ID, String.valueOf(userId));
+                try {
+                    restTemplate.postForEntity(url, new HttpEntity<>(payload, headers), Void.class);
+                    log.info("In-app inventory alert sent: alertCode={}, userId={}", notification.getAlertCode(), userId);
+                } catch (Exception e) {
+                    log.error("Failed to send in-app inventory alert: alertCode={}, userId={}", notification.getAlertCode(), userId, e);
+                }
+            }
         } catch (Exception e) {
-            log.error("Failed to send in-app notification: alertCode={}, error={}", 
-                    notification.getAlertCode(), e.getMessage());
+            log.error("Failed to prepare in-app inventory alert: alertCode={}", notification.getAlertCode(), e);
         }
+    }
+
+    private List<Long> parseRecipientIds(String recipients) {
+        if (recipients == null || recipients.isBlank()) {
+            log.warn("No recipient user IDs configured for in-app inventory alert");
+            return List.of();
+        }
+        return java.util.Arrays.stream(recipients.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .map(value -> {
+                    try {
+                        return Long.valueOf(value);
+                    } catch (NumberFormatException e) {
+                        log.warn("Ignoring invalid in-app notification recipient ID: {}", value);
+                        return null;
+                    }
+                })
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
     }
 
     private void sendDingTalkNotification(AlertNotificationDTO notification) {
