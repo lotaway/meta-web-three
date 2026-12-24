@@ -6,130 +6,127 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 
+import java.lang.reflect.Array;
 import java.lang.reflect.Field;
-import java.util.List;
+import java.lang.reflect.Method;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Optional;
 
-/**
- * Aspect for automatically encrypting/decrypting fields annotated with @EncryptField
- * Applies to entity save/update operations and query operations
- */
 @Slf4j
 @Aspect
 @RequiredArgsConstructor
 public class EncryptionAspect {
-    
+
     private final EncryptionService encryptionService;
-    
-    /**
-     * Encrypt fields before saving entity
-     * Applies to methods that save or update entities
-     */
+
     @Around("@annotation(org.springframework.transaction.annotation.Transactional) && " +
             "(execution(* com.metawebthree..*.save*(..)) || " +
             "execution(* com.metawebthree..*.update*(..)) || " +
             "execution(* com.metawebthree..*.create*(..)))")
     public Object encryptBeforeSave(ProceedingJoinPoint joinPoint) throws Throwable {
-        Object[] args = joinPoint.getArgs();
-        
-        // Encrypt sensitive fields in arguments
-        for (Object arg : args) {
-            if (arg != null) {
-                encryptFields(arg);
-            }
+        var visited = new IdentityHashMap<Object, Boolean>();
+        for (Object arg : joinPoint.getArgs()) {
+            process(arg, true, visited);
         }
-        
-        // Proceed with method execution
-        Object result = joinPoint.proceed();
-        
-        // Decrypt sensitive fields in result (for returning to caller)
-        if (result != null) {
-            decryptFields(result);
-        }
-        
-        return result;
+        return joinPoint.proceed();
     }
-    
-    /**
-     * Decrypt fields after querying entities
-     * Applies to methods that query entities
-     */
-    @Around("execution(* com.metawebthree..*.find*(..)) || " +
-            "execution(* com.metawebthree..*.get*(..)) || " +
-            "execution(* com.metawebthree..*.query*(..)) || " +
-            "execution(* com.metawebthree..*.list*(..)) || " +
-            "execution(* com.metawebthree..*.search*(..))")
+
+    @Around("(execution(* com.metawebthree..interfaces..*.find*(..)) || " +
+            "execution(* com.metawebthree..interfaces..*.get*(..)) || " +
+            "execution(* com.metawebthree..interfaces..*.query*(..)) || " +
+            "execution(* com.metawebthree..interfaces..*.list*(..)) || " +
+            "execution(* com.metawebthree..interfaces..*.search*(..)))")
     public Object decryptAfterQuery(ProceedingJoinPoint joinPoint) throws Throwable {
-        // Proceed with method execution
         Object result = joinPoint.proceed();
-        
-        // Decrypt sensitive fields in result
-        if (result != null) {
-            if (result instanceof List) {
-                List<?> list = (List<?>) result;
-                for (Object item : list) {
-                    if (item != null) {
-                        decryptFields(item);
-                    }
-                }
-            } else {
-                decryptFields(result);
-            }
-        }
-        
+        process(result, false, new IdentityHashMap<>());
         return result;
     }
-    
-    /**
-     * Encrypt fields annotated with @EncryptField
-     */
-    private void encryptFields(Object obj) {
-        try {
-            Field[] fields = obj.getClass().getDeclaredFields();
-            for (Field field : fields) {
-                if (field.isAnnotationPresent(EncryptField.class)) {
-                    EncryptField annotation = field.getAnnotation(EncryptField.class);
-                    if (annotation.encrypt()) {
-                        field.setAccessible(true);
-                        Object value = field.get(obj);
-                        if (value != null && value instanceof String) {
-                            String plaintext = (String) value;
-                            String encrypted = encryptionService.encrypt(plaintext);
-                            field.set(obj, encrypted);
-                            log.debug("Encrypted field {} for class {}", field.getName(), obj.getClass().getSimpleName());
-                        }
-                    }
-                }
+
+    private void process(Object value, boolean encrypt, IdentityHashMap<Object, Boolean> visited) {
+        if (value == null || isSimpleValue(value) || visited.put(value, Boolean.TRUE) != null) return;
+
+        if (value instanceof Iterable<?> iterable) {
+            iterable.forEach(item -> process(item, encrypt, visited));
+            return;
+        }
+
+        if (value instanceof Map<?, ?> map) {
+            map.values().forEach(item -> process(item, encrypt, visited));
+            return;
+        }
+
+        if (value instanceof Optional<?> optional) {
+            optional.ifPresent(item -> process(item, encrypt, visited));
+            return;
+        }
+
+        if (value.getClass().isArray()) {
+            for (int i = 0; i < Array.getLength(value); i++) {
+                process(Array.get(value, i), encrypt, visited);
             }
+            return;
+        }
+
+        Object data = invokeGetter(value, "getData");
+        if (data != null) {
+            process(data, encrypt, visited);
+            return;
+        }
+
+        Object records = invokeGetter(value, "getRecords");
+        if (records != null) {
+            process(records, encrypt, visited);
+            return;
+        }
+
+        processAnnotatedFields(value, encrypt);
+    }
+
+    private Object invokeGetter(Object value, String name) {
+        try {
+            Method method = value.getClass().getMethod(name);
+            if (method.getParameterCount() != 0) return null;
+            return method.invoke(value);
+        } catch (NoSuchMethodException e) {
+            return null;
         } catch (Exception e) {
-            log.error("Failed to encrypt fields for class {}", obj.getClass().getName(), e);
-            throw new IllegalStateException("Field encryption failed", e);
+            throw new IllegalStateException("Unable to inspect encrypted response container", e);
         }
     }
-    
-    /**
-     * Decrypt fields annotated with @EncryptField
-     */
-    private void decryptFields(Object obj) {
+
+    private boolean isSimpleValue(Object value) {
+        return value instanceof CharSequence
+                || value instanceof Number
+                || value instanceof Boolean
+                || value instanceof Character
+                || value.getClass().isEnum()
+                || value instanceof Class<?>;
+    }
+
+    private void processAnnotatedFields(Object value, boolean encrypt) {
         try {
-            Field[] fields = obj.getClass().getDeclaredFields();
-            for (Field field : fields) {
-                if (field.isAnnotationPresent(EncryptField.class)) {
+            Class<?> type = value.getClass();
+            while (type != null && type != Object.class) {
+                for (Field field : type.getDeclaredFields()) {
                     EncryptField annotation = field.getAnnotation(EncryptField.class);
-                    if (annotation.encrypt()) {
-                        field.setAccessible(true);
-                        Object value = field.get(obj);
-                        if (value != null && value instanceof String) {
-                            String ciphertext = (String) value;
-                            String decrypted = encryptionService.decrypt(ciphertext);
-                            field.set(obj, decrypted);
-                            log.debug("Decrypted field {} for class {}", field.getName(), obj.getClass().getSimpleName());
-                        }
+                    if (annotation == null || !annotation.encrypt()) continue;
+                    if (!field.trySetAccessible()) {
+                        throw new IllegalAccessException("Cannot access encrypted field " + field.getName());
+                    }
+                    Object fieldValue = field.get(value);
+                    if (fieldValue instanceof String text && !text.isEmpty()) {
+                        field.set(value, encrypt
+                                ? encryptionService.encrypt(text)
+                                : encryptionService.decrypt(text));
                     }
                 }
+                type = type.getSuperclass();
             }
         } catch (Exception e) {
-            log.error("Failed to decrypt fields for class {}", obj.getClass().getName(), e);
-            throw new IllegalStateException("Field decryption failed", e);
+            log.error("Field {} processing failed for class {}", encrypt ? "encryption" : "decryption",
+                    value.getClass().getName(), e);
+            throw new IllegalStateException(encrypt ? "Field encryption failed" : "Field decryption failed", e);
         }
     }
 }
