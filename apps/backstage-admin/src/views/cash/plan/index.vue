@@ -68,8 +68,45 @@ const periodOptions = computed(() => {
   })
 })
 
+const handlePeriodChange = () => {
+  const annual = /^FY(\\d{4})$/.exec(planForm.period)
+  const quarterly = /^Q([1-4])_(\\d{4})$/.exec(planForm.period)
+  const monthly = /^M(\\d{4})_(0[1-9]|1[0-2])$/.exec(planForm.period)
+  const weekly = /^W(\\d{4})_(0[1-9]|[1-4][0-9]|5[0-3])$/.exec(planForm.period)
+  let start: Date
+  let end: Date
+  if (annual) {
+    const year = Number(annual[1])
+    start = new Date(year, 0, 1)
+    end = new Date(year, 11, 31)
+  } else if (quarterly) {
+    const year = Number(quarterly[2])
+    const month = (Number(quarterly[1]) - 1) * 3
+    start = new Date(year, month, 1)
+    end = new Date(year, month + 3, 0)
+  } else if (monthly) {
+    const year = Number(monthly[1])
+    const month = Number(monthly[2])
+    start = new Date(year, month - 1, 1)
+    end = new Date(year, month, 0)
+  } else if (weekly) {
+    const year = Number(weekly[1])
+    const week = Number(weekly[2])
+    start = new Date(year, 0, 4)
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + (week - 1) * 7)
+    end = new Date(start)
+    end.setDate(start.getDate() + 6)
+  } else {
+    return
+  }
+  const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  planForm.startDate = format(start)
+  planForm.endDate = format(end)
+}
+
 const handlePlanTypeChange = () => {
   planForm.period = periodOptions.value[0] || ''
+  handlePeriodChange()
 }
 
 const getList = async () => {
@@ -112,6 +149,7 @@ const handleAdd = () => {
     remark: '',
     lines: []
   })
+  handlePeriodChange()
   dialogVisible.value = true
 }
 
@@ -388,7 +426,7 @@ onMounted(() => {
           </el-col>
           <el-col :span="12">
             <el-form-item :label="t('cash.plan.period')">
-              <el-select v-model="planForm.period" :disabled="editingId !== null">
+              <el-select v-model="planForm.period" :disabled="editingId !== null" @change="handlePeriodChange">
                 <el-option v-for="item in periodOptions" :key="item" :label="item" :value="item" />
               </el-select>
             </el-form-item>
