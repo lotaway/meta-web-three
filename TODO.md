@@ -16,8 +16,9 @@
 - [ ] 清理 common 模块剩余的扫描遗留，统一到自动装配。
   - 已完成：删除 data-pipeline 启动类上错误且重复的 `@ComponentScan`（本模块组件全在 `com.metaweb.datasource.pipeline` 下，已被 `@SpringBootApplication` 覆盖）；`mvn -pl data-pipeline -am test` EXIT 0。（fffdaed3）
   - 已完成：网关扫描范围限定为 `com.metawebthree.{config,Filters,gateway}`，common 的 Controller/条件配置不再被意外注册；`CommonSecurityBeansAutoConfiguration` 改为同时匹配响应式应用，保证网关仍拿到 TokenBlacklistService/UserJwtUtil；补 `GatewayComponentScanTest` 与 reactive 上下文测试，common 50 项 + gateway 43 项测试通过。（13414491）
-  - 问题（MEDIUM）：大量 `@Component/@Service` 成为孤儿（trace/audit/metrics/alert/字段加密/租户过滤等特性静默消失），如 `TenantContextFilter.java:17`、`RequestIdFilter.java:17`、`TraceAspect.java:14-15`、`OperationLogService.java:11`、`EncryptionService.java:23`；`mallcatalog/config/RestClientConfig.java:9-26` 与 `malltrade/config/RestClientConfig.java:9-26` 重复实现 common 版本。
-  - 建议：删除 data-pipeline 的 `@ComponentScan`；网关限定扫描自有包；common 能力类去掉 stereotype、统一由带 `@ConditionalOnProperty` 的 `@AutoConfiguration` 注册并补上下文测试；删除服务本地重复的 `RestClientConfig`。
+  - 已完成（本分支）：common 的 Servlet trace、租户上下文、操作审计、指标/告警与字段加密能力移除 `@Component/@Service` stereotype，统一由 `CommonFeatureAutoConfiguration` 显式注册；操作审计依赖 Mapper，指标/告警依赖 Actuator 与 Micrometer Bean 条件启用。新增 `CommonFeatureAutoConfigurationTest` 验证窄扫描环境下核心 Bean 可注册。
+  - 审计修正：common 的 `RestClientConfig` 提供 `WebClient`，mall-catalog 与 mall-trade 的配置提供 `RestTemplate`，并非重复实现；保留服务本地配置，避免删除业务依赖。
+  - 待验证：执行 `mvn -pl common test` 及依赖 common 的服务编译/上下文测试，通过后再结案。
 
 - [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。
