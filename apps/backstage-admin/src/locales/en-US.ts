@@ -2050,6 +2050,10 @@ export default {
     },
     forecast: {
       title: 'Cash Flow Forecast',
+      view: 'View',
+      detailTitle: 'Cash Flow Forecast Details',
+      detailFailed: 'Failed to load cash flow forecast details',
+      description: 'Description',
       createTitle: 'Create Cash Flow Forecast',
       createSuccess: 'Cash flow forecast created successfully',
       createFailed: 'Failed to create cash flow forecast',
