@@ -217,6 +217,29 @@ The internal token secret is not supplied by common defaults or Compose fallback
 
 The import filter in `META-INF/spring.factories` additionally gates Spring Boot Redis data/health, Kafka, Quartz and RocketMQ auto-configurations. It does not filter JDBC/DataSource/JPA or MyBatis-Plus auto-configurations: those remain available to services that explicitly declare the corresponding dependencies. Common's own database defaults are gated separately by `storage.database.enabled`.
 
+## Service capability enablement matrix
+
+The table records the explicit switches currently declared in each service's main `application.yml`. It is a configuration inventory, not a substitute for checking every injection point or profile-specific override.
+
+| Service | Zookeeper | Dubbo registry | Database defaults | Redis | Elasticsearch | RocketMQ | Kafka | Object storage | Explicit common features |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gateway | on | on | — | on | — | — | — | — | JWT, internal token |
+| data-pipeline | on | — | off | — | — | — | on | — | internal token |
+| ai-service | on | on | on | — | — | — | on | — | — |
+| finance-service | on | — | on | — | — | — | on | — | — |
+| mall-user-service | on | on | on | on | — | — | — | — | encryption, JWT, page config |
+| factory-service | on | on | on | — | — | — | on | — | internal token |
+| mall-trade-service | on | on | on | — | — | — | on | — | scheduler, method logging, tenant |
+| mall-social-service | on | on | on | — | — | — | — | — | — |
+| platform-service | on | on | on | on | — | producer | — | on | internal token |
+| mall-catalog-service | on | on | on | — | on | producer | on | — | tenant |
+| erp-management-service | on | on | on | — | — | — | — | — | — |
+| blockchain-service | on | — | on | — | — | — | — | — | — |
+| scm-inventory-service | on | on | on | — | — | — | on | — | internal token |
+| scm-logistics-service | on | on | on | — | — | — | on | — | — |
+
+`—` means no explicit opt-in is present in the main service configuration. A capability can still be configured by a profile or deployment environment; those overrides must be included in the final configuration audit. RocketMQ producer/consumer child switches are shown separately from the parent integration switch.
+
 ## Service configuration examples
 
 Enable only the capabilities used by the service:
