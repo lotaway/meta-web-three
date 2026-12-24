@@ -506,7 +506,7 @@ CREATE TABLE IF NOT EXISTS cash_transfer (
     currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
     type VARCHAR(32) NOT NULL,
-    purpose VARCHAR(500) NOT NULL,
+    purpose VARCHAR(500),
     transfer_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     remark VARCHAR(500),
     created_by BIGINT NOT NULL,
