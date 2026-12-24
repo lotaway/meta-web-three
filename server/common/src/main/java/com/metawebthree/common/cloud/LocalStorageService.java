@@ -3,6 +3,7 @@ package com.metawebthree.common.cloud;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -18,6 +19,7 @@ import java.util.Date;
 @Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "local", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
+@ConditionalOnMissingBean(StorageService.class)
 public class LocalStorageService implements StorageService {
 
     @Value("${upload.path:/upload/file/}")
