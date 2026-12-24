@@ -27,7 +27,7 @@ type AuthUserId = ReturnType<typeof useAuth>['userId'];
 async function loadUserInfoData(userId: number, state: UserInfoState) {
   state.setLoading(true);
   try {
-    const response = await userApi.info({ xUserId: userId! });
+    const response = await userApi.info({ xUserId: userId });
     const user = response.data;
     if (user) {
       state.setNickname(user.nickname || user.username || '');
