@@ -35,7 +35,9 @@ import com.metawebthree.common.trace.TraceController;
         TraceAspect.class,
         TraceController.class,
         EncryptionService.class,
-        EncryptionAspect.class
+        EncryptionAspect.class,
+        AuditConfiguration.class,
+        MonitoringConfiguration.class
 })
 public class CommonFeatureAutoConfiguration {
 
