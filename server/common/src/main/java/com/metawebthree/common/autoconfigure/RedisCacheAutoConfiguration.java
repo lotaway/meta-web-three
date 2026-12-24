@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisTemplate;
 
+import com.metawebthree.common.auth.TokenBlacklistService;
 import com.metawebthree.common.config.RedisCacheConfig;
 import com.metawebthree.common.services.DistributedCacheService;
 
@@ -18,6 +19,6 @@ import com.metawebthree.common.services.DistributedCacheService;
 @ConditionalOnClass(RedisTemplate.class)
 @ConditionalOnProperty(prefix = "meta.common.storage.redis", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(CommonStorageProperties.class)
-@Import({RedisCacheConfig.class, DistributedCacheService.class})
+@Import({RedisCacheConfig.class, DistributedCacheService.class, TokenBlacklistService.class})
 public class RedisCacheAutoConfiguration {
 }
