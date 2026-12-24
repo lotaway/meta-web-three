@@ -8,10 +8,12 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.UnsupportedJwtException;
+import jakarta.annotation.PostConstruct;
 
 import org.springframework.beans.factory.annotation.Value;
 
 import java.security.Key;
+import java.nio.charset.StandardCharsets;
 import java.security.SignatureException;
 import java.util.Date;
 import java.util.Map;
@@ -25,6 +27,13 @@ public class JwtUtil {
     // be long enough or signing/verification fails with jjwt's WeakKeyException.
     @Value("${jwt.secret}")
     protected String secret;
+
+    @PostConstruct
+    public void validateSecret() {
+        if (secret.getBytes(StandardCharsets.UTF_8).length < 64) {
+            throw new IllegalStateException("jwt.secret must contain at least 64 UTF-8 bytes for HS512");
+        }
+    }
 
     @Value("${name:JWT}")
     protected String name;
@@ -62,7 +71,7 @@ public class JwtUtil {
     }
 
     protected Key getSignKey() {
-        return new SecretKeySpec(secret.getBytes(), SignatureAlgorithm.HS512.getJcaName());
+        return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), SignatureAlgorithm.HS512.getJcaName());
     }
 
     public Claims decode(String token) throws ExpiredJwtException, UnsupportedJwtException, MalformedJwtException,
