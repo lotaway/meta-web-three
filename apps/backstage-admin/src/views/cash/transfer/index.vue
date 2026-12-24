@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createCashTransferAPI, getCashTransferAPI, listActiveBankAccountsAPI, listCashTransfersAPI, deleteCashTransferAPI, submitCashTransferAPI, approveCashTransferAPI, rejectCashTransferAPI, cancelCashTransferAPI } from '@/apis/cash'
+import { createCashTransferAPI, updateCashTransferAPI, getCashTransferAPI, listActiveBankAccountsAPI, listCashTransfersAPI, deleteCashTransferAPI, submitCashTransferAPI, approveCashTransferAPI, rejectCashTransferAPI, cancelCashTransferAPI } from '@/apis/cash'
 import type { BankAccount, CashTransfer } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import { Search, Plus } from '@element-plus/icons-vue'
@@ -11,6 +11,7 @@ const list = ref<CashTransfer[]>([])
 const listLoading = ref(true)
 const accounts = ref<BankAccount[]>([])
 const dialogVisible = ref(false)
+const editingId = ref<number | null>(null)
 const detailVisible = ref(false)
 const detailLoading = ref(false)
 const selectedTransfer = ref<CashTransfer | null>(null)
@@ -50,6 +51,7 @@ const handleReset = () => {
 }
 
 const handleAdd = async () => {
+  editingId.value = null
   try {
     const response = await listActiveBankAccountsAPI()
     accounts.value = response.data || []
@@ -68,7 +70,7 @@ const handleAdd = async () => {
   }
 }
 
-const handleCreate = async () => {
+const handleSave = async () => {
   if (!transferForm.fromAccountId || !transferForm.toAccountId || transferForm.amount <= 0 || !transferForm.purpose.trim()) {
     ElMessage.warning(t('cash.transfer.requiredFields'))
     return
@@ -85,25 +87,54 @@ const handleCreate = async () => {
   }
   saveLoading.value = true
   try {
-    await createCashTransferAPI({
+    const payload = {
       fromAccountId: fromAccount.id,
-      fromAccountName: fromAccount.accountName,
       toAccountId: toAccount.id,
-      toAccountName: toAccount.accountName,
       amount: transferForm.amount,
-      currency: fromAccount.currency || 'CNY',
       type: transferForm.type,
       purpose: transferForm.purpose,
       remark: transferForm.remark
-    })
-    ElMessage.success(t('cash.transfer.createSuccess'))
+    }
+    if (editingId.value === null) {
+      await createCashTransferAPI({
+        ...payload,
+        fromAccountName: fromAccount.accountName,
+        toAccountName: toAccount.accountName,
+        currency: fromAccount.currency || 'CNY'
+      })
+      ElMessage.success(t('cash.transfer.createSuccess'))
+    } else {
+      await updateCashTransferAPI(editingId.value, payload)
+      ElMessage.success(t('cash.transfer.updateSuccess'))
+    }
     dialogVisible.value = false
+    editingId.value = null
     await getList()
   } catch (error) {
-    console.error('Failed to create cash transfer:', error)
-    ElMessage.error(t('cash.transfer.createFailed'))
+    console.error('Failed to save cash transfer:', error)
+    ElMessage.error(editingId.value === null ? t('cash.transfer.createFailed') : t('cash.transfer.updateFailed'))
   } finally {
     saveLoading.value = false
+  }
+}
+
+const handleEdit = async (row: CashTransfer) => {
+  try {
+    const response = await listActiveBankAccountsAPI()
+    accounts.value = response.data || []
+    editingId.value = row.id
+    Object.assign(transferForm, {
+      fromAccountId: row.fromAccountId,
+      toAccountId: row.toAccountId,
+      amount: row.amount,
+      type: row.type,
+      purpose: row.purpose,
+      remark: row.remark || ''
+    })
+    dialogVisible.value = true
+  } catch (error) {
+    console.error('Failed to load bank accounts for transfer editing:', error)
+    ElMessage.error(t('cash.transfer.loadAccountsFailed'))
   }
 }
 
@@ -274,6 +305,7 @@ onMounted(() => {
         <el-table-column fixed="right"  :label="t('cash.transfer.operations')"  width="260">
           <template #default="{ row }">
             <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as CashTransfer)">{{ t('cash.transfer.view') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="handleEdit(row as CashTransfer)">{{ t('cash.transfer.edit') }}</el-button>
             <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as CashTransfer)">{{ t('cash.transfer.submit') }}</el-button>
             <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as CashTransfer)">{{ t('cash.transfer.approve') }}</el-button>
             <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="danger" size="small" @click="handleReject(row as CashTransfer)">{{ t('cash.transfer.reject') }}</el-button>
@@ -305,7 +337,7 @@ onMounted(() => {
         <el-button @click="detailVisible = false">{{ t('common.cancel') }}</el-button>
       </template>
     </el-dialog>
-    <el-dialog v-model="dialogVisible" :title="t('cash.transfer.createTitle')" width="560px">
+    <el-dialog v-model="dialogVisible"  :title="editingId === null ? t('cash.transfer.createTitle') : t('cash.transfer.editTitle')" width="560px">
       <el-form :model="transferForm" label-width="130px">
         <el-form-item :label="t('cash.transfer.fromAccount')">
           <el-select v-model="transferForm.fromAccountId" filterable>
@@ -335,7 +367,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleSave">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
