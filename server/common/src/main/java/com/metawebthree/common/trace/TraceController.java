@@ -1,6 +1,7 @@
 package com.metawebthree.common.trace;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import java.util.Map;
  * service topology visualization, and root cause diagnosis
  */
 @RestController
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnMissingBean(TraceController.class)
 @ConditionalOnProperty(prefix = "meta.common.features.trace", name = "enabled", havingValue = "true")
 @RequestMapping("/trace")
