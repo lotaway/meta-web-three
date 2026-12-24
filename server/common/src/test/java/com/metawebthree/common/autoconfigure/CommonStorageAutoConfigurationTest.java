@@ -234,6 +234,34 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void customStorageServicePreventsMinioClientCreation() {
+        StorageService custom = mock(StorageService.class);
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=minio")
+                .withBean(StorageService.class, () -> custom)
+                .withConfiguration(AutoConfigurations.of(MinioStorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean(StorageService.class)).isSameAs(custom);
+                    assertThat(context).doesNotHaveBean(MinioClient.class);
+                });
+    }
+
+    @Test
+    void customStorageServicePreventsS3ClientCreation() {
+        StorageService custom = mock(StorageService.class);
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=s3")
+                .withBean(StorageService.class, () -> custom)
+                .withConfiguration(AutoConfigurations.of(S3StorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean(StorageService.class)).isSameAs(custom);
+                    assertThat(context).doesNotHaveBean(S3Client.class);
+                });
+    }
+
+    @Test
     void domainEventsRequireBothKafkaTemplateAndOptIn() {
         runner.withBean(KafkaTemplate.class, () -> mock(KafkaTemplate.class))
                 .withBean(ObjectMapper.class, ObjectMapper::new)

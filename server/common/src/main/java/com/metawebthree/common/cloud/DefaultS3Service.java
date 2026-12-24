@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "s3")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
-@ConditionalOnMissingBean(DefaultS3Service.class)
+@ConditionalOnMissingBean({DefaultS3Service.class, StorageService.class})
 @RequiredArgsConstructor
 public class DefaultS3Service {
 
