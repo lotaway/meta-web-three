@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
@@ -21,6 +22,7 @@ import com.metawebthree.common.utils.InternalTokenUtil;
  * silently produce different secrets/timeouts when one application is missed.</p>
  */
 @AutoConfiguration
+@ConditionalOnProperty(prefix = "meta.common.features.internal-token", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(InternalTokenProperties.class)
 public class InternalTokenAutoConfiguration {
 
