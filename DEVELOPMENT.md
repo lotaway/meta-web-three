@@ -55,7 +55,7 @@ intentional and documented below, not inconsistencies to unify.
   hand-written modules are the stable public interface for all views.
 - Sync rule: generated output is a reference for controller signatures only.
   When a backend endpoint changes, update the matching `src/apis/*.ts` module
-  and keep `SERVICE_PREFIX_MAP` in `src/utils/http.ts` in sync; generated files
+  and keep the longest-prefix mapping in `src/utils/servicePrefixMap.ts` in sync; generated files
   are never imported at runtime. See
   [apps/backstage-admin/README.md](./apps/backstage-admin/README.md).
 
