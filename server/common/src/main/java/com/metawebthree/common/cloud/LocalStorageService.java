@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -17,7 +16,6 @@ import java.util.Date;
  * 复用现有的 /media/upload/file 逻辑
  */
 @Slf4j
-@Service
 @ConditionalOnProperty(name = "storage.type", havingValue = "local", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 public class LocalStorageService implements StorageService {
