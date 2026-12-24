@@ -67,6 +67,9 @@
     "go_login": "Go to Login"
   },
   "search": {
+    "back": "Go back",
+    "image_search": "Search by image",
+    "clear_keyword": "Clear search text",
     "btn": "Search",
     "history": "Search History",
     "hot": "Hot Searches",

@@ -222,10 +222,10 @@ interface SearchViewProps extends SearchState, SearchActions {
   router: AppRouter
 }
 
-function ClearKeywordButton({ keyword, colors, setKeyword }: Pick<SearchViewProps, 'keyword' | 'colors' | 'setKeyword'>) {
+function ClearKeywordButton({ keyword, colors, setKeyword, t }: Pick<SearchViewProps, 'keyword' | 'colors' | 'setKeyword' | 't'>) {
   if (!keyword) return null
   return (
-    <TouchableOpacity onPress={() => setKeyword('')}>
+    <TouchableOpacity onPress={() => setKeyword('')} accessibilityRole="button" accessibilityLabel={t('search.clear_keyword')}>
       <IconSymbol name="xmark.circle.fill" size={20} color={colors.textSecondary} />
     </TouchableOpacity>
   )
@@ -239,7 +239,7 @@ function SearchInputBar({ colors, keyword, inputRef, setKeyword, handleSearch, t
         ref={inputRef} style={[styles.searchInput, { color: colors.text }]}
         placeholder={t('common.search_placeholder')} placeholderTextColor={colors.textSecondary}
         value={keyword} onChangeText={setKeyword} onSubmitEditing={() => handleSearch()}
-        returnKeyType="search" autoCapitalize="none"
+        returnKeyType="search" autoCapitalize="none" accessibilityLabel={t('common.search_placeholder')}
       />
       <ClearKeywordButton keyword={keyword} colors={colors} setKeyword={setKeyword} />
     </View>
@@ -250,14 +250,14 @@ function SearchHeader(props: SearchViewProps) {
   const { colors, router, isImageSearching, handleImageSearch, handleSearch, t } = props
   return (
     <View style={[styles.header, { backgroundColor: colors.background }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('search.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <SearchInputBar {...props} />
-      <TouchableOpacity style={styles.imageBtn} onPress={handleImageSearch} disabled={isImageSearching}>
+      <TouchableOpacity style={styles.imageBtn} onPress={handleImageSearch} disabled={isImageSearching} accessibilityRole="button" accessibilityLabel={t('search.image_search')} accessibilityState={{ disabled: isImageSearching }}>
         <IconSymbol name="photo" size={22} color={colors.text} />
       </TouchableOpacity>
-      <TouchableOpacity style={styles.searchBtn} onPress={() => handleSearch()}>
+      <TouchableOpacity style={styles.searchBtn} onPress={() => handleSearch()} accessibilityRole="button" accessibilityLabel={t('search.btn')}>
         <Text style={styles.searchBtnText}>{t('search.btn')}</Text>
       </TouchableOpacity>
     </View>
@@ -274,7 +274,7 @@ function CorrectionBanner({ correction, keyword, colors, handleSearch, t }: Sear
         {t('search.correction_prefix')}
         <Text style={styles.correctionStrong}>{correction.corrected}</Text>
       </Text>
-      <TouchableOpacity onPress={() => handleSearch(next)}>
+      <TouchableOpacity onPress={() => handleSearch(next)} accessibilityRole="button" accessibilityLabel={t('search.correction_apply')}>
         <Text style={styles.correctionAction}>{t('search.correction_apply')}</Text>
       </TouchableOpacity>
     </View>
@@ -300,6 +300,8 @@ function AiMatchCard({ item, colors, handleProductPress, t }: SearchViewProps & 
     <TouchableOpacity
       style={[styles.aiCard, { backgroundColor: colors.card, borderColor: colors.border }]}
       onPress={() => handleProductPress(item.productId)}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
     >
       <Image source={{ uri: item.pic || '' }} style={styles.aiImage} />
       <AiMatchInfo item={item} colors={colors} t={t} />
@@ -337,7 +339,7 @@ function HistorySectionHeader({ colors, clearHistory, t }: SearchViewProps) {
   return (
     <View style={styles.sectionHeader}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('search.history')}</Text>
-      <TouchableOpacity onPress={clearHistory}>
+      <TouchableOpacity onPress={clearHistory} accessibilityRole="button" accessibilityLabel={t('search.clear_history')}>
         <IconSymbol name="trash" size={18} color={colors.textSecondary} />
       </TouchableOpacity>
     </View>
@@ -355,6 +357,8 @@ function SearchHistorySection(props: SearchViewProps) {
           <TouchableOpacity
             key={index} style={[styles.historyTag, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => handleSearch(item)}
+            accessibilityRole="button"
+            accessibilityLabel={item}
           >
             <Text style={[styles.historyTagText, { color: colors.text }]}>{item}</Text>
           </TouchableOpacity>
@@ -374,6 +378,8 @@ function HotSearchSection({ colors, handleSearch, t }: SearchViewProps) {
             key={item.id}
             style={[styles.historyTag, { backgroundColor: colors.card, borderColor: colors.border }]}
             onPress={() => handleSearch(item.keyword)}
+            accessibilityRole="button"
+            accessibilityLabel={item.keyword}
           >
             <IconSymbol name="flame.fill" size={14} color="#FF6B35" />
             <Text style={[styles.historyTagText, { color: colors.text }]}>{item.keyword}</Text>
@@ -395,7 +401,7 @@ function SearchStartContent(props: SearchViewProps) {
 
 function ProductCard({ item, colors, handleProductPress }: SearchViewProps & { item: ProductDTO }) {
   return (
-    <TouchableOpacity style={styles.productCard} onPress={() => handleProductPress(item.id!)}>
+    <TouchableOpacity style={styles.productCard} onPress={() => handleProductPress(item.id!)} accessibilityRole="button" accessibilityLabel={item.name}>
       <Image source={{ uri: item.imageUrl || '' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
