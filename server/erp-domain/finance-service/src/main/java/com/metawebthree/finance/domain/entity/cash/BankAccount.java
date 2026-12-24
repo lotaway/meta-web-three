@@ -44,6 +44,18 @@ public class BankAccount {
         this.isActive = true;
     }
 
+    public void updateProfile(String accountName, String remark) {
+        if (status == BankAccountStatus.CLOSED) {
+            throw new IllegalStateException("Closed bank accounts cannot be updated");
+        }
+        if (accountName == null || accountName.isBlank()) {
+            throw new IllegalArgumentException("Account name is required");
+        }
+        this.accountName = accountName.trim();
+        this.remark = remark;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void freeze() {
         if (status == BankAccountStatus.ACTIVE) {
             status = BankAccountStatus.FROZEN;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createBankAccountAPI, getBankAccountAPI, listBankAccountsAPI, deleteBankAccountAPI, freezeBankAccountAPI, unfreezeBankAccountAPI, closeBankAccountAPI } from '@/apis/cash'
+import { createBankAccountAPI, updateBankAccountAPI, getBankAccountAPI, listBankAccountsAPI, deleteBankAccountAPI, freezeBankAccountAPI, unfreezeBankAccountAPI, closeBankAccountAPI } from '@/apis/cash'
 import type { BankAccount } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import type { FormInstance, FormRules } from 'element-plus'
@@ -10,6 +10,7 @@ import { Plus } from '@element-plus/icons-vue'
 const list = ref<BankAccount[]>([])
 const listLoading = ref(true)
 const dialogVisible = ref(false)
+const editingId = ref<number | null>(null)
 const detailVisible = ref(false)
 const detailLoading = ref(false)
 const selectedAccount = ref<BankAccount | null>(null)
@@ -23,6 +24,9 @@ const accountForm = reactive({
   accountType: '',
   currency: 'CNY',
   remark: ''
+})
+const accountEditRules = reactive<FormRules>({
+  accountName: [{ required: true, message: t('cash.account.accountNameRequired'), trigger: 'blur' }]
 })
 const accountRules = reactive<FormRules>({
   accountCode: [{ required: true, message: t('cash.account.accountCodeRequired'), trigger: 'blur' }],
@@ -46,6 +50,7 @@ const getList = async () => {
 }
 
 const handleAdd = () => {
+  editingId.value = null
   Object.assign(accountForm, {
     accountCode: '',
     accountName: '',
@@ -58,18 +63,41 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleCreate = async () => {
+const handleEdit = (row: BankAccount) => {
+  editingId.value = row.id
+  Object.assign(accountForm, {
+    accountCode: row.accountCode,
+    accountName: row.accountName,
+    bankName: row.bankName,
+    accountNumber: row.accountNumber,
+    accountType: row.accountType,
+    currency: row.currency,
+    remark: row.remark || ''
+  })
+  dialogVisible.value = true
+}
+
+const handleSave = async () => {
   const valid = await accountFormRef.value?.validate().catch(() => false)
   if (!valid) return
   saveLoading.value = true
   try {
-    await createBankAccountAPI({ ...accountForm })
-    ElMessage.success(t('cash.account.createSuccess'))
+    if (editingId.value === null) {
+      await createBankAccountAPI({ ...accountForm })
+      ElMessage.success(t('cash.account.createSuccess'))
+    } else {
+      await updateBankAccountAPI(editingId.value, {
+        accountName: accountForm.accountName,
+        remark: accountForm.remark
+      })
+      ElMessage.success(t('cash.account.updateSuccess'))
+    }
     dialogVisible.value = false
+    editingId.value = null
     await getList()
   } catch (error) {
-    console.error('Failed to create bank account:', error)
-    ElMessage.error(t('cash.account.createFailed'))
+    console.error('Failed to save bank account:', error)
+    ElMessage.error(editingId.value === null ? t('cash.account.createFailed') : t('cash.account.updateFailed'))
   } finally {
     saveLoading.value = false
   }
@@ -201,6 +229,7 @@ onMounted(() => {
         <el-table-column fixed="right" :label="t('cash.account.operations')" width="260">
           <template #default="{ row }">
             <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as BankAccount)">{{ t('cash.account.view') }}</el-button>
+            <el-button v-if="row.status !== 'CLOSED'" link type="primary" size="small" @click="handleEdit(row as BankAccount)">{{ t('cash.account.edit') }}</el-button>
             <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="handleFreeze(row as BankAccount)">{{ t('cash.account.freeze') }}</el-button>
             <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="handleUnfreeze(row as BankAccount)">{{ t('cash.account.unfreeze') }}</el-button>
             <el-button v-if="row.status !== 'CLOSED'" link type="info" size="small" @click="handleClose(row as BankAccount)">{{ t('cash.account.close') }}</el-button>
@@ -230,25 +259,25 @@ onMounted(() => {
         <el-button @click="detailVisible = false">{{ t('common.cancel') }}</el-button>
       </template>
     </el-dialog>
-    <el-dialog v-model="dialogVisible" :title="t('cash.account.createTitle')" width="560px">
-      <el-form ref="accountFormRef" :model="accountForm" :rules="accountRules" label-width="120px">
+    <el-dialog v-model="dialogVisible"  :title="editingId === null ? t('cash.account.createTitle') : t('cash.account.editTitle')" width="560px">
+      <el-form ref="accountFormRef" :model="accountForm"  :rules="editingId === null ? accountRules : accountEditRules" label-width="120px">
         <el-form-item :label="t('cash.account.accountCode')" prop="accountCode">
-          <el-input v-model="accountForm.accountCode" />
+          <el-input v-model="accountForm.accountCode" :disabled="editingId !== null" />
         </el-form-item>
         <el-form-item :label="t('cash.account.accountName')" prop="accountName">
           <el-input v-model="accountForm.accountName" />
         </el-form-item>
         <el-form-item :label="t('cash.account.bankName')" prop="bankName">
-          <el-input v-model="accountForm.bankName" />
+          <el-input v-model="accountForm.bankName" :disabled="editingId !== null" />
         </el-form-item>
         <el-form-item :label="t('cash.account.accountNumber')" prop="accountNumber">
-          <el-input v-model="accountForm.accountNumber" />
+          <el-input v-model="accountForm.accountNumber" :disabled="editingId !== null" />
         </el-form-item>
         <el-form-item :label="t('cash.account.accountType')" prop="accountType">
-          <el-input v-model="accountForm.accountType" />
+          <el-input v-model="accountForm.accountType" :disabled="editingId !== null" />
         </el-form-item>
         <el-form-item :label="t('cash.account.currency')" prop="currency">
-          <el-input v-model="accountForm.currency" />
+          <el-input v-model="accountForm.currency" :disabled="editingId !== null" />
         </el-form-item>
         <el-form-item :label="t('cash.account.remark')" prop="remark">
           <el-input v-model="accountForm.remark" type="textarea" />
@@ -256,7 +285,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
+        <el-button type="primary" :loading="saveLoading" @click="handleSave">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
   </div>
