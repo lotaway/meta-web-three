@@ -55,7 +55,7 @@ The common auto-configuration import filter additionally gates Spring Boot Redis
 | Common Servlet web defaults | Servlet context startup | Registers security chain, exception advice, REST client defaults; does not contact an external service |
 | Database defaults | Database switch and MyBatis classes available | Registers MyBatis defaults only; no database connection is opened by these defaults |
 | Redis | Redis switch and provider classes available | Spring Boot creates the connection factory; connection/health activity can occur when clients or health indicators are used; the import filter suppresses Redis data and health auto-configuration when disabled |
-| Elasticsearch | Elasticsearch switch plus ElasticsearchClient, RestClient and RestClientTransport classes available | Creates client objects; network requests occur when the client is used |
+| Elasticsearch | Elasticsearch switch plus ElasticsearchClient, RestClient and RestClientTransport classes available | Creates default client objects only when the REST transport classes are present; a custom ElasticsearchClient can be supplied without the default REST transport. Network requests occur when the client is used |
 | RocketMQ producer | Parent and producer switches enabled | Client start is lazy on first send; shutdown only applies after startup |
 | RocketMQ consumer | Parent and consumer switches enabled | No subscription until the service explicitly calls `start()` |
 | Kafka domain events | Kafka switch and KafkaTemplate available | Broker interaction occurs when the publisher sends an event |
