@@ -19,6 +19,10 @@ public class CashPlanDO {
     private Long departmentId;
     private String departmentName;
     private String status;
+    private java.math.BigDecimal totalAmount;
+    private java.math.BigDecimal inflowAmount;
+    private java.math.BigDecimal outflowAmount;
+    private String currency;
     private String remark;
     private Long createdBy;
     private String creatorName;
@@ -48,6 +52,14 @@ public class CashPlanDO {
     public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public java.math.BigDecimal getTotalAmount() { return totalAmount; }
+    public void setTotalAmount(java.math.BigDecimal totalAmount) { this.totalAmount = totalAmount; }
+    public java.math.BigDecimal getInflowAmount() { return inflowAmount; }
+    public void setInflowAmount(java.math.BigDecimal inflowAmount) { this.inflowAmount = inflowAmount; }
+    public java.math.BigDecimal getOutflowAmount() { return outflowAmount; }
+    public void setOutflowAmount(java.math.BigDecimal outflowAmount) { this.outflowAmount = outflowAmount; }
+    public String getCurrency() { return currency; }
+    public void setCurrency(String currency) { this.currency = currency; }
     public String getRemark() { return remark; }
     public void setRemark(String remark) { this.remark = remark; }
     public Long getCreatedBy() { return createdBy; }
