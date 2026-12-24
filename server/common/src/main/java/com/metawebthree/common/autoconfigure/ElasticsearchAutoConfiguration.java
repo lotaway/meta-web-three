@@ -2,6 +2,7 @@ package com.metawebthree.common.autoconfigure;
 
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -21,6 +22,7 @@ import com.metawebthree.common.elasticsearch.ElasticsearchService;
 public class ElasticsearchAutoConfiguration {
 
     @Bean
+    @ConditionalOnBean(ElasticsearchClient.class)
     @ConditionalOnMissingBean(ElasticsearchOperations.class)
     ElasticsearchService elasticsearchService(ElasticsearchClient client) {
         return new ElasticsearchService(client);
