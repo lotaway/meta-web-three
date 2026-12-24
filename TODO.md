@@ -212,11 +212,12 @@
   - 问题（HIGH）：泄露的 PAT 仍可从对象库取回（`git show 3c07b882:package.json` 仍含完整 `ghp_...`），该提交仍在 master，历史清除未完成。
   - 建议：如授权重写则 `git filter-repo`/BFG 重写并协调强推、用失败模式 gitleaks 全历史校验；否则本项以"已撤销、历史保留（接受风险）"结案，不再追踪历史清除。
 
-- [ ] 验证 zk + gateway + 数字孪生专用账号 token 的整条链路。
-  - 问题（HIGH）："数字孪生专用账号 token" 不存在——全库只在本 TODO 与测试夹具 `UserAuthFilterWebSocketTest.java:37` 出现；admin 实际用普通登录 JWT（`apps/backstage-admin/src/composables/useDigitalTwinEvents.ts:51-53`），WS 拦截器不校验账号/audience。
-  - 问题（HIGH）：整条链路无端到端验证，现有测试全是 mock/手工构造过滤器（`UserAuthFilterWebSocketTest.java:35-39`、`GatewayOnlyAccessIntegrationTest.java:36-58`、`DigitalTwinAuthHandshakeInterceptorTest.java:22-24`），没有真实 ZK 发现与 `lb:ws://factory-service` 路由；信任锚仍是硬编码默认密钥（`application-common.yml:100-104`）。
-  - 问题（MEDIUM）：`FaultTolerantZookeeperDiscoveryClient.java:25-40` 吞掉 ZK 失败并返回空列表，链路降级不可见。
-  - 建议：实现并配置专用账号与作用域校验（或改写 TODO 描述）；增加 ZK+gateway+factory-service 的 Testcontainers/compose 真链路冒烟；ZK 失败改为可观测的领域事件。
+- [ ] 验证 Zookeeper + gateway + 数字孪生 WebSocket 身份链路。
+  - 已修复：明确采用管理端普通 JWT，不再要求不存在的“数字孪生专用账号”；浏览器仅在 WebSocket upgrade 时通过 query token 传递 JWT，gateway 校验后移除 query token、生成共享 HMAC internal token 并注入可信用户上下文；factory handshake 校验 internal token 与 userId，并只允许 ADMIN/MANAGER；gateway RBAC 同步限制 `/factory-service/ws/**`。
+  - 已修复：internal-token 不再使用公共硬编码密钥；gateway/factory Compose 要求注入相同的 `INTERNAL_TOKEN_SECRET`。
+  - 遗留（HIGH）：仍未做真实 Zookeeper 发现与 `lb:ws://factory-service` 路由的端到端验证；当前测试仅覆盖 mock/手工构造的过滤器与握手拦截器。
+  - 遗留（MEDIUM）：旧 `FaultTolerantZookeeperDiscoveryClient` 实现已移除，需清理或重写其过时测试；当前没有 Zookeeper 故障降级实现。
+  - 建议：在最终验证阶段增加 Zookeeper + gateway + factory-service 的 Compose/Testcontainers 真链路冒烟，并验证失效 token、普通 USER、ADMIN/MANAGER 的握手行为。
 
 - [ ] 补齐服务端事件 payload 并让前端无需回查。
   - 已完成：发布端 `publishToKafka` 统一经 `DigitalTwinEventPayload.of()` 注入 eventId/eventType/timestamp；消费端 12 个 listener 同时监听带/不带 `digital-twin.` 前缀的 topic 并归一化分发，广播改为结构化 payload（补齐 eventId/`eventType`/timestamp），补 2 个消费端 + 1 个发布端断言测试。
