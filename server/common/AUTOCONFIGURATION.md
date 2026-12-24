@@ -102,7 +102,7 @@ The following common dependencies are optional. A service must declare the relev
 - Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
 - SkyWalking trace: `apm-toolkit-trace`
 
-`spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. Features that depend on optional Dubbo or SkyWalking APIs are guarded by classpath conditions; enabling those features requires declaring their provider dependencies directly in the service POM.
+`spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies.
 
 Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
