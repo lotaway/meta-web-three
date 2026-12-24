@@ -399,7 +399,7 @@ onMounted(() => {
             </el-form-item>
           </el-col>
         </el-row>
-        <template v-if="editingId === null">
+        <template>
           <el-divider>{{ t('cash.plan.lines') }}</el-divider>
           <el-button type="primary" plain @click="handleAddLine">{{ t('cash.plan.addLine') }}</el-button>
           <el-table :data="planForm.lines" border>
