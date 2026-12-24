@@ -15,6 +15,7 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import io.minio.MinioClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.cache.CacheManager;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
@@ -122,6 +123,25 @@ class CommonStorageAutoConfigurationTest {
                     RedisProperties properties = context.getBean(RedisProperties.class);
                     assertThat(properties.getUsername()).isEqualTo("service_user");
                     assertThat(properties.getPassword()).isEqualTo("service_secret");
+                });
+    }
+
+    @Test
+    void serviceCacheManagerOverridesCommonRedisCacheManager() {
+        RedisConnectionFactory connectionFactory = mock(RedisConnectionFactory.class);
+        RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
+        StringRedisTemplate stringRedisTemplate = mock(StringRedisTemplate.class);
+        CacheManager customCacheManager = mock(CacheManager.class);
+
+        runner.withPropertyValues("meta.common.storage.redis.enabled=true")
+                .withBean("cacheManager", CacheManager.class, () -> customCacheManager)
+                .withBean(RedisConnectionFactory.class, () -> connectionFactory)
+                .withBean(RedisTemplate.class, () -> redisTemplate)
+                .withBean(StringRedisTemplate.class, () -> stringRedisTemplate)
+                .withConfiguration(AutoConfigurations.of(RedisCacheAutoConfiguration.class, RedisAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean("cacheManager")).isSameAs(customCacheManager);
+                    assertThat(context).doesNotHaveBean("redisCacheManager");
                 });
     }
 
