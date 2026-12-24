@@ -13,12 +13,13 @@ const dialogVisible = ref(false)
 const detailVisible = ref(false)
 const saveLoading = ref(false)
 const editingId = ref<number | null>(null)
+const currentYear = new Date().getFullYear()
 const selectedPlan = ref<CashPlan | null>(null)
 const planForm = reactive({
   planCode: '',
   planName: '',
   type: 'ANNUAL',
-  period: 'FY2026',
+  period: `FY${currentYear}`,
   startDate: '',
   endDate: '',
   departmentId: undefined as number | undefined,
@@ -42,15 +43,71 @@ const statusOptions = computed(() => [
   { label: t('cash.plan.closed'), value: 'CLOSED' }
 ])
 
-const periodOptions = [
-  'FY2025', 'FY2026', 'FY2027',
-  'Q1_2025', 'Q2_2025', 'Q3_2025', 'Q4_2025', 'Q1_2026', 'Q2_2026'
-]
-
 const typeOptions = computed(() => [
   { label: t('cash.plan.annual'), value: 'ANNUAL' },
   { label: t('cash.plan.quarterly'), value: 'QUARTERLY' },
+  { label: t('cash.plan.monthly'), value: 'MONTHLY' },
+  { label: t('cash.plan.weekly'), value: 'WEEKLY' }
 ])
+
+const periodOptions = computed(() => {
+  const years = Array.from({ length: 5 }, (_, index) => currentYear - 1 + index)
+  if (planForm.type === 'ANNUAL') return years.map(year => `FY${year}`)
+  if (planForm.type === 'QUARTERLY') return years.flatMap(year => [1, 2, 3, 4].map(quarter => `Q${quarter}_${year}`))
+  if (planForm.type === 'MONTHLY') return years.flatMap(year => Array.from({ length: 12 }, (_, index) => `M${year}_${String(index + 1).padStart(2, '0')}`))
+  return years.flatMap(year => {
+    const date = new Date(Date.UTC(year, 11, 28))
+    const day = (date.getUTCDay() + 6) % 7
+    const thursday = new Date(date)
+    thursday.setUTCDate(date.getUTCDate() - day + 3)
+    const januaryFourth = new Date(Date.UTC(year, 0, 4))
+    const firstDay = (januaryFourth.getUTCDay() + 6) % 7
+    januaryFourth.setUTCDate(januaryFourth.getUTCDate() - firstDay + 3)
+    const weekCount = 1 + Math.round((thursday.getTime() - januaryFourth.getTime()) / 604800000)
+    return Array.from({ length: weekCount }, (_, index) => `W${year}_${String(index + 1).padStart(2, '0')}`)
+  })
+})
+
+const handlePeriodChange = () => {
+  const annual = /^FY(\\d{4})$/.exec(planForm.period)
+  const quarterly = /^Q([1-4])_(\\d{4})$/.exec(planForm.period)
+  const monthly = /^M(\\d{4})_(0[1-9]|1[0-2])$/.exec(planForm.period)
+  const weekly = /^W(\\d{4})_(0[1-9]|[1-4][0-9]|5[0-3])$/.exec(planForm.period)
+  let start: Date
+  let end: Date
+  if (annual) {
+    const year = Number(annual[1])
+    start = new Date(year, 0, 1)
+    end = new Date(year, 11, 31)
+  } else if (quarterly) {
+    const year = Number(quarterly[2])
+    const month = (Number(quarterly[1]) - 1) * 3
+    start = new Date(year, month, 1)
+    end = new Date(year, month + 3, 0)
+  } else if (monthly) {
+    const year = Number(monthly[1])
+    const month = Number(monthly[2])
+    start = new Date(year, month - 1, 1)
+    end = new Date(year, month, 0)
+  } else if (weekly) {
+    const year = Number(weekly[1])
+    const week = Number(weekly[2])
+    start = new Date(year, 0, 4)
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + (week - 1) * 7)
+    end = new Date(start)
+    end.setDate(start.getDate() + 6)
+  } else {
+    return
+  }
+  const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  planForm.startDate = format(start)
+  planForm.endDate = format(end)
+}
+
+const handlePlanTypeChange = () => {
+  planForm.period = periodOptions.value.find(period => period.includes(String(currentYear))) || periodOptions.value[0] || ''
+  handlePeriodChange()
+}
 
 const getList = async () => {
   listLoading.value = true
@@ -84,7 +141,7 @@ const handleAdd = () => {
     planCode: '',
     planName: '',
     type: 'ANNUAL',
-    period: 'FY2026',
+    period: `FY${currentYear}`,
     startDate: '',
     endDate: '',
     departmentId: undefined,
@@ -92,6 +149,7 @@ const handleAdd = () => {
     remark: '',
     lines: []
   })
+  handlePeriodChange()
   dialogVisible.value = true
 }
 
@@ -361,14 +419,14 @@ onMounted(() => {
           </el-col>
           <el-col :span="12">
             <el-form-item :label="t('cash.plan.type')">
-              <el-select v-model="planForm.type" :disabled="editingId !== null">
+              <el-select v-model="planForm.type" :disabled="editingId !== null" @change="handlePlanTypeChange">
                 <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="t('cash.plan.period')">
-              <el-select v-model="planForm.period" :disabled="editingId !== null">
+              <el-select v-model="planForm.period" :disabled="editingId !== null" @change="handlePeriodChange">
                 <el-option v-for="item in periodOptions" :key="item" :label="item" :value="item" />
               </el-select>
             </el-form-item>

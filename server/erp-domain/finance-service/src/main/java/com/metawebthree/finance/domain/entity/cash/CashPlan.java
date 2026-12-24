@@ -11,7 +11,7 @@ public class CashPlan {
     private String planCode;
     private String planName;
     private CashPlanType type;
-    private CashPlanPeriod period;
+    private String period;
     private LocalDate startDate;
     private LocalDate endDate;
     private CashPlanStatus status;
@@ -35,15 +35,11 @@ public class CashPlan {
         ANNUAL, QUARTERLY, MONTHLY, WEEKLY
     }
 
-    public enum CashPlanPeriod {
-        FY2025, FY2026, FY2027, Q1_2025, Q2_2025, Q3_2025, Q4_2025, Q1_2026, Q2_2026
-    }
-
     public enum CashPlanStatus {
         DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, CLOSED
     }
 
-    public void create(String planCode, String planName, CashPlanType type, CashPlanPeriod period,
+    public void create(String planCode, String planName, CashPlanType type, String period,
                        LocalDate startDate, LocalDate endDate, Long departmentId, String departmentName,
                        Long createdBy, String creatorName) {
         this.planCode = planCode;
@@ -162,7 +158,7 @@ public class CashPlan {
     public String getPlanCode() { return planCode; }
     public String getPlanName() { return planName; }
     public CashPlanType getType() { return type; }
-    public CashPlanPeriod getPeriod() { return period; }
+    public String getPeriod() { return period; }
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getEndDate() { return endDate; }
     public CashPlanStatus getStatus() { return status; }
@@ -186,7 +182,7 @@ public class CashPlan {
     public void setPlanCode(String planCode) { this.planCode = planCode; }
     public void setPlanName(String planName) { this.planName = planName; }
     public void setType(CashPlanType type) { this.type = type; }
-    public void setPeriod(CashPlanPeriod period) { this.period = period; }
+    public void setPeriod(String period) { this.period = period; }
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
     public void setStatus(CashPlanStatus status) { this.status = status; }

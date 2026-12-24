@@ -76,9 +76,9 @@ public class CashPlanRepositoryImpl implements CashPlanRepository {
     }
 
     @Override
-    public List<CashPlan> findByPeriod(CashPlan.CashPlanPeriod period) {
+    public List<CashPlan> findByPeriod(String period) {
         return planMapper.selectList(new LambdaQueryWrapper<CashPlanDO>()
-                .eq(CashPlanDO::getPeriod, period.name()))
+                .eq(CashPlanDO::getPeriod, period))
                 .stream().map(this::toEntityWithLines).toList();
     }
 

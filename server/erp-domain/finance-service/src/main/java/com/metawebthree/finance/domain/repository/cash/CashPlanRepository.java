@@ -13,7 +13,7 @@ public interface CashPlanRepository {
     List<CashPlan> findAll();
     List<CashPlan> findByStatus(CashPlan.CashPlanStatus status);
     List<CashPlan> findByDepartmentId(Long departmentId);
-    List<CashPlan> findByPeriod(CashPlan.CashPlanPeriod period);
+    List<CashPlan> findByPeriod(String period);
     void deleteById(Long id);
     
     // Line operations
