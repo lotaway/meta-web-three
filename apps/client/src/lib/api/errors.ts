@@ -20,12 +20,14 @@ export class ApiError extends Error {
   }
 
   static fromResponse(response: Response, data?: unknown): ApiError {
-    const message = data && typeof data === 'object' && 'message' in data
-      ? (data as any).message
+    const body = typeof data === 'object' && data !== null
+      ? data as Record<string, unknown>
+      : undefined
+    const message = typeof body?.message === 'string' && body.message.trim()
+      ? body.message
       : response.statusText || '请求失败'
-
-    const code = data && typeof data === 'object' && 'code' in data
-      ? (data as any).code
+    const code = typeof body?.code === 'string' || typeof body?.code === 'number'
+      ? String(body.code)
       : String(response.status)
 
     return new ApiError(message, code, response.status, data)
