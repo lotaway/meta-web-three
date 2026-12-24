@@ -20,8 +20,6 @@ import java.util.Map;
 public class DigitalTwinAuthHandshakeInterceptor implements HandshakeInterceptor {
 
     private static final Logger logger = LoggerFactory.getLogger(DigitalTwinAuthHandshakeInterceptor.class);
-    private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
-
     private final InternalTokenUtil internalTokenUtil;
 
     public DigitalTwinAuthHandshakeInterceptor(InternalTokenUtil internalTokenUtil) {
@@ -31,7 +29,7 @@ public class DigitalTwinAuthHandshakeInterceptor implements HandshakeInterceptor
     @Override
     public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
                                    WebSocketHandler wsHandler, Map<String, Object> attributes) {
-        String internalToken = request.getHeaders().getFirst(INTERNAL_TOKEN_HEADER);
+        String internalToken = request.getHeaders().getFirst(HeaderConstants.INTERNAL_TOKEN);
         String userId = request.getHeaders().getFirst(HeaderConstants.USER_ID);
         String userRole = request.getHeaders().getFirst(HeaderConstants.USER_ROLE);
 
