@@ -1,6 +1,6 @@
 x-java-service: &java-service
   environment:
-    - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+    - SPRING_PROFILES_ACTIVE=dev
     - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
   depends_on:
     zookeeper:
@@ -25,7 +25,7 @@ services:
     ports:
       - "10081:10081"
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env}
       # Must match factory-service; the gateway signs X-Internal-Token.
@@ -49,7 +49,7 @@ services:
     container_name: meta-web-three-mall-catalog-service
     hostname: mall-catalog-service
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - AI_SHOPPING_MILVUS_HOST=milvus
     expose:
@@ -60,7 +60,7 @@ services:
   mall-user-service:
     <<: *java-service
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env}
       - SECURITY_ENCRYPTION_PASSWORD=${SECURITY_ENCRYPTION_PASSWORD:?Set SECURITY_ENCRYPTION_PASSWORD in .env}
@@ -92,7 +92,7 @@ services:
   platform-service:
     <<: *java-service
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
@@ -122,7 +122,7 @@ services:
   factory-service:
     <<: *java-service
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
@@ -152,7 +152,7 @@ services:
   scm-inventory-service:
     <<: *java-service
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
@@ -216,7 +216,7 @@ services:
     # Re-declare the anchor env vars because a child `environment` replaces the
     # merged one. Blockchain/virtual-asset features stay OFF unless opted in.
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - BLOCKCHAIN_SOLANA_ENABLED=${BLOCKCHAIN_SOLANA_ENABLED:-false}
       - SOLANA_RPC_URL=${SOLANA_RPC_URL:-https://api.devnet.solana.com}
@@ -238,7 +238,7 @@ services:
   data-pipeline:
     <<: *java-service
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
       - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
