@@ -1,0 +1,88 @@
+# Common Auto-Configuration
+
+The `common` module provides reusable defaults. Adding it as a Maven dependency does not enable every integration.
+
+## Storage capabilities
+
+All storage switches default to `false`.
+
+| Property | Capability | Notes |
+| --- | --- | --- |
+| `meta.common.storage.database.enabled` | MyBatis-Plus defaults | Enables the common `GlobalConfig` only. Each service owns `spring.datasource.*`, including URL, username, password and pool settings. |
+| `meta.common.storage.redis.enabled` | Redis cache and blacklist helpers | Enables the common Redis connection factory and templates unless the service provides replacements. |
+| `meta.common.storage.elasticsearch.enabled` | Elasticsearch client and operations | Uses `elasticsearch.hosts`; a service can provide its own `ElasticsearchClient` or `ElasticsearchOperations`. |
+| `meta.common.storage.rocketmq.enabled` | RocketMQ producer and consumer helpers | Registers helpers only. Producers and consumers are not started automatically. |
+| `meta.common.storage.kafka.enabled` | Kafka integration and common domain-event publisher | Allows Spring Boot Kafka auto-configuration and the common Kafka-backed `DomainEventPublisher`. |
+| `meta.common.storage.object.enabled` | Object storage | Selects `storage.type=local`, `minio` or `s3`. Provider-specific classes are loaded only for the selected provider. |
+
+## Cross-cutting features
+
+All feature switches default to `false`.
+
+| Property | Capability |
+| --- | --- |
+| `meta.common.features.trace.enabled` | Trace filters, service and aspect |
+| `meta.common.features.tenant.enabled` | Tenant context filter |
+| `meta.common.features.audit.enabled` | Operation log service, aspect and controller |
+| `meta.common.features.metrics.enabled` | Performance metrics service, aspect and controller |
+| `meta.common.features.alert.enabled` | Alert service, aspect and controller |
+| `meta.common.features.encryption.enabled` | Field encryption service and aspect |
+| `meta.common.features.scheduler.enabled` | Shared Quartz manager and Spring Boot Quartz scheduler |
+| `meta.common.features.ai-test.enabled` | AI-assisted test service and controller |
+| `meta.common.features.log-query.enabled` | RocksDB log query service and controller |
+
+## Service configuration examples
+
+Enable only the capabilities used by the service:
+
+```yaml
+meta:
+  common:
+    storage:
+      database:
+        enabled: true
+      redis:
+        enabled: true
+    features:
+      encryption:
+        enabled: true
+```
+
+Database credentials remain service-owned:
+
+```yaml
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+```
+
+Object storage uses one provider:
+
+```yaml
+meta:
+  common:
+    storage:
+      object:
+        enabled: true
+storage:
+  type: local
+```
+
+## Optional Maven dependencies
+
+The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
+
+- Redis: `spring-boot-starter-data-redis`
+- Kafka: `spring-kafka`
+- RocketMQ: `rocketmq-client`
+- Elasticsearch: `elasticsearch-java` and `elasticsearch-rest-client`
+- MinIO: `minio`
+- S3: `software.amazon.awssdk:s3`
+- Quartz: `spring-boot-starter-quartz`
+
+Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
+
+A disabled switch prevents common auto-configuration and, for Redis/Kafka/Quartz, filters the corresponding Spring Boot auto-configuration so a transitive starter cannot silently create the integration.
+
