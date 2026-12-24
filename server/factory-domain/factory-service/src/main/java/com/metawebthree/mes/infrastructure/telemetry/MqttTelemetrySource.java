@@ -59,13 +59,27 @@ public class MqttTelemetrySource implements TelemetrySource {
     }
 
     private void handleMessage(String topic, String payload) {
+        List<TelemetryPoint> points;
         try {
             Map<String, Object> data = objectMapper.readValue(payload, Map.class);
-            for (TelemetryPoint point : normalizer.normalize(topic, data)) {
-                if (consumer != null) consumer.accept(point);
-            }
+            points = normalizer.normalize(topic, data);
         } catch (Exception e) {
-            log.error("Failed to normalize MQTT telemetry from {}", topic, e);
+            log.error("Rejected invalid MQTT telemetry from {}", topic, e);
+            return;
+        }
+
+        Consumer<TelemetryPoint> target = consumer;
+        if (target == null) {
+            log.warn("Dropped MQTT telemetry from {} because no consumer is registered", topic);
+            return;
+        }
+
+        for (TelemetryPoint point : points) {
+            try {
+                target.accept(point);
+            } catch (RuntimeException e) {
+                log.error("Telemetry consumer failed for MQTT message from {}", topic, e);
+            }
         }
     }
 }
