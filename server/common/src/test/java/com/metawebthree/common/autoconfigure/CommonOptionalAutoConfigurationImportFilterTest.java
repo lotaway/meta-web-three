@@ -18,6 +18,7 @@ class CommonOptionalAutoConfigurationImportFilterTest {
         boolean[] matches = filter.match(new String[] {
                 "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
                 "org.springframework.boot.actuate.autoconfigure.data.redis.RedisHealthContributorAutoConfiguration",
+                "org.springframework.boot.actuate.autoconfigure.data.redis.RedisReactiveHealthContributorAutoConfiguration",
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
                 "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration",
                 "org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration",
@@ -25,7 +26,7 @@ class CommonOptionalAutoConfigurationImportFilterTest {
                 "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration"
         }, null);
 
-        assertThat(matches).containsExactly(false, false, false, false, false, false, false);
+        assertThat(matches).containsExactly(false, false, false, false, false, false, false, false);
     }
 
     @Test
@@ -51,6 +52,6 @@ class CommonOptionalAutoConfigurationImportFilterTest {
                 "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration"
         }, null);
 
-        assertThat(matches).containsExactly(true, true, false, true, true, true, true);
+        assertThat(matches).containsExactly(true, true, true, false, true, true, true, true);
     }
 }
