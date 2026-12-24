@@ -90,7 +90,7 @@ class CommonStorageAutoConfigurationTest {
                 .withConfiguration(AutoConfigurations.of(ObjectStorageAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context.getBean(StorageService.class)).isSameAs(custom);
-                    assertThat(context).doesNotHaveBean("localStorageService");
+                    assertThat(context.getBeansOfType(StorageService.class)).hasSize(1);
                 });
     }
 
