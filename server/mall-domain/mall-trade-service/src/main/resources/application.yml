@@ -18,6 +18,8 @@ meta:
         enabled: true
       method-logging:
         enabled: true
+      tenant:
+        enabled: true
 spring:
   application:
     name: mall-trade-service
