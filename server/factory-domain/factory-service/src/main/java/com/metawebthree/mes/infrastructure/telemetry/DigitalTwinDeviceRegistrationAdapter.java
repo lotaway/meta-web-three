@@ -3,6 +3,7 @@ package com.metawebthree.mes.infrastructure.telemetry;
 import com.metawebthree.digitaltwin.domain.entity.Device;
 import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.mes.application.scada.port.DeviceRegistrationPort;
+import org.springframework.dao.DuplicateKeyException;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -25,12 +26,16 @@ public class DigitalTwinDeviceRegistrationAdapter implements DeviceRegistrationP
             device.goOnline();
             deviceRepository.save(device);
             log.info("Auto-registered REAL device {} from telemetry topic {}", equipmentCode, topic);
-        } catch (RuntimeException e) {
+        } catch (DuplicateKeyException e) {
             try {
                 if (deviceRepository.findByDeviceCode(equipmentCode).isPresent()) return;
             } catch (RuntimeException lookupException) {
                 e.addSuppressed(lookupException);
             }
+            throw new IllegalStateException(
+                    "Failed to confirm concurrent registration of device " + equipmentCode
+                            + " from telemetry topic " + topic, e);
+        } catch (RuntimeException e) {
             throw new IllegalStateException(
                     "Failed to auto-register device " + equipmentCode + " from telemetry topic " + topic, e);
         }
