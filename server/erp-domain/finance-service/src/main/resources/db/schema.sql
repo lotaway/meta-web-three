@@ -403,3 +403,122 @@ CREATE TABLE IF NOT EXISTS bank_account (
 );
 CREATE INDEX IF NOT EXISTS idx_bank_account_status ON bank_account (status);
 CREATE INDEX IF NOT EXISTS idx_bank_account_is_active ON bank_account (is_active);
+
+CREATE TABLE IF NOT EXISTS cash_plan (
+    id BIGINT PRIMARY KEY,
+    plan_code VARCHAR(64) NOT NULL UNIQUE,
+    plan_name VARCHAR(128) NOT NULL,
+    type VARCHAR(32) NOT NULL,
+    period VARCHAR(32) NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    department_id BIGINT,
+    department_name VARCHAR(128),
+    status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+    remark VARCHAR(500),
+    created_by BIGINT,
+    creator_name VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_by BIGINT,
+    approver_name VARCHAR(100),
+    approved_at TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_cash_plan_status ON cash_plan (status);
+CREATE INDEX IF NOT EXISTS idx_cash_plan_department ON cash_plan (department_id);
+
+CREATE TABLE IF NOT EXISTS cash_plan_line (
+    id BIGINT PRIMARY KEY,
+    cash_plan_id BIGINT NOT NULL REFERENCES cash_plan(id) ON DELETE CASCADE,
+    category_code VARCHAR(64) NOT NULL,
+    category_name VARCHAR(128) NOT NULL,
+    flow_direction VARCHAR(16) NOT NULL,
+    planned_amount DECIMAL(18, 2) NOT NULL CHECK (planned_amount >= 0),
+    planned_date DATE NOT NULL,
+    sort INTEGER NOT NULL DEFAULT 0,
+    remark VARCHAR(500)
+);
+CREATE INDEX IF NOT EXISTS idx_cash_plan_line_plan ON cash_plan_line (cash_plan_id);
+
+CREATE TABLE IF NOT EXISTS bank_reconciliation (
+    id BIGINT PRIMARY KEY,
+    reconciliation_no VARCHAR(64) NOT NULL UNIQUE,
+    bank_account_id BIGINT NOT NULL REFERENCES bank_account(id),
+    bank_account_name VARCHAR(128) NOT NULL,
+    bank_name VARCHAR(128) NOT NULL,
+    statement_date DATE NOT NULL,
+    statement_end_date DATE NOT NULL,
+    bank_balance DECIMAL(18, 2) NOT NULL,
+    book_balance DECIMAL(18, 2) NOT NULL,
+    difference DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    status VARCHAR(32) NOT NULL DEFAULT 'DRAFT',
+    remark VARCHAR(500),
+    created_by BIGINT,
+    creator_name VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_by BIGINT,
+    approver_name VARCHAR(100),
+    approved_at TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_account ON bank_reconciliation (bank_account_id);
+CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_status ON bank_reconciliation (status);
+CREATE INDEX IF NOT EXISTS idx_bank_reconciliation_statement_date ON bank_reconciliation (statement_date);
+
+CREATE TABLE IF NOT EXISTS cash_flow_forecast (
+    id BIGINT PRIMARY KEY,
+    forecast_no VARCHAR(64) NOT NULL UNIQUE,
+    forecast_date DATE NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
+    opening_balance DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    remark VARCHAR(500),
+    created_by BIGINT,
+    creator_name VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_date ON cash_flow_forecast (forecast_date);
+
+CREATE TABLE IF NOT EXISTS cash_flow_forecast_item (
+    id BIGINT PRIMARY KEY,
+    forecast_id BIGINT NOT NULL REFERENCES cash_flow_forecast(id) ON DELETE CASCADE,
+    category_code VARCHAR(64) NOT NULL,
+    category_name VARCHAR(128) NOT NULL,
+    flow_direction VARCHAR(16) NOT NULL,
+    amount DECIMAL(18, 2) NOT NULL CHECK (amount >= 0),
+    predicted_date DATE NOT NULL,
+    description VARCHAR(500),
+    confidence_level VARCHAR(32),
+    remark VARCHAR(500)
+);
+CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_item_forecast ON cash_flow_forecast_item (forecast_id);
+
+CREATE TABLE IF NOT EXISTS cash_transfer (
+    id BIGINT PRIMARY KEY,
+    transfer_no VARCHAR(64) NOT NULL UNIQUE,
+    from_account_id BIGINT NOT NULL REFERENCES bank_account(id),
+    from_account_name VARCHAR(128) NOT NULL,
+    to_account_id BIGINT NOT NULL REFERENCES bank_account(id),
+    to_account_name VARCHAR(128) NOT NULL,
+    amount DECIMAL(18, 2) NOT NULL CHECK (amount > 0),
+    currency VARCHAR(10) NOT NULL DEFAULT 'CNY',
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    type VARCHAR(32) NOT NULL,
+    purpose VARCHAR(500),
+    transfer_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    remark VARCHAR(500),
+    created_by BIGINT NOT NULL,
+    creator_name VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_at TIMESTAMP,
+    approved_by BIGINT,
+    approver_name VARCHAR(100),
+    executed_at TIMESTAMP,
+    executor_name VARCHAR(100)
+);
+CREATE INDEX IF NOT EXISTS idx_cash_transfer_status ON cash_transfer (status);
+CREATE INDEX IF NOT EXISTS idx_cash_transfer_from_account ON cash_transfer (from_account_id);
+CREATE INDEX IF NOT EXISTS idx_cash_transfer_to_account ON cash_transfer (to_account_id);
