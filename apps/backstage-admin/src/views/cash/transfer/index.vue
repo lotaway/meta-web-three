@@ -111,7 +111,7 @@ const handleSave = async () => {
     editingId.value = null
     await getList()
   } catch (error) {
-    console.error('Failed to create cash transfer:', error)
+    console.error('Failed to save cash transfer:', error)
     ElMessage.error(editingId.value === null ? t('cash.transfer.createFailed') : t('cash.transfer.updateFailed'))
   } finally {
     saveLoading.value = false
