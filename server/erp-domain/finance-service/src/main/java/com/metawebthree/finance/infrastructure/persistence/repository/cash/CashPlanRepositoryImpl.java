@@ -104,6 +104,13 @@ public class CashPlanRepositoryImpl implements CashPlanRepository {
     }
 
     @Override
+    public void replaceLines(Long cashPlanId, List<CashPlanLine> lines) {
+        lineMapper.delete(new LambdaQueryWrapper<CashPlanLineDO>()
+                .eq(CashPlanLineDO::getCashPlanId, cashPlanId));
+        if (lines != null) lines.forEach(this::saveLine);
+    }
+
+    @Override
     public void deleteLine(Long lineId) {
         lineMapper.deleteById(lineId);
     }
