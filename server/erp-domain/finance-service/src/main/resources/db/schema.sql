@@ -505,6 +505,7 @@ CREATE TABLE IF NOT EXISTS cash_flow_forecast (
 );
 CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_date ON cash_flow_forecast (forecast_date);
 CREATE INDEX IF NOT EXISTS idx_cash_flow_forecast_version ON cash_flow_forecast (version_group_id, version_number DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_cash_flow_forecast_version ON cash_flow_forecast (version_group_id, version_number);
 
 CREATE TABLE IF NOT EXISTS cash_flow_forecast_item (
     id BIGINT PRIMARY KEY,
