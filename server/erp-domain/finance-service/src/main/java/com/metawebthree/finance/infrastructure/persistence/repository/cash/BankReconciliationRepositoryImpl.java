@@ -64,7 +64,7 @@ public class BankReconciliationRepositoryImpl implements BankReconciliationRepos
         return mapper.selectList(new LambdaQueryWrapper<BankReconciliationDO>()
                 .eq(BankReconciliationDO::getBankAccountId, bankAccountId)
                 .orderByDesc(BankReconciliationDO::getStatementDate))
-                .stream().map(converter::toEntity).toList();
+                .stream().map(this::toEntity).toList();
     }
 
     @Override
