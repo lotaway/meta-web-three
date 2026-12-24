@@ -19,6 +19,7 @@ public class CommonOptionalAutoConfigurationImportFilter implements AutoConfigur
         boolean redisEnabled = environment.getProperty("meta.common.storage.redis.enabled", Boolean.class, false);
         boolean schedulerEnabled = environment.getProperty("meta.common.features.scheduler.enabled", Boolean.class, false);
         boolean kafkaEnabled = environment.getProperty("meta.common.storage.kafka.enabled", Boolean.class, false);
+        boolean rocketmqEnabled = environment.getProperty("meta.common.storage.rocketmq.enabled", Boolean.class, false);
         boolean[] matches = new boolean[autoConfigurationClasses.length];
 
         for (int i = 0; i < autoConfigurationClasses.length; i++) {
@@ -26,9 +27,11 @@ public class CommonOptionalAutoConfigurationImportFilter implements AutoConfigur
             boolean redisAutoConfiguration = candidate.startsWith("org.springframework.boot.autoconfigure.data.redis.");
             boolean quartzAutoConfiguration = candidate.equals("org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration");
             boolean kafkaAutoConfiguration = candidate.equals("org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration");
+            boolean rocketmqAutoConfiguration = candidate.startsWith("org.apache.rocketmq.spring.autoconfigure.");
             matches[i] = (!redisAutoConfiguration || redisEnabled)
                     && (!quartzAutoConfiguration || schedulerEnabled)
-                    && (!kafkaAutoConfiguration || kafkaEnabled);
+                    && (!kafkaAutoConfiguration || kafkaEnabled)
+                    && (!rocketmqAutoConfiguration || rocketmqEnabled);
         }
 
         return matches;
