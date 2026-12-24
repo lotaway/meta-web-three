@@ -17,5 +17,4 @@ public class RestClientConfig {
         factory.setReadTimeout(10000);
         return new RestTemplate(factory);
     }
-
 }
