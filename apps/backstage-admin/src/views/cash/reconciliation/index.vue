@@ -24,7 +24,8 @@ const reconciliationForm = reactive({
   statementEndDate: '',
   bankBalance: 0,
   bookBalance: 0,
-  remark: ''
+  remark: '',
+  items: [] as Array<{ itemType: string; itemNo: string; itemDate: string; bankAmount: number; bookAmount: number; description: string; remark: string }>
 })
 
 const getList = async () => {
@@ -64,7 +65,8 @@ const handleAdd = async () => {
       statementEndDate: '',
       bankBalance: 0,
       bookBalance: 0,
-      remark: ''
+      remark: '',
+      items: []
     })
     dialogVisible.value = true
   } catch (error) {
@@ -99,7 +101,8 @@ const handleCreate = async () => {
       statementEndDate: reconciliationForm.statementEndDate,
       bankBalance: reconciliationForm.bankBalance,
       bookBalance: reconciliationForm.bookBalance,
-      remark: reconciliationForm.remark
+      remark: reconciliationForm.remark,
+      items: reconciliationForm.items
     })
     ElMessage.success(t('cash.reconciliation.createSuccess'))
     dialogVisible.value = false
@@ -147,6 +150,10 @@ const handleDelete = async (row: BankReconciliation) => {
       console.error('Failed to delete reconciliation:', error)
     }
   }
+}
+
+const handleAddItem = () => {
+  reconciliationForm.items.push({ itemType: 'TRANSACTION', itemNo: '', itemDate: '', bankAmount: 0, bookAmount: 0, description: '', remark: '' })
 }
 
 const formatMoney = (value: number | undefined | null) => {
@@ -245,6 +252,33 @@ onMounted(() => {
         <el-form-item :label="t('cash.reconciliation.remark')">
           <el-input v-model="reconciliationForm.remark" type="textarea" />
         </el-form-item>
+        <el-divider>{{ t('cash.reconciliation.items') }}</el-divider>
+        <el-button type="primary" plain @click="handleAddItem">{{ t('cash.reconciliation.addItem') }}</el-button>
+        <el-table :data="reconciliationForm.items" border>
+          <el-table-column :label="t('cash.reconciliation.itemType')" min-width="120">
+            <template #default="{ row }"><el-input v-model="row.itemType" /></template>
+          </el-table-column>
+          <el-table-column :label="t('cash.reconciliation.itemNo')" min-width="130">
+            <template #default="{ row }"><el-input v-model="row.itemNo" /></template>
+          </el-table-column>
+          <el-table-column :label="t('cash.reconciliation.itemDate')" width="150">
+            <template #default="{ row }"><el-date-picker v-model="row.itemDate" type="date" value-format="YYYY-MM-DD" /></template>
+          </el-table-column>
+          <el-table-column :label="t('cash.reconciliation.bankAmount')" width="150">
+            <template #default="{ row }"><el-input-number v-model="row.bankAmount" :min="0" :precision="2" /></template>
+          </el-table-column>
+          <el-table-column :label="t('cash.reconciliation.bookAmount')" width="150">
+            <template #default="{ row }"><el-input-number v-model="row.bookAmount" :min="0" :precision="2" /></template>
+          </el-table-column>
+          <el-table-column :label="t('cash.reconciliation.description')" min-width="150">
+            <template #default="{ row }"><el-input v-model="row.description" /></template>
+          </el-table-column>
+          <el-table-column :label="t('common.actions')" width="90">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="reconciliationForm.items.splice($index, 1)">{{ t('common.delete') }}</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
