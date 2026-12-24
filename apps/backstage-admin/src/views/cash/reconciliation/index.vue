@@ -110,7 +110,7 @@ const handleSave = async () => {
     editingId.value = null
     await getList()
   } catch (error) {
-    console.error('Failed to create reconciliation:', error)
+    console.error('Failed to save reconciliation:', error)
     ElMessage.error(editingId.value === null ? t('cash.reconciliation.createFailed') : t('cash.reconciliation.updateFailed'))
   } finally {
     saveLoading.value = false
