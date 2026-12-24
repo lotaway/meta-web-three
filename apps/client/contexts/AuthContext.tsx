@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { userApi, ssoApi, DEFAULT_USER_ID } from '@/api/generated';
+import { userApi, ssoApi } from '@/api/generated';
 import type { UserDTO, LoginResponseDTO } from '@/src/generated/api/models';
-import { getToken, setToken, clearToken } from '@/lib/auth/tokenStorage';
+import { getToken, setToken as persistToken, clearToken } from '@/lib/auth/tokenStorage';
 import { assertSuccess } from '@/lib/api/errors';
 
 const USER_ID_KEY = '@meta_web_three:user_id';
@@ -32,7 +32,7 @@ async function requestPhoneLogin(phone: string, authCode: string): Promise<Phone
 
 async function persistSession(token: string, userId: number, userData: UserDTO): Promise<void> {
   await Promise.all([
-    setToken(token),
+    persistToken(token),
     AsyncStorage.setItem(USER_ID_KEY, userId.toString()),
     AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
   ]);
@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState<UserDTO | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setAuthToken] = useState<string | null>(null);
   const [userId, setUserId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (storedToken && storedUserId) {
         const uid = parseInt(storedUserId, 10);
-        setToken(storedToken);
+        setAuthToken(storedToken);
         setUserId(uid);
         setIsAuthenticated(true);
         
@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function login(newToken: string, newUserId: number, userData?: UserDTO) {
     try {
       await Promise.all([
-        setToken(newToken),
+        persistToken(newToken),
         AsyncStorage.setItem(USER_ID_KEY, newUserId.toString()),
       ]);
 
@@ -123,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(userData);
       }
 
-      setToken(newToken);
+      setAuthToken(newToken);
       setUserId(newUserId);
       setIsAuthenticated(true);
 
@@ -149,12 +149,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const uid = userData.id ?? 0;
         
         await Promise.all([
-          setToken(newToken),
+          persistToken(newToken),
           AsyncStorage.setItem(USER_ID_KEY, uid.toString()),
           AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
         ]);
 
-        setToken(newToken);
+        setAuthToken(newToken);
         setUserId(uid);
         setUser(userData);
         setIsAuthenticated(true);
@@ -189,12 +189,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         uid = userData.id ?? 0;
         
         await Promise.all([
-          setToken(fullToken),
+          persistToken(fullToken),
           AsyncStorage.setItem(USER_ID_KEY, uid.toString()),
           AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
         ]);
 
-        setToken(fullToken);
+        setAuthToken(fullToken);
         setUserId(uid);
         setUser(userData);
         setIsAuthenticated(true);
@@ -239,7 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function logout() {
     await clearAuthState();
     setUser(null);
-    setToken(null);
+    setAuthToken(null);
     setUserId(null);
     setIsAuthenticated(false);
   }
@@ -276,7 +276,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const session = await requestPhoneLogin(phone, authCode);
       await persistSession(session.token, session.userId, session.userData);
-      setToken(session.token);
+      setAuthToken(session.token);
       setUserId(session.userId);
       setUser(session.userData);
       setIsAuthenticated(true);
