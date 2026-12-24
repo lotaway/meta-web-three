@@ -38,16 +38,6 @@ const getList = async () => {
   }
 }
 
-const handleSearch = () => {
-  getList()
-}
-
-const handleReset = () => {
-  listQuery.status = ''
-  listQuery.pageNum = 1
-  getList()
-}
-
 const handleAdd = async () => {
   try {
     const response = await listActiveBankAccountsAPI()
