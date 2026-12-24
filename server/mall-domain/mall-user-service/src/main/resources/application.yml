@@ -6,6 +6,9 @@ meta:
     storage:
       database:
         enabled: true
+    features:
+      encryption:
+        enabled: true
 spring:
   application:
     name: mall-user-service
