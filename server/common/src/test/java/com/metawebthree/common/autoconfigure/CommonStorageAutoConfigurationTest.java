@@ -258,13 +258,36 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
-    void rocketMqHelpersAreCreatedOnlyWhenEnabled() {
+    void rocketMqHelpersAreNotCreatedWithoutRoleSpecificOptIn() {
+        runner.withPropertyValues("meta.common.storage.rocketmq.enabled=true")
+                .withConfiguration(AutoConfigurations.of(RocketMQAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(MQProducer.class);
+                    assertThat(context).doesNotHaveBean(MQConsumer.class);
+                });
+    }
+
+    @Test
+    void rocketMqProducerCanBeEnabledWithoutCreatingAConsumer() {
         runner.withPropertyValues(
                         "meta.common.storage.rocketmq.enabled=true",
+                        "meta.common.storage.rocketmq.producer.enabled=true",
                         "rocketmq.client.namesrv=127.0.0.1:9876")
                 .withConfiguration(AutoConfigurations.of(RocketMQAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(MQProducer.class);
+                    assertThat(context).doesNotHaveBean(MQConsumer.class);
+                });
+    }
+
+    @Test
+    void rocketMqConsumerCanBeEnabledWithoutCreatingAProducer() {
+        runner.withPropertyValues(
+                        "meta.common.storage.rocketmq.enabled=true",
+                        "meta.common.storage.rocketmq.consumer.enabled=true")
+                .withConfiguration(AutoConfigurations.of(RocketMQAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(MQProducer.class);
                     assertThat(context).hasSingleBean(MQConsumer.class);
                 });
     }
