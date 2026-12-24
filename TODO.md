@@ -188,7 +188,7 @@
 - 已实现（admin）：`views/cash/account/index.vue` 新增银行账户表单与创建流程，调用已有 `createBankAccountAPI`，包含必填校验、成功后刷新列表，并将账户操作反馈、状态和表单文案改为中英文 i18n；gateway 对 `/finance-service/api/cash/**` 增加 ADMIN-only 限制，并在 finance `schema.sql` 补充此前缺失的 `bank_account` 表与查询索引。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及中文硬编码，违反 DEVELOPMENT.md:102；多个文件超过 500 行（`views/oms/order/orderDetail.vue` 等），需重新统计并拆分。
   - 已完成（cash admin）：银行账户、资金调拨、银行对账、现金流预测均已实现新增流程；资金计划已实现新增、草稿头字段编辑和详情查看。
-  - 遗留（MEDIUM，cash admin）：银行账户和资金调拨仍缺少编辑流程；银行账户、资金调拨、银行对账、现金流预测均已具备详情查看，资金计划草稿可编辑明细。需按业务状态定义银行账户/调拨的可编辑字段及审批后不可变规则。
+  - 遗留（MEDIUM，cash admin）：资金调拨仍缺少编辑流程；银行账户已支持 ACTIVE/FROZEN 状态下修改账户名称和备注，账户编码、银行、账号、类型、币种及 CLOSED 账户保持不可变；银行账户、资金调拨、银行对账、现金流预测均已具备详情查看，资金计划草稿可编辑明细。
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
 
 - [ ] 补齐两个客户端的响应式与可访问性缺口。
