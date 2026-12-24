@@ -100,6 +100,9 @@ public class CashFlowForecastRepositoryImpl implements CashFlowForecastRepositor
 
     private CashFlowForecast toEntityWithItems(CashFlowForecastDO data) {
         CashFlowForecast entity = converter.toEntity(data);
+        if (entity.getOpeningBalance() == null) {
+            entity.setOpeningBalance(BigDecimal.ZERO);
+        }
         entity.setPredictedInflow(BigDecimal.ZERO);
         entity.setPredictedOutflow(BigDecimal.ZERO);
         entity.setPredictedClosingBalance(entity.getOpeningBalance());
