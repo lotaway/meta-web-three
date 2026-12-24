@@ -59,7 +59,7 @@ const handleSubmit = async (row: CashTransfer) => {
 
 const handleApprove = async (row: CashTransfer) => {
   try {
-    await approveCashTransferAPI(row.id, 1, 'Admin')
+    await approveCashTransferAPI(row.id)
     ElMessage.success('Approved successfully')
     getList()
   } catch (error) {
