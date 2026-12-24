@@ -33,7 +33,6 @@ services:
       - DATASOURCE_URL=${DATASOURCE_URL:-jdbc:postgresql://postgres:5432/metawebthree}
       - DATASOURCE_USERNAME=${POSTGRES_USER:?Set POSTGRES_USER in .env}
       - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       # The renderer is a file:// Electron page; the gateway already validates
       # the JWT, so all handshake origins are accepted here.
       - DIGITAL_TWIN_WEBSOCKET_ALLOWED_ORIGINS=*
