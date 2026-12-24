@@ -2,6 +2,7 @@ package com.metawebthree.ai.infrastructure.rpc;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -119,12 +120,12 @@ public class AICapabilityServiceImpl implements AICapabilityService {
             JsonNode input = objectMapper.readTree(payload);
             Object result = switch (capability) {
                 case "DEMAND_FORECASTING" -> createForecast(input);
-                case "DEMAND_FORECASTING_HISTORY" -> forecastingQueryService.getForecastHistory(
+                case "DEMAND_FORECASTING_HISTORY" -> forecastListResult(forecastingQueryService.getForecastHistory(
                         requiredText(input, "skuCode"),
                         LocalDate.parse(requiredText(input, "startDate")),
-                        LocalDate.parse(requiredText(input, "endDate")));
-                case "DEMAND_FORECASTING_WAREHOUSE" -> forecastingQueryService.getForecastByWarehouse(
-                        requiredLong(input, "warehouseId"));
+                        LocalDate.parse(requiredText(input, "endDate"))));
+                case "DEMAND_FORECASTING_WAREHOUSE" -> forecastListResult(forecastingQueryService.getForecastByWarehouse(
+                        requiredLong(input, "warehouseId")));
                 default -> throw new IllegalArgumentException("Unsupported internal forecasting capability: " + capability);
             };
             return AICapabilityResponse.newBuilder()
@@ -138,6 +139,13 @@ public class AICapabilityServiceImpl implements AICapabilityService {
                     .setError(e.getMessage() == null ? e.toString() : e.getMessage())
                     .build();
         }
+    }
+
+    private Map<String, Object> forecastListResult(List<SalesForecast> forecasts) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("forecasts", forecasts);
+        result.put("count", forecasts.size());
+        return result;
     }
 
     private Map<String, Object> createForecast(JsonNode input) {
