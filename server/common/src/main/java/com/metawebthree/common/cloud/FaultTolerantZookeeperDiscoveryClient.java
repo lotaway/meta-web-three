@@ -3,9 +3,9 @@ package com.metawebthree.common.cloud;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.curator.x.discovery.ServiceDiscovery;
 import org.springframework.cloud.client.ServiceInstance;
-import org.springframework.cloud.zookeeper.discovery.ZookeeperDependencies;
 import org.springframework.cloud.zookeeper.discovery.ZookeeperDiscoveryProperties;
 import org.springframework.cloud.zookeeper.discovery.ZookeeperInstance;
+import org.springframework.cloud.zookeeper.discovery.dependency.ZookeeperDependencies;
 import org.springframework.cloud.zookeeper.discovery.reactive.ZookeeperReactiveDiscoveryClient;
 import reactor.core.publisher.Flux;
 
