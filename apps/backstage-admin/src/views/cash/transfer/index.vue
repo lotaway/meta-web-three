@@ -96,12 +96,7 @@ const handleSave = async () => {
       remark: transferForm.remark
     }
     if (editingId.value === null) {
-      await createCashTransferAPI({
-        ...payload,
-        fromAccountName: fromAccount.accountName,
-        toAccountName: toAccount.accountName,
-        currency: fromAccount.currency || 'CNY'
-      })
+      await createCashTransferAPI(payload)
       ElMessage.success(t('cash.transfer.createSuccess'))
     } else {
       await updateCashTransferAPI(editingId.value, payload)

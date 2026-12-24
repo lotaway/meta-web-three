@@ -23,7 +23,7 @@ const forecastForm = reactive({
   items: [] as Array<{
     categoryCode: string
     categoryName: string
-    flowDirection: string
+    flowDirection: 'INFLOW' | 'OUTFLOW'
     amount: number
     predictedDate: string
     description: string

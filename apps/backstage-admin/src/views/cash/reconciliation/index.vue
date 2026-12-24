@@ -96,11 +96,7 @@ const handleSave = async () => {
       items: reconciliationForm.items
     }
     if (editingId.value === null) {
-      await createBankReconciliationAPI({
-        ...payload,
-        bankAccountName: account.accountName,
-        bankName: account.bankName
-      })
+      await createBankReconciliationAPI(payload)
       ElMessage.success(t('cash.reconciliation.createSuccess'))
     } else {
       await updateBankReconciliationAPI(editingId.value, payload)
