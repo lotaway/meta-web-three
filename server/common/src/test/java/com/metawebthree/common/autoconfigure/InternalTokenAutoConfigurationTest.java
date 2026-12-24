@@ -27,7 +27,7 @@ class InternalTokenAutoConfigurationTest {
     void registersServletFilterWhenEnabled() {
         new WebApplicationContextRunner()
                 .withConfiguration(CONFIGURATIONS)
-                .withPropertyValues("internal-token.enabled=true")
+                .withPropertyValues("meta.common.features.internal-token.enabled=true", "internal-token.enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(InternalTokenUtil.class);
                     assertThat(context).hasSingleBean(FilterRegistrationBean.class);
@@ -42,7 +42,7 @@ class InternalTokenAutoConfigurationTest {
         new WebApplicationContextRunner()
                 .withConfiguration(CONFIGURATIONS)
                 .run(context -> {
-                    assertThat(context).hasSingleBean(InternalTokenUtil.class);
+                    assertThat(context).doesNotHaveBean(InternalTokenUtil.class);
                     assertThat(context).doesNotHaveBean(FilterRegistrationBean.class);
                 });
     }
@@ -76,6 +76,7 @@ class InternalTokenAutoConfigurationTest {
     void blankSecretStillCreatesUtilityWithRandomFallback() {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(InternalTokenAutoConfiguration.class))
+                .withPropertyValues("meta.common.features.internal-token.enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(InternalTokenUtil.class);
                     // Fail-closed: a random secret is generated, no public default baked in.
@@ -87,7 +88,7 @@ class InternalTokenAutoConfigurationTest {
     void configuredSecretSignsAndValidates() {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(InternalTokenAutoConfiguration.class))
-                .withPropertyValues("internal-token.secret=real-configured-secret")
+                .withPropertyValues("meta.common.features.internal-token.enabled=true", "internal-token.secret=real-configured-secret")
                 .run(context -> {
                     InternalTokenUtil util = context.getBean(InternalTokenUtil.class);
                     String token = util.generate();
