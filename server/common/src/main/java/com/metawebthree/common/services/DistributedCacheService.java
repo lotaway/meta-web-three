@@ -7,10 +7,12 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
+@ConditionalOnMissingBean(DistributedCacheService.class)
 @ConditionalOnProperty(prefix = "meta.common.storage.redis", name = "enabled", havingValue = "true")
 public class DistributedCacheService {
 
