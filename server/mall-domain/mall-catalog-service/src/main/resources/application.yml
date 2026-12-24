@@ -6,6 +6,8 @@ meta:
     storage:
       database:
         enabled: true
+      rocketmq:
+        enabled: true
       elasticsearch:
         enabled: true
       rocketmq:
