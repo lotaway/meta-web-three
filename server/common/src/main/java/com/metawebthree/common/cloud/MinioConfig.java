@@ -28,10 +28,10 @@ public class MinioConfig {
     @Value("${minio.bucketName:metawebthree}")
     private String bucketName;
 
-    @Value("${minio.accessKey:minioadmin}")
+    @Value("${minio.accessKey}")
     private String accessKey;
 
-    @Value("${minio.secretKey:minioadmin}")
+    @Value("${minio.secretKey}")
     private String secretKey;
 
     @Bean
