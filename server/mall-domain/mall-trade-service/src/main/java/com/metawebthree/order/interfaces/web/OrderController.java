@@ -49,7 +49,7 @@ public class OrderController {
         return ApiResponse.success(orderId);
     }
 
-    @GetMapping({"/{id}", "/detail/{orderId}"})
+    @GetMapping({"/{id}", "/detail/{id}"})
     public ApiResponse<OrderViewDTO> detail(@RequestHeader(HeaderConstants.USER_ID) Long userId,
             @PathVariable("id") Long id) {
         return orderService.getOrderDetail(id, userId)
