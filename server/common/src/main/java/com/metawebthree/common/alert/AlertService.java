@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.actuate.health.HealthComponent;
 import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -14,7 +13,6 @@ import java.util.Map;
 /**
  * Real-time alerting service for exception tracing and monitoring
  */
-@Service
 public class AlertService {
 
     private static final Logger logger = LoggerFactory.getLogger(AlertService.class);

@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -16,7 +15,6 @@ import java.util.List;
  */
 @Slf4j
 @Aspect
-@Component
 @RequiredArgsConstructor
 public class EncryptionAspect {
     
