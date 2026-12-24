@@ -7,7 +7,8 @@ import org.springframework.context.annotation.Import;
 
 @AutoConfiguration(after = {
         HealthEndpointAutoConfiguration.class,
-        MetricsAutoConfiguration.class
+        MetricsAutoConfiguration.class,
+        AuditMapperScanAutoConfiguration.class
 })
 @Import({
         TraceFeatureAutoConfiguration.class,
