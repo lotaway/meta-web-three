@@ -246,7 +246,8 @@
 - [ ] 补齐服务端事件 payload 并让前端无需回查。
   - 已完成：发布端 `publishToKafka` 统一经 `DigitalTwinEventPayload.of()` 注入 eventId/eventType/timestamp；消费端 12 个 listener 同时监听带/不带 `digital-twin.` 前缀的 topic 并归一化分发，广播改为结构化 payload（补齐 eventId/`eventType`/timestamp），补 2 个消费端 + 1 个发布端断言测试。
   - 已完成：`EventType` 增加事件类型到 payload 类的映射；`KafkaEventConsumer` 按 `eventType` 反序列化为具体子类、移除无检查强转，畸形/未知类型抛 `EventDeserializationException`，新增 4 项 sdk 测试；全量 server 编译通过。（13414491）
-  - 遗留（MEDIUM）：65 种事件仍只有 5 个 payload 类；`ALERT_CREATED`/`PRODUCTION_OUTPUT_UPDATED` 的 Kafka payload 仍缺 UI 所需 9 个字段（本地 WS 路径 `DigitalTwinCommandService.broadcast()` 已完整）；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者；发布/消费失败仅记日志未走 DLT。
+  - 已修复：`ALERT_CREATED` Kafka payload 复用完整领域告警字段（alertId/code/device/workshop/level/type/title/description/status/occurredAt/createdAt）；`PRODUCTION_OUTPUT_UPDATED` Kafka payload 与 WebSocket 共用完整 lineCode/output/stats 数据，前端可直接消费而无需回查。
+  - 遗留（MEDIUM）：65 种事件仍只有 5 个 payload 类；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者；发布/消费失败仅记日志未走 DLT。
 
 ### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
 
