@@ -31,6 +31,8 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
     public void start() {
         if (!enabled) {
             super.start();
+            sharedPath = path;
+            sharedDatabase = db;
             return;
         }
 
@@ -43,8 +45,6 @@ public class LogRocksDBAppender extends AppenderBase<ILoggingEvent> {
             }
 
             db = RocksDB.open(options, path);
-            sharedPath = path;
-            sharedDatabase = db;
             byte[] previousSequence = db.get(SEQ_KEY.getBytes());
             if (previousSequence != null && previousSequence.length > 0) {
                 try {
