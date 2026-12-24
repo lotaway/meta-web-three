@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import { couponApi, DEFAULT_USER_ID } from '@/api/generated'
+import { couponApi } from '@/api/generated'
 
 interface CouponItem {
   code: string
@@ -48,13 +48,30 @@ type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 type SetSelectedTab = React.Dispatch<React.SetStateAction<number | null>>
 type SetClaiming = React.Dispatch<React.SetStateAction<string | null>>
 
+function isCouponItem(value: unknown): value is CouponItem {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return typeof item.code === 'string'
+    && typeof item.couponTypeId === 'number'
+    && typeof item.couponTypeName === 'string'
+    && typeof item.useStatus === 'number'
+    && typeof item.minimumOrderAmount === 'number'
+    && typeof item.discountAmount === 'number'
+    && typeof item.startTime === 'number'
+    && typeof item.endTime === 'number'
+}
+
+function toCouponItems(data: unknown): CouponItem[] {
+  return Array.isArray(data) ? data.filter(isCouponItem) : []
+}
+
 function getCouponStatusLabel(useStatus: number) {
   return COUPON_STATUS_LABELS[useStatus] ?? '已过期'
 }
 
 async function fetchCoupons(selectedTab: number | null): Promise<CouponItem[]> {
   const response = await couponApi.listCoupons({ useStatus: selectedTab ?? undefined })
-  return (response.data ?? []) as any
+  return toCouponItems(response.data)
 }
 
 async function loadCouponsData(selectedTab: number | null, setLoading: SetBoolean, setCoupons: SetCoupons, t: Translate) {
@@ -140,9 +157,9 @@ function StatusTabs({ selectedTab, setSelectedTab, colors }: Pick<CouponViewProp
   )
 }
 
-function CouponItemCard({ item, colors, router }: Pick<CouponViewProps, 'colors' | 'router'> & { item: CouponItem }) {
+function CouponItemCard({ item, colors }: Pick<CouponViewProps, 'colors'> & { item: CouponItem }) {
   return (
-    <TouchableOpacity style={[styles.couponItem, { borderColor: colors.border }]} onPress={() => router.push({ pathname: '/favorite-detail', params: { id: String(item.couponTypeId) } } as any)}>
+    <View style={[styles.couponItem, { borderColor: colors.border }]}>
       <View style={styles.couponLeft}>
         <Text style={[styles.couponAmount, { color: colors.primary }]}>¥{item.discountAmount}</Text>
         <Text style={[styles.couponCondition, { color: colors.textSecondary }]}>满¥{item.minimumOrderAmount}可用</Text>
@@ -157,7 +174,7 @@ function CouponItemCard({ item, colors, router }: Pick<CouponViewProps, 'colors'
           </Text>
         </View>
       </View>
-    </TouchableOpacity>
+    </View>
   )
 }
 
@@ -179,13 +196,13 @@ function EmptyCoupons({ colors }: { colors: AppColors }) {
 }
 
 function CouponView(props: CouponViewProps) {
-  const { colors, router, loading, coupons, handleBack } = props;
+  const { colors, loading, coupons, handleBack } = props;
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <CouponHeader colors={colors} handleBack={handleBack} />
       <StatusTabs {...props} />
       {loading ? <LoadingView colors={colors} /> : coupons.length === 0 ? <EmptyCoupons colors={colors} /> : (
-        <FlatList data={coupons} keyExtractor={(item) => item.code} renderItem={({ item }) => <CouponItemCard item={item} colors={colors} router={router} />} contentContainerStyle={styles.listContent} />
+        <FlatList data={coupons} keyExtractor={(item) => item.code} renderItem={({ item }) => <CouponItemCard item={item} colors={colors} />} contentContainerStyle={styles.listContent} />
       )}
     </SafeAreaView>
   );
