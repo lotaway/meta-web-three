@@ -19,6 +19,14 @@ class SwaggerAutoConfigurationTest {
     }
 
     @Test
+    void componentScannedSwaggerConfigIsSkippedWhenSwaggerClassesAreAbsent() {
+        new ApplicationContextRunner()
+                .withClassLoader(new FilteredClassLoader("io.swagger.v3.oas.models"))
+                .withUserConfiguration(com.metawebthree.common.config.SwaggerConfig.class)
+                .run(context -> assertThat(context).doesNotHaveBean("customOpenAPI"));
+    }
+
+    @Test
     void skipsOpenApiWhenSwaggerClassesAreAbsent() {
         runner.withClassLoader(new FilteredClassLoader("io.swagger.v3.oas.models"))
                 .run(context -> assertThat(context).doesNotHaveBean(OpenAPI.class));
