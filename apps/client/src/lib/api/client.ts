@@ -210,7 +210,7 @@ export class ApiClient {
     return this.request<T>(url, {
       ...options,
       method: 'PUT',
-      body: body ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
   }
 
@@ -222,7 +222,7 @@ export class ApiClient {
     return this.request<T>(url, {
       ...options,
       method: 'PATCH',
-      body: body ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
   }
 }
