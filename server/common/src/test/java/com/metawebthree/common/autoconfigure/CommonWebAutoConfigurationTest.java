@@ -3,6 +3,7 @@ package com.metawebthree.common.autoconfigure;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
 import com.metawebthree.common.exception.GlobalExceptionHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -12,8 +13,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CommonWebAutoConfigurationTest {
 
+    private final ReactiveWebApplicationContextRunner reactiveRunner = new ReactiveWebApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(CommonWebAutoConfiguration.class));
+
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(CommonWebAutoConfiguration.class));
+
+    @Test
+    void servletDefaultsAreNotRegisteredInReactiveApplications() {
+        reactiveRunner.run(context -> {
+            assertThat(context).doesNotHaveBean(PasswordEncoder.class);
+            assertThat(context).doesNotHaveBean(GlobalExceptionHandler.class);
+            assertThat(context).doesNotHaveBean(SecurityFilterChain.class);
+        });
+    }
 
     @Test
     void servletDefaultsProvideReplaceablePasswordEncoderWithoutLegacyInterceptor() {
