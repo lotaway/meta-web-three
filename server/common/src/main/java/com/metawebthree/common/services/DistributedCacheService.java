@@ -6,12 +6,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.stereotype.Service;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
-@Service
+@ConditionalOnProperty(prefix = "meta.common.storage.redis", name = "enabled", havingValue = "true")
 public class DistributedCacheService {
 
     @Autowired

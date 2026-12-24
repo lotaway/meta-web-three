@@ -1,0 +1,36 @@
+package com.metawebthree.common.autoconfigure;
+
+import org.springframework.boot.autoconfigure.AutoConfigurationImportFilter;
+import org.springframework.boot.autoconfigure.AutoConfigurationMetadata;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.EnvironmentAware;
+
+public class CommonOptionalAutoConfigurationImportFilter implements AutoConfigurationImportFilter, EnvironmentAware {
+
+    private Environment environment;
+
+    @Override
+    public void setEnvironment(Environment environment) {
+        this.environment = environment;
+    }
+
+    @Override
+    public boolean[] match(String[] autoConfigurationClasses, AutoConfigurationMetadata autoConfigurationMetadata) {
+        boolean redisEnabled = environment.getProperty("meta.common.storage.redis.enabled", Boolean.class, false);
+        boolean schedulerEnabled = environment.getProperty("meta.common.features.scheduler.enabled", Boolean.class, false);
+        boolean kafkaEnabled = environment.getProperty("meta.common.storage.kafka.enabled", Boolean.class, false);
+        boolean[] matches = new boolean[autoConfigurationClasses.length];
+
+        for (int i = 0; i < autoConfigurationClasses.length; i++) {
+            String candidate = autoConfigurationClasses[i];
+            boolean redisAutoConfiguration = candidate.startsWith("org.springframework.boot.autoconfigure.data.redis.");
+            boolean quartzAutoConfiguration = candidate.equals("org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration");
+            boolean kafkaAutoConfiguration = candidate.equals("org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration");
+            matches[i] = (!redisAutoConfiguration || redisEnabled)
+                    && (!quartzAutoConfiguration || schedulerEnabled)
+                    && (!kafkaAutoConfiguration || kafkaEnabled);
+        }
+
+        return matches;
+    }
+}

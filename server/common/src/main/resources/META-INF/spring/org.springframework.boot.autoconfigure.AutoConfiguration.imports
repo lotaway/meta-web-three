@@ -5,6 +5,8 @@ com.metawebthree.common.autoconfigure.RedisCacheAutoConfiguration
 com.metawebthree.common.autoconfigure.ElasticsearchAutoConfiguration
 com.metawebthree.common.autoconfigure.RocketMQAutoConfiguration
 com.metawebthree.common.autoconfigure.ObjectStorageAutoConfiguration
+com.metawebthree.common.autoconfigure.MinioStorageAutoConfiguration
+com.metawebthree.common.autoconfigure.S3StorageAutoConfiguration
 com.metawebthree.common.autoconfigure.DomainEventAutoConfiguration
 com.metawebthree.common.autoconfigure.NoOpDomainEventConfiguration
 com.metawebthree.common.autoconfigure.InternalTokenAutoConfiguration

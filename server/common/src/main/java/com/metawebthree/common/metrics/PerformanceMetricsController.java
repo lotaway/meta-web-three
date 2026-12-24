@@ -1,5 +1,6 @@
 package com.metawebthree.common.metrics;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,7 @@ import java.util.Map;
  * REST controller for querying performance metrics
  */
 @RestController
+@ConditionalOnProperty(prefix = "meta.common.features.metrics", name = "enabled", havingValue = "true")
 @RequestMapping("/metrics/performance")
 public class PerformanceMetricsController {
     

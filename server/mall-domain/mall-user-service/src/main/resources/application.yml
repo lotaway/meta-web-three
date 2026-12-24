@@ -6,6 +6,11 @@ meta:
     storage:
       database:
         enabled: true
+      redis:
+        enabled: true
+    features:
+      encryption:
+        enabled: true
 spring:
   application:
     name: mall-user-service

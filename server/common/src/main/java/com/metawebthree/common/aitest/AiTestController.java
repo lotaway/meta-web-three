@@ -1,5 +1,6 @@
 package com.metawebthree.common.aitest;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.Map;
  * - POST /ai-test/test-flow         - Generate natural language test flow
  */
 @RestController
+@ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 @RequestMapping("/ai-test")
 public class AiTestController {
     

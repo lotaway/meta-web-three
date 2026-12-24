@@ -18,7 +18,7 @@ public class PerformanceMetricsAspect {
     @Autowired
     private PerformanceMetricsService metricsService;
     
-    @Autowired
+    @Autowired(required = false)
     private AlertService alertService;
     
     /**
@@ -45,10 +45,12 @@ public class PerformanceMetricsAspect {
             
             // Alert if method execution is too slow (over 3 seconds)
             if (executionTime > 3000) {
-                alertService.triggerAlert(
-                    "SLOW_METHOD",
-                    String.format("Method %s.%s executed in %d ms", className, methodName, executionTime)
-                );
+                if (alertService != null) {
+                    alertService.triggerAlert(
+                        "SLOW_METHOD",
+                        String.format("Method %s.%s executed in %d ms", className, methodName, executionTime)
+                    );
+                }
             }
             
             return result;
@@ -60,7 +62,9 @@ public class PerformanceMetricsAspect {
             metricsService.recordError(className, methodName, ex.getClass().getSimpleName());
             
             // Record exception for tracing
-            alertService.recordException(className, methodName, ex);
+            if (alertService != null) {
+                alertService.recordException(className, methodName, ex);
+            }
             
             // Re-throw the exception
             throw ex;
