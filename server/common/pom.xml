@@ -267,10 +267,12 @@
     <dependency>
       <groupId>com.graphql-java</groupId>
       <artifactId>graphql-java</artifactId>
+          <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>com.apollographql.federation</groupId>
       <artifactId>federation-graphql-java-support</artifactId>
+          <optional>true</optional>
     </dependency>
   </dependencies>
 
