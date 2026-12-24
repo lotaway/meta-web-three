@@ -81,23 +81,26 @@ public class DigitalTwinCommandService {
 
     public void updateProductionLineOutput(String lineCode, Integer output) {
         domainService.updateProductionLineOutput(lineCode, output);
-        eventPublisher.publishProductionOutputUpdated(lineCode, output);
-        broadcast(DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, Map.of(
+        Map<String, Object> stats = Map.of(
+            "onlineDeviceCount", queryService.getOnlineDeviceCount(),
+            "activeAlertCount", queryService.getActiveAlertCount(),
+            "averageEfficiency", queryService.getAverageEfficiency()
+        );
+        Map<String, Object> fields = Map.of(
             "lineCode", lineCode,
             "output", output,
-            "stats", Map.of(
-                "onlineDeviceCount", queryService.getOnlineDeviceCount(),
-                "activeAlertCount", queryService.getActiveAlertCount(),
-                "averageEfficiency", queryService.getAverageEfficiency()
-            )
-        ));
+            "stats", stats
+        );
+        eventPublisher.publishProductionOutputUpdated(fields);
+        broadcast(DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, fields);
     }
 
     public Long createAlert(String deviceCode, String workshopId, Alert.AlertLevel level,
                             Alert.AlertType type, String title, String description) {
         Alert alert = domainService.createAlert(deviceCode, workshopId, level, type, title, description);
-        eventPublisher.publishAlertCreated(alert.getAlertCode(), level.name());
-        broadcast(DigitalTwinEventType.ALERT_CREATED, alertFields(alert));
+        Map<String, Object> fields = alertFields(alert);
+        eventPublisher.publishAlertCreated(fields);
+        broadcast(DigitalTwinEventType.ALERT_CREATED, fields);
         return alert.getId();
     }
 

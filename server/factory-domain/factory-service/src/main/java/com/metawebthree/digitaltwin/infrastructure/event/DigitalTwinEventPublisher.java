@@ -105,23 +105,17 @@ public class DigitalTwinEventPublisher {
         publishToKafka(topicPrefix + ".production.line.created", event);
     }
 
-    public void publishProductionOutputUpdated(String lineCode, Integer output) {
-        Map<String, Object> event = new HashMap<>();
+    public void publishProductionOutputUpdated(Map<String, Object> fields) {
+        Map<String, Object> event = new HashMap<>(fields);
         event.put("eventType", DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED.name());
-        event.put("lineCode", lineCode);
-        event.put("output", output);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing PRODUCTION_OUTPUT_UPDATED: {} = {}", lineCode, output);
+        logger.info("Publishing PRODUCTION_OUTPUT_UPDATED: line={}, output={}", fields.get("lineCode"), fields.get("output"));
         publishToKafka(topicPrefix + ".production.output.updated", event);
     }
 
-    public void publishAlertCreated(String alertCode, String level) {
-        Map<String, Object> event = new HashMap<>();
+    public void publishAlertCreated(Map<String, Object> fields) {
+        Map<String, Object> event = new HashMap<>(fields);
         event.put("eventType", DigitalTwinEventType.ALERT_CREATED.name());
-        event.put("alertCode", alertCode);
-        event.put("level", level);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing ALERT_CREATED: {} [{}]", alertCode, level);
+        logger.info("Publishing ALERT_CREATED: {} [{}]", fields.get("alertCode"), fields.get("level"));
         publishToKafka(topicPrefix + ".alert.created", event);
     }
 
