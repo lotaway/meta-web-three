@@ -44,9 +44,11 @@ class RequirePermissionAspectTest {
     }
 
     @Test
-    void proceedsWhenNoCheckerIsRegistered() throws Throwable {
+    void rejectsWhenNoCheckerIsRegistered() throws Throwable {
         RequirePermissionAspect aspect = aspect(provider(), blacklistProvider(null));
-        assertEquals("ok", aspect.checkPermission(joinPoint()));
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class, () -> aspect.checkPermission(joinPoint()));
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
     }
 
     @Test
