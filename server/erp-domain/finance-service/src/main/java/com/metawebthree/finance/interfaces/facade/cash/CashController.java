@@ -24,15 +24,18 @@ public class CashController {
 
     // ==================== Cash Plan APIs ====================
     @PostMapping("/plan")
-    public ResponseEntity<Map<String, Object>> createCashPlan(@RequestBody CashPlanCreateCommand command) {
+    public ResponseEntity<Map<String, Object>> createCashPlan(
+            @RequestBody CashPlanCreateCommand command,
+            @RequestHeader("X-User-Id") Long userId) {
+        command.setCreatedBy(userId);
+        command.setCreatorName(String.valueOf(userId));
         Long id = commandService.createCashPlan(command);
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
 
     @PutMapping("/plan/{id}")
     public ResponseEntity<Map<String, Object>> updateCashPlan(@PathVariable Long id, @RequestBody CashPlanCreateCommand command) {
-        command.setPlanCode(id.toString());
-        commandService.updateCashPlan(command);
+        commandService.updateCashPlan(id, command);
         return ResponseEntity.ok(Map.of("success", true));
     }
 
@@ -78,8 +81,8 @@ public class CashController {
     @PostMapping("/plan/{id}/approve")
     public ResponseEntity<Map<String, Object>> approveCashPlan(
             @PathVariable Long id,
-            @RequestBody ApproveRequest request) {
-        commandService.approveCashPlan(id, request.getApproverId(), request.getApproverName());
+            @RequestHeader("X-User-Id") Long approverId) {
+        commandService.approveCashPlan(id, approverId, String.valueOf(approverId));
         return ResponseEntity.ok(Map.of("success", true));
     }
 
@@ -279,7 +282,11 @@ public class CashController {
 
     // ==================== Cash Flow Forecast APIs ====================
     @PostMapping("/forecast")
-    public ResponseEntity<Map<String, Object>> createCashFlowForecast(@RequestBody CashFlowForecastCreateCommand command) {
+    public ResponseEntity<Map<String, Object>> createCashFlowForecast(
+            @RequestBody CashFlowForecastCreateCommand command,
+            @RequestHeader("X-User-Id") Long userId) {
+        command.setCreatedBy(userId);
+        command.setCreatorName(String.valueOf(userId));
         Long id = commandService.createCashFlowForecast(command);
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
