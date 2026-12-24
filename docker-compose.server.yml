@@ -110,6 +110,10 @@ services:
       - ./.aws:/.aws:ro
   factory-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
