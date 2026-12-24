@@ -22,7 +22,7 @@ export const queryClient = new QueryClient({
 export const queryKeys = {
   products: {
     all: ['products'] as const,
-    list: (params?: Record<string, any>) => ['products', 'list', params] as const,
+    list: (params?: Record<string, unknown>) => ['products', 'list', params] as const,
     detail: (id: number) => ['products', 'detail', id] as const,
     search: (keyword: string) => ['products', 'search', keyword] as const,
   },
@@ -33,12 +33,12 @@ export const queryKeys = {
   },
   brands: {
     all: ['brands'] as const,
-    list: (params?: Record<string, any>) => ['brands', 'list', params] as const,
+    list: (params?: Record<string, unknown>) => ['brands', 'list', params] as const,
     detail: (id: number) => ['brands', 'detail', id] as const,
   },
   orders: {
     all: ['orders'] as const,
-    list: (params?: Record<string, any>) => ['orders', 'list', params] as const,
+    list: (params?: Record<string, unknown>) => ['orders', 'list', params] as const,
     detail: (id: number) => ['orders', 'detail', id] as const,
   },
   cart: {
