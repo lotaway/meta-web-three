@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +20,16 @@ class CommonWebAutoConfigurationTest {
             assertThat(context).hasSingleBean(PasswordEncoder.class);
             assertThat(context).doesNotHaveBean(WebMvcConfigurer.class);
         });
+    }
+
+    @Test
+    void customSecurityFilterChainReplacesTheCommonDefault() {
+        SecurityFilterChain custom = org.mockito.Mockito.mock(SecurityFilterChain.class);
+        runner.withBean(SecurityFilterChain.class, () -> custom)
+                .run(context -> {
+                    assertThat(context.getBeansOfType(SecurityFilterChain.class)).hasSize(1);
+                    assertThat(context.getBean(SecurityFilterChain.class)).isSameAs(custom);
+                });
     }
 
     @Test
