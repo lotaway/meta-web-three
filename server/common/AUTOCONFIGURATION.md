@@ -15,6 +15,17 @@ All storage switches default to `false`.
 | `meta.common.storage.kafka.enabled` | Kafka integration and common domain-event publisher | Allows Spring Boot Kafka auto-configuration and the common Kafka-backed `DomainEventPublisher`. |
 | `meta.common.storage.object.enabled` | Object storage | Selects `storage.type=local`, `minio` or `s3`. Provider-specific classes are loaded only for the selected provider. |
 
+## Service discovery
+
+Zookeeper discovery and the Dubbo registry are independently configured.
+
+| Property | Default | Purpose |
+| --- | --- | --- |
+| `meta.common.discovery.zookeeper.enabled` | `false` | Enables Spring Cloud Zookeeper and discovery auto-configuration. Services using `@EnableDiscoveryClient` explicitly enable this; services that do not use discovery leave it disabled. |
+| `meta.common.discovery.dubbo.registry-address` | `N/A` | Dubbo registry address. Services using `@DubboReference` or `@DubboService` set this to `zookeeper://${spring.cloud.zookeeper.connect-string}`. |
+
+Services that only depend on common but do not use service discovery or Dubbo do not connect to Zookeeper.
+
 ## Cross-cutting features
 
 All feature switches default to `false`.

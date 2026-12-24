@@ -21,7 +21,8 @@
     - 兼容 Servlet 与 Reactive 服务，不因自动配置扫描导致错误注册 Web 组件。
   - [ ] 1. 建立 common 自动配置清单与依赖关系图。
     - 已完成首轮盘点：自动配置入口、数据库/Redis/ES/RocketMQ/Kafka/对象存储/Quartz，以及 trace/tenant/audit/metrics/alert/encryption；发现 Redis、Kafka、Quartz 的 Spring Boot classpath 自动配置会绕过 common 自身开关，已增加统一导入过滤器。
-    - 遗留：继续扫描 common 全量 stereotype、Spring Cloud Zookeeper/Dubbo 自动配置和本地 RocksDB 等组件，形成完整清单。
+    - 已完成 Zookeeper/Dubbo 首轮迁移：common 默认关闭 Spring Cloud Zookeeper discovery、Dubbo registry 默认 `N/A`；13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper，已识别的 Dubbo provider/consumer 显式设置 registry address；Reactive discovery wrapper 仅在 Reactive 应用且开关开启时注册。
+    - 遗留：继续扫描 common 全量 stereotype 和本地 RocksDB 等组件，形成完整清单。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
     - 对每项记录触发条件、Bean、初始化副作用、外部连接目标、依赖库及当前使用服务。
@@ -48,7 +49,7 @@
     - 默认 Bean 均允许服务自定义 Bean 覆盖，禁止 common 固定数据库账号、连接地址或连接池实例。
     - 验证关闭数据库能力时 common 不创建数据库专属 Bean；同时确认业务服务自身声明的数据库依赖不会被误关闭。
   - [x] 5. 审计 Redis、Elasticsearch、RocketMQ、Kafka 与对象存储。
-    - 已为 Redis/Quartz/Kafka 增加 Spring Boot 自动配置导入过滤，未启用时不创建 Boot 客户端工厂；common 自有配置继续按独立属性启用。
+    - 已为 Redis/Quartz/Kafka/RocketMQ Spring starter 增加自动配置导入过滤，未启用时不创建 Boot 客户端工厂；Zookeeper discovery 默认关闭，Dubbo registry 默认 `N/A`，服务按 `@EnableDiscoveryClient`/Dubbo 使用情况显式开启；common 自有配置继续按独立属性启用。
     - Redis、Elasticsearch、RocketMQ、对象存储默认 Bean 增加覆盖条件；MinIO/S3 与本地存储拆分为 provider-specific 自动配置，选择 local 时不会装配远端客户端。
     - RocketMQ producer/consumer 仅创建未启动的客户端对象，未调用 `start()`；Kafka 只有对应服务显式开启后才允许 Boot 自动配置。
     - 对 Redis/Elasticsearch/RocketMQ/Kafka/MinIO/S3 等逐项追踪客户端、连接工厂、Template、Producer、Consumer、StorageService 的创建路径。
@@ -63,13 +64,14 @@
     - 对每个微服务核对实际引用，必要时在服务 POM 显式声明所需 starter，避免 common 把全部外部基础设施强制传递给所有服务。
   - [ ] 7. 明确微服务启用清单并迁移配置。
     - 已迁移已确认的使用方：Redis（mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
-    - 遗留：继续逐服务核对配置与真实注入点，确认没有遗漏或误启用。
+    - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；gateway 显式启用 reactive discovery；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
+    - 遗留：继续逐服务核对其他 common 功能配置与真实注入点，确认没有遗漏或误启用。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
     - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [ ] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis/Kafka/Quartz 自动配置过滤器默认行为。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 默认关闭/显式开启测试。
     - 遗留：补齐 Redis/ES/Kafka/RocketMQ 的启用态与无网络副作用测试，并实际运行测试。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。

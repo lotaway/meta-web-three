@@ -19,10 +19,11 @@ class CommonOptionalAutoConfigurationImportFilterTest {
                 "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
                 "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration",
+                "org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration",
                 "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"
         }, null);
 
-        assertThat(matches).containsExactly(false, false, false, true);
+        assertThat(matches).containsExactly(false, false, false, false, true);
     }
 
     @Test
@@ -30,7 +31,8 @@ class CommonOptionalAutoConfigurationImportFilterTest {
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().addFirst(new MapPropertySource("test", Map.of(
                 "meta.common.storage.redis.enabled", "true",
-                "meta.common.features.scheduler.enabled", "true"
+                "meta.common.features.scheduler.enabled", "true",
+                "meta.common.storage.rocketmq.enabled", "true"
         )));
 
         CommonOptionalAutoConfigurationImportFilter filter = new CommonOptionalAutoConfigurationImportFilter();
@@ -39,9 +41,10 @@ class CommonOptionalAutoConfigurationImportFilterTest {
         boolean[] matches = filter.match(new String[] {
                 "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
-                "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration"
+                "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration",
+                "org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration"
         }, null);
 
-        assertThat(matches).containsExactly(true, false, true);
+        assertThat(matches).containsExactly(true, false, true, true);
     }
 }

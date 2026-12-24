@@ -3,6 +3,9 @@ server:
 
 meta:
   common:
+    discovery:
+      zookeeper:
+        enabled: true
     storage:
       database:
         enabled: true

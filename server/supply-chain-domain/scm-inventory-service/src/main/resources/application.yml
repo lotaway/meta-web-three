@@ -3,6 +3,11 @@ server:
 
 meta:
   common:
+    discovery:
+      zookeeper:
+        enabled: true
+      dubbo:
+        registry-address: zookeeper://${spring.cloud.zookeeper.connect-string}
     storage:
       kafka:
         enabled: true

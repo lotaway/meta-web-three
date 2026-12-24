@@ -1,5 +1,13 @@
 server:
   port: 10125
+
+meta:
+  common:
+    discovery:
+      zookeeper:
+        enabled: true
+      dubbo:
+        registry-address: zookeeper://${spring.cloud.zookeeper.connect-string}
 spring:
   application:
     name: erp-management-service
