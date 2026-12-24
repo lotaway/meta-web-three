@@ -2,6 +2,8 @@ package com.metawebthree.common.autoconfigure;
 
 import com.meta.common.audit.AuditController;
 import com.metawebthree.common.aitest.AiTestController;
+import com.metawebthree.common.exception.GlobalExceptionHandler;
+import com.metawebthree.common.exception.Resilience4jExceptionHandler;
 import com.metawebthree.common.alert.AlertController;
 import com.metawebthree.common.audit.OperationLogController;
 import com.metawebthree.common.metrics.PerformanceMetricsController;
@@ -33,6 +35,8 @@ class OptionalServletControllerConditionTest {
                     assertThat(context).doesNotHaveBean(PerformanceMetricsController.class);
                     assertThat(context).doesNotHaveBean(OperationLogController.class);
                     assertThat(context).doesNotHaveBean(TraceController.class);
+                    assertThat(context).doesNotHaveBean(GlobalExceptionHandler.class);
+                    assertThat(context).doesNotHaveBean(Resilience4jExceptionHandler.class);
                 });
     }
 
@@ -43,7 +47,9 @@ class OptionalServletControllerConditionTest {
             AlertController.class,
             PerformanceMetricsController.class,
             OperationLogController.class,
-            TraceController.class
+            TraceController.class,
+            GlobalExceptionHandler.class,
+            Resilience4jExceptionHandler.class
     })
     static class ControllerImports {
     }
