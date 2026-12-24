@@ -848,7 +848,10 @@ public class OrderApplicationService {
         private List<OrderItemDO> items;
 
         public BigDecimal getTotalPrice() {
-            return items.stream().map(OrderItemDO::getTotalPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (items == null) return BigDecimal.ZERO;
+            return items.stream()
+                    .map(item -> item.getTotalPrice() == null ? BigDecimal.ZERO : item.getTotalPrice())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
     }
 }
