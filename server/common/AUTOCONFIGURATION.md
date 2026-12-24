@@ -39,10 +39,10 @@ All feature switches default to `false`.
 | `meta.common.features.alert.enabled` | Alert service, aspect and controller |
 | `meta.common.features.encryption.enabled` | Field encryption service and aspect |
 | `meta.common.features.scheduler.enabled` | Shared Quartz manager and Spring Boot Quartz scheduler |
-| `meta.common.features.ai-test.enabled` | AI-assisted test service and controller |
+| `meta.common.features.ai-test.enabled` | AI-assisted test service and controller; requires trace, metrics and alert services to be enabled and available |
 | `meta.common.features.log-storage.enabled` | Logback RocksDB appender; off by default so ordinary service startup does not open a local RocksDB database |
 | `meta.common.features.log-query.enabled` | RocksDB log query service and controller; also requires `log-storage.enabled=true` |
-| `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; off by default |
+| `meta.common.features.rocksdb-manager.enabled` | Legacy business-log RocksDB manager and its scheduled cleanup; registered through opt-in auto-configuration and off by default |
 | `meta.common.features.method-logging.enabled` | `@LogMethod` aspect; off by default and enabled by mall-trade because it uses the annotation |
 | `meta.common.features.controller-logging.enabled` | Legacy controller invocation logging aspect; off by default |
 | `meta.common.features.jwt.enabled` | Shared `UserJwtUtil` helper; off by default |
