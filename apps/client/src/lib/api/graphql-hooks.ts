@@ -39,9 +39,9 @@ type MarkRecommendationPurchasedMutationVariables = MutationMarkRecommendationPu
 
 // These mutations don't exist in the current schema; use void/any shapes if needed
 type MarkPurchasedByProductMutation = Record<string, never>
-type MarkPurchasedByProductMutationVariables = Record<string, any>
+type MarkPurchasedByProductMutationVariables = Record<string, unknown>
 type MarkPurchasedByProductsMutation = Record<string, never>
-type MarkPurchasedByProductsMutationVariables = Record<string, any>
+type MarkPurchasedByProductsMutationVariables = Record<string, unknown>
 
 interface GraphQLResponse<T> {
   data?: T
