@@ -119,7 +119,9 @@ function buildRefundPayload(
 }
 
 async function callRefundApi(orderId: OrderId, payload: ReturnType<typeof buildRefundPayload>): Promise<unknown> {
-  return apiClient.post<unknown>(`/mall-trade-service/order/${orderId}/refund`, payload)
+  const response = await apiClient.post<unknown>(`/mall-trade-service/order/${orderId}/refund`, payload)
+  unwrapApiData(response)
+  return response
 }
 
 function showSubmitSuccess(router: AppRouter, t: Translate) {
@@ -164,10 +166,8 @@ async function submitRefund(ctx: RefundSubmitContext): Promise<void> {
       ctx.proofImages,
       ctx.refundType
     )
-    const result = await callRefundApi(ctx.orderId, payload)
-    if (typeof result === 'object' && result !== null && 'code' in result && result.code === 200) {
-      return showSubmitSuccess(ctx.router, ctx.t)
-    }
+    await callRefundApi(ctx.orderId, payload)
+    return showSubmitSuccess(ctx.router, ctx.t)
   } catch (error) {
     Alert.alert(ctx.t('common.error'), ctx.t('refund.submit_failed'))
   } finally {
