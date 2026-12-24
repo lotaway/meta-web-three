@@ -127,3 +127,11 @@ export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | nul
     deliveryCompanyPhone: toText(order.deliveryCompanyPhone),
   }
 }
+
+export function normalizeOrderList(value: unknown): OrderDetailViewModel[] {
+  const data = unwrapApiData(value)
+  if (!Array.isArray(data)) return []
+  return data
+    .map(item => normalizeOrderDetail(item))
+    .filter((item): item is OrderDetailViewModel => item !== null)
+}
