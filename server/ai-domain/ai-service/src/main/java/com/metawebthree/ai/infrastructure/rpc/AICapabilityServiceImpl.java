@@ -1,5 +1,8 @@
 package com.metawebthree.ai.infrastructure.rpc;
 
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -9,6 +12,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.forecasting.application.command.ForecastingCommandService;
+import com.metawebthree.forecasting.application.query.ForecastingQueryService;
+import com.metawebthree.forecasting.domain.entity.SalesForecast;
 
 import com.metawebthree.common.generated.rpc.AICapabilityRequest;
 import com.metawebthree.common.generated.rpc.AICapabilityResponse;
@@ -20,11 +29,9 @@ import com.metawebthree.common.generated.rpc.AICapabilityService;
  * reach AI capabilities via {@link AICapabilityService} over Dubbo instead of
  * hard-coded HTTP endpoints.
  *
- * <p>The outbound calls from ai-service to the concrete AI/LLM runtimes are
- * calls to EXTERNAL systems (local LLM server or third-party LLM API) and by
- * design stay HTTP — that is outside the service-to-service call rule. Their
- * endpoints are configurable here (previously hard-coded in callers as
- * localhost:8082/8083/8084) so no caller embeds a URL any more.</p>
+ * <p>Forecasting capabilities are executed directly by this service's application
+ * layer. Other configured AI runtimes are external systems and use HTTP only
+ * when their endpoints are explicitly configured.</p>
  */
 @DubboService
 public class AICapabilityServiceImpl implements AICapabilityService {
@@ -32,19 +39,27 @@ public class AICapabilityServiceImpl implements AICapabilityService {
     private static final Logger log = LoggerFactory.getLogger(AICapabilityServiceImpl.class);
 
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
+    private final ForecastingCommandService forecastingCommandService;
+    private final ForecastingQueryService forecastingQueryService;
 
-    @Value("${ai.capabilities.forecasting.base-url:http://localhost:8082}")
+    @Value("${ai.capabilities.forecasting.base-url:}")
     private String forecastingBaseUrl;
-    @Value("${ai.capabilities.location.base-url:http://localhost:8083}")
+    @Value("${ai.capabilities.location.base-url:}")
     private String locationBaseUrl;
-    @Value("${ai.capabilities.anomaly.base-url:http://localhost:8084}")
+    @Value("${ai.capabilities.anomaly.base-url:}")
     private String anomalyBaseUrl;
-    @Value("${ai.capabilities.recommendation.base-url:http://localhost:8085}")
+    @Value("${ai.capabilities.recommendation.base-url:}")
     private String recommendationBaseUrl;
-    @Value("${ai.capabilities.risk.base-url:http://localhost:8086}")
+    @Value("${ai.capabilities.risk.base-url:}")
     private String riskBaseUrl;
 
-    public AICapabilityServiceImpl() {
+    public AICapabilityServiceImpl(ObjectMapper objectMapper,
+                                   ForecastingCommandService forecastingCommandService,
+                                   ForecastingQueryService forecastingQueryService) {
+        this.objectMapper = objectMapper;
+        this.forecastingCommandService = forecastingCommandService;
+        this.forecastingQueryService = forecastingQueryService;
         this.restClient = RestClient.builder()
                 .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
                 .build();
@@ -54,6 +69,9 @@ public class AICapabilityServiceImpl implements AICapabilityService {
     public AICapabilityResponse invoke(AICapabilityRequest request) {
         String capability = request.getCapability();
         String payload = request.getPayload();
+        if (isInternalForecastingCapability(capability)) {
+            return invokeForecasting(capability, payload);
+        }
         String endpoint = resolveEndpoint(capability);
 
         if (endpoint == null) {
@@ -91,19 +109,92 @@ public class AICapabilityServiceImpl implements AICapabilityService {
         return CompletableFuture.completedFuture(invoke(request));
     }
 
+    private boolean isInternalForecastingCapability(String capability) {
+        return "DEMAND_FORECASTING".equals(capability)
+                || "DEMAND_FORECASTING_HISTORY".equals(capability)
+                || "DEMAND_FORECASTING_WAREHOUSE".equals(capability);
+    }
+
+    private AICapabilityResponse invokeForecasting(String capability, String payload) {
+        try {
+            JsonNode input = objectMapper.readTree(payload);
+            Object result = switch (capability) {
+                case "DEMAND_FORECASTING" -> createForecast(input);
+                case "DEMAND_FORECASTING_HISTORY" -> forecastListResult(forecastingQueryService.getForecastHistory(
+                        requiredText(input, "skuCode"),
+                        LocalDate.parse(requiredText(input, "startDate")),
+                        LocalDate.parse(requiredText(input, "endDate"))));
+                case "DEMAND_FORECASTING_WAREHOUSE" -> forecastListResult(forecastingQueryService.getForecastByWarehouse(
+                        requiredLong(input, "warehouseId")));
+                default -> throw new IllegalArgumentException("Unsupported internal forecasting capability: " + capability);
+            };
+            return AICapabilityResponse.newBuilder()
+                    .setSuccess(true)
+                    .setData(objectMapper.writeValueAsString(result))
+                    .build();
+        } catch (Exception e) {
+            log.error("Internal forecasting capability {} failed: {}", capability, e.getMessage(), e);
+            return AICapabilityResponse.newBuilder()
+                    .setSuccess(false)
+                    .setError(e.getMessage() == null ? e.toString() : e.getMessage())
+                    .build();
+        }
+    }
+
+    private Map<String, Object> forecastListResult(List<SalesForecast> forecasts) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("forecasts", forecasts);
+        result.put("count", forecasts.size());
+        return result;
+    }
+
+    private Map<String, Object> createForecast(JsonNode input) {
+        String skuCode = requiredText(input, "skuCode");
+        String skuName = input.path("skuName").asText(skuCode);
+        Long warehouseId = requiredLong(input, "warehouseId");
+        LocalDate forecastDate = LocalDate.parse(requiredText(input, "forecastDate"));
+        String algorithm = input.path("algorithm").asText("SMA");
+        int windowSize = input.path("windowSize").asInt(7);
+        Long forecastId = forecastingCommandService.createForecastWithAlgorithm(
+                skuCode, skuName, warehouseId, forecastDate, algorithm, windowSize);
+        SalesForecast forecast = forecastingQueryService.getForecastById(forecastId)
+                .orElseThrow(() -> new IllegalStateException("Created forecast could not be reloaded: " + forecastId));
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("forecastId", forecast.getId());
+        result.put("skuCode", forecast.getSkuCode());
+        result.put("predictedQuantity", forecast.getForecastQuantity());
+        result.put("confidence", forecast.getConfidenceLevel());
+        result.put("modelName", forecast.getForecastModel());
+        result.put("forecastDate", forecast.getForecastDate());
+        result.put("warehouseId", forecast.getWarehouseId());
+        return result;
+    }
+
+    private String requiredText(JsonNode input, String field) {
+        String value = input.path(field).asText(null);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Missing required forecasting field: " + field);
+        }
+        return value;
+    }
+
+    private Long requiredLong(JsonNode input, String field) {
+        JsonNode value = input.path(field);
+        if (!value.canConvertToLong()) {
+            throw new IllegalArgumentException("Invalid required forecasting field: " + field);
+        }
+        return value.longValue();
+    }
+
     /**
-     * Resolve the configured external AI endpoint for a capability, keeping the
-     * path layout used by the former direct HTTP clients.
+     * Resolve configured external AI endpoints. Internal forecasting operations
+     * are handled directly by the application services above.
      */
     private String resolveEndpoint(String capability) {
         if (capability == null) {
             return null;
         }
         return switch (capability) {
-            // demand forecasting (factory ForecastingServiceClient + warehouse)
-            case "DEMAND_FORECASTING" -> url(forecastingBaseUrl, "/api/forecasting/forecast");
-            case "DEMAND_FORECASTING_HISTORY" -> url(forecastingBaseUrl, "/api/forecasting/forecast/history");
-            case "DEMAND_FORECASTING_WAREHOUSE" -> url(forecastingBaseUrl, "/api/forecasting/forecast/warehouse");
             case "FORECASTING" -> url(forecastingBaseUrl, "/api/v1/forecast");
             // anomaly detection (factory AnomalyDetectionClient + warehouse)
             case "ANOMALY_DETECTION" -> url(anomalyBaseUrl, "/api/anomaly/detect");
