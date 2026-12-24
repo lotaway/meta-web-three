@@ -10,11 +10,14 @@ import org.springframework.kafka.core.KafkaTemplate;
 
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.common.cloud.StorageService;
 import com.metawebthree.common.event.DomainEventPublisher;
+import com.metawebthree.common.services.DistributedCacheService;
+import com.metawebthree.common.utils.RocketMQ.MQConsumer;
+import com.metawebthree.common.utils.RocketMQ.MQProducer;
 
-/**
- * Verifies that shared storage beans stay invisible until a service opts in.
- */
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+
 class CommonStorageAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner();
@@ -30,6 +33,31 @@ class CommonStorageAutoConfigurationTest {
         runner.withPropertyValues("meta.common.storage.database.enabled=true")
                 .withConfiguration(AutoConfigurations.of(DatabaseAutoConfiguration.class))
                 .run(context -> assertThat(context).hasSingleBean(GlobalConfig.class));
+    }
+
+    @Test
+    void databaseDefaultsCanBeOverridden() {
+        GlobalConfig custom = new GlobalConfig();
+        runner.withPropertyValues("meta.common.storage.database.enabled=true")
+                .withBean(GlobalConfig.class, () -> custom)
+                .withConfiguration(AutoConfigurations.of(DatabaseAutoConfiguration.class))
+                .run(context -> assertThat(context.getBean(GlobalConfig.class)).isSameAs(custom));
+    }
+
+    @Test
+    void externalStorageCapabilitiesAreDisabledByDefault() {
+        runner.withConfiguration(AutoConfigurations.of(
+                RedisCacheAutoConfiguration.class,
+                ElasticsearchAutoConfiguration.class,
+                RocketMQAutoConfiguration.class,
+                ObjectStorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(DistributedCacheService.class);
+                    assertThat(context).doesNotHaveBean(ElasticsearchClient.class);
+                    assertThat(context).doesNotHaveBean(MQProducer.class);
+                    assertThat(context).doesNotHaveBean(MQConsumer.class);
+                    assertThat(context).doesNotHaveBean(StorageService.class);
+                });
     }
 
     @Test
