@@ -1,0 +1,47 @@
+package com.metawebthree.common.autoconfigure;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.StandardEnvironment;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class CommonOptionalAutoConfigurationImportFilterTest {
+
+    @Test
+    void excludesExternalClientAutoConfigurationsByDefault() {
+        CommonOptionalAutoConfigurationImportFilter filter = new CommonOptionalAutoConfigurationImportFilter();
+        filter.setEnvironment(new StandardEnvironment());
+
+        boolean[] matches = filter.match(new String[] {
+                "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
+                "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
+                "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration",
+                "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"
+        }, null);
+
+        assertThat(matches).containsExactly(false, false, false, true);
+    }
+
+    @Test
+    void enablesOnlyExplicitlySelectedExternalAutoConfigurations() {
+        StandardEnvironment environment = new StandardEnvironment();
+        environment.getPropertySources().addFirst(new MapPropertySource("test", Map.of(
+                "meta.common.storage.redis.enabled", "true",
+                "meta.common.features.scheduler.enabled", "true"
+        )));
+
+        CommonOptionalAutoConfigurationImportFilter filter = new CommonOptionalAutoConfigurationImportFilter();
+        filter.setEnvironment(environment);
+
+        boolean[] matches = filter.match(new String[] {
+                "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
+                "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
+                "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration"
+        }, null);
+
+        assertThat(matches).containsExactly(true, false, true);
+    }
+}
