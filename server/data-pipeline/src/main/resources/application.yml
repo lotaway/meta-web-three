@@ -5,7 +5,7 @@ meta:
   common:
     storage:
       database:
-        enabled: true
+        enabled: false
       kafka:
         enabled: true
 
