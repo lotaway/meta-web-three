@@ -19,6 +19,7 @@ import java.util.Date;
 @Slf4j
 @Service
 @ConditionalOnProperty(name = "storage.type", havingValue = "local", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 public class LocalStorageService implements StorageService {
 
     @Value("${upload.path:/upload/file/}")
