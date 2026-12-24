@@ -238,7 +238,7 @@
   - 建议：把基础设施适配器和注册用例拆出，通过领域端口注入；为注册失败建立可追踪的领域错误/重试策略，并保留并发去重测试。
 
 - [ ] 修吞异常。
-  - 问题（HIGH）：`DigitalTwinDevDataInitializer.seedSafely` 虽分类记录日志，仍捕获 `RuntimeException` 后继续启动，失败没有状态、告警或可观测的失败结果，仍属于吞没异常。
+  - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
   - 建议：定义可观测的 demo 初始化结果；对不可恢复错误终止启动或发布告警，并按错误类型决定可恢复策略。
 
 - [ ] 领域层去框架依赖。
