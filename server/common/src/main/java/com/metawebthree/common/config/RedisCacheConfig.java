@@ -30,6 +30,7 @@ import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 @Configuration
+@ConditionalOnProperty(prefix = "meta.common.storage.redis", name = "enabled", havingValue = "true")
 @EnableCaching
 public class RedisCacheConfig {
 
