@@ -346,21 +346,30 @@ public class FederationRouter {
     }
 
     public Map<String, Object> executeOnSubgraph(String url, String query, Map<String, Object> variables) {
+        return executeOnSubgraph(url, query, variables, HttpHeaders.EMPTY);
+    }
+
+    public Map<String, Object> executeOnSubgraph(
+            String url,
+            String query,
+            Map<String, Object> variables,
+            HttpHeaders forwardedHeaders) {
         Map<String, Object> body = new ConcurrentHashMap<>();
         body.put("query", query);
         if (variables != null && !variables.isEmpty()) {
             body.put("variables", variables);
         }
         try {
-            // Subgraph calls originate from the gateway, so they must carry the
-            // same internal token that UserAuthFilter injects for routed calls.
-            // Without it, enabling internal-token everywhere would make all
-            // federation queries return 401.
-            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            HttpHeaders headers = new HttpHeaders();
             headers.set(HeaderConstants.INTERNAL_TOKEN, internalTokenUtil.generate());
-            headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
-            org.springframework.http.HttpEntity<Map<String, Object>> request =
-                new org.springframework.http.HttpEntity<>(body, headers);
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            copyTrustedHeader(forwardedHeaders, headers, HeaderConstants.USER_ID);
+            copyTrustedHeader(forwardedHeaders, headers, HeaderConstants.USER_NAME);
+            copyTrustedHeader(forwardedHeaders, headers, HeaderConstants.USER_ROLE);
+            copyTrustedHeader(forwardedHeaders, headers, HeaderConstants.TENANT_ID);
+            copyTrustedHeader(forwardedHeaders, headers, HeaderConstants.CLIENT_IP);
+            copyTrustedHeader(forwardedHeaders, headers, HeaderConstants.ORIGINAL_TOKEN);
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
             return restTemplate.postForObject(url, request, Map.class);
         } catch (Exception e) {
             log.error("Subgraph call failed: url={}, error={}", url, e.getMessage());
@@ -369,6 +378,16 @@ public class FederationRouter {
             err.put("message", "Subgraph error: " + e.getMessage());
             errorMap.put("errors", List.of(err));
             return errorMap;
+        }
+    }
+
+    private void copyTrustedHeader(HttpHeaders source, HttpHeaders target, String name) {
+        if (source == null) {
+            return;
+        }
+        String value = source.getFirst(name);
+        if (value != null) {
+            target.set(name, value);
         }
     }
 
