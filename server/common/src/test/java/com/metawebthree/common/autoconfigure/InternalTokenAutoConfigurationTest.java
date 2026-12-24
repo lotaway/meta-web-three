@@ -41,6 +41,7 @@ class InternalTokenAutoConfigurationTest {
     void doesNotRegisterServletFilterUnlessOptedIn() {
         new WebApplicationContextRunner()
                 .withConfiguration(CONFIGURATIONS)
+                .withPropertyValues("internal-token.enabled=true")
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(InternalTokenUtil.class);
                     assertThat(context).doesNotHaveBean(FilterRegistrationBean.class);
@@ -51,7 +52,7 @@ class InternalTokenAutoConfigurationTest {
     void reactiveGatewayGetsOnlyTheTokenUtility() {
         new ReactiveWebApplicationContextRunner()
                 .withConfiguration(CONFIGURATIONS)
-                .withPropertyValues("internal-token.enabled=true")
+                .withPropertyValues("meta.common.features.internal-token.enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(InternalTokenUtil.class);
                     assertThat(context).doesNotHaveBean(FilterRegistrationBean.class);
@@ -63,6 +64,7 @@ class InternalTokenAutoConfigurationTest {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(InternalTokenAutoConfiguration.class))
                 .withPropertyValues(
+                        "meta.common.features.internal-token.enabled=true",
                         "internal-token.secret=custom-secret",
                         "internal-token.timeout-seconds=9")
                 .run(context -> {
