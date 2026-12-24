@@ -1,87 +1,112 @@
 package com.metawebthree.finance.infrastructure.persistence.repository.cash;
 
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.metawebthree.finance.domain.entity.cash.CashFlowForecast;
 import com.metawebthree.finance.domain.repository.cash.CashFlowForecastRepository;
+import com.metawebthree.finance.infrastructure.persistence.converter.CashManagementConverter;
+import com.metawebthree.finance.infrastructure.persistence.dataobject.cash.CashFlowForecastDO;
+import com.metawebthree.finance.infrastructure.persistence.dataobject.cash.CashFlowForecastItemDO;
+import com.metawebthree.finance.infrastructure.persistence.mapper.cash.CashFlowForecastItemMapper;
+import com.metawebthree.finance.infrastructure.persistence.mapper.cash.CashFlowForecastMapper;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
-/**
- * 现金流预测仓储（本地开发用内存实现）。
- */
 @Repository
 public class CashFlowForecastRepositoryImpl implements CashFlowForecastRepository {
 
-    private final Map<Long, CashFlowForecast> forecasts = new ConcurrentHashMap<>();
-    private final Map<Long, CashFlowForecast.ForecastItem> items = new ConcurrentHashMap<>();
+    private final CashFlowForecastMapper forecastMapper;
+    private final CashFlowForecastItemMapper itemMapper;
+    private final CashManagementConverter converter;
+
+    public CashFlowForecastRepositoryImpl(CashFlowForecastMapper forecastMapper,
+                                          CashFlowForecastItemMapper itemMapper,
+                                          CashManagementConverter converter) {
+        this.forecastMapper = forecastMapper;
+        this.itemMapper = itemMapper;
+        this.converter = converter;
+    }
 
     @Override
     public Long save(CashFlowForecast forecast) {
-        if (forecast.getId() == null) {
-            forecast.setId(IdWorker.getId());
-        }
-        forecasts.put(forecast.getId(), forecast);
-        return forecast.getId();
+        CashFlowForecastDO data = converter.toDO(forecast);
+        forecastMapper.insert(data);
+        forecast.setId(data.getId());
+        return data.getId();
     }
 
     @Override
     public Optional<CashFlowForecast> findById(Long id) {
-        return Optional.ofNullable(forecasts.get(id));
+        return Optional.ofNullable(forecastMapper.selectById(id)).map(this::toEntityWithItems);
     }
 
     @Override
     public Optional<CashFlowForecast> findByForecastNo(String forecastNo) {
-        return forecasts.values().stream()
-                .filter(f -> Objects.equals(f.getForecastNo(), forecastNo))
-                .findFirst();
+        return Optional.ofNullable(forecastMapper.selectOne(new LambdaQueryWrapper<CashFlowForecastDO>()
+                .eq(CashFlowForecastDO::getForecastNo, forecastNo)))
+                .map(this::toEntityWithItems);
     }
 
     @Override
     public List<CashFlowForecast> findAll() {
-        return forecasts.values().stream().collect(Collectors.toList());
+        return forecastMapper.selectList(new LambdaQueryWrapper<CashFlowForecastDO>()
+                .orderByDesc(CashFlowForecastDO::getForecastDate))
+                .stream().map(this::toEntityWithItems).toList();
     }
 
     @Override
     public List<CashFlowForecast> findByForecastDate(LocalDate forecastDate) {
-        return forecasts.values().stream()
-                .filter(f -> Objects.equals(f.getForecastDate(), forecastDate))
-                .collect(Collectors.toList());
+        return forecastMapper.selectList(new LambdaQueryWrapper<CashFlowForecastDO>()
+                .eq(CashFlowForecastDO::getForecastDate, forecastDate))
+                .stream().map(this::toEntityWithItems).toList();
     }
 
     @Override
     public List<CashFlowForecast> findByDateRange(LocalDate startDate, LocalDate endDate) {
-        return forecasts.values().stream()
-                .filter(f -> f.getForecastDate() != null
-                        && (startDate == null || !f.getForecastDate().isBefore(startDate))
-                        && (endDate == null || !f.getForecastDate().isAfter(endDate)))
-                .collect(Collectors.toList());
+        LambdaQueryWrapper<CashFlowForecastDO> query = new LambdaQueryWrapper<>();
+        if (startDate != null) query.ge(CashFlowForecastDO::getForecastDate, startDate);
+        if (endDate != null) query.le(CashFlowForecastDO::getForecastDate, endDate);
+        return forecastMapper.selectList(query.orderByDesc(CashFlowForecastDO::getForecastDate))
+                .stream().map(this::toEntityWithItems).toList();
     }
 
     @Override
     public Long saveItem(CashFlowForecast.ForecastItem item) {
-        if (item.getId() == null) {
-            item.setId(IdWorker.getId());
-        }
-        items.put(item.getId(), item);
-        return item.getId();
+        CashFlowForecastItemDO data = converter.toDO(item);
+        itemMapper.insert(data);
+        item.setId(data.getId());
+        return data.getId();
     }
 
     @Override
     public List<CashFlowForecast.ForecastItem> findItemsByForecastId(Long forecastId) {
-        return items.values().stream()
-                .filter(i -> Objects.equals(i.getForecastId(), forecastId))
-                .collect(Collectors.toList());
+        return itemMapper.selectList(new LambdaQueryWrapper<CashFlowForecastItemDO>()
+                .eq(CashFlowForecastItemDO::getForecastId, forecastId)
+                .orderByAsc(CashFlowForecastItemDO::getPredictedDate))
+                .stream().map(converter::toEntity).toList();
     }
 
     @Override
     public void deleteById(Long id) {
-        forecasts.remove(id);
+        itemMapper.delete(new LambdaQueryWrapper<CashFlowForecastItemDO>()
+                .eq(CashFlowForecastItemDO::getForecastId, id));
+        forecastMapper.deleteById(id);
+    }
+
+    private CashFlowForecast toEntityWithItems(CashFlowForecastDO data) {
+        CashFlowForecast entity = converter.toEntity(data);
+        entity.setPredictedInflow(BigDecimal.ZERO);
+        entity.setPredictedOutflow(BigDecimal.ZERO);
+        entity.setPredictedClosingBalance(entity.getOpeningBalance());
+        LocalDateTime updatedAt = entity.getUpdatedAt();
+        entity.setItems(new ArrayList<>());
+        findItemsByForecastId(entity.getId()).forEach(entity::addItem);
+        entity.setUpdatedAt(updatedAt);
+        return entity;
     }
 }
