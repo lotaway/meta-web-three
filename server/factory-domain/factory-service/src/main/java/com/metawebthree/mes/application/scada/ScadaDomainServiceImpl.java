@@ -116,25 +116,24 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         DeviceCommand command = new DeviceCommand();
         command.create(commandCode, equipmentCode, commandType, payload, createdBy);
         DeviceCommand saved = deviceCommandRepository.save(command);
-
-        // Register first, then mark SENT only when a configured transport
-        // actually accepts the command. A disabled or unavailable publisher
-        // leaves the command PENDING so the status never lies about delivery.
-        CommandPublisher publisher = commandPublisher.orElse(null);
-        if (publisher != null && publisher.enabled()) {
-            try {
-                if (publisher.publish(equipmentCode, payload)) {
-                    saved.markSent();
-                    deviceCommandRepository.update(saved);
-                } else {
-                    log.warn("Command {} accepted by broker but publish failed, kept PENDING", commandCode);
-                }
-            } catch (RuntimeException e) {
-                log.warn("Failed to publish command {}; command remains PENDING", commandCode, e);
-            }
-        }
+        publishCommand(saved);
         log.info("Registered command {} for {} (status={}): {}", commandCode, equipmentCode, saved.getStatus(), commandType);
         return saved;
+    }
+
+    private void publishCommand(DeviceCommand command) {
+        CommandPublisher publisher = commandPublisher.orElse(null);
+        if (publisher == null || !publisher.enabled()) return;
+        try {
+            if (publisher.publish(command.getEquipmentCode(), command.getPayload())) {
+                command.markSent();
+                deviceCommandRepository.update(command);
+                return;
+            }
+            log.warn("Command {} publish returned false; status remains PENDING", command.getCommandCode());
+        } catch (RuntimeException e) {
+            log.warn("Failed to publish command {}; command remains PENDING", command.getCommandCode(), e);
+        }
     }
 
     @Override
