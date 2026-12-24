@@ -4,7 +4,6 @@ import org.apache.curator.x.discovery.ServiceDiscovery;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner;
-import org.springframework.cloud.zookeeper.discovery.ZookeeperDependencies;
 import org.springframework.cloud.zookeeper.discovery.ZookeeperDiscoveryProperties;
 import org.springframework.cloud.zookeeper.discovery.ZookeeperInstance;
 import org.springframework.cloud.zookeeper.discovery.reactive.ZookeeperReactiveDiscoveryClient;
@@ -16,7 +15,6 @@ class FaultTolerantZookeeperDiscoveryConfigTest {
 
     private final ReactiveWebApplicationContextRunner runner = new ReactiveWebApplicationContextRunner()
             .withBean(ServiceDiscovery.class, () -> mock(ServiceDiscovery.class))
-            .withBean(ZookeeperDependencies.class, () -> mock(ZookeeperDependencies.class))
             .withBean(ZookeeperDiscoveryProperties.class, () -> mock(ZookeeperDiscoveryProperties.class));
 
     @Test
