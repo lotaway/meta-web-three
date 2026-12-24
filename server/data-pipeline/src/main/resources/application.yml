@@ -3,6 +3,12 @@ server:
 
 meta:
   common:
+    discovery:
+      zookeeper:
+        enabled: true
+    features:
+      internal-token:
+        enabled: true
     storage:
       database:
         enabled: false
@@ -14,6 +20,10 @@ spring:
     name: data-pipeline
   profiles:
     active: dev
+
+data-pipeline:
+  websocket:
+    allowed-origins: ${DATA_PIPELINE_WS_ALLOWED_ORIGINS:}
 
 # ClickHouse Configuration
 clickhouse:
