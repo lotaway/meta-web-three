@@ -90,13 +90,19 @@ storage:
 
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
 
-- Redis: `spring-boot-starter-data-redis`
+- Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
 - Elasticsearch: `elasticsearch-java` and `elasticsearch-rest-client`
 - MinIO: `minio`
 - S3: `software.amazon.awssdk:s3`
 - Quartz: `spring-boot-starter-quartz`
+- Zookeeper discovery: `spring-cloud-starter-zookeeper-discovery`
+- Dubbo RPC: `dubbo-spring-boot-starter`, `dubbo-registry-zookeeper`
+- Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
+- SkyWalking trace: `apm-toolkit-trace`
+
+`spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. Features that depend on optional Dubbo or SkyWalking APIs are guarded by classpath conditions; enabling those features requires declaring their provider dependencies directly in the service POM.
 
 Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
