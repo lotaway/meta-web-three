@@ -20,7 +20,8 @@ import { RefundTypeSelector } from '@/components/refund/RefundTypeSelector'
 import { ReasonSelector } from '@/components/refund/ReasonSelector'
 import { ProofImageUploader } from '@/components/refund/ProofImageUploader'
 import { RefundHistoryList } from '@/components/refund/RefundHistoryList'
-import { orderApi, API_BASE_URL, DEFAULT_USER_ID } from '@/api/generated'
+import { apiClient } from '@/src/lib/api'
+import { unwrapApiData } from '@/adapters/orderAdapter'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
@@ -33,20 +34,19 @@ type SetAmount = React.Dispatch<React.SetStateAction<string>>
 type SetHistory = React.Dispatch<React.SetStateAction<any[]>>
 
 function fetchRefundOrder(orderId: OrderId) {
-  return orderApi.detail1({
-    xUserId: DEFAULT_USER_ID,
-    id: Number(orderId),
-  })
+  return apiClient.get<unknown>(`/mall-trade-service/order/${Number(orderId)}`)
 }
 
 async function loadOrderData(orderId: OrderId, setOrder: SetOrder, setRefundAmount: SetAmount, setLoading: SetBoolean, t: Translate): Promise<void> {
   if (!orderId) return
   setLoading(true)
   try {
-    const response = await fetchRefundOrder(orderId)
-    if (response.data) {
-      setOrder(response.data)
-      setRefundAmount(String(response.data.order?.orderAmount || response.data.totalPrice || 0))
+    const response = unwrapApiData(await fetchRefundOrder(orderId))
+    if (response) {
+      setOrder(response)
+      const data = typeof response === 'object' && response !== null ? response as Record<string, unknown> : {}
+      const order = typeof data.order === 'object' && data.order !== null ? data.order as Record<string, unknown> : {}
+      setRefundAmount(String(order.orderAmount ?? data.totalPrice ?? 0))
     }
   } catch (error) {
     console.error('Failed to load order:', error)
@@ -59,11 +59,8 @@ async function loadOrderData(orderId: OrderId, setOrder: SetOrder, setRefundAmou
 async function loadHistoryData(orderId: OrderId, setRefundHistory: SetHistory): Promise<void> {
   if (!orderId) return
   try {
-    const response = await fetch(`${API_BASE_URL}/mall-trade-service/returnApply/order/${orderId}`)
-    const result = await response.json()
-    if (result.data) {
-      setRefundHistory(result.data)
-    }
+    const result = unwrapApiData(await apiClient.get<unknown>(`/mall-trade-service/returnApply/order/${orderId}`))
+    if (Array.isArray(result)) setRefundHistory(result)
   } catch (error) {
     console.error('Failed to load refund history:', error)
     Alert.alert('Error', 'Failed to load the refund history.')
@@ -122,19 +119,8 @@ function buildRefundPayload(
   }
 }
 
-async function callRefundApi(orderId: OrderId, payload: ReturnType<typeof buildRefundPayload>): Promise<any> {
-  const response = await fetch(
-    `${API_BASE_URL}/mall-trade-service/order/${orderId}/refund`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': String(DEFAULT_USER_ID),
-      },
-      body: JSON.stringify(payload),
-    }
-  )
-  return await response.json()
+async function callRefundApi(orderId: OrderId, payload: ReturnType<typeof buildRefundPayload>): Promise<unknown> {
+  return apiClient.post<unknown>(`/mall-trade-service/order/${orderId}/refund`, payload)
 }
 
 function showSubmitSuccess(router: AppRouter, t: Translate) {
@@ -180,7 +166,9 @@ async function submitRefund(ctx: RefundSubmitContext): Promise<void> {
       ctx.refundType
     )
     const result = await callRefundApi(ctx.orderId, payload)
-    if (result.code === 200) return showSubmitSuccess(ctx.router, ctx.t)
+    if (typeof result === 'object' && result !== null && 'code' in result && result.code === 200) {
+      return showSubmitSuccess(ctx.router, ctx.t)
+    }
   } catch (error) {
     Alert.alert(ctx.t('common.error'), ctx.t('refund.submit_failed'))
   } finally {
