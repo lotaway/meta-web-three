@@ -14,7 +14,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.netty.http.client.HttpClient;
 
 @AutoConfiguration
-@ConditionalOnClass(WebClient.class)
+@ConditionalOnClass({WebClient.class, ReactorClientHttpConnector.class, HttpClient.class})
 public class CommonReactiveClientAutoConfiguration {
 
     @Bean
