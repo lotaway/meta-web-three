@@ -19,6 +19,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 @Slf4j
 @Configuration
 @ConditionalOnProperty(name = "storage.type", havingValue = "s3")
+@ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 public class DefaultS3Config {
 
     @Value("${aws.region:未配置}")
