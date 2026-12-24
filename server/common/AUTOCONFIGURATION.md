@@ -125,7 +125,7 @@ All feature switches default to `false`.
 
 Servlet applications receive the common web defaults when the required Spring classes are present: the shared security configuration, a replaceable BCrypt `PasswordEncoder`, `RestTemplate` support and the common exception handler. These are not feature switches; a service can replace the corresponding beans. Reactive applications do not receive these Servlet components.
 
-`@RequirePermission` is enforced in every Servlet service by the common permission aspect. Each service that uses the annotation must provide a `PermissionChecker`. If no checker exists, annotated requests fail closed with HTTP 403; they are not silently allowed. Existing checker implementations are currently provided by mall-user and factory. Other services using `@RequirePermission` must add an implementation based on their own authorization model or remove annotations that are not intended to enforce access control.
+`@RequirePermission` is enforced in every Servlet service by the common permission aspect. Each service that uses the annotation must provide a `PermissionChecker`. If no checker exists, annotated requests fail closed with HTTP 403; they are not silently allowed. Existing checker implementations are currently provided by mall-user and factory. Finance and scm-logistics currently use `@RequirePermission` without a checker, so those annotated requests fail closed with HTTP 403 until each service provides a checker based on its own authorization model or the annotations are deliberately removed.
 
 ## Auto-configuration inventory
 
@@ -213,6 +213,7 @@ The following common dependencies are optional. A service must declare the relev
 - Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
 - RocksDB: `org.rocksdb:rocksdbjni`; required only for services enabling `log-storage`, `log-query` or `rocksdb-manager`
 - JWT: `jjwt-api`, `jjwt-impl`, `jjwt-jackson`; only gateway and mall-user enable JWT
+- OpenAPI UI: `springdoc-openapi-starter-webmvc-ui` is optional in common; Servlet services declare it directly, while gateway declares `springdoc-openapi-starter-webflux-ui`
 - Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`; optional local cache fallback: `caffeine`
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
@@ -230,5 +231,5 @@ The following common dependencies are optional. A service must declare the relev
 
 Common's default HTTP client configuration supplies `RestTemplate`; it no longer creates a `WebClient` for every Servlet service. `spring-boot-starter-web` is optional in common: Servlet services declare it directly in their own POM, while the Reactive gateway declares only WebFlux and does not inherit Spring MVC from common. Services using `WebClient` provide their own client configuration and declare WebFlux directly. Default beans use missing-bean conditions where the integration supports replacement. A service can provide its own DataSource, connection factory, template, client, publisher, storage service or scheduler integration without modifying common source.
 
-A disabled switch prevents common auto-configuration and filters the corresponding Spring Boot auto-configuration, including JDBC/DataSource/JPA, Redis data/health, Kafka, Quartz and RocketMQ, so an unused starter cannot silently create the integration. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints. Service governance is also disabled unless `meta.common.features.service-governance.enabled=true`; its tuning remains under `service-governance.*`.
+A disabled switch prevents the corresponding common auto-configuration. The import filter additionally gates Spring Boot Redis data/health, Kafka, Quartz and RocketMQ auto-configurations so unused starters cannot silently create those integrations. JDBC/DataSource/JPA/MyBatis auto-configuration is intentionally not filtered by the common database switch; services that declare and configure those dependencies retain control of their own database setup. Legacy `/config` URL blocking has been removed from common web defaults because it could also reject legitimate `/configuration` endpoints. Service governance is also disabled unless `meta.common.features.service-governance.enabled=true`; its tuning remains under `service-governance.*`.
 
