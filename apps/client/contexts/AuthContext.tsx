@@ -8,6 +8,10 @@ import { assertSuccess } from '@/lib/api/errors';
 const USER_ID_KEY = '@meta_web_three:user_id';
 const USER_DATA_KEY = '@meta_web_three:user_data';
 
+function isValidUserId(userId: unknown): userId is number {
+  return typeof userId === 'number' && Number.isSafeInteger(userId) && userId > 0;
+}
+
 interface PhoneLoginSession {
   token: string;
   userId: number;
@@ -30,7 +34,10 @@ async function requestPhoneLogin(phone: string, authCode: string): Promise<Phone
     if (!userData) {
       throw new Error('Unable to load user profile after phone login');
     }
-    return { token: fullToken, userId: userData.id ?? 0, userData };
+    if (!isValidUserId(userData.id)) {
+      throw new Error('Phone login response is missing a valid user ID');
+    }
+    return { token: fullToken, userId: userData.id, userData };
   } catch (error) {
     await clearToken();
     throw error;
@@ -85,7 +92,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ]);
 
       if (storedToken && storedUserId) {
-        const uid = parseInt(storedUserId, 10);
+        const uid = Number(storedUserId);
+        if (!Number.isSafeInteger(uid) || uid <= 0) {
+          await clearAuthState();
+          return;
+        }
         setAuthToken(storedToken);
         setUserId(uid);
         setIsAuthenticated(true);
@@ -119,6 +130,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function login(newToken: string, newUserId: number, userData?: UserDTO) {
+    if (!isValidUserId(newUserId)) {
+      throw new Error('Login requires a valid user ID');
+    }
     try {
       await Promise.all([
         persistToken(newToken),
@@ -153,7 +167,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       assertSuccess(response, '登录失败');
       if (response.data && response.data.token && response.data.user) {
         const { token: newToken, user: userData } = response.data;
-        const uid = userData.id ?? 0;
+        if (!isValidUserId(userData.id)) {
+          throw new Error('Login response is missing a valid user ID');
+        }
+        const uid = userData.id;
         
         await Promise.all([
           persistToken(newToken),
@@ -194,7 +211,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!userData) {
           throw new Error('Unable to load user profile after SSO login');
         }
-        const uid = userData.id ?? 0;
+        if (!isValidUserId(userData.id)) {
+          throw new Error('SSO login response is missing a valid user ID');
+        }
+        const uid = userData.id;
         await Promise.all([
           AsyncStorage.setItem(USER_ID_KEY, uid.toString()),
           AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData)),
