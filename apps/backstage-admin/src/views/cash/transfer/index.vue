@@ -270,7 +270,7 @@ onMounted(() => {
         <el-descriptions-item :label="t('cash.transfer.fromAccount')">{{ selectedTransfer.fromAccountName }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.transfer.toAccount')">{{ selectedTransfer.toAccountName }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.transfer.amount')">{{ selectedTransfer.currency }} {{ formatMoney(selectedTransfer.amount) }}</el-descriptions-item>
-        <el-descriptions-item :label="t('cash.transfer.type')">{{ selectedTransfer.type === 'INTERNAL_TRANSFER' ? t('cash.transfer.internal') : t('cash.transfer.external') }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.transfer.type')">{{ selectedTransfer.type === 'INTERNA_TRANSFER' ? t('cash.transfer.internal') : t('cash.transfer.external') }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.transfer.purpose')" :span="2">{{ selectedTransfer.purpose }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.transfer.transferDate')">{{ selectedTransfer.transferDate || '-' }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.transfer.createdAt')">{{ selectedTransfer.createdAt }}</el-descriptions-item>
