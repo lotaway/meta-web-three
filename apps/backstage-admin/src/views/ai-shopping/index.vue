@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, MagicStick } from '@element-plus/icons-vue'
 import {
@@ -21,7 +21,6 @@ const { t } = useI18n()
 const activeTab = ref('config')
 const loading = ref(false)
 
-// ==================== Config ====================
 const configs = ref<AiShoppingConfig[]>([])
 const configForm = ref({ configKey: '', configValue: '', description: '' })
 
@@ -43,7 +42,7 @@ const loadConfigs = async () => {
 const toggleAiEnabled = async (value: boolean) => {
   try {
     if (value) {
-      await saveAiShoppingConfigAPI({ configKey: ENABLED_KEY, configValue: 'true', description: '全局启用 AI 辅助购物' })
+      await saveAiShoppingConfigAPI({ configKey: ENABLED_KEY, configValue: 'true', description: t('aiShopping.globalEnableDescription') })
     } else {
       const row = configs.value.find((c) => c.configKey === ENABLED_KEY)
       if (row) {
@@ -90,7 +89,6 @@ const suggestKey = (example: string) => {
   configForm.value.configKey = example
 }
 
-// ==================== Index ====================
 const indexStatus = ref<AiIndexStatus | null>(null)
 const indexLoading = ref(false)
 
@@ -117,7 +115,6 @@ const rebuildIndex = async (type: string) => {
   }
 }
 
-// ==================== Provider test ====================
 const providerTesting = ref('')
 const providerResults = ref<Record<string, string>>({})
 
@@ -127,21 +124,20 @@ const testProvider = async (type: string) => {
     const res = await testAiProviderAPI(type)
     const data = res.data
     if (data?.success) {
-      providerResults.value[type] = `成功 (${data.responseTimeMs}ms)`
+      providerResults.value[type] = t('aiShopping.providerSuccess', { time: data.responseTimeMs })
       ElMessage.success(t('aiShopping.providerConnected', { type: type }))
     } else {
-      providerResults.value[type] = `失败: ${data?.error || 'unknown'}`
+      providerResults.value[type] = `${t('aiShopping.failurePrefix')}: ${data?.error || t('aiShopping.unknown')}`
       ElMessage.error(t('aiShopping.providerConnectFailed', { type: type }))
     }
   } catch (e) {
     console.error('[testProvider]', e)
-    providerResults.value[type] = '请求失败'
+    providerResults.value[type] = t('aiShopping.requestFailed')
   } finally {
     providerTesting.value = ''
   }
 }
 
-// ==================== Logs ====================
 const logs = ref<AiSearchLog[]>([])
 const loadLogs = async () => {
   try {
@@ -158,12 +154,12 @@ const refreshAll = async () => {
   loading.value = false
 }
 
-const searchTypeLabels: Record<string, string> = {
-  TEXT_CORRECT: '文本纠错',
-  SMART_MATCH: '智能匹配',
-  IMAGE_SEARCH: '以图搜图',
-  COMBINED_SEARCH: '一站式搜索',
-}
+const searchTypeLabels = computed<Record<string, string>>(() => ({
+  TEXT_CORRECT: t('aiShopping.textCorrection'),
+  SMART_MATCH: t('aiShopping.smartMatching'),
+  IMAGE_SEARCH: t('aiShopping.imageSearch'),
+  COMBINED_SEARCH: t('aiShopping.combinedSearch'),
+}))
 
 onMounted(() => {
   loadConfigs()
@@ -190,7 +186,7 @@ onMounted(() => {
     </div>
 
     <el-tabs v-model="activeTab" class="ai-tabs">
-      <!-- ==================== Config ==================== -->
+      
       <el-tab-pane :label="t('aiShopping.providerConfig')" name="config">
         <el-row :gutter="16">
           <el-col :span="10">
@@ -200,16 +196,16 @@ onMounted(() => {
               </template>
               <el-form label-width="90px">
                 <el-form-item label="Key">
-                  <el-input v-model="configForm.configKey" placeholder="如 embedding.base-url" />
+                  <el-input v-model="configForm.configKey"  :placeholder="t('aiShopping.configKeyPlaceholder')" />
                 </el-form-item>
                 <el-form-item label="Value">
-                  <el-input v-model="configForm.configValue" placeholder="配置值" />
+                  <el-input v-model="configForm.configValue"  :placeholder="t('aiShopping.configValuePlaceholder')" />
                 </el-form-item>
-                <el-form-item label="说明">
-                  <el-input v-model="configForm.description" placeholder="用途说明（可选）" />
+                <el-form-item  :label="t('aiShopping.description')">
+                  <el-input v-model="configForm.description"  :placeholder="t('aiShopping.descriptionPlaceholder')" />
                 </el-form-item>
                 <el-form-item>
-                  <el-button type="primary" @click="saveConfig">保存</el-button>
+                  <el-button type="primary" @click="saveConfig">{{ t('common.save') }}</el-button>
                   <el-button
                     v-for="key in ['embedding.base-url', 'embedding.api-key', 'embedding.model', 'llm.base-url', 'llm.api-key', 'llm.model', 'image-embedding.base-url', 'image-embedding.api-key', 'image-embedding.model', 'vector.store', 'milvus.host', 'milvus.port']"
                     :key="key"
@@ -228,8 +224,8 @@ onMounted(() => {
               <el-table :data="configs" border size="small">
                 <el-table-column prop="configKey" label="Key" min-width="200" />
                 <el-table-column prop="configValue" label="Value" min-width="140" show-overflow-tooltip />
-                <el-table-column prop="description" label="说明" min-width="120" show-overflow-tooltip />
-                <el-table-column label="操作" width="80" align="center">
+                <el-table-column prop="description"  :label="t('aiShopping.description')" min-width="120" show-overflow-tooltip />
+                <el-table-column  :label="t('common.actions')" width="80" align="center">
                   <template #default="{ row }">
                     <el-button link type="danger" @click="removeConfig(row as AiShoppingConfig)">{{ t('common.delete') }}</el-button>
                   </template>
@@ -240,43 +236,43 @@ onMounted(() => {
         </el-row>
       </el-tab-pane>
 
-      <!-- ==================== Index ==================== -->
-      <el-tab-pane label="向量索引" name="index">
+      
+      <el-tab-pane :label="t('aiShopping.vectorIndex')" name="index">
         <el-card shadow="never" class="mb-16">
           <template #header>
             <span>{{ t('aiShopping.milvusStatus') }}</span>
           </template>
           <el-descriptions :column="2" border v-if="indexStatus">
-            <el-descriptions-item label="向量存储">
+            <el-descriptions-item :label="t('aiShopping.vectorStorage')">
               <el-tag>{{ indexStatus.vectorStore }}</el-tag>
             </el-descriptions-item>
-            <el-descriptions-item label="文本集合">{{ indexStatus.collectionText }}</el-descriptions-item>
-            <el-descriptions-item label="图像集合">{{ indexStatus.collectionImage }}</el-descriptions-item>
-            <el-descriptions-item label="状态">
+            <el-descriptions-item :label="t('aiShopping.textCollection')">{{ indexStatus.collectionText }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiShopping.imageCollection')">{{ indexStatus.collectionImage }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiShopping.status')">
               <el-tag :type="String(indexStatus.status?.status || '').toLowerCase().includes('idle') ? 'success' : 'warning'">
                 {{ (indexStatus.status?.status as string) || '-' }}
               </el-tag>
             </el-descriptions-item>
-            <el-descriptions-item label="商品数" :span="2">
+            <el-descriptions-item :label="t('aiShopping.productCount')" :span="2">
               {{ String(indexStatus.status?.productCount ?? '-') }}
             </el-descriptions-item>
-            <el-descriptions-item label="最近重建" :span="2">
+            <el-descriptions-item :label="t('aiShopping.lastRebuilt')" :span="2">
               {{ String(indexStatus.status?.lastRebuiltAt ?? '-') }}
             </el-descriptions-item>
-            <el-descriptions-item label="错误信息" :span="2">
+            <el-descriptions-item :label="t('aiShopping.errorInfo')" :span="2">
               {{ String(indexStatus.status?.error ?? '-') }}
             </el-descriptions-item>
           </el-descriptions>
           <div class="mt-16">
-            <el-button type="primary" :loading="indexLoading" @click="rebuildIndex('all')">重建全部索引</el-button>
-            <el-button :loading="indexLoading" @click="rebuildIndex('text')">仅重建文本索引</el-button>
-            <el-button :loading="indexLoading" @click="rebuildIndex('image')">仅重建图像索引</el-button>
+            <el-button type="primary" :loading="indexLoading" @click="rebuildIndex('all')">{{ t('aiShopping.rebuildAll') }}</el-button>
+            <el-button :loading="indexLoading" @click="rebuildIndex('text')">{{ t('aiShopping.rebuildText') }}</el-button>
+            <el-button :loading="indexLoading" @click="rebuildIndex('image')">{{ t('aiShopping.rebuildImage') }}</el-button>
           </div>
         </el-card>
       </el-tab-pane>
 
-      <!-- ==================== Provider tests ==================== -->
-      <el-tab-pane label="Provider 测试" name="provider">
+      
+      <el-tab-pane :label="t('aiShopping.providerTests')" name="provider">
         <el-card shadow="never">
           <template #header>
             <span>{{ t('aiShopping.connectivityTest') }}</span>
@@ -288,14 +284,14 @@ onMounted(() => {
               :loading="providerTesting === t"
               @click="testProvider(t)"
             >
-              {{ t === 'embedding' ? '测试文本嵌入' : t === 'image' ? '测试图像嵌入' : '测试 LLM' }}
+              {{ t === 'embedding' ? t('aiShopping.testTextEmbedding') : t === 'image' ? t('aiShopping.testImageEmbedding') : t('aiShopping.testLlm') }}
             </el-button>
             <span
               v-for="t in ['embedding', 'image', 'llm']"
               :key="`r-${t}`"
               v-show="providerResults[t]"
               class="provider-result"
-              :class="{ error: providerResults[t]?.startsWith('失败') }"
+              :class="{ error: providerResults[t]?.startsWith(t('aiShopping.failurePrefix')) }"
             >
               [{{ t }}] {{ providerResults[t] }}
             </span>
@@ -303,27 +299,27 @@ onMounted(() => {
         </el-card>
       </el-tab-pane>
 
-      <!-- ==================== Logs ==================== -->
-      <el-tab-pane label="搜索日志" name="logs">
+      
+      <el-tab-pane :label="t('aiShopping.searchLogs')" name="logs">
         <el-card shadow="never">
           <template #header>
             <span>{{ t('aiShopping.recentLogs') }}</span>
           </template>
           <el-table :data="logs" border size="small">
-            <el-table-column prop="id" label="ID" width="70" />
-            <el-table-column label="类型" width="110">
+            <el-table-column prop="id" :label="t('aiShopping.id')" width="70" />
+            <el-table-column  :label="t('aiShopping.type')" width="110">
               <template #default="{ row }">
                 <el-tag size="small">{{ searchTypeLabels[row.searchType] || row.searchType }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="userId" label="用户" width="80">
+            <el-table-column prop="userId" :label="t('aiShopping.user')" width="80">
               <template #default="{ row }">{{ row.userId ?? '-' }}</template>
             </el-table-column>
-            <el-table-column prop="queryText" label="原始词" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="correctedText" label="纠错词" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="resultCount" label="结果数" width="80" align="center" />
-            <el-table-column prop="responseTimeMs" label="耗时(ms)" width="90" align="center" />
-            <el-table-column prop="createdAt" label="时间" width="180" />
+            <el-table-column prop="queryText" :label="t('aiShopping.originalQuery')" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="correctedText" :label="t('aiShopping.correctedQuery')" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="resultCount" :label="t('aiShopping.resultCount')" width="80" align="center" />
+            <el-table-column prop="responseTimeMs" :label="t('aiShopping.responseTime')" width="90" align="center" />
+            <el-table-column prop="createdAt" :label="t('aiShopping.time')" width="180" />
           </el-table>
         </el-card>
       </el-tab-pane>
