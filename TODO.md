@@ -185,7 +185,9 @@
 - 已实现（admin）：`views/cash/forecast/index.vue` 新增预测日期、预测区间、币种、期初余额及可增删预测明细表单；明细支持分类、流入/流出、金额、预计日期和置信度。
 - 已实现（admin）：`views/cash/reconciliation/index.vue` 新增银行账户选择、对账日期区间、银行余额、账面余额和备注表单；服务端从可信 `X-User-Id` 记录创建人，并从银行账户数据读取名称。
 - 已实现（admin）：`views/cash/account/index.vue` 新增银行账户表单与创建流程，调用已有 `createBankAccountAPI`，包含必填校验、成功后刷新列表，并将账户操作反馈、状态和表单文案改为中英文 i18n；gateway 对 `/finance-service/api/cash/**` 增加 ADMIN-only 限制，并在 finance `schema.sql` 补充此前缺失的 `bank_account` 表与查询索引。
-  - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及中文硬编码，违反 DEVELOPMENT.md:102；9 个文件超 500 行（`views/oms/order/orderDetail.vue` 712 等）； 仍用 `ElMessage.info('not implemented yet')` 代替 Add/Edit/Detail 实现。
+  - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及中文硬编码，违反 DEVELOPMENT.md:102；多个文件超过 500 行（`views/oms/order/orderDetail.vue` 等），需重新统计并拆分。
+  - 已完成（cash admin）：银行账户、资金调拨、银行对账、现金流预测均已实现新增流程；资金计划已实现新增、草稿头字段编辑和详情查看。
+  - 遗留（MEDIUM，cash admin）：银行账户、资金调拨、银行对账、现金流预测仍缺少编辑/详情；资金计划编辑暂不支持修改明细行。需按业务状态定义可编辑字段及审批后不可变规则。
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
 
 - [ ] 补齐两个客户端的响应式与可访问性缺口。
