@@ -76,7 +76,7 @@ public class EncryptionAspect {
             return;
         }
 
-        processAnnotatedFields(value, encrypt);
+        processAnnotatedFields(value, encrypt, visited);
     }
 
     private Object invokeGetter(Object value, String name) {
@@ -100,15 +100,17 @@ public class EncryptionAspect {
                 || value instanceof Class<?>;
     }
 
-    private void processAnnotatedFields(Object value, boolean encrypt) {
+    private void processAnnotatedFields(Object value, boolean encrypt, IdentityHashMap<Object, Boolean> visited) {
         try {
             Class<?> type = value.getClass();
             while (type != null && type != Object.class) {
                 for (Field field : type.getDeclaredFields()) {
                     EncryptField annotation = field.getAnnotation(EncryptField.class);
-                    if (annotation == null || !annotation.encrypt()) continue;
                     if (!field.trySetAccessible()) {
-                        throw new IllegalAccessException("Cannot access encrypted field " + field.getName());
+                        if (annotation != null && annotation.encrypt()) {
+                            throw new IllegalAccessException("Cannot access encrypted field " + field.getName());
+                        }
+                        continue;
                     }
                     Object fieldValue = field.get(value);
                     if (annotation != null && annotation.encrypt()) {
@@ -119,7 +121,7 @@ public class EncryptionAspect {
                         }
                     } else if (fieldValue != null
                             && fieldValue.getClass().getName().startsWith("com.metawebthree.")) {
-                        process(fieldValue, encrypt, new IdentityHashMap<>());
+                        process(fieldValue, encrypt, visited);
                     }
                 }
                 type = type.getSuperclass();
