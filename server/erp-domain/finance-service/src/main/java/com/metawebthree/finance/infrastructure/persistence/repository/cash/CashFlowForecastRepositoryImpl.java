@@ -53,6 +53,22 @@ public class CashFlowForecastRepositoryImpl implements CashFlowForecastRepositor
     }
 
     @Override
+    public Optional<CashFlowForecast> findLatestByVersionGroupId(String versionGroupId) {
+        return Optional.ofNullable(forecastMapper.selectOne(new LambdaQueryWrapper<CashFlowForecastDO>()
+                .eq(CashFlowForecastDO::getVersionGroupId, versionGroupId)
+                .orderByDesc(CashFlowForecastDO::getVersionNumber)
+                .last("LIMIT 1"))).map(this::toEntityWithItems);
+    }
+
+    @Override
+    public List<CashFlowForecast> findVersionsByVersionGroupId(String versionGroupId) {
+        return forecastMapper.selectList(new LambdaQueryWrapper<CashFlowForecastDO>()
+                .eq(CashFlowForecastDO::getVersionGroupId, versionGroupId)
+                .orderByDesc(CashFlowForecastDO::getVersionNumber))
+                .stream().map(this::toEntityWithItems).toList();
+    }
+
+    @Override
     public List<CashFlowForecast> findAll() {
         return forecastMapper.selectList(new LambdaQueryWrapper<CashFlowForecastDO>()
                 .orderByDesc(CashFlowForecastDO::getForecastDate))
