@@ -15,3 +15,4 @@ com.metawebthree.common.autoconfigure.PermissionAutoConfiguration
 com.metawebthree.common.autoconfigure.QuartzAutoConfiguration
 com.metawebthree.common.governance.ServiceGovernanceAutoConfiguration
 com.metawebthree.common.autoconfigure.CommonFeatureAutoConfiguration
+com.metawebthree.common.autoconfigure.LogQueryAutoConfiguration

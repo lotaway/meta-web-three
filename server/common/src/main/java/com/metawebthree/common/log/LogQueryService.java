@@ -9,45 +9,33 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
-import java.util.StringJoiner;
 
 /**
  * Service for querying logs from RocksDB with multi-dimensional filtering
  */
-@Service
 @ConditionalOnProperty(prefix = "meta.common.features.log-query", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "meta.common.features.log-storage", name = "enabled", havingValue = "true")
 public class LogQueryService {
 
     private static final Logger logger = LoggerFactory.getLogger(LogQueryService.class);
 
-    @Value("${logging.data-path:logs/rocksdb-logs}")
+    @Value("${logging.rocksdb-log-path:logs/rocksdb-logs}")
     private String logPath;
-    
+
     private RocksDB db;
-    private String serviceName;
     private static final String SEQ_KEY = "SystemOut";
     
     @PostConstruct
     public void init() {
-        Properties properties = System.getProperties();
-        serviceName = System.getProperty("APPLICATION_NAME");
-        if (serviceName == null) {
-            serviceName = System.getProperty("spring.boot.project.name", "default");
-        }
-        
         RocksDB.loadLibrary();
         try (final Options options = new Options().setCreateIfMissing(true)) {
-            var sj = new StringJoiner("/");
-            sj.add(logPath).add(serviceName);
-            String path = new File(sj.toString()).getAbsolutePath();
+            String path = new File(logPath).getAbsolutePath();
             
             File dir = new File(path);
             if (!dir.exists()) {

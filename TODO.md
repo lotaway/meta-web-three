@@ -22,13 +22,14 @@
   - [ ] 1. 建立 common 自动配置清单与依赖关系图。
     - 已完成首轮盘点：自动配置入口、数据库/Redis/ES/RocketMQ/Kafka/对象存储/Quartz，以及 trace/tenant/audit/metrics/alert/encryption；发现 Redis、Kafka、Quartz 的 Spring Boot classpath 自动配置会绕过 common 自身开关，已增加统一导入过滤器。
     - 已完成 Zookeeper/Dubbo 首轮迁移：common 默认关闭 Spring Cloud Zookeeper discovery、Dubbo registry 默认 `N/A`；13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper，已识别的 Dubbo provider/consumer 显式设置 registry address；Reactive discovery wrapper 仅在 Reactive 应用且开关开启时注册。
-    - 遗留：继续扫描 common 全量 stereotype 和本地 RocksDB 等组件，形成完整清单。
+    - 已补齐 legacy audit 与 RocksDB：旧 `com.meta.common.audit` Service/Aspect/Controller 受 audit 开关控制；Logback RocksDB appender 默认不打开数据库；`LogQueryService` 通过独立自动配置注册且同时要求 log-storage 与 log-query 开启；独立 `RocksDBManager` 的定时清理默认关闭。
+    - 遗留：继续扫描 common 全量 stereotype 和其他本地组件，形成完整清单。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
     - 对每项记录触发条件、Bean、初始化副作用、外部连接目标、依赖库及当前使用服务。
     - 标记 Spring Boot 自身的 classpath 自动配置可能造成的隐式连接，不能只检查 common 自己声明的 Bean。
   - [x] 2. 定义统一的配置约定与默认行为。
-    - 已落实 `meta.common.features.*.enabled` 的独立开关，未配置时默认关闭；补充 `scheduler`、`ai-test`、`log-query` 等已有可选功能的开关。
+    - 已落实 `meta.common.features.*.enabled` 的独立开关，未配置时默认关闭；补充 `scheduler`、`ai-test`、`log-storage`、`log-query`、`rocksdb-manager` 等已有可选功能的开关。
     - 统一使用 `meta.common.storage.*.enabled` 管理数据库、Redis、Elasticsearch、RocketMQ、对象存储、Kafka Domain Event 等外部能力。
     - 统一使用 `meta.common.features.*.enabled` 管理 trace、audit、metrics、alert、encryption、tenant 等横切能力。
     - 所有可选外部能力和横切功能默认关闭；确需保持兼容的既有服务必须在服务自己的配置文件中显式开启。
@@ -71,7 +72,7 @@
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
   - [ ] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 默认关闭/显式开启测试。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 默认关闭/显式开启；legacy audit/RocksDB 默认关闭。
     - 遗留：补齐 Redis/ES/Kafka/RocketMQ 的启用态与无网络副作用测试，并实际运行测试。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
@@ -86,7 +87,7 @@
     - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
     - 更新 common 配置文档和各服务配置示例，记录开关、默认值、覆盖方式及迁移说明。
   - [ ] 10. 清理旧装配入口并验收。
-    - 已移除 Redis/Quartz/RocketMQ/对象存储部分服务类的 stereotype，避免宽扫描时绕过 opt-in；仍需继续扫描其他 common 配置类和组件，确认没有重复注册路径。
+    - 已移除 Redis/Quartz/RocketMQ/对象存储等部分服务类的 stereotype；legacy audit、RocksDBManager、log-query 等组件增加条件，LogQueryService 改为自动配置注册，避免宽扫描时绕过 opt-in；仍需继续扫描其他 common 配置类和组件，确认没有重复注册路径。
     - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
     - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
     - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。

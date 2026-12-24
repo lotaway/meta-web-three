@@ -1,15 +1,18 @@
 <configuration>
+    <springProperty scope="context" name="rocksdbLogEnabled" source="meta.common.features.log-storage.enabled" defaultValue="false"/>
+    <springProperty scope="context" name="rocksdbLogPath" source="logging.rocksdb-log-path" defaultValue="logs/rocksdb-logs"/>
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
-    <appender name="ROCKSDB" class="com.metawebthree.common.config.LogRocksDBAppender" />
+    <appender name="ROCKSDB" class="com.metawebthree.common.config.LogRocksDBAppender">
+        <enabled>${rocksdbLogEnabled}</enabled>
+        <logPath>${rocksdbLogPath}</logPath>
+    </appender>
     <root level="INFO">
-        <appender-ref ref="ROCKSDB" />
-    </root>
-    <root level="ERROR">
         <appender-ref ref="CONSOLE" />
+        <appender-ref ref="ROCKSDB" />
     </root>
     <logger name="org.springframework.cloud.zookeeper" level="DEBUG" additivity="false">
         <appender-ref ref="CONSOLE" />

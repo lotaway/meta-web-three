@@ -1,6 +1,7 @@
 package com.meta.common.audit;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -9,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
+@ConditionalOnProperty(prefix = "meta.common.features.audit", name = "enabled", havingValue = "true")
 @RequestMapping("/api/audit")
 public class AuditController {
 
