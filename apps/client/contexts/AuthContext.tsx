@@ -107,14 +107,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (storedToken && storedUserId) {
         const uid = Number(storedUserId);
-        if (!Number.isSafeInteger(uid) || uid <= 0) {
+        if (!isValidUserId(uid)) {
           await clearAuthState();
           return;
         }
         setAuthToken(storedToken);
         setUserId(uid);
         setIsAuthenticated(true);
-          if (storedUserData) {
+        if (storedUserData) {
           try {
             setUser(JSON.parse(storedUserData));
           } catch {
