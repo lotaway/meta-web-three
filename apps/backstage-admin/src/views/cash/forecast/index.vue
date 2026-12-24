@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { createCashFlowForecastAPI, getCashFlowForecastAPI, listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
+import { createCashFlowForecastAPI, createCashFlowForecastVersionAPI, getCashFlowForecastAPI, getCashFlowForecastVersionsAPI, listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
 import type { CashFlowForecast } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import { Plus } from '@element-plus/icons-vue'
@@ -10,6 +10,9 @@ const list = ref<CashFlowForecast[]>([])
 const listLoading = ref(true)
 const dialogVisible = ref(false)
 const detailVisible = ref(false)
+const versionHistoryVisible = ref(false)
+const versionHistory = ref<CashFlowForecast[]>([])
+const editingSourceId = ref<number | null>(null)
 const detailLoading = ref(false)
 const selectedForecast = ref<CashFlowForecast | null>(null)
 const saveLoading = ref(false)
@@ -46,6 +49,7 @@ const getList = async () => {
 }
 
 const handleAdd = () => {
+  editingSourceId.value = null
   Object.assign(forecastForm, {
     forecastDate: '',
     startDate: '',
@@ -56,6 +60,50 @@ const handleAdd = () => {
     items: []
   })
   dialogVisible.value = true
+}
+
+const handleCreateVersion = async (row: CashFlowForecast) => {
+  detailLoading.value = true
+  try {
+    const response = await getCashFlowForecastAPI(row.id)
+    const forecast = response.data
+    editingSourceId.value = forecast.id
+    Object.assign(forecastForm, {
+      forecastDate: forecast.forecastDate,
+      startDate: forecast.startDate,
+      endDate: forecast.endDate,
+      currency: forecast.currency,
+      openingBalance: forecast.openingBalance,
+      remark: forecast.remark || '',
+      items: (forecast.items || []).map(item => ({
+        categoryCode: item.categoryCode,
+        categoryName: item.categoryName,
+        flowDirection: item.flowDirection as 'INFLOW' | 'OUTFLOW',
+        amount: item.amount,
+        predictedDate: item.predictedDate,
+        description: item.description || '',
+        confidenceLevel: item.confidenceLevel ?? 100,
+        remark: item.remark || ''
+      }))
+    })
+    dialogVisible.value = true
+  } catch (error) {
+    console.error('Failed to load forecast for versioning:', error)
+    ElMessage.error(t('cash.forecast.detailFailed'))
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+const handleViewVersions = async (row: CashFlowForecast) => {
+  try {
+    const response = await getCashFlowForecastVersionsAPI(row.id)
+    versionHistory.value = response.data || []
+    versionHistoryVisible.value = true
+  } catch (error) {
+    console.error('Failed to load forecast versions:', error)
+    ElMessage.error(t('cash.forecast.detailFailed'))
+  }
 }
 
 const handleAddItem = () => {
@@ -88,7 +136,7 @@ const handleCreate = async () => {
   }
   saveLoading.value = true
   try {
-    await createCashFlowForecastAPI({
+    const payload = {
       forecastDate: forecastForm.forecastDate,
       startDate: forecastForm.startDate,
       endDate: forecastForm.endDate,
@@ -96,12 +144,17 @@ const handleCreate = async () => {
       openingBalance: forecastForm.openingBalance,
       remark: forecastForm.remark,
       items: forecastForm.items
-    })
+    }
+    if (editingSourceId.value === null) {
+      await createCashFlowForecastAPI(payload)
+    } else {
+      await createCashFlowForecastVersionAPI(editingSourceId.value, payload)
+    }
     ElMessage.success(t('cash.forecast.createSuccess'))
     dialogVisible.value = false
     await getList()
   } catch (error) {
-    console.error('Failed to create forecast:', error)
+    console.error('Failed to save forecast:', error)
     ElMessage.error(t('cash.forecast.createFailed'))
   } finally {
     saveLoading.value = false
@@ -169,7 +222,8 @@ onMounted(() => {
       
       <el-table v-loading="listLoading" :data="list" border style="width: 100%">
         <el-table-column prop="id"  :label="t('cash.forecast.id')" width="80" />
-        <el-table-column prop="forecastNo"  :label="t('cash.forecast.forecastNo')" width="180" />
+        <el-table-column prop="forecastNo" :label="t('cash.forecast.forecastNo')" width="180" />
+        <el-table-column prop="versionNumber" :label="t('cash.forecast.version')" width="90" />
         <el-table-column prop="forecastDate"  :label="t('cash.forecast.forecastDate')" width="150" />
         <el-table-column prop="startDate"  :label="t('cash.forecast.startDate')" width="120" />
         <el-table-column prop="endDate"  :label="t('cash.forecast.endDate')" width="120" />
@@ -197,12 +251,14 @@ onMounted(() => {
         <el-table-column fixed="right"  :label="t('cash.forecast.operations')" width="150">
           <template #default="{ row }">
             <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as CashFlowForecast)">{{ t('cash.forecast.view') }}</el-button>
+            <el-button link type="primary" size="small" @click="handleCreateVersion(row as CashFlowForecast)">{{ t('cash.forecast.newVersion') }}</el-button>
+            <el-button link size="small" @click="handleViewVersions(row as CashFlowForecast)">{{ t('cash.forecast.versionHistory') }}</el-button>
             <el-button link type="danger" size="small" @click="handleDelete(row as CashFlowForecast)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog v-model="dialogVisible" :title="t('cash.forecast.createTitle')" width="900px">
+    <el-dialog v-model="dialogVisible" :title="editingSourceId === null ? t('cash.forecast.createTitle') : t('cash.forecast.newVersion')" width="900px">
       <el-form :model="forecastForm" label-width="140px">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -283,6 +339,14 @@ onMounted(() => {
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
       </template>
+    </el-dialog>
+    <el-dialog v-model="versionHistoryVisible" :title="t('cash.forecast.versionHistory')" width="700px">
+      <el-table :data="versionHistory" border>
+        <el-table-column prop="versionNumber" :label="t('cash.forecast.version')" width="100" />
+        <el-table-column prop="forecastNo" :label="t('cash.forecast.forecastNo')" />
+        <el-table-column prop="createdAt" :label="t('cash.forecast.createdAt')" />
+        <el-table-column prop="previousVersionId" :label="t('cash.forecast.previousVersion')" />
+      </el-table>
     </el-dialog>
     <el-dialog v-model="detailVisible" :title="t('cash.forecast.detailTitle')" width="900px">
       <el-descriptions v-if="selectedForecast" :column="2" border>
