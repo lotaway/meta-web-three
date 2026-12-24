@@ -1941,6 +1941,12 @@ export default {
     },
     account: {
       title: 'Bank Account',
+      view: 'View',
+      detailTitle: 'Bank Account Details',
+      detailFailed: 'Failed to load bank account details',
+      frozenAmount: 'Frozen Amount',
+      creatorName: 'Creator',
+      createdAt: 'Created At',
       createTitle: 'Create Bank Account',
       createSuccess: 'Bank account created successfully',
       createFailed: 'Failed to create bank account',
