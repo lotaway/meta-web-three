@@ -1,5 +1,7 @@
 package com.metawebthree.gateway.client;
 
+import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.generated.rpc.*;
 import com.metawebthree.supplychain.generated.rpc.*;
 import lombok.extern.slf4j.Slf4j;
@@ -26,9 +28,9 @@ public class InventoryClient {
             GetInventoryResponse response = inventoryService.getInventory(request);
             return buildInventoryResult(response);
         } catch (Exception e) {
-            log.error("Failed to get inventory by productId: {}, error: {}", productId, e.getMessage());
+            log.error("Failed to get inventory by productId: {}", productId, e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get inventory by productId: " + productId, e);
         }
-        return new HashMap<>();
     }
 
     private Map<String, Object> buildInventoryResult(GetInventoryResponse response) {
@@ -59,8 +61,8 @@ public class InventoryClient {
             alerts.add(summary);
             return alerts;
         } catch (Exception e) {
-            log.error("Failed to get inventory alerts: {}", e.getMessage());
+            log.error("Failed to get inventory alerts", e);
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get inventory alerts", e);
         }
-        return new ArrayList<>();
     }
 }
