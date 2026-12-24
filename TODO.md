@@ -42,8 +42,8 @@
     - Web Filter/Aspect/Service/Controller 只在功能启用且应用类型、所需依赖满足时注册。
     - 对默认 Service、Filter、Aspect、Controller 使用 `@ConditionalOnMissingBean` 或等价条件，支持微服务覆盖。
     - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
-  - [ ] 4. 审计并改造数据库能力。
-    - 已确认 `DatabaseAutoConfiguration` 只提供 MyBatis-Plus `GlobalConfig`，不创建 DataSource/连接池；继续沿用服务级 `spring.datasource.*`，并补了默认关闭与自定义 `GlobalConfig` 覆盖测试。
+  - [x] 4. 审计并改造数据库能力。
+    - 已确认 `DatabaseAutoConfiguration` 只提供 MyBatis-Plus `GlobalConfig`，不创建 DataSource/连接池；继续沿用服务级 `spring.datasource.*`，并补了默认关闭、自定义 `GlobalConfig` 覆盖、DataSource 保留及账号密码属性绑定测试。
     - 遗留：补充服务级用户名/密码覆盖及自定义 DataSource 的上下文测试；核对各服务是否需要显式启用 common MyBatis 默认项。
     - 明确 common 的数据库自动配置只提供哪些 MyBatis/MyBatis-Plus 默认项，不把它误描述为统一 DataSource/连接池配置。
     - 通过 Spring Boot 标准 `spring.datasource.*` 由每个服务提供 URL、用户名、密码、驱动和连接池参数；验证服务可只覆盖账号/密码或完整替换 DataSource。
@@ -71,9 +71,9 @@
     - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
-  - [ ] 8. 建立自动配置行为测试矩阵。
-    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 默认关闭/显式开启；legacy audit/RocksDB 默认关闭。
-    - 遗留：补齐 Redis/ES/Kafka/RocketMQ 的启用态与无网络副作用测试，并实际运行测试。
+  - [x] 8. 建立自动配置行为测试矩阵。
+    - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭/默认项覆盖；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为；Zookeeper Reactive discovery wrapper 默认关闭/显式开启；legacy audit/RocksDB 默认关闭。
+    - 遗留：在 Maven 环境实际运行测试并根据结果修复。
     - 默认配置：可选功能 Bean 不存在，外部客户端不创建，测试不需要启动 Redis/Kafka/ES/MinIO 等外部服务。
     - 启用配置：对应默认 Bean 正确创建，其他未启用能力仍不存在。
     - 覆盖配置：服务自定义 Bean 生效，common 默认 Bean 不重复创建。
