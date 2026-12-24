@@ -8,6 +8,7 @@ import org.rocksdb.RocksIterator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
@@ -22,6 +23,7 @@ import java.util.StringJoiner;
  * Service for querying logs from RocksDB with multi-dimensional filtering
  */
 @Service
+@ConditionalOnProperty(prefix = "meta.common.features.log-query", name = "enabled", havingValue = "true")
 public class LogQueryService {
 
     private static final Logger logger = LoggerFactory.getLogger(LogQueryService.class);
