@@ -258,7 +258,8 @@
 
 - [ ] 领域层去框架依赖。
   - 已完成：`ScadaDomainServiceImpl` 已迁移至 application 层，使用 `Optional<TelemetryStore>`/`Optional<CommandPublisher>` 与 `DeviceRegistrationPort`/`TelemetryPayloadParser`；Jackson 和 DeviceRepository 仅留在 infrastructure adapter，应用服务不再直接依赖 Spring `ObjectProvider` 或 Jackson。
-  - 遗留：继续拆分 application service 中超过合理长度的方法，明确 payload 解析失败和设备注册失败的上层错误映射。
+  - 已完成：`ScadaDomainServiceImpl` 的 dashboard metrics、设备状态汇总、Andon 告警汇总和生产统计查询拆分为职责单一的查询/聚合/映射方法，保持原有筛选和统计口径。
+- 遗留：继续拆分其余超过合理长度的方法，明确 payload 解析失败和设备注册失败的上层错误映射。
 
 - [ ] 消除重复 bean。
   - 问题（MEDIUM）：有 `ApplicationContextRunner` 测试，但未证明完整生产上下文中不存在同类型的自动装配冲突，且任务关联改动仍引入 framework-aware domain service。
