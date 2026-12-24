@@ -119,6 +119,10 @@ public class CashQueryService {
         return cashFlowForecastRepository.findById(id).orElse(null);
     }
 
+    public List<CashFlowForecast> getCashFlowForecastVersions(String versionGroupId) {
+        return cashFlowForecastRepository.findVersionsByVersionGroupId(versionGroupId);
+    }
+
     public List<CashFlowForecast> listAllCashFlowForecasts() {
         return cashFlowForecastRepository.findAll();
     }
