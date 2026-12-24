@@ -85,7 +85,7 @@ public class RocksDBManager {
 
     public <T> List<T> getLogs(String topic, String type, Class<T> clazz) throws Exception {
         List<T> result = new ArrayList<>();
-        String prefix = getPrefix(topic, type).toString();
+        String prefix = getPrefix(topic, type).toString() + ":";
         try (RocksIterator it = db.newIterator()) {
             for (it.seek(prefix.getBytes()); it.isValid(); it.next()) {
                 String k = new String(it.key());
