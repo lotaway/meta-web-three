@@ -8,25 +8,32 @@ export const DEFAULT_TOKEN_TTL_MS = Number.isFinite(configuredTtl) && configured
   ? configuredTtl
   : 24 * 60 * 60 * 1000
 
+function isExpired(expiresAt: string | null): boolean {
+  if (!expiresAt) return true
+  const timestamp = Number(expiresAt)
+  return !Number.isFinite(timestamp) || Date.now() >= timestamp
+}
+
 export async function getToken(): Promise<string | null> {
   const [token, expiresAt] = await Promise.all([
     SecureStore.getItemAsync(TOKEN_KEY),
     SecureStore.getItemAsync(EXPIRES_AT_KEY),
   ])
   if (!token) return null
-  if (expiresAt && Date.now() >= Number(expiresAt)) return null
+  if (isExpired(expiresAt)) return null
   return token
 }
 
 export async function purgeExpiredToken(): Promise<void> {
   const expiresAt = await SecureStore.getItemAsync(EXPIRES_AT_KEY)
-  if (expiresAt && Date.now() >= Number(expiresAt)) {
+  if (isExpired(expiresAt)) {
     await clearToken()
   }
 }
 
 export async function setToken(token: string, ttlMs: number = DEFAULT_TOKEN_TTL_MS): Promise<void> {
-  const expiresAt = Date.now() + ttlMs
+  const ttl = Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : DEFAULT_TOKEN_TTL_MS
+  const expiresAt = Date.now() + ttl
   await Promise.all([
     SecureStore.setItemAsync(TOKEN_KEY, token),
     SecureStore.setItemAsync(EXPIRES_AT_KEY, String(expiresAt)),
