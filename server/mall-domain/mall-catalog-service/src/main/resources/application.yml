@@ -10,8 +10,6 @@ meta:
         enabled: true
       elasticsearch:
         enabled: true
-      rocketmq:
-        enabled: true
 spring:
   application:
     name: mall-catalog-service
