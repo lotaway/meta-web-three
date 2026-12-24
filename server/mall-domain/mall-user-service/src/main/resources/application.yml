@@ -6,6 +6,8 @@ meta:
     storage:
       database:
         enabled: true
+      redis:
+        enabled: true
     features:
       encryption:
         enabled: true
