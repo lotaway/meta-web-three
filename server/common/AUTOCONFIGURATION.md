@@ -165,6 +165,8 @@ All feature switches default to `false`.
 
 Servlet applications receive the common web defaults when the required Spring classes are present: the shared security configuration, a replaceable BCrypt `PasswordEncoder`, `RestTemplate` support and the common exception handler. These are not feature switches; a service can replace the corresponding beans. Reactive applications do not receive these Servlet components.
 
+JWT signing uses `JWT_SECRET`. The development profile alone provides a clearly marked development fallback; production does not. Production deployments must supply a unique secret of at least 64 characters for HS512 through the environment.
+
 The internal token secret is not supplied by common defaults or Compose fallbacks. Set `INTERNAL_TOKEN_SECRET` explicitly in the gateway and every downstream service that validates the token. Direct application startup without the variable generates a random per-boot secret and logs a warning, which fails closed but will not interoperate across services.
 
 `@RequirePermission` is enforced in every Servlet service by the common permission aspect. Each service that uses the annotation must provide a `PermissionChecker`. If no checker exists, annotated requests fail closed with HTTP 403; they are not silently allowed. Existing checker implementations are currently provided by mall-user and factory. Finance and scm-logistics currently use `@RequirePermission` without a checker, so those annotated requests fail closed with HTTP 403 until each service provides a checker based on its own authorization model or the annotations are deliberately removed.
