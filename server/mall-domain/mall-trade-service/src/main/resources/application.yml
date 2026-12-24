@@ -8,6 +8,9 @@ meta:
         enabled: true
       kafka:
         enabled: true
+    features:
+      scheduler:
+        enabled: true
 spring:
   application:
     name: mall-trade-service
