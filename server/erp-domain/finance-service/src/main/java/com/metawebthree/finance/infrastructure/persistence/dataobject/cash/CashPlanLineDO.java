@@ -15,6 +15,7 @@ public class CashPlanLineDO {
     private String categoryName;
     private String flowDirection;
     private BigDecimal plannedAmount;
+    private BigDecimal actualAmount;
     private LocalDate plannedDate;
     private Integer sort;
     private String remark;
@@ -31,6 +32,8 @@ public class CashPlanLineDO {
     public void setFlowDirection(String flowDirection) { this.flowDirection = flowDirection; }
     public BigDecimal getPlannedAmount() { return plannedAmount; }
     public void setPlannedAmount(BigDecimal plannedAmount) { this.plannedAmount = plannedAmount; }
+    public BigDecimal getActualAmount() { return actualAmount; }
+    public void setActualAmount(BigDecimal actualAmount) { this.actualAmount = actualAmount; }
     public LocalDate getPlannedDate() { return plannedDate; }
     public void setPlannedDate(LocalDate plannedDate) { this.plannedDate = plannedDate; }
     public Integer getSort() { return sort; }
