@@ -6,6 +6,7 @@ import java.util.Optional;
 
 public interface BankReconciliationRepository {
     Long save(BankReconciliation reconciliation);
+    List<BankReconciliation.ReconciliationItem> findItemsByReconciliationId(Long reconciliationId);
     Optional<BankReconciliation> findById(Long id);
     Optional<BankReconciliation> findByReconciliationNo(String reconciliationNo);
     List<BankReconciliation> findAll();
