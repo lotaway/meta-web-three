@@ -223,7 +223,7 @@ The following common dependencies are optional. A service must declare the relev
 - S3: `software.amazon.awssdk:s3`
 - Quartz: `spring-boot-starter-quartz`
 
-- Dubbo RPC: `dubbo-spring-boot-starter`, `dubbo-registry-zookeeper`
+- Dubbo RPC: `dubbo-spring-boot-starter`; services using Zookeeper registry declare `dubbo-registry-zookeeper` directly
 - Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
 - SkyWalking trace: `apm-toolkit-trace`
 
