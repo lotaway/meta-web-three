@@ -28,10 +28,10 @@ public class EncryptionService {
     private static final int PBKDF2_KEY_LENGTH = 256;
     private static final int SALT_LENGTH = 16;
     
-    @Value("${security.encryption.password:metawebthree-encryption-password}")
+    @Value("${security.encryption.password}")
     private String encryptionPassword;
     
-    @Value("${security.encryption.salt:metawebthree-salt}")
+    @Value("${security.encryption.salt}")
     private String encryptionSalt;
     
     private SecretKey secretKey;
@@ -42,6 +42,12 @@ public class EncryptionService {
     @PostConstruct
     public void init() {
         try {
+            if (encryptionPassword.getBytes(StandardCharsets.UTF_8).length < 32) {
+                throw new IllegalStateException("security.encryption.password must contain at least 32 UTF-8 bytes");
+            }
+            if (encryptionSalt.getBytes(StandardCharsets.UTF_8).length < 16) {
+                throw new IllegalStateException("security.encryption.salt must contain at least 16 UTF-8 bytes");
+            }
             // Use PBKDF2 to derive key from password
             SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
             KeySpec spec = new PBEKeySpec(encryptionPassword.toCharArray(), 
