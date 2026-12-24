@@ -237,15 +237,15 @@
   - 已修复异常处理：`ensureDeviceRegistered` 失败时抛出包含设备/Topic 上下文且保留 cause 的异常，不再继续写入未完成设备注册的遥测；非法 JSON payload 不再落库为空 metrics 记录，而是抛出带原始解析异常的参数错误；命令发布失败保留 PENDING 状态并记录完整异常堆栈。
 - 已完成：`ScadaDomainServiceImpl` 已从 `mes.domain.service.scada` 移至 `mes.application.scada`，测试源码同步迁移，避免将 Spring `@Service`/`ObjectProvider` 和 Jackson 实现直接放在 domain 包。设备注册与 payload 解析的异常吞没也已修复。
 - 已完成：`ScadaDomainServiceImpl` 已移除 Spring `ObjectProvider` 与 Jackson 依赖，改用 `Optional<TelemetryStore>`、`Optional<CommandPublisher>` 和应用层 `DeviceRegistrationPort`/`TelemetryPayloadParser`；新增 Jackson payload parser 与按 `DeviceRepository` Bean 条件注册的数字孪生设备注册适配器。应用服务测试源码已同步改为 mock 端口，未执行测试。
-  - 建议：把基础设施适配器和注册用例拆出，通过领域端口注入；为注册失败建立可追踪的领域错误/重试策略，并保留并发去重测试。
+  - 遗留：补充 `DigitalTwinDeviceRegistrationAdapter` 的新设备注册、已有 DEMO 设备不覆盖、并发重复注册测试；确定注册失败的重试策略。
 
 - [ ] 修吞异常。
   - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
   - 建议：定义可观测的 demo 初始化结果；对不可恢复错误终止启动或发布告警，并按错误类型决定可恢复策略。
 
 - [ ] 领域层去框架依赖。
-  - 问题（HIGH）：`TelemetryMappingProperties` 已移除 Spring 注解，但相同完成项所在领域服务 `ScadaDomainServiceImpl` 仍直接引入 Spring `ObjectProvider` 和 Jackson，领域层框架依赖未清除。
-  - 建议：为 JSON 解析、可选存储和命令发布定义领域端口，在 application/infrastructure 层实现并注入。
+  - 已完成：`ScadaDomainServiceImpl` 已迁移至 application 层，使用 `Optional<TelemetryStore>`/`Optional<CommandPublisher>` 与 `DeviceRegistrationPort`/`TelemetryPayloadParser`；Jackson 和 DeviceRepository 仅留在 infrastructure adapter，应用服务不再直接依赖 Spring `ObjectProvider` 或 Jackson。
+  - 遗留：继续拆分 application service 中超过合理长度的方法，明确 payload 解析失败和设备注册失败的上层错误映射。
 
 - [ ] 消除重复 bean。
   - 问题（MEDIUM）：有 `ApplicationContextRunner` 测试，但未证明完整生产上下文中不存在同类型的自动装配冲突，且任务关联改动仍引入 framework-aware domain service。
@@ -254,13 +254,13 @@
 - [ ] 日志降噪与能力建模。
   - 已修复：MQTT telemetry 消息处理日志现在保留异常对象与完整堆栈；MQTT subscriber 连接失败不再吞掉异常，连接失败时关闭并清空 client；`TelemetrySourceIngestService` 对已显式启用的 source 启动失败改为 fail-fast，避免日志显示失败却继续将服务标记为正常启动。
 - 已修复：MQTT command publisher 连接失败现在清理半初始化 client 并向上抛出异常；`MqttTelemetryService` 仅在底层 client 确认已连接后才缓存 connected 状态，发布失败日志保留完整堆栈，断开时即使 client 已离线也会执行 close。
-- 问题（HIGH）：`MqttTelemetrySource.handleMessage()` 捕获所有 `Exception` 后只记录消息文本并丢弃异常对象，错误不可追责；`TelemetryNormalizer` 与 source 中仍保留解释性注释，且没有失败事件/死信策略。
-  - 建议：保留异常堆栈并将不可解析消息交由显式失败通道处理；以类型和测试表达订阅式语义，补失败路径测试。
+- 遗留（HIGH）：`MqttTelemetrySource.handleMessage()` 仍捕获所有 `Exception` 并丢弃当前消息；虽已记录完整堆栈，但没有按解析失败/消费端失败分类，也没有失败事件、重试或死信策略。`TelemetryNormalizer` 与 source 中仍有解释性注释。
+  - 建议：将不可解析消息与下游消费失败分流到显式失败通道；明确是否重试及 DLT 语义，并清理解释性注释。
 
 - [ ] InfluxDB 安全与可测。
-  - 问题（HIGH）：`ScadaDomainServiceImpl` 虽改依赖 `TelemetryStore`，但通过 Spring `ObjectProvider` 取得端口，仍使领域层依赖框架；`InfluxTelemetryStore` 仍以字符串拼接时间范围，且没有针对恶意/边界输入的集成验证。
-  - 建议：在 composition root 处理可选依赖，领域服务构造时只接收端口；采用完整 Flux 参数化并补注入、时区及范围边界测试。
+  - 遗留（HIGH）：SCADA 应用服务已改为 `Optional<TelemetryStore>`，不再使用 Spring `ObjectProvider`；`InfluxTelemetryStore` 的 Flux 查询仍将由 `LocalDateTime` 转换得到的时间范围拼入查询文本，尚未统一使用参数绑定，也缺少时区/范围边界验证。
+  - 建议：评估 Influx Flux `range(start, stop)` 的参数化能力并采用安全参数绑定；补充时区转换、起止相等、反向范围和边界值测试。
 
 - [ ] 数字影子状态与死代码。
-  - 问题（HIGH）：`dispatchCommand()` 捕获发布异常后只记录日志并保持 PENDING，没有可追踪失败事件或重试安排；同一服务还依赖 Spring `ObjectProvider`，不符合异常处理和分层约束。
-  - 建议：建模发布失败/重试状态与领域事件，交由基础设施消费者执行重试；将发布端口作为显式依赖并补失败、重试、幂等的集成测试。
+  - 遗留（HIGH）：`dispatchCommand()` 已不再依赖 Spring `ObjectProvider`，发布异常保留完整堆栈并保持 PENDING；但没有持久化失败原因、可观测失败事件或重试调度，PENDING 可能长期滞留。
+  - 建议：增加明确的发布失败状态/错误字段与重试次数、下次重试时间，交由基础设施调度器重试；保持幂等并为超过重试上限的命令提供人工处理入口。
