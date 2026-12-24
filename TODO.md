@@ -148,7 +148,8 @@
 - 已修复（data-pipeline）：Dashboard WebSocket 只允许 `ADMIN` 角色；服务端握手拦截器和 gateway RBAC 双重限制，避免普通用户或租户管理员接收跨租户聚合指标。
 - 已完成：工厂数字孪生与 data-pipeline dashboard WebSocket 共用 `common.websocket.GatewayAuthenticatedHandshakeInterceptor`，统一验证 gateway HMAC internal token 与 userId，并向 session attributes 传递 userId/userRole/tenantId；common 对 `spring-websocket` 采用 optional 依赖，WebSocket 服务自行声明 starter。
 - 已修复：`InventoryAlertNotificationListener` 的 IN_APP 通知改为调用 platform `MessageService` Dubbo RPC，按 `notifyUsers` 中的用户 ID 分别发送，不再通过 `/notification/send` HTTP 接口或生成 internal token。EMAIL/SMS/DingTalk 仍使用部署配置的外部服务 URL/Webhook。
-- 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；IN_APP 收件人配置需提供有效用户 ID。
+- 已修复（trade）：对账 IN_APP 通知改为调用 platform `MessageService` Dubbo RPC，按 `payment.reconciliation.notification-recipient-ids` 中配置的用户 ID 分别发送；移除内部 `/notification/send` HTTP 依赖。同时修复对账平台 API 与 DingTalk Webhook 的 `@Value` 前缀错误，使其与 `application.yml` 的 `payment.reconciliation.*` 层级一致。
+- 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；库存预警与对账通知的收件人 ID 需配置有效用户 ID。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
   - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；CI client job 已由 ed93b294 加入；删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
