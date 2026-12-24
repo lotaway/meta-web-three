@@ -32,11 +32,7 @@ public class EncryptionAspect {
         return joinPoint.proceed();
     }
 
-    @Around("(execution(* com.metawebthree..interfaces..*.find*(..)) || " +
-            "execution(* com.metawebthree..interfaces..*.get*(..)) || " +
-            "execution(* com.metawebthree..interfaces..*.query*(..)) || " +
-            "execution(* com.metawebthree..interfaces..*.list*(..)) || " +
-            "execution(* com.metawebthree..interfaces..*.search*(..)))")
+    @Around("execution(* com.metawebthree..interfaces..*.*(..))")
     public Object decryptAfterQuery(ProceedingJoinPoint joinPoint) throws Throwable {
         Object result = joinPoint.proceed();
         process(result, false, new IdentityHashMap<>());
@@ -115,10 +111,15 @@ public class EncryptionAspect {
                         throw new IllegalAccessException("Cannot access encrypted field " + field.getName());
                     }
                     Object fieldValue = field.get(value);
-                    if (fieldValue instanceof String text && !text.isEmpty()) {
-                        field.set(value, encrypt
-                                ? encryptionService.encrypt(text)
-                                : encryptionService.decrypt(text));
+                    if (annotation != null && annotation.encrypt()) {
+                        if (fieldValue instanceof String text && !text.isEmpty()) {
+                            field.set(value, encrypt
+                                    ? encryptionService.encrypt(text)
+                                    : encryptionService.decrypt(text));
+                        }
+                    } else if (fieldValue != null
+                            && fieldValue.getClass().getName().startsWith("com.metawebthree.")) {
+                        process(fieldValue, encrypt, new IdentityHashMap<>());
                     }
                 }
                 type = type.getSuperclass();
