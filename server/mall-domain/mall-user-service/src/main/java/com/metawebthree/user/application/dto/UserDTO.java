@@ -1,5 +1,6 @@
 package com.metawebthree.user.application.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.metawebthree.common.utils.UserRole;
 import com.metawebthree.common.security.EncryptField;
 
@@ -19,6 +20,7 @@ public class UserDTO {
     private String avatar;
     @EncryptField
     private String email;
+    @JsonIgnore
     private String password;
     private UserRole userRoleId;
     private String walletAddress;
