@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 @Slf4j
 @ConditionalOnProperty(prefix = "meta.common.storage.rocketmq", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "meta.common.storage.rocketmq.producer", name = "enabled", havingValue = "true")
 @ConditionalOnMissingBean(MQProducer.class)
 public class MQProducer {
 
