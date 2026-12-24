@@ -39,12 +39,19 @@ public class CashCommandService {
                 || command.getStartDate().isAfter(command.getEndDate())) {
             throw new IllegalArgumentException("Cash plan details and a valid date range are required");
         }
+        CashPlan.CashPlanType planType = CashPlan.CashPlanType.valueOf(command.getType());
+        CashPlan.CashPlanPeriod planPeriod = CashPlan.CashPlanPeriod.valueOf(command.getPeriod());
+        if (planType == CashPlan.CashPlanType.ANNUAL && !planPeriod.name().startsWith("FY")
+                || planType == CashPlan.CashPlanType.QUARTERLY && !planPeriod.name().startsWith("Q")
+                || planType == CashPlan.CashPlanType.MONTHLY || planType == CashPlan.CashPlanType.WEEKLY) {
+            throw new IllegalArgumentException("Cash plan type and period are not supported together");
+        }
         CashPlan cashPlan = new CashPlan();
         cashPlan.create(
             command.getPlanCode(),
             command.getPlanName(),
-            CashPlan.CashPlanType.valueOf(command.getType()),
-            CashPlan.CashPlanPeriod.valueOf(command.getPeriod()),
+            planType,
+            planPeriod,
             command.getStartDate(),
             command.getEndDate(),
             command.getDepartmentId(),
@@ -85,16 +92,19 @@ public class CashCommandService {
     public void updateCashPlan(Long id, CashPlanCreateCommand command) {
         CashPlan cashPlan = cashPlanRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Cash plan not found"));
-        
         if (cashPlan.getStatus() != CashPlan.CashPlanStatus.DRAFT) {
             throw new IllegalStateException("Only draft cash plan can be updated");
         }
-        
+        if (command.getPlanName() == null || command.getPlanName().isBlank()
+                || command.getStartDate() == null || command.getEndDate() == null
+                || command.getStartDate().isAfter(command.getEndDate())) {
+            throw new IllegalArgumentException("Cash plan name and valid date range are required");
+        }
         cashPlan.setPlanName(command.getPlanName());
         cashPlan.setStartDate(command.getStartDate());
         cashPlan.setEndDate(command.getEndDate());
         cashPlan.setRemark(command.getRemark());
-        
+        cashPlan.setUpdatedAt(LocalDateTime.now());
         cashPlanRepository.update(cashPlan);
     }
 
