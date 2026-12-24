@@ -257,7 +257,7 @@ onMounted(() => {
             <el-button link type="primary" size="small" :loading="detailLoading" @click="handleView(row as CashFlowForecast)">{{ t('cash.forecast.view') }}</el-button>
             <el-button link type="primary" size="small" v-if="isLatestVersion(row)" @click="handleCreateVersion(row as CashFlowForecast)">{{ t('cash.forecast.newVersion') }}</el-button>
             <el-button link size="small" @click="handleViewVersions(row as CashFlowForecast)">{{ t('cash.forecast.versionHistory') }}</el-button>
-            <el-button link type="danger" size="small" v-if="isLatestVersion(row)" @click="handleDelete(row as CashFlowForecast)">{{ t('common.delete') }}</el-button>
+            <el-button link type="danger" size="small" v-if="isLatestVersion(row) && row.versionNumber === 1" @click="handleDelete(row as CashFlowForecast)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
