@@ -72,6 +72,19 @@ class LegacyCommonFeatureOptInTest {
     }
 
     @Test
+    void logQueryAutoConfigurationUsesCustomServiceWhenEnabled() {
+        LogQueryService custom = mock(LogQueryService.class);
+        logQueryAutoConfigurationRunner.withPropertyValues(
+                        "meta.common.features.log-storage.enabled=true",
+                        "meta.common.features.log-query.enabled=true")
+                .withBean(LogQueryService.class, () -> custom)
+                .run(context -> {
+                    assertThat(context.getBean(LogQueryService.class)).isSameAs(custom);
+                    assertThat(context).hasSingleBean(LogQueryController.class);
+                });
+    }
+
+    @Test
     void logQueryRequiresLogStorageOptIn() {
         rocksDbRunner.withPropertyValues("meta.common.features.log-query.enabled=true")
                 .run(context -> {
