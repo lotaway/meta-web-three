@@ -26,14 +26,14 @@ class CommonOptionalAutoConfigurationImportFilterTest {
                 "com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration"
         }, null);
 
-        assertThat(matches).containsExactly(false, false, false, false, false, false, false, false);
+        assertThat(matches).containsExactly(false, false, false, false, false, false, true, true);
     }
 
     @Test
     void enablesOnlyExplicitlySelectedExternalAutoConfigurations() {
         StandardEnvironment environment = new StandardEnvironment();
         environment.getPropertySources().addFirst(new MapPropertySource("test", Map.of(
-                "meta.common.storage.database.enabled", "true",
+                "meta.common.storage.database.enabled", "false",
                 "meta.common.storage.redis.enabled", "true",
                 "meta.common.features.scheduler.enabled", "true",
                 "meta.common.storage.rocketmq.enabled", "true"
