@@ -70,6 +70,19 @@ public class EncryptionService {
      * @param plaintext Plaintext to encrypt
      * @return Base64 encoded ciphertext
      */
+    public boolean isEncrypted(String value) {
+        if (value == null || value.isEmpty()) return false;
+        byte[] decoded;
+        try {
+            decoded = Base64.getDecoder().decode(value);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        if (decoded.length == 0 || decoded.length % 16 != 0) return false;
+        decrypt(value);
+        return true;
+    }
+
     public String encrypt(String plaintext) {
         if (plaintext == null || plaintext.isEmpty()) {
             return plaintext;
