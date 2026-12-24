@@ -68,7 +68,7 @@ The common auto-configuration import filter additionally gates Spring Boot Redis
 | Quartz | Scheduler feature enabled | Spring Boot scheduler lifecycle starts; JDBC job store may use the service DataSource |
 | Zookeeper discovery | Service explicitly enables discovery and declares its starter | Discovery client connects to the configured Zookeeper ensemble |
 | Dubbo registry | Service declares Dubbo and configures a real registry address | Registry interaction occurs; the default `N/A` address avoids selecting Zookeeper |
-| RocksDB log storage/query/manager | Corresponding feature switch and RocksDB runtime available | Native library and RocksDB database are initialized only when the selected feature starts |
+| RocksDB log storage/query/manager | Corresponding feature switch and RocksDB runtime available | Native library and RocksDB database are initialized; enabling the manager also activates Spring `@Scheduled` processing application-wide, with RocksDB expiry cleanup scheduled daily at 03:00 |
 | Trace / tenant / audit / metrics / alert / encryption | Each feature switch enabled and required classes available | Registers local filters/aspects/services; no broker or database client is started by these feature switches alone |
 | AI test | AI-test switch and trace/metrics/alert dependencies available | AI integrations are invoked only when the service operation is used |
 
