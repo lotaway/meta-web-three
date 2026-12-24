@@ -38,7 +38,7 @@ All feature switches default to `false`.
 | --- | --- |
 | `meta.common.features.trace.enabled` | Trace filters, service and aspect |
 | `meta.common.features.tenant.enabled` | Tenant context filter |
-| `meta.common.features.audit.enabled` | Operation log service, aspect and controller |
+| `meta.common.features.audit.enabled` | Operation log service, aspect and controller; also requires `meta.common.storage.database.enabled=true` and scans the common audit mapper |
 | `meta.common.features.metrics.enabled` | Performance metrics service, aspect and controller |
 | `meta.common.features.alert.enabled` | Alert service, aspect and controller |
 | `meta.common.features.encryption.enabled` | Field encryption service and aspect |

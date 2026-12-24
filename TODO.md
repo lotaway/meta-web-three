@@ -31,6 +31,7 @@
     - `RocksDBManager` 将 RocksDB native library 加载从静态初始化移至启用后的 `init()`，避免仅加载类时触发 native 初始化。
     - 修复 `common/pom.xml` 中 8 处把字面量 `\\n` 写入 XML 的格式错误，恢复为合法换行。
     - 本轮扫描又发现 `ServiceGovernanceAutoConfiguration` 使用 `matchIfMissing=true`，会在所有引用 common 的服务默认创建 Resilience4j Registry、Aspect、HealthIndicator 和治理 Controller；现已改为 `meta.common.features.service-governance.enabled=true` 才启用，并限制治理 Controller 只在 Servlet 服务注册。
+    - AuditFeatureAutoConfiguration 原本依赖 `OperationLogRepository` Bean，但各服务的 `@MapperScan` 都是窄包扫描，不会扫描 common 审计 mapper；现新增 audit+database 双开关下的 common mapper scan，并在其后注册审计服务。
     - JWT helper、PageConfigVO 和 InternalTokenUtil 也改为独立 opt-in：gateway/mall-user 显式启用 JWT；gateway 同时启用 Redis blacklist 并在 POM 显式声明 Redis/cache/pool 依赖，mall-user 启用 page-config，gateway/factory 启用 internal-token；factory 的 servlet filter 还要求 `internal-token.enabled=true`。
     - 新增服务治理默认关闭/显式开启测试；新增 optional provider classpath guard；JWT/PageConfig/InternalToken 默认关闭及服务启用测试。
     - NoOpDomainEventConfiguration 原先默认注册空操作 Publisher，可能掩盖 Kafka 未启用；现改为 `meta.common.features.domain-event.no-op-enabled=true` 才注册，并增加默认关闭/显式启用/自定义覆盖测试。
