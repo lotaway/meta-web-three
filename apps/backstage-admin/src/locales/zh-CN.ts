@@ -2126,6 +2126,10 @@ export default {
     },
     forecast: {
       title: '现金流预测',
+      view: '查看',
+      detailTitle: '现金流预测详情',
+      detailFailed: '加载现金流预测详情失败',
+      description: '说明',
       createTitle: '创建现金流预测',
       createSuccess: '现金流预测创建成功',
       createFailed: '现金流预测创建失败',
