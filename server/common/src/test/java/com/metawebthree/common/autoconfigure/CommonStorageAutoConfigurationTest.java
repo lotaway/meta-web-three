@@ -16,10 +16,12 @@ import io.minio.MinioClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -88,11 +90,34 @@ class CommonStorageAutoConfigurationTest {
                         RocketMQAutoConfiguration.class,
                         ObjectStorageAutoConfiguration.class))
                 .run(context -> {
+                    assertThat(context).doesNotHaveBean(RedisConnectionFactory.class);
+                    assertThat(context).doesNotHaveBean(RedisTemplate.class);
                     assertThat(context).doesNotHaveBean(DistributedCacheService.class);
                     assertThat(context).doesNotHaveBean(ElasticsearchClient.class);
                     assertThat(context).doesNotHaveBean(MQProducer.class);
                     assertThat(context).doesNotHaveBean(MQConsumer.class);
                     assertThat(context).doesNotHaveBean(StorageService.class);
+                });
+    }
+
+    @Test
+    void redisConnectionUsesSpringBootServiceProperties() {
+        runner.withPropertyValues(
+                        "meta.common.storage.redis.enabled=true",
+                        "spring.data.redis.host=redis.internal",
+                        "spring.data.redis.port=6380",
+                        "spring.data.redis.database=4",
+                        "spring.data.redis.username=service_user",
+                        "spring.data.redis.password=service_secret")
+                .withConfiguration(AutoConfigurations.of(
+                        RedisCacheAutoConfiguration.class,
+                        RedisAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(RedisConnectionFactory.class);
+                    LettuceConnectionFactory factory = context.getBean(LettuceConnectionFactory.class);
+                    assertThat(factory.getHostName()).isEqualTo("redis.internal");
+                    assertThat(factory.getPort()).isEqualTo(6380);
+                    assertThat(factory.getDatabase()).isEqualTo(4);
                 });
     }
 
@@ -106,8 +131,9 @@ class CommonStorageAutoConfigurationTest {
                 .withBean(RedisConnectionFactory.class, () -> connectionFactory)
                 .withBean(RedisTemplate.class, () -> redisTemplate)
                 .withBean(StringRedisTemplate.class, () -> stringRedisTemplate)
-                .withConfiguration(AutoConfigurations.of(RedisCacheAutoConfiguration.class))
+                .withConfiguration(AutoConfigurations.of(RedisCacheAutoConfiguration.class, RedisAutoConfiguration.class))
                 .run(context -> {
+                    assertThat(context.getBean(RedisConnectionFactory.class)).isSameAs(connectionFactory);
                     assertThat(context).hasSingleBean(DistributedCacheService.class);
                     assertThat(context).hasSingleBean(TokenBlacklistService.class);
                 });
