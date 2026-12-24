@@ -3,17 +3,11 @@ import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCashPlanAPI, updateCashPlanAPI, listCashPlansAPI, deleteCashPlanAPI, submitCashPlanAPI, approveCashPlanAPI, rejectCashPlanAPI } from '@/apis/cash'
 import type { CashPlan } from '@/apis/cash'
-import { DEFAULT_PAGE_SIZE } from '@/constants'
 import { getLocale, t } from '@/locales'
-import { Search, Plus, Edit, Delete, Check, Close } from '@element-plus/icons-vue'
+import { Search, Plus } from '@element-plus/icons-vue'
 
-const listQuery = reactive({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  status: ''
-})
+const listQuery = reactive({ status: '' })
 const list = ref<CashPlan[]>([])
-const total = ref(0)
 const listLoading = ref(true)
 const dialogVisible = ref(false)
 const detailVisible = ref(false)
@@ -68,7 +62,6 @@ const getList = async () => {
     
     const response = await listCashPlansAPI(params)
     list.value = response.data || []
-    total.value = response.data?.length || 0
   } catch (error) {
     console.error('Failed to load cash plan list:', error)
     ElMessage.error(t('cash.plan.loadFailed'))
@@ -78,7 +71,6 @@ const getList = async () => {
 }
 
 const handleSearch = () => {
-  listQuery.pageNum = 1
   getList()
 }
 
@@ -251,6 +243,20 @@ const formatMoney = (value: number | undefined | null) => {
   return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
 
+const getTypeLabel = (type: string) => {
+  const typeMap: Record<string, string> = {
+    ANNUAL: t('cash.plan.annual'),
+    QUARTERLY: t('cash.plan.quarterly'),
+    MONTHLY: t('cash.plan.monthly'),
+    WEEKLY: t('cash.plan.weekly')
+  }
+  return typeMap[type] || type
+}
+
+const getFlowDirectionLabel = (direction: string) => {
+  return direction === 'INFLOW' ? t('cash.plan.inflow') : t('cash.plan.outflow')
+}
+
 const getStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
     DRAFT: t('cash.plan.draft'),
@@ -309,7 +315,7 @@ onMounted(() => {
         <el-table-column prop="id" :label="t('cash.plan.id')" width="80" />
         <el-table-column prop="planCode" :label="t('cash.plan.planCode')" width="150" />
         <el-table-column prop="planName" :label="t('cash.plan.planName')" min-width="150" />
-        <el-table-column prop="type" :label="t('cash.plan.type')" width="100" />
+        <el-table-column prop="type" :label="t('cash.plan.type')" width="100"><template #default="{ row }">{{ getTypeLabel(row.type) }}</template></el-table-column>
         <el-table-column prop="period" :label="t('cash.plan.period')" width="120" />
         <el-table-column prop="totalAmount" :label="t('cash.plan.totalAmount')" width="150">
           <template #default="{ row }">{{ row.currency }} {{ formatMoney(row.totalAmount) }}</template>
@@ -325,7 +331,7 @@ onMounted(() => {
         <el-table-column fixed="right" :label="t('cash.plan.operations')" width="260">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="handleView(row as CashPlan)">{{ t('cash.plan.view') }}</el-button>
-            <el-button link type="primary" size="small" @click="handleEdit(row as CashPlan)">{{ t('cash.plan.edit') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="handleEdit(row as CashPlan)">{{ t('cash.plan.edit') }}</el-button>
             <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as CashPlan)">{{ t('cash.plan.submit') }}</el-button>
             <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as CashPlan)">{{ t('cash.plan.approve') }}</el-button>
             <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="danger" size="small" @click="handleReject(row as CashPlan)">{{ t('cash.plan.reject') }}</el-button>
@@ -436,7 +442,7 @@ onMounted(() => {
       <el-descriptions v-if="selectedPlan" :column="2" border>
         <el-descriptions-item :label="t('cash.plan.planCode')">{{ selectedPlan.planCode }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.plan.planName')">{{ selectedPlan.planName }}</el-descriptions-item>
-        <el-descriptions-item :label="t('cash.plan.type')">{{ selectedPlan.type }}</el-descriptions-item>
+        <el-descriptions-item :label="t('cash.plan.type')">{{ getTypeLabel(selectedPlan.type) }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.plan.period')">{{ selectedPlan.period }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.plan.startDate')">{{ selectedPlan.startDate }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.plan.endDate')">{{ selectedPlan.endDate }}</el-descriptions-item>
@@ -447,7 +453,7 @@ onMounted(() => {
       <el-table v-if="selectedPlan" :data="selectedPlan.lines || []" border>
         <el-table-column prop="categoryCode" :label="t('cash.plan.categoryCode')" />
         <el-table-column prop="categoryName" :label="t('cash.plan.categoryName')" />
-        <el-table-column prop="flowDirection" :label="t('cash.plan.flowDirection')" />
+        <el-table-column prop="flowDirection" :label="t('cash.plan.flowDirection')"><template #default="{ row }">{{ getFlowDirectionLabel(row.flowDirection) }}</template></el-table-column>
         <el-table-column prop="plannedAmount" :label="t('cash.plan.plannedAmount')" />
         <el-table-column prop="actualAmount" :label="t('cash.plan.actualAmount')" />
         <el-table-column prop="plannedDate" :label="t('cash.plan.plannedDate')" />
