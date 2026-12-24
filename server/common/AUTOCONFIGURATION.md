@@ -4,7 +4,11 @@ The `common` module provides reusable defaults. Adding it as a Maven dependency 
 
 ## Servlet web baseline
 
-`CommonWebAutoConfiguration` is loaded only for Servlet applications. It supplies the default `PasswordEncoder`, the documentation/Actuator `SecurityFilterChain`, the common exception handler, default `RestTemplate` and `WebClient` builders, and the shared OpenAPI description. These are local framework defaults rather than external storage integrations; constructing the HTTP clients does not issue network requests. Each default bean backs off when the service provides its own implementation. Reactive applications do not load this Servlet baseline.
+`CommonWebAutoConfiguration` is loaded only for Servlet applications. It supplies the default `PasswordEncoder`, the documentation/Actuator `SecurityFilterChain`, the common exception handler, default `RestTemplate` builder, and the shared OpenAPI description. These are local framework defaults rather than external storage integrations; constructing the HTTP clients does not issue network requests. Each default bean backs off when the service provides its own implementation. Reactive applications do not load this Servlet baseline.
+
+## Reactive HTTP client
+
+`CommonReactiveClientAutoConfiguration` creates a default `WebClient` only when WebFlux and Reactor Netty are present. It backs off when the service provides its own client. `spring-boot-starter-webflux` is optional in common; gateway, mall-catalog and mall-trade declare it directly because they use `WebClient`.
 
 ## Storage capabilities
 
@@ -109,6 +113,7 @@ The following common dependencies are optional. A service must declare the relev
 - Zookeeper discovery: `spring-cloud-starter-zookeeper-discovery`
 - Dubbo RPC: `dubbo-spring-boot-starter`, `dubbo-registry-zookeeper`
 - Resilience4j: `resilience4j-spring-boot3`, `resilience4j-all`
+- WebClient: `spring-boot-starter-webflux`
 - SkyWalking trace: `apm-toolkit-trace`
 
 `spring-boot-starter-test` and the redundant direct JUnit/Mockito dependencies are test-scoped in common and are not propagated to consuming services. JWT helpers are enabled only by services that use them; mall-user and gateway opt in. Pagination configuration is enabled only by mall-user. Internal token utilities are enabled only by gateway and factory; factory also enables the servlet enforcement filter. Trace requires `apm-toolkit-trace` and the Dubbo API; alert/metrics aspects and service governance require the Dubbo API. Enabling those features requires declaring their provider dependencies directly in the service POM. Service governance additionally requires both Resilience4j dependencies. The Resilience4j-specific exception advice is isolated behind a classpath-conditional auto-configuration so services without the optional library can still load the common web exception handler.
