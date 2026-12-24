@@ -114,24 +114,24 @@ async function createOrderConversation(orderId: number, userId: number | null, r
   }
 }
 
-function showCancelConfirm(orderId: number, reload: () => void, t: Translate) {
+function showCancelConfirm(orderId: number, userId: number, reload: () => void, t: Translate) {
   Alert.alert(
     t('orders.cancel_confirm_title'),
     t('orders.cancel_confirm_message'),
     [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('orders.confirm'), style: 'destructive', onPress: () => cancelOrder(orderId, reload, t) },
+      { text: t('orders.confirm'), style: 'destructive', onPress: () => cancelOrder(orderId, userId, reload, t) },
     ]
   )
 }
 
-function showReceiveConfirm(orderId: number, reload: () => void, t: Translate) {
+function showReceiveConfirm(orderId: number, userId: number, reload: () => void, t: Translate) {
   Alert.alert(
     t('orders.confirm_receive_title'),
     t('orders.confirm_receive_message'),
     [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('orders.confirm'), onPress: () => receiveOrder(orderId, reload, t) },
+      { text: t('orders.confirm'), onPress: () => receiveOrder(orderId, userId, reload, t) },
     ]
   )
 }
@@ -155,8 +155,8 @@ function createDetailActions(router: AppRouter, t: Translate, orderId: number, u
     onViewLogistics: () => router.push({ pathname: '/orders/[id]/logistics', params: { id: orderId } }),
     onRefund: () => router.push({ pathname: '/orders/[id]/refund', params: { id: orderId } }),
     onReview: (item: OrderItemView) => navigateToReview(orderId, router, item),
-    onCancel: () => userId && showCancelConfirm(orderId, () => cancelOrder(orderId, userId, reload, t), t),
-    onConfirmReceive: () => userId && showReceiveConfirm(orderId, () => receiveOrder(orderId, userId, reload, t), t),
+    onCancel: () => userId && showCancelConfirm(orderId, userId, reload, t),
+    onConfirmReceive: () => userId && showReceiveConfirm(orderId, userId, reload, t),
     onContactDelivery: () => contactDelivery(order),
     onReviewItem: () => router.push(`/review?orderId=${String(orderId)}` as any),
     onContactService: () => createOrderConversation(orderId, userId, router),
