@@ -1,3 +1,6 @@
+jwt:
+  secret: ${JWT_SECRET:mwt-dev-only-jwt-secret-please-override-0123456789abcdefghijklmnopqrstuvwxyz}
+
 spring:
   datasource:
     url: jdbc:postgresql://192.168.1.194:5432/metawebthree?useUnicode=true&characterEncoding=utf-8
