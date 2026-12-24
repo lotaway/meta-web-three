@@ -10,8 +10,8 @@ All storage switches default to `false`.
 | --- | --- | --- |
 | `meta.common.storage.database.enabled` | JDBC/DataSource/JPA and MyBatis-Plus defaults | Enables Spring Boot JDBC/DataSource/JPA and MyBatis-Plus auto-configuration. Common supplies a default pagination interceptor, `ConfigurationCustomizer`, `MetaObjectHandler` and `GlobalConfig`; every default backs off when a service provides its own bean. When false, the common import filter excludes JDBC/DataSource/JPA and MyBatis-Plus auto-configuration so a shared `spring.datasource.*` URL cannot create a connection pool. Database services explicitly enable this switch and declare MyBatis, jsqlparser and PostgreSQL dependencies in their own POM. Each service owns `spring.datasource.*`, including URL, username, password and pool settings. Services with a fully custom DataSource/SqlSessionFactory, such as ClickHouse-only data-pipeline, can leave this switch disabled; user-defined DataSource beans are not filtered. |
 | `meta.common.storage.redis.enabled` | Redis connection, templates, cache and blacklist helpers | Enables Spring Boot Redis auto-configuration and common templates/cache helpers. The connection factory is created by Spring Boot from `spring.data.redis.*`, including host, port, username, password, database, SSL, cluster/sentinel and pool settings. A service can override the connection factory, templates or cache manager. When false, both Redis data and Redis Actuator health auto-configurations are filtered out. |
-| `meta.common.storage.elasticsearch.enabled` | Elasticsearch client and operations | Uses `elasticsearch.hosts`; a service can provide its own `ElasticsearchClient` or `ElasticsearchOperations`. |
-| `meta.common.storage.rocketmq.enabled` | RocketMQ producer and consumer helpers | Registers helpers only. Producers and consumers are not started automatically. |
+| `meta.common.storage.elasticsearch.enabled` | Elasticsearch client and operations | Uses `elasticsearch.hosts`; common manages and closes the low-level `RestClient`, and a service can provide its own `RestClient`, `ElasticsearchClient` or `ElasticsearchOperations`. |
+| `meta.common.storage.rocketmq.enabled` | RocketMQ producer and consumer helpers | Registers helpers without connecting at bean creation. The producer starts lazily on the first send and closes at shutdown; the consumer connects only when a service explicitly calls `start()` and also closes at shutdown. |
 | `meta.common.storage.kafka.enabled` | Kafka integration and common domain-event publisher | Allows Spring Boot Kafka auto-configuration and the common Kafka-backed `DomainEventPublisher`. |
 | `meta.common.storage.object.enabled` | Object storage | Selects `storage.type=local`, `minio` or `s3`. Provider-specific classes are loaded only for the selected provider. |
 
@@ -95,6 +95,7 @@ storage:
 The following common dependencies are optional. A service must declare the relevant integration dependency directly in its own POM:
 
 - Database: `mybatis-plus-spring-boot3-starter`, `mybatis-plus-jsqlparser` for the common default pagination interceptor, `postgresql`; `mybatis-plus-join-boot-starter` only for services using `MPJBaseMapper`
+- JWT: `jjwt-api`, `jjwt-impl`, `jjwt-jackson`; only gateway and mall-user enable JWT
 - Redis: `spring-boot-starter-data-redis`, `commons-pool2`, `spring-boot-starter-cache`, `caffeine`
 - Kafka: `spring-kafka`
 - RocketMQ: `rocketmq-client`
