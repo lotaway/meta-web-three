@@ -1,6 +1,8 @@
 package com.metawebthree.common.log;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,6 +14,8 @@ import java.util.Map;
  * REST controller for log querying and aggregation
  */
 @RestController
+@ConditionalOnClass(name = "org.rocksdb.RocksDB")
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnProperty(prefix = "meta.common.features.log-query", name = "enabled", havingValue = "true")
 @ConditionalOnProperty(prefix = "meta.common.features.log-storage", name = "enabled", havingValue = "true")
 @RequestMapping("/logs")
