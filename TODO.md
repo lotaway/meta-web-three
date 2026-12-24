@@ -54,15 +54,15 @@
     - 对默认 Service、Filter、Aspect、Controller 使用 `@ConditionalOnMissingBean` 或等价条件，支持微服务覆盖。
     - 审计 Mapper、Actuator、Micrometer 等依赖缺失时不得产生半初始化 Bean 或启动失败。
   - [x] 4. 审计并改造数据库能力。
-    - 已确认 `DatabaseAutoConfiguration` 只提供 MyBatis-Plus `GlobalConfig`，不创建 DataSource/连接池；继续沿用服务级 `spring.datasource.*`，并补了默认关闭、自定义 `GlobalConfig` 覆盖、DataSource 保留及账号密码属性绑定测试。
-    - 已增加 `spring.datasource.url/username/password` 属性绑定测试，以及服务自定义 DataSource 保留测试；仍需核对各服务是否需要显式启用 common MyBatis 默认项。
+    - 已扩展数据库 opt-in 边界：数据库开关关闭时，`CommonOptionalAutoConfigurationImportFilter` 同时过滤 Spring Boot JDBC/DataSource/JPA 与 MyBatis-Plus 自动配置，避免 common 公共配置中的 datasource URL 在未使用服务中创建连接池。13 个使用数据库的服务显式开启数据库能力并在自身 POM 声明 MyBatis/PostgreSQL 依赖。
+    - 已增加 JDBC/DataSource/MyBatis 自动配置默认关闭/显式开启过滤测试、`spring.datasource.url/username/password` 属性绑定测试及服务自定义 DataSource 保留测试。服务仍通过自己的 `spring.datasource.*` 覆盖 URL、账号、密码和连接池参数。
     - 明确 common 的数据库自动配置只提供哪些 MyBatis/MyBatis-Plus 默认项，不把它误描述为统一 DataSource/连接池配置。
     - 通过 Spring Boot 标准 `spring.datasource.*` 由每个服务提供 URL、用户名、密码、驱动和连接池参数；验证服务可只覆盖账号/密码或完整替换 DataSource。
     - 默认 Bean 均允许服务自定义 Bean 覆盖，禁止 common 固定数据库账号、连接地址或连接池实例。
     - 验证关闭数据库能力时 common 不创建数据库专属 Bean；同时确认业务服务自身声明的数据库依赖不会被误关闭。
   - [x] 5. 审计 Redis、Elasticsearch、RocketMQ、Kafka 与对象存储。
-    - 已为 Redis/Quartz/Kafka/RocketMQ Spring starter 增加自动配置导入过滤，未启用时不创建 Boot 客户端工厂；同时移除 factory/data-pipeline 未使用的 Redis starter，以及 blockchain/erp-management/mall-social 未使用的 Kafka starter；Zookeeper discovery 默认关闭，Dubbo registry 默认 `N/A`，服务按 `@EnableDiscoveryClient`/Dubbo 使用情况显式开启；common 自有配置继续按独立属性启用。
-    - Redis、Elasticsearch、RocketMQ、对象存储默认 Bean 增加覆盖条件；MinIO/S3 与本地存储拆分为 provider-specific 自动配置，选择 local 时不会装配远端客户端。
+    - 已为 Redis/Quartz/Kafka/RocketMQ Spring starter 增加自动配置导入过滤，未启用时不创建 Boot 客户端工厂；同时移除 factory/data-pipeline 未使用的 Redis starter，以及 blockchain/erp-management/mall-social 未使用的 Kafka starter；Zookeeper discovery 默认关闭，Dubbo registry 默认 `N/A`，服务按 `@EnableDiscoveryClient`/Dubbo 使用情况显式开启；common 自有配置继续按独立属性启用。Redis 的 Boot Data 与 Actuator Health 自动配置均受 Redis 开关控制。
+    - Redis、Elasticsearch、RocketMQ、对象存储默认 Bean 增加覆盖条件；Redis 连接工厂改由 Spring Boot 按服务的 `spring.data.redis.*` 创建，不再在 common 中手动构造 Lettuce 工厂，支持 username/password、SSL、cluster/sentinel 和连接池等标准配置；common 仅提供可覆盖的 RedisTemplate/CacheManager。MinIO/S3 与本地存储拆分为 provider-specific 自动配置，选择 local 时不会装配远端客户端。
     - RocketMQ producer/consumer 仅创建未启动的客户端对象，未调用 `start()`；Kafka 只有对应服务显式开启后才允许 Boot 自动配置。
     - 对 Redis/Elasticsearch/RocketMQ/Kafka/MinIO/S3 等逐项追踪客户端、连接工厂、Template、Producer、Consumer、StorageService 的创建路径。
     - 未显式启用时不创建客户端/连接工厂、不执行 ping/health check/初始化、不启动消费者或后台线程。
@@ -73,7 +73,7 @@
     - 已将 Redis、Kafka、RocketMQ、Elasticsearch、MinIO、S3、Quartz、Zookeeper Discovery、Dubbo、Resilience4j、SkyWalking trace 及 Redis 本地缓存/连接池依赖改为 Maven optional；common 的测试依赖改为 test scope，不再传递给业务服务。在 mall-user、platform、mall-catalog、mall-trade、gateway、ai、mall-social、factory、finance、erp-management、blockchain、scm-logistics、scm-inventory 对应 POM 中显式声明当前实际使用的基础设施依赖。
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
     - 对可选外部服务 starter/driver 评估 Maven `optional` 或拆分 starter 模块；确保不会因改依赖导致现有服务编译缺类。
-    - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis pool/cache 依赖；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
+    - 已为 13 个 Discovery 服务显式声明 Zookeeper starter，为 Dubbo provider/consumer 服务显式声明 Dubbo starter/registry；Redis 使用服务显式声明 Redis/pool/cache 依赖（gateway、mall-user、platform）；factory/data-pipeline 不再声明未使用的 Redis starter；gateway/platform/catalog 显式声明 Resilience4j。仍需执行 Maven dependency:tree 并按完整服务依赖树复核是否有遗漏。
   - [ ] 7. 明确微服务启用清单并迁移配置。
     - 已迁移已确认的使用方：Redis（gateway/mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）、方法日志（mall-trade）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
     - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；gateway 显式启用 reactive discovery；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
