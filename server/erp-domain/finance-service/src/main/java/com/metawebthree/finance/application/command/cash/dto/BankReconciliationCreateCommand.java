@@ -2,6 +2,8 @@ package com.metawebthree.finance.application.command.cash.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 public class BankReconciliationCreateCommand {
     private String reconciliationNo;
@@ -15,6 +17,38 @@ public class BankReconciliationCreateCommand {
     private Long createdBy;
     private String creatorName;
     private String remark;
+    private List<ReconciliationItemCreateCommand> items = new ArrayList<>();
+
+    public List<ReconciliationItemCreateCommand> getItems() { return items; }
+    public void setItems(List<ReconciliationItemCreateCommand> items) { this.items = items; }
+
+    public static class ReconciliationItemCreateCommand {
+        private String itemType;
+        private String itemNo;
+        private LocalDate itemDate;
+        private BigDecimal bankAmount;
+        private BigDecimal bookAmount;
+        private String reconciliationStatus;
+        private String description;
+        private String remark;
+
+        public String getItemType() { return itemType; }
+        public void setItemType(String itemType) { this.itemType = itemType; }
+        public String getItemNo() { return itemNo; }
+        public void setItemNo(String itemNo) { this.itemNo = itemNo; }
+        public LocalDate getItemDate() { return itemDate; }
+        public void setItemDate(LocalDate itemDate) { this.itemDate = itemDate; }
+        public BigDecimal getBankAmount() { return bankAmount; }
+        public void setBankAmount(BigDecimal bankAmount) { this.bankAmount = bankAmount; }
+        public BigDecimal getBookAmount() { return bookAmount; }
+        public void setBookAmount(BigDecimal bookAmount) { this.bookAmount = bookAmount; }
+        public String getReconciliationStatus() { return reconciliationStatus; }
+        public void setReconciliationStatus(String reconciliationStatus) { this.reconciliationStatus = reconciliationStatus; }
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+        public String getRemark() { return remark; }
+        public void setRemark(String remark) { this.remark = remark; }
+    }
 
     public String getReconciliationNo() { return reconciliationNo; }
     public void setReconciliationNo(String reconciliationNo) { this.reconciliationNo = reconciliationNo; }
