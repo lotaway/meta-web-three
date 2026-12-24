@@ -120,7 +120,7 @@ public class RocksDBManager {
     }
 
     public void clean(String topic, String type) throws RocksDBException {
-        String prefix = getPrefix(topic, type).toString();
+        String prefix = getPrefix(topic, type).toString() + ":";
         try (RocksIterator it = db.newIterator()) {
             for (it.seek(prefix.getBytes()); it.isValid(); it.next()) {
                 String k = new String(it.key());
