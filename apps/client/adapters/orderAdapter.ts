@@ -86,7 +86,12 @@ function mapOrderItem(value: unknown): OrderItemViewModel | null {
 }
 
 export function unwrapApiData(value: unknown): unknown {
-  return asRecord(value)?.data ?? value
+  const response = asRecord(value)
+  if (response && typeof response.code === 'string' && response.code !== '0000') {
+    const message = toText(response.message) ?? `API request failed (${response.code})`
+    throw new Error(message)
+  }
+  return response?.data ?? value
 }
 
 export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | null {
