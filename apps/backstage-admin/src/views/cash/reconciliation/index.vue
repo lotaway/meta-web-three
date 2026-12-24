@@ -1,19 +1,13 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createBankReconciliationAPI, listActiveBankAccountsAPI, listBankReconciliationsAPI, deleteBankReconciliationAPI, submitBankReconciliationAPI, approveBankReconciliationAPI } from '@/apis/cash'
 import type { BankAccount, BankReconciliation } from '@/apis/cash'
-import { DEFAULT_PAGE_SIZE } from '@/constants'
-import { t } from '@/locales'
-import { Search, Plus, Delete, Check } from '@element-plus/icons-vue'
+import { getLocale, t } from '@/locales'
+import { Search, Plus } from '@element-plus/icons-vue'
 
-const listQuery = reactive({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  status: ''
-})
+const listQuery = reactive({ status: '' })
 const list = ref<BankReconciliation[]>([])
-const total = ref(0)
 const listLoading = ref(true)
 const accounts = ref<BankAccount[]>([])
 const dialogVisible = ref(false)
@@ -35,24 +29,13 @@ const getList = async () => {
     if (listQuery.status) params.status = listQuery.status
     
     const response = await listBankReconciliationsAPI(params)
-    listLoading.value = false
     list.value = response.data || []
-    total.value = response.data?.length || 0
   } catch (error) {
-    listLoading.value = false
     console.error('Failed to load reconciliation list:', error)
+    ElMessage.error(t('cash.reconciliation.loadFailed'))
+  } finally {
+    listLoading.value = false
   }
-}
-
-const handleSearch = () => {
-  listQuery.pageNum = 1
-  getList()
-}
-
-const handleReset = () => {
-  listQuery.status = ''
-  listQuery.pageNum = 1
-  getList()
 }
 
 const handleAdd = async () => {
@@ -126,36 +109,39 @@ const handleCreate = async () => {
 const handleSubmit = async (row: BankReconciliation) => {
   try {
     await submitBankReconciliationAPI(row.id)
-    ElMessage.success('Submitted successfully')
-    getList()
+    ElMessage.success(t('cash.reconciliation.submitSuccess'))
+    await getList()
   } catch (error) {
     console.error('Failed to submit reconciliation:', error)
+    ElMessage.error(t('cash.reconciliation.submitFailed'))
   }
 }
 
 const handleApprove = async (row: BankReconciliation) => {
   try {
     await approveBankReconciliationAPI(row.id)
-    ElMessage.success('Approved successfully')
-    getList()
+    ElMessage.success(t('cash.reconciliation.approveSuccess'))
+    await getList()
   } catch (error) {
     console.error('Failed to approve reconciliation:', error)
+    ElMessage.error(t('cash.reconciliation.approveFailed'))
   }
 }
 
 const handleDelete = async (row: BankReconciliation) => {
   try {
-    await ElMessageBox.confirm('Are you sure to delete this record?', 'Confirm', {
-      confirmButtonText: 'Confirm',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('cash.reconciliation.confirmDelete'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
     await deleteBankReconciliationAPI(row.id)
-    ElMessage.success('Deleted successfully')
-    getList()
+    ElMessage.success(t('cash.reconciliation.deleteSuccess'))
+    await getList()
   } catch (error) {
-    if (error !== 'cancel') {
+    if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete reconciliation:', error)
+      ElMessage.error(t('cash.reconciliation.deleteFailed'))
     }
   }
 }
@@ -166,15 +152,22 @@ const handleAddItem = () => {
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
+
+const statusOptions = computed(() => [
+  { label: t('cash.reconciliation.draft'), value: 'DRAFT' },
+  { label: t('cash.reconciliation.pending'), value: 'PENDING_APPROVAL' },
+  { label: t('cash.reconciliation.approved'), value: 'APPROVED' },
+  { label: t('cash.reconciliation.adjusted'), value: 'ADJUSTED' }
+])
 
 const getStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
-    DRAFT: 'Draft',
-    PENDING_APPROVAL: 'Pending',
-    APPROVED: 'Approved',
-    REJECTED: 'Rejected'
+    DRAFT: t('cash.reconciliation.draft'),
+    PENDING_APPROVAL: t('cash.reconciliation.pending'),
+    APPROVED: t('cash.reconciliation.approved'),
+    ADJUSTED: t('cash.reconciliation.adjusted')
   }
   return statusMap[status] || status
 }
@@ -184,7 +177,7 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
     DRAFT: 'info',
     PENDING_APPROVAL: 'warning',
     APPROVED: 'success',
-    REJECTED: 'danger'
+    ADJUSTED: 'primary'
   }
   return typeMap[status] || 'info'
 }
@@ -199,7 +192,7 @@ onMounted(() => {
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>{{ t('cash.reconciliation.title') || 'Bank Reconciliation Management' }}</span>
+          <span>{{ t('cash.reconciliation.title') }}</span>
           <el-button type="primary" @click="handleAdd">
             <el-icon><Plus /></el-icon>
             {{ t('common.add') }}
@@ -207,33 +200,47 @@ onMounted(() => {
         </div>
       </template>
       
+      <el-form inline class="search-form">
+        <el-form-item :label="t('cash.reconciliation.status')">
+          <el-select v-model="listQuery.status" clearable>
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="getList">
+            <el-icon><Search /></el-icon>
+            {{ t('common.search') }}
+          </el-button>
+          <el-button @click="listQuery.status = ''; getList()">{{ t('common.reset') }}</el-button>
+        </el-form-item>
+      </el-form>
       <el-table v-loading="listLoading" :data="list" border style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="reconciliationNo" label="Reconciliation No." width="180" />
-        <el-table-column prop="bankAccountName" label="Account Name" min-width="150" />
-        <el-table-column prop="bankName" label="Bank" width="150" />
-        <el-table-column prop="bankBalance" label="Bank Balance" width="150">
+        <el-table-column prop="id"  :label="t('cash.reconciliation.id')"  width="80" />
+        <el-table-column prop="reconciliationNo"  :label="t('cash.reconciliation.reconciliationNo')"  width="180" />
+        <el-table-column prop="bankAccountName"  :label="t('cash.reconciliation.accountName')"  min-width="150" />
+        <el-table-column prop="bankName"  :label="t('cash.reconciliation.bankName')"  width="150" />
+        <el-table-column prop="bankBalance"  :label="t('cash.reconciliation.bankBalance')"  width="150">
           <template #default="{ row }">
             ¥{{ formatMoney(row.bankBalance) }}
           </template>
         </el-table-column>
-        <el-table-column prop="bookBalance" label="Book Balance" width="150">
+        <el-table-column prop="bookBalance"  :label="t('cash.reconciliation.bookBalance')"  width="150">
           <template #default="{ row }">
             ¥{{ formatMoney(row.bookBalance) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="Status" width="120">
+        <el-table-column prop="status"  :label="t('cash.reconciliation.status')"  width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" size="small">
               {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column fixed="right" label="Operations" width="180">
+        <el-table-column fixed="right"  :label="t('cash.reconciliation.operations')"  width="180">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as BankReconciliation)">Submit</el-button>
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as BankReconciliation)">Approve</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleDelete(row as BankReconciliation)">Delete</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleSubmit(row as BankReconciliation)">{{ t('cash.reconciliation.submit') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" link type="success" size="small" @click="handleApprove(row as BankReconciliation)">{{ t('cash.reconciliation.approve') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="danger" size="small" @click="handleDelete(row as BankReconciliation)">{{ t('common.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -297,6 +304,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.search-form {
+  margin-bottom: 20px;
+}
+
 .reconciliation-container {
   padding: 20px;
 }
