@@ -102,7 +102,7 @@
     - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
     - mall-trade/mall-catalog 因使用 `MultiTenantMybatisConfig` 已显式启用 `tenant.enabled`；gateway 将 JWT tenantId 写入 `X-Tenant-Id`，由 TenantContextFilter 设置 ThreadLocal。遗留：验证匿名/公共路由无 tenant header 时的行为，以及绕过网关直连服务的租户上下文策略。
     - 遗留：继续逐服务核对其他 common 功能配置与真实注入点，确认没有遗漏或误启用。
-    - 权限切面核对发现：目前只有 mall-user 的 `AdminPermissionChecker`、factory 的 `MesPermissionChecker`/`DigitalTwinPermissionChecker` 实现 `PermissionChecker`。实际使用 `@RequirePermission` 的服务控制器包括 mall-user、factory、finance、scm-logistics；finance 与 scm-logistics 没有 checker，`PermissionAutoConfiguration` 会对这些服务带注解的请求 fail-closed 返回 403。blockchain 目前仅有 `WalletPermission` 常量/Javadoc 提及该注解，scm-inventory 当前没有实际使用。仍需按 finance/scm-logistics 现有角色/权限模型补充 checker，或移除/调整无效注解，不能猜测权限映射。
+    - 权限切面核对发现：目前只有 mall-user 的 `AdminPermissionChecker`、factory 的 `MesPermissionChecker`/`DigitalTwinPermissionChecker` 实现 `PermissionChecker`。实际使用 `@RequirePermission` 的服务包括 mall-user、factory、finance、blockchain、scm-inventory、scm-logistics；finance、blockchain、scm-inventory、scm-logistics 均缺少 checker，`PermissionAutoConfiguration` 会对这些服务带注解的请求 fail-closed 返回 403。此前“blockchain 仅有常量/Javadoc、scm-inventory 无实际使用”的记录不准确：`WalletController`、`InventoryController`、`WarehouseController`、`SupplierController`、DOM controllers 均有真实注解。仍需按四个服务各自的角色/权限模型补充 checker，或移除/调整无效注解，不能猜测权限映射。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
     - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
