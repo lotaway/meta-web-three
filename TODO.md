@@ -260,6 +260,7 @@
 - [ ] 领域层去框架依赖。
   - 已完成：`ScadaDomainServiceImpl` 已迁移至 application 层，使用 `Optional<TelemetryStore>`/`Optional<CommandPublisher>` 与 `DeviceRegistrationPort`/`TelemetryPayloadParser`；Jackson 和 DeviceRepository 仅留在 infrastructure adapter，应用服务不再直接依赖 Spring `ObjectProvider` 或 Jackson。
   - 已完成：`ScadaDomainServiceImpl` 的 dashboard metrics、设备状态汇总、Andon 告警汇总和生产统计查询拆分为职责单一的查询/聚合/映射方法，保持原有筛选和统计口径。
+- 已完成：`dispatchCommand()` 将持久化登记与 MQTT 发布处理拆分，发布器不可用/返回 false/抛异常时均保持 PENDING，成功接受后才更新为 SENT。
 - 遗留：继续拆分其余超过合理长度的方法，明确 payload 解析失败和设备注册失败的上层错误映射。
 
 - [ ] 消除重复 bean。
