@@ -166,12 +166,95 @@ export interface CashSummary {
   draftPlanCount: number
 }
 
+export interface CashPlanLineInput {
+  categoryCode: string
+  categoryName: string
+  flowDirection: 'INFLOW' | 'OUTFLOW'
+  plannedAmount: number
+  plannedDate: string
+  remark?: string
+}
+
+export interface CashPlanPayload {
+  planCode: string
+  planName: string
+  type: 'ANNUAL' | 'QUARTERLY' | 'MONTHLY' | 'WEEKLY'
+  period: string
+  startDate: string
+  endDate: string
+  departmentId?: number
+  departmentName?: string
+  remark?: string
+  lines?: CashPlanLineInput[]
+}
+
+export interface BankAccountPayload {
+  accountCode: string
+  accountName: string
+  bankName: string
+  accountNumber: string
+  accountType: string
+  currency?: string
+  remark?: string
+}
+
+export interface CashTransferPayload {
+  fromAccountId: number
+  toAccountId: number
+  amount: number
+  type: string
+  purpose: string
+  remark?: string
+}
+
+export interface BankReconciliationItemInput {
+  itemType: string
+  itemNo?: string
+  itemDate: string
+  bankAmount: number
+  bookAmount: number
+  reconciliationStatus?: string
+  description?: string
+  remark?: string
+}
+
+export interface BankReconciliationPayload {
+  bankAccountId: number
+  statementDate: string
+  statementEndDate: string
+  bankBalance: number
+  bookBalance: number
+  remark?: string
+  items?: BankReconciliationItemInput[]
+}
+
+export interface ForecastItemInput {
+  categoryCode: string
+  categoryName: string
+  flowDirection: 'INFLOW' | 'OUTFLOW'
+  amount: number
+  predictedDate: string
+  description?: string
+  confidenceLevel?: number
+  remark?: string
+}
+
+export interface CashFlowForecastPayload {
+  forecastDate: string
+  startDate: string
+  endDate: string
+  currency: string
+  openingBalance: number
+  remark?: string
+  items?: ForecastItemInput[]
+}
+
 // Cash Plan API
-export function createCashPlanAPI(data: any) {
+export function createCashPlanAPI(data: CashPlanPayload) {
   return http<{ id: number }>({ url: '/api/cash/plan', method: 'post', data })
 }
 
-export function updateCashPlanAPI(id: number, data: any) {
+export function updateCashPlanAPI(id: number, data: CashPlanPayload) {
   return http({ url: `/api/cash/plan/${id}`, method: 'put', data: { ...data, id } })
 }
 
@@ -208,7 +291,7 @@ export function deleteCashPlanAPI(id: number) {
 }
 
 // Bank Account API
-export function createBankAccountAPI(data: any) {
+export function createBankAccountAPI(data: BankAccountPayload) {
   return http<{ id: number }>({ url: '/api/cash/account', method: 'post', data })
 }
 
@@ -253,11 +336,11 @@ export function deleteBankAccountAPI(id: number) {
 }
 
 // Cash Transfer API
-export function createCashTransferAPI(data: any) {
+export function createCashTransferAPI(data: CashTransferPayload) {
   return http<{ id: number }>({ url: '/api/cash/transfer', method: 'post', data })
 }
 
-export function updateCashTransferAPI(id: number, data: { fromAccountId: number; toAccountId: number; amount: number; type: string; purpose: string; remark?: string }) {
+export function updateCashTransferAPI(id: number, data: CashTransferPayload) {
   return http({ url: `/api/cash/transfer/${id}`, method: 'put', data })
 }
 
@@ -290,11 +373,11 @@ export function deleteCashTransferAPI(id: number) {
 }
 
 // Bank Reconciliation API
-export function createBankReconciliationAPI(data: any) {
+export function createBankReconciliationAPI(data: BankReconciliationPayload) {
   return http<{ id: number }>({ url: '/api/cash/reconciliation', method: 'post', data })
 }
 
-export function updateBankReconciliationAPI(id: number, data: any) {
+export function updateBankReconciliationAPI(id: number, data: BankReconciliationPayload) {
   return http({ url: `/api/cash/reconciliation/${id}`, method: 'put', data })
 }
 
@@ -319,7 +402,7 @@ export function deleteBankReconciliationAPI(id: number) {
 }
 
 // Cash Flow Forecast API
-export function createCashFlowForecastAPI(data: any) {
+export function createCashFlowForecastAPI(data: CashFlowForecastPayload) {
   return http<{ id: number }>({ url: '/api/cash/forecast', method: 'post', data })
 }
 
