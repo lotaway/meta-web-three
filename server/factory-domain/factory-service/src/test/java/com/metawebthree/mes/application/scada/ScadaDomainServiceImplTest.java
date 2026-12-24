@@ -10,7 +10,6 @@ import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.repository.scada.DeviceCommandRepository;
 import com.metawebthree.mes.domain.repository.scada.TelemetryRecordRepository;
 import com.metawebthree.mes.domain.service.scada.CommandPublisher;
-import com.metawebthree.mes.domain.service.scada.TelemetryStore;
 import com.metawebthree.mes.application.scada.port.DeviceRegistrationPort;
 import com.metawebthree.mes.application.scada.port.TelemetryPayloadParser;
 import org.junit.jupiter.api.BeforeEach;
