@@ -1,22 +1,20 @@
 server:
   port: 10103
 
-# External AI/LLM runtimes reached by the Dubbo AICapabilityService provider.
-# These are external systems (local LLM server / third-party LLM API), so HTTP
-# is allowed here; endpoints are configured centrally instead of hard-coded in
-# calling services.
+# External AI runtimes are disabled unless their endpoints are explicitly configured.
+# Internal forecasting capabilities are handled directly by ai-service.
 ai:
   capabilities:
     forecasting:
-      base-url: ${AI_FORECASTING_URL:http://localhost:8082}
+      base-url: ${AI_FORECASTING_URL:}
     location:
-      base-url: ${AI_LOCATION_URL:http://localhost:8083}
+      base-url: ${AI_LOCATION_URL:}
     anomaly:
-      base-url: ${AI_ANOMALY_URL:http://localhost:8084}
+      base-url: ${AI_ANOMALY_URL:}
     recommendation:
-      base-url: ${AI_RECOMMENDATION_URL:http://localhost:8085}
+      base-url: ${AI_RECOMMENDATION_URL:}
     risk:
-      base-url: ${AI_RISK_URL:http://localhost:8086}
+      base-url: ${AI_RISK_URL:}
 
 meta:
   common:
