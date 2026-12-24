@@ -15,7 +15,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Configuration
-@ConditionalOnMissingBean(MinioConfig.class)
+@ConditionalOnMissingBean({MinioConfig.class, StorageService.class})
 @ConditionalOnProperty(name = "storage.type", havingValue = "minio")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 public class MinioConfig {
