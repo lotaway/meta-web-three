@@ -38,7 +38,9 @@ type AuthFields = { isAuthenticated: boolean; userId: AuthUserId };
 function getAvailableBalance(data: unknown): number {
   if (typeof data !== 'object' || data === null || !('availableBalance' in data)) return 0
   const balance = data.availableBalance
-  return typeof balance === 'number' && Number.isFinite(balance) ? balance : 0
+  if (typeof balance === 'number' && Number.isFinite(balance)) return balance
+  if (typeof balance === 'string' && balance.trim() && Number.isFinite(Number(balance))) return Number(balance)
+  return 0
 }
 
 async function fetchWalletData(isAuthenticated: boolean, userId: AuthUserId): Promise<WalletData | null> {
