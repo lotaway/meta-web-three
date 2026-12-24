@@ -154,6 +154,7 @@
 - 已修复（client）：`ApiClient` 统一通过 `Headers` 规范化 RequestInit headers，避免 `Headers` 实例/tuple headers 被对象展开丢失；错误响应体先读取文本再尝试 JSON 解析，避免 JSON 解析失败后重复读取已消费 body；POST/PUT/PATCH 对 `false`、`0`、空字符串和 `null` 等 falsy payload 仍正常 JSON 序列化。
 - 已修复（client）：`AuthContext` 原先从 tokenStorage 导入的 `setToken` 被同名 React state setter 遮蔽，登录流程只更新内存状态、未持久化 token；现将存储函数显式别名为 `persistToken`，状态 setter 改为 `setAuthToken`，并删除未使用的 `DEFAULT_USER_ID` 导入。
 - 已修复（client）：用户信息刷新失败时原 `clearAuthState()` 只清理持久化存储，没有重置已设置的内存认证状态；现统一在 finally 中清除 user/token/userId/authenticated 状态，logout 复用同一清理路径。
+- 已修复（client）：恢复登录状态和密码/SSO/手机号登录时统一验证 userId 必须是正安全整数；缺失或非法 ID 不再建立已认证状态，恢复时清除损坏的持久化会话。
 - 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts`、`contexts/AuthContext.tsx` 等）；4 个文件超 500 行（`app/search.tsx` 611、`app/orders/index.tsx` 546、`app/auth/login.tsx` 546、`app/checkout.tsx` 517）；`AuthContext.tsx:69-200` 多个函数 26-40 行；`tokenStorage.ts:7-18` 的 `getToken()` 既清理又返回；
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 364 个文件残留 2175 行注释；63 个非 locales 文件有 924 行中文硬编码（`views/normal/login/index.vue:35,44,101,111,116`、`router/guard.ts:43`、`views/ai-shopping/index.vue:203-326` 等），违反 DEVELOPMENT.md:102；9 个文件超 500 行（`views/oms/order/orderDetail.vue` 712 等）；`views/cash/account/index.vue:46-48`、`cash/transfer/index.vue:47`、`cash/reconciliation/index.vue:47`、`cash/forecast/index.vue:47`、`cash/plan/index.vue:66,71,76` 用 `ElMessage.info('not implemented yet')` 代替 Add/Edit/Detail 实现。
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
