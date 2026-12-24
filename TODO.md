@@ -38,6 +38,7 @@
     - common 的 `GlobalExceptionHandler` 原先直接引用 optional 的 `RequestNotPermitted`，导致没有 Resilience4j 的服务可能在加载 common web 默认配置时缺类；现拆分为 classpath-conditional `Resilience4jExceptionHandlerAutoConfiguration`。
     - 已补充 `AuditMapperScanAutoConfiguration`、`LegacyAuditMapperScan/FeatureAutoConfiguration`、`AiTestAutoConfiguration` 和 `RocksDBManagerAutoConfiguration` 到 `AutoConfiguration.imports`，并增加注册清单测试，防止后续分支更新意外丢失自动配置入口。
     - 已新增并维护 `server/common/AUTOCONFIGURATION.md`，列出 AutoConfiguration 入口、激活条件、职责、服务级配置方式和可选 Maven 依赖；补充 Servlet 安全默认行为、`@RequirePermission` fail-closed 约束，并纠正 database 开关不会屏蔽服务自有 JDBC/JPA/MyBatis-Plus 自动配置的文档错误。自动配置清单已覆盖 imports 中的 mapper scan、legacy audit、内部 token、权限和异常处理入口；依赖关系图及逐 Bean 副作用矩阵仍待完成。
+    - 已补充 common 能力依赖关系 Mermaid 图，以及数据库、Redis、ES、RocketMQ、Kafka、对象存储、Quartz、Zookeeper、Dubbo、RocksDB 和横切能力的初始化/外部副作用矩阵；逐 Bean 级别的完整清单仍需继续核对。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
     - 对每项记录触发条件、Bean、初始化副作用、外部连接目标、依赖库及当前使用服务。

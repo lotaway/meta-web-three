@@ -2,6 +2,72 @@
 
 The `common` module provides reusable defaults. Adding it as a Maven dependency does not enable every integration. OpenAPI defaults are registered only when Swagger model classes are present. Servlet services declare `springdoc-openapi-starter-webmvc-ui` directly; the reactive gateway declares `springdoc-openapi-starter-webflux-ui`. The common module keeps the MVC starter optional so it does not add Spring MVC to the gateway.
 
+## Capability dependency graph
+
+The service owns its dependency declarations, credentials and provider selection. Common contributes conditional defaults; it does not make an unused integration mandatory.
+
+```mermaid
+flowchart TD
+    S[Microservice] --> C[common library]
+    S --> D[Service-owned POM dependencies]
+    S --> P[Service-owned application.yml]
+    C --> A[AutoConfiguration imports]
+    A --> W[Servlet web defaults]
+    A --> F[Independent feature switches]
+    A --> DB[Database defaults]
+    A --> R[Redis defaults]
+    A --> ES[Elasticsearch defaults]
+    A --> MQ[RocketMQ producer / consumer]
+    A --> K[Kafka domain events]
+    A --> O[Object storage provider]
+    D --> CP[Provider classes on classpath]
+    P --> SW[Explicit capability switches]
+    P --> CFG[Service credentials and connection settings]
+    SW --> F
+    SW --> DB
+    SW --> R
+    SW --> ES
+    SW --> MQ
+    SW --> K
+    SW --> O
+    CP --> DB
+    CP --> R
+    CP --> ES
+    CP --> MQ
+    CP --> K
+    CP --> O
+    F --> B[Conditional default beans]
+    DB --> B
+    R --> B
+    ES --> B
+    MQ --> B
+    K --> B
+    O --> B
+    B --> OV[Service-provided beans take precedence]
+```
+
+The common auto-configuration import filter additionally gates Spring Boot Redis data/health, Kafka, Quartz and RocketMQ auto-configurations. Database auto-configuration is deliberately not filtered: a service that directly declares database dependencies retains control of its own DataSource and MyBatis setup.
+
+## Initialization and external side-effect boundaries
+
+| Capability | When beans/resources are created | External side effects |
+| --- | --- | --- |
+| Common Servlet web defaults | Servlet context startup | Registers security chain, exception advice, REST client defaults; does not contact an external service |
+| Database defaults | Database switch and MyBatis classes available | Registers MyBatis defaults only; no database connection is opened by these defaults |
+| Redis | Redis switch and provider classes available | Spring Boot creates the connection factory; connection/health activity can occur when clients or health indicators are used; the import filter suppresses Redis data and health auto-configuration when disabled |
+| Elasticsearch | Elasticsearch switch and client classes available | Creates client objects; network requests occur when the client is used |
+| RocketMQ producer | Parent and producer switches enabled | Client start is lazy on first send; shutdown only applies after startup |
+| RocketMQ consumer | Parent and consumer switches enabled | No subscription until the service explicitly calls `start()` |
+| Kafka domain events | Kafka switch and KafkaTemplate available | Broker interaction occurs when the publisher sends an event |
+| Local object storage | Object storage enabled and local provider selected | Uses local filesystem paths; no MinIO/S3 client is created |
+| MinIO / S3 | Object storage enabled, provider selected and provider classes available | Creates provider client objects; remote requests occur when storage operations execute |
+| Quartz | Scheduler feature enabled | Spring Boot scheduler lifecycle starts; JDBC job store may use the service DataSource |
+| Zookeeper discovery | Service explicitly enables discovery and declares its starter | Discovery client connects to the configured Zookeeper ensemble |
+| Dubbo registry | Service declares Dubbo and configures a real registry address | Registry interaction occurs; the default `N/A` address avoids selecting Zookeeper |
+| RocksDB log storage/query/manager | Corresponding feature switch and RocksDB runtime available | Native library and RocksDB database are initialized only when the selected feature starts |
+| Trace / tenant / audit / metrics / alert / encryption | Each feature switch enabled and required classes available | Registers local filters/aspects/services; no broker or database client is started by these feature switches alone |
+| AI test | AI-test switch and trace/metrics/alert dependencies available | AI integrations are invoked only when the service operation is used |
+
 ## Storage capabilities
 
 All storage switches default to `false`.
