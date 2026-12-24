@@ -426,13 +426,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     public UserDTO validateUserByPhone(String telephone, String authCode) {
         UserDO user = userMapper.selectByTelephone(encryptionService.encrypt(telephone), telephone);
         if (user == null) {
-            log.warn("用户不存在 - 手机号: {}", telephone);
+            log.warn("Phone login user not found");
             return null;
         }
         
         // 使用 Redis 验证验证码
         if (!verifyAuthCode(telephone, authCode)) {
-            log.warn("验证码错误 - 手机号: {}, 输入: {}", telephone, authCode);
+            log.warn("Phone login authentication code mismatch");
             return null;
         }
         
