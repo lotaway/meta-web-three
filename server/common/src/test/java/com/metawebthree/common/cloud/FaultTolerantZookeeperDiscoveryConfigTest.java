@@ -40,4 +40,16 @@ class FaultTolerantZookeeperDiscoveryConfigTest {
                             .isInstanceOf(FaultTolerantZookeeperDiscoveryClient.class);
                 });
     }
+    @Test
+    void respectsSpringCloudReactiveDiscoveryDisableSwitch() {
+        runner.withPropertyValues(
+                        "meta.common.discovery.zookeeper.enabled=true",
+                        "spring.cloud.discovery.enabled=true",
+                        "spring.cloud.discovery.reactive.enabled=false",
+                        "spring.cloud.zookeeper.enabled=true",
+                        "spring.cloud.zookeeper.discovery.enabled=true")
+                .withConfiguration(AutoConfigurations.of(FaultTolerantZookeeperDiscoveryConfig.class))
+                .run(context -> assertThat(context).doesNotHaveBean(ZookeeperReactiveDiscoveryClient.class));
+    }
+
 }
