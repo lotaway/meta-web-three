@@ -361,7 +361,7 @@ AI 辅助购物能力已随 `recommendation-service` 并入 `mall-catalog-servic
 | mall-trade-service | `payment.crypto.wallet.hot-wallet.*` | `your_*_hot_wallet_address` | 热钱包地址（BTC/ETH/USDT），占位符 |
 | mall-trade-service | `payment.crypto.wallet.cold-wallet.*` | `your_*_cold_wallet_address` | 冷钱包地址（BTC/ETH/USDT），占位符 |
 | mall-trade-service | `payment.reconciliation.payment-platform-api-url` | 空字符串 | 对账平台 API 地址为空；若启用对账功能需配置 |
-| mall-trade-service | `payment.reconciliation.message-service-url` | 空字符串 | 消息服务地址为空；若启用对账通知需配置 |
+| mall-trade-service | `payment.reconciliation.notification-recipient-ids` | 空字符串 | 对账 IN_APP 通知接收人用户 ID，逗号分隔（环境变量 `RECONCILIATION_NOTIFICATION_RECIPIENT_IDS`）；配置后通过 platform MessageService Dubbo RPC 发送 |
 | mall-trade-service | `payment.reconciliation.dingtalk-webhook-url` | 空字符串 | 钉钉告警 Webhook 为空；若启用对账告警需配置 |
 | blockchain-service | `blockchain.evm.rpc-url` | `https://mainnet.infura.io/v3/YOUR_PROJECT_ID` | Infura Project ID `YOUR_PROJECT_ID` 为占位符 |
 | mall-user-service | `x.apikey` | `your-api-key` | `mall-user-service/src/main/resources/application.yml` 中的占位符 |

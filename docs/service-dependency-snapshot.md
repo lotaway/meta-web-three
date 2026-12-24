@@ -54,6 +54,7 @@
 ### 其他服务间 RPC
 - `scm-inventory-service` 的 `ProcurementServiceClient` 通过 `SupplierOrderService` Dubbo RPC 调用 `scm-logistics-service`。
 - `scm-inventory-service` 的库存预警 IN_APP 通知通过 platform `MessageService` Dubbo RPC 发送；EMAIL/SMS/DingTalk 仍调用外部通知服务。
+- `mall-trade-service` 的对账 IN_APP 通知通过 platform `MessageService` Dubbo RPC 发送，接收人由 `payment.reconciliation.notification-recipient-ids` 配置；DingTalk Webhook 与支付平台账单 API 保持外部 HTTP。
 
 > 服务间业务调用优先使用 Zookeeper + Dubbo；HTTP 仅用于网关聚合或外部第三方 API。
 

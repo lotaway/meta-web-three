@@ -1,6 +1,9 @@
 package com.metawebthree.payment.application;
 
 import com.metawebthree.common.annotations.LogMethod;
+import com.metawebthree.common.generated.rpc.platform.MessageService;
+import com.metawebthree.common.generated.rpc.platform.SendInAppNotificationRequest;
+import com.metawebthree.common.generated.rpc.platform.SendInAppNotificationResponse;
 import com.metawebthree.payment.domain.model.ExchangeOrder;
 import com.metawebthree.payment.infrastructure.persistence.dataobject.ReconciliationDiffDO;
 import com.metawebthree.payment.infrastructure.persistence.mapper.ExchangeOrderRepository;
@@ -10,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
+import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -30,13 +34,16 @@ public class ReconciliationServiceImpl {
     private final ReconciliationDiffRepository reconciliationDiffRepository;
     private final RestTemplate restTemplate;
 
-    @Value("${reconciliation.payment-platform-api-url:}")
+    @Value("${payment.reconciliation.payment-platform-api-url:}")
     private String paymentPlatformApiUrl;
     
-    @Value("${reconciliation.message-service-url:}")
-    private String messageServiceUrl;
+    @Value("${payment.reconciliation.notification-recipient-ids:}")
+    private String notificationRecipientIds;
+
+    @DubboReference(check = false, lazy = true)
+    private MessageService messageService;
     
-    @Value("${reconciliation.dingtalk-webhook-url:}")
+    @Value("${payment.reconciliation.dingtalk-webhook-url:}")
     private String dingTalkWebhookUrl;
 
     public static class DailyReconciliationJob implements Job {
@@ -233,25 +240,52 @@ public class ReconciliationServiceImpl {
     }
     
     private void sendInAppNotification(String title, String content, String diffType) {
-        if (messageServiceUrl == null || messageServiceUrl.isEmpty()) {
-            log.warn("Message service URL not configured, cannot send in-app notification");
+        List<Long> recipients = parseNotificationRecipientIds();
+        if (recipients.isEmpty()) {
+            log.warn("No valid reconciliation notification recipients configured");
             return;
         }
-        try {
-            String url = messageServiceUrl + "/notification/send";
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("title", title);
-            payload.put("content", content);
-            payload.put("type", "RECONCILIATION_ALERT");
-            payload.put("relatedId", diffType);
-            payload.put("icon", "warning");
-            restTemplate.postForEntity(url, payload, Void.class);
-            log.info("In-app notification sent successfully: {}", title);
-        } catch (Exception e) {
-            log.error("In-app notification failed: {}", e.getMessage());
+        for (Long userId : recipients) {
+            try {
+                SendInAppNotificationResponse response = messageService.sendInAppNotification(
+                        SendInAppNotificationRequest.newBuilder()
+                                .setUserId(userId)
+                                .setTitle(title)
+                                .setContent(content)
+                                .setType("RECONCILIATION_ALERT")
+                                .setRelatedId(diffType)
+                                .setIcon("warning")
+                                .build());
+                if (response == null || !response.getSuccess()) {
+                    throw new IllegalStateException("Platform notification service rejected the request");
+                }
+                log.info("In-app reconciliation notification sent: userId={}, type={}", userId, diffType);
+            } catch (Exception e) {
+                log.error("In-app reconciliation notification failed: userId={}, type={}", userId, diffType, e);
+            }
         }
     }
-    
+
+    private List<Long> parseNotificationRecipientIds() {
+        if (notificationRecipientIds == null || notificationRecipientIds.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(notificationRecipientIds.split(","))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .map(value -> {
+                    try {
+                        return Long.valueOf(value);
+                    } catch (NumberFormatException e) {
+                        log.warn("Ignoring invalid reconciliation notification recipient ID: {}", value);
+                        return null;
+                    }
+                })
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
     private void sendDingTalkNotification(String title, String content, String diffType) {
         if (dingTalkWebhookUrl == null || dingTalkWebhookUrl.isEmpty()) {
             return;
