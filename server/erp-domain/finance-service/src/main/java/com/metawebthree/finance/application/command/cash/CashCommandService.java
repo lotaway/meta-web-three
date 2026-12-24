@@ -327,6 +327,14 @@ public class CashCommandService {
     public void updateCashTransfer(Long id, CashTransferUpdateCommand command) {
         CashTransfer transfer = cashTransferRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Cash transfer not found"));
+        if (transfer.getStatus() != CashTransfer.CashTransferStatus.DRAFT) {
+            throw new IllegalStateException("Only draft cash transfers can be updated");
+        }
+        if (command.getFromAccountId() == null || command.getToAccountId() == null
+                || command.getAmount() == null || command.getAmount().signum() <= 0
+                || command.getType() == null || command.getPurpose() == null || command.getPurpose().isBlank()) {
+            throw new IllegalArgumentException("Transfer accounts, amount, type and purpose are required");
+        }
         BankAccount fromAccount = bankAccountRepository.findById(command.getFromAccountId())
             .orElseThrow(() -> new IllegalArgumentException("Source bank account not found"));
         BankAccount toAccount = bankAccountRepository.findById(command.getToAccountId())
