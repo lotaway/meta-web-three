@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.ComponentScan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,17 +38,17 @@ class OptionalIntegrationConfigurationClasspathTest {
     }
 
     @Configuration(proxyBeanMethods = false)
-    @Import(RedisCacheConfig.class)
+    @ComponentScan(basePackageClasses = RedisCacheConfig.class)
     static class RedisConfigurationImport {
     }
 
     @Configuration(proxyBeanMethods = false)
-    @Import(MinioConfig.class)
+    @ComponentScan(basePackageClasses = MinioConfig.class)
     static class MinioConfigurationImport {
     }
 
     @Configuration(proxyBeanMethods = false)
-    @Import(DefaultS3Config.class)
+    @ComponentScan(basePackageClasses = DefaultS3Config.class)
     static class S3ConfigurationImport {
     }
 }
