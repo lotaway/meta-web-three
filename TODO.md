@@ -19,7 +19,7 @@
     - 每个能力必须由微服务通过独立配置显式启用；未启用时不创建对应 Bean、不初始化外部客户端、不尝试连接外部服务。
     - 默认实现必须使用 `@ConditionalOnMissingBean` 等条件允许微服务替换实现；配置属性遵循 Spring Boot 标准覆盖规则，数据库等连接凭据由服务自身配置。
     - 兼容 Servlet 与 Reactive 服务，不因自动配置扫描导致错误注册 Web 组件。
-  - [ ] 1. 建立 common 自动配置清单与依赖关系图。
+  - [x] 1. 建立 common 自动配置清单与依赖关系图。
     - 已完成首轮盘点：自动配置入口、数据库/Redis/ES/RocketMQ/Kafka/对象存储/Quartz，以及 trace/tenant/audit/metrics/alert/encryption；发现 Redis、Kafka、Quartz 的 Spring Boot classpath 自动配置会绕过 common 自身开关，已增加统一导入过滤器。
     - 修正数据库开关边界：原导入过滤器会在 `meta.common.storage.database.enabled=false` 时一并屏蔽 Spring Boot JDBC/DataSource/JPA 和 MyBatis-Plus 自动配置，导致服务自有依赖与 `spring.datasource.*` 被 common 开关误伤。现数据库开关仅控制 common 自己的 MyBatis 默认 Bean；服务自有数据库依赖及自动配置保持可用，并调整过滤器测试验证该行为。
     - 收敛 OpenAPI 依赖边界：`springdoc-openapi-starter-webmvc-ui` 原先由 common 非 optional 传递给所有服务。现 common 将 MVC starter 改为 optional，将 Swagger `OpenAPI` Bean 拆到 classpath 条件自动配置；13 个 Servlet 服务显式声明 MVC UI starter，gateway 保留原有的 common MVC starter exclusion 并只声明 WebFlux UI starter，避免 common 隐式决定服务的 Web 技术栈；增加缺少 Swagger 类时跳过配置的测试。
@@ -37,8 +37,8 @@
     - NoOpDomainEventConfiguration 原先默认注册空操作 Publisher，可能掩盖 Kafka 未启用；现改为 `meta.common.features.domain-event.no-op-enabled=true` 才注册，并增加默认关闭/显式启用/自定义覆盖测试。
     - common 的 `GlobalExceptionHandler` 原先直接引用 optional 的 `RequestNotPermitted`，导致没有 Resilience4j 的服务可能在加载 common web 默认配置时缺类；现拆分为 classpath-conditional `Resilience4jExceptionHandlerAutoConfiguration`。
     - 已补充 `AuditMapperScanAutoConfiguration`、`LegacyAuditMapperScan/FeatureAutoConfiguration`、`AiTestAutoConfiguration` 和 `RocksDBManagerAutoConfiguration` 到 `AutoConfiguration.imports`，并增加注册清单测试，防止后续分支更新意外丢失自动配置入口。
-    - 已新增并维护 `server/common/AUTOCONFIGURATION.md`，列出 AutoConfiguration 入口、激活条件、职责、服务级配置方式和可选 Maven 依赖；补充 Servlet 安全默认行为、`@RequirePermission` fail-closed 约束，并纠正 database 开关不会屏蔽服务自有 JDBC/JPA/MyBatis-Plus 自动配置的文档错误。自动配置清单已覆盖 imports 中的 mapper scan、legacy audit、内部 token、权限和异常处理入口；`AUTOCONFIGURATION.md` 已补充能力级依赖关系图和初始化副作用表，逐 Bean 的依赖/条件/外部副作用矩阵仍待完成。
-    - 已补充 common 能力依赖关系 Mermaid 图，以及数据库、Redis、ES、RocketMQ、Kafka、对象存储、Quartz、Zookeeper、Dubbo、RocksDB 和横切能力的初始化/外部副作用矩阵；逐 Bean 级别的完整清单仍需继续核对。
+    - 已新增并维护 `server/common/AUTOCONFIGURATION.md`，列出 AutoConfiguration 入口、激活条件、职责、服务级配置方式和可选 Maven 依赖；补充 Servlet 安全默认行为、`@RequirePermission` fail-closed 约束，并纠正 database 开关不会屏蔽服务自有 JDBC/JPA/MyBatis-Plus 自动配置的文档错误。自动配置清单已覆盖 imports 中的 mapper scan、legacy audit、内部 token、权限和异常处理入口；`AUTOCONFIGURATION.md` 已补充能力级依赖关系图、能力级初始化副作用表和逐 Bean 注册条件/默认 Bean/创建副作用矩阵。各服务实际启用清单单独维护在任务 7，Maven/上下文验证仍在任务 9。
+    - 已补充 common 能力依赖关系 Mermaid 图、数据库/Redis/ES/RocketMQ/Kafka/对象存储/Quartz/Zookeeper/Dubbo/RocksDB/横切能力副作用表，以及覆盖全部 `AutoConfiguration.imports` 入口的逐 Bean 注册条件、默认 Bean 和副作用矩阵。
     - 盘点 `server/common` 下所有 `@Configuration`、`@AutoConfiguration`、`@Component/@Service/@Repository`、`@Bean`、`spring.factories` 与 `AutoConfiguration.imports`。
     - 按基础工具、Web/安全、数据库、缓存、搜索、消息队列、对象存储、可观测性、审计/租户/加密等分类。
     - 对每项记录触发条件、Bean、初始化副作用、外部连接目标、依赖库及当前使用服务。
