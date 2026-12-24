@@ -21,6 +21,7 @@ import java.util.List;
 
 @Slf4j
 @ConditionalOnProperty(prefix = "meta.common.storage.rocketmq", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "meta.common.storage.rocketmq.consumer", name = "enabled", havingValue = "true")
 @ConditionalOnMissingBean(MQConsumer.class)
 public class MQConsumer {
     private final DefaultMQPushConsumer consumer;
