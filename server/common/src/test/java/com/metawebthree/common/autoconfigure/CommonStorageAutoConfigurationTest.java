@@ -318,6 +318,29 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void minioRequiresExplicitCredentialsWhenSelected() {
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=minio")
+                .withConfiguration(AutoConfigurations.of(MinioStorageAutoConfiguration.class))
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void minioCreatesItsClientOnlyAfterExplicitCredentialsAreProvided() {
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=minio",
+                        "minio.accessKey=test-access",
+                        "minio.secretKey=test-secret")
+                .withConfiguration(AutoConfigurations.of(MinioStorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(MinioClient.class);
+                    assertThat(context).hasSingleBean(StorageService.class);
+                });
+    }
+
+    @Test
     void customObjectStorageBeanOverridesTheDefault() {
         StorageService custom = mock(StorageService.class);
         runner.withPropertyValues(
