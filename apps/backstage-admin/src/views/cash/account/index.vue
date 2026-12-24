@@ -261,23 +261,23 @@ onMounted(() => {
     </el-dialog>
     <el-dialog v-model="dialogVisible"  :title="editingId === null ? t('cash.account.createTitle') : t('cash.account.editTitle')" width="560px">
       <el-form ref="accountFormRef" :model="accountForm"  :rules="editingId === null ? accountRules : accountEditRules" label-width="120px">
-        <el-form-item :label="t('cash.account.accountCode')" prop="accountCode" :disabled="editingId !== null">
-          <el-input v-model="accountForm.accountCode" />
+        <el-form-item :label="t('cash.account.accountCode')" prop="accountCode">
+          <el-input v-model="accountForm.accountCode" :disabled="editingId !== null" />
         </el-form-item>
         <el-form-item :label="t('cash.account.accountName')" prop="accountName">
           <el-input v-model="accountForm.accountName" />
         </el-form-item>
-        <el-form-item :label="t('cash.account.bankName')" prop="bankName" :disabled="editingId !== null">
-          <el-input v-model="accountForm.bankName" />
+        <el-form-item :label="t('cash.account.bankName')" prop="bankName">
+          <el-input v-model="accountForm.bankName" :disabled="editingId !== null" />
         </el-form-item>
-        <el-form-item :label="t('cash.account.accountNumber')" prop="accountNumber" :disabled="editingId !== null">
-          <el-input v-model="accountForm.accountNumber" />
+        <el-form-item :label="t('cash.account.accountNumber')" prop="accountNumber">
+          <el-input v-model="accountForm.accountNumber" :disabled="editingId !== null" />
         </el-form-item>
-        <el-form-item :label="t('cash.account.accountType')" prop="accountType" :disabled="editingId !== null">
-          <el-input v-model="accountForm.accountType" />
+        <el-form-item :label="t('cash.account.accountType')" prop="accountType">
+          <el-input v-model="accountForm.accountType" :disabled="editingId !== null" />
         </el-form-item>
-        <el-form-item :label="t('cash.account.currency')" prop="currency" :disabled="editingId !== null">
-          <el-input v-model="accountForm.currency" />
+        <el-form-item :label="t('cash.account.currency')" prop="currency">
+          <el-input v-model="accountForm.currency" :disabled="editingId !== null" />
         </el-form-item>
         <el-form-item :label="t('cash.account.remark')" prop="remark">
           <el-input v-model="accountForm.remark" type="textarea" />
