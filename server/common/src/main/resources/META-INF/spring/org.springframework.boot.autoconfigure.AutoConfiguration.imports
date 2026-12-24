@@ -20,3 +20,4 @@ com.metawebthree.common.autoconfigure.MethodLoggingAutoConfiguration
 com.metawebthree.common.autoconfigure.ControllerLoggingAutoConfiguration
 com.metawebthree.common.autoconfigure.Resilience4jExceptionHandlerAutoConfiguration
 com.metawebthree.common.cloud.FaultTolerantZookeeperDiscoveryConfig
+com.metawebthree.common.autoconfigure.CommonReactiveClientAutoConfiguration
