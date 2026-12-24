@@ -10,7 +10,6 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.UnsupportedJwtException;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import java.security.Key;
 import java.security.SignatureException;
@@ -20,7 +19,6 @@ import java.util.Optional;
 
 import javax.crypto.spec.SecretKeySpec;
 
-@Component
 public class JwtUtil {
 
     // HS512 requires a key of at least 512 bits (64 bytes); the configured value must
