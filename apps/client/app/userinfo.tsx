@@ -27,7 +27,7 @@ async function loadUserInfoData(userId: AuthUserId, state: UserInfoState) {
   state.setLoading(true);
   try {
     const response = await userApi.info({ xUserId: userId! });
-    const user = response.data as any;
+    const user = response.data;
     if (user) {
       state.setNickname(user.nickname || user.username || '');
       state.setEmail(user.email || '');
