@@ -8,10 +8,12 @@ import org.apache.http.HttpHost;
 import org.elasticsearch.client.RestClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@ConditionalOnProperty(prefix = "meta.common.storage.elasticsearch", name = "enabled", havingValue = "true")
 public class ElasticsearchConfig {
 
     @Value("${elasticsearch.hosts:localhost:9200}")
