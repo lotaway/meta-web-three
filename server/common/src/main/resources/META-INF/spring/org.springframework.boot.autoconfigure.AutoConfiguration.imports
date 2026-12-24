@@ -2,6 +2,9 @@ com.metawebthree.common.autoconfigure.CommonWebAutoConfiguration
 com.metawebthree.common.autoconfigure.CommonSecurityBeansAutoConfiguration
 com.metawebthree.common.autoconfigure.DatabaseAutoConfiguration
 com.metawebthree.common.autoconfigure.MybatisPlusDefaultsAutoConfiguration
+com.metawebthree.common.autoconfigure.AuditMapperScanAutoConfiguration
+com.metawebthree.common.autoconfigure.LegacyAuditMapperScanAutoConfiguration
+com.metawebthree.common.autoconfigure.LegacyAuditFeatureAutoConfiguration
 com.metawebthree.common.autoconfigure.RedisCacheAutoConfiguration
 com.metawebthree.common.autoconfigure.ElasticsearchAutoConfiguration
 com.metawebthree.common.autoconfigure.RocketMQAutoConfiguration
@@ -16,6 +19,8 @@ com.metawebthree.common.autoconfigure.PermissionAutoConfiguration
 com.metawebthree.common.autoconfigure.QuartzAutoConfiguration
 com.metawebthree.common.governance.ServiceGovernanceAutoConfiguration
 com.metawebthree.common.autoconfigure.CommonFeatureAutoConfiguration
+com.metawebthree.common.autoconfigure.AiTestAutoConfiguration
+com.metawebthree.common.autoconfigure.RocksDBManagerAutoConfiguration
 com.metawebthree.common.autoconfigure.LogQueryAutoConfiguration
 com.metawebthree.common.autoconfigure.MethodLoggingAutoConfiguration
 com.metawebthree.common.autoconfigure.ControllerLoggingAutoConfiguration
