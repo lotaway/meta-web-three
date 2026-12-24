@@ -4,6 +4,8 @@ server:
 meta:
   common:
     storage:
+      database:
+        enabled: true
       kafka:
         enabled: true
 
