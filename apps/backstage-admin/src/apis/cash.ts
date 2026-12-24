@@ -180,8 +180,8 @@ export function submitCashPlanAPI(id: number) {
   return http({ url: `/api/cash/plan/${id}/submit`, method: 'post' })
 }
 
-export function approveCashPlanAPI(id: number, approverId: number, approverName: string) {
-  return http({ url: `/api/cash/plan/${id}/approve`, method: 'post', data: { approverId, approverName } })
+export function approveCashPlanAPI(id: number) {
+  return http({ url: `/api/cash/plan/${id}/approve`, method: 'post' })
 }
 
 export function rejectCashPlanAPI(id: number) {
