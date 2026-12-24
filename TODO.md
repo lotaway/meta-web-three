@@ -159,7 +159,8 @@
 - 已修复（client）：`app/search.tsx` 将样式表提取至 `app/search.styles.ts`，页面逻辑文件从 652 行降至 473 行。
 - 已修复（client）：`app/orders/index.tsx` 将样式表提取至 `app/orders/orders.styles.ts`，页面逻辑文件从 584 行降至 433 行。
 - 已修复（client）：`app/auth/login.tsx` 的状态/验证/登录动作提取至 `login.controller.ts`，样式提取至 `login.styles.ts`，UI 文件从 607 行降至 315 行。
-- 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts`、`contexts/AuthContext.tsx` 等）；仅 `app/checkout.tsx` 仍超 500 行（517）；`AuthContext.tsx` 多个函数 26-40 行。
+- 已修复（client）：`app/checkout.tsx` 的订单创建、支付流程、状态管理和加载逻辑提取至 `checkout.controller.ts`，UI 文件从 560 行降至 111 行。
+- 问题（HIGH，client）：注释残留（`src/lib/api/baseUrl.ts`、`contexts/AuthContext.tsx` 等）；`AuthContext.tsx` 多个函数 26-40 行。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 364 个文件残留 2175 行注释；63 个非 locales 文件有 924 行中文硬编码（`views/normal/login/index.vue:35,44,101,111,116`、`router/guard.ts:43`、`views/ai-shopping/index.vue:203-326` 等），违反 DEVELOPMENT.md:102；9 个文件超 500 行（`views/oms/order/orderDetail.vue` 712 等）；`views/cash/account/index.vue:46-48`、`cash/transfer/index.vue:47`、`cash/reconciliation/index.vue:47`、`cash/forecast/index.vue:47`、`cash/plan/index.vue:66,71,76` 用 `ElMessage.info('not implemented yet')` 代替 Add/Edit/Detail 实现。
   - 建议：拆分超限文件与函数、删除死组件、清除解释性注释、用户可见文案统一走 i18n、实现或移除未实现动作、阈值与端口配置化、显式初始化拦截器。
 
