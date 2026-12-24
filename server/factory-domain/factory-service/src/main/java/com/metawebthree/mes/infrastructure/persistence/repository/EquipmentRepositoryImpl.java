@@ -39,6 +39,13 @@ public class EquipmentRepositoryImpl implements EquipmentRepository {
     }
     
     @Override
+    public List<Equipment> findAll() {
+        return equipmentMapper.selectList(null).stream()
+                .map(this::toEntity)
+                .toList();
+    }
+
+    @Override
     public List<Equipment> findByWorkshopId(String workshopId) {
         LambdaQueryWrapper<EquipmentDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(EquipmentDO::getWorkshopId, workshopId);
