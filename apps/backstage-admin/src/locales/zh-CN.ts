@@ -2072,6 +2072,7 @@ export default {
       remark: '备注',
     },
     reconciliation: {
+      invalidItem: '请检查对账明细类型、金额和交易日期，日期必须位于对账区间内',
       items: '对账明细',
       addItem: '添加明细',
       itemType: '明细类型',
