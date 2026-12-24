@@ -51,7 +51,7 @@ public class GraphQLHandler {
         }
 
         if ("_service".equals(firstField) || "_entities".equals(firstField)) {
-            return executeLocal(query, variables, operationName);
+            return executeLocal(query, variables, operationName, request.headers().asHttpHeaders());
         }
 
         String subgraphUrl = router.resolveSubgraphUrl(query);
@@ -78,7 +78,7 @@ public class GraphQLHandler {
         }
 
         log.warn("Falling back to local execution for query: {}", query);
-        return executeLocal(query, variables, operationName);
+        return executeLocal(query, variables, operationName, request.headers().asHttpHeaders());
     }
 
     private Mono<ServerResponse> executeLocal(String query, Map<String, Object> variables, String operationName, HttpHeaders forwardedHeaders) {
