@@ -3,6 +3,8 @@ package com.metawebthree.common.cloud;
 import java.nio.file.Path;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,6 +18,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 @Slf4j
 @Configuration
+@ConditionalOnProperty(name = "storage.type", havingValue = "s3")
 public class DefaultS3Config {
 
     @Value("${aws.region:未配置}")
@@ -30,6 +33,7 @@ public class DefaultS3Config {
     }
 
     @Bean
+    @ConditionalOnMissingBean(S3Client.class)
     public S3Client s3Client() {
         try {
             Path dockerCredentialsPath = Path.of("/.aws/credentials");
