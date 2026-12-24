@@ -128,6 +128,9 @@ export interface BankReconciliation {
 export interface CashFlowForecast {
   id: number
   forecastNo: string
+  versionGroupId: string
+  versionNumber: number
+  previousVersionId: number | null
   forecastDate: string
   startDate: string
   endDate: string
@@ -412,6 +415,14 @@ export function deleteBankReconciliationAPI(id: number) {
 // Cash Flow Forecast API
 export function createCashFlowForecastAPI(data: CashFlowForecastPayload) {
   return http<{ id: number }>({ url: '/api/cash/forecast', method: 'post', data })
+}
+
+export function createCashFlowForecastVersionAPI(id: number, data: CashFlowForecastPayload) {
+  return http<{ id: number }>({ url: `/api/cash/forecast/${id}/versions`, method: 'post', data })
+}
+
+export function getCashFlowForecastVersionsAPI(id: number) {
+  return http<CashFlowForecast[]>({ url: `/api/cash/forecast/${id}/versions`, method: 'get' })
 }
 
 export function getCashFlowForecastAPI(id: number) {
