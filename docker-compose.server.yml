@@ -229,6 +229,8 @@ services:
       - ./.aws:/.aws:ro
   data-pipeline:
     <<: *java-service
+    environment:
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
