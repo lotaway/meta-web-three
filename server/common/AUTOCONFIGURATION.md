@@ -17,7 +17,7 @@ All storage switches default to `false`.
 | `meta.common.storage.kafka.enabled` | Kafka integration and common domain-event publisher | Allows Spring Boot Kafka auto-configuration and the common Kafka-backed `DomainEventPublisher`. |
 | `meta.common.storage.object.enabled` | Object storage | Selects `storage.type=local`, `minio` or `s3`. Provider-specific classes are loaded only for the selected provider. |
 
-When `storage.type=minio`, configure `minio.accessKey` and `minio.secretKey` explicitly (prefer environment placeholders such as `${MINIO_ACCESS_KEY}` and `${MINIO_SECRET_KEY}`). The common module does not fall back to the public `minioadmin` credentials. When `storage.type=s3`, `aws.region` is required and credentials use the AWS SDK default provider chain (environment variables, shared credentials/config files, or workload/instance roles). Set `AWS_SHARED_CREDENTIALS_FILE` when credentials are mounted at a non-standard path.
+`meta.common.storage.database.enabled` controls only common-provided MyBatis-Plus defaults. It does not disable Spring Boot JDBC, DataSource, JPA or MyBatis-Plus auto-configuration for a service that declares those dependencies itself. This preserves service-owned datasource setup while keeping common's default beans opt-in. When `storage.type=minio`, configure `minio.accessKey` and `minio.secretKey` explicitly (prefer environment placeholders such as `${MINIO_ACCESS_KEY}` and `${MINIO_SECRET_KEY}`). The common module does not fall back to the public `minioadmin` credentials. When `storage.type=s3`, `aws.region` is required and credentials use the AWS SDK default provider chain (environment variables, shared credentials/config files, or workload/instance roles). Set `AWS_SHARED_CREDENTIALS_FILE` when credentials are mounted at a non-standard path.
 
 ## Service discovery
 
@@ -54,6 +54,46 @@ All feature switches default to `false`.
 | `meta.common.features.internal-token.enabled` | Shared internal HMAC token utility; off by default. Servlet enforcement additionally requires `internal-token.enabled=true`. |
 | `meta.common.features.domain-event.no-op-enabled` | Explicit no-op domain event publisher for services intentionally running without Kafka; off by default |
 | `meta.common.features.service-governance.enabled` | Resilience4j circuit-breaker, retry, rate-limiter and governance health components; off by default |
+
+## Web and security defaults
+
+Servlet applications receive the common web defaults when the required Spring classes are present: the shared security configuration, a replaceable BCrypt `PasswordEncoder`, `RestTemplate` support and the common exception handler. These are not feature switches; a service can replace the corresponding beans. Reactive applications do not receive these Servlet components.
+
+`@RequirePermission` is enforced in every Servlet service by the common permission aspect. Each service that uses the annotation must provide a `PermissionChecker`. If no checker exists, annotated requests fail closed with HTTP 403; they are not silently allowed. Existing checker implementations are currently provided by mall-user and factory. Other services using `@RequirePermission` must add an implementation based on their own authorization model or remove annotations that are not intended to enforce access control.
+
+## Auto-configuration inventory
+
+| Auto-configuration | Activation boundary | Responsibility |
+| --- | --- | --- |
+| `CommonWebAutoConfiguration` | Servlet application | Shared security, exception handling, replaceable password encoder and REST client defaults |
+| `SwaggerAutoConfiguration` | Swagger classes on classpath | Shared OpenAPI model defaults; MVC/WebFlux UI starter is declared by each service |
+| `CommonSecurityBeansAutoConfiguration` | Shared security classes available | Shared security helper beans |
+| `JwtAutoConfiguration` | `features.jwt.enabled=true` and JJWT classes available | JWT helper |
+| `DatabaseAutoConfiguration` | `storage.database.enabled=true` and MyBatis-Plus core available | Replaceable MyBatis-Plus `GlobalConfig` |
+| `MybatisPlusDefaultsAutoConfiguration` | Database switch and MyBatis-Plus extension available | Replaceable configuration customizer and meta-object handler |
+| `MybatisPlusPaginationAutoConfiguration` | Database switch and pagination classes available | Optional pagination interceptor |
+| `RedisCacheAutoConfiguration` | `storage.redis.enabled=true` and Redis classes available | Replaceable Redis templates, cache manager and blacklist/cache helpers |
+| `ElasticsearchAutoConfiguration` | `storage.elasticsearch.enabled=true` and Elasticsearch classes available | Elasticsearch clients and operations |
+| `RocketMQAutoConfiguration` | RocketMQ parent and producer/consumer child switches | Lazy producer and explicitly started consumer |
+| `ObjectStorageAutoConfiguration` | `storage.object.enabled=true` | Provider selection and shared storage contract |
+| `MinioStorageAutoConfiguration` | Object storage enabled, MinIO selected and MinIO classes available | MinIO provider |
+| `S3StorageAutoConfiguration` | Object storage enabled, S3 selected and AWS SDK classes available | AWS S3 provider |
+| `DomainEventAutoConfiguration` | Kafka storage enabled and Kafka template available | Kafka-backed domain event publisher |
+| `NoOpDomainEventConfiguration` | `features.domain-event.no-op-enabled=true` | Explicit no-op publisher |
+| `InternalTokenAutoConfiguration` | `features.internal-token.enabled=true` | Internal HMAC token helper |
+| `InternalTokenServletFilterAutoConfiguration` | Internal-token switch and Servlet application | Internal request token filter |
+| `PermissionAutoConfiguration` | Servlet application | Enforces `@RequirePermission`; missing checker denies access |
+| `QuartzAutoConfiguration` | `features.scheduler.enabled=true` | Shared Quartz manager |
+| `ServiceGovernanceAutoConfiguration` | `features.service-governance.enabled=true` and Resilience4j classes | Circuit-breaker, retry, rate-limit and governance endpoints |
+| `CommonFeatureAutoConfiguration` | Individual feature switches | Trace, tenant, audit, metrics, alert and encryption |
+| `AiTestAutoConfiguration` | AI-test switch plus trace, metrics and alert dependencies | AI-assisted test service and controller |
+| `RocksDBManagerAutoConfiguration` | RocksDB manager switch and RocksDB classes | Legacy RocksDB manager |
+| `LogQueryAutoConfiguration` | Log-query and log-storage switches plus RocksDB classes | RocksDB log query service |
+| `MethodLoggingAutoConfiguration` | Method-logging switch | `@LogMethod` aspect |
+| `ControllerLoggingAutoConfiguration` | Controller-logging switch | Legacy controller logging aspect |
+| `Resilience4jExceptionHandlerAutoConfiguration` | Resilience4j classes and Servlet application | Resilience4j-specific exception advice |
+
+The import filter in `META-INF/spring.factories` additionally gates Spring Boot Redis data/health, Kafka, Quartz and RocketMQ auto-configurations. It does not filter JDBC/DataSource/JPA or MyBatis-Plus auto-configurations: those remain available to services that explicitly declare the corresponding dependencies. Common's own database defaults are gated separately by `storage.database.enabled`.
 
 ## Service configuration examples
 
