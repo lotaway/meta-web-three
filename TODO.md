@@ -174,7 +174,9 @@
   - 已修复（admin）：`views/normal/login/index.vue` 的密码 placeholder、登录按钮、开发者注册按钮及用户名/密码校验文案全部改为 i18n，补齐中英文 locale；移除未使用背景图导入与解释性注释，并确保 loading 状态通过 finally 复位。
 - 已修复（admin）：`router/guard.ts` 的区块链功能禁用提示改为中英文 i18n，并移除该文件的解释性注释。
 - 已修复（admin）：`views/ai-shopping/index.vue` 的配置、索引重建、Provider 测试、搜索日志标签及状态文案改为中英文 i18n；移除该页面的分区解释性注释。
-- 发现（HIGH，finance）：`CashPlanRepositoryImpl`、`CashTransferRepositoryImpl`、`BankReconciliationRepositoryImpl`、`CashFlowForecastRepositoryImpl` 均为 `ConcurrentHashMap` 内存实现，服务重启/多实例会丢失或分裂数据；虽然已存在 MyBatis DO/Mapper 与 schema，但这些仓储没有使用数据库。需将四个仓储替换为 MyBatis 持久化实现，并加载子项。
+- 已修复（finance）：四个现金管理仓储已从 `ConcurrentHashMap` 替换为 MyBatis Mapper 持久化；资金计划读取时加载明细，现金流预测读取时加载预测项并重新计算流入/流出/期末余额；DO 与 schema 补齐资金计划汇总字段、明细实际金额和预测置信度类型。
+- 已修复（finance）：创建资金计划时同步聚合明细并更新父记录，避免计划总额长期为零。
+- 遗留（finance）：银行对账领域包含 `ReconciliationItem`，但当前没有对应 DO/Mapper/表与仓储方法，尚未实现对账明细持久化。
 - 已补齐（finance schema）：`schema.sql` 增加 `cash_plan`、`cash_plan_line`、`bank_reconciliation`、`cash_flow_forecast`、`cash_flow_forecast_item` 五张缺失表及外键/查询索引，字段按现有 MyBatis DO 定义对齐。
 - 已补齐（finance schema/security）：增加 `cash_transfer` 表及银行账户外键/索引；创建人与审批人改为使用 gateway 注入的 `X-User-Id`，前端不再提交伪造的 `1/Admin` 审批身份。
 - 已实现（admin）：`views/cash/transfer/index.vue` 新增银行账户选择、转入/转出账户、金额、类型、用途和备注表单，调用 `createCashTransferAPI`，使用服务端可信创建人信息并在成功后刷新列表。
