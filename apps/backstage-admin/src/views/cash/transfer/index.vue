@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCashTransferAPI, getCashTransferAPI, listActiveBankAccountsAPI, listCashTransfersAPI, deleteCashTransferAPI, submitCashTransferAPI, approveCashTransferAPI, rejectCashTransferAPI, cancelCashTransferAPI } from '@/apis/cash'
 import type { BankAccount, CashTransfer } from '@/apis/cash'
@@ -46,7 +46,6 @@ const handleSearch = () => {
 
 const handleReset = () => {
   listQuery.status = ''
-  listQuery.pageNum = 1
   getList()
 }
 
