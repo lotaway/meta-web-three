@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
+import com.metawebthree.common.auth.TokenBlacklistChecker;
 import com.metawebthree.common.auth.TokenBlacklistService;
 import com.metawebthree.common.config.RedisCacheConfig;
 import com.metawebthree.common.services.DistributedCacheService;
@@ -32,8 +33,8 @@ public class RedisCacheAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnMissingBean
-    TokenBlacklistService tokenBlacklistService(StringRedisTemplate redisTemplate) {
+    @ConditionalOnMissingBean(TokenBlacklistChecker.class)
+    TokenBlacklistChecker tokenBlacklistService(StringRedisTemplate redisTemplate) {
         return new TokenBlacklistService(redisTemplate);
     }
 }
