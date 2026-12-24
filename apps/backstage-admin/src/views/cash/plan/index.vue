@@ -113,7 +113,7 @@ const handleCreate = async () => {
     ElMessage.warning(t('cash.plan.requiredFields'))
     return
   }
-  if (editingId.value === null && planForm.lines.length === 0) {
+  if (planForm.lines.length === 0) {
     ElMessage.warning(t('cash.plan.linesRequired'))
     return
   }
@@ -148,7 +148,8 @@ const handleCreate = async () => {
         planName: planForm.planName,
         startDate: planForm.startDate,
         endDate: planForm.endDate,
-        remark: planForm.remark
+        remark: planForm.remark,
+        lines: planForm.lines
       })
       ElMessage.success(t('cash.plan.updateSuccess'))
     }
@@ -175,7 +176,14 @@ const handleEdit = (row: CashPlan) => {
     departmentId: row.departmentId,
     departmentName: row.departmentName,
     remark: row.remark || '',
-    lines: []
+    lines: (row.lines || []).map(line => ({
+      categoryCode: line.categoryCode,
+      categoryName: line.categoryName,
+      flowDirection: line.flowDirection,
+      plannedAmount: line.plannedAmount,
+      plannedDate: line.plannedDate,
+      remark: line.remark || ''
+    }))
   })
   dialogVisible.value = true
 }
@@ -391,7 +399,7 @@ onMounted(() => {
             </el-form-item>
           </el-col>
         </el-row>
-        <template v-if="editingId === null">
+        <template>
           <el-divider>{{ t('cash.plan.lines') }}</el-divider>
           <el-button type="primary" plain @click="handleAddLine">{{ t('cash.plan.addLine') }}</el-button>
           <el-table :data="planForm.lines" border>
