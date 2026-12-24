@@ -187,6 +187,14 @@ public class CashController {
         return ResponseEntity.ok(Map.of("id", id, "success", true));
     }
 
+    @PutMapping("/transfer/{id}")
+    public ResponseEntity<Map<String, Object>> updateCashTransfer(
+            @PathVariable Long id,
+            @RequestBody CashTransferUpdateCommand command) {
+        commandService.updateCashTransfer(id, command);
+        return ResponseEntity.ok(Map.of("success", true));
+    }
+
     @GetMapping("/transfer/{id}")
     public ResponseEntity<CashTransfer> getCashTransfer(@PathVariable Long id) {
         CashTransfer transfer = queryService.getCashTransferById(id);
