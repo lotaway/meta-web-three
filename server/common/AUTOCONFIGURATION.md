@@ -13,7 +13,7 @@ All storage switches default to `false`.
 | `meta.common.storage.elasticsearch.enabled` | Elasticsearch client and operations | Uses `elasticsearch.hosts`; common manages and closes the low-level `RestClient`, and a service can provide its own `RestClient`, `ElasticsearchClient` or `ElasticsearchOperations`. |
 | `meta.common.storage.rocketmq.enabled` | RocketMQ integration parent switch | Enables RocketMQ common integration. Producer and consumer helpers still require their own child switches. |
 | `meta.common.storage.rocketmq.producer.enabled` | RocketMQ producer helper | Registers the producer only; it starts lazily on the first send and closes at shutdown. |
-| `meta.common.storage.rocketmq.consumer.enabled` | RocketMQ consumer helper | Registers the consumer only; the service must explicitly call `start()` to subscribe and start it. |
+| `meta.common.storage.rocketmq.consumer.enabled` | RocketMQ consumer helper | Registers the consumer only; the service must provide `rocketmq.client.namesrv` and explicitly call `start()` to subscribe and start it. |
 | `meta.common.storage.kafka.enabled` | Kafka integration and common domain-event publisher | Allows Spring Boot Kafka auto-configuration and the common Kafka-backed `DomainEventPublisher`. |
 | `meta.common.storage.object.enabled` | Object storage | Selects `storage.type=local`, `minio` or `s3`. Provider-specific classes are loaded only for the selected provider. |
 

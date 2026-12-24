@@ -27,11 +27,9 @@ public class MQConsumer {
     private final DefaultMQPushConsumer consumer;
     private volatile boolean started;
     
-    @Value("${rocketmq.client.namesrv:未配置}")
+    @Value("${rocketmq.client.namesrv}")
     private String namesrv;
     
-    @Value("${rocketmq.client.appliaction-topic:未配置}")
-    private String applicationTopic;
     
     public MQConsumer() {
         this(new DefaultMQPushConsumer("MQConsumer"));
@@ -45,7 +43,6 @@ public class MQConsumer {
     public void init() {
         consumer.setNamesrvAddr(namesrv);
         log.info("RocketMQ Nameserver: " + namesrv);
-        log.info("RocketMQ Common application config: " + applicationTopic);
     }
 
     public synchronized void start(String topic, MessageListener messageListener, @Nullable String subExpression) throws MQClientException {

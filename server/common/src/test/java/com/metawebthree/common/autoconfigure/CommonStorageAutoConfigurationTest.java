@@ -284,7 +284,8 @@ class CommonStorageAutoConfigurationTest {
     void rocketMqConsumerCanBeEnabledWithoutCreatingAProducer() {
         runner.withPropertyValues(
                         "meta.common.storage.rocketmq.enabled=true",
-                        "meta.common.storage.rocketmq.consumer.enabled=true")
+                        "meta.common.storage.rocketmq.consumer.enabled=true",
+                        "rocketmq.client.namesrv=127.0.0.1:9876")
                 .withConfiguration(AutoConfigurations.of(RocketMQAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(MQProducer.class);
