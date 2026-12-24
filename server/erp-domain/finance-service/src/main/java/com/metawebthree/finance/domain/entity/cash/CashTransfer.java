@@ -56,6 +56,29 @@ public class CashTransfer {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void updateDraft(Long fromAccountId, String fromAccountName, Long toAccountId, String toAccountName,
+                            BigDecimal amount, String currency, CashTransferType type, String purpose, String remark) {
+        if (status != CashTransferStatus.DRAFT) {
+            throw new IllegalStateException("Only draft cash transfers can be updated");
+        }
+        if (fromAccountId == null || toAccountId == null || fromAccountId.equals(toAccountId)) {
+            throw new IllegalArgumentException("Different source and destination accounts are required");
+        }
+        if (amount == null || amount.signum() <= 0 || type == null || purpose == null || purpose.isBlank()) {
+            throw new IllegalArgumentException("Transfer amount, type and purpose are required");
+        }
+        this.fromAccountId = fromAccountId;
+        this.fromAccountName = fromAccountName;
+        this.toAccountId = toAccountId;
+        this.toAccountName = toAccountName;
+        this.amount = amount;
+        this.currency = currency;
+        this.type = type;
+        this.purpose = purpose.trim();
+        this.remark = remark;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void submitForApproval() {
         if (status != CashTransferStatus.DRAFT) {
             return;
