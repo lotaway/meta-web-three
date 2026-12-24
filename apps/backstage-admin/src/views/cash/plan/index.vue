@@ -50,8 +50,6 @@ const periodOptions = [
 const typeOptions = computed(() => [
   { label: t('cash.plan.annual'), value: 'ANNUAL' },
   { label: t('cash.plan.quarterly'), value: 'QUARTERLY' },
-  { label: t('cash.plan.monthly'), value: 'MONTHLY' },
-  { label: t('cash.plan.weekly'), value: 'WEEKLY' }
 ])
 
 const getList = async () => {
