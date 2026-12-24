@@ -45,6 +45,7 @@ class CommonOptionalAutoConfigurationImportFilterTest {
         boolean[] matches = filter.match(new String[] {
                 "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
                 "org.springframework.boot.actuate.autoconfigure.data.redis.RedisHealthContributorAutoConfiguration",
+                "org.springframework.boot.actuate.autoconfigure.data.redis.RedisReactiveHealthContributorAutoConfiguration",
                 "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
                 "org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration",
                 "org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration",
