@@ -14,7 +14,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnClass(name = "co.elastic.clients.elasticsearch.ElasticsearchClient")
+@ConditionalOnClass(name = {
+        "co.elastic.clients.elasticsearch.ElasticsearchClient",
+        "org.elasticsearch.client.RestClient",
+        "co.elastic.clients.transport.rest_client.RestClientTransport"
+})
 @ConditionalOnProperty(prefix = "meta.common.storage.elasticsearch", name = "enabled", havingValue = "true")
 public class ElasticsearchConfig {
 
