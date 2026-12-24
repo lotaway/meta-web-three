@@ -16,6 +16,10 @@ meta:
     features:
       encryption:
         enabled: true
+      jwt:
+        enabled: true
+      page-config:
+        enabled: true
 spring:
   application:
     name: mall-user-service
