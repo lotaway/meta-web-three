@@ -104,6 +104,42 @@ public class CashCommandService {
         cashPlan.setStartDate(command.getStartDate());
         cashPlan.setEndDate(command.getEndDate());
         cashPlan.setRemark(command.getRemark());
+        if (command.getLines() != null) {
+            if (command.getLines().isEmpty()) {
+                throw new IllegalArgumentException("Cash plan must contain at least one line");
+            }
+            java.util.List<CashPlanLine> lines = new java.util.ArrayList<>();
+            int sort = 0;
+            for (CashPlanCreateCommand.CashPlanLineCreateCommand lineCommand : command.getLines()) {
+                if (lineCommand == null || lineCommand.getCategoryCode() == null || lineCommand.getCategoryCode().isBlank()
+                        || lineCommand.getCategoryName() == null || lineCommand.getCategoryName().isBlank()
+                        || lineCommand.getFlowDirection() == null || lineCommand.getPlannedAmount() == null
+                        || lineCommand.getPlannedAmount().signum() < 0 || lineCommand.getPlannedDate() == null
+                        || lineCommand.getPlannedDate().isBefore(command.getStartDate())
+                        || lineCommand.getPlannedDate().isAfter(command.getEndDate())) {
+                    throw new IllegalArgumentException("Cash plan line details are invalid");
+                }
+                CashPlanLine line = new CashPlanLine();
+                line.create(id, lineCommand.getCategoryCode(), lineCommand.getCategoryName(),
+                        CashPlanLine.CashFlowDirection.valueOf(lineCommand.getFlowDirection()),
+                        lineCommand.getPlannedAmount(), lineCommand.getPlannedDate(), sort++);
+                line.setRemark(lineCommand.getRemark());
+                lines.add(line);
+            }
+            cashPlanRepository.replaceLines(id, lines);
+            cashPlan.setLines(lines);
+            java.math.BigDecimal inflow = lines.stream()
+                    .filter(line -> line.getFlowDirection() == CashPlanLine.CashFlowDirection.INFLOW)
+                    .map(CashPlanLine::getPlannedAmount)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            java.math.BigDecimal outflow = lines.stream()
+                    .filter(line -> line.getFlowDirection() == CashPlanLine.CashFlowDirection.OUTFLOW)
+                    .map(CashPlanLine::getPlannedAmount)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            cashPlan.setInflowAmount(inflow);
+            cashPlan.setOutflowAmount(outflow);
+            cashPlan.setTotalAmount(inflow.subtract(outflow));
+        }
         cashPlan.setUpdatedAt(LocalDateTime.now());
         cashPlanRepository.update(cashPlan);
     }
