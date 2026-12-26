@@ -133,7 +133,7 @@ function ScanningView({ scanning, handleScanSuccess, handleError, setScanning }:
       <View style={styles.scanOverlay}>
         <ScanFrame />
         <Text style={styles.scanHint}>将二维码/条形码放入框内</Text>
-        <TouchableOpacity style={styles.stopScanBtn} onPress={() => setScanning(false)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.stopScanBtn} onPress={() => setScanning(false)}>
           <Text style={styles.stopScanText}>停止扫描</Text>
         </TouchableOpacity>
       </View>
@@ -156,11 +156,11 @@ function IdleView({ colors, lastResult, handleStartScan, handlePickImage }: Pick
       <IconSymbol name="qrcode" size={80} color={colors.primary} />
       <Text style={[styles.idleTitle, { color: colors.fontColorDark }]}>扫码查找商品</Text>
       <Text style={[styles.idleDesc, { color: colors.fontColorLight }]}>扫描商品包装上的条形码或二维码</Text>
-      <TouchableOpacity style={[styles.startBtn, { backgroundColor: colors.primary }]} onPress={handleStartScan}>
+      <TouchableOpacity accessibilityRole="button" style={[styles.startBtn, { backgroundColor: colors.primary }]} onPress={handleStartScan}>
         <IconSymbol name="camera.viewfinder" size={20} color="#fff" />
         <Text style={styles.startBtnText}>开始扫描</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={[styles.galleryBtn, { borderColor: colors.border }]} onPress={handlePickImage}>
+      <TouchableOpacity accessibilityRole="button" style={[styles.galleryBtn, { borderColor: colors.border }]} onPress={handlePickImage}>
         <IconSymbol name="photo" size={16} color={colors.fontColorBase} />
         <Text style={[styles.galleryBtnText, { color: colors.fontColorBase }]}>从相册选择</Text>
       </TouchableOpacity>
