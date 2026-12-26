@@ -70,7 +70,9 @@
     "go_login": "Go to Login",
     "password_mismatch": "The passwords do not match",
     "password_reset_success": "Password reset successfully. Please sign in.",
-    "password_reset_failed": "Failed to reset password"
+    "password_reset_failed": "Failed to reset password",
+    "wechat_login": "WeChat sign-in unavailable",
+    "apple_login": "Apple sign-in unavailable"
   },
   "search": {
     "back": "Go back",
