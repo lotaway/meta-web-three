@@ -241,15 +241,15 @@ function LoginDivider({ colors, t }: LoginViewProps) {
   )
 }
 
-function SocialLoginButtons({ colors }: LoginViewProps) {
+function SocialLoginButtons({ colors, t }: LoginViewProps) {
   return (
     <View style={styles.socialRow}>
-      <TouchableOpacity style={[styles.socialBtn, { borderColor: colors.border }]}>
+      <View style={[styles.socialBtn, { borderColor: colors.border }]} accessible accessibilityRole="image" accessibilityLabel={t('auth.wechat_login')}>
         <IconSymbol name={'logo.wechat' as any} size={24} color="#07C160" />
-      </TouchableOpacity>
-      <TouchableOpacity style={[styles.socialBtn, { borderColor: colors.border }]}>
+      </View>
+      <View style={[styles.socialBtn, { borderColor: colors.border }]} accessible accessibilityRole="image" accessibilityLabel={t('auth.apple_login')}>
         <IconSymbol name={'logo.apple' as any} size={24} color="#000" />
-      </TouchableOpacity>
+      </View>
     </View>
   )
 }
@@ -261,7 +261,7 @@ function LoginFooter({ colors, t }: LoginViewProps) {
         {t('auth.no_account')}
       </Text>
       <Link href="/auth/register" asChild>
-        <TouchableOpacity>
+        <TouchableOpacity accessibilityRole="link" accessibilityLabel={t('auth.register_now')}>
           <Text style={[styles.registerLink, { color: colors.primary }]}>
             {t('auth.register_now')}
           </Text>
