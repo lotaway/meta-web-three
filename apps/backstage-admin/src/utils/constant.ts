@@ -1,4 +1,3 @@
-/** Coupon type array */
 export const couponTypes = [
   {
     label: '全场赠券',
@@ -18,7 +17,6 @@ export const couponTypes = [
   },
 ]
 
-/** Coupon usage platform */
 export const couponPlatforms = [
   {
     label: '全平台',
