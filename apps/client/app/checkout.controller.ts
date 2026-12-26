@@ -5,7 +5,8 @@ import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { pay, type PayResult, type PaySuccessResult } from '@/lib/payment'
 import { orderApi, payApi, addressApi, couponApi } from '@/api/generated'
-import type { ApiResponseLong, ApiResponseMapStringObject, ApiResponseMapStringString, OrderItemCreate, MemberAddress } from '@/src/generated/api/models'
+import type { ApiResponseLong, ApiResponseMapStringObject, ApiResponseMapStringString, MemberAddress } from '@/src/generated/api/models'
+import { parseCheckoutItems, parseOrderId, isSuccessCode, mapItemsToOrderCreate, buildOrderInfo, type OrderInfo, type CheckoutItemParam, type AvailableCoupon } from './checkout.helpers'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
 import { useAuth } from '@/contexts/AuthContext'
 import type { WechatPayParams } from 'wechat-pay-module'
@@ -13,36 +14,6 @@ import type { WechatPayParams } from 'wechat-pay-module'
 type PayMethod = 'wechat' | 'alipay' | 'stripe'
 export type CheckoutColors = typeof Colors.light
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
-
-interface OrderInfo {
-  orderId: number
-  amount: number
-  couponDiscount: number
-  payAmount: number
-  productIds: number[]
-  items: Array<{
-    name: string
-    price: number
-    quantity: number
-  }>
-}
-
-interface CheckoutItemParam {
-  id: number
-  productName: string
-  productPic: string
-  price: number
-  quantity: number
-}
-
-interface AvailableCoupon {
-  id: number
-  name: string
-  amount: number
-  minPoint: number
-  endTime: string
-  useType: number
-}
 
 type PaymentParams = ApiResponseMapStringString['data']
 
@@ -96,60 +67,6 @@ export interface CheckoutViewProps {
   onClearCoupon: () => void
   onCloseCouponModal: () => void
   onPay: () => void
-}
-
-function parseCheckoutItems(itemsParam: string | string[] | undefined): CheckoutItemParam[] {
-  if (typeof itemsParam !== 'string' || itemsParam.length === 0) {
-    return []
-  }
-  try {
-    const parsed = JSON.parse(itemsParam)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function isSuccessCode(code?: string) {
-  return code === '0000'
-}
-
-function mapItemsToOrderCreate(items: CheckoutItemParam[]): OrderItemCreate[] {
-  return items.map((item) => ({
-    productId: item.id,
-    productName: item.productName,
-    skuId: item.id,
-    quantity: item.quantity,
-    unitPrice: item.price,
-    imageUrl: item.productPic,
-  }))
-}
-
-function mapItemsForView(items: CheckoutItemParam[]): OrderInfo['items'] {
-  return items.map((item) => ({
-    name: item.productName,
-    price: item.price,
-    quantity: item.quantity,
-  }))
-}
-
-interface CheckoutOrderDetail {
-  order?: {
-    orderAmount?: number | string | null
-  }
-  items?: Array<{
-    productId?: number | string | null
-    productName?: string | null
-    productPic?: string | null
-    unitPrice?: number | string | null
-    quantity?: number | null
-  }>
-}
-
-function parseOrderId(orderIdParam: string | string[] | undefined): number | null {
-  const value = Array.isArray(orderIdParam) ? orderIdParam[0] : orderIdParam
-  const orderId = Number(value)
-  return Number.isInteger(orderId) && orderId > 0 ? orderId : null
 }
 
 async function createOrder(
@@ -222,29 +139,6 @@ async function loadAvailableCoupons(
   }
 }
 
-function buildOrderInfo(
-  orderId: number,
-  detail: CheckoutOrderDetail,
-  fallbackItems: CheckoutItemParam[]
-): OrderInfo {
-  const items = detail.items?.map(item => ({
-    name: item.productName ?? '',
-    price: Number(item.unitPrice ?? 0),
-    quantity: Number(item.quantity ?? 0)
-  })) ?? mapItemsForView(fallbackItems)
-  const productIds = detail.items?.map(item => Number(item.productId)).filter(id => Number.isInteger(id) && id > 0)
-    ?? fallbackItems.map(item => item.id)
-  const amount = Number(detail.order?.orderAmount ?? 0)
-  return {
-    orderId,
-    amount,
-    couponDiscount: 0,
-    payAmount: amount,
-    productIds,
-    items
-  }
-}
-
 async function loadOrderDetail(
   orderId: number,
   checkoutItems: CheckoutItemParam[],
@@ -255,7 +149,7 @@ async function loadOrderDetail(
   if (!isSuccessCode(detailResponse.code) || !detailResponse.data) {
     throw new Error(detailResponse.message || 'Failed to load order details')
   }
-  setOrderInfo(buildOrderInfo(orderId, detailResponse.data as CheckoutOrderDetail, checkoutItems))
+  setOrderInfo(buildOrderInfo(orderId, detailResponse.data as Parameters<typeof buildOrderInfo>[1], checkoutItems))
 }
 
 async function loadOrderBase(checkoutItems: CheckoutItemParam[], selectedAddress: MemberAddress | null, userId: number): Promise<number> {
