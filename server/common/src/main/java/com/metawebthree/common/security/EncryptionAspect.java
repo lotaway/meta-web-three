@@ -72,7 +72,12 @@ public class EncryptionAspect {
                 field.setAccessible(true);
                 Object fieldValue = field.get(value);
                 if (fieldValue instanceof String text) {
-                    field.set(value, encryptionService.encryptIfNeeded(text));
+                    String encrypted = switch (field.getName()) {
+                        case "email" -> encryptionService.encryptEmail(text);
+                        case "telephone" -> encryptionService.encryptPhone(text);
+                        default -> encryptionService.encryptIfNeeded(text);
+                    };
+                    field.set(value, encrypted);
                 }
             } catch (Exception exception) {
                 log.error("Failed to encrypt sensitive field {} on {}", field.getName(), value.getClass().getName(), exception);
@@ -106,7 +111,12 @@ public class EncryptionAspect {
                 field.setAccessible(true);
                 Object fieldValue = field.get(value);
                 if (fieldValue instanceof String text) {
-                    field.set(value, encryptionService.decryptIfEncrypted(text));
+                    String decrypted = switch (field.getName()) {
+                        case "email" -> encryptionService.decryptEmail(text);
+                        case "telephone" -> encryptionService.decryptPhone(text);
+                        default -> encryptionService.decrypt(text);
+                    };
+                    field.set(value, decrypted);
                 }
             } catch (Exception exception) {
                 log.error("Failed to decrypt sensitive field {} on {}", field.getName(), value.getClass().getName(), exception);
