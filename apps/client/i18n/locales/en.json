@@ -1,5 +1,5 @@
 {
-  "common": {
+  ncommon": {
     "loading": "Loading...",
     "search_placeholder": "Search products like: phone",
     "save": "Save",
