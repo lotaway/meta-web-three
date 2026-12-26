@@ -16,17 +16,17 @@ import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import { API_BASE_URL } from '@/api/generated'
+import { apiClient } from '@/src/lib/api'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
 type AppRouter = ReturnType<typeof useRouter>
 type OrderId = ReturnType<typeof useLocalSearchParams>['id']
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
-type SetTraces = React.Dispatch<React.SetStateAction<any[]>>
+type SetTraces = React.Dispatch<React.SetStateAction<LogisticsTrace[]>>
 
 interface LogisticsTrace {
-  id: number
+  id: string
   time: string
   content: string
   status?: number
@@ -40,34 +40,82 @@ interface LogisticsInfo {
 
 type SetLogisticsInfo = React.Dispatch<React.SetStateAction<LogisticsInfo>>
 
-function mapLogisticsInfo(data: any): LogisticsInfo {
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null
+}
+
+function toText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return ''
+}
+
+function mapLogisticsResponse(value: unknown): { logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
+  const envelope = asRecord(value)
+  if (envelope && envelope.code !== undefined && String(envelope.code) !== '0000') {
+    throw new Error(toText(envelope.message) || 'Logistics request failed')
+  }
+  const data = asRecord(envelope?.data ?? value)
+  const traces = Array.isArray(data?.traces)
+    ? data.traces.flatMap((item): LogisticsTrace[] => {
+        const trace = asRecord(item)
+        if (!trace) return []
+        const id = toText(trace.id)
+        const time = toText(trace.time)
+        const content = toText(trace.content)
+        if (!id || !time || !content) return []
+        return [{
+          id,
+          time,
+          content,
+          status: typeof trace.status === 'number' ? trace.status : undefined
+        }]
+      })
+    : []
   return {
-    company: data.company || '',
-    trackingNo: data.trackingNo || '',
-    phone: data.phone || '',
+    logisticsInfo: {
+      company: toText(data?.company),
+      trackingNo: toText(data?.trackingNo),
+      phone: toText(data?.phone)
+    },
+    traces
   }
 }
 
-async function loadLogisticsData(orderId: OrderId, setTraces: SetTraces, setLogisticsInfo: SetLogisticsInfo, setLoading: SetBoolean): Promise<void> {
-  if (!orderId) return
+function normalizeOrderId(orderId: OrderId): string | undefined {
+  const value = Array.isArray(orderId) ? orderId[0] : orderId
+  return typeof value === 'string' && value.trim() ? value : undefined
+}
+
+async function loadLogisticsData(
+  orderId: OrderId,
+  setTraces: SetTraces,
+  setLogisticsInfo: SetLogisticsInfo,
+  setLoading: SetBoolean,
+  t: Translate
+): Promise<void> {
+  const id = normalizeOrderId(orderId)
+  if (!id) {
+    setLoading(false)
+    return
+  }
   setLoading(true)
   try {
-    const response = await fetch(`${API_BASE_URL}/mall-trade-service/order/${orderId}/logistics`)
-    const result = await response.json()
-    if (result.data) {
-      setLogisticsInfo(mapLogisticsInfo(result.data))
-      setTraces(result.data.traces || [])
-    }
-  } catch (error) {
-    console.error('Failed to load logistics:', error)
-    Alert.alert('Error', 'Failed to load the logistics.')
+    const response = await apiClient.get<unknown>(`/mall-trade-service/order/${encodeURIComponent(id)}/logistics`)
+    const data = mapLogisticsResponse(response)
+    setLogisticsInfo(data.logisticsInfo)
+    setTraces(data.traces)
+  } catch {
+    Alert.alert(t('common.error'), t('logistics.load_failed'))
   } finally {
     setLoading(false)
   }
 }
 
 function useLogisticsState() {
-  const [traces, setTraces] = useState<any[]>([])
+  const [traces, setTraces] = useState<LogisticsTrace[]>([])
   const [loading, setLoading] = useState(true)
   const [logisticsInfo, setLogisticsInfo] = useState<LogisticsInfo>({ company: '', trackingNo: '', phone: '' })
   return { traces, setTraces, loading, setLoading, logisticsInfo, setLogisticsInfo }
@@ -109,7 +157,7 @@ function useLogisticsController() {
   const params = useLocalSearchParams()
   const orderId = params.id
   const state = useLogisticsState()
-  const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setLoading)
+  const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setLoading, t)
   useEffect(() => { loadLogistics() }, [orderId])
   return { t, colors, ...state, ...createLogisticsActions(router, state, t) }
 }
@@ -117,7 +165,7 @@ function useLogisticsController() {
 interface LogisticsViewProps extends LogisticsActions {
   colors: AppColors
   t: Translate
-  traces: any[]
+  traces: LogisticsTrace[]
   loading: boolean
   logisticsInfo: LogisticsInfo
 }
@@ -216,7 +264,7 @@ function TraceItem({ item, index, total, colors }: { item: LogisticsTrace; index
   )
 }
 
-function TraceList({ traces, colors }: { traces: any[]; colors: AppColors }) {
+function TraceList({ traces, colors }: { traces: LogisticsTrace[]; colors: AppColors }) {
   return (
     <FlatList
       data={traces}
