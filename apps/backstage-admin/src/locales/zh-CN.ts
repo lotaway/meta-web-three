@@ -2945,6 +2945,7 @@ export default {
     batchOperation: '批量操作',
     brandNameSearch: '品牌名称搜索',
     related: '相关',
+    productNameSearch: '商品名称搜索',
   },
   crm: {
     title: '客户关系管理',
