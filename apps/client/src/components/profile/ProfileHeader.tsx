@@ -1,22 +1,19 @@
 import React from 'react'
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useTranslation } from 'react-i18next'
-import { Colors } from '@/constants/Colors'
-import { useColorScheme } from '@/hooks/useColorScheme'
 
 interface ProfileHeaderProps {
   user: { nickname: string; avatar?: string }
-  colors: any
 }
 
-function UserInfoBox({ nickname }: { nickname: string }) {
+function UserInfoBox({ nickname, avatar }: { nickname: string; avatar?: string }) {
   return (
     <View style={styles.userInfoBox}>
       <View style={styles.portraitBox}>
-        <IconSymbol name="person.circle.fill" size={60} color="#fff" />
+        {avatar ? <Image source={{ uri: avatar }} style={styles.avatarImage} accessible={false} /> : <IconSymbol name="person.circle.fill" size={60} color="#fff" />}
       </View>
-      <Text style={styles.username}>{nickname}</Text>
+      <Text style={styles.username} accessibilityRole="header">{nickname}</Text>
     </View>
   )
 }
@@ -39,14 +36,12 @@ function VipCard({ t }: { t: (key: string) => string }) {
   )
 }
 
-export default function ProfileHeader({ user, colors }: ProfileHeaderProps) {
+export default function ProfileHeader({ user }: ProfileHeaderProps) {
   const { t } = useTranslation()
-  const colorScheme = useColorScheme() ?? 'light'
-  const themeColors = Colors[colorScheme]
   return (
     <View style={styles.userSection}>
       <View style={styles.bgGradient} />
-      <UserInfoBox nickname={user.nickname} />
+      <UserInfoBox nickname={user.nickname} avatar={user.avatar} />
       <VipCard t={t} />
     </View>
   )
@@ -66,6 +61,11 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: '#306996',
+  },
+  avatarImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
   },
   userInfoBox: {
     flexDirection: 'row',

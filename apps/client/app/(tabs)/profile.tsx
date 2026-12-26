@@ -251,7 +251,7 @@ type ProfileLinksProps = Pick<ProfileLoadedContentProps, 'colors' | 'isAuthentic
 function ProfileIdentitySections({ currentUser, colors, isAuthenticated, userId, onPasskeyLoginSuccess }: ProfileIdentityProps) {
   return (
     <>
-      <ProfileHeader user={currentUser!} colors={colors} />
+      <ProfileHeader user={currentUser!} />
       <UserStatsSection user={currentUser!} colors={colors} />
       <PasskeyLoginSection
         userId={isAuthenticated ? userId! : undefined}

@@ -36,7 +36,7 @@ function buildOrderStatusLinks(
 function OrderLinksHeader({ colors, t, onSeeAll }: { colors: any; t: (key: string) => string; onSeeAll: () => void }) {
   return (
     <View style={styles.orderHeader}>
-      <Text style={[styles.orderTitle, { color: colors.fontColorDark }]}>{t('profile.orders.title')}</Text>
+      <Text style={[styles.orderTitle, { color: colors.fontColorDark }]} accessibilityRole="header">{t('profile.orders.title')}</Text>
       <TouchableOpacity style={styles.seeAll} onPress={onSeeAll} accessibilityRole="button" accessibilityLabel={t('profile.orders.see_all')}>
         <Text style={{ color: colors.fontColorLight }}>{t('profile.orders.see_all')}</Text>
         <IconSymbol name="chevron.right" size={12} color={colors.fontColorLight} />
