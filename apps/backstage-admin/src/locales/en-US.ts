@@ -933,6 +933,7 @@ export default {
       addResource: 'Add Resource',
       createResource: 'Create Resource',
       createResourceSuccess: 'Resource created',
+      updateResourceSuccess: 'Resource updated',
       confirmDeleteResource: 'Delete this resource?',
       resourceRequired: 'Please enter resource code and name',
       loadFailed: 'Failed to load data',

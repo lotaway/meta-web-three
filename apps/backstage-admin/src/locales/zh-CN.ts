@@ -983,6 +983,7 @@ export default {
       addResource: '新增资源',
       createResource: '创建资源',
       createResourceSuccess: '资源创建成功',
+      updateResourceSuccess: '资源更新成功',
       confirmDeleteResource: '确定要删除该资源吗？',
       resourceRequired: '请填写资源编码和名称',
       loadFailed: '加载数据失败',
