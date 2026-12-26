@@ -3160,7 +3160,7 @@ export default {
       previousStep: 'Previous: Set product promotions',
       nextStep: 'Next: Select related products',
       valueRequired: 'Attribute value is required',
-            valueDuplicate: 'Attribute values must be unique',
+      valueDuplicate: 'Attribute values must be unique',
     },
   },
   home: {
