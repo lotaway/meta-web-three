@@ -120,7 +120,7 @@ function BrandNotFound({ colors, handleBack }: { colors: AppColors; handleBack: 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" style={styles.backBtn} onPress={handleBack}>
+        <TouchableOpacity accessibilityRole="button" style={styles.backBtn} onPress={handleBack} accessibilityLabel={t('auth.back')}>
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>品牌详情</Text>
