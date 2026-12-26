@@ -14,7 +14,10 @@
       "cart": "Cart",
       "messages": "Messages",
       "profile": "Profile"
-    }
+    },
+    "ok": "OK",
+    "no_more_data": "No more data",
+    "back": "Back"
   },
   "auth": {
     "login_title": "Login",
@@ -180,7 +183,22 @@
     "product_amount": "Product Amount",
     "freight": "Shipping Fee",
     "coupon": "Discount",
-    "pay_amount": "Total Paid"
+    "pay_amount": "Total Paid",
+    "address_load_failed": "Failed to load delivery address.",
+    "coupons_load_failed": "Failed to load available coupons.",
+    "payment_success_message": "Order {{orderId}} has been paid.",
+    "payment_cancelled": "Payment cancelled",
+    "payment_cancelled_message": "You cancelled the payment.",
+    "payment_failed": "Payment failed",
+    "payment_retry": "Please try again.",
+    "payment_error": "Unable to complete payment. Please try again.",
+    "sign_in_to_pay": "Sign in before paying.",
+    "sign_in_to_checkout": "Sign in before checkout.",
+    "review_product": "Review product",
+    "contact_service": "Contact support",
+    "open_order": "Open order {{orderNo}}",
+    "create_conversation_failed": "Failed to start customer support conversation",
+    "payment_processing": "Processing payment..."
   },
   "logistics": {
     "title": "Logistics Info",
@@ -374,5 +392,17 @@
     "deleteFailed": "Failed to delete history item",
     "openProduct": "Open {{name}}",
     "deleteProduct": "Delete {{name}} from browsing history"
+  },
+  "cart": {
+    "loading": "Loading cart...",
+    "empty": "Your cart is empty",
+    "goShopping": "Continue shopping",
+    "decreaseQuantity": "Decrease quantity for {{productName}}",
+    "increaseQuantity": "Increase quantity for {{productName}}",
+    "selectItem": "Select {{productName}}",
+    "removeItem": "Remove {{productName}}",
+    "selectAll": "Select all",
+    "total": "Total",
+    "checkout": "Checkout"
   }
 }
