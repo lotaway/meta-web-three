@@ -1062,6 +1062,24 @@ CREATE TABLE IF NOT EXISTS mes_scada_telemetry (
 CREATE INDEX IF NOT EXISTS idx_scada_telemetry_equipment_time
     ON mes_scada_telemetry (equipment_code, collect_time DESC);
 
+-- SCADA telemetry failures
+CREATE TABLE IF NOT EXISTS mes_scada_telemetry_failure (
+    id BIGINT PRIMARY KEY,
+    source_name VARCHAR(100) NOT NULL,
+    topic VARCHAR(255) NOT NULL,
+    payload TEXT,
+    point_payload TEXT,
+    failure_stage VARCHAR(32) NOT NULL,
+    error_message VARCHAR(2000),
+    status VARCHAR(16) NOT NULL DEFAULT 'OPEN',
+    received_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP,
+    resolved_by VARCHAR(128),
+    resolution_note TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_scada_telemetry_failure_status_time
+    ON mes_scada_telemetry_failure (status, received_at);
+
 -- SCADA device commands (mes_scada_device_command)
 CREATE TABLE IF NOT EXISTS mes_scada_device_command (
     id BIGINT PRIMARY KEY,
