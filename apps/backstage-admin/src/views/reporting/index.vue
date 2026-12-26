@@ -59,19 +59,19 @@
                       {{ formatNumber(row.currentAmount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="previousAmount" label="上期金额" width="150">
+                  <el-table-column prop="previousAmount" :label="t('reporting.previousAmount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.previousAmount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="change" label="变动金额" width="150">
+                  <el-table-column prop="change" :label="t('reporting.changeAmount')" width="150">
                     <template #default="{ row }">
                       <span :class="row.change >= 0 ? 'positive' : 'negative'">
                         {{ formatNumber(row.change) }}
                       </span>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="changePercent" label="变动比例" width="120">
+                  <el-table-column prop="changePercent" :label="t('reporting.changePercent')" width="120">
                     <template #default="{ row }">
                       <span :class="row.changePercent >= 0 ? 'positive' : 'negative'">
                         {{ row.changePercent.toFixed(2) }}%
@@ -80,28 +80,28 @@
                   </el-table-column>
                 </el-table>
               </el-tab-pane>
-              <el-tab-pane label="负债" name="liabilities">
+              <el-tab-pane :label="t('reporting.liabilities')" name="liabilities">
                 <el-table :data="balanceSheet.liabilities" border size="small">
-                  <el-table-column prop="code" label="科目编码" width="120" />
-                  <el-table-column prop="name" label="科目名称" min-width="150" />
-                  <el-table-column prop="currentAmount" label="本期金额" width="150">
+                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
+                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
+                  <el-table-column prop="currentAmount" :label="t('reporting.currentAmount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.currentAmount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="previousAmount" label="上期金额" width="150">
+                  <el-table-column prop="previousAmount" :label="t('reporting.previousAmount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.previousAmount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="change" label="变动金额" width="150">
+                  <el-table-column prop="change" :label="t('reporting.changeAmount')" width="150">
                     <template #default="{ row }">
                       <span :class="row.change >= 0 ? 'positive' : 'negative'">
                         {{ formatNumber(row.change) }}
                       </span>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="changePercent" label="变动比例" width="120">
+                  <el-table-column prop="changePercent" :label="t('reporting.changePercent')" width="120">
                     <template #default="{ row }">
                       <span :class="row.changePercent >= 0 ? 'positive' : 'negative'">
                         {{ row.changePercent.toFixed(2) }}%
@@ -110,28 +110,28 @@
                   </el-table-column>
                 </el-table>
               </el-tab-pane>
-              <el-tab-pane label="所有者权益" name="equity">
+              <el-tab-pane :label="t('reporting.equity')" name="equity">
                 <el-table :data="balanceSheet.equity" border size="small">
-                  <el-table-column prop="code" label="科目编码" width="120" />
-                  <el-table-column prop="name" label="科目名称" min-width="150" />
-                  <el-table-column prop="currentAmount" label="本期金额" width="150">
+                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
+                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
+                  <el-table-column prop="currentAmount" :label="t('reporting.currentAmount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.currentAmount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="previousAmount" label="上期金额" width="150">
+                  <el-table-column prop="previousAmount" :label="t('reporting.previousAmount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.previousAmount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="change" label="变动金额" width="150">
+                  <el-table-column prop="change" :label="t('reporting.changeAmount')" width="150">
                     <template #default="{ row }">
                       <span :class="row.change >= 0 ? 'positive' : 'negative'">
                         {{ formatNumber(row.change) }}
                       </span>
                     </template>
                   </el-table-column>
-                  <el-table-column prop="changePercent" label="变动比例" width="120">
+                  <el-table-column prop="changePercent" :label="t('reporting.changePercent')" width="120">
                     <template #default="{ row }">
                       <span :class="row.changePercent >= 0 ? 'positive' : 'negative'">
                         {{ row.changePercent.toFixed(2) }}%
@@ -142,40 +142,40 @@
               </el-tab-pane>
             </el-tabs>
           </div>
-          <el-empty v-else description="请选择日期查询报表" />
+          <el-empty v-else :description="t('reporting.selectDateToQuery')" />
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="利润表" name="income">
+      <el-tab-pane :label="t('reporting.incomeStatement')" name="income">
         <div class="report-toolbar">
           <el-date-picker
             v-model="incomeStartDate"
             type="date"
-            placeholder="开始日期"
+            :placeholder="t('reporting.startDate')"
             value-format="YYYY-MM-DD"
           />
-          <span class="separator">至</span>
+          <span class="separator">{{ t('reporting.to') }}</span>
           <el-date-picker
             v-model="incomeEndDate"
             type="date"
-            placeholder="结束日期"
+            :placeholder="t('reporting.endDate')"
             value-format="YYYY-MM-DD"
           />
-          <el-button type="primary" @click="loadIncomeStatement">查询</el-button>
-          <el-button @click="handleExportIncomeStatement">导出</el-button>
+          <el-button type="primary" @click="loadIncomeStatement">{{ t('reporting.query') }}</el-button>
+          <el-button @click="handleExportIncomeStatement">{{ t('reporting.export') }}</el-button>
         </div>
         <div v-loading="incomeLoading" class="report-content">
           <div v-if="incomeStatement" class="income-statement">
-            <h3>利润表</h3>
+            <h3>{{ t('reporting.incomeStatement') }}</h3>
             <p class="report-date">
-              报表期间: {{ incomeStatement.startDate }} 至 {{ incomeStatement.endDate }}
+              {{ t('reporting.reportPeriod') }}: {{ incomeStatement.startDate }} {{ t('reporting.to') }} {{ incomeStatement.endDate }}
             </p>
 
             <el-row :gutter="20" class="summary-row">
               <el-col :span="6">
                 <el-card>
                   <div class="summary-item">
-                    <span class="label">营业收入</span>
+                    <span class="label">{{ t('reporting.operatingRevenue') }}</span>
                     <span class="value positive">{{ formatNumber(incomeStatement.totalRevenue) }}</span>
                   </div>
                 </el-card>
@@ -183,7 +183,7 @@
               <el-col :span="6">
                 <el-card>
                   <div class="summary-item">
-                    <span class="label">营业成本</span>
+                    <span class="label">{{ t('reporting.operatingCost') }}</span>
                     <span class="value negative">{{ formatNumber(incomeStatement.totalCost) }}</span>
                   </div>
                 </el-card>
@@ -191,7 +191,7 @@
               <el-col :span="6">
                 <el-card>
                   <div class="summary-item">
-                    <span class="label">毛利润</span>
+                    <span class="label">{{ t('reporting.grossProfit') }}</span>
                     <span class="value">{{ formatNumber(incomeStatement.grossProfit) }}</span>
                   </div>
                 </el-card>
@@ -199,7 +199,7 @@
               <el-col :span="6">
                 <el-card>
                   <div class="summary-item">
-                    <span class="label">净利润</span>
+                    <span class="label">{{ t('reporting.netProfit') }}</span>
                     <span class="value">{{ formatNumber(incomeStatement.netProfit) }}</span>
                   </div>
                 </el-card>
@@ -207,48 +207,48 @@
             </el-row>
 
             <el-tabs v-model="incomeSubTab">
-              <el-tab-pane label="收入" name="revenue">
+              <el-tab-pane :label="t('reporting.revenue')" name="revenue">
                 <el-table :data="incomeStatement.revenue" border size="small">
-                  <el-table-column prop="code" label="科目编码" width="120" />
-                  <el-table-column prop="name" label="科目名称" min-width="150" />
-                  <el-table-column prop="amount" label="金额" width="150">
+                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
+                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
+                  <el-table-column prop="amount" :label="t('reporting.amount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.amount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="proportion" label="占比" width="120">
+                  <el-table-column prop="proportion" :label="t('reporting.proportion')" width="120">
                     <template #default="{ row }">
                       {{ row.proportion.toFixed(2) }}%
                     </template>
                   </el-table-column>
                 </el-table>
               </el-tab-pane>
-              <el-tab-pane label="成本" name="cost">
+              <el-tab-pane :label="t('reporting.cost')" name="cost">
                 <el-table :data="incomeStatement.cost" border size="small">
-                  <el-table-column prop="code" label="科目编码" width="120" />
-                  <el-table-column prop="name" label="科目名称" min-width="150" />
-                  <el-table-column prop="amount" label="金额" width="150">
+                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
+                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
+                  <el-table-column prop="amount" :label="t('reporting.amount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.amount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="proportion" label="占比" width="120">
+                  <el-table-column prop="proportion" :label="t('reporting.proportion')" width="120">
                     <template #default="{ row }">
                       {{ row.proportion.toFixed(2) }}%
                     </template>
                   </el-table-column>
                 </el-table>
               </el-tab-pane>
-              <el-tab-pane label="费用" name="expenses">
+              <el-tab-pane :label="t('reporting.expenses')" name="expenses">
                 <el-table :data="incomeStatement.expenses" border size="small">
-                  <el-table-column prop="code" label="科目编码" width="120" />
-                  <el-table-column prop="name" label="科目名称" min-width="150" />
-                  <el-table-column prop="amount" label="金额" width="150">
+                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
+                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
+                  <el-table-column prop="amount" :label="t('reporting.amount')" width="150">
                     <template #default="{ row }">
                       {{ formatNumber(row.amount) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="proportion" label="占比" width="120">
+                  <el-table-column prop="proportion" :label="t('reporting.proportion')" width="120">
                     <template #default="{ row }">
                       {{ row.proportion.toFixed(2) }}%
                     </template>
@@ -257,50 +257,50 @@
               </el-tab-pane>
             </el-tabs>
           </div>
-          <el-empty v-else description="请选择日期区间查询报表" />
+          <el-empty v-else :description="t('reporting.selectDateRangeToQuery')" />
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="试算平衡表" name="trial">
+      <el-tab-pane :label="t('reporting.trialBalance')" name="trial">
         <div class="report-toolbar">
           <el-date-picker
             v-model="trialDate"
             type="datetime"
-            placeholder="选择报表日期"
+            :placeholder="t('reporting.selectDate')"
             value-format="YYYY-MM-DD HH:mm:ss"
             @change="loadTrialBalance"
           />
-          <el-button type="primary" @click="loadTrialBalance">查询</el-button>
-          <el-button @click="handleExportTrialBalance">导出</el-button>
+          <el-button type="primary" @click="loadTrialBalance">{{ t('reporting.query') }}</el-button>
+          <el-button @click="handleExportTrialBalance">{{ t('reporting.export') }}</el-button>
         </div>
         <div v-loading="trialLoading" class="report-content">
           <div v-if="trialBalance" class="trial-balance">
-            <h3>试算平衡表</h3>
-            <p class="report-date">报表日期: {{ trialBalance.asOfDate }}</p>
+            <h3>{{ t('reporting.trialBalance') }}</h3>
+            <p class="report-date">{{ t('reporting.reportDate') }} {{ trialBalance.asOfDate }}</p>
 
             <el-alert
               :type="trialBalance.isBalanced ? 'success' : 'error'"
-              :title="trialBalance.isBalanced ? '试算平衡' : '试算不平衡'"
-              :description="`借方合计: ${formatNumber(trialBalance.totalDebit)} | 贷方合计: ${formatNumber(trialBalance.totalCredit)}`"
+              :title="trialBalance.isBalanced ? t('reporting.trialBalanceBalanced') : t('reporting.trialBalanceUnbalanced')"
+              :description="t('reporting.trialBalanceTotals', { debit: formatNumber(trialBalance.totalDebit), credit: formatNumber(trialBalance.totalCredit) })"
               :closable="false"
               show-icon
               style="margin-bottom: 20px"
             />
 
             <el-table :data="trialBalance.accounts" border size="small" max-height="500">
-              <el-table-column prop="subjectCode" label="科目编码" width="120" />
-              <el-table-column prop="subjectName" label="科目名称" min-width="150" />
-              <el-table-column prop="debitBalance" label="借方余额" width="150" align="right">
+              <el-table-column prop="subjectCode" :label="t('reporting.accountCode')" width="120" />
+              <el-table-column prop="subjectName" :label="t('reporting.accountName')" min-width="150" />
+              <el-table-column prop="debitBalance" :label="t('reporting.debitBalance')" width="150" align="right">
                 <template #default="{ row }">
                   {{ row.debitBalance > 0 ? formatNumber(row.debitBalance) : '-' }}
                 </template>
               </el-table-column>
-              <el-table-column prop="creditBalance" label="贷方余额" width="150" align="right">
+              <el-table-column prop="creditBalance" :label="t('reporting.creditBalance')" width="150" align="right">
                 <template #default="{ row }">
                   {{ row.creditBalance > 0 ? formatNumber(row.creditBalance) : '-' }}
                 </template>
               </el-table-column>
-              <el-table-column prop="debitCredit" label="借贷方向" width="100" align="center">
+              <el-table-column prop="debitCredit" :label="t('reporting.debitCreditDirection')" width="100" align="center">
                 <template #default="{ row }">
                   <el-tag :type="row.debitCredit === 'DEBIT' ? 'warning' : 'success'" size="small">
                     {{ row.debitCredit === 'DEBIT' ? t('reporting.debit') : t('reporting.credit') }}
@@ -309,7 +309,7 @@
               </el-table-column>
             </el-table>
           </div>
-          <el-empty v-else description="请选择日期查询报表" />
+          <el-empty v-else :description="t('reporting.selectDateToQuery')" />
         </div>
       </el-tab-pane>
     </el-tabs>
