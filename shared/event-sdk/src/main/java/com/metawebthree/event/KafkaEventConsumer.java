@@ -99,6 +99,10 @@ public class KafkaEventConsumer implements EventConsumer {
             throw new EventDeserializationException("Invalid event JSON", e);
         }
 
+        if (node == null || !node.isObject()) {
+            throw new EventDeserializationException("Event payload must be a JSON object");
+        }
+
         JsonNode typeNode = node.get("eventType");
         if (typeNode == null || typeNode.isNull()) {
             throw new EventDeserializationException("Missing eventType in event message");
@@ -132,7 +136,7 @@ public class KafkaEventConsumer implements EventConsumer {
             @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
             @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage) {
         log.error("Event message exhausted retries and reached DLT: topic={}, error={}, payloadHash={}",
-            topic, exceptionMessage, message.hashCode());
+            topic, exceptionMessage, message == null ? 0 : message.hashCode());
     }
 
     /**
