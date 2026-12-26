@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -26,10 +27,10 @@ function buildFlashOrderPayload(
   };
 }
 
-function createSubmitHandler(token: string | null, payload: ReturnType<typeof buildFlashOrderPayload>, setSubmitting: (submitting: boolean) => void) {
+function createSubmitHandler(token: string | null, payload: ReturnType<typeof buildFlashOrderPayload>, setSubmitting: (submitting: boolean) => void, t: ReturnType<typeof useTranslation>['t']) {
   return async () => {
     if (!token) {
-      Alert.alert('提示', '请先登录')
+      Alert.alert(t('common.error'), t('flashCheckout.loginRequired'))
       router.push('/auth/login')
       return
     }
@@ -38,51 +39,53 @@ function createSubmitHandler(token: string | null, payload: ReturnType<typeof bu
       const { orderId } = await createFlashOrder(token, payload)
       router.replace(`/orders/${orderId}`)
     } catch (e: any) {
-      Alert.alert('下单失败', e.message || '请重试')
+      Alert.alert(t('flashCheckout.orderFailed'), e.message || t('flashCheckout.retry'))
     } finally {
       setSubmitting(false)
     }
   }
 }
 
-function OrderSummary({ themeColors, quantity, flashPrice, totalAmount }: {
+function OrderSummary({ themeColors, quantity, flashPrice, totalAmount, t }: {
   themeColors: any;
   quantity: number;
   flashPrice: number;
   totalAmount: number;
+  t: ReturnType<typeof useTranslation>['t'];
 }) {
   return (
     <View style={[styles.summaryCard, { backgroundColor: '#fff' }]}>
-      <Text style={[styles.sectionTitle, { color: themeColors.fontColorDark }]}>订单摘要</Text>
+      <Text style={[styles.sectionTitle, { color: themeColors.fontColorDark }]}>{t('flashCheckout.summary')}</Text>
       <View style={styles.row}>
-        <Text style={[styles.label, { color: themeColors.fontColorLight }]}>商品数量</Text>
-        <Text style={[styles.value, { color: themeColors.fontColorDark }]}>{quantity} 件</Text>
+        <Text style={[styles.label, { color: themeColors.fontColorLight }]}>{t('flashCheckout.quantity')}</Text>
+        <Text style={[styles.value, { color: themeColors.fontColorDark }]}>{quantity} {t('flashCheckout.quantityUnit')}</Text>
       </View>
       <View style={styles.row}>
-        <Text style={[styles.label, { color: themeColors.fontColorLight }]}>闪购单价</Text>
+        <Text style={[styles.label, { color: themeColors.fontColorLight }]}>{t('flashCheckout.unitPrice')}</Text>
         <Text style={[styles.value, { color: '#ff2d2d', fontWeight: 'bold' }]}>￥{flashPrice}</Text>
       </View>
       <View style={[styles.row, styles.totalRow]}>
-        <Text style={[styles.label, { color: themeColors.fontColorLight }]}>应付总额</Text>
+        <Text style={[styles.label, { color: themeColors.fontColorLight }]}>{t('flashCheckout.totalAmount')}</Text>
         <Text style={[styles.totalAmount, { color: '#ff2d2d' }]}>￥{totalAmount}</Text>
       </View>
     </View>
   );
 }
 
-function SubmitButton({ submitting, onPress }: { submitting: boolean; onPress: () => void }) {
+function SubmitButton({ submitting, onPress, t }: { submitting: boolean; onPress: () => void; t: ReturnType<typeof useTranslation>['t'] }) {
   return (
     <TouchableOpacity
       style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
       onPress={onPress}
       disabled={submitting}
       accessibilityRole="button"
+      accessibilityLabel={t('flashCheckout.submitOrder')}
       accessibilityState={{ disabled: submitting, busy: submitting }}
     >
       {submitting ? (
         <ActivityIndicator color="#fff" />
       ) : (
-        <Text style={styles.submitText}>提交闪购订单</Text>
+        <Text style={styles.submitText}>{t('flashCheckout.submitOrder')}</Text>
       )}
     </TouchableOpacity>
   );
@@ -106,27 +109,28 @@ function parseFlashParams(params: ReturnType<typeof useLocalSearchParams>): Flas
   return { sessionId, productId, skuId, quantity, flashPrice, totalAmount: flashPrice * quantity }
 }
 
-function FlashCheckoutView({ themeColors, quantity, flashPrice, totalAmount, submitting, onPress }: {
+function FlashCheckoutView({ themeColors, quantity, flashPrice, totalAmount, submitting, onPress, t }: {
   themeColors: any;
   quantity: number;
   flashPrice: number;
   totalAmount: number;
   submitting: boolean;
   onPress: () => void;
+  t: ReturnType<typeof useTranslation>['t'];
 }) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]}>
-      <Stack.Screen options={{ title: '闪购订单确认' }} />
+      <Stack.Screen options={{ title: t('flashCheckout.title') }} />
       <View style={styles.content}>
-        <OrderSummary themeColors={themeColors} quantity={quantity} flashPrice={flashPrice} totalAmount={totalAmount} />
-        <SubmitButton submitting={submitting} onPress={onPress} />
+        <OrderSummary themeColors={themeColors} quantity={quantity} flashPrice={flashPrice} totalAmount={totalAmount} t={t} />
+        <SubmitButton submitting={submitting} onPress={onPress} t={t} />
       </View>
     </SafeAreaView>
   );
 }
 
 export default function FlashCheckoutScreen() {
-  const { t } = { t: (k: string) => k };
+  const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const themeColors = Colors[colorScheme];
   const { token } = useAuth();
@@ -134,8 +138,8 @@ export default function FlashCheckoutScreen() {
   const [submitting, setSubmitting] = useState(false);
   const { sessionId, productId, skuId, quantity, flashPrice, totalAmount } = parseFlashParams(params)
   const payload = buildFlashOrderPayload(params, sessionId, productId, skuId, quantity, flashPrice)
-  const handleSubmit = createSubmitHandler(token, payload, setSubmitting)
-  return <FlashCheckoutView themeColors={themeColors} quantity={quantity} flashPrice={flashPrice} totalAmount={totalAmount} submitting={submitting} onPress={handleSubmit} />
+  const handleSubmit = createSubmitHandler(token, payload, setSubmitting, t)
+  return <FlashCheckoutView themeColors={themeColors} quantity={quantity} flashPrice={flashPrice} totalAmount={totalAmount} submitting={submitting} onPress={handleSubmit} t={t} />
 }
 
 const styles = StyleSheet.create({
