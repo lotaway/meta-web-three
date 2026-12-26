@@ -1,4 +1,4 @@
-import { ref, reactive, computed, onMounted, type Ref, watch } from 'vue'
+import { reactive, computed, onMounted, type Ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import { getProductAttributeCategoryListAPI as fetchProductAttrCateList } from '@/apis/productAttrCate'
