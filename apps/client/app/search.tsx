@@ -237,7 +237,7 @@ function SearchInputBar({ colors, keyword, inputRef, setKeyword, handleSearch, t
       <IconSymbol name="magnifyingglass" size={20} color={colors.textSecondary} />
       <TextInput
         ref={inputRef} style={[styles.searchInput, { color: colors.text }]}
-        placeholder={t('common.search_placeholder')} placeholderTextColor={colors.textSecondary}
+        placeholder={t('common.search_placeholder')} accessibilityLabel={t('common.search_placeholder')} placeholderTextColor={colors.textSecondary}
         value={keyword} onChangeText={setKeyword} onSubmitEditing={() => handleSearch()}
         returnKeyType="search" autoCapitalize="none" accessibilityLabel={t('common.search_placeholder')}
       />
