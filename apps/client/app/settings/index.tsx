@@ -73,9 +73,10 @@ type SettingsController = ReturnType<typeof useSettingsController>;
 interface SettingsViewProps extends SettingsController {}
 
 function SettingsHeader({ colors, handleBack }: Pick<SettingsViewProps, 'colors' | 'handleBack'>) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>设置</Text>
