@@ -12,7 +12,7 @@ import {
   type FixedAssetCreateParams,
   type AssetStatistics
 } from '@/apis/asset'
-import { t } from '@/locales'
+import { getLocale, t } from '@/locales'
 
 export function useAssetCard() {
 const loading = ref(false)
@@ -86,54 +86,49 @@ const transferForm = reactive({
 })
 
 // Form rules
-const rules = {
-  assetCode: [{ required: true, message: 'Please enter asset code', trigger: 'blur' }],
-  assetName: [{ required: true, message: 'Please enter asset name', trigger: 'blur' }],
-  assetCategory: [{ required: true, message: 'Please select asset category', trigger: 'change' }],
-  purchaseDate: [{ required: true, message: 'Please select purchase date', trigger: 'change' }],
-  originalValue: [{ required: true, message: 'Please enter original value', trigger: 'blur' }],
-  usefulLife: [{ required: true, message: 'Please enter useful life', trigger: 'blur' }],
-  depreciationMethod: [{ required: true, message: 'Please select depreciation method', trigger: 'change' }]
-}
+const rules = computed(() => ({
+  assetCode: [{ required: true, message: t('asset.validationAssetCode'), trigger: 'blur' }],
+  assetName: [{ required: true, message: t('asset.validationAssetName'), trigger: 'blur' }],
+  assetCategory: [{ required: true, message: t('asset.validationCategory'), trigger: 'change' }],
+  purchaseDate: [{ required: true, message: t('asset.validationPurchaseDate'), trigger: 'change' }],
+  originalValue: [{ required: true, message: t('asset.validationOriginalValue'), trigger: 'blur' }],
+  usefulLife: [{ required: true, message: t('asset.validationUsefulLife'), trigger: 'blur' }],
+  depreciationMethod: [{ required: true, message: t('asset.validationDepreciationMethod'), trigger: 'change' }]
+}))
 
 const formRef = ref()
 const transferFormRef = ref()
 
-const statusOptions = [
-  { value: 'IN_USE', label: 'In Use' },
-  { value: 'IDLE', label: 'Idle' },
-  { value: 'UNDER_MAINTENANCE', label: 'Under Maintenance' },
-  { value: 'DISPOSED', label: 'Disposed' }
-]
+const statusOptions = computed(() => [
+  { value: 'IN_USE', label: t('asset.statusInUse') },
+  { value: 'IDLE', label: t('asset.statusIdle') },
+  { value: 'UNDER_MAINTENANCE', label: t('asset.statusUnderMaintenance') },
+  { value: 'DISPOSED', label: t('asset.statusDisposed') }
+])
 
-const categoryOptions = [
-  { value: 'ELECTRONIC', label: 'Electronic Equipment' },
-  { value: 'FURNITURE', label: 'Furniture' },
-  { value: 'VEHICLE', label: 'Vehicle' },
-  { value: 'MACHINERY', label: 'Machinery' },
-  { value: 'BUILDING', label: 'Building' },
-  { value: 'OTHER', label: 'Other' }
-]
+const categoryOptions = computed(() => [
+  { value: 'ELECTRONIC', label: t('asset.categoryElectronic') },
+  { value: 'FURNITURE', label: t('asset.categoryFurniture') },
+  { value: 'VEHICLE', label: t('asset.categoryVehicle') },
+  { value: 'MACHINERY', label: t('asset.categoryMachinery') },
+  { value: 'BUILDING', label: t('asset.categoryBuilding') },
+  { value: 'OTHER', label: t('asset.categoryOther') }
+])
 
-const depreciationMethodOptions = [
-  { value: 'STRAIGHT_LINE', label: 'Straight Line' },
-  { value: 'DOUBLE_DECLINING', label: 'Double Declining Balance' },
-  { value: 'SUM_OF_YEARS', label: 'Sum of Years Digits' }
-]
+const depreciationMethodOptions = computed(() => [
+  { value: 'STRAIGHT_LINE', label: t('asset.methodStraightLine') },
+  { value: 'DOUBLE_DECLINING', label: t('asset.methodDoubleDeclining') },
+  { value: 'SUM_OF_YEARS', label: t('asset.methodSumOfYears') }
+])
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
 }
 
 const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    IN_USE: 'In Use',
-    IDLE: 'Idle',
-    UNDER_MAINTENANCE: 'Under Maintenance',
-    DISPOSED: 'Disposed'
-  }
-  return map[status] || status
+  const key = 'asset.status' + status.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())
+  return t(key)
 }
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
@@ -148,9 +143,9 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
 
 const getDepreciationMethodLabel = (method: string) => {
   const map: Record<string, string> = {
-    STRAIGHT_LINE: 'Straight Line',
-    DOUBLE_DECLINING: 'Double Declining',
-    SUM_OF_YEARS: 'Sum of Years'
+    STRAIGHT_LINE: t('asset.methodStraightLine'),
+    DOUBLE_DECLINING: t('asset.methodDoubleDeclining'),
+    SUM_OF_YEARS: t('asset.methodSumOfYears')
   }
   return map[method] || method
 }
@@ -161,7 +156,8 @@ const loadStatistics = async () => {
     const response = await getAssetStatistics()
     statistics.value = response.data || statistics.value
   } catch (error) {
-    console.error('Failed to load statistics:', error)
+    console.error(error)
+    ElMessage.error(t('asset.loadStatisticsFailed'))
   } finally {
     statsLoading.value = false
   }
@@ -177,8 +173,8 @@ const loadData = async () => {
     const response = await listAssets(params)
     assetList.value = response.data || []
   } catch (error) {
-    console.error('Failed to load assets:', error)
-    ElMessage.error('Failed to load asset list')
+    console.error(error)
+    ElMessage.error(t('asset.loadFailed'))
   } finally {
     loading.value = false
   }
@@ -206,7 +202,7 @@ const handleSizeChange = (size: number) => {
 }
 
 const handleAdd = () => {
-  dialogTitle.value = 'Add Asset'
+  dialogTitle.value = t('asset.addAsset')
   isEdit.value = false
   currentId.value = null
   resetForm()
@@ -214,15 +210,16 @@ const handleAdd = () => {
 }
 
 const handleEdit = async (row: FixedAsset) => {
-  dialogTitle.value = 'Edit Asset'
+  dialogTitle.value = t('asset.editAsset')
   isEdit.value = true
   currentId.value = row.id
   try {
     const response = await getAsset(row.id)
     Object.assign(formData, response.data)
   } catch (error) {
-    console.error('Failed to load asset detail:', error)
-    ElMessage.error('Failed to load asset detail')
+    console.error(error)
+    ElMessage.error(t('asset.detailLoadFailed'))
+    return
   }
   dialogVisible.value = true
 }
@@ -230,15 +227,15 @@ const handleEdit = async (row: FixedAsset) => {
 const handleDelete = async (row: FixedAsset) => {
   try {
     await ElMessageBox.confirm(
-      `Are you sure you want to delete asset ${row.assetName}?`,
-      'Confirm Delete',
+      t('asset.deleteConfirm'),
+      t('common.confirm'),
       { type: 'warning' }
     )
     await deleteAsset(row.id)
-    ElMessage.success('Asset deleted successfully')
+    ElMessage.success(t('asset.deleteSuccess'))
     loadData()
     loadStatistics()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to delete asset:', error)
       ElMessage.error('Failed to delete asset')
@@ -259,42 +256,39 @@ const saveAsset = async () => {
   try {
     if (isEdit.value && currentId.value) {
       await updateAsset(currentId.value, { ...formData, id: currentId.value })
-      ElMessage.success('Asset updated successfully')
+      ElMessage.success(t('asset.updateSuccess'))
     } else {
       await createAsset(formData)
-      ElMessage.success('Asset created successfully')
+      ElMessage.success(t('asset.createSuccess'))
     }
     dialogVisible.value = false
     loadData()
     loadStatistics()
   } catch (error) {
-    console.error('Failed to save asset:', error)
-    ElMessage.error('Failed to save asset')
+    console.error(error)
+    ElMessage.error(t('asset.saveFailed'))
   }
 }
 
 const submitForm = async () => {
   if (!formRef.value) return
-  await formRef.value.validate(async (valid: boolean) => {
-    if (!valid) return
-    await saveAsset()
-  })
+  const valid = await formRef.value.validate().catch(() => false)
+  if (valid) await saveAsset()
 }
 
 const submitTransfer = async () => {
   if (!transferFormRef.value) return
-  await transferFormRef.value.validate(async (valid: boolean) => {
-    if (!valid || !currentId.value) return
-    try {
-      await transferAsset(currentId.value, transferForm)
-      ElMessage.success('Asset transferred successfully')
-      transferDialogVisible.value = false
-      loadData()
-    } catch (error) {
-      console.error('Failed to transfer asset:', error)
-      ElMessage.error('Failed to transfer asset')
-    }
-  })
+  const valid = await transferFormRef.value.validate().catch(() => false)
+  if (!valid || !currentId.value) return
+  try {
+    await transferAsset(currentId.value, transferForm)
+    ElMessage.success(t('asset.transferSuccess'))
+    transferDialogVisible.value = false
+    await loadData()
+  } catch (error) {
+    console.error(error)
+    ElMessage.error(t('asset.transferFailed'))
+  }
 }
 
 const resetForm = () => {
