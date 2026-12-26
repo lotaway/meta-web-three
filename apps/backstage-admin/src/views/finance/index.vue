@@ -1,8 +1,9 @@
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { Refresh } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
 import { useFinanceDashboard } from './useFinanceDashboard'
+
+const { t } = useI18n()
 
 const {
   activeTab,
