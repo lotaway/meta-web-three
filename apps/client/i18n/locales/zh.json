@@ -258,8 +258,8 @@
     "actions": {
       "topUp": "积分充值",
       "withdraw": "积分提现",
-      "transactions": "交易记录",
-    },
+      "transactions": "交易记录"
+    }
   },
   "home": {
     "categories": {
