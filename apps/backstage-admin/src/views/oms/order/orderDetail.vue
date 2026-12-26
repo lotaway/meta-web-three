@@ -128,14 +128,14 @@ const {
       </div>
       <div style="margin-top: 20px">
         <svg-icon icon-class="marker" style="color: #606266"></svg-icon>
-        <span class="font-small">收货人信息</span>
+        <span class="font-small">{{ t('oms.order.detail.receiverInfo') }}</span>
       </div>
       <div class="table-layout">
         <el-row>
-          <el-col :span="6" class="table-cell-title">收货人</el-col>
-          <el-col :span="6" class="table-cell-title">手机号码</el-col>
-          <el-col :span="6" class="table-cell-title">邮政编码</el-col>
-          <el-col :span="6" class="table-cell-title">收货地址</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverName') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverPhone') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverPostCode') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverAddress') }}</el-col>
         </el-row>
         <el-row>
           <el-col :span="6" class="table-cell">{{ order.receiverName }}</el-col>
@@ -146,55 +146,55 @@ const {
       </div>
       <div style="margin-top: 20px">
         <svg-icon icon-class="marker" style="color: #606266"></svg-icon>
-        <span class="font-small">商品信息</span>
+        <span class="font-small">{{ t('oms.order.detail.productInfo') }}</span>
       </div>
       <el-table ref="orderItemTable" :data="order.orderItemList" style="width: 100%;margin-top: 20px" border>
-        <el-table-column label="商品图片" width="120" align="center">
+        <el-table-column :label="t('oms.order.detail.productPic')" width="120" align="center">
           <template v-slot="scope">
             <img :src="scope.row.productPic" style="height: 80px" :alt="scope.row.productName || t('imageAlt.productImage')">
           </template>
         </el-table-column>
-        <el-table-column label="商品名称" align="center">
+        <el-table-column :label="t('oms.order.detail.productName')" align="center">
           <template v-slot="scope">
             <p>{{ scope.row.productName }}</p>
             <p>{{ t('product.brand') }}{{ scope.row.productBrand }}</p>
           </template>
         </el-table-column>
-        <el-table-column label="价格/货号" width="160" align="center">
+        <el-table-column :label="t('oms.order.detail.priceArtNo')" width="160" align="center">
           <template v-slot="scope">
             <p>{{ t('oms.price') }}{{ scope.row.productPrice }}</p>
             <p>{{ t('product.sn') }}{{ scope.row.productSn }}</p>
           </template>
         </el-table-column>
-        <el-table-column label="属性" width="160" align="center">
+        <el-table-column :label="t('oms.order.detail.productAttr')" width="160" align="center">
           <template v-slot="scope">
             {{ formatProductAttr(scope.row.productAttr) }}
           </template>
         </el-table-column>
-        <el-table-column label="数量" width="120" align="center">
+        <el-table-column :label="t('oms.order.detail.quantity')" width="120" align="center">
           <template v-slot="scope">
             {{ scope.row.productQuantity }}
           </template>
         </el-table-column>
-        <el-table-column label="小计" width="120" align="center">
+        <el-table-column :label="t('oms.order.detail.subtotal')" width="120" align="center">
           <template v-slot="scope">
             ￥{{ scope.row.productPrice * scope.row.productQuantity }}
           </template>
         </el-table-column>
       </el-table>
       <div style="float: right;margin: 20px">
-        合计：<span class="color-danger">￥{{ order.totalAmount }}</span>
+        {{ t('oms.order.detail.total') }}：<span class="color-danger">￥{{ order.totalAmount }}</span>
       </div>
       <div style="margin-top: 60px">
         <svg-icon icon-class="marker" style="color: #606266"></svg-icon>
-        <span class="font-small">费用信息</span>
+        <span class="font-small">{{ t('oms.order.detail.feeInfo') }}</span>
       </div>
       <div class="table-layout">
         <el-row>
-          <el-col :span="6" class="table-cell-title">商品合计</el-col>
-          <el-col :span="6" class="table-cell-title">运费</el-col>
-          <el-col :span="6" class="table-cell-title">优惠券</el-col>
-          <el-col :span="6" class="table-cell-title">积分抵扣</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.freight') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.coupon') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.integrationDeduct') }}</el-col>
         </el-row>
         <el-row>
           <el-col :span="6" class="table-cell">￥{{ order.totalAmount }}</el-col>
@@ -203,10 +203,10 @@ const {
           <el-col :span="6" class="table-cell">-￥{{ order.integrationAmount }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell-title">活动优惠</el-col>
-          <el-col :span="6" class="table-cell-title">折扣金额</el-col>
-          <el-col :span="6" class="table-cell-title">订单总金额</el-col>
-          <el-col :span="6" class="table-cell-title">应付款金额</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.promotionDiscount') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.discountAmount') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.orderTotalAmount') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.payAmount') }}</el-col>
         </el-row>
         <el-row>
           <el-col :span="6" class="table-cell">-￥{{ order.promotionAmount }}</el-col>
@@ -221,59 +221,59 @@ const {
       </div>
       <div style="margin-top: 20px">
         <svg-icon icon-class="marker" style="color: #606266"></svg-icon>
-        <span class="font-small">操作信息</span>
+        <span class="font-small">{{ t('oms.order.detail.operationInfo') }}</span>
       </div>
       <el-table style="margin-top: 20px;width: 100%" ref="orderHistoryTable" :data="order.historyList" border>
-        <el-table-column label="操作者" width="120" align="center">
+        <el-table-column :label="t('oms.order.detail.operator')" width="120" align="center">
           <template v-slot="scope">
             {{ scope.row.operateMan }}
           </template>
         </el-table-column>
-        <el-table-column label="操作时间" width="160" align="center">
+        <el-table-column :label="t('oms.order.detail.operateTime')" width="160" align="center">
           <template v-slot="scope">
             {{ formatDateTime(scope.row.createTime) }}
           </template>
         </el-table-column>
-        <el-table-column label="订单状态" width="120" align="center">
+        <el-table-column :label="t('oms.order.detail.orderStatus')" width="120" align="center">
           <template v-slot="scope">
             {{ formatStatus(scope.row.orderStatus) }}
           </template>
         </el-table-column>
-        <el-table-column label="付款状态" width="120" align="center">
+        <el-table-column :label="t('oms.order.detail.payStatus')" width="120" align="center">
           <template v-slot="scope">
             {{ formatPayStatus(scope.row.orderStatus) }}
           </template>
         </el-table-column>
-        <el-table-column label="发货状态" width="120" align="center">
+        <el-table-column :label="t('oms.order.detail.deliverStatus')" width="120" align="center">
           <template v-slot="scope">
             {{ formatDeliverStatus(scope.row.orderStatus) }}
           </template>
         </el-table-column>
-        <el-table-column label="备注" align="center">
+        <el-table-column :label="t('oms.order.detail.note')" align="center">
           <template v-slot="scope">
             {{ scope.row.note }}
           </template>
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog title="修改收货人信息" v-model="receiverDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogModifyReceiver')" v-model="receiverDialogVisible" width="40%">
       <el-form :model="receiverInfo" ref="receiverInfoForm" label-width="150px">
-        <el-form-item label="收货人姓名：">
+        <el-form-item :label="t('oms.order.detail.labelReceiverName')">
           <el-input v-model="receiverInfo.receiverName" style="width: 200px"></el-input>
         </el-form-item>
-        <el-form-item label="手机号码：">
+        <el-form-item :label="t('oms.order.detail.labelReceiverPhone')">
           <el-input v-model="receiverInfo.receiverPhone" style="width: 200px">
           </el-input>
         </el-form-item>
-        <el-form-item label="邮政编码：">
+        <el-form-item :label="t('oms.order.detail.labelReceiverPostCode')">
           <el-input v-model="receiverInfo.receiverPostCode" style="width: 200px">
           </el-input>
         </el-form-item>
-        <el-form-item label="所在区域：">
+        <el-form-item :label="t('oms.order.detail.labelReceiverRegion')">
           <el-cascader v-model="selectedRegions" :options="(pcaTextArr as CascaderOption[])"
-            @change="onSelectRegionChange" placeholder="请选择省市区"></el-cascader>
+            @change="onSelectRegionChange"  :placeholder="t('oms.order.detail.placeholderSelectRegion')"></el-cascader>
         </el-form-item>
-        <el-form-item label="详细地址：">
+        <el-form-item :label="t('oms.order.detail.labelReceiverDetailAddress')">
           <el-input v-model="receiverInfo.receiverDetailAddress" type="textarea" :rows="3">
           </el-input>
         </el-form-item>
@@ -285,13 +285,13 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog title="修改费用信息" v-model="moneyDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogModifyMoney')" v-model="moneyDialogVisible" width="40%">
       <div class="table-layout">
         <el-row>
-          <el-col :span="6" class="table-cell-title">商品合计</el-col>
-          <el-col :span="6" class="table-cell-title">运费</el-col>
-          <el-col :span="6" class="table-cell-title">优惠券</el-col>
-          <el-col :span="6" class="table-cell-title">积分抵扣</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.freight') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.coupon') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.integrationDeduct') }}</el-col>
         </el-row>
         <el-row>
           <el-col :span="6" class="table-cell">￥{{ order.totalAmount }}</el-col>
@@ -303,10 +303,10 @@ const {
           <el-col :span="6" class="table-cell">-￥{{ order.integrationAmount }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell-title">活动优惠</el-col>
-          <el-col :span="6" class="table-cell-title">折扣金额</el-col>
-          <el-col :span="6" class="table-cell-title">订单总金额</el-col>
-          <el-col :span="6" class="table-cell-title">应付款金额</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.promotionDiscount') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.discountAmount') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.orderTotalAmount') }}</el-col>
+          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.payAmount') }}</el-col>
         </el-row>
         <el-row>
           <el-col :span="6" class="table-cell">-￥{{ order.promotionAmount }}</el-col>
@@ -330,9 +330,9 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog title="关闭订单" v-model="closeDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogCloseOrder')" v-model="closeDialogVisible" width="40%">
       <el-form :model="closeInfo" label-width="150px">
-        <el-form-item label="操作备注：">
+        <el-form-item :label="t('oms.order.detail.labelOperationNote')">
           <el-input v-model="closeInfo.note" type="textarea" :rows="3">
           </el-input>
         </el-form-item>
@@ -344,9 +344,9 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog title="备注订单" v-model="markOrderDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogMarkOrder')" v-model="markOrderDialogVisible" width="40%">
       <el-form :model="markInfo" label-width="150px">
-        <el-form-item label="操作备注：">
+        <el-form-item :label="t('oms.order.detail.labelOperationNote')">
           <el-input v-model="markInfo.note" type="textarea" :rows="3">
           </el-input>
         </el-form-item>
