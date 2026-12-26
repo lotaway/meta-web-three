@@ -49,11 +49,13 @@ function confirmRelogin(): void {
     confirmButtonText: t('http.reLogin'),
     cancelButtonText: t('http.stayCurrentPage'),
     type: 'warning',
-  }).then(performRelogin)
+  }).then(performRelogin).catch(action => {
+    if (action !== 'cancel' && action !== 'close') showErrorMessage(t('http.reloginFailed'))
+  })
 }
 
 function reportBusinessError(res: CommonResult<unknown>, code: string): void {
-  showErrorMessage(res.message)
+  showErrorMessage(res.message || t('http.requestFailed'))
   if (code !== '401') return
   confirmRelogin()
 }
@@ -70,7 +72,7 @@ service.interceptors.response.use(
     return Promise.reject(new Error(res.message))
   },
   error => {
-    showErrorMessage(error.message || 'Request failed')
+    showErrorMessage(error.message || t('http.requestFailed'))
     return Promise.reject(error)
   },
 )
