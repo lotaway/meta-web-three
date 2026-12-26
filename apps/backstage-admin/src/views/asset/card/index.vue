@@ -50,7 +50,7 @@ const {
 
 <template>
   <div class="asset-card-container">
-    <!-- Statistics Cards -->
+
     <el-row :gutter="20" class="stats-row">
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
@@ -86,7 +86,6 @@ const {
       </el-col>
     </el-row>
 
-    <!-- Search Bar -->
     <el-card class="search-card">
       <el-form :model="searchParams" inline>
         <el-form-item label="Status">
@@ -106,13 +105,11 @@ const {
       </el-form>
     </el-card>
 
-    <!-- Action Bar -->
     <el-card class="table-card">
       <div class="table-header">
         <el-button type="primary" @click="handleAdd">Add Asset</el-button>
       </div>
 
-      <!-- Table -->
       <el-table :data="assetList" v-loading="loading" stripe>
         <el-table-column prop="assetCode" label="Asset Code" width="120" />
         <el-table-column prop="assetName" label="Asset Name" min-width="150" />
@@ -152,7 +149,6 @@ const {
         </el-table-column>
       </el-table>
 
-      <!-- Pagination -->
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
@@ -165,7 +161,6 @@ const {
       />
     </el-card>
 
-    <!-- Add/Edit Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="800px" destroy-on-close>
       <el-form ref="formRef" :model="formData" :rules="rules" label-width="140px">
         <el-row :gutter="20">
@@ -270,7 +265,6 @@ const {
       </template>
     </el-dialog>
 
-    <!-- Transfer Dialog -->
     <el-dialog v-model="transferDialogVisible" title="Asset Transfer" width="500px" destroy-on-close>
       <el-form ref="transferFormRef" :model="transferForm" label-width="140px">
         <el-form-item label="New Department ID">
