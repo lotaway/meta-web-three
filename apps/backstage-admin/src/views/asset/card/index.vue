@@ -8,10 +8,7 @@ const {
   dialogVisible,
   transferDialogVisible,
   dialogTitle,
-  isEdit,
-  currentId,
   statistics,
-  assetList,
   pagedAssetList,
   total,
   currentPage,
@@ -39,10 +36,8 @@ const {
   handleEdit,
   handleDelete,
   handleTransfer,
-  saveAsset,
   submitForm,
   submitTransfer,
-  resetForm,
   cancelDialog
 } = useAssetCard()
 </script>
