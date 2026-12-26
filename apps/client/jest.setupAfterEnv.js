@@ -9,8 +9,6 @@ global.fetch = jest.fn(() =>
   })
 )
 
-// Node exposes `performance` as a read-only accessor. A plain assignment is
-// either ignored or throws in strict mode, so define the mock explicitly.
 Object.defineProperty(globalThis, 'performance', {
   configurable: true,
   writable: true,
@@ -38,9 +36,6 @@ global.ResizeObserver = jest.fn().mockImplementation(() => ({
   disconnect: jest.fn(),
 }))
 
-// `testEnvironment: 'node'` has no `window`. Targeting globalThis keeps this
-// mock working under both node and jsdom instead of throwing
-// "Object.defineProperty called on non-object".
 Object.defineProperty(globalThis, 'matchMedia', {
   configurable: true,
   writable: true,
