@@ -4,7 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.DltStrategy;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
@@ -77,7 +84,12 @@ public class KafkaEventConsumer implements EventConsumer {
      * Kafka listener for all registered topics.
      * Uses pattern matching to listen to multiple topics.
      */
-    @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released}", 
+    @RetryableTopic(
+            attempts = "3",
+            backoff = @Backoff(delay = 1000, multiplier = 2.0),
+            dltStrategy = DltStrategy.FAIL_ON_ERROR
+    )
+    @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released}",
                    groupId = "${spring.kafka.consumer.group-id:meta-web-three}")
     public void consume(String message) {
         JsonNode node;
@@ -112,6 +124,15 @@ public class KafkaEventConsumer implements EventConsumer {
         } else {
             log.debug("No handler registered for topic: {}", eventType.getTopic());
         }
+    }
+
+    @DltHandler
+    public void handleDlt(
+            @Payload String message,
+            @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
+            @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage) {
+        log.error("Event message exhausted retries and reached DLT: topic={}, error={}, payloadHash={}",
+            topic, exceptionMessage, message.hashCode());
     }
 
     /**
