@@ -48,6 +48,7 @@ public final class MesPermissions {
     // SCADA permissions
     public static final String SCADA_READ = "mes:scada:read";
     public static final String SCADA_TELEMETRY_READ = "mes:scada:telemetry:read";
+    public static final String SCADA_TELEMETRY_FAILURE_MANAGE = "mes:scada:telemetry:failure:manage";
     public static final String SCADA_COMMAND_DISPATCH = "mes:scada:command:dispatch";
     public static final String SCADA_COMMAND_READ = "mes:scada:command:read";
 
