@@ -194,6 +194,8 @@ function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListView
     <TouchableOpacity
       style={[styles.productItem, { width: cardWidth, backgroundColor: colors.card }]}
       onPress={() => handleProductPress(item.id!)}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
     >
       <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }} style={[styles.productImage, { height: cardWidth }]} resizeMode="cover" />
       <View style={styles.productInfo}>
@@ -211,6 +213,9 @@ function SortOption({ label, active, onPress }: { label: string; active: boolean
     <TouchableOpacity
       style={[styles.sortItem, active && styles.sortItemActive]}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
     >
       <Text style={[styles.sortText, active && styles.sortTextActive]}>{label}</Text>
     </TouchableOpacity>
@@ -223,6 +228,9 @@ function PriceSortOption({ colors, sortType, handleSortChange, t }: Pick<Categor
     <TouchableOpacity
       style={[styles.sortItem, priceActive && styles.sortItemActive]}
       onPress={() => handleSortChange('price-asc')}
+      accessibilityRole="button"
+      accessibilityLabel={t('category.sort_price')}
+      accessibilityState={{ selected: priceActive }}
     >
       <Text style={[styles.sortText, priceActive && styles.sortTextActive]}>
         {t('search.sort.price')}
@@ -241,7 +249,7 @@ function SortBar({ colors, sortType, t, handleSortChange, setCateMaskVisible }: 
       <SortOption label={t('search.sort.comprehensive')} active={sortType === 'comprehensive'} onPress={() => handleSortChange('comprehensive')} />
       <SortOption label={t('search.sort.sales')} active={sortType === 'sales'} onPress={() => handleSortChange('sales')} />
       <PriceSortOption colors={colors} sortType={sortType} handleSortChange={handleSortChange} t={t} />
-      <TouchableOpacity style={styles.cateButton} onPress={() => setCateMaskVisible(true)}>
+      <TouchableOpacity style={styles.cateButton} onPress={() => setCateMaskVisible(true)} accessibilityRole="button" accessibilityLabel={t('category.filter')}>
         <IconSymbol name="line.3.horizontal.decrease.circle" size={20} color={colors.text} />
       </TouchableOpacity>
     </View>
@@ -253,6 +261,9 @@ function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<Categ
     <TouchableOpacity
       style={[styles.cateItem, selectedCateId === item.id && styles.cateItemSelected]}
       onPress={() => handleCateChange(item.id)}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
+      accessibilityState={{ selected: selectedCateId === item.id }}
     >
       <Text style={[styles.cateItemText, { color: selectedCateId === item.id ? colors.tint : colors.text }]}>
         {item.name}
@@ -267,7 +278,7 @@ function CateMask({ cateMaskVisible, cateList, colors, selectedCateId, handleCat
       pointerEvents={cateMaskVisible ? 'auto' : 'none'}
       style={[styles.cateMask, { backgroundColor: 'rgba(0,0,0,0.4)' }, cateMaskVisible ? styles.cateMaskVisible : styles.cateMaskHidden]}
     >
-      <TouchableOpacity style={styles.cateMaskOverlay} onPress={() => setCateMaskVisible(false)} />
+      <TouchableOpacity style={styles.cateMaskOverlay} onPress={() => setCateMaskVisible(false)} accessibilityRole="button" accessibilityLabel="Close category filter" />
       <View style={[styles.catePanel, { backgroundColor: colors.background }]}>
         <FlatList
           data={cateList}
