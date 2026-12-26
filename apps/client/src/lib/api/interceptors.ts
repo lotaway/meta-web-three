@@ -58,14 +58,10 @@ export function initializeApiInterceptors() {
       config.headers = headers
     }
 
-    console.log(`[API Request] ${config.method || 'GET'}`)
-
     return config
   })
 
   apiClient.addResponseInterceptor(async (response) => {
-    console.log(`[API Response] ${response.status}`)
-
     if (response.headers.get('content-type')?.includes('application/json')) {
       const data = await response.clone().json()
 
