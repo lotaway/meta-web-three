@@ -1974,6 +1974,7 @@ export default {
     newCustodian: 'New Custodian',
     deleteConfirm: 'Are you sure you want to delete this asset?',
     deleteSuccess: 'Asset deleted successfully',
+    deleteFailed: 'Failed to delete asset',
     createSuccess: 'Asset created successfully',
     updateSuccess: 'Asset updated successfully',
     loadFailed: 'Failed to load asset list',
