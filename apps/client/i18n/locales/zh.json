@@ -1,5 +1,6 @@
 {
   "common": {
+    "back": "返回",
     "loading": "加载中...",
     "search_placeholder": "请输入商品 如：手机",
     "save": "保存",
@@ -131,6 +132,7 @@
     "postcode_placeholder": "请输入邮政编码（选填）"
   },
   "orders": {
+    "open_order": "打开订单 {{orderNo}}",
     "title": "我的订单",
     "detail_title": "订单详情",
     "tab_all": "全部",
