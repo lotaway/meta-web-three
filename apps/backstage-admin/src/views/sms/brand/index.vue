@@ -27,6 +27,7 @@ const getList = async () => {
   } catch (error) {
     listLoading.value = false
     console.error('Failed to load list:', error)
+    ElMessage.error(t('promotion.loadFailed'))
   }
 }
 
@@ -38,26 +39,26 @@ const multipleSelection = ref<SmsHomeBrand[]>([])
 
 const recommendOptions = ref([
   {
-    label: '未推荐',
+    label: t('promotion.notRecommended'),
     value: 0
   },
   {
-    label: '推荐中',
+    label: t('promotion.recommended'),
     value: 1
   }
 ])
 
 const operates = ref([
   {
-    label: "设为推荐",
+    label: t('promotion.setRecommended'),
     value: 0
   },
   {
-    label: "取消推荐",
+    label: t('promotion.cancelRecommendation'),
     value: 1
   },
   {
-    label: "删除",
+    label: t('common.delete'),
     value: 2
   }
 ])
@@ -82,6 +83,7 @@ const getDialogList = async () => {
     dialogData.value.total = res.data.total
   } catch (error) {
     console.error('Failed to load dialog list:', error)
+    ElMessage.error(t('promotion.loadFailed'))
   }
 }
 
@@ -132,7 +134,7 @@ const batchOperateHandlers: Record<number, (ids: number[]) => Promise<void>> = {
 const handleBatchOperate = async () => {
   if (multipleSelection.value.length < 1) {
     ElMessage.warning({
-      message: '请选择一条记录',
+      message: t('promotion.selectRecord'),
       duration: 1000
     })
     return
@@ -140,7 +142,7 @@ const handleBatchOperate = async () => {
   const handler = batchOperateHandlers[operateType.value as number]
   if (!handler) {
     ElMessage.warning({
-      message: '请选择批量操作类型',
+      message: t('promotion.selectBatchOperation'),
       duration: 1000
     })
     return
@@ -195,10 +197,11 @@ const handleSelectDialogConfirm = async () => {
     selectDialogVisible.value = false
     dialogData.value.multipleSelection = []
     await getList()
-    ElMessage.success({ type: 'success', message: '添加成功!' })
+    ElMessage.success({ type: 'success', message: t('promotion.addSuccess') })
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Failed to confirm operation:', error)
+      ElMessage.error(t('promotion.addFailed'))
     }
   }
 }
@@ -224,11 +227,12 @@ const handleUpdateSort = async () => {
     await getList()
     ElMessage.success({
       type: 'success',
-      message: '修改成功!'
+      message: t('promotion.updateSuccess')
     })
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Failed to update sort order:', error)
+      ElMessage.error(t('promotion.updateFailed'))
     }
   }
 }
@@ -253,6 +257,7 @@ const updateRecommendStatusStatus = async (ids: number[], status: number) => {
     })
   } catch (error) {
     console.error('Failed to update:', error)
+    ElMessage.error(t('promotion.updateFailed'))
     await getList()
   }
 }
@@ -268,20 +273,21 @@ const deleteBrand = async (ids: number[]) => {
     await getList()
     ElMessage.success({
       type: 'success',
-      message: '删除成功!'
+      message: t('promotion.deleteSuccess')
     })
   } catch (error) {
     if (error !== 'cancel') {
       console.error('Failed to delete operation:', error)
+      ElMessage.error(t('promotion.deleteFailed'))
     }
   }
 }
 
 const formatRecommendStatus = (status: number) => {
   if (status === 1) {
-    return '推荐中'
+    return t('promotion.recommended')
   } else {
-    return '未推荐'
+    return t('promotion.notRecommended')
   }
 }
 </script>
@@ -329,23 +335,23 @@ const formatRecommendStatus = (status: number) => {
         <el-table-column :label="t('common.id')" width="120" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="品牌名称" align="center">
+        <el-table-column :label="t('promotion.brandName')" align="center">
           <template #default="scope">{{ scope.row.brandName }}</template>
         </el-table-column>
-        <el-table-column label="是否推荐" width="200" align="center">
+        <el-table-column :label="t('promotion.recommendStatus')" width="200" align="center">
           <template #default="scope">
             <el-switch @change="handleRecommendStatusStatusChange(scope.$index, scope.row as SmsHomeBrand)" :active-value="1"
               :inactive-value="0" v-model="scope.row.recommendStatus">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="排序" width="160" align="center">
+        <el-table-column :label="t('promotion.sort')" width="160" align="center">
           <template #default="scope">{{ scope.row.sort }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="160" align="center">
+        <el-table-column :label="t('promotion.status')" width="160" align="center">
           <template #default="scope">{{ formatRecommendStatus(scope.row.recommendStatus) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column :label="t('common.operations')" width="180" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleEditSort(scope.$index, scope.row as SmsHomeBrand)">{{ t('promotion.setSort') }}
             </el-button>
@@ -356,12 +362,12 @@ const formatRecommendStatus = (status: number) => {
       </el-table>
     </div>
     <div class="batch-operate-container">
-      <el-select v-model="operateType" placeholder="批量操作">
+      <el-select v-model="operateType" :placeholder="t('promotion.batchOperation')">
         <el-option v-for="item in operates" :key="item.value" :label="item.label" :value="item.value">
         </el-option>
       </el-select>
       <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate()" type="primary">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </div>
     <div class="pagination-container">
@@ -370,8 +376,8 @@ const formatRecommendStatus = (status: number) => {
         v-model:current-page="listQuery.pageNum" :total="total">
       </el-pagination>
     </div>
-    <el-dialog title="选择品牌" v-model="selectDialogVisible" width="40%">
-      <el-input v-model="dialogData.listQuery.keyword" style="width: 250px;margin-bottom: 20px" placeholder="品牌名称搜索">
+    <el-dialog :title="t('promotion.selectBrand')" v-model="selectDialogVisible" width="40%">
+      <el-input v-model="dialogData.listQuery.keyword" style="width: 250px;margin-bottom: 20px" :placeholder="t('promotion.brandNameSearch')">
         <template #append>
           <el-button :icon="Search" @click="handleSelectSearch()"></el-button>
         </template>
@@ -381,7 +387,7 @@ const formatRecommendStatus = (status: number) => {
         <el-table-column label="品牌名称" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="相关" width="220" align="center">
+        <el-table-column :label="t('promotion.related')" width="220" align="center">
           <template #default="scope">
             {{ t('product.product') }}<span class="color-main">{{ scope.row.productCount }}</span>
             {{ t('product.review') }}<span class="color-main">{{ scope.row.productCommentCount }}</span>
@@ -402,9 +408,9 @@ const formatRecommendStatus = (status: number) => {
         </div>
       </template>
     </el-dialog>
-    <el-dialog title="设置排序" v-model="sortDialogVisible" width="40%">
+    <el-dialog :title="t('promotion.setSort')" v-model="sortDialogVisible" width="40%">
       <el-form :model="sortDialogData" label-width="150px">
-        <el-form-item label="排序：">
+        <el-form-item :label="t('promotion.sort')">
           <el-input v-model="sortDialogData.sort" style="width: 200px"></el-input>
         </el-form-item>
       </el-form>
