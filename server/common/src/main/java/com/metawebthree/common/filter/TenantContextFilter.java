@@ -8,6 +8,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.annotation.Order;
 import org.springframework.util.StringUtils;
 
@@ -20,10 +21,16 @@ public class TenantContextFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
+        HttpServletResponse httpResponse = (HttpServletResponse) response;
         try {
             String tenantIdStr = httpRequest.getHeader(HeaderConstants.TENANT_ID);
             if (StringUtils.hasText(tenantIdStr)) {
-                TenantContext.setTenantId(Long.valueOf(tenantIdStr));
+                try {
+                    TenantContext.setTenantId(Long.parseLong(tenantIdStr.trim()));
+                } catch (NumberFormatException exception) {
+                    httpResponse.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid tenant identifier");
+                    return;
+                }
             }
             chain.doFilter(request, response);
         } finally {
