@@ -1,5 +1,6 @@
 {
   "common": {
+    "ok": "OK",
     "back": "Back",
     "loading": "Loading...",
     "search_placeholder": "Search products like: phone",
