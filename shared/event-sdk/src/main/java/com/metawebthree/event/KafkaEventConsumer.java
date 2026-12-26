@@ -8,12 +8,8 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Kafka implementation of EventConsumer.
@@ -24,7 +20,6 @@ public class KafkaEventConsumer implements EventConsumer {
 
     private final ObjectMapper objectMapper;
     private final Map<String, EventHandler<BaseEvent>> handlers = new HashMap<>();
-    private final ExecutorService executor = Executors.newCachedThreadPool();
     private boolean started = false;
 
     public KafkaEventConsumer(ObjectMapper objectMapper) {
@@ -62,17 +57,14 @@ public class KafkaEventConsumer implements EventConsumer {
     public void stop() {
         if (started) {
             started = false;
-            executor.shutdown();
             log.info("Event consumer stopped");
         }
     }
 
-    @PostConstruct
     public void init() {
         start();
     }
 
-    @PreDestroy
     public void shutdown() {
         stop();
     }
@@ -112,7 +104,7 @@ public class KafkaEventConsumer implements EventConsumer {
 
         EventHandler<BaseEvent> handler = handlers.get(eventType.getTopic());
         if (handler != null) {
-            executor.submit(() -> handler.handle(event));
+            handler.handle(event);
         } else {
             log.debug("No handler registered for topic: {}", eventType.getTopic());
         }
