@@ -197,11 +197,11 @@ const showAttrWarning = (message: string) => {
 const handleAddProductAttrValue = (idx: number) => {
   const options = state.selectProductAttr[idx]!.options
   if (state.addProductAttrValue == null || state.addProductAttrValue == '') {
-    showAttrWarning('属性值不能为空')
+    showAttrWarning(t('pms.productAttr.valueRequired'))
     return
   }
   if (options!.indexOf(state.addProductAttrValue) !== -1) {
-    showAttrWarning('属性值不能重复')
+    showAttrWarning(t('pms.productAttr.valueDuplicate'))
     return
   }
   options?.push(state.addProductAttrValue)
