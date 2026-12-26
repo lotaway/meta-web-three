@@ -116,10 +116,34 @@ public class EncryptionService {
      * @return Encrypted phone
      */
     public String encryptPhone(String phone) {
-        if (phone == null || phone.isEmpty()) {
-            return phone;
+        return encryptIfNeeded(phone);
+    }
+
+    public String encryptIfNeeded(String value) {
+        if (value == null || value.isEmpty()) {
+            return value;
         }
-        return encrypt(phone);
+        if (isCiphertext(value)) {
+            decrypt(value);
+            return value;
+        }
+        return encrypt(value);
+    }
+
+    public String decryptIfEncrypted(String value) {
+        if (value == null || value.isEmpty()) {
+            return value;
+        }
+        return isCiphertext(value) ? decrypt(value) : value;
+    }
+
+    private boolean isCiphertext(String value) {
+        try {
+            byte[] decoded = Base64.getDecoder().decode(value);
+            return decoded.length > 0 && decoded.length % 16 == 0;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
     
     /**
@@ -129,7 +153,7 @@ public class EncryptionService {
      * @return Decrypted phone number
      */
     public String decryptPhone(String encryptedPhone) {
-        return decrypt(encryptedPhone);
+        return decryptIfEncrypted(encryptedPhone);
     }
     
     /**
@@ -162,10 +186,7 @@ public class EncryptionService {
      * @return Encrypted email
      */
     public String encryptEmail(String email) {
-        if (email == null || email.isEmpty()) {
-            return email;
-        }
-        return encrypt(email);
+        return encryptIfNeeded(email);
     }
     
     /**
@@ -175,7 +196,7 @@ public class EncryptionService {
      * @return Decrypted email
      */
     public String decryptEmail(String encryptedEmail) {
-        return decrypt(encryptedEmail);
+        return decryptIfEncrypted(encryptedEmail);
     }
     
     /**
