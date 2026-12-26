@@ -37,7 +37,7 @@ const {
 
 <template>
   <div class="recommendation-container">
-    <!-- Statistics Dashboard -->
+
     <el-card class="dashboard-card">
       <div class="dashboard-header">
         <span class="dashboard-title">Recommendation Dashboard</span>
@@ -100,7 +100,6 @@ const {
       </el-row>
     </el-card>
 
-    <!-- Scene & Algorithm Distribution -->
     <el-row :gutter="20" class="distribution-row">
       <el-col :span="12">
         <el-card class="distribution-card">
@@ -134,11 +133,10 @@ const {
       </el-col>
     </el-row>
 
-    <!-- Rules and Recommendation Records Tabs -->
     <el-card class="section-card">
       <el-tabs v-model="activeTab">
         <el-tab-pane label="Rule Management" name="rules">
-          <!-- Search Form -->
+
           <el-form :inline="true" :model="query" class="search-form">
             <el-form-item label="Rule Name">
               <el-input v-model="query.ruleName" placeholder="Rule name" clearable />
@@ -160,7 +158,6 @@ const {
             </el-form-item>
           </el-form>
 
-          <!-- Rule List Table -->
           <el-table :data="ruleList" v-loading="loading" stripe>
             <el-table-column prop="id" label="ID" width="60" />
             <el-table-column prop="ruleName" label="Rule Name" width="150" />
@@ -212,7 +209,6 @@ const {
       </el-tabs>
     </el-card>
 
-    <!-- Rule Form Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
       <el-form ref="ruleFormRef" :model="ruleForm" label-width="120px">
         <el-form-item label="Rule Name" required>
