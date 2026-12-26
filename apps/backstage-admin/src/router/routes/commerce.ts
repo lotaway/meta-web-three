@@ -1,0 +1,226 @@
+import Layout from '@/views/layout/Layout.vue'
+import type { RouteRecordExt } from '@/types/router'
+
+export const commerceRoutes: RouteRecordExt[] = [
+{
+    path: '/pms',
+    component: Layout,
+    redirect: '/pms/product',
+    name: 'pms',
+    meta: { title: '商品', icon: 'product' },
+    children: [
+      {
+        path: 'product',
+        name: 'product',
+        component: () => import('@/views/pms/product/index.vue'),
+        meta: { title: '商品列表', icon: 'product-list' },
+      },
+      {
+        path: 'addProduct',
+        name: 'addProduct',
+        component: () => import('@/views/pms/product/add.vue'),
+        meta: { title: '添加商品', icon: 'product-add' },
+      },
+      {
+        path: 'updateProduct',
+        name: 'updateProduct',
+        component: () => import('@/views/pms/product/update.vue'),
+        meta: { title: '修改商品', icon: 'product-add' },
+        hidden: true,
+      },
+      {
+        path: 'productCate',
+        name: 'productCate',
+        component: () => import('@/views/pms/productCate/index.vue'),
+        meta: { title: '商品分类', icon: 'product-cate' },
+      },
+      {
+        path: 'addProductCate',
+        name: 'addProductCate',
+        component: () => import('@/views/pms/productCate/add.vue'),
+        meta: { title: '添加商品分类' },
+        hidden: true,
+      },
+      {
+        path: 'updateProductCate',
+        name: 'updateProductCate',
+        component: () => import('@/views/pms/productCate/update.vue'),
+        meta: { title: '修改商品分类' },
+        hidden: true,
+      },
+      {
+        path: 'productAttr',
+        name: 'productAttr',
+        component: () => import('@/views/pms/productAttr/index.vue'),
+        meta: { title: '商品类型', icon: 'product-attr' },
+      },
+      {
+        path: 'productAttrList',
+        name: 'productAttrList',
+        component: () => import('@/views/pms/productAttr/productAttrList.vue'),
+        meta: { title: '商品属性列表' },
+        hidden: true,
+      },
+      {
+        path: 'addProductAttr',
+        name: 'addProductAttr',
+        component: () => import('@/views/pms/productAttr/addProductAttr.vue'),
+        meta: { title: '添加商品属性' },
+        hidden: true,
+      },
+      {
+        path: 'updateProductAttr',
+        name: 'updateProductAttr',
+        component: () => import('@/views/pms/productAttr/updateProductAttr.vue'),
+        meta: { title: '修改商品属性' },
+        hidden: true,
+      },
+      {
+        path: 'brand',
+        name: 'brand',
+        component: () => import('@/views/pms/brand/index.vue'),
+        meta: { title: '品牌管理', icon: 'product-brand' },
+      },
+      {
+        path: 'addBrand',
+        name: 'addBrand',
+        component: () => import('@/views/pms/brand/add.vue'),
+        meta: { title: '添加品牌' },
+        hidden: true,
+      },
+      {
+        path: 'updateBrand',
+        name: 'updateBrand',
+        component: () => import('@/views/pms/brand/update.vue'),
+        meta: { title: '编辑品牌' },
+        hidden: true,
+      },
+    ],
+  },
+{
+    path: '/oms',
+    component: Layout,
+    redirect: '/oms/order',
+    name: 'oms',
+    meta: { title: '订单', icon: 'order' },
+    children: [
+      {
+        path: 'order',
+        name: 'order',
+        component: () => import('@/views/oms/order/index.vue'),
+        meta: { title: '订单列表', icon: 'product-list' },
+      },
+      {
+        path: 'orderDetail',
+        name: 'orderDetail',
+        component: () => import('@/views/oms/order/orderDetail.vue'),
+        meta: { title: '订单详情' },
+        hidden: true,
+      },
+      {
+        path: 'deliverOrderList',
+        name: 'deliverOrderList',
+        component: () => import('@/views/oms/order/deliverOrderList.vue'),
+        meta: { title: '发货列表' },
+        hidden: true,
+      },
+      {
+        path: 'orderSetting',
+        name: 'orderSetting',
+        component: () => import('@/views/oms/order/setting.vue'),
+        meta: { title: '订单设置', icon: 'order-setting' },
+      },
+      {
+        path: 'returnApply',
+        name: 'returnApply',
+        component: () => import('@/views/oms/apply/index.vue'),
+        meta: { title: '退货申请处理', icon: 'order-return' },
+      },
+      {
+        path: 'returnReason',
+        name: 'returnReason',
+        component: () => import('@/views/oms/apply/reason.vue'),
+        meta: { title: '退货原因设置', icon: 'order-return-reason' },
+      },
+      {
+        path: 'returnApplyDetail',
+        name: 'returnApplyDetail',
+        component: () => import('@/views/oms/apply/applyDetail.vue'),
+        meta: { title: '退货申请详情' },
+        hidden: true,
+      },
+      {
+        path: 'afterSale',
+        name: 'afterSale',
+        component: () => import('@/views/oms/afterSale/index.vue'),
+        meta: { title: '售后管理', icon: 'after-sale' },
+      },
+    ],
+  },
+{
+    path: '/promotion',
+    component: Layout,
+    redirect: '/promotion/coupon',
+    name: 'promotion',
+    meta: { title: 'Promotion', icon: 'sms' },
+    children: [
+      {
+        path: 'coupon',
+        name: 'coupon',
+        component: () => import('@/views/promotion/coupon/index.vue'),
+        meta: { title: 'Coupon Management', icon: 'sms-coupon' },
+      },
+    ],
+  },
+{
+    path: '/product',
+    component: Layout,
+    redirect: '/product/index',
+    name: 'product',
+    meta: { title: 'Product', icon: 'product' },
+    children: [
+      {
+        path: 'index',
+        name: 'productManage',
+        component: () => import('@/views/product/index.vue'),
+        meta: { title: 'Product Management', icon: 'product' },
+      },
+    ],
+  },
+{
+    path: '/risk-control',
+    component: Layout,
+    redirect: '/risk-control/index',
+    name: 'risk-control',
+    meta: { title: 'Risk Control', icon: 'warning' },
+    children: [
+      {
+        path: 'index',
+        name: 'riskControl',
+        component: () => import('@/views/risk-control/index.vue'),
+        meta: { title: 'Risk Management', icon: 'warning' },
+      },
+    ],
+  },
+{
+    path: '/recommendation',
+    component: Layout,
+    redirect: '/recommendation/index',
+    name: 'recommendation',
+    meta: { title: 'Recommendation', icon: 'recommend' },
+    children: [
+      {
+        path: 'index',
+        name: 'recommendationManage',
+        component: () => import('@/views/recommendation/index.vue'),
+        meta: { title: 'Recommendation Management', icon: 'recommend' },
+      },
+      {
+        path: 'ai-shopping',
+        name: 'aiShopping',
+        component: () => import('@/views/ai-shopping/index.vue'),
+        meta: { title: 'AI Shopping', icon: 'sparkles' },
+      },
+    ],
+  }
+]

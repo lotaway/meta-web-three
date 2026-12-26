@@ -3130,6 +3130,9 @@ export default {
   },
 
   reporting: {
+    balanceSheetFileName: '资产负债表',
+    incomeStatementFileName: '利润表',
+    trialBalanceFileName: '试算平衡表',
     exportSuccess: '导出成功',
     exportFailed: '导出失败',
     selectReportDate: '请选择报表日期',
