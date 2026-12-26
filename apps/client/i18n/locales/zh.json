@@ -1,5 +1,5 @@
 {
-  "common": {
+  ncommon": {
     "loading": "加载中...",
     "search_placeholder": "请输入商品 如：手机",
     "save": "保存",
