@@ -188,6 +188,8 @@
 - 已重构（admin/MES）：`views/mes/scheduling/index.vue` 的调度状态与操作提取至 `useScheduling.ts`，页面从 617 行降至 333 行；通过现有 `updateResourceAPI` 实现资源编辑与状态更新，移除“功能即将推出”占位逻辑，并将工单分页和排程编号筛选改为真实的前端计算分页/过滤。
 - 已重构（admin/MES）：`views/mes/traceability/index.vue` 的追溯查询、链路操作与创建流程提取至 `useTraceability.ts`，页面从 558 行降至 364 行；追溯码筛选改为实际本地过滤，创建请求移除 `any` 断言，追溯类型/来源选项改为响应式翻译，校验与查询错误补齐中英文文案。
 - 已修复（admin/i18n）：`orderDetail.vue` 的收货人、商品、费用、操作记录及弹窗表单文案全部改为现有中英文 locale key，页面不再包含硬编码中文。
+- 已修复（admin/i18n）：财务报表页面的表格列、标签页、日期占位、查询/导出按钮、空状态、报表标题及试算平衡提示全部接入中英文 locale；数字格式按当前 locale 显示。
+- 已修复（admin/i18n）：商品属性编辑页的 SKU 表格、库存/价格操作、图片/参数/详情表单、步骤按钮及属性值校验提示全部改为中英文 locale key，页面与 composable 不再包含硬编码中文。
 - 已清理（client）：优惠券列表移除指向不存在页面的伪点击跳转并用运行时类型守卫解析 API 数据；个人资料和钱包页移除 `any` 断言；钱包操作图标改为受 IconSymbol 名称类型约束，并补齐对应 Material Icons 映射。
 - 已重构（client API）：`ApiClient` 增加类型化 query 参数支持，统一编码数组/基础类型并跳过 nullish 值；修复品牌与订单查询原先把参数对象当作 `RequestInit` 传入而未编码到 URL 的问题；移除 API 响应拦截器及请求参数中的 `any` 断言，购物车/用户资料 mutation 改为 `Record<string, unknown>`。- 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
 - 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
