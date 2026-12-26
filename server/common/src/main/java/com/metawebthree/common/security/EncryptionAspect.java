@@ -1,6 +1,7 @@
 package com.metawebthree.common.security;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.metawebthree.common.dto.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -47,6 +48,10 @@ public class EncryptionAspect {
     }
 
     private void encryptFields(Object value) {
+        if (value instanceof ApiResponse<?> response) {
+            encryptFields(response.getData());
+            return;
+        }
         if (value instanceof IPage<?> page) {
             page.getRecords().forEach(this::encryptFields);
             return;
@@ -77,6 +82,10 @@ public class EncryptionAspect {
     }
 
     private void decryptFields(Object value) {
+        if (value instanceof ApiResponse<?> response) {
+            decryptFields(response.getData());
+            return;
+        }
         if (value instanceof IPage<?> page) {
             page.getRecords().forEach(this::decryptFields);
             return;
