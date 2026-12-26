@@ -347,7 +347,8 @@
 - 已修复：MQTT command publisher 连接失败现在清理半初始化 client 并向上抛出异常；`MqttTelemetryService` 仅在底层 client 确认已连接后才缓存 connected 状态，发布失败日志保留完整堆栈，断开时即使 client 已离线也会执行 close。
 - 已修复：`MqttTelemetrySource.handleMessage()` 将 JSON/归一化错误与下游 consumer 错误分开记录，保留完整异常堆栈；无 consumer 时明确告警；单个 point 的 consumer 异常不再阻断同一消息中的后续 point。`TelemetryNormalizer` 修复命名 topic segment 提取逻辑，并将格式错误的 timestamp 从静默回退当前时间改为明确拒绝。
 - 已重构：`MqttTelemetrySource` 将消息解析、分发和单点消费拆分为独立短方法，移除无必要的解释性注释；`MqttTelemetrySubscriber` 明确使用 UTF-8 解码 MQTT payload，避免依赖运行环境默认字符集。
-- 遗留（HIGH）：MQTT 不可解析消息与下游消费失败仍没有持久化失败事件、重试或死信通道；需定义失败消息保存、重放和幂等语义。
+- 已实现：新增 `mes_scada_telemetry_failure` 持久化失败事件表；MQTT JSON/归一化失败、无有效 telemetry point、无 consumer、单点下游入库失败均保存原始 payload、失败阶段、错误信息，单点消费失败额外保存规范化 point。新增管理端查询 OPEN 失败记录及管理员标记已处理的接口，限制查询最多 200 条；失败记录写入失败时向 MQTT 回调抛出异常，不再静默丢弃。
+- 遗留（HIGH）：当前采用持久化人工处理，不自动重放；需先为 telemetry point 引入稳定事件 ID/唯一键和跨 SQL/Influx 写入幂等策略，再实现有界自动重试与人工重放。
   - 建议：将不可解析消息与下游消费失败分流到显式失败通道；明确是否重试及 DLT 语义，并清理解释性注释。
 
 - [ ] InfluxDB 安全与可测。
