@@ -9,11 +9,13 @@ import type { ApiResponseLong, ApiResponseMapStringObject, ApiResponseMapStringS
 import { parseCheckoutItems, parseOrderId, isSuccessCode, mapItemsToOrderCreate, buildOrderInfo, type OrderInfo, type CheckoutItemParam, type AvailableCoupon, type CheckoutOrderDetail } from './checkout.helpers'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTranslation } from 'react-i18next'
 import type { WechatPayParams } from 'wechat-pay-module'
 
 type PayMethod = 'wechat' | 'alipay' | 'stripe'
 export type CheckoutColors = typeof Colors.light
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
+type Translate = ReturnType<typeof useTranslation>['t']
 
 type PaymentParams = ApiResponseMapStringString['data']
 
@@ -111,20 +113,21 @@ async function verifyPayment(orderId: number, transactionId: string, userId: num
   })
 }
 
-async function loadDefaultAddress(userId: number): Promise<MemberAddress | null> {
+async function loadDefaultAddress(userId: number, t: Translate): Promise<MemberAddress | null> {
   try {
     const response = await addressApi.list3({ xUserId: userId })
     if (!Array.isArray(response.data)) return null
     return response.data.find((address: MemberAddress) => address.defaultStatus === true) ?? response.data[0] ?? null
   } catch {
-    Alert.alert('Error', 'Failed to load the address.')
+    Alert.alert(t('common.error'), t('orders.address_load_failed'))
     return null
   }
 }
 
 async function loadAvailableCoupons(
   setLoadingCoupons: SetBoolean,
-  setAvailableCoupons: React.Dispatch<React.SetStateAction<AvailableCoupon[]>>
+  setAvailableCoupons: React.Dispatch<React.SetStateAction<AvailableCoupon[]>>,
+  t: Translate
 ): Promise<void> {
   setLoadingCoupons(true)
   try {
@@ -133,7 +136,7 @@ async function loadAvailableCoupons(
       setAvailableCoupons(response.data as AvailableCoupon[])
     }
   } catch {
-    Alert.alert('Error', 'Failed to load coupons.')
+    Alert.alert(t('common.error'), t('orders.coupons_load_failed'))
   } finally {
     setLoadingCoupons(false)
   }
@@ -143,7 +146,8 @@ async function loadOrderDetail(
   orderId: number,
   checkoutItems: CheckoutItemParam[],
   setOrderInfo: React.Dispatch<React.SetStateAction<OrderInfo | null>>,
-  userId: number
+  userId: number,
+  t: Translate
 ): Promise<void> {
   const detailResponse = await orderApi.detail1({ xUserId: userId, id: orderId })
   if (!isSuccessCode(detailResponse.code) || !detailResponse.data) {
@@ -165,7 +169,8 @@ async function loadOrder(
   selectedAddress: MemberAddress | null,
   setOrderInfo: React.Dispatch<React.SetStateAction<OrderInfo | null>>,
   setLoading: SetBoolean,
-  userId: number
+  userId: number,
+  t: Translate
 ): Promise<void> {
   try {
     if (checkoutItems.length === 0) {
@@ -174,7 +179,7 @@ async function loadOrder(
     const orderId = await loadOrderBase(checkoutItems, selectedAddress, userId)
     await loadOrderDetail(orderId, checkoutItems, setOrderInfo, userId)
   } catch {
-    Alert.alert('Error', 'Failed to load order.')
+    Alert.alert(t('common.error'), t('orders.load_failed'))
     router.back()
   } finally {
     setLoading(false)
@@ -185,12 +190,13 @@ async function loadExistingOrder(
   orderId: number,
   setOrderInfo: React.Dispatch<React.SetStateAction<OrderInfo | null>>,
   setLoading: SetBoolean,
-  userId: number
+  userId: number,
+  t: Translate
 ): Promise<void> {
   try {
     await loadOrderDetail(orderId, [], setOrderInfo, userId)
   } catch {
-    Alert.alert('Error', 'Failed to load order.')
+    Alert.alert(t('common.error'), t('orders.load_failed'))
     router.back()
   } finally {
     setLoading(false)
@@ -209,9 +215,10 @@ function selectCoupon(
 function openCouponSelector(
   setLoadingCoupons: SetBoolean,
   setAvailableCoupons: React.Dispatch<React.SetStateAction<AvailableCoupon[]>>,
-  setCouponModalVisible: SetBoolean
+  setCouponModalVisible: SetBoolean,
+  t: Translate
 ): void {
-  void loadAvailableCoupons(setLoadingCoupons, setAvailableCoupons)
+  void loadAvailableCoupons(setLoadingCoupons, setAvailableCoupons, t)
   setCouponModalVisible(true)
 }
 
@@ -286,19 +293,19 @@ async function markPurchased(productIds: number[], userId: number): Promise<void
   await recommendationHooks.markPurchasedByProducts(userId, productIds).catch(() => undefined)
 }
 
-function handlePayResult(result: PayResult, orderId: number, productIds: number[], userId: number): void {
+function handlePayResult(result: PayResult, orderId: number, productIds: number[], userId: number, t: Translate): void {
   switch (result.status) {
     case 'success':
       void markPurchased(productIds, userId)
-      Alert.alert('Payment successful', `Order: ${orderId}`, [
-        { text: 'OK', onPress: () => router.replace('/(tabs)/cart') }
+      Alert.alert(t('common.success'), t('orders.payment_success_message', { orderId }), [
+        { text: t('common.ok'), onPress: () => router.replace('/(tabs)/cart') }
       ])
       break
     case 'cancel':
-      Alert.alert('Payment cancelled', 'You cancelled the payment.')
+      Alert.alert(t('orders.payment_cancelled'), t('orders.payment_cancelled_message'))
       break
     case 'fail':
-      Alert.alert('Payment failed', result.message || 'Please try again.')
+      Alert.alert(t('orders.payment_failed'), t('orders.payment_retry'))
       break
   }
 }
@@ -315,15 +322,15 @@ async function handlePay(
   setPaying(true)
   try {
     const outcome = await handlePaymentWithOrder(orderInfo, context, setOrderInfo, userId)
-    handlePayResult(outcome.result, outcome.orderId, orderInfo.productIds, userId)
+    handlePayResult(outcome.result, outcome.orderId, orderInfo.productIds, userId, t)
   } catch (error) {
-    Alert.alert('Payment error', error instanceof Error ? error.message : 'Please try again later.')
+    Alert.alert(t('common.error'), t('orders.payment_error'))
   } finally {
     setPaying(false)
   }
 }
 
-function createCheckoutActions(state: CheckoutState, checkoutItems: CheckoutItemParam[], userId: number | null) {
+function createCheckoutActions(state: CheckoutState, checkoutItems: CheckoutItemParam[], userId: number | null, t: Translate) {
   const context: PaymentContext = {
     checkoutItems,
     selectedAddress: state.selectedAddress,
@@ -335,14 +342,14 @@ function createCheckoutActions(state: CheckoutState, checkoutItems: CheckoutItem
     onSelectMethod: state.setSelectedMethod,
     onSelectCoupon: (coupon: AvailableCoupon) => selectCoupon(coupon, state.setSelectedCoupon, state.setCouponModalVisible),
     onClearCoupon: () => state.setSelectedCoupon(null),
-    onOpenCouponSelector: () => openCouponSelector(state.setLoadingCoupons, state.setAvailableCoupons, state.setCouponModalVisible),
+    onOpenCouponSelector: () => openCouponSelector(state.setLoadingCoupons, state.setAvailableCoupons, state.setCouponModalVisible, t),
     onCloseCouponModal: () => state.setCouponModalVisible(false),
     onPay: () => {
       if (!userId) {
-        Alert.alert('Error', 'Please sign in before paying.')
+        Alert.alert(t('common.error'), t('orders.sign_in_to_pay'))
         return
       }
-      return handlePay(state.orderInfo, state.paying, state.setPaying, context, state.setOrderInfo, userId)
+      return handlePay(state.orderInfo, state.paying, state.setPaying, context, state.setOrderInfo, userId, t)
     }
   }
 }
@@ -369,6 +376,7 @@ function useCheckoutState(): CheckoutState {
 export function useCheckoutController() {
   const { items: itemsParam, orderId: orderIdParam } = useLocalSearchParams<{ items?: string; orderId?: string | string[] }>()
   const { userId, isLoading: authLoading } = useAuth()
+  const { t } = useTranslation()
   const colors = Colors[useColorScheme() ?? 'light']
   const checkoutItems = useMemo(() => parseCheckoutItems(itemsParam), [itemsParam])
   const existingOrderId = parseOrderId(orderIdParam)
@@ -379,18 +387,18 @@ export function useCheckoutController() {
     if (authLoading) return
     if (!userId) {
       state.setLoading(false)
-      Alert.alert('Error', 'Please sign in before checkout.')
+      Alert.alert(t('common.error'), t('orders.sign_in_to_checkout'))
       router.back()
       return
     }
     if (existingOrderId) {
-      void loadExistingOrder(existingOrderId, state.setOrderInfo, state.setLoading, userId)
+      void loadExistingOrder(existingOrderId, state.setOrderInfo, state.setLoading, userId, t)
       return
     }
     void (async () => {
-      const address = await loadDefaultAddress(userId)
+      const address = await loadDefaultAddress(userId, t)
       state.setSelectedAddress(address)
-      await loadOrder(checkoutItems, address, state.setOrderInfo, state.setLoading, userId)
+      await loadOrder(checkoutItems, address, state.setOrderInfo, state.setLoading, userId, t)
       initialLoadCompleted.current = true
     })()
   }, [authLoading, userId, existingOrderId, checkoutItems, state.setLoading, state.setOrderInfo, state.setSelectedAddress])
@@ -399,8 +407,8 @@ export function useCheckoutController() {
     if (initialLoadCompleted.current && !authLoading && userId && !existingOrderId) {
       void loadDefaultAddress(userId).then(state.setSelectedAddress)
     }
-  }, [authLoading, userId, existingOrderId, state.setSelectedAddress]))
+  }, [authLoading, userId, existingOrderId, state.setSelectedAddress, t]))
 
-  const actions = createCheckoutActions(state, checkoutItems, userId)
+  const actions = createCheckoutActions(state, checkoutItems, userId, t)
   return { colors, checkoutItems, state, actions, isExistingOrder: existingOrderId !== null }
 }
