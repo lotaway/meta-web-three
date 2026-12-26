@@ -130,7 +130,7 @@ function FlashCheckoutView({ themeColors, quantity, flashPrice, totalAmount, sub
 }
 
 export default function FlashCheckoutScreen() {
-  const { t } = { t: (k: string) => k };
+  const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const themeColors = Colors[colorScheme];
   const { token } = useAuth();
@@ -139,7 +139,7 @@ export default function FlashCheckoutScreen() {
   const { sessionId, productId, skuId, quantity, flashPrice, totalAmount } = parseFlashParams(params)
   const payload = buildFlashOrderPayload(params, sessionId, productId, skuId, quantity, flashPrice)
   const handleSubmit = createSubmitHandler(token, payload, setSubmitting, t)
-  return <FlashCheckoutView themeColors={themeColors} quantity={quantity} flashPrice={flashPrice} totalAmount={totalAmount} submitting={submitting} onPress={handleSubmit} />
+  return <FlashCheckoutView themeColors={themeColors} quantity={quantity} flashPrice={flashPrice} totalAmount={totalAmount} submitting={submitting} onPress={handleSubmit} t={t} />
 }
 
 const styles = StyleSheet.create({
