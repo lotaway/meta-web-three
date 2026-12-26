@@ -7,7 +7,6 @@ import { USER_PERSIST_KEY, purgePersistedPassword } from '@/utils/user-storage'
 export const useUserStore = defineStore(
   'user',
   () => {
-    // User info
     const userInfo = ref<UserInfo>({
       username: '',
       avatar: '',
@@ -16,7 +15,6 @@ export const useUserStore = defineStore(
       menus: [],
     })
 
-    // User login
     const userLogin = async (loginParam: LoginParam) => {
       const res = await adminLoginAPI(loginParam)
       const tokenStr = res.data.tokenHead + res.data.token
@@ -25,11 +23,9 @@ export const useUserStore = defineStore(
       await getUserInfo()
     }
 
-    // Get user info
     const getUserInfo = async () => {
       const res = await getAdminInfoAPI()
       if (res.data.roles && res.data.roles.length > 0) {
-        // Check whether the returned roles is a non-empty array
         userInfo.value.roles = res.data.roles
       } else {
         throw new Error('No role assigned to this user. Please assign a role first.')
@@ -38,14 +34,12 @@ export const useUserStore = defineStore(
       userInfo.value.avatar = res.data.icon
     }
 
-    // User logout
     const userLogout = async () => {
       await adminLogoutAPI()
       userInfo.value.token = ''
       userInfo.value.roles = []
     }
 
-    // Frontend logout
     const fedLogout = () => {
       userInfo.value.token = ''
     }
@@ -59,7 +53,6 @@ export const useUserStore = defineStore(
     }
   },
   {
-    // Persist only non-sensitive fields; drop credentials left by older builds.
     persist: {
       key: USER_PERSIST_KEY,
       pick: [

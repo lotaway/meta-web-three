@@ -30,7 +30,6 @@ export interface WalletQueryParam {
   status?: string
 }
 
-// Wallet APIs
 export function createWalletAPI(data: { userId: string; chainType: string; address: string }) {
   return http<Wallet>({ url: '/api/v1/wallets', method: 'post', data })
 }
@@ -63,7 +62,6 @@ export function activateWalletAPI(id: number) {
   return http<Wallet>({ url: `/api/v1/wallets/${id}/activate`, method: 'post' })
 }
 
-// Transaction APIs
 export function getWalletTransactionsAPI(walletId: number, params?: { pageNum?: number; pageSize?: number }) {
   return http<WalletTransaction[]>({
     url: `/api/v1/wallets/${walletId}/transactions`,

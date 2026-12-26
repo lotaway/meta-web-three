@@ -17,7 +17,6 @@ import {
   TitleComponent
 } from 'echarts/components'
 
-// Inject ECharts modules on demand via use()
 use([
   CanvasRenderer, // Canvas renderer
   LineChart, // Line chart drawing capability
@@ -27,14 +26,12 @@ use([
   TitleComponent // Show chart title
 ])
 
-// Line chart data type
 type LineChartDataItem = {
   date: string, // Transaction date
   orderCount: number, // Order count
   orderAmount: number // Order amount
 }
 
-// Default chart data
 const defaultLineChartData: LineChartDataItem[] = [
   { date: '2026-01-01', orderCount: 10, orderAmount: 1093 },
   { date: '2026-01-02', orderCount: 20, orderAmount: 2230 },
@@ -53,28 +50,21 @@ const defaultLineChartData: LineChartDataItem[] = [
   { date: '2026-01-15', orderCount: 40, orderAmount: 4293 }
 ]
 
-// Default start date
 const defaultStartDate = new Date(2026, 0, 1)
 
-// Date picker range [start, end]
 const datePickerRange = ref<Date[]>([])
-// Initialize date picker data
 const initDatePickerRange = () => {
   const start = defaultStartDate
   const end = new Date(start.getTime() + 1000 * 60 * 60 * 24 * 7)
   datePickerRange.value = [start, end] as Date[]
 }
-// Chart data
 const lineChartData = ref<LineChartDataItem[]>([])
-// Chart data loading state
 const loading = ref(false)
-// Get chart data
 const getLineChartData = () => {
   loading.value = true
   setTimeout(() => {
     const start = datePickerRange.value[0]
     const end = datePickerRange.value[1]
-    // Get data within the current range
     lineChartData.value = defaultLineChartData.filter(item => {
       const currDate = str2Date(item.date)
       return currDate!.getTime() >= start!.getTime() && currDate!.getTime() <= end!.getTime()
@@ -83,13 +73,11 @@ const getLineChartData = () => {
   }, 1000)
 }
 
-// Initialize data on successful mount
 onMounted(() => {
   initDatePickerRange()
   getLineChartData()
 })
 
-// Date picker options
 const shortcuts = [
   {
     text: '最近一周',
@@ -108,7 +96,6 @@ const shortcuts = [
     }
   }
 ]
-// Handle date range change
 const handleDatePickerRangeChange = () => {
   getLineChartData()
 }
@@ -181,13 +168,6 @@ const buildChartSeries = (orderCounts: number[], orderAmounts: number[]) => [
   }
 ]
 
-// X axis: date (2026-01-01 to 2026-01-15)
-// Left Y axis: order count (0-100)
-// Right Y axis: order amount (0-10000+)
-// Blue curve: order count trend (with fill)
-// Green curve: order amount trend (with fill)
-// Hover: show crosshair and detailed data
-// Options in vue-charts
 const chartOption = computed(() => {
   const dates = lineChartData.value.map(item => item.date)
   const orderCounts = lineChartData.value.map(item => item.orderCount)

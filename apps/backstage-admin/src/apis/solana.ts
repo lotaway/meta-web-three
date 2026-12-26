@@ -45,7 +45,6 @@ export function burnSolanaTokenAPI(mintAddress: string, amount: number) {
   })
 }
 
-// Marketplace types
 export interface Listing {
   listingAddress: string
   seller: string
@@ -71,7 +70,6 @@ export interface BuyRequest {
   buyerAddress: string
 }
 
-// Marketplace APIs
 export function createListingAPI(data: CreateListingRequest) {
   return http<Listing>({ url: '/api/v1/solana/marketplace/listings', method: 'post', data })
 }
@@ -101,7 +99,6 @@ export function delistListingAPI(listingAddress: string, sellerAddress: string) 
   })
 }
 
-// Activity types
 export interface Activity {
   activityAddress: string
   authority: string
@@ -123,7 +120,6 @@ export interface CreateActivityRequest {
   paymentMint?: string
 }
 
-// Activity APIs
 export function createActivityAPI(data: CreateActivityRequest) {
   return http<Activity>({ url: '/api/v1/solana/activities', method: 'post', data })
 }
@@ -152,7 +148,6 @@ export function claimRewardAPI(activityAddress: string, winner: string, rank: nu
   })
 }
 
-// Commission types
 export interface Commission {
   account: string
   upline: string
@@ -160,7 +155,6 @@ export interface Commission {
   downlineCount: number
 }
 
-// Commission APIs
 export function setUplineAPI(target: string, upline: string) {
   return http<Commission>({
     url: '/api/v1/solana/commission/upline',

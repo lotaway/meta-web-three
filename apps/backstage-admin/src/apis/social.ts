@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// Share Reward Config
 export interface ShareRewardConfig {
   id?: number
   configName: string
@@ -16,7 +15,6 @@ export interface ShareRewardConfig {
   updatedAt?: string
 }
 
-// Share Record
 export interface ShareRecord {
   id?: number
   sharerId: number
@@ -33,7 +31,6 @@ export interface ShareRecord {
   updatedAt?: string
 }
 
-// Distribution Relation
 export interface DistributionRelation {
   id?: number
   userId: number
@@ -47,7 +44,6 @@ export interface DistributionRelation {
   createdAt?: string
 }
 
-// Distribution Reward
 export interface DistributionReward {
   id?: number
   referrerId: number
@@ -63,7 +59,6 @@ export interface DistributionReward {
   createdAt?: string
 }
 
-// Community
 export interface Community {
   id?: number
   communityName: string
@@ -79,7 +74,6 @@ export interface Community {
   updatedAt?: string
 }
 
-// Community Member
 export interface CommunityMember {
   id?: number
   communityId: number
@@ -94,7 +88,6 @@ export interface CommunityMember {
   lastActiveAt?: string
 }
 
-// Group Buy Activity
 export interface GroupBuyActivity {
   id?: number
   activityName: string
@@ -111,7 +104,6 @@ export interface GroupBuyActivity {
   updatedAt?: string
 }
 
-// Group Buy Order
 export interface GroupBuyOrder {
   id?: number
   activityId: number
@@ -127,7 +119,6 @@ export interface GroupBuyOrder {
   updatedAt?: string
 }
 
-// Query Params
 export interface ShareRewardConfigQueryParam {
   pageNum?: number
   pageSize?: number
@@ -167,7 +158,6 @@ export interface GroupBuyActivityQueryParam {
   activityName?: string
 }
 
-// Share Reward Config APIs
 export function getShareRewardConfigListAPI(params: ShareRewardConfigQueryParam) {
   return http<{ data: ShareRewardConfig[]; total: number }>({
     url: '/api/social-commerce/share-reward-config',
@@ -193,7 +183,6 @@ export function createShareRewardConfigAPI(data: {
   })
 }
 
-// Share Record APIs
 export function getShareRecordListAPI(params: ShareRecordQueryParam) {
   return http<{ data: ShareRecord[]; total: number }>({
     url: '/api/social-commerce/share-record',
@@ -215,7 +204,6 @@ export function createShareRecordAPI(data: {
   })
 }
 
-// Distribution Relation APIs
 export function getDistributionRelationListAPI(params: DistributionRelationQueryParam) {
   return http<{ data: DistributionRelation[]; total: number }>({
     url: '/api/social-commerce/distribution-relation',
@@ -235,7 +223,6 @@ export function bindDistributionRelationAPI(data: {
   })
 }
 
-// Distribution Reward APIs
 export function getDistributionRewardListAPI(params: {
   pageNum?: number
   pageSize?: number
@@ -249,7 +236,6 @@ export function getDistributionRewardListAPI(params: {
   })
 }
 
-// Community APIs
 export function getCommunityListAPI(params: CommunityQueryParam) {
   return http<{ data: Community[]; total: number }>({
     url: '/api/social-commerce/community',
@@ -272,7 +258,6 @@ export function createCommunityAPI(data: {
   })
 }
 
-// Group Buy Activity APIs
 export function getGroupBuyActivityListAPI(params: GroupBuyActivityQueryParam) {
   return http<{ data: GroupBuyActivity[]; total: number }>({
     url: '/api/group-buying/activity',
@@ -297,7 +282,6 @@ export function createGroupBuyActivityAPI(data: {
   })
 }
 
-// Group Buy Order APIs
 export function getGroupBuyOrderListAPI(params: {
   pageNum?: number
   pageSize?: number

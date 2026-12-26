@@ -23,7 +23,6 @@ const dialogTitle = ref('')
 const isEdit = ref(false)
 const currentId = ref<number | null>(null)
 
-// Statistics
 const statistics = ref<AssetStatistics>({
   totalCount: 0,
   totalOriginalValue: 0,
@@ -34,7 +33,6 @@ const statistics = ref<AssetStatistics>({
   statusDistribution: []
 })
 
-// List data
 const currentPage = ref(1)
 const pageSize = ref(10)
 const assetList = ref<FixedAsset[]>([])
@@ -45,7 +43,6 @@ const pagedAssetList = computed(() => {
   return filteredAssetList.value.slice(start, start + pageSize.value)
 })
 
-// Search params
 const searchParams = reactive({
   status: '',
   category: '',
@@ -73,10 +70,8 @@ const createAssetForm = (): FixedAssetCreateParams => ({
   remark: ''
 })
 
-// Form data
 const formData = reactive<FixedAssetCreateParams>(createAssetForm())
 
-// Transfer form
 const transferForm = reactive({
   newDepartmentId: 0,
   newDepartmentName: '',
@@ -84,7 +79,6 @@ const transferForm = reactive({
   newCustodian: ''
 })
 
-// Form rules
 const rules = {
   assetCode: [{ required: true, message: 'Please enter asset code', trigger: 'blur' }],
   assetName: [{ required: true, message: 'Please enter asset name', trigger: 'blur' }],
