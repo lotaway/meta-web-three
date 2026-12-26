@@ -11,6 +11,7 @@ import {
   Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import { router, useLocalSearchParams } from 'expo-router'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
@@ -162,6 +163,7 @@ interface ReviewViewProps extends ReviewActions {
 }
 
 function ReviewHeader({ colors, onBack }: Pick<ReviewViewProps, 'colors' | 'onBack'>) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
       <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
