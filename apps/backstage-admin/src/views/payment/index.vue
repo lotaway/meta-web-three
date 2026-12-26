@@ -1,318 +1,52 @@
-<script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+<script setup lang="ts"><script setup lang="ts">
 import { Search, Refresh } from '@element-plus/icons-vue'
-import {
-  getKYCListAPI,
-  reviewKYCAPI,
-  getKYCStatisticsAPI,
-  getCryptoPriceListAPI,
-  getLatestCryptoPricesAPI,
-  getExchangeOrderListAPI,
-  getExchangeOrderStatisticsAPI,
-  getPaymentStatisticsAPI,
-  type UserKYC,
-  type UserKYCQueryParams,
-  type CryptoPrice,
-  type CryptoPriceQueryParams,
-  type ExchangeOrder,
-  type ExchangeOrderQueryParams,
-  type KYCStatistics,
-  type ExchangeOrderStatistics,
-  type PaymentStatistics
-} from '@/apis/payment'
-import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
+import { PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
+import type { UserKYC } from '@/apis/payment'
+import { usePaymentManagement } from './usePaymentManagement'
 
-// State
-const loading = ref(false)
-const activeTab = ref('kyc')
-const statistics = ref<PaymentStatistics>({
-  totalKYC: 0,
-  pendingKYC: 0,
-  totalOrders: 0,
-  completedOrders: 0,
-  cryptoSymbols: 0
-})
-
-// KYC Query params
-const kycQuery = reactive<UserKYCQueryParams>({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  userId: undefined,
-  level: undefined,
-  status: undefined
-})
-
-const kycList = ref<UserKYC[]>([])
-const kycTotal = ref(0)
-
-// Crypto Price Query params
-const cryptoQuery = reactive<CryptoPriceQueryParams>({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  symbol: '',
-  baseCurrency: '',
-  quoteCurrency: '',
-  source: ''
-})
-
-const cryptoList = ref<CryptoPrice[]>([])
-const cryptoTotal = ref(0)
-
-// Exchange Order Query params
-const orderQuery = reactive<ExchangeOrderQueryParams>({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  userId: undefined,
-  orderNo: '',
-  status: undefined,
-  orderType: undefined
-})
-
-const orderList = ref<ExchangeOrder[]>([])
-const orderTotal = ref(0)
-
-// Review dialog state
-const reviewDialogVisible = ref(false)
-const reviewForm = reactive({
-  status: 'APPROVED',
-  reviewerId: '',
-  reviewNotes: ''
-})
-const reviewingId = ref<number | undefined>()
-
-// Options
-const kycLevelOptions = [
-  { label: 'L0 - Basic', value: 'L0' },
-  { label: 'L1 - Identity', value: 'L1' },
-  { label: 'L2 - Advanced', value: 'L2' },
-  { label: 'L3 - Enterprise', value: 'L3' }
-]
-
-const kycStatusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Approved', value: 'APPROVED' },
-  { label: 'Rejected', value: 'REJECTED' },
-  { label: 'Expired', value: 'EXPIRED' }
-]
-
-const orderStatusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Paid', value: 'PAID' },
-  { label: 'Processing', value: 'PROCESSING' },
-  { label: 'Completed', value: 'COMPLETED' },
-  { label: 'Failed', value: 'FAILED' },
-  { label: 'Expired', value: 'EXPIRED' },
-  { label: 'Cancelled', value: 'CANCELLED' }
-]
-
-const orderTypeOptions = [
-  { label: 'Buy Crypto', value: 'BUY_CRYPTO' },
-  { label: 'Sell Crypto', value: 'SELL_CRYPTO' }
-]
-
-const getKYCStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
-  const map: Record<string, 'success' | 'info' | 'danger' | 'warning'> = {
-    'PENDING': 'warning',
-    'APPROVED': 'success',
-    'REJECTED': 'danger',
-    'EXPIRED': 'info'
-  }
-  return map[status] || 'info'
-}
-
-const getOrderStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
-  const map: Record<string, 'success' | 'info' | 'danger' | 'warning'> = {
-    'PENDING': 'warning',
-    'PAID': 'warning',
-    'PROCESSING': 'warning',
-    'COMPLETED': 'success',
-    'FAILED': 'danger',
-    'EXPIRED': 'info',
-    'CANCELLED': 'info'
-  }
-  return map[status] || 'info'
-}
-
-const getOrderTypeTagType = (type: string): 'success' | 'info' | 'danger' | 'warning' => {
-  return type === 'BUY_CRYPTO' ? 'success' : 'warning'
-}
-
-// Load statistics
-const loadStatistics = async () => {
-  try {
-    const res = await getPaymentStatisticsAPI()
-    statistics.value = res.data
-  } catch (error) {
-    console.error('Failed to load statistics:', error)
-  }
-}
-
-// Load KYC list
-const getKYCList = async () => {
-  loading.value = true
-  try {
-    const res = await getKYCListAPI(kycQuery)
-    kycList.value = res.data.list
-    kycTotal.value = res.data.total
-  } catch (error) {
-    console.error('Failed to load KYC list:', error)
-  } finally {
-    loading.value = false
-  }
-}
-
-// Load crypto price list
-const getCryptoList = async () => {
-  loading.value = true
-  try {
-    const res = await getCryptoPriceListAPI(cryptoQuery)
-    cryptoList.value = res.data.list
-    cryptoTotal.value = res.data.total
-  } catch (error) {
-    console.error('Failed to load crypto price list:', error)
-  } finally {
-    loading.value = false
-  }
-}
-
-// Load exchange order list
-const getOrderList = async () => {
-  loading.value = true
-  try {
-    const res = await getExchangeOrderListAPI(orderQuery)
-    orderList.value = res.data.list
-    orderTotal.value = res.data.total
-  } catch (error) {
-    console.error('Failed to load exchange order list:', error)
-  } finally {
-    loading.value = false
-  }
-}
-
-// Handle KYC search
-const handleKYCSearch = () => {
-  kycQuery.pageNum = 1
-  getKYCList()
-}
-
-// Handle KYC reset
-const handleKYCReset = () => {
-  kycQuery.userId = undefined
-  kycQuery.level = undefined
-  kycQuery.status = undefined
-  kycQuery.pageNum = 1
-  getKYCList()
-}
-
-// Handle crypto search
-const handleCryptoSearch = () => {
-  cryptoQuery.pageNum = 1
-  getCryptoList()
-}
-
-// Handle crypto reset
-const handleCryptoReset = () => {
-  cryptoQuery.symbol = ''
-  cryptoQuery.baseCurrency = ''
-  cryptoQuery.quoteCurrency = ''
-  cryptoQuery.source = ''
-  cryptoQuery.pageNum = 1
-  getCryptoList()
-}
-
-// Handle order search
-const handleOrderSearch = () => {
-  orderQuery.pageNum = 1
-  getOrderList()
-}
-
-// Handle order reset
-const handleOrderReset = () => {
-  orderQuery.userId = undefined
-  orderQuery.orderNo = ''
-  orderQuery.status = undefined
-  orderQuery.orderType = undefined
-  orderQuery.pageNum = 1
-  getOrderList()
-}
-
-const handleViewKYC = (row: UserKYC) => {
-  // View KYC details - could open a dialog
-  ElMessage.info(`View KYC ID: ${row.id}`)
-}
-
-// Handle review KYC
-const handleReviewKYC = (row: UserKYC) => {
-  reviewingId.value = row.id
-  reviewForm.status = 'APPROVED'
-  reviewForm.reviewerId = ''
-  reviewForm.reviewNotes = ''
-  reviewDialogVisible.value = true
-}
-
-// Submit review
-const handleReviewSubmit = async () => {
-  try {
-    await reviewKYCAPI(reviewingId.value!, {
-      status: reviewForm.status,
-      reviewerId: reviewForm.reviewerId,
-      reviewNotes: reviewForm.reviewNotes
-    })
-    ElMessage.success({ message: t('common.updateSuccess'), duration: MESSAGE_DURATION_SHORT })
-    reviewDialogVisible.value = false
-    getKYCList()
-    loadStatistics()
-  } catch (error) {
-    console.error('Failed to review KYC:', error)
-  }
-}
-
-// Handle tab change
-const handleTabChange = (tab: any) => {
-  activeTab.value = tab.props.name
-  if (activeTab.value === 'kyc') {
-    getKYCList()
-  } else if (activeTab.value === 'crypto') {
-    getCryptoList()
-  } else if (activeTab.value === 'orders') {
-    getOrderList()
-  }
-}
-
-// Handle pagination
-const handleKYCPageChange = (page: number) => {
-  kycQuery.pageNum = page
-  getKYCList()
-}
-
-const handleCryptoPageChange = (page: number) => {
-  cryptoQuery.pageNum = page
-  getCryptoList()
-}
-
-const handleOrderPageChange = (page: number) => {
-  orderQuery.pageNum = page
-  getOrderList()
-}
-
-// Format functions
-const formatDateTime = (dateTime: string) => {
-  if (!dateTime) return '-'
-  return dateTime.slice(0, 19).replace('T', ' ')
-}
-
-const formatAmount = (amount: number, decimals = 2) => {
-  if (amount === undefined || amount === null) return '-'
-  return amount.toFixed(decimals)
-}
-
-// Initial load
-onMounted(() => {
-  loadStatistics()
-  getKYCList()
-})
+const {
+  loading,
+  activeTab,
+  statistics,
+  kycQuery,
+  kycList,
+  kycTotal,
+  cryptoQuery,
+  cryptoList,
+  cryptoTotal,
+  orderQuery,
+  orderList,
+  orderTotal,
+  reviewDialogVisible,
+  reviewForm,
+  reviewingId,
+  kycLevelOptions,
+  kycStatusOptions,
+  orderStatusOptions,
+  orderTypeOptions,
+  getKYCStatusTagType,
+  getOrderStatusTagType,
+  getOrderTypeTagType,
+  loadStatistics,
+  getKYCList,
+  getCryptoList,
+  getOrderList,
+  handleKYCSearch,
+  handleKYCReset,
+  handleCryptoSearch,
+  handleCryptoReset,
+  handleOrderSearch,
+  handleOrderReset,
+  handleReviewKYC,
+  handleReviewSubmit,
+  handleTabChange,
+  handleKYCPageChange,
+  handleCryptoPageChange,
+  handleOrderPageChange,
+  formatDateTime,
+  formatAmount
+} = usePaymentManagement()
 </script>
 
 <template>
