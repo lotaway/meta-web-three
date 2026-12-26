@@ -2748,6 +2748,7 @@ export default {
     unbindSuccess: 'Resource unbound',
     unbindFailed: 'Failed to unbind resource',
     operationFailed: 'Operation failed',
+    create: 'Create',
   },
   ai: {
     routeOptimizer: {
