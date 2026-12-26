@@ -83,8 +83,7 @@ function NotificationsHeader({ colors, unreadCount, onMarkAllRead, onBack, t }: 
   )
 }
 
-function TypeTab({ value, label, icon, selected, colors, onPress }: {
-  value: string | null
+function TypeTab({ label, icon, selected, colors, onPress }: {
   label: string
   icon: string
   selected: boolean
@@ -118,7 +117,8 @@ function TypeTabs({ selectedType, colors, onSelectType, t }: Pick<NotificationsV
       {tabs.map(tab => (
         <TypeTab
           key={tab.value || 'all'}
-          {...tab}
+          label={tab.label}
+          icon={tab.icon}
           selected={selectedType === tab.value}
           colors={colors}
           onPress={() => onSelectType(tab.value)}
@@ -223,7 +223,7 @@ function NotificationList({ notifications, colors, onPress, onLongPress, t, loca
 }
 
 export function NotificationsView(props: NotificationsViewProps) {
-  const { colors, notifications, loading, locale, t } = props
+  const { colors, notifications, loading, t } = props
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
