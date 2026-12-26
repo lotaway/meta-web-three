@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   listInventory,
@@ -9,18 +9,19 @@ import {
   listAssets,
   type FixedAssetInventory,
   type AssetInventoryCreateParams,
+  type ApproveDisposalParams,
   type InventoryStatistics,
   type FixedAsset
 } from '@/apis/asset'
-import { MESSAGE_DURATION_SHORT } from '@/constants'
-import { t } from '@/locales'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const loading = ref(false)
 const statsLoading = ref(false)
 const dialogVisible = ref(false)
-const dialogTitle = ref('Add Inventory')
-const isEdit = ref(false)
-const currentId = ref<number | null>(null)
+const currentPage = ref(1)
+const pageSize = ref(10)
 
 const statistics = ref<InventoryStatistics>({
   totalCount: 0,
@@ -32,13 +33,14 @@ const statistics = ref<InventoryStatistics>({
 
 const inventoryList = ref<FixedAssetInventory[]>([])
 const assetList = ref<FixedAsset[]>([])
-const total = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(10)
-
-const searchParams = reactive({
-  status: ''
+const total = computed(() => inventoryList.value.length)
+const paginatedInventoryList = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return inventoryList.value.slice(start, start + pageSize.value)
 })
+
+const dialogTitle = computed(() => t('assetInventory.addTitle'))
+const searchParams = reactive({ status: '' })
 
 const initialFormData = (): Required<AssetInventoryCreateParams> => ({
   inventoryCode: '',
@@ -60,61 +62,37 @@ const initialFormData = (): Required<AssetInventoryCreateParams> => ({
 })
 
 const formData = reactive(initialFormData())
-
 const formRef = ref()
 
-const statusOptions = [
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'DISCREPANCY', label: 'Discrepancy' }
-]
+const statusOptions = computed(() => [
+  { value: 'PENDING', label: t('assetInventory.statuses.pending') },
+  { value: 'COMPLETED', label: t('assetInventory.statuses.completed') },
+  { value: 'DISCREPANCY', label: t('assetInventory.statuses.discrepancy') }
+])
 
-const resultOptions = [
-  { value: 'MATCH', label: 'Match' },
-  { value: 'MISSING', label: 'Missing' },
-  { value: 'DAMAGED', label: 'Damaged' },
-  { value: 'EXTRA', label: 'Extra' }
-]
+const resultOptions = computed(() => [
+  { value: 'MATCH', label: t('assetInventory.results.match') },
+  { value: 'MISSING', label: t('assetInventory.results.missing') },
+  { value: 'DAMAGED', label: t('assetInventory.results.damaged') },
+  { value: 'EXTRA', label: t('assetInventory.results.extra') }
+])
 
-const handleMethodOptions = [
-  { value: 'REPLENISH', label: 'Replenish' },
-  { value: 'WRITE_OFF', label: 'Write Off' },
-  { value: 'ADJUST', label: 'Adjust' },
-  { value: 'FOLLOW_UP', label: 'Follow Up' }
-]
+const formatDate = (date: string) => date ? date.split('T')[0] : '-'
 
-const formatDate = (date: string) => {
-  if (!date) return '-'
-  return date.split('T')[0]
-}
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    PENDING: 'Pending',
-    COMPLETED: 'Completed',
-    DISCREPANCY: 'Discrepancy'
-  }
-  return map[status] || status
-}
+const getStatusLabel = (status: string) =>
+  statusOptions.value.find(option => option.value === status)?.label || status
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+  const types: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     PENDING: 'warning',
     COMPLETED: 'success',
     DISCREPANCY: 'danger'
   }
-  return map[status] || 'info'
+  return types[status] || 'info'
 }
 
-const getResultLabel = (result: string) => {
-  const map: Record<string, string> = {
-    MATCH: 'Match',
-    MISSING: 'Missing',
-    DAMAGED: 'Damaged',
-    EXTRA: 'Extra'
-  }
-  return map[result] || result
-}
+const getResultLabel = (result: string) =>
+  resultOptions.value.find(option => option.value === result)?.label || result
 
 const loadStatistics = async () => {
   statsLoading.value = true
@@ -122,7 +100,8 @@ const loadStatistics = async () => {
     const response = await getInventoryStatistics()
     statistics.value = response.data || statistics.value
   } catch (error) {
-    console.error('Failed to load statistics:', error)
+    console.error('Failed to load inventory statistics', error)
+    ElMessage.error(t('assetInventory.loadStatisticsFailed'))
   } finally {
     statsLoading.value = false
   }
@@ -133,22 +112,21 @@ const loadAssets = async () => {
     const response = await listAssets()
     assetList.value = response.data || []
   } catch (error) {
-    console.error('Failed to load assets:', error)
+    console.error('Failed to load assets', error)
+    ElMessage.error(t('assetInventory.loadAssetsFailed'))
   }
 }
 
 const loadData = async () => {
   loading.value = true
   try {
-    const params = {
-      ...(searchParams.status && { status: searchParams.status })
-    }
+    const params = searchParams.status ? { status: searchParams.status } : {}
     const response = await listInventory(params)
     inventoryList.value = response.data || []
-    total.value = (response.data || []).length
+    currentPage.value = Math.min(currentPage.value, Math.max(1, Math.ceil(total.value / pageSize.value)))
   } catch (error) {
-    console.error('Failed to load inventory list:', error)
-    ElMessage.error('Failed to load inventory list')
+    console.error('Failed to load inventory list', error)
+    ElMessage.error(t('assetInventory.loadListFailed'))
   } finally {
     loading.value = false
   }
@@ -156,50 +134,44 @@ const loadData = async () => {
 
 const handleSearch = () => {
   currentPage.value = 1
-  loadData()
+  void loadData()
 }
 
 const handleReset = () => {
   searchParams.status = ''
   currentPage.value = 1
-  loadData()
+  void loadData()
 }
 
 const handlePageChange = (page: number) => {
   currentPage.value = page
-  loadData()
 }
 
 const handleSizeChange = (size: number) => {
   pageSize.value = size
   currentPage.value = 1
-  loadData()
 }
 
 const handleAdd = () => {
-  dialogTitle.value = 'Add Inventory'
-  isEdit.value = false
-  currentId.value = null
   resetForm()
   dialogVisible.value = true
 }
 
 const handleAssetSelect = (assetId: number) => {
-  const asset = assetList.value.find(a => a.id === assetId)
-  if (asset) {
-    formData.assetCode = asset.assetCode || ''
-    formData.bookLocation = asset.location || ''
-  }
+  const asset = assetList.value.find(item => item.id === assetId)
+  if (!asset) return
+  formData.assetCode = asset.assetCode || ''
+  formData.bookLocation = asset.location || ''
 }
 
 const confirmInventoryResult = () => ElMessageBox.prompt(
-  'Please enter handle result',
-  'Confirm Inventory',
+  t('assetInventory.enterHandleResult'),
+  t('assetInventory.confirmTitle'),
   {
-    confirmButtonText: 'Confirm',
-    cancelButtonText: 'Cancel',
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
     inputPattern: /.+/,
-    inputErrorMessage: 'Handle result is required'
+    inputErrorMessage: t('assetInventory.handleResultRequired')
   }
 )
 
@@ -207,37 +179,32 @@ const handleConfirm = async (row: FixedAssetInventory) => {
   try {
     const { value: handleResult } = await confirmInventoryResult()
     await confirmInventory(row.id, { handleResult })
-    ElMessage.success('Inventory confirmed successfully')
-    loadData()
-    loadStatistics()
-  } catch (error: any) {
-    if (error !== 'cancel') {
-      console.error('Failed to confirm inventory:', error)
-      ElMessage.error('Failed to confirm inventory')
-    }
+    ElMessage.success(t('assetInventory.confirmSuccess'))
+    await Promise.all([loadData(), loadStatistics()])
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm inventory', error)
+    ElMessage.error(t('assetInventory.confirmFailed'))
   }
 }
 
 const submitForm = async () => {
   if (!formRef.value) return
-  await formRef.value.validate(async (valid: boolean) => {
-    if (!valid) return
-    try {
-      await createInventory({ ...formData })
-      ElMessage.success('Inventory created successfully')
-      dialogVisible.value = false
-      loadData()
-      loadStatistics()
-    } catch (error) {
-      console.error('Failed to create inventory:', error)
-      ElMessage.error('Failed to create inventory')
-    }
-  })
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  try {
+    await createInventory({ ...formData })
+    ElMessage.success(t('assetInventory.createSuccess'))
+    dialogVisible.value = false
+    await Promise.all([loadData(), loadStatistics()])
+  } catch (error) {
+    console.error('Failed to create inventory', error)
+    ElMessage.error(t('assetInventory.createFailed'))
+  }
 }
 
 const resetForm = () => {
-  const data = initialFormData()
-  Object.assign(formData, data)
+  Object.assign(formData, initialFormData())
 }
 
 const cancelDialog = () => {
@@ -246,9 +213,7 @@ const cancelDialog = () => {
 }
 
 onMounted(() => {
-  loadData()
-  loadStatistics()
-  loadAssets()
+  void Promise.all([loadData(), loadStatistics(), loadAssets()])
 })
 </script>
 
