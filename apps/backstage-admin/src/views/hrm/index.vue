@@ -1,391 +1,47 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Plus, Edit, View, Delete, Refresh, User, OfficeBuilding } from '@element-plus/icons-vue'
-import {
-  getAllDepartments,
-  getDepartmentTree,
-  createDepartment,
-  updateDepartment,
-  deleteDepartment,
-  getAllEmployees,
-  getEmployeesByDepartment,
-  createEmployee,
-  updateEmployee,
-  deleteEmployee,
-  type Department,
-  type DepartmentCreateCommand,
-  type DepartmentUpdateCommand,
-  type Employee,
-  type EmployeeCreateCommand,
-  type EmployeeUpdateCommand
-} from '@/apis/hrm'
+import { Plus, Refresh } from '@element-plus/icons-vue'
+import type { Department, Employee } from '@/apis/hrm'
+import { useHrm } from './useHrm'
 
 const { t } = useI18n()
 
-// Tabs
-const activeTab = ref('department')
-
-// Department
-const deptList = ref<Department[]>([])
-const deptTree = ref<Department[]>([])
-const deptLoading = ref(false)
-const deptDialogVisible = ref(false)
-const deptDialogLoading = ref(false)
-const isDeptEdit = ref(false)
-const deptFormData = ref<Department>({
-  id: undefined,
-  departmentCode: '',
-  departmentName: '',
-  parentId: null,
-  parentName: '',
-  level: 1,
-  leaderId: null,
-  leaderName: '',
-  phone: '',
-  email: '',
-  status: 1,
-  sort: 0,
-  remark: ''
-})
-
-// Employee
-const empList = ref<Employee[]>([])
-const empLoading = ref(false)
-const empDialogVisible = ref(false)
-const empDialogLoading = ref(false)
-const isEmpEdit = ref(false)
-const selectedDeptId = ref<number | null>(null)
-const emptyEmployee: Employee = {
-  id: undefined,
-  employeeNo: '',
-  name: '',
-  gender: 1,
-  birthday: '',
-  idCard: '',
-  mobile: '',
-  email: '',
-  departmentId: 0,
-  departmentName: '',
-  positionId: 0,
-  positionName: '',
-  employeeStatus: 1,
-  employeeType: 1,
-  entryDate: '',
-  contractStartDate: '',
-  contractEndDate: '',
-  baseSalary: 0,
-  bankName: '',
-  bankAccount: '',
-  emergencyContact: '',
-  emergencyPhone: '',
-  address: '',
-  remark: ''
-}
-const createEmptyEmployeeForm = (departmentId: number): Employee => ({ ...emptyEmployee, departmentId })
-const empFormData = ref<Employee>({ ...emptyEmployee })
-
-// Status options
-const statusOptions = [
-  { label: 'Active', value: 1 },
-  { label: 'Inactive', value: 0 }
-]
-
-const genderOptions = [
-  { label: 'Male', value: 1 },
-  { label: 'Female', value: 2 }
-]
-
-const employeeStatusOptions = [
-  { label: 'Probation', value: 1 },
-  { label: 'Formal', value: 2 },
-  { label: 'Resigned', value: 3 }
-]
-
-const employeeTypeOptions = [
-  { label: 'Full-time', value: 1 },
-  { label: 'Part-time', value: 2 },
-  { label: 'Contract', value: 3 }
-]
-
-// Department methods
-const loadDepartments = async () => {
-  deptLoading.value = true
-  try {
-    const res = await getAllDepartments()
-    deptList.value = res.data || []
-  } catch (error) {
-    ElMessage.error('Failed to load departments')
-  } finally {
-    deptLoading.value = false
-  }
-}
-
-const loadDepartmentTree = async () => {
-  deptLoading.value = true
-  try {
-    const res = await getDepartmentTree()
-    deptTree.value = res.data || []
-  } catch (error) {
-    ElMessage.error('Failed to load department tree')
-  } finally {
-    deptLoading.value = false
-  }
-}
-
-const handleAddDepartment = () => {
-  isDeptEdit.value = false
-  deptFormData.value = {
-    id: undefined,
-    departmentCode: '',
-    departmentName: '',
-    parentId: null,
-    parentName: '',
-    level: 1,
-    leaderId: null,
-    leaderName: '',
-    phone: '',
-    email: '',
-    status: 1,
-    sort: 0,
-    remark: ''
-  }
-  deptDialogVisible.value = true
-}
-
-const handleEditDepartment = (row: Department) => {
-  isDeptEdit.value = true
-  deptFormData.value = { ...row }
-  deptDialogVisible.value = true
-}
-
-const handleDeleteDepartment = async (row: Department) => {
-  if (!row.id) return
-  try {
-    await ElMessageBox.confirm('Delete this department?', 'Confirm', { type: 'warning' })
-    await deleteDepartment(row.id)
-    ElMessage.success('Department deleted')
-    loadDepartmentTree()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('Failed to delete department')
-    }
-  }
-}
-
-const buildDepartmentUpdateCommand = (): DepartmentUpdateCommand => ({
-  id: deptFormData.value.id!,
-  departmentName: deptFormData.value.departmentName,
-  parentId: deptFormData.value.parentId,
-  level: deptFormData.value.level,
-  leaderId: deptFormData.value.leaderId,
-  leaderName: deptFormData.value.leaderName,
-  phone: deptFormData.value.phone,
-  email: deptFormData.value.email,
-  status: deptFormData.value.status,
-  sort: deptFormData.value.sort,
-  remark: deptFormData.value.remark
-})
-
-const buildDepartmentCreateCommand = (): DepartmentCreateCommand => ({
-  departmentCode: deptFormData.value.departmentCode,
-  departmentName: deptFormData.value.departmentName,
-  parentId: deptFormData.value.parentId,
-  level: deptFormData.value.level,
-  leaderId: deptFormData.value.leaderId,
-  leaderName: deptFormData.value.leaderName,
-  phone: deptFormData.value.phone,
-  email: deptFormData.value.email,
-  status: deptFormData.value.status,
-  sort: deptFormData.value.sort,
-  remark: deptFormData.value.remark
-})
-
-const submitDepartment = async () => {
-  if (isDeptEdit.value && deptFormData.value.id) {
-    await updateDepartment(buildDepartmentUpdateCommand())
-    ElMessage.success('Department updated')
-  } else {
-    await createDepartment(buildDepartmentCreateCommand())
-    ElMessage.success('Department created')
-  }
-  deptDialogVisible.value = false
-  loadDepartmentTree()
-}
-
-const handleSubmitDepartment = async () => {
-  deptDialogLoading.value = true
-  try {
-    await submitDepartment()
-  } catch (error) {
-    ElMessage.error(isDeptEdit.value ? 'Failed to update department' : 'Failed to create department')
-  } finally {
-    deptDialogLoading.value = false
-  }
-}
-
-// Employee methods
-const loadEmployees = async () => {
-  empLoading.value = true
-  try {
-    let res
-    if (selectedDeptId.value) {
-      res = await getEmployeesByDepartment(selectedDeptId.value)
-    } else {
-      res = await getAllEmployees()
-    }
-    empList.value = res.data || []
-  } catch (error) {
-    ElMessage.error('Failed to load employees')
-  } finally {
-    empLoading.value = false
-  }
-}
-
-const handleAddEmployee = () => {
-  isEmpEdit.value = false
-  empFormData.value = createEmptyEmployeeForm(selectedDeptId.value || 0)
-  empDialogVisible.value = true
-}
-
-const handleEditEmployee = (row: Employee) => {
-  isEmpEdit.value = true
-  empFormData.value = { ...row }
-  empDialogVisible.value = true
-}
-
-const handleDeleteEmployee = async (row: Employee) => {
-  if (!row.id) return
-  try {
-    await ElMessageBox.confirm('Delete this employee?', 'Confirm', { type: 'warning' })
-    await deleteEmployee(row.id)
-    ElMessage.success('Employee deleted')
-    loadEmployees()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('Failed to delete employee')
-    }
-  }
-}
-
-const buildEmployeeIdentityFields = () => ({
-  name: empFormData.value.name,
-  gender: empFormData.value.gender,
-  birthday: empFormData.value.birthday,
-  idCard: empFormData.value.idCard
-})
-
-const buildEmployeeContactFields = () => ({
-  mobile: empFormData.value.mobile,
-  email: empFormData.value.email,
-  departmentId: empFormData.value.departmentId,
-  departmentName: empFormData.value.departmentName,
-  positionId: empFormData.value.positionId,
-  positionName: empFormData.value.positionName
-})
-
-const buildEmployeeEmploymentFields = () => ({
-  employeeStatus: empFormData.value.employeeStatus,
-  employeeType: empFormData.value.employeeType,
-  entryDate: empFormData.value.entryDate,
-  contractStartDate: empFormData.value.contractStartDate,
-  contractEndDate: empFormData.value.contractEndDate,
-  baseSalary: empFormData.value.baseSalary,
-  bankName: empFormData.value.bankName,
-  bankAccount: empFormData.value.bankAccount
-})
-
-const buildEmployeeExtraFields = () => ({
-  emergencyContact: empFormData.value.emergencyContact,
-  emergencyPhone: empFormData.value.emergencyPhone,
-  address: empFormData.value.address,
-  remark: empFormData.value.remark
-})
-
-const buildEmployeeUpdateCommand = (): EmployeeUpdateCommand => ({
-  id: empFormData.value.id!,
-  ...buildEmployeeIdentityFields(),
-  ...buildEmployeeContactFields(),
-  ...buildEmployeeEmploymentFields(),
-  ...buildEmployeeExtraFields()
-})
-
-const buildEmployeeCreateCommand = (): EmployeeCreateCommand => ({
-  employeeNo: empFormData.value.employeeNo,
-  ...buildEmployeeIdentityFields(),
-  ...buildEmployeeContactFields(),
-  ...buildEmployeeEmploymentFields(),
-  ...buildEmployeeExtraFields()
-})
-
-const submitEmployee = async () => {
-  if (isEmpEdit.value && empFormData.value.id) {
-    await updateEmployee(buildEmployeeUpdateCommand())
-    ElMessage.success('Employee updated')
-  } else {
-    await createEmployee(buildEmployeeCreateCommand())
-    ElMessage.success('Employee created')
-  }
-  empDialogVisible.value = false
-  loadEmployees()
-}
-
-const handleSubmitEmployee = async () => {
-  empDialogLoading.value = true
-  try {
-    await submitEmployee()
-  } catch (error) {
-    ElMessage.error(isEmpEdit.value ? 'Failed to update employee' : 'Failed to create employee')
-  } finally {
-    empDialogLoading.value = false
-  }
-}
-
-const handleDeptChange = (deptId: number | null) => {
-  selectedDeptId.value = deptId
-  loadEmployees()
-}
-
-// Format helpers
-const getStatusType = (status: number): 'success' | 'warning' | 'info' | 'danger' | undefined => {
-  const map: Record<number, 'success' | 'warning' | 'info' | 'danger'> = {
-    1: 'success',
-    0: 'info'
-  }
-  return map[status]
-}
-
-const getGenderLabel = (gender: number): string => {
-  const map: Record<number, string> = {
-    1: 'Male',
-    2: 'Female'
-  }
-  return map[gender] || String(gender)
-}
-
-const getEmployeeStatusLabel = (status: number): string => {
-  const map: Record<number, string> = {
-    1: 'Probation',
-    2: 'Formal',
-    3: 'Resigned'
-  }
-  return map[status] || String(status)
-}
-
-const getEmployeeTypeLabel = (type: number): string => {
-  const map: Record<number, string> = {
-    1: 'Full-time',
-    2: 'Part-time',
-    3: 'Contract'
-  }
-  return map[type] || String(type)
-}
-
-onMounted(() => {
-  loadDepartmentTree()
-  loadEmployees()
-})
+const {
+  activeTab,
+  deptList,
+  deptTree,
+  deptLoading,
+  deptDialogVisible,
+  deptDialogLoading,
+  isDeptEdit,
+  deptFormData,
+  empList,
+  empLoading,
+  empDialogVisible,
+  empDialogLoading,
+  isEmpEdit,
+  selectedDeptId,
+  empFormData,
+  statusOptions,
+  genderOptions,
+  employeeStatusOptions,
+  employeeTypeOptions,
+  loadDepartmentTree,
+  loadEmployees,
+  handleAddDepartment,
+  handleEditDepartment,
+  handleDeleteDepartment,
+  handleSubmitDepartment,
+  handleAddEmployee,
+  handleEditEmployee,
+  handleDeleteEmployee,
+  handleSubmitEmployee,
+  handleDeptChange,
+  getStatusType,
+  getGenderLabel,
+  getEmployeeStatusLabel,
+  getEmployeeTypeLabel
+} = useHrm()
 </script>
 
 <template>
@@ -410,7 +66,7 @@ onMounted(() => {
             <el-table-column prop="email" :label="t('hrm.email')" width="180" />
             <el-table-column prop="status" :label="t('hrm.status')" width="100">
               <template #default="{ row }">
-                <el-tag :type="getStatusType(row.status)">{{ row.status === 1 ? 'Active' : 'Inactive' }}</el-tag>
+                <el-tag :type="getStatusType(row.status)">{{ row.status === 1 ? t('hrm.statusActive') : t('hrm.statusInactive') }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="sort" :label="t('hrm.sortOrder')" width="80" />
@@ -432,7 +88,7 @@ onMounted(() => {
               <el-input v-model="deptFormData.departmentName" />
             </el-form-item>
             <el-form-item :label="t('hrm.parentDepartment')">
-              <el-select v-model="deptFormData.parentId" clearable placeholder="Root Department">
+              <el-select v-model="deptFormData.parentId" clearable :placeholder="t('hrm.rootDepartment')">
                 <el-option v-for="dept in deptList" :key="dept.id" :label="dept.departmentName" :value="dept.id!" />
               </el-select>
             </el-form-item>
@@ -471,7 +127,7 @@ onMounted(() => {
         <el-card class="search-card">
           <el-form :inline="true" :model="{}" class="search-form">
             <el-form-item :label="t('hrm.department')">
-              <el-select :model-value="selectedDeptId" @change="handleDeptChange" clearable placeholder="All Departments">
+              <el-select :model-value="selectedDeptId" @change="handleDeptChange" clearable :placeholder="t('hrm.allDepartments')">
                 <el-option v-for="dept in deptList" :key="dept.id" :label="dept.departmentName" :value="dept.id!" />
               </el-select>
             </el-form-item>
