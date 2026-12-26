@@ -223,13 +223,13 @@ function useEditActions(state: EditState, auth: AuthContextValue, addressId: num
 function EditHeader({ colors, t, addressId, loading, onSave, onBack }: EditViewProps) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>
         {addressId ? t('address.edit_title') : t('address.add_title')}
       </Text>
-      <TouchableOpacity style={styles.saveBtn} onPress={onSave} disabled={loading}>
+      <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={onSave} disabled={loading}>
         {loading ? (
           <ActivityIndicator size="small" color="#fff" />
         ) : (
