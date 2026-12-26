@@ -256,7 +256,7 @@
     "loadFailed": "Failed to load user information",
     "nicknameRequired": "Nickname cannot be empty",
     "saveSuccess": "Profile updated successfully",
-    "saveFailed": "Failed to update profile",
+    "saveFailed": "Failed to update profile"
   },
   "wallet": {
     "title": "My wallet",
