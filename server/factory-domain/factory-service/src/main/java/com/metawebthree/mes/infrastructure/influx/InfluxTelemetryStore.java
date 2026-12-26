@@ -55,18 +55,13 @@ public class InfluxTelemetryStore implements TelemetryStore {
             throw new IllegalArgumentException("Equipment code is required");
         }
         String flux =
-            "from(bucket: params.bucket) |> range(start: time(v: params.start), stop: time(v: params.stop)) " +
-            "|> filter(fn: (r) => r._measurement == \"" + MEASUREMENT + "\"" +
-            " and r." + TAG_EQUIPMENT + " == params.equipment)";
-        Map<String, Object> params = new java.util.HashMap<>();
-        params.put("bucket", bucket);
-        params.put("equipment", equipmentCode);
-        params.put("start", toInstant(start).toString());
-        params.put("stop", toInstant(end).toString());
-        com.influxdb.client.domain.Query query =
-            new com.influxdb.client.domain.Query().query(flux).params(params);
+            "from(bucket: " + fluxStringLiteral(bucket) + ") " +
+            "|> range(start: time(v: " + fluxStringLiteral(toInstant(start).toString()) +
+            "), stop: time(v: " + fluxStringLiteral(toInstant(end).toString()) + ")) " +
+            "|> filter(fn: (r) => r._measurement == " + fluxStringLiteral(MEASUREMENT) +
+            " and r." + TAG_EQUIPMENT + " == " + fluxStringLiteral(equipmentCode) + ")";
         QueryApi queryApi = client.getQueryApi();
-        List<FluxTable> tables = queryApi.query(query);
+        List<FluxTable> tables = queryApi.query(flux);
         return toRecords(tables, equipmentCode);
     }
 
@@ -101,6 +96,16 @@ public class InfluxTelemetryStore implements TelemetryStore {
             }
         }
         return record;
+    }
+
+    private String fluxStringLiteral(String value) {
+        String escaped = value.replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+            .replace("\t", "\\t")
+            .replace("${", "\\${");
+        return "\"" + escaped + "\"";
     }
 
     private Instant toInstant(LocalDateTime time) {
