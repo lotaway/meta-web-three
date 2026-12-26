@@ -64,6 +64,8 @@ export default {
     logoutMessage: 'You have been logged out. You can stay on this page or login again.',
     reLogin: 'Re-login',
     stayCurrentPage: 'Cancel',
+    requestFailed: 'Request failed',
+    reloginFailed: 'Failed to log out. Please try again.',
   },
   message: {
     operationSuccess: 'Operation successful',
