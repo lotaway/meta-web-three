@@ -12,7 +12,6 @@ import {
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
 
-// State
 const activeTab = ref('event')
 const loading = ref(false)
 const statistics = ref<{
@@ -29,7 +28,6 @@ const statistics = ref<{
   reviewPending: 0
 })
 
-// Event query params
 const eventQuery = reactive<RiskEventQueryParams>({
   pageNum: 1,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -43,7 +41,6 @@ const eventQuery = reactive<RiskEventQueryParams>({
 const eventList = ref<RiskEvent[]>([])
 const eventTotal = ref(0)
 
-// Dialog state
 const eventDialogVisible = ref(false)
 const eventDetail = ref<RiskEvent>({})
 
@@ -72,7 +69,6 @@ const statusOptions = [
   { label: 'Ignored', value: 2 }
 ]
 
-// Methods
 const getStatistics = async () => {
   try {
     const res = await getRiskStatisticsAPI()
@@ -128,7 +124,7 @@ const handleEventProcess = async (row: RiskEvent) => {
     getEventList()
     getStatistics()
   } catch {
-    // User cancelled or error
+
   }
 }
 
@@ -142,7 +138,7 @@ const handleEventIgnore = async (row: RiskEvent) => {
     getEventList()
     getStatistics()
   } catch {
-    // User cancelled or error
+
   }
 }
 
@@ -179,7 +175,7 @@ onMounted(() => {
   <div class="risk-control-container">
     <el-tabs v-model="activeTab">
       <el-tab-pane label="Risk Events" name="event">
-        <!-- Statistics Cards -->
+
         <el-row :gutter="20" class="statistics-row">
           <el-col :span="6">
             <el-card class="stat-card">
@@ -216,7 +212,6 @@ onMounted(() => {
           </el-col>
         </el-row>
 
-        <!-- Search Form -->
         <el-card class="search-card">
           <el-form :inline="true" :model="eventQuery">
             <el-form-item label="User ID">
@@ -244,7 +239,6 @@ onMounted(() => {
           </el-form>
         </el-card>
 
-        <!-- Event List Table -->
         <el-card class="table-card">
           <el-table :data="eventList" v-loading="loading" stripe>
             <el-table-column prop="eventId" label="Event ID" width="180" />
@@ -300,7 +294,6 @@ onMounted(() => {
       </el-tab-pane>
     </el-tabs>
 
-    <!-- Event Detail Dialog -->
     <el-dialog v-model="eventDialogVisible" title="Risk Event Details" width="600px">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="Event ID">{{ eventDetail.eventId }}</el-descriptions-item>
