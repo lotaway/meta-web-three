@@ -138,7 +138,7 @@ function LoadingView({ colors, t }: { colors: AppColors; t: Translate }) {
   );
 }
 
-function EmptyCartView({ colors, t, onGoShopping }: { colors: AppColors; t: (key: string) => string; onGoShopping: () => void }) {
+function EmptyCartView({ colors, t, onGoShopping }: { colors: AppColors; t: Translate; onGoShopping: () => void }) {
   return (
     <View style={[styles.container, styles.empty, { backgroundColor: colors.background }]}>
       <IconSymbol name="cart.fill" size={100} color={colors.fontColorDisabled} />
@@ -164,7 +164,7 @@ function QuantityStepper({ item, onUpdateQuantity, t }: { item: ShoppingCartItem
   );
 }
 
-function CartItemRow({ item, colors, onToggleCheck, onUpdateQuantity, onRemove, t }: Pick<CartViewProps, 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { item: ShoppingCartItem; t: (key: string, options?: Record<string, unknown>) => string }) {
+function CartItemRow({ item, colors, onToggleCheck, onUpdateQuantity, onRemove, t }: Pick<CartViewProps, 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { item: ShoppingCartItem; t: Translate }) {
   return (
     <View style={styles.cartItem}>
       <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={t('cart.selectItem', { productName: item.productName })} onPress={() => onToggleCheck(item.id)} style={styles.checkbox}>
@@ -184,7 +184,7 @@ function CartItemRow({ item, colors, onToggleCheck, onUpdateQuantity, onRemove, 
   );
 }
 
-function CartItemList({ shoppingCartItems, colors, onToggleCheck, onUpdateQuantity, onRemove, t }: Pick<CartViewProps, 'shoppingCartItems' | 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { t: (key: string, options?: Record<string, unknown>) => string }) {
+function CartItemList({ shoppingCartItems, colors, onToggleCheck, onUpdateQuantity, onRemove, t }: Pick<CartViewProps, 'shoppingCartItems' | 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { t: Translate }) {
   return (
     <ScrollView style={styles.cartList} showsVerticalScrollIndicator={false}>
       {shoppingCartItems.map((item) => (
@@ -200,7 +200,7 @@ function goToCheckout(selectedItems: CheckoutItemParam[]) {
   router.push({ pathname: '/checkout', params: { items: JSON.stringify(selectedItems) } });
 }
 
-function CartActionBar({ selectedItems, selectedTotal, isAllSelected, colors, onToggleAll, t }: Pick<CartViewProps, 'selectedItems' | 'colors' | 'onToggleAll'> & { selectedTotal: string; isAllSelected: boolean; t: (key: string) => string }) {
+function CartActionBar({ selectedItems, selectedTotal, isAllSelected, colors, onToggleAll, t }: Pick<CartViewProps, 'selectedItems' | 'colors' | 'onToggleAll'> & { selectedTotal: string; isAllSelected: boolean; t: Translate }) {
   return (
     <View style={styles.actionSection}>
       <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: isAllSelected }} accessibilityLabel={t('cart.selectAll')} onPress={onToggleAll} style={styles.allCheck}>
