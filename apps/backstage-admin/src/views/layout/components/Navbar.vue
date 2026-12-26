@@ -8,7 +8,6 @@ import { ArrowDown } from '@element-plus/icons-vue'
 import { getLocale, setLocale, t, type LocaleType } from '@/locales'
 import { ElMessage } from 'element-plus'
 
-// Define component name
 defineOptions({
   name: 'Navbar'
 })
@@ -19,29 +18,24 @@ const userStore = useUserStore()
 const sidebar = computed(() => appStore.sidebar)
 const avatar = computed(() => userStore.userInfo.avatar)
 
-// Current locale
 const currentLang = computed(() => getLocale())
 
-// i18n text
 const homeText = computed(() => t('common.home'))
 const logoutText = computed(() => t('common.logout'))
 
-// Handle sidebar toggle
 const handleToggleSideBar = () => {
   appStore.toggleSideBar()
 }
 
-// Handle user logout
 const handleLogout = async () => {
   await userStore.userLogout()
-  // Reload to reinitialize vue-router
+
   location.reload()
 }
 
-// Handle language switch
 const handleSwitchLanguage = (lang: LocaleType) => {
   setLocale(lang)
-  // Reload to apply new locale
+
   location.reload()
 }
 </script>
@@ -51,8 +45,7 @@ const handleSwitchLanguage = (lang: LocaleType) => {
     <el-menu class="navbar" mode="horizontal">
     <hamburger class="hamburger-container" :toggle-click="handleToggleSideBar" :is-active="sidebar.opened"></hamburger>
     <breadcrumb></breadcrumb>
-    
-    <!-- Language Switcher -->
+
     <el-dropdown class="language-container" trigger="click" @command="handleSwitchLanguage">
       <div class="language-wrapper">
         <span class="language-text">{{ currentLang === 'zh-CN' ? t('common.chinese') : 'EN' }}</span>
@@ -71,7 +64,7 @@ const handleSwitchLanguage = (lang: LocaleType) => {
         </el-dropdown-menu>
       </template>
     </el-dropdown>
-    
+
     <el-dropdown class="avatar-container" trigger="click">
       <div class="avatar-wrapper">
         <img class="user-avatar" :src="avatar" :alt="t('imageAlt.userAvatar')">
@@ -143,7 +136,7 @@ const handleSwitchLanguage = (lang: LocaleType) => {
       display: flex;
       align-items: center;
       height: 50px;
-      
+
       .language-text {
         font-size: 14px;
         margin-right: 5px;
