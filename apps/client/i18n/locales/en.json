@@ -246,6 +246,18 @@
     "load_failed_title": "Error",
     "load_failed": "Failed to load the favorite status."
   },
+  "flashCheckout": {
+    "loginRequired": "Please sign in first",
+    "orderFailed": "Failed to place flash sale order",
+    "retry": "Please try again",
+    "summary": "Order summary",
+    "quantity": "Quantity",
+    "quantityUnit": "items",
+    "unitPrice": "Flash sale unit price",
+    "totalAmount": "Total due",
+    "submitOrder": "Submit flash sale order",
+    "title": "Confirm flash sale order",
+  },
   "userInfo": {
     "title": "Edit profile",
     "saving": "Saving...",
