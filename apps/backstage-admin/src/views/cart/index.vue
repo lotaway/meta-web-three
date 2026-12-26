@@ -14,45 +14,37 @@ import {
 
 const { t } = useI18n()
 
-// Query params
 const listQuery = ref({
   pageNum: 1,
   pageSize: 10
 })
 
-// Data
 const list = ref<CartItem[]>([])
 const listLoading = ref(true)
 const total = ref(0)
 
-// Selected rows
 const selectedRows = ref<CartItem[]>([])
 
-// Dialog
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 
-// Add/Edit form
 const formData = ref({
   productId: 0,
   productSkuId: 0,
   quantity: 1
 })
 
-// Promotion type options
 const promotionTypeOptions = [
   { label: 'Discount', value: 'discount' },
   { label: 'Coupon', value: 'coupon' },
   { label: 'Flash Sale', value: 'flash' }
 ]
 
-// Status options
 const statusOptions = [
   { label: 'Normal', value: 0 },
   { label: 'Deleted', value: 1 }
 ]
 
-// Computed
 const totalAmount = computed(() => {
   return list.value.reduce((sum, item) => {
     const price = item.price || 0
@@ -65,7 +57,6 @@ const totalItems = computed(() => {
   return list.value.reduce((sum, item) => sum + item.quantity, 0)
 })
 
-// Methods
 const handleQuery = () => {
   listLoading.value = true
   getCartListWithPromotionAPI()
@@ -137,7 +128,7 @@ const handleUpdateQuantity = (row: CartItem, quantity: number) => {
     ElMessage.warning('Quantity must be greater than 0')
     return
   }
-  
+
   updateCartQuantityAPI(row.id, quantity)
     .then(() => {
       ElMessage.success('Updated successfully')
@@ -212,7 +203,6 @@ const getPromotionTypeLabel = (type?: string) => {
   return option ? option.label : '-'
 }
 
-// Lifecycle
 onMounted(() => {
   handleQuery()
 })
@@ -220,7 +210,7 @@ onMounted(() => {
 
 <template>
   <div class="cart-container">
-    <!-- Header -->
+
     <div class="header">
       <h2>
         <ShoppingCart class="icon" />
@@ -242,7 +232,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Statistics -->
     <div class="statistics">
       <el-card class="stat-card">
         <div class="stat-label">Total Items</div>
@@ -258,7 +247,6 @@ onMounted(() => {
       </el-card>
     </div>
 
-    <!-- Table -->
     <el-table
       v-loading="listLoading"
       :data="list"
@@ -339,7 +327,6 @@ onMounted(() => {
       </el-table-column>
     </el-table>
 
-    <!-- Add/Edit Dialog -->
     <el-dialog
       v-model="dialogVisible"
       title="Add Cart Item"
