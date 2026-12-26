@@ -87,8 +87,7 @@
     - 检查 `server/common/pom.xml` 与父 POM 中的依赖管理，区分基础必需依赖和可选集成依赖。
     - SpringDoc MVC UI 已改为 common 的 optional 依赖；全部 13 个 Servlet 服务均在各自 POM 显式声明 `springdoc-openapi-starter-webmvc-ui`，gateway 继续排除 MVC UI 并只声明 `springdoc-openapi-starter-webflux-ui`。Swagger `OpenAPI` Bean 已拆为 classpath 条件自动配置，`SwaggerConfig` 自身也有 classpath 条件，避免宽组件扫描绕过可选依赖边界。
     - 后续发现 platform、blockchain、mall-catalog 的 SpringDoc MVC starter 在两个提交中重复声明；已删除重复 dependency block，保留每个服务唯一的显式声明。
-    - JWT helper 已从通用安全 Bean 自动配置拆出为独立 `JwtAutoConfiguration`，增加 JJWT classpath 条件；没有 JJWT 的服务即使开启错误配置也不会加载 `UserJwtUtil`，并补充缺少 JJWT 时跳过的测试。
-    - RocksDB native runtime 已改为 Maven optional；默认 `logback-spring.xml` 不再引用 RocksDB appender，新增需服务显式通过 `logging.config` 选择的 `logback-rocksdb-spring.xml`；`LogQueryAutoConfiguration`/`LogQueryController` 增加 RocksDB classpath 条件，`RocksDBManager` 不再依赖宽组件扫描注册。当前无服务启用 RocksDB 功能，因此无需给现有服务补充该依赖。 RocksDB appender 的序号改用 AtomicLong，并在重启时从持久化的最后序号加一恢复，避免并发写入竞争和重启后序号回退。 `RocksDBManager` 的 getLogs/cleanExpired/clean 也统一使用 try-with-resources 关闭 RocksIterator，避免 native iterator 泄漏。 common 中剩余 javax.annotation PostConstruct/PreDestroy 已迁移为 Jakarta，Nullable 改为 Spring 的 `@Nullable`，避免 Spring Boot 3 下隐式依赖旧 javax API。 RocksDB Options 改为 try-with-resources，Manager 增加 PreDestroy 关闭数据库并清空引用，过期清理忽略损坏的非数字时间戳 key。 getLogs/clean 的 key prefix 追加分隔符，避免 `order` 前缀误匹配 `order-return` 等相邻类型。 继续静态审查发现 LogRocksDBAppender 与 LogQueryService 会分别打开同一路径，导致 RocksDB LOCK 冲突；现由 LogQueryService 复用活动 appender 的数据库句柄，未启用 appender 时才自行打开，并且只关闭自己拥有的句柄。 LogRocksDBAppender 启动失败时也会关闭已打开的 DB，避免异常路径遗留 LOCK。
+    - JWT helper 已从通用安全 Bean 自动配置拆出为独立 `JwtAutoConfiguration`，增加 JJWT classpath 条件；没有 JJWT 的服务即使开启错误配置也不会加载 `UserJwtUtil`，并补充缺少 JJWT 时跳过的测试。    - RocksDB native runtime 已改为 Maven optional；默认 `logback-spring.xml` 不再引用 RocksDB appender，新增需服务显式通过 `logging.config` 选择的 `logback-rocksdb-spring.xml`；`LogQueryAutoConfiguration`/`LogQueryController` 增加 RocksDB classpath 条件，`RocksDBManager` 不再依赖宽组件扫描注册。当前无服务启用 RocksDB 功能，因此无需给现有服务补充该依赖。 RocksDB appender 的序号改用 AtomicLong，并在重启时从持久化的最后序号加一恢复，避免并发写入竞争和重启后序号回退。 `RocksDBManager` 的 getLogs/cleanExpired/clean 也统一使用 try-with-resources 关闭 RocksIterator，避免 native iterator 泄漏。 common 中剩余 javax.annotation PostConstruct/PreDestroy 已迁移为 Jakarta，Nullable 改为 Spring 的 `@Nullable`，避免 Spring Boot 3 下隐式依赖旧 javax API。 RocksDB Options 改为 try-with-resources，Manager 增加 PreDestroy 关闭数据库并清空引用，过期清理忽略损坏的非数字时间戳 key。 getLogs/clean 的 key prefix 追加分隔符，避免 `order` 前缀误匹配 `order-return` 等相邻类型。 继续静态审查发现 LogRocksDBAppender 与 LogQueryService 会分别打开同一路径，导致 RocksDB LOCK 冲突；现由 LogQueryService 复用活动 appender 的数据库句柄，未启用 appender 时才自行打开，并且只关闭自己拥有的句柄。 LogRocksDBAppender 启动失败时也会关闭已打开的 DB，避免异常路径遗留 LOCK。
     - Lombok 已改为 common optional；gateway/finance/erp-management 因源码使用 Lombok 注解而补充 `provided` 直接依赖，其他使用方已在各自 POM 显式声明。
     - `spring-boot-starter-web` 已改为 common optional；platform/factory/ai/scm-inventory/scm-logistics/finance/erp-management/blockchain 8 个 Servlet 服务补充直接依赖，catalog/trade/user/social/data-pipeline 原本已直接声明，gateway 保持仅声明 WebFlux，避免 common 把 Spring MVC 传递给 Reactive Gateway。
     - CI 编译验证发现 common 含有生成后的 gRPC/Protobuf Java API，且多个服务直接引用这些消息/Stub；已恢复 `grpc-protobuf`、`grpc-stub`、`protobuf-java` 作为 common 公共 RPC API 的必需依赖，仅将没有服务端通道创建代码使用的 `grpc-netty` 传输实现保留为 optional。
@@ -177,8 +176,7 @@
 - 已修复（client）：`app/auth/login.tsx` 的状态/验证/登录动作提取至 `login.controller.ts`，样式提取至 `login.styles.ts`，UI 文件从 607 行降至 315 行。
 - 已修复（client）：`app/checkout.tsx` 的订单创建、支付流程、状态管理和加载逻辑提取至 `checkout.controller.ts`，UI 文件从 560 行降至 111 行。
 - 已清理（client）：优惠券列表移除指向不存在页面的伪点击跳转并用运行时类型守卫解析 API 数据；个人资料和钱包页移除 `any` 断言；钱包操作图标改为受 IconSymbol 名称类型约束，并补齐对应 Material Icons 映射。
-- 已重构（client API）：`ApiClient` 增加类型化 query 参数支持，统一编码数组/基础类型并跳过 nullish 值；修复品牌与订单查询原先把参数对象当作 `RequestInit` 传入而未编码到 URL 的问题；移除 API 响应拦截器及请求参数中的 `any` 断言，购物车/用户资料 mutation 改为 `Record<string, unknown>`。
-- 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
+- 已重构（client API）：`ApiClient` 增加类型化 query 参数支持，统一编码数组/基础类型并跳过 nullish 值；修复品牌与订单查询原先把参数对象当作 `RequestInit` 传入而未编码到 URL 的问题；移除 API 响应拦截器及请求参数中的 `any` 断言，购物车/用户资料 mutation 改为 `Record<string, unknown>`。- 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
 - 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
 - 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
 - 已修复（client/API contract）：新增 `adapters/orderAdapter.ts`，将后端订单详情 `{ order: OrderDO, items: OrderItemDO[] }` 运行时校验并映射为客户端详情 ViewModel，明确映射订单状态、订单号、商品图片/单价/数量、金额和时间；详情、取消、确认收货、客服会话、退款历史及退款提交改走带 SecureStore Bearer token 拦截器的 `apiClient`，移除订单详情/退款页硬编码 `DEFAULT_USER_ID` 和无认证 `fetch`；评价页改用 AuthContext 当前用户 ID，底部评价入口携带真实商品信息。未运行构建或测试，按约定留待最后验证。
@@ -263,12 +261,12 @@
   - 已完成：发布端 `publishToKafka` 统一经 `DigitalTwinEventPayload.of()` 注入 eventId/eventType/timestamp；消费端 12 个 listener 同时监听带/不带 `digital-twin.` 前缀的 topic 并归一化分发，广播改为结构化 payload（补齐 eventId/`eventType`/timestamp），补 2 个消费端 + 1 个发布端断言测试。
   - 已完成：`EventType` 增加事件类型到 payload 类的映射；`KafkaEventConsumer` 按 `eventType` 反序列化为具体子类、移除无检查强转，畸形/未知类型抛 `EventDeserializationException`，新增 4 项 sdk 测试；全量 server 编译通过。（13414491）
   - 已修复：`ALERT_CREATED` Kafka payload 复用完整领域告警字段（alertId/code/device/workshop/level/type/title/description/status/occurredAt/createdAt）；`PRODUCTION_OUTPUT_UPDATED` Kafka payload 与 WebSocket 共用完整 lineCode/output/stats 数据，前端可直接消费而无需回查。
+  - 已修复（admin WebSocket）：`useDigitalTwinEvents` 在手动断开或组件卸载后不再自动重连；连接中/已连接时阻止重复建连，并忽略旧 socket 的生命周期回调，避免重复连接与卸载后后台重连。代码已合并，自动化验证留待最终测试阶段。
   - 遗留（MEDIUM）：65 种事件仍只有 5 个 payload 类；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者；发布/消费失败仅记日志未走 DLT。
 
 ### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
 
-> 环境探测结论（2026-11-27）：Windows 原生缺 Solana/Anchor CLI 与 SBF 工具，必须在 WSL 中操作；
-> WSL 已具备 solana-cli 3.1.10、anchor-cli 1.0.0、cargo-build-sbf 3.1.10（platform-tools v1.52），
+> 环境探测结论（2026-11-27）：Windows 原生缺 Solana/Anchor CLI 与 SBF 工具，必须在 WSL 中操作；> WSL 已具备 solana-cli 3.1.10、anchor-cli 1.0.0、cargo-build-sbf 3.1.10（platform-tools v1.52），
 > devnet RPC 与 npm registry 可达，`anchor build` 已成功产出 `.so` 与 IDL（项目在 `/mnt/c` 首次编译约 6 分钟）。
 > 程序 ID 已同步为部署 keypair 的 `FiSvBZn8sSV3r8xC6PcEC59D8oBeDUj2sdS9Jdppq9oW`。
 
