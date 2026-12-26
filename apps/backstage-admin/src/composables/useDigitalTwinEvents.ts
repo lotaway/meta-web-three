@@ -28,6 +28,7 @@ export function useDigitalTwinEvents(
   const connected = ref(false)
   let socket: WebSocket | null = null
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  let active = true
   let dedup: EventDedupState = { lastTimestamp: 0, seenIds: [] }
 
   function handleMessage(raw: string) {
@@ -48,23 +49,34 @@ export function useDigitalTwinEvents(
   }
 
   function connect() {
+    if (!active || socket?.readyState === WebSocket.OPEN || socket?.readyState === WebSocket.CONNECTING) return
     const token = userStore.userInfo.token
     if (!token) return
-    socket = new WebSocket(buildWsUrl(token))
-    socket.onopen = () => { connected.value = true }
-    socket.onmessage = (msg) => handleMessage(String(msg.data))
-    socket.onclose = () => {
-      connected.value = false
-      reconnectTimer = setTimeout(connect, 3000)
+
+    const currentSocket = new WebSocket(buildWsUrl(token))
+    socket = currentSocket
+    currentSocket.onopen = () => {
+      if (socket === currentSocket) connected.value = true
     }
-    socket.onerror = () => { socket?.close() }
+    currentSocket.onmessage = (msg) => handleMessage(String(msg.data))
+    currentSocket.onclose = () => {
+      if (socket === currentSocket) {
+        socket = null
+        connected.value = false
+      }
+      if (active) reconnectTimer = setTimeout(connect, 3000)
+    }
+    currentSocket.onerror = () => currentSocket.close()
   }
 
   function disconnect() {
+    active = false
     if (reconnectTimer) clearTimeout(reconnectTimer)
-    socket?.close()
+    reconnectTimer = null
+    const currentSocket = socket
     socket = null
     connected.value = false
+    currentSocket?.close()
   }
 
   onMounted(connect)
