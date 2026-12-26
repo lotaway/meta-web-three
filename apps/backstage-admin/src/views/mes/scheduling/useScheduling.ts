@@ -13,6 +13,7 @@ import {
   addOperationsAPI,
   getResourceListAPI,
   createResourceAPI,
+  updateResourceAPI,
   deleteResourceAPI,
   type ScheduleOrder,
   type ScheduleResult,
@@ -151,8 +152,8 @@ function formatDate(dateStr: string) {
 async function getList() {
   listLoading.value = true
   try {
-    const params: Record<string, unknown> = {}
-    if (listQuery.value.status) params.status = listQuery.value.status
+    const params: { status?: ScheduleOrder['status']; workshopId?: string } = {}
+    if (listQuery.value.status) params.status = listQuery.value.status as ScheduleOrder['status']
     if (listQuery.value.workshopId) params.workshopId = listQuery.value.workshopId
     const res = await getScheduleOrderListAPI(params)
     orderList.value = res.data || []
@@ -294,7 +295,9 @@ async function handleComplete(row: ScheduleOrder) {
     await completeOrderAPI(row.id!)
     ElMessage.success(t('mes.scheduling.completeSuccess'))
     getList()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel') ElMessage.error(t('common.operationFailed'))
+  }
 }
 
 async function handleCancel(row: ScheduleOrder) {
