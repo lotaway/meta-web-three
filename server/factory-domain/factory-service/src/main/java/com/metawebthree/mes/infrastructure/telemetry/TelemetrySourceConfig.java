@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
 
@@ -35,9 +36,10 @@ public class TelemetrySourceConfig {
     public TelemetrySource mqttTelemetrySource(MqttTelemetrySubscriber subscriber,
                                                TelemetryNormalizer normalizer,
                                                TelemetryMappingProperties properties,
-                                               TelemetryFailureService failureService) {
+                                               ObjectProvider<TelemetryFailureService> failureServiceProvider) {
         subscriber.setTopicFilters(properties.getTopicPatterns());
-        return new MqttTelemetrySource(subscriber, normalizer, properties.getSourceName(), failureService);
+        return new MqttTelemetrySource(
+            subscriber, normalizer, properties.getSourceName(), failureServiceProvider.getIfAvailable());
     }
 
     // Simulated PLC source: demo/test only, never enabled by default. Produces
