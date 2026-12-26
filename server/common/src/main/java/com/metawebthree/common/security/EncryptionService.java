@@ -144,7 +144,11 @@ public class EncryptionService {
     }
 
     private boolean isPlainPhone(String value) {
-        return value.matches("[+()0-9\\s-]+");
+        if (!value.matches("[+()0-9\\s-]+")) {
+            return false;
+        }
+        int digits = value.replaceAll("\\D", "").length();
+        return digits >= 7 && digits <= 15;
     }
 
     private boolean isCiphertext(String value) {
