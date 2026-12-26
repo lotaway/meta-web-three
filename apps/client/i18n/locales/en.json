@@ -17,7 +17,8 @@
     },
     "ok": "OK",
     "no_more_data": "No more data",
-    "back": "Back"
+    "back": "Back",
+    "close": "Close"
   },
   "auth": {
     "login_title": "Login",
@@ -404,5 +405,29 @@
     "selectAll": "Select all",
     "total": "Total",
     "checkout": "Checkout"
+  },
+  "checkout": {
+    "paymentMethod": "Payment method",
+    "wechatPay": "WeChat Pay",
+    "alipay": "Alipay",
+    "bankCard": "Bank card",
+    "selectAddress": "Select a delivery address",
+    "selectedAddress": "Delivery address: {{name}}, {{phone}}",
+    "changeAddressHint": "Double-tap to choose or change the delivery address",
+    "coupon": "Coupon",
+    "selectCoupon": "Select a coupon",
+    "clearCoupon": "Clear selected coupon",
+    "selectedCoupon": "Selected coupon: {{name}}",
+    "couponMinimumSpend": "Spend at least ¥{{amount}}",
+    "validUntil": "Valid until {{date}}",
+    "couponUseTypeAll": "Available for all products",
+    "couponUseTypeCategory": "Available for selected categories",
+    "couponUseTypeProduct": "Available for selected products",
+    "couponOption": "{{name}}, discount ¥{{amount}}, minimum spend ¥{{minPoint}}",
+    "noAvailableCoupons": "No available coupons",
+    "selectCouponTitle": "Select a coupon",
+    "orderInfo": "Order information",
+    "orderNumber": "Order number: {{orderId}}",
+    "orderItems": "Products: {{items}}"
   }
 }
