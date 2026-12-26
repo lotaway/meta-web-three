@@ -64,6 +64,8 @@ export default {
     logoutMessage: '你已被登出，可以取消继续留在该页面，或者重新登录',
     reLogin: '重新登录',
     stayCurrentPage: '取消',
+    requestFailed: '请求失败',
+    reloginFailed: '退出登录失败，请重试',
   },
   message: {
     operationSuccess: '操作成功',
