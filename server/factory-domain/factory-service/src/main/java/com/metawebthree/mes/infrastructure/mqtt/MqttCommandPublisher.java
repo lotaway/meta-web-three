@@ -65,8 +65,7 @@ public class MqttCommandPublisher {
             log.info("MQTT published to {}: {}", topic, payload);
             return true;
         } catch (MqttException e) {
-            log.error("MQTT publish failed for {}", equipmentCode, e);
-            return false;
+            throw new IllegalStateException("MQTT publish failed for " + equipmentCode, e);
         }
     }
 
