@@ -72,7 +72,7 @@ const {
 
       <el-tab-pane :label="t('finance.accountSubjects')"  name="subjects">
         <div class="section-toolbar">
-          <el-button type="primary" @click="subjectDialog = true">Create Subject</el-button>
+          <el-button type="primary" @click="subjectDialog = true">{{ t('finance.createSubject') }}</el-button>
         </div>
         <el-table :data="subjects" border stripe v-loading="loading">
           <el-table-column prop="subjectCode" :label="t('finance.code')"  width="110" />
@@ -94,7 +94,7 @@ const {
 
       <el-tab-pane :label="t('finance.accounts')"  name="accounts">
         <div class="section-toolbar">
-          <el-button type="primary" @click="accountDialog = true">Create Account</el-button>
+          <el-button type="primary" @click="accountDialog = true">{{ t('finance.createAccount') }}</el-button>
         </div>
         <el-table :data="accounts" border stripe>
           <el-table-column prop="accountCode" :label="t('finance.code')"  width="110" />
@@ -119,7 +119,7 @@ const {
 
       <el-tab-pane :label="t('finance.vouchers')"  name="vouchers">
         <div class="section-toolbar">
-          <el-button type="primary" @click="voucherDialog = true">Create Voucher</el-button>
+          <el-button type="primary" @click="voucherDialog = true">{{ t('finance.createVoucher') }}</el-button>
         </div>
         <el-table :data="vouchers" border stripe>
           <el-table-column prop="voucherNo" :label="t('finance.number')"  width="130" />
@@ -146,7 +146,7 @@ const {
       <el-tab-pane :label="t('finance.arAp')"  name="arap">
         <el-tabs>
           <el-tab-pane :label="t('finance.accountsReceivable')"  name="ar">
-            <div class="section-toolbar"><el-button type="primary" @click="arDialog = true">Create AR</el-button></div>
+            <div class="section-toolbar"><el-button type="primary" @click="arDialog = true">{{ t('finance.createAr') }}</el-button></div>
             <el-table :data="arRecords" border stripe>
               <el-table-column prop="documentCode" :label="t('finance.documentCode')"  width="130" />
               <el-table-column prop="customerOrSupplierName" :label="t('finance.customer')"  min-width="150" />
@@ -157,7 +157,7 @@ const {
             </el-table>
           </el-tab-pane>
           <el-tab-pane :label="t('finance.accountsPayable')"  name="ap">
-            <div class="section-toolbar"><el-button type="primary" @click="apDialog = true">Create AP</el-button></div>
+            <div class="section-toolbar"><el-button type="primary" @click="apDialog = true">{{ t('finance.createAp') }}</el-button></div>
             <el-table :data="apRecords" border stripe>
               <el-table-column prop="documentCode" :label="t('finance.documentCode')"  width="130" />
               <el-table-column prop="customerOrSupplierName" :label="t('finance.supplier')"  min-width="150" />
@@ -196,7 +196,7 @@ const {
               <el-table-column prop="productCode" :label="t('finance.product')"  width="120" />
               <el-table-column prop="varianceType" :label="t('finance.type')"  width="120" />
               <el-table-column prop="varianceAmount" :label="t('finance.amount')"  width="110" />
-              <el-table-column prop="variancePercentage" label="%" width="80" />
+              <el-table-column prop="variancePercentage" :label="t('finance.percentage')"  width="80" />
             </el-table>
           </el-tab-pane>
         </el-tabs>
