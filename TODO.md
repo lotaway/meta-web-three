@@ -173,6 +173,7 @@
   - 已修复（client）：API 拦截器不再在 `interceptors.ts` 模块导入时修改全局 `apiClient`；改为 `initializeApiInterceptors()` 内幂等注册，并由 Expo 根布局显式初始化。
 - 已修复（client）：`ApiClient` 统一通过 `Headers` 规范化 RequestInit headers，避免 `Headers` 实例/tuple headers 被对象展开丢失；错误响应体先读取文本再尝试 JSON 解析，避免 JSON 解析失败后重复读取已消费 body；POST/PUT/PATCH 对 `false`、`0`、空字符串和 `null` 等 falsy payload 仍正常 JSON 序列化。
 - 已修复（client）：`AuthContext` 原先从 tokenStorage 导入的 `setToken` 被同名 React state setter 遮蔽，登录流程只更新内存状态、未持久化 token；现将存储函数显式别名为 `persistToken`，状态 setter 改为 `setAuthToken`，并删除未使用的 `DEFAULT_USER_ID` 导入。
+- 已重构（client）：通知页拆分为 controller hook 与独立 view；API 请求从 `AuthContext.userId` 读取当前用户 ID，不再使用 `DEFAULT_USER_ID`；通知分类、时间描述、确认弹窗和错误反馈统一接入中英文 i18n，并为返回、全部已读、分类切换及通知卡片补充无障碍语义。自动化验证留待最终测试阶段。
 - 已重构（client）：`AuthContext` 统一通过 `persistSession()` 持久化密码、SSO、手机号及通用登录会话，并通过 `loadUserProfile()` 统一校验和缓存用户资料，减少重复存储逻辑。
 - 已重构（client）：将认证 API 请求、会话持久化/恢复、用户资料加载、手机号/SSO 登录和注册流程提取到 `contexts/auth/authSession.ts`；`AuthContext.tsx` 仅保留 React 状态编排，删除注册 payload 的 `any` 类型。
 - 已修复（client）：SecureStore token TTL 元数据缺失或非数字时不再被视为永不过期；`getToken()` 返回 null，显式清理会删除无效会话；`setToken()` 对非正数或非有限 TTL 回退到默认 TTL。
