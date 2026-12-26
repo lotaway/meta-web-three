@@ -235,9 +235,21 @@ const handleEdit = (row: Project) => {
   dialogVisible.value = true
 }
 
-const handleView = (row: Project) => {
-  // TODO: Navigate to detail page
-  ElMessage.info(t('project.viewDetail') + row.projectName)
+const handleView = async (row: Project) => {
+  viewProject.value = undefined
+  viewDialogVisible.value = true
+  try {
+    const res = await getProjectById(row.id)
+    if (res.data.code !== 200 || !res.data.data) {
+      viewDialogVisible.value = false
+      ElMessage.error(t('project.loadDetailFailed'))
+      return
+    }
+    viewProject.value = res.data.data
+  } catch {
+    viewDialogVisible.value = false
+    ElMessage.error(t('project.loadDetailFailed'))
+  }
 }
 
 const handleDelete = async (row: Project) => {
@@ -247,14 +259,19 @@ const handleDelete = async (row: Project) => {
     if (res.data.code === 200) {
       ElMessage.success(t('common.deleteSuccess'))
       getList()
+    } else {
+      ElMessage.error(t('project.deleteFailed'))
     }
-  } catch {
-    // cancel
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('project.deleteFailed'))
   }
 }
 
 const applySubmitResult = (code: string | number, successKey: string) => {
-  if (code !== 200) return
+  if (code !== 200) {
+    ElMessage.error(t('project.submitFailed'))
+    return
+  }
   ElMessage.success(t(successKey))
   dialogVisible.value = false
   getList()
@@ -272,7 +289,7 @@ const submitForm = async () => {
     const res = await createProject(form)
     applySubmitResult(res.data.code, 'common.createSuccess')
   } catch {
-    // error
+    ElMessage.error(t('project.submitFailed'))
   }
 }
 
