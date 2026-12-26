@@ -1,10 +1,8 @@
 package com.metawebthree.mes.application.telemetry;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.metawebthree.mes.application.telemetry.port.TelemetryFailureRecorder;
-import com.metawebthree.mes.infrastructure.persistence.dataobject.ScadaTelemetryFailureDO;
-import com.metawebthree.mes.infrastructure.persistence.mapper.ScadaTelemetryFailureMapper;
+import com.metawebthree.mes.domain.entity.scada.TelemetryFailure;
+import com.metawebthree.mes.domain.repository.scada.TelemetryFailureRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -14,18 +12,17 @@ import java.util.List;
 public class TelemetryFailureService implements TelemetryFailureRecorder {
 
     private static final String STATUS_OPEN = "OPEN";
-    private static final String STATUS_RESOLVED = "RESOLVED";
 
-    private final ScadaTelemetryFailureMapper mapper;
+    private final TelemetryFailureRepository repository;
 
-    public TelemetryFailureService(ScadaTelemetryFailureMapper mapper) {
-        this.mapper = mapper;
+    public TelemetryFailureService(TelemetryFailureRepository repository) {
+        this.repository = repository;
     }
 
     @Override
     public void record(String sourceName, String topic, String payload, String pointPayload,
                        String failureStage, Throwable error) {
-        ScadaTelemetryFailureDO failure = new ScadaTelemetryFailureDO();
+        TelemetryFailure failure = new TelemetryFailure();
         failure.setSourceName(sourceName);
         failure.setTopic(topic);
         failure.setPayload(payload);
@@ -34,29 +31,15 @@ public class TelemetryFailureService implements TelemetryFailureRecorder {
         failure.setErrorMessage(formatError(error));
         failure.setStatus(STATUS_OPEN);
         failure.setReceivedAt(LocalDateTime.now());
-        if (mapper.insert(failure) != 1) {
-            throw new IllegalStateException("Failed to persist telemetry failure event");
-        }
+        repository.save(failure);
     }
 
-    public List<ScadaTelemetryFailureDO> findOpen(int limit) {
-        int boundedLimit = Math.max(1, Math.min(limit, 200));
-        LambdaQueryWrapper<ScadaTelemetryFailureDO> query = new LambdaQueryWrapper<>();
-        query.eq(ScadaTelemetryFailureDO::getStatus, STATUS_OPEN)
-            .orderByAsc(ScadaTelemetryFailureDO::getReceivedAt)
-            .last("LIMIT " + boundedLimit);
-        return mapper.selectList(query);
+    public List<TelemetryFailure> findOpen(int limit) {
+        return repository.findOpen(limit);
     }
 
     public boolean resolve(Long id, String resolvedBy, String resolutionNote) {
-        LambdaUpdateWrapper<ScadaTelemetryFailureDO> update = new LambdaUpdateWrapper<>();
-        update.eq(ScadaTelemetryFailureDO::getId, id)
-            .eq(ScadaTelemetryFailureDO::getStatus, STATUS_OPEN)
-            .set(ScadaTelemetryFailureDO::getStatus, STATUS_RESOLVED)
-            .set(ScadaTelemetryFailureDO::getResolvedAt, LocalDateTime.now())
-            .set(ScadaTelemetryFailureDO::getResolvedBy, resolvedBy)
-            .set(ScadaTelemetryFailureDO::getResolutionNote, resolutionNote);
-        return mapper.update(null, update) > 0;
+        return repository.resolve(id, resolvedBy, resolutionNote);
     }
 
     private String formatError(Throwable error) {
