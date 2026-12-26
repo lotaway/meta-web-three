@@ -1,11 +1,12 @@
 package com.metawebthree.mes.infrastructure.mqtt;
 
 import lombok.extern.slf4j.Slf4j;
-
-import java.nio.charset.StandardCharsets;
 import org.eclipse.paho.client.mqttv3.*;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
+import org.eclipse.paho.client.mqttv3.persist.MqttDefaultFilePersistence;
 
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.function.BiConsumer;
 
 @Slf4j
@@ -15,19 +16,31 @@ public class MqttTelemetrySubscriber {
     private final String clientId;
     private final String topicPrefix;
     private final boolean enabled;
-    private java.util.List<String> topicFilters;
+    private final boolean cleanSession;
+    private final String persistenceDirectory;
+    private List<String> topicFilters;
     private MqttClient client;
     private BiConsumer<String, String> messageHandler;
 
     public MqttTelemetrySubscriber(String brokerUrl, String clientId, String topicPrefix, boolean enabled) {
+        this(brokerUrl, clientId, topicPrefix, enabled, true, "./data/mqtt");
+    }
+
+    public MqttTelemetrySubscriber(String brokerUrl, String clientId, String topicPrefix,
+                                   boolean enabled, boolean cleanSession, String persistenceDirectory) {
+        if (!cleanSession && (clientId == null || clientId.isBlank())) {
+            throw new IllegalArgumentException("A stable MQTT client ID is required for persistent sessions");
+        }
         this.brokerUrl = brokerUrl;
         this.clientId = clientId;
         this.topicPrefix = topicPrefix;
         this.enabled = enabled;
-        this.topicFilters = java.util.List.of(topicPrefix + "+/telemetry");
+        this.cleanSession = cleanSession;
+        this.persistenceDirectory = persistenceDirectory;
+        this.topicFilters = List.of(topicPrefix + "+/telemetry");
     }
 
-    public void setTopicFilters(java.util.List<String> topicFilters) {
+    public void setTopicFilters(List<String> topicFilters) {
         if (topicFilters != null && !topicFilters.isEmpty()) this.topicFilters = topicFilters;
     }
 
@@ -41,9 +54,13 @@ public class MqttTelemetrySubscriber {
             return;
         }
         try {
-            client = new MqttClient(brokerUrl, clientId, new MemoryPersistence());
+            MqttClientPersistence persistence = cleanSession
+                ? new MemoryPersistence()
+                : new MqttDefaultFilePersistence(persistenceDirectory);
+            client = new MqttClient(brokerUrl, clientId, persistence);
+            client.setManualAcks(true);
             MqttConnectOptions opts = new MqttConnectOptions();
-            opts.setCleanSession(true);
+            opts.setCleanSession(cleanSession);
             opts.setAutomaticReconnect(true);
             opts.setConnectionTimeout(30);
             opts.setKeepAliveInterval(60);
@@ -53,24 +70,29 @@ public class MqttTelemetrySubscriber {
             }
             log.info("MQTT subscriber connected to {} subscribed to {}", brokerUrl, topicFilters);
         } catch (MqttException e) {
-            if (client != null) {
-                try {
-                    client.close();
-                } catch (MqttException closeException) {
-                    e.addSuppressed(closeException);
-                } finally {
-                    client = null;
-                }
-            }
+            closeAfterConnectionFailure(e);
             throw new IllegalStateException("MQTT subscriber connection failed for " + brokerUrl, e);
         }
     }
 
-    private void handleMessage(String topic, MqttMessage message) {
+    private void closeAfterConnectionFailure(MqttException error) {
+        if (client == null) return;
+        try {
+            client.close();
+        } catch (MqttException closeException) {
+            error.addSuppressed(closeException);
+        } finally {
+            client = null;
+        }
+    }
+
+    private void handleMessage(String topic, MqttMessage message) throws Exception {
+        if (messageHandler == null) throw new IllegalStateException("MQTT telemetry message handler is not registered");
         String payload = new String(message.getPayload(), StandardCharsets.UTF_8);
         log.debug("MQTT received from {}: {} bytes", topic, payload.length());
-        if (messageHandler != null) {
-            messageHandler.accept(topic, payload);
+        messageHandler.accept(topic, payload);
+        if (message.getQos() > 0) {
+            client.messageArrivedComplete(message.getId(), message.getQos());
         }
     }
 
