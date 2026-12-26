@@ -22,9 +22,10 @@ import { assertSuccess } from '@/src/lib/api/errors'
 
 interface BrandItem {
   id: number
-  name: string
-  logo: string
-  firstLetter: string
+  brandId: number
+  brandName: string
+  brandLogo: string
+  createTime: string
 }
 
 interface ApiResponse<T> {
@@ -59,7 +60,7 @@ async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetS
       params: { brandId }
     })
     assertSuccess(response, t('brandAttention.deleteFailed'))
-    setBrands(previous => previous.filter(item => item.id !== brandId))
+    setBrands(previous => previous.filter(item => item.brandId !== brandId))
   } catch {
     Alert.alert(t('common.error'), t('brandAttention.deleteFailed'))
   }
@@ -96,6 +97,7 @@ function useBrandAttentionController() {
   )
 
   const handleDelete = useCallback((brandId: number) => {
+    if (!userId) return
     Alert.alert(t('brandAttention.removeTitle'), t('brandAttention.removeConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
@@ -104,7 +106,7 @@ function useBrandAttentionController() {
         onPress: () => void deleteBrand(brandId, state.setBrands, t)
       }
     ])
-  }, [state.setBrands, t])
+  }, [state.setBrands, t, userId])
 
   return {
     t,
@@ -157,14 +159,13 @@ function EmptyBrands({ colors, t }: Pick<AttentionController, 'colors' | 't'>) {
 function BrandItemRow({ item, colors, handleDelete, t }: Pick<AttentionController, 'colors' | 'handleDelete' | 't'> & { item: BrandItem }) {
   return (
     <View style={[styles.brandItem, { backgroundColor: colors.card }]}>
-      <Image source={{ uri: item.logo || 'https://via.placeholder.com/60' }} style={styles.brandLogo} accessibilityLabel={item.name} />
+      <Image source={{ uri: item.brandLogo || 'https://via.placeholder.com/60' }} style={styles.brandLogo} accessibilityLabel={item.brandName} />
       <View style={styles.brandInfo}>
-        <Text style={[styles.brandName, { color: colors.text }]}>{item.name}</Text>
-        <Text style={[styles.brandLetter, { color: colors.textSecondary }]}>{item.firstLetter}</Text>
+        <Text style={[styles.brandName, { color: colors.text }]}>{item.brandName}</Text>
       </View>
       <TouchableOpacity
         style={styles.deleteBtn}
-        onPress={() => handleDelete(item.id)}
+        onPress={() => handleDelete(item.brandId)}
         accessibilityRole="button"
         accessibilityLabel={t('brandAttention.removeBrand', { name: item.name })}
       >
@@ -245,9 +246,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
     marginBottom: 4
-  },
-  brandLetter: {
-    fontSize: 12
   },
   deleteBtn: { padding: 8 }
 })
