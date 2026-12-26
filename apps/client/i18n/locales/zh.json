@@ -188,6 +188,9 @@
     "tracking_no": "运单号",
     "phone": "联系电话",
     "copy": "复制",
+    "share": "分享",
+    "share_failed": "无法分享运单号",
+    "call_failed": "无法打开拨号界面",
     "call": "拨打",
     "no_traces": "暂无物流信息"
   },
