@@ -24,7 +24,9 @@ interface WalletData {
   commissionBalance: number;
 }
 
-const QUICK_ACTIONS: { labelKey: string; icon: React.ComponentProps<typeof IconSymbol>['name']; color: string }[] = [
+type WalletActionKey = 'wallet.actions.topUp' | 'wallet.actions.withdraw' | 'wallet.actions.transactions';
+
+const QUICK_ACTIONS: { labelKey: WalletActionKey; icon: React.ComponentProps<typeof IconSymbol>['name']; color: string }[] = [
   { labelKey: 'wallet.actions.topUp', icon: 'arrow.up.circle.fill', color: '#FF6B35' },
   { labelKey: 'wallet.actions.withdraw', icon: 'arrow.down.circle.fill', color: '#4CAF50' },
   { labelKey: 'wallet.actions.transactions', icon: 'clock.arrow.circlepath', color: '#2196F3' },
