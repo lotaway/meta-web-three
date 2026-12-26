@@ -17,7 +17,6 @@ import {
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
 
-// State
 const loading = ref(false)
 const activeTab = ref('activities')
 const statistics = ref<GroupBuyStatistics>({
@@ -28,7 +27,6 @@ const statistics = ref<GroupBuyStatistics>({
   totalOrders: 0
 })
 
-// Query params
 const query = reactive<GroupBuyActivityQueryParams>({
   pageNum: 1,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -40,7 +38,6 @@ const query = reactive<GroupBuyActivityQueryParams>({
 const activityList = ref<GroupBuyActivity[]>([])
 const activityTotal = ref(0)
 
-// Dialog state
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const activityForm = reactive<CreateGroupBuyActivityParams>({
@@ -87,7 +84,6 @@ const getStatusText = (status: number): string => {
   return status === 1 ? 'Active' : 'Inactive'
 }
 
-// Load statistics
 const loadStatistics = async () => {
   try {
     const res = await getGroupBuyStatisticsAPI()
@@ -97,7 +93,6 @@ const loadStatistics = async () => {
   }
 }
 
-// Load activity list
 const getActivityList = async () => {
   loading.value = true
   try {
@@ -111,13 +106,11 @@ const getActivityList = async () => {
   }
 }
 
-// Handle search
 const handleSearch = () => {
   query.pageNum = 1
   getActivityList()
 }
 
-// Handle reset
 const handleReset = () => {
   query.activityName = ''
   query.productId = undefined
@@ -126,7 +119,6 @@ const handleReset = () => {
   getActivityList()
 }
 
-// Handle add
 const handleAdd = () => {
   dialogTitle.value = t('groupBuying.addActivity')
   editingId.value = undefined
@@ -145,7 +137,6 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-// Handle edit
 const handleEdit = (row: GroupBuyActivity) => {
   dialogTitle.value = t('groupBuying.editActivity')
   editingId.value = row.id
@@ -173,7 +164,6 @@ const saveActivity = async (data: CreateGroupBuyActivityParams) => {
   return t('common.createSuccess')
 }
 
-// Handle submit
 const handleSubmit = async () => {
   if (!activityFormRef.value) return
 
@@ -205,7 +195,6 @@ const confirmDeleteActivity = () => ElMessageBox.confirm(
   }
 )
 
-// Handle delete
 const handleDelete = async (row: GroupBuyActivity) => {
   try {
     await confirmDeleteActivity()
@@ -220,13 +209,11 @@ const handleDelete = async (row: GroupBuyActivity) => {
   }
 }
 
-// Handle refresh
 const handleRefresh = () => {
   getActivityList()
   loadStatistics()
 }
 
-// Tab change
 const handleTabChange = (tab: string | number) => {
   activeTab.value = String(tab)
 }
@@ -239,7 +226,7 @@ onMounted(() => {
 
 <template>
   <div class="group-buying-container">
-    <!-- Statistics -->
+
     <el-row :gutter="20" class="statistics-row">
       <el-col :span="5">
         <el-card shadow="hover" class="stat-card">
@@ -273,10 +260,9 @@ onMounted(() => {
       </el-col>
     </el-row>
 
-    <!-- Tabs -->
     <el-tabs v-model="activeTab" @tab-change="handleTabChange">
       <el-tab-pane :label="t('groupBuying.activities')" name="activities">
-        <!-- Search -->
+
         <el-card class="search-card">
           <el-form :inline="true" :model="query">
             <el-form-item :label="t('groupBuying.activityName')">
@@ -294,7 +280,6 @@ onMounted(() => {
           </el-form>
         </el-card>
 
-        <!-- Table -->
         <el-card class="table-card">
           <div class="table-header">
             <el-button type="primary" :icon="Plus" @click="handleAdd">{{ t('common.add') }}</el-button>
@@ -366,7 +351,6 @@ onMounted(() => {
       </el-tab-pane>
     </el-tabs>
 
-    <!-- Activity Form Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
       <el-form ref="activityFormRef" :model="activityForm" label-width="140px" :rules="activityRules">
         <el-form-item :label="t('groupBuying.activityName')" prop="activityName">
