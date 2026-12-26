@@ -35,6 +35,8 @@ function ConversationItem({ item, colors, router, t }: ConversationItemProps) {
     <TouchableOpacity
       style={[styles.item, { borderBottomColor: colors.border || '#eee' }]}
       onPress={() => router.push(`/cs/${item.sessionId}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`${getChannelLabel(item, t)} ${getStatusLabel(item.status, t)}`}
     >
       <View style={styles.itemHeader}>
         <Text style={[styles.channel, { color: colors.tint }]}>{getChannelLabel(item, t)}</Text>

@@ -17,7 +17,8 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { productApi, categoryApi } from '@/api/generated';
-import type { ProductDTO } from '@/src/generated/api/models';
+import type { ProductDTO } from '@/src/generated/api/models'
+import type { CategoryVM } from '@/containers/category/CategoryContainer';
 
 type SortType = 'comprehensive' | 'sales' | 'price-asc' | 'price-desc';
 type RouteId = string | string[] | undefined;
@@ -25,7 +26,7 @@ type AppColors = typeof Colors.light;
 type AppRouter = typeof router;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type SetProducts = React.Dispatch<React.SetStateAction<ProductDTO[]>>;
-type SetCateList = React.Dispatch<React.SetStateAction<any[]>>;
+type SetCateList = React.Dispatch<React.SetStateAction<CategoryVM[]>>;
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
 type SetSortType = React.Dispatch<React.SetStateAction<SortType>>;
 type SetNumberOrNull = React.Dispatch<React.SetStateAction<number | null>>;
@@ -46,7 +47,12 @@ async function loadCategoryListData(id: RouteId, setCateList: SetCateList) {
   try {
     const parentId = id ? Math.floor(Number(id) / 100) * 100 : 0;
     const response = await categoryApi.viewChildren({ parentId });
-    if (response.data) setCateList(response.data as any[]);
+    if (response.data) setCateList(response.data.map(item => ({
+      id: item.id ?? 0,
+      name: item.name ?? '',
+      icon: item.icon ?? undefined,
+      parentId: item.parentId ?? 0
+    })));
   } catch (error) {
     console.error('Load category list failed:', error);
     Alert.alert('Error', 'Failed to load the category list.');
@@ -114,7 +120,7 @@ function openProduct(productId: number, appRouter: AppRouter) {
 function useCategoryListState() {
   const { id } = useLocalSearchParams();
   const [products, setProducts] = useState<ProductDTO[]>([]);
-  const [cateList, setCateList] = useState<any[]>([]);
+  const [cateList, setCateList] = useState<CategoryVM[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -194,6 +200,8 @@ function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListView
     <TouchableOpacity
       style={[styles.productItem, { width: cardWidth, backgroundColor: colors.card }]}
       onPress={() => handleProductPress(item.id!)}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
     >
       <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }} style={[styles.productImage, { height: cardWidth }]} resizeMode="cover" />
       <View style={styles.productInfo}>
@@ -211,6 +219,9 @@ function SortOption({ label, active, onPress }: { label: string; active: boolean
     <TouchableOpacity
       style={[styles.sortItem, active && styles.sortItemActive]}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
     >
       <Text style={[styles.sortText, active && styles.sortTextActive]}>{label}</Text>
     </TouchableOpacity>
@@ -223,9 +234,12 @@ function PriceSortOption({ colors, sortType, handleSortChange, t }: Pick<Categor
     <TouchableOpacity
       style={[styles.sortItem, priceActive && styles.sortItemActive]}
       onPress={() => handleSortChange('price-asc')}
+      accessibilityRole="button"
+      accessibilityLabel={t('category.sort_price')}
+      accessibilityState={{ selected: priceActive }}
     >
       <Text style={[styles.sortText, priceActive && styles.sortTextActive]}>
-        {t('search.sort.price')}
+        {t('category.sort_price')}
       </Text>
       <View style={styles.priceOrderIcons}>
         <IconSymbol name="chevron.up" size={12} color={sortType === 'price-asc' ? colors.tint : colors.textSecondary} />
@@ -238,21 +252,24 @@ function PriceSortOption({ colors, sortType, handleSortChange, t }: Pick<Categor
 function SortBar({ colors, sortType, t, handleSortChange, setCateMaskVisible }: Pick<CategoryListViewProps, 'colors' | 'sortType' | 't' | 'handleSortChange' | 'setCateMaskVisible'>) {
   return (
     <View style={[styles.sortBar, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <SortOption label={t('search.sort.comprehensive')} active={sortType === 'comprehensive'} onPress={() => handleSortChange('comprehensive')} />
-      <SortOption label={t('search.sort.sales')} active={sortType === 'sales'} onPress={() => handleSortChange('sales')} />
+      <SortOption label={t('category.sort_default')} active={sortType === 'comprehensive'} onPress={() => handleSortChange('comprehensive')} />
+      <SortOption label={t('category.sort_sales')} active={sortType === 'sales'} onPress={() => handleSortChange('sales')} />
       <PriceSortOption colors={colors} sortType={sortType} handleSortChange={handleSortChange} t={t} />
-      <TouchableOpacity style={styles.cateButton} onPress={() => setCateMaskVisible(true)}>
+      <TouchableOpacity style={styles.cateButton} onPress={() => setCateMaskVisible(true)} accessibilityRole="button" accessibilityLabel={t('category.filter')}>
         <IconSymbol name="line.3.horizontal.decrease.circle" size={20} color={colors.text} />
       </TouchableOpacity>
     </View>
   );
 }
 
-function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<CategoryListViewProps, 'selectedCateId' | 'colors' | 'handleCateChange'> & { item: any }) {
+function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<CategoryListViewProps, 'selectedCateId' | 'colors' | 'handleCateChange'> & { item: CategoryVM }) {
   return (
     <TouchableOpacity
       style={[styles.cateItem, selectedCateId === item.id && styles.cateItemSelected]}
       onPress={() => handleCateChange(item.id)}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
+      accessibilityState={{ selected: selectedCateId === item.id }}
     >
       <Text style={[styles.cateItemText, { color: selectedCateId === item.id ? colors.tint : colors.text }]}>
         {item.name}
@@ -261,13 +278,13 @@ function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<Categ
   );
 }
 
-function CateMask({ cateMaskVisible, cateList, colors, selectedCateId, handleCateChange, setCateMaskVisible }: Pick<CategoryListViewProps, 'cateMaskVisible' | 'cateList' | 'colors' | 'selectedCateId' | 'handleCateChange' | 'setCateMaskVisible'>) {
+function CateMask({ cateMaskVisible, cateList, colors, selectedCateId, handleCateChange, setCateMaskVisible, t }: Pick<CategoryListViewProps, 'cateMaskVisible' | 'cateList' | 'colors' | 'selectedCateId' | 'handleCateChange' | 'setCateMaskVisible' | 't'>) {
   return (
     <View
       pointerEvents={cateMaskVisible ? 'auto' : 'none'}
       style={[styles.cateMask, { backgroundColor: 'rgba(0,0,0,0.4)' }, cateMaskVisible ? styles.cateMaskVisible : styles.cateMaskHidden]}
     >
-      <TouchableOpacity style={styles.cateMaskOverlay} onPress={() => setCateMaskVisible(false)} />
+      <TouchableOpacity style={styles.cateMaskOverlay} onPress={() => setCateMaskVisible(false)} accessibilityRole="button" accessibilityLabel={t('category.close_filter')} />
       <View style={[styles.catePanel, { backgroundColor: colors.background }]}>
         <FlatList
           data={cateList}

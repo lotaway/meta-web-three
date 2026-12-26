@@ -130,7 +130,7 @@ interface CouponViewProps extends ReturnType<typeof useCouponController> {}
 function CouponHeader({ colors, handleBack }: Pick<CouponViewProps, 'colors' | 'handleBack'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>优惠券</Text>
@@ -143,7 +143,7 @@ function StatusTabs({ selectedTab, setSelectedTab, colors }: Pick<CouponViewProp
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}>
       {USE_STATUS_TABS.map(tab => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={String(tab.value)}
           style={[styles.tab, { borderColor: selectedTab === tab.value ? colors.primary : colors.border }, selectedTab === tab.value && { backgroundColor: colors.primary + '10' }]}
           onPress={() => setSelectedTab(tab.value)}

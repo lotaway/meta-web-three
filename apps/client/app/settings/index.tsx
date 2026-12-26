@@ -73,9 +73,10 @@ type SettingsController = ReturnType<typeof useSettingsController>;
 interface SettingsViewProps extends SettingsController {}
 
 function SettingsHeader({ colors, handleBack }: Pick<SettingsViewProps, 'colors' | 'handleBack'>) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>设置</Text>
@@ -97,7 +98,7 @@ function MenuRow({ icon, color, label, colors, onPress, showBorder, right }: {
     </>
   );
   return onPress
-    ? <TouchableOpacity style={style} onPress={onPress}>{content}</TouchableOpacity>
+    ? <TouchableOpacity accessibilityRole="button" style={style} onPress={onPress}>{content}</TouchableOpacity>
     : <View style={style}>{content}</View>;
 }
 
@@ -156,7 +157,7 @@ function SystemMenuSection(props: SettingsViewProps) {
 function LogoutButton({ colors, isAuthenticated, handleLogout }: Pick<SettingsViewProps, 'colors' | 'isAuthenticated' | 'handleLogout'>) {
   if (!isAuthenticated) return null;
   return (
-    <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: colors.card }]} onPress={handleLogout}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.logoutBtn, { backgroundColor: colors.card }]} onPress={handleLogout}>
       <Text style={styles.logoutText}>退出登录</Text>
     </TouchableOpacity>
   );

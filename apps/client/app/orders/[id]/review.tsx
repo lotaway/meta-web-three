@@ -11,6 +11,7 @@ import {
   Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import { router, useLocalSearchParams } from 'expo-router'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
@@ -162,9 +163,10 @@ interface ReviewViewProps extends ReviewActions {
 }
 
 function ReviewHeader({ colors, onBack }: Pick<ReviewViewProps, 'colors' | 'onBack'>) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>商品评价</Text>
@@ -190,7 +192,7 @@ function StarRow({ rating, colors, onRate }: { rating: number; colors: AppColors
   return (
     <>
       {[1, 2, 3, 4, 5].map((star) => (
-        <TouchableOpacity key={star} onPress={() => onRate(star)} style={styles.starButton}>
+        <TouchableOpacity accessibilityRole="button" key={star} onPress={() => onRate(star)} style={styles.starButton}>
           <IconSymbol
             name={star <= rating ? 'star.fill' : 'star'}
             size={36}
@@ -248,7 +250,7 @@ function ReviewImageItem({ uri, colors, onRemove }: { uri: string; colors: AppCo
   return (
     <View style={styles.imageItem}>
       <Image source={{ uri }} style={styles.previewImage} />
-      <TouchableOpacity style={styles.removeBtn} onPress={onRemove}>
+      <TouchableOpacity accessibilityRole="button" style={styles.removeBtn} onPress={onRemove}>
         <IconSymbol name="xmark.circle.fill" size={20} color="#fff" />
       </TouchableOpacity>
     </View>
@@ -257,7 +259,7 @@ function ReviewImageItem({ uri, colors, onRemove }: { uri: string; colors: AppCo
 
 function AddReviewImageButton({ colors, onPress }: { colors: AppColors; onPress: () => void }) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={[styles.addImageBtn, { borderColor: colors.border }]}
       onPress={onPress}
     >
@@ -286,7 +288,7 @@ function ImageUploadSection({ colors, images, onPickImage, onRemoveImage }: Pick
 function SubmitBar({ colors, submitting, onSubmit }: Pick<ReviewViewProps, 'colors' | 'submitting' | 'onSubmit'>) {
   return (
     <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[
           styles.submitBtn,
           { backgroundColor: submitting ? colors.fontColorDisabled : colors.primary },
