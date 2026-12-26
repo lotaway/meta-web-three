@@ -49,7 +49,6 @@ const pageSize = ref(10)
 const searchParams = reactive({
   status: '',
   category: '',
-  departmentId: null as number | null,
 })
 
 const createAssetForm = (): FixedAssetCreateParams => ({
@@ -127,8 +126,13 @@ const formatMoney = (value: number | undefined | null) => {
 }
 
 const getStatusLabel = (status: string) => {
-  const key = 'asset.status' + status.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())
-  return t(key)
+  const map: Record<string, string> = {
+    IN_USE: t('asset.statusInUse'),
+    IDLE: t('asset.statusIdle'),
+    UNDER_MAINTENANCE: t('asset.statusUnderMaintenance'),
+    DISPOSED: t('asset.statusDisposed')
+  }
+  return map[status] || status
 }
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
@@ -233,12 +237,11 @@ const handleDelete = async (row: FixedAsset) => {
     )
     await deleteAsset(row.id)
     ElMessage.success(t('asset.deleteSuccess'))
-    loadData()
-    loadStatistics()
+    await Promise.all([loadData(), loadStatistics()])
   } catch (error: unknown) {
     if (error !== 'cancel') {
-      console.error('Failed to delete asset:', error)
-      ElMessage.error('Failed to delete asset')
+      console.error(error)
+      ElMessage.error(t('asset.deleteFailed'))
     }
   }
 }
@@ -284,7 +287,7 @@ const submitTransfer = async () => {
     await transferAsset(currentId.value, transferForm)
     ElMessage.success(t('asset.transferSuccess'))
     transferDialogVisible.value = false
-    await loadData()
+    await Promise.all([loadData(), loadStatistics()])
   } catch (error) {
     console.error(error)
     ElMessage.error(t('asset.transferFailed'))
