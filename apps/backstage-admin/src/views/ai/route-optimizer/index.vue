@@ -35,19 +35,19 @@ const formData = ref({
 })
 
 const statusOptions = [
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Optimizing', value: 'OPTIMIZING' },
-  { label: 'In Progress', value: 'IN_PROGRESS' },
-  { label: 'Completed', value: 'COMPLETED' },
-  { label: 'Cancelled', value: 'CANCELLED' }
+  { label: t('ai.routeOptimizer.statuses.draft'), value: 'DRAFT' },
+  { label: t('ai.routeOptimizer.statuses.pending'), value: 'PENDING' },
+  { label: t('ai.routeOptimizer.statuses.optimizing'), value: 'OPTIMIZING' },
+  { label: t('ai.routeOptimizer.statuses.inProgress'), value: 'IN_PROGRESS' },
+  { label: t('ai.routeOptimizer.statuses.completed'), value: 'COMPLETED' },
+  { label: t('ai.routeOptimizer.statuses.cancelled'), value: 'CANCELLED' }
 ]
 
 const optimizationTypeOptions = [
-  { label: 'Distance', value: 'DISTANCE' },
-  { label: 'Time', value: 'TIME' },
-  { label: 'Cost', value: 'COST' },
-  { label: 'Balanced', value: 'BALANCED' }
+  { label: t('ai.routeOptimizer.optimizationTypes.distance'), value: 'DISTANCE' },
+  { label: t('ai.routeOptimizer.optimizationTypes.time'), value: 'TIME' },
+  { label: t('ai.routeOptimizer.optimizationTypes.cost'), value: 'COST' },
+  { label: t('ai.routeOptimizer.optimizationTypes.balanced'), value: 'BALANCED' }
 ]
 
 const getList = async () => {
@@ -57,7 +57,7 @@ const getList = async () => {
     list.value = response.data || []
     total.value = response.data?.length || 0
   } catch (error) {
-    ElMessage.error('Failed to load route plans')
+    ElMessage.error(t('ai.routeOptimizer.loadRoutePlansFailed'))
   } finally {
     listLoading.value = false
   }
@@ -73,6 +73,7 @@ const loadVehicles = async () => {
     availableVehicles.value = available.data || []
   } catch (error) {
     console.error('Failed to load vehicles', error)
+    ElMessage.error(t('ai.routeOptimizer.loadVehiclesFailed'))
   }
 }
 
@@ -90,18 +91,18 @@ const handleReset = () => {
 
 const handleCreate = async () => {
   if (!formData.value.planName || !formData.value.vehicleCode) {
-    ElMessage.warning('Please fill in all required fields')
+    ElMessage.warning(t('ai.routeOptimizer.requiredFields'))
     return
   }
   dialogLoading.value = true
   try {
     await createRoutePlanAPI(formData.value)
-    ElMessage.success('Route plan created successfully')
+    ElMessage.success(t('ai.routeOptimizer.createSuccess'))
     dialogVisible.value = false
     formData.value = { planName: '', vehicleCode: '', optimizationType: 'BALANCED' }
     getList()
   } catch (error) {
-    ElMessage.error('Failed to create route plan')
+    ElMessage.error(t('ai.routeOptimizer.createFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -110,30 +111,30 @@ const handleCreate = async () => {
 const handleOptimize = async (row: RoutePlan) => {
   try {
     await optimizeRouteAPI(row.id)
-    ElMessage.success('Route optimized successfully')
-    getList()
+    ElMessage.success(t('ai.routeOptimizer.optimizeSuccess'))
+    await getList()
   } catch (error) {
-    ElMessage.error('Failed to optimize route')
+    ElMessage.error(t('ai.routeOptimizer.optimizeFailed'))
   }
 }
 
 const handleStart = async (row: RoutePlan) => {
   try {
     await startRouteAPI(row.id)
-    ElMessage.success('Route started successfully')
-    getList()
+    ElMessage.success(t('ai.routeOptimizer.startSuccess'))
+    await getList()
   } catch (error) {
-    ElMessage.error('Failed to start route')
+    ElMessage.error(t('ai.routeOptimizer.startFailed'))
   }
 }
 
 const handleComplete = async (row: RoutePlan) => {
   try {
     await completeRouteAPI(row.id)
-    ElMessage.success('Route completed successfully')
-    getList()
+    ElMessage.success(t('ai.routeOptimizer.completeSuccess'))
+    await getList()
   } catch (error) {
-    ElMessage.error('Failed to complete route')
+    ElMessage.error(t('ai.routeOptimizer.completeFailed'))
   }
 }
 
@@ -166,52 +167,52 @@ const getStatusType = (status: string): StatusTagType => {
   <div class="route-optimizer-container">
     <el-card class="search-card">
       <el-form :inline="true" :model="listQuery" class="search-form">
-        <el-form-item label="Status">
-          <el-select v-model="listQuery.status" placeholder="Select status" clearable>
+        <el-form-item :label="t('ai.routeOptimizer.status')">
+          <el-select v-model="listQuery.status" :placeholder="t('ai.routeOptimizer.selectStatus')" clearable>
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
-          <el-button type="success" :icon="Plus" @click="dialogVisible = true">Create Route</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('ai.routeOptimizer.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('ai.routeOptimizer.reset') }}</el-button>
+          <el-button type="success" :icon="Plus" @click="dialogVisible = true">{{ t('ai.routeOptimizer.createRoute') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <el-table v-loading="listLoading" :data="list" border stripe>
-        <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="Plan Name" prop="planName" min-width="150" />
-        <el-table-column label="Vehicle" prop="vehicleCode" min-width="100" />
-        <el-table-column label="Optimization" min-width="100">
+        <el-table-column :label="t('ai.routeOptimizer.id')" prop="id" width="80" />
+        <el-table-column :label="t('ai.routeOptimizer.planName')" prop="planName" min-width="150" />
+        <el-table-column :label="t('ai.routeOptimizer.vehicle')" prop="vehicleCode" min-width="100" />
+        <el-table-column :label="t('ai.routeOptimizer.optimization')" min-width="100">
           <template #default="{ row }">
             {{ getOptimizationTypeLabel(row.optimizationType) }}
           </template>
         </el-table-column>
-        <el-table-column label="Status" min-width="120">
+        <el-table-column :label="t('ai.routeOptimizer.status')" min-width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">
               {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Total Distance" prop="totalDistance" min-width="120">
+        <el-table-column :label="t('ai.routeOptimizer.totalDistance')" prop="totalDistance" min-width="120">
           <template #default="{ row }">
             {{ row.totalDistance ? `${row.totalDistance.toFixed(2)} km` : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="Total Cost" prop="totalCost" min-width="100">
+        <el-table-column :label="t('ai.routeOptimizer.totalCost')" prop="totalCost" min-width="100">
           <template #default="{ row }">
             {{ row.totalCost ? `$${row.totalCost.toFixed(2)}` : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="Created At" min-width="160">
+        <el-table-column :label="t('ai.routeOptimizer.createdAt')" min-width="160">
           <template #default="{ row }">
             {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="280" fixed="right">
+        <el-table-column :label="t('ai.routeOptimizer.actions')" width="280" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'PENDING'"
@@ -220,7 +221,7 @@ const getStatusType = (status: string): StatusTagType => {
               :icon="Location"
               @click="handleOptimize(row as RoutePlan)"
             >
-              Optimize
+              {{ t('ai.routeOptimizer.optimize') }}
             </el-button>
             <el-button
               v-if="row.status === 'OPTIMIZING' || row.status === 'PENDING'"
@@ -228,7 +229,7 @@ const getStatusType = (status: string): StatusTagType => {
               size="small"
               @click="handleStart(row as RoutePlan)"
             >
-              Start
+              {{ t('ai.routeOptimizer.start) }}
             </el-button>
             <el-button
               v-if="row.status === 'IN_PROGRESS'"
@@ -236,20 +237,20 @@ const getStatusType = (status: string): StatusTagType => {
               size="small"
               @click="handleComplete(row as RoutePlan)"
             >
-              Complete
+              {{ t('ai.routeOptimizer.complete) }}
             </el-button>
           </template>
         </el-table-column>
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="Create Route Plan" width="500px">
+    <el-dialog v-model="dialogVisible" :title="t('ai.routeOptimizer.createRoutePlan')" width="500px">
       <el-form :model="formData" label-width="120px">
-        <el-form-item label="Plan Name" required>
-          <el-input v-model="formData.planName" placeholder="Enter plan name" />
+        <el-form-item :label="t('ai.routeOptimizer.planName')" required>
+          <el-input v-model="formData.planName" :placeholder="t('ai.routeOptimizer.enterPlanName')" />
         </el-form-item>
-        <el-form-item label="Vehicle" required>
-          <el-select v-model="formData.vehicleCode" placeholder="Select vehicle" style="width: 100%">
+        <el-form-item :label="t('ai.routeOptimizer.vehicle')" required>
+          <el-select v-model="formData.vehicleCode" :placeholder="t('ai.routeOptimizer.selectVehicle')" style="width: 100%">
             <el-option
               v-for="vehicle in availableVehicles"
               :key="vehicle.vehicleCode"
@@ -258,7 +259,7 @@ const getStatusType = (status: string): StatusTagType => {
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Optimization Type">
+        <el-form-item :label="t('ai.routeOptimizer.optimizationType')">
           <el-select v-model="formData.optimizationType" style="width: 100%">
             <el-option
               v-for="item in optimizationTypeOptions"
@@ -270,8 +271,8 @@ const getStatusType = (status: string): StatusTagType => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">Create</el-button>
+        <el-button @click="dialogVisible = false">{{ t('ai.routeOptimizer.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">{{ t('ai.routeOptimizer.create) }}</el-button>
       </template>
     </el-dialog>
   </div>
