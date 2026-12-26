@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Alert } from 'react-native'
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router'
 import { Colors } from '@/constants/Colors'
@@ -31,6 +31,7 @@ interface OrderInfo {
   amount: number
   couponDiscount: number
   payAmount: number
+  productIds: number[]
   items: Array<{
     name: string
     price: number
@@ -314,6 +315,24 @@ async function loadExistingOrder(
   }
 }
 
+function selectCoupon(
+  coupon: AvailableCoupon,
+  setSelectedCoupon: React.Dispatch<React.SetStateAction<AvailableCoupon | null>>,
+  setCouponModalVisible: SetBoolean
+): void {
+  setSelectedCoupon(coupon)
+  setCouponModalVisible(false)
+}
+
+function openCouponSelector(
+  setLoadingCoupons: SetBoolean,
+  setAvailableCoupons: React.Dispatch<React.SetStateAction<AvailableCoupon[]>>,
+  setCouponModalVisible: SetBoolean
+): void {
+  void loadAvailableCoupons(setLoadingCoupons, setAvailableCoupons)
+  setCouponModalVisible(true)
+}
+
 async function createOrderWithCoupon(
   context: PaymentContext,
   setOrderInfo: React.Dispatch<React.SetStateAction<OrderInfo | null>>,
@@ -403,7 +422,6 @@ function handlePayResult(result: PayResult, orderId: number, productIds: number[
 
 async function handlePay(
   orderInfo: OrderInfo | null,
-  selectedCoupon: AvailableCoupon | null,
   paying: boolean,
   setPaying: SetBoolean,
   context: PaymentContext,
@@ -441,7 +459,7 @@ function createCheckoutActions(state: CheckoutState, checkoutItems: CheckoutItem
         Alert.alert('Error', 'Please sign in before paying.')
         return
       }
-      return handlePay(state.orderInfo, state.selectedCoupon, state.paying, state.setPaying, context, state.setOrderInfo, userId)
+      return handlePay(state.orderInfo, state.paying, state.setPaying, context, state.setOrderInfo, userId)
     }
   }
 }
@@ -472,6 +490,7 @@ export function useCheckoutController() {
   const checkoutItems = useMemo(() => parseCheckoutItems(itemsParam), [itemsParam])
   const existingOrderId = parseOrderId(orderIdParam)
   const state = useCheckoutState()
+  const initialLoadCompleted = useRef(false)
 
   useEffect(() => {
     if (authLoading) return
@@ -489,14 +508,15 @@ export function useCheckoutController() {
       const address = await loadDefaultAddress(userId)
       state.setSelectedAddress(address)
       await loadOrder(checkoutItems, address, state.setOrderInfo, state.setLoading, userId)
+      initialLoadCompleted.current = true
     })()
   }, [authLoading, userId, existingOrderId, checkoutItems])
 
   useFocusEffect(useCallback(() => {
-    if (!authLoading && userId && !existingOrderId) {
+    if (initialLoadCompleted.current && !authLoading && userId && !existingOrderId) {
       void loadDefaultAddress(userId).then(state.setSelectedAddress)
     }
-  }, [authLoading, userId, existingOrderId]))
+  }, [authLoading, userId, existingOrderId, state.setSelectedAddress]))
 
   const actions = createCheckoutActions(state, checkoutItems, userId)
   return { colors, checkoutItems, state, actions, isExistingOrder: existingOrderId !== null }
