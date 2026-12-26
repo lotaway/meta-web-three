@@ -149,6 +149,7 @@ function FlashBuyButton({ flashInfo, t, onPress }: { flashInfo: any; t: Translat
   return (
     <TouchableOpacity
       accessibilityRole="button"
+      accessibilityLabel={t('home.product.flash_buy')}
       style={[styles.actionBtn, styles.flashBuyBtn]}
       onPress={onPress}
     >
