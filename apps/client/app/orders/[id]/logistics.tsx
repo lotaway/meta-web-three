@@ -52,12 +52,20 @@ function toText(value: unknown): string {
   return ''
 }
 
-function mapLogisticsResponse(value: unknown): { logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
+function mapLogisticsResponse(value: unknown): { available: boolean; logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
   const envelope = asRecord(value)
   if (envelope && envelope.code !== undefined && String(envelope.code) !== '0000') {
     throw new Error(toText(envelope.message) || 'Logistics request failed')
   }
   const data = asRecord(envelope?.data ?? value)
+  const available = data?.available === true
+  if (!available) {
+    return {
+      available: false,
+      logisticsInfo: { company: '', trackingNo: '', phone: '' },
+      traces: []
+    }
+  }
   const traces = Array.isArray(data?.traces)
     ? data.traces.flatMap((item): LogisticsTrace[] => {
         const trace = asRecord(item)
@@ -75,6 +83,7 @@ function mapLogisticsResponse(value: unknown): { logisticsInfo: LogisticsInfo; t
       })
     : []
   return {
+    available: true,
     logisticsInfo: {
       company: toText(data?.company),
       trackingNo: toText(data?.trackingNo),
@@ -93,6 +102,7 @@ async function loadLogisticsData(
   orderId: OrderId,
   setTraces: SetTraces,
   setLogisticsInfo: SetLogisticsInfo,
+  setAvailable: SetBoolean,
   setLoading: SetBoolean,
   t: Translate
 ): Promise<void> {
@@ -106,6 +116,7 @@ async function loadLogisticsData(
     const response = await apiClient.get<unknown>(`/mall-trade-service/order/${encodeURIComponent(id)}/logistics`)
     const data = mapLogisticsResponse(response)
     setLogisticsInfo(data.logisticsInfo)
+    setAvailable(data.available)
     setTraces(data.traces)
   } catch {
     Alert.alert(t('common.error'), t('logistics.load_failed'))
@@ -117,8 +128,9 @@ async function loadLogisticsData(
 function useLogisticsState() {
   const [traces, setTraces] = useState<LogisticsTrace[]>([])
   const [loading, setLoading] = useState(true)
+  const [available, setAvailable] = useState(false)
   const [logisticsInfo, setLogisticsInfo] = useState<LogisticsInfo>({ company: '', trackingNo: '', phone: '' })
-  return { traces, setTraces, loading, setLoading, logisticsInfo, setLogisticsInfo }
+  return { traces, setTraces, loading, setLoading, available, setAvailable, logisticsInfo, setLogisticsInfo }
 }
 
 type LogisticsState = ReturnType<typeof useLogisticsState>
@@ -157,7 +169,7 @@ function useLogisticsController() {
   const params = useLocalSearchParams()
   const orderId = params.id
   const state = useLogisticsState()
-  const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setLoading, t)
+  const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setAvailable, state.setLoading, t)
   useEffect(() => { loadLogistics() }, [orderId])
   return { t, colors, ...state, ...createLogisticsActions(router, state, t) }
 }
@@ -167,6 +179,7 @@ interface LogisticsViewProps extends LogisticsActions {
   t: Translate
   traces: LogisticsTrace[]
   loading: boolean
+  available: boolean
   logisticsInfo: LogisticsInfo
 }
 
@@ -224,11 +237,11 @@ function LoadingState({ colors }: { colors: AppColors }) {
   )
 }
 
-function EmptyTraces({ colors, t }: { colors: AppColors; t: Translate }) {
+function EmptyTraces({ colors, message }: { colors: AppColors; message: string }) {
   return (
     <View style={styles.emptyContainer}>
       <IconSymbol name="shippingbox" size={60} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('logistics.no_traces')}</Text>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{message}</Text>
     </View>
   )
 }
@@ -278,15 +291,17 @@ function TraceList({ traces, colors }: { traces: LogisticsTrace[]; colors: AppCo
 }
 
 function LogisticsView(props: LogisticsViewProps) {
-  const { colors, traces, loading } = props
+  const { colors, traces, loading, available, logisticsInfo, t } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <LogisticsHeader {...props} />
-      <LogisticsInfoCard {...props} />
+      {available && (logisticsInfo.company || logisticsInfo.trackingNo || logisticsInfo.phone) && <LogisticsInfoCard {...props} />}
       {loading ? (
         <LoadingState colors={colors} />
+      ) : !available ? (
+        <EmptyTraces colors={colors} message={t('logistics.unavailable')} />
       ) : traces.length === 0 ? (
-        <EmptyTraces colors={colors} t={props.t} />
+        <EmptyTraces colors={colors} message={t('logistics.no_traces')} />
       ) : (
         <TraceList traces={traces} colors={colors} />
       )}
