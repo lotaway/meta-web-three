@@ -3054,6 +3054,9 @@ export default {
   },
 
   reporting: {
+    balanceSheetFileName: 'balance-sheet',
+    incomeStatementFileName: 'income-statement',
+    trialBalanceFileName: 'trial-balance',
     exportSuccess: 'Exported successfully',
     exportFailed: 'Export failed',
     selectReportDate: 'Please select a report date',
