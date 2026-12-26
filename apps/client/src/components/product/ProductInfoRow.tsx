@@ -13,7 +13,7 @@ interface ProductInfoRowProps {
 
 export function ProductInfoRow({ title, content, showArrow, colors, contentStyle, onPress }: ProductInfoRowProps) {
   return (
-    <TouchableOpacity style={styles.infoRow} onPress={onPress}>
+    <TouchableOpacity style={styles.infoRow} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `${title}: ${content}` : undefined} disabled={!onPress}>
       <Text style={[styles.rowTitle, { color: colors.fontColorLight }]}>{title}</Text>
       <Text numberOfLines={1} style={[styles.rowContent, { color: colors.fontColorDark }, contentStyle]}>
         {content}
