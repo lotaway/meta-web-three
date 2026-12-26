@@ -250,68 +250,68 @@ onMounted(() => {
 
     <el-card class="search-card">
       <el-form :model="searchParams" inline>
-        <el-form-item label="Status">
-          <el-select v-model="searchParams.status" placeholder="Select Status" clearable>
+        <el-form-item :label="t('assetDisposal.status')">
+          <el-select v-model="searchParams.status" :placeholder="t('assetDisposal.selectStatus')" clearable>
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
+          <el-button type="primary" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <div class="table-header">
-        <el-button type="primary" @click="handleAdd">Add Disposal</el-button>
+        <el-button type="primary" @click="handleAdd">{{ t('assetDisposal.addTitle') }}</el-button>
       </div>
 
-      <el-table :data="disposalList" v-loading="loading" stripe>
-        <el-table-column prop="disposalCode" label="Disposal Code" width="140" />
-        <el-table-column prop="assetCode" label="Asset Code" width="120" />
-        <el-table-column prop="assetName" label="Asset Name" min-width="150" />
-        <el-table-column prop="disposalType" label="Type" width="100">
+      <el-table :data="paginatedDisposalList" v-loading="loading" stripe>
+        <el-table-column prop="disposalCode" :label="t('assetDisposal.disposalCode')" width="140" />
+        <el-table-column prop="assetCode" :label="t('assetDisposal.assetCode')" width="120" />
+        <el-table-column prop="assetName" :label="t('assetDisposal.assetName')" min-width="150" />
+        <el-table-column prop="disposalType" :label="t('assetDisposal.type')" width="100">
           <template #default="{ row }">
             {{ getDisposalTypeLabel(row.disposalType) }}
           </template>
         </el-table-column>
-        <el-table-column prop="originalValue" label="Original Value" width="130" align="right">
+        <el-table-column prop="originalValue" :label="t('assetDisposal.originalValue')" width="130" align="right">
           <template #default="{ row }">
             ¥{{ formatMoney(row.originalValue) }}
           </template>
         </el-table-column>
-        <el-table-column prop="netValue" label="Net Value" width="120" align="right">
+        <el-table-column prop="netValue" :label="t('assetDisposal.netValue')" width="120" align="right">
           <template #default="{ row }">
             ¥{{ formatMoney(row.netValue) }}
           </template>
         </el-table-column>
-        <el-table-column prop="disposalAmount" label="Disposal Amount" width="130" align="right">
+        <el-table-column prop="disposalAmount" :label="t('assetDisposal.disposalAmount')" width="130" align="right">
           <template #default="{ row }">
             ¥{{ formatMoney(row.disposalAmount) }}
           </template>
         </el-table-column>
-        <el-table-column prop="gainLoss" label="Gain/Loss" width="100" align="right">
+        <el-table-column prop="gainLoss" :label="t('assetDisposal.gainLoss')" width="100" align="right">
           <template #default="{ row }">
             <span :style="{ color: row.gainLoss >= 0 ? '#67C23A' : '#F56C6C' }">
               ¥{{ formatMoney(row.gainLoss) }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="disposalDate" label="Date" width="100">
+        <el-table-column prop="disposalDate" :label="t('assetDisposal.date')" width="100">
           <template #default="{ row }">
             {{ formatDate(row.disposalDate) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="Status" width="120">
+        <el-table-column prop="status" :label="t('assetDisposal.status')" width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">{{ getStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="180" fixed="right">
+        <el-table-column :label="t('assetDisposal.actions')" width="180" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="success" link @click="handleApprove(row as FixedAssetDisposal)">Approve</el-button>
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="danger" link @click="handleReject(row as FixedAssetDisposal)">Reject</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="success" link @click="handleApprove(row as FixedAssetDisposal)">{{ t('assetDisposal.approve') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="danger" link @click="handleReject(row as FixedAssetDisposal)">{{ t('assetDisposal.reject') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -332,13 +332,13 @@ onMounted(() => {
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Disposal Code">
-              <el-input v-model="formData.disposalCode" placeholder="Enter code" />
+            <el-form-item :label="t('assetDisposal.disposalCode')">
+              <el-input v-model="formData.disposalCode" :placeholder="t('assetDisposal.enterCode')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Asset">
-              <el-select v-model="formData.assetId" placeholder="Select asset" style="width: 100%" @change="handleAssetSelect">
+            <el-form-item :label="t('assetDisposal.asset')">
+              <el-select v-model="formData.assetId" :placeholder="t('assetDisposal.selectAsset')" style="width: 100%" @change="handleAssetSelect">
                 <el-option v-for="asset in assetList" :key="asset.id" :label="`${asset.assetCode} - ${asset.assetName}`" :value="asset.id" />
               </el-select>
             </el-form-item>
@@ -346,27 +346,27 @@ onMounted(() => {
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Disposal Type">
-              <el-select v-model="formData.disposalType" placeholder="Select type" style="width: 100%">
+            <el-form-item :label="t('assetDisposal.disposalType')">
+              <el-select v-model="formData.disposalType" :placeholder="t('assetDisposal.selectType')" style="width: 100%">
                 <el-option v-for="item in disposalTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Disposal Date">
-              <el-date-picker v-model="formData.disposalDate" type="date" placeholder="Select date" value-format="YYYY-MM-DD" style="width: 100%" />
+            <el-form-item :label="t('assetDisposal.disposalDate')">
+              <el-date-picker v-model="formData.disposalDate" type="date" :placeholder="t('assetDisposal.selectDate')" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Disposal Amount">
+            <el-form-item :label="t('assetDisposal.disposalAmount')">
               <el-input-number v-model="formData.disposalAmount" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Disposal Method">
-              <el-select v-model="formData.disposalMethod" placeholder="Select method" style="width: 100%">
+            <el-form-item :label="t('assetDisposal.disposalMethod')">
+              <el-select v-model="formData.disposalMethod" :placeholder="t('assetDisposal.selectMethod')" style="width: 100%">
                 <el-option v-for="item in disposalMethodOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -374,70 +374,70 @@ onMounted(() => {
         </el-row>
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item label="Disposal Reason">
-              <el-input v-model="formData.disposalReason" type="textarea" :rows="2" placeholder="Enter reason" />
+            <el-form-item :label="t('assetDisposal.disposalReason')">
+              <el-input v-model="formData.disposalReason" type="textarea" :rows="2" :placeholder="t('assetDisposal.enterReason')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Acquirer Name">
-              <el-input v-model="formData.acquirerName" placeholder="Enter name" />
+            <el-form-item :label="t('assetDisposal.acquirerName')">
+              <el-input v-model="formData.acquirerName" :placeholder="t('assetDisposal.enterName')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Acquirer Contact">
-              <el-input v-model="formData.acquirerContact" placeholder="Enter contact" />
+            <el-form-item :label="t('assetDisposal.acquirerContact')">
+              <el-input v-model="formData.acquirerContact" :placeholder="t('assetDisposal.enterContact')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item label="Remark">
-              <el-input v-model="formData.remark" type="textarea" :rows="2" placeholder="Enter remark" />
+            <el-form-item :label="t('assetDisposal.remark')">
+              <el-input v-model="formData.remark" type="textarea" :rows="2" :placeholder="t('assetDisposal.enterRemark')" />
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
-        <el-button @click="cancelDialog">Cancel</el-button>
-        <el-button type="primary" @click="submitForm">Confirm</el-button>
+        <el-button @click="cancelDialog">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitForm">{{ t('common.confirm) }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="approveDialogVisible" title="Approve Disposal" width="500px" destroy-on-close>
+    <el-dialog v-model="approveDialogVisible" :title="t('assetDisposal.approveTitle')" width="500px" destroy-on-close>
       <el-form :model="approvalForm" label-width="140px">
-        <el-form-item label="Approver ID">
+        <el-form-item :label="t('assetDisposal.approverId')">
           <el-input-number v-model="approvalForm.approverId" :min="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Approver Name">
-          <el-input v-model="approvalForm.approverName" placeholder="Enter name" />
+        <el-form-item :label="t('assetDisposal.approverName')">
+          <el-input v-model="approvalForm.approverName" :placeholder="t('assetDisposal.enterName')" />
         </el-form-item>
         <el-form-item label="Comment">
-          <el-input v-model="approvalForm.comment" type="textarea" :rows="3" placeholder="Enter comment" />
+          <el-input v-model="approvalForm.comment" type="textarea" :rows="3" :placeholder="t('assetDisposal.enterComment')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="approveDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="submitApprove">Approve</el-button>
+        <el-button @click="approveDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitApprove">{{ t('assetDisposal.approve') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="rejectDialogVisible" title="Reject Disposal" width="500px" destroy-on-close>
+    <el-dialog v-model="rejectDialogVisible" :title="t('assetDisposal.rejectTitle')" width="500px" destroy-on-close>
       <el-form :model="approvalForm" label-width="140px">
-        <el-form-item label="Approver ID">
+        <el-form-item :label="t('assetDisposal.approverId')">
           <el-input-number v-model="approvalForm.approverId" :min="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Approver Name">
-          <el-input v-model="approvalForm.approverName" placeholder="Enter name" />
+        <el-form-item :label="t('assetDisposal.approverName')">
+          <el-input v-model="approvalForm.approverName" :placeholder="t('assetDisposal.enterName')" />
         </el-form-item>
-        <el-form-item label="Reason">
-          <el-input v-model="approvalForm.comment" type="textarea" :rows="3" placeholder="Enter reject reason" />
+        <el-form-item :label="t('assetDisposal.rejectReason')">
+          <el-input v-model="approvalForm.comment" type="textarea" :rows="3" :placeholder="t('assetDisposal.enterRejectReason')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="rejectDialogVisible = false">Cancel</el-button>
-        <el-button type="danger" @click="submitReject">Reject</el-button>
+        <el-button @click="rejectDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="danger" @click="submitReject">{{ t('assetDisposal.reject') }}</el-button>
       </template>
     </el-dialog>
   </div>
