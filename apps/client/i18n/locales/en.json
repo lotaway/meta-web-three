@@ -187,7 +187,6 @@
     "company": "Company",
     "tracking_no": "Tracking No.",
     "phone": "Phone",
-    "copy": "Copy",
     "share": "Share",
     "share_failed": "Unable to share the tracking number",
     "call_failed": "Unable to open the phone dialer",
