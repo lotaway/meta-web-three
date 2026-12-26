@@ -9,7 +9,6 @@ import {
   listAssets,
   type FixedAssetInventory,
   type AssetInventoryCreateParams,
-  type ApproveDisposalParams,
   type InventoryStatistics,
   type FixedAsset
 } from '@/apis/asset'
