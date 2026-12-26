@@ -148,19 +148,20 @@ function useOrderDetailController() {
 
 interface DetailHeaderProps {
   title: string
+  t: Translate
   colors: AppColors
   onBack: () => void
   colored?: boolean
   showRight?: boolean
 }
 
-function DetailHeader({ title, colors, onBack, colored, showRight }: DetailHeaderProps) {
+function DetailHeader({ title, colors, onBack, colored, showRight, t }: DetailHeaderProps) {
   const headerStyle = colored
     ? [styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]
     : styles.header
   return (
     <View style={headerStyle}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.backBtn} onPress={onBack}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
@@ -182,7 +183,7 @@ function LoadingView({ colors }: { colors: AppColors }) {
 function NotFoundView({ colors, t, onBack }: { colors: AppColors; t: Translate; onBack: () => void }) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} />
+      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} t={t} />
       <View style={styles.emptyContainer}>
         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('orders.not_found')}</Text>
       </View>
@@ -204,7 +205,7 @@ function LogisticsButton({ deliveryCompanyName, t, onPress }: {
   onPress: () => void
 }) {
   return (
-    <TouchableOpacity style={styles.logisticsBtn} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('orders.view_logistics')} style={styles.logisticsBtn} onPress={onPress}>
       <Text style={styles.logisticsBtnText}>
         {t('orders.view_logistics')} ({deliveryCompanyName})
       </Text>
@@ -299,7 +300,7 @@ function OrderDetailView(props: OrderDetailViewProps) {
   const { colors, t, onBack } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} colored showRight />
+      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} t={t} colored showRight />
       <OrderSections {...props} />
       <DetailActionBar {...props} />
     </SafeAreaView>
