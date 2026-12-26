@@ -17,11 +17,14 @@ import java.util.UUID;
 @SuperBuilder
 public class BaseEvent {
 
+    @Builder.Default
     protected String eventId = UUID.randomUUID().toString();
     protected EventType eventType;
+    @Builder.Default
     protected Instant timestamp = Instant.now();
     protected String correlationId;
     protected String sourceService;
+    @Builder.Default
     protected int version = 1;
     protected Long tenantId;
 
