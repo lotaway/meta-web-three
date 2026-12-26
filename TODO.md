@@ -116,7 +116,7 @@
     - 已完成（profile/deployment）：静态核对 14 个服务的 profile 导入与 Compose 覆盖；server 栈保持 dev，数字孪生覆盖层仅将 gateway/factory/mall-user 切换 prod，并为其提供必需的数据源、Redis、JWT、加密及 internal-token 凭据。其他服务不随数字孪生覆盖层隐式切换生产数据源。
     - 已完成静态组件扫描审计：14 个服务启动类的扫描根均限定在服务自身 package，没有扫描 `com.metawebthree.common` 或使用宽泛 common `@ComponentScan`；common 组件通过 `AutoConfiguration.imports` 装配，`spring.factories` 仅保留 LocalConfig 与可选自动配置过滤器，结果已写入 `AUTOCONFIGURATION.md`。
     - 遗留：继续逐服务核对 common 功能类实际注入点与配置开关，确认没有遗漏或误启用。
-    - 权限切面核对发现：目前只有 mall-user 的 `AdminPermissionChecker`、factory 的 `MesPermissionChecker`/`DigitalTwinPermissionChecker` 实现 `PermissionChecker`。实际使用 `@RequirePermission` 的服务包括 mall-user、factory、finance、blockchain、scm-inventory、scm-logistics；finance、blockchain、scm-inventory、scm-logistics 均缺少 checker，`PermissionAutoConfiguration` 会对这些服务带注解的请求 fail-closed 返回 403。此前“blockchain 仅有常量/Javadoc、scm-inventory 无实际使用”的记录不准确：`WalletController`、`InventoryController`、`WarehouseController`、`SupplierController`、DOM controllers 均有真实注解。仍需按四个服务各自的角色/权限模型补充 checker，或移除/调整无效注解，不能猜测权限映射。
+    - 权限切面核对已完成：所有使用 `@RequirePermission` 的服务均已有对应 checker——mall-user 使用数据库角色/资源关系；factory 使用 MES 与数字孪生角色映射；finance、scm-inventory、scm-logistics 对已声明权限仅授予可信 ADMIN；blockchain 按 USER/ADMIN 区分钱包权限。各 checker 位于服务组件扫描根内，未知角色和未声明权限均 fail-closed。剩余工作仅为最终阶段的 Spring 上下文与权限矩阵测试。
     - 已补齐权限 checker：finance 的已声明 ERP 权限仅授予可信 `ADMIN`；blockchain 的 `USER` 仅可执行自有钱包创建/查询/存取款，`ADMIN` 获得钱包管理权限；WalletController 的 owner ID 统一来自 gateway 注入的 `X-User-Id`，不再接受客户端伪造的 userId。scm-inventory/scm-logistics 为所有已声明服务权限提供 `ADMIN` checker；由于当前没有可验证的供应商/仓库/物流业务角色与数据范围映射，其他角色继续 fail-closed，不臆造授权。Checker 均放在各服务启动类扫描根内。权限策略已同步至 `AUTOCONFIGURATION.md`；自动化验证留待最终测试阶段。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
     - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
@@ -324,8 +324,7 @@
 - 已完成：`ScadaDomainServiceImpl` 已移除 Spring `ObjectProvider` 与 Jackson 依赖，改用 `Optional<TelemetryStore>`、`Optional<CommandPublisher>` 和应用层 `DeviceRegistrationPort`/`TelemetryPayloadParser`；新增 Jackson payload parser 与按 `DeviceRepository` Bean 条件注册的数字孪生设备注册适配器。应用服务测试源码已同步改为 mock 端口，未执行测试。
   - 已修复：遥测入库入口统一校验设备编码与 topic；JSON payload 解析只将明确的 `IllegalArgumentException` 映射为 400，不再把解析器意外运行时异常伪装成客户端参数错误；JSON null/非对象 payload 明确拒绝。设备自动注册失败使用独立 `DeviceRegistrationException`，SCADA 控制器将其映射为 503，避免把数据库/注册基础设施故障错误映射为 409。
   - 已修复：设备自动注册仅在数据库唯一键冲突时重新查询并将并发创建视为幂等成功；其他持久化异常不再通过“重新查询到设备已存在”而被吞掉，保留原始 cause。`devices.device_code` 已有数据库唯一约束。
-  - 已实现：设备注册对 Spring `TransientDataAccessException` 增加最多 3 次尝试，间隔 100ms/200ms；仅重试明确的瞬时数据访问异常，唯一键并发冲突仍通过按设备编码重新查询实现幂等成功，其他异常立即失败；若等待期间线程被中断则恢复中断标记并终止注册。
-  - 已实现：`DigitalTwinDeviceRegistrationAdapter` 对 `TransientDataAccessException` 最多重试 3 次，退避 100ms/200ms；仅重试瞬时数据库异常，唯一键并发冲突通过重新查询实现幂等成功，其他异常立即失败并保留 cause。遗留：补充新设备注册、已有 DEMO/REAL 设备处理、并发重复注册及瞬时异常重试测试。
+  - 已实现：`DigitalTwinDeviceRegistrationAdapter` 对 Spring `TransientDataAccessException` 最多重试 3 次，退避 100ms/200ms；仅重试瞬时数据库异常，唯一键并发冲突通过按设备编码重新查询实现幂等成功，其他异常立即失败并保留 cause；等待期间线程被中断时恢复中断标记并终止注册。遗留：补充新设备注册、已有 DEMO/REAL 设备处理、并发重复注册及瞬时异常重试测试。
 
 - [ ] 修吞异常。
   - 已修复（gateway）：API Key 验证 Dubbo RPC 不可用时不再返回 null 并伪装成 401 凭据错误，改为 HTTP 503；明确区分服务不可用与 API Key/Secret 无效。
