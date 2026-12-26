@@ -1,5 +1,5 @@
 {
-  ncommon": {
+  "common": {
     "loading": "加载中...",
     "search_placeholder": "请输入商品 如：手机",
     "save": "保存",
@@ -191,7 +191,9 @@
     "share_failed": "无法分享运单号",
     "call_failed": "无法打开拨号界面",
     "call": "拨打",
-    "no_traces": "暂无物流信息"
+    "no_traces": "暂无物流信息",
+    "load_failed": "加载物流信息失败",
+    "unavailable": "该订单暂未接入物流信息"
   },
   "refund": {
     "title": "申请退款",
