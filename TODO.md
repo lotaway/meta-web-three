@@ -184,6 +184,7 @@
 - 已重构（admin）：`views/oms/order/orderDetail.vue` 的状态、API 操作和格式化逻辑提取至 `useOrderDetail.ts`，页面从 756 行降至 409 行；移除没有后端实现的站内信假成功流程与无事件处理的取消按钮，并修正关闭订单弹窗的 `v-model` 绑定。
 - 已重构（admin）：`views/hrm/index.vue` 的部门/员工状态、API 操作、表单构建与选项提取至 `useHrm.ts`，页面从 694 行降至 350 行；补齐缺失的 `hrm` 中英文 locale，移除硬编码状态/提示文案，并修复初次加载未填充部门下拉列表及部门 CRUD 后未同步刷新选项的问题。
 - 已重构（admin/MES）：`views/mes/scheduling/index.vue` 的调度状态与操作提取至 `useScheduling.ts`，页面从 617 行降至 333 行；通过现有 `updateResourceAPI` 实现资源编辑与状态更新，移除“功能即将推出”占位逻辑，并将工单分页和排程编号筛选改为真实的前端计算分页/过滤。
+- 已重构（admin/MES）：`views/mes/traceability/index.vue` 的追溯查询、链路操作与创建流程提取至 `useTraceability.ts`，页面从 558 行降至 364 行；追溯码筛选改为实际本地过滤，创建请求移除 `any` 断言，追溯类型/来源选项改为响应式翻译，校验与查询错误补齐中英文文案。
 - 已修复（admin/i18n）：`orderDetail.vue` 的收货人、商品、费用、操作记录及弹窗表单文案全部改为现有中英文 locale key，页面不再包含硬编码中文。
 - 已清理（client）：优惠券列表移除指向不存在页面的伪点击跳转并用运行时类型守卫解析 API 数据；个人资料和钱包页移除 `any` 断言；钱包操作图标改为受 IconSymbol 名称类型约束，并补齐对应 Material Icons 映射。
 - 已重构（client API）：`ApiClient` 增加类型化 query 参数支持，统一编码数组/基础类型并跳过 nullish 值；修复品牌与订单查询原先把参数对象当作 `RequestInit` 传入而未编码到 URL 的问题；移除 API 响应拦截器及请求参数中的 `any` 断言，购物车/用户资料 mutation 改为 `Record<string, unknown>`。- 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
