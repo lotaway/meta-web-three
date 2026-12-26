@@ -55,8 +55,8 @@ const submitLogin = async () => {
     })
     router.push({ path: '/' })
   }
-  catch (err) {
-    console.log(err)
+  catch {
+    return
   } finally {
     loading.value = false
   }
@@ -64,10 +64,7 @@ const submitLogin = async () => {
 
 const handleLogin = () => {
   loginFormRef.value?.validate(async (valid) => {
-    if (!valid) {
-      console.log('Invalid parameters!')
-      return
-    }
+    if (!valid) return
     await submitLogin()
   })
 }
