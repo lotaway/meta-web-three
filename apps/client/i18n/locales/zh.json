@@ -88,7 +88,9 @@
     "sort_price": "价格",
     "sort_sales": "销量",
     "sales": "已售",
-    "no_products": "该分类下暂无商品"
+    "no_products": "该分类下暂无商品",
+    "filter": "筛选分类",
+    "close_filter": "关闭分类筛选"
   },
   "product": {
     "sku_stock": "库存",
