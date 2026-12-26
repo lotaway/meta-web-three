@@ -10,12 +10,10 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// List query params
 const listQuery = ref<RecommendProductQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-// Selected state in query conditions
 const recommendOptions = ref([
   {
     label: '未推荐',
@@ -26,13 +24,9 @@ const recommendOptions = ref([
     value: 1
   }
 ])
-// New-product list data
 const list = ref<SmsHomeRecommendProduct[]>([])
-// Total count
 const total = ref(0)
-// Loading state
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true;
   const res = await getHomeRecommendProductListAPI(listQuery.value)
@@ -41,12 +35,10 @@ const getList = async () => {
   total.value = res.data.total;
 };
 
-// Run after component mounts
 onMounted(() => {
   getList()
 })
 
-// Data in the select-product dialog
 const dialogData = ref({
   list: [] as PmsProduct[],
   total: 0,
@@ -57,12 +49,9 @@ const dialogData = ref({
     pageSize: 5
   }
 })
-// Select-product dialog visibility
 const selectDialogVisible = ref(false)
 
-// Batch operation selected records
 const multipleSelection = ref<SmsHomeRecommendProduct[]>([])
-// Batch operation enum
 const operates = ref([
   {
     label: "设为推荐",
@@ -77,49 +66,39 @@ const operates = ref([
     value: 2
   }
 ])
-// Batch operation type
 const operateType = ref()
 
-// Set sort dialog visibility
 const sortDialogVisible = ref(false)
-// Set sort dialog data
 const sortDialogData = ref({ sort: 0, id: 0 })
 
-// Reset search
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
 };
 
-// Search list
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Handle table selection change
 const handleSelectionChange = (val: SmsHomeRecommendProduct[]) => {
   multipleSelection.value = val
 }
 
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Handle recommendation status change
 const handleRecommendStatusStatusChange = (index: number, row: SmsHomeRecommendProduct) => {
   updateRecommendStatusStatus([row.id!], row.recommendStatus!)
 }
 
-// Handle delete
 const handleDelete = async (index: number, row: SmsHomeRecommendProduct) => {
   deleteNewProduct([row.id!])
 }
@@ -130,7 +109,6 @@ const batchOperateHandlers: Record<number, (ids: number[]) => Promise<void>> = {
   2: ids => deleteNewProduct(ids)
 }
 
-// Handle batch operations
 const handleBatchOperate = async () => {
   if (multipleSelection.value.length < 1) {
     ElMessage.warning({
@@ -150,31 +128,26 @@ const handleBatchOperate = async () => {
   await handler(multipleSelection.value.map(item => item.id!))
 }
 
-// Handle product selection
 const handleSelectProduct = () => {
   selectDialogVisible.value = true;
   getDialogList()
 }
 
-// Handle selection search
 const handleSelectSearch = () => {
   getDialogList();
 };
 
-// Handle dialog page size change
 const handleDialogSizeChange = (val: number) => {
   dialogData.value.listQuery.pageNum = 1
   dialogData.value.listQuery.pageSize = val
   getDialogList()
 };
 
-// Handle dialog current page change
 const handleDialogCurrentChange = (val: number) => {
   dialogData.value.listQuery.pageNum = val
   getDialogList()
 };
 
-// Handle dialog selection change
 const handleDialogSelectionChange = (val: PmsProduct[]) => {
   dialogData.value.multipleSelection = val
 }
@@ -187,7 +160,6 @@ const confirmAddRecommendProduct = () => ElMessageBox.confirm(t('dialog.confirmA
   type: 'warning'
 })
 
-// Handle selection dialog confirmation
 const handleSelectDialogConfirm = async () => {
   if (dialogData.value.multipleSelection.length < 1) {
     ElMessage.warning({
@@ -207,14 +179,12 @@ const handleSelectDialogConfirm = async () => {
   })
 }
 
-// Handle edit sort
 const handleEditSort = (index: number, row: SmsHomeRecommendProduct) => {
   sortDialogVisible.value = true
   sortDialogData.value.sort = row.sort!
   sortDialogData.value.id = row.id!
 };
 
-// Handle update sort
 const handleUpdateSort = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
@@ -234,7 +204,6 @@ const handleUpdateSort = async () => {
   }
 }
 
-// Update recommendation status
 const updateRecommendStatusStatus = async (ids: number[], status: number) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
@@ -253,7 +222,6 @@ const updateRecommendStatusStatus = async (ids: number[], status: number) => {
   }
 }
 
-// Delete product
 const deleteNewProduct = async (ids: number[]) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteRecommend'), t('dialog.title'), {
@@ -272,14 +240,12 @@ const deleteNewProduct = async (ids: number[]) => {
   }
 }
 
-// Get dialog list
 const getDialogList = async () => {
   const res = await getProductListAPI(dialogData.value.listQuery)
   dialogData.value.list = res.data.list;
   dialogData.value.total = res.data.total;
 };
 
-// Format recommendation status
 const formatRecommendStatus = (status: number) => {
   if (status === 1) {
     return '推荐中';
