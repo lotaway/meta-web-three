@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-
-const { t } = useI18n()
 import type { FixedAsset } from '@/apis/asset'
 import { useAssetCardManagement } from './useAssetCardManagement'
+
+const { t } = useI18n()
 
 const {
   loading,
@@ -14,13 +14,11 @@ const {
   isEdit,
   currentId,
   statistics,
-  assetList,
   paginatedAssetList,
   total,
   currentPage,
   pageSize,
   searchParams,
-  createAssetForm,
   formData,
   transferForm,
   rules,
@@ -32,9 +30,6 @@ const {
   formatMoney,
   getStatusLabel,
   getStatusType,
-  getDepreciationMethodLabel,
-  loadStatistics,
-  loadData,
   handleSearch,
   handleReset,
   handlePageChange,
@@ -43,10 +38,8 @@ const {
   handleEdit,
   handleDelete,
   handleTransfer,
-  saveAsset,
   submitForm,
   submitTransfer,
-  resetForm,
   cancelDialog
 } = useAssetCardManagement()
 </script>
@@ -54,7 +47,7 @@ const {
 <template>
   <div class="asset-card-container">
 
-    <el-row :gutter="20" class="stats-row">
+    <el-row :gutter="20" class="stats-row" v-loading="statsLoading">
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
