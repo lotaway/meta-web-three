@@ -15,7 +15,7 @@
 
     <el-card class="section-card" v-loading="loading">
       <template #header><span>{{ t('bi.safetyStockAlert') }}</span></template>
-      <el-table :data="alerts" stripe size="small" empty-text="暂无数据">
+      <el-table :data="alerts" stripe size="small" :empty-text="t('bi.noData')">
         <el-table-column prop="productName" :label="t('bi.productName')" />
         <el-table-column prop="warehouseName" :label="t('bi.warehouse')" />
         <el-table-column prop="quantity" :label="t('bi.currentStock')" width="100" />
@@ -25,7 +25,7 @@
 
     <el-card v-loading="loading" class="section-card">
       <template #header><span>{{ t('bi.turnoverRate') }}</span></template>
-      <el-table :data="turnoverRows" stripe size="small" empty-text="暂无数据">
+      <el-table :data="turnoverRows" stripe size="small" :empty-text="t('bi.noData')">
         <el-table-column prop="period" :label="t('bi.dateRange')" />
         <el-table-column prop="turnoverRate" :label="t('bi.turnoverRate')" width="120"><template #default="{ row }">{{ row.turnoverRate.toFixed(2) }}</template></el-table-column>
         <el-table-column prop="daysInInventory" :label="t('bi.daysInInventory')" width="120"><template #default="{ row }">{{ row.daysInInventory.toFixed(1) }}</template></el-table-column>

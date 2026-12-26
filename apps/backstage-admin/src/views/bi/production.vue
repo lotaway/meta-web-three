@@ -17,7 +17,7 @@
 
     <el-card class="section-card" v-loading="loading">
       <template #header><span>{{ t('bi.yieldRate') }}</span></template>
-      <el-table :data="yieldRows" stripe size="small" empty-text="暂无数据">
+      <el-table :data="yieldRows" stripe size="small" :empty-text="t('bi.noData')">
         <el-table-column prop="period" :label="t('bi.dateRange')" />
         <el-table-column prop="yieldRate" :label="t('bi.yieldRate')" width="120"><template #default="{ row }">{{ formatPercent(row.yieldRate) }}</template></el-table-column>
         <el-table-column prop="totalProduced" :label="t('bi.productionOutput')" width="120" />
@@ -27,7 +27,7 @@
 
     <el-card v-loading="loading" class="section-card">
       <template #header><span>{{ t('bi.oee') }}</span></template>
-      <el-table :data="oeeRows" stripe size="small" empty-text="暂无数据">
+      <el-table :data="oeeRows" stripe size="small" :empty-text="t('bi.noData')">
         <el-table-column prop="period" :label="t('bi.dateRange')" />
         <el-table-column prop="availability" :label="t('bi.availability')" width="120"><template #default="{ row }">{{ formatPercent(row.availability) }}</template></el-table-column>
         <el-table-column prop="performance" :label="t('bi.performance')" width="120"><template #default="{ row }">{{ formatPercent(row.performance) }}</template></el-table-column>
