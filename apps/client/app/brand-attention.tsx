@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback } from 'react'
 import {
   View,
   Text,
@@ -7,204 +7,197 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import { useFocusEffect } from '@react-navigation/native';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { memberAttentionApi, DEFAULT_USER_ID } from '@/api/generated';
+  Alert
+} from 'react-native'
+import { useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
+import { useFocusEffect } from '@react-navigation/native'
+import { Colors } from '@/constants/Colors'
+import { useColorScheme } from '@/hooks/useColorScheme'
+import { IconSymbol } from '@/components/ui/IconSymbol'
+import { useAuth } from '@/contexts/AuthContext'
+import { apiClient } from '@/lib/api'
+import { assertSuccess } from '@/lib/api/errors'
 
 interface BrandItem {
-  id: number;
-  name: string;
-  logo: string;
-  firstLetter: string;
+  id: number
+  brandId: number
+  brandName: string
+  brandLogo: string
+  createTime: string
 }
 
-const PAGE_SIZE = 10;
+interface ApiResponse<T> {
+  code: string
+  message?: string
+  data: T
+}
 
-type AppColors = typeof Colors.light;
-type AppRouter = ReturnType<typeof useRouter>;
-type Translate = ReturnType<typeof useTranslation>['t'];
-type SetBrands = React.Dispatch<React.SetStateAction<BrandItem[]>>;
-type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
-type PageRef = React.MutableRefObject<number>;
+type AppColors = typeof Colors.light
+type Translate = ReturnType<typeof useTranslation>['t']
 
-async function fetchAttentionBrands(): Promise<BrandItem[] | null> {
+async function fetchAttentionBrands(t: Translate): Promise<BrandItem[]> {
+  const response = await apiClient.get<ApiResponse<BrandItem[]>>('/mall-user-service/member/attention/list')
+  assertSuccess(response, t('brandAttention.loadFailed'))
+  return Array.isArray(response.data) ? response.data : []
+}
+
+async function loadBrandsData(setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>, setLoading: React.Dispatch<React.SetStateAction<boolean>>, t: Translate) {
+  setLoading(true)
   try {
-    const response = await memberAttentionApi.listAttention1({ xUserId: DEFAULT_USER_ID });
-    return response.data ? response.data as BrandItem[] : null;
-  } catch (error) {
-    return null;
-  }
-}
-
-function updateBrandsState(newBrands: BrandItem[], isRefresh: boolean, state: AttentionState) {
-  if (isRefresh) state.setBrands(newBrands);
-  else state.setBrands(prev => [...prev, ...newBrands]);
-  state.setHasMore(newBrands.length >= PAGE_SIZE);
-  state.pageNumRef.current += 1;
-}
-
-async function loadBrandsData(isRefresh: boolean, state: AttentionState) {
-  if (state.loading || state.loadingMore) return;
-  if (!isRefresh && !state.hasMore) return;
-  if (isRefresh) {
-    state.setLoading(true);
-    state.pageNumRef.current = 1;
-  } else {
-    state.setLoadingMore(true);
-  }
-  try {
-    const newBrands = await fetchAttentionBrands();
-    if (newBrands) updateBrandsState(newBrands, isRefresh, state);
-  } catch (error) {
-    console.error('Load brands failed:', error);
-    Alert.alert('Error', 'Failed to load brands.');
+    setBrands(await fetchAttentionBrands(t))
+  } catch {
+    Alert.alert(t('common.error'), t('brandAttention.loadFailed'))
   } finally {
-    state.setLoading(false);
-    state.setLoadingMore(false);
+    setLoading(false)
   }
 }
 
-function handleDeleteBrand(brandId: number) {
-  // TODO: 需要后端 API 支持删除品牌关注
-  console.log('Delete brand not implemented, brandId:', brandId);
-  /* try {
-    await memberAttentionApi.deleteCollection({
-      xUserId: DEFAULT_USER_ID,
-      brandId,
-    });
-    setBrands(prev => prev.filter(item => item.id !== brandId));
-  } catch (error) {
-    console.error('Delete brand failed:', error);
-    Alert.alert('Error', 'Failed to delete the brand.');
-  } */
+async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>, t: Translate, userId: number | null) {
+  if (!userId) return
+  try {
+    const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/attention', {
+      params: { brandId }
+    })
+    assertSuccess(response, t('brandAttention.deleteFailed'))
+    setBrands(previous => previous.filter(item => item.brandId !== brandId))
+  } catch {
+    Alert.alert(t('common.error'), t('brandAttention.deleteFailed'))
+  }
 }
 
 function useAttentionState() {
-  const [brands, setBrands] = useState<BrandItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const pageNumRef = useRef(1);
-  return { brands, setBrands, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef };
+  const [brands, setBrands] = useState<BrandItem[]>([])
+  const [loading, setLoading] = useState(true)
+  return { brands, setBrands, loading, setLoading }
 }
-
-type AttentionState = ReturnType<typeof useAttentionState>;
-
-function createAttentionActions(state: AttentionState, router: AppRouter) {
-  return {
-    handleDelete: handleDeleteBrand,
-    handleBack: () => router.back(),
-  };
-}
-
-type AttentionActions = ReturnType<typeof createAttentionActions>;
 
 function useBrandAttentionController() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
-  const state = useAttentionState();
-  const loadBrands = useCallback(async (isRefresh = false) => {
-    await loadBrandsData(isRefresh, state);
-  }, [state.loading, state.loadingMore, state.hasMore]);
+  const { t } = useTranslation()
+  const { userId, isLoading: authLoading } = useAuth()
+  const router = useRouter()
+  const colorScheme = useColorScheme() ?? 'light'
+  const colors = Colors[colorScheme]
+  const state = useAttentionState()
+
+  const loadBrands = useCallback(async () => {
+    if (authLoading) return
+    if (!userId) {
+      state.setBrands([])
+      state.setLoading(false)
+      return
+    }
+    await loadBrandsData(state.setBrands, state.setLoading, t)
+  }, [authLoading, state.setBrands, state.setLoading, t, userId])
+
   useFocusEffect(
     useCallback(() => {
-      loadBrands(true);
+      void loadBrands()
     }, [loadBrands])
-  );
-  return { t, router, colors, ...state, loadBrands, ...createAttentionActions(state, router) };
+  )
+
+  const handleDelete = useCallback((brandId: number) => {
+    if (!userId) return
+    Alert.alert(t('brandAttention.removeTitle'), t('brandAttention.removeConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('brandAttention.remove'),
+        style: 'destructive',
+        onPress: () => void deleteBrand(brandId, state.setBrands, t, userId)
+      }
+    ])
+  }, [state.setBrands, t, userId])
+
+  return {
+    t,
+    colors,
+    ...state,
+    handleDelete,
+    handleBack: () => router.back()
+  }
 }
 
-interface AttentionViewProps extends AttentionState, AttentionActions {
-  t: Translate;
-  router: AppRouter;
-  colors: AppColors;
-  loadBrands: (isRefresh?: boolean) => Promise<void>;
-}
+type AttentionController = ReturnType<typeof useBrandAttentionController>
 
-function AttentionHeader({ colors, handleBack, withBorder }: Pick<AttentionViewProps, 'colors' | 'handleBack'> & { withBorder?: boolean }) {
+function AttentionHeader({ colors, handleBack, t }: Pick<AttentionController, 'colors' | 'handleBack' | 't'>) {
   return (
-    <View style={withBorder ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+    <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <TouchableOpacity
+        style={styles.backBtn}
+        onPress={handleBack}
+        accessibilityRole="button"
+        accessibilityLabel={t('brandAttention.back')}
+      >
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: colors.text }]}>品牌关注</Text>
+      <Text style={[styles.headerTitle, { color: colors.text }]}>{t('brandAttention.title')}</Text>
       <View style={styles.headerRight} />
     </View>
-  );
+  )
 }
 
-function LoadingView(props: AttentionViewProps) {
-  const { colors } = props;
+function LoadingView({ colors, handleBack, t }: Pick<AttentionController, 'colors' | 'handleBack' | 't'>) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <AttentionHeader {...props} />
+      <AttentionHeader colors={colors} handleBack={handleBack} t={t} />
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={colors.tint} />
       </View>
     </SafeAreaView>
-  );
+  )
 }
 
-function EmptyBrands({ colors }: Pick<AttentionViewProps, 'colors'>) {
+function EmptyBrands({ colors, t }: Pick<AttentionController, 'colors' | 't'>) {
   return (
     <View style={styles.emptyContainer}>
       <IconSymbol name="star" size={60} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>暂无关注品牌</Text>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('brandAttention.empty')}</Text>
     </View>
-  );
+  )
 }
 
-function BrandItemRow({ item, colors, handleDelete }: Pick<AttentionViewProps, 'colors' | 'handleDelete'> & { item: BrandItem }) {
+function BrandItemRow({ item, colors, handleDelete, t }: Pick<AttentionController, 'colors' | 'handleDelete' | 't'> & { item: BrandItem }) {
   return (
     <View style={[styles.brandItem, { backgroundColor: colors.card }]}>
-      <Image source={{ uri: item.logo || 'https://via.placeholder.com/60' }} style={styles.brandLogo} />
+      <Image source={{ uri: item.brandLogo || 'https://via.placeholder.com/60' }} style={styles.brandLogo} accessibilityLabel={item.brandName} />
       <View style={styles.brandInfo}>
-        <Text style={[styles.brandName, { color: colors.text }]}>{item.name}</Text>
-        <Text style={[styles.brandLetter, { color: colors.textSecondary }]}>{item.firstLetter}</Text>
+        <Text style={[styles.brandName, { color: colors.text }]}>{item.brandName}</Text>
       </View>
-      <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(item.id)}>
+      <TouchableOpacity
+        style={styles.deleteBtn}
+        onPress={() => handleDelete(item.brandId)}
+        accessibilityRole="button"
+        accessibilityLabel={t('brandAttention.removeBrand', { name: item.brandName })}
+      >
         <IconSymbol name="heart.fill" size={20} color="#FF3B30" />
       </TouchableOpacity>
     </View>
-  );
+  )
 }
 
-function ListFooter({ loadingMore, hasMore, brands, colors, t }: Pick<AttentionViewProps, 'loadingMore' | 'hasMore' | 'brands' | 'colors' | 't'>) {
-  if (loadingMore) return <View style={styles.footer}><ActivityIndicator size="small" color={colors.tint} /></View>;
-  if (!hasMore && brands.length > 0) return <View style={styles.footer}><Text style={{ color: colors.textSecondary }}>{t('common.no_more_data')}</Text></View>;
-  return null;
-}
-
-function AttentionView(props: AttentionViewProps) {
-  const { colors, brands, loadBrands } = props;
+function AttentionView(props: AttentionController) {
+  const { colors, brands, t } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <AttentionHeader {...props} withBorder />
-      {brands.length === 0 ? <EmptyBrands colors={colors} /> : (
+      <AttentionHeader colors={colors} handleBack={props.handleBack} t={t} />
+      {brands.length === 0 ? (
+        <EmptyBrands colors={colors} t={t} />
+      ) : (
         <FlatList
-          data={brands} keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => <BrandItemRow item={item} colors={colors} handleDelete={props.handleDelete} />}
+          data={brands}
+          keyExtractor={item => String(item.id)}
+          renderItem={({ item }) => <BrandItemRow item={item} colors={colors} handleDelete={props.handleDelete} t={t} />}
           contentContainerStyle={styles.listContent}
-          onEndReached={() => loadBrands(false)} onEndReachedThreshold={0.5}
-          ListFooterComponent={<ListFooter {...props} />}
         />
       )}
     </SafeAreaView>
-  );
+  )
 }
 
 export default function BrandAttentionScreen() {
-  const controller = useBrandAttentionController();
-  return controller.loading ? <LoadingView {...controller} /> : <AttentionView {...controller} />;
+  const controller = useBrandAttentionController()
+  return controller.loading ? <LoadingView {...controller} /> : <AttentionView {...controller} />
 }
 
 const styles = StyleSheet.create({
@@ -214,7 +207,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth
   },
   backBtn: { padding: 8 },
   headerTitle: {
@@ -222,7 +215,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     textAlign: 'center',
-    marginRight: 40,
+    marginRight: 40
   },
   headerRight: { width: 40 },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -230,7 +223,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 40,
+    paddingHorizontal: 40
   },
   emptyText: { marginTop: 12, fontSize: 14 },
   listContent: { padding: 12 },
@@ -239,28 +232,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 12,
     marginBottom: 12,
-    borderRadius: 12,
+    borderRadius: 12
   },
   brandLogo: {
     width: 60,
     height: 60,
-    borderRadius: 30,
+    borderRadius: 30
   },
   brandInfo: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 12
   },
   brandName: {
     fontSize: 16,
     fontWeight: '500',
-    marginBottom: 4,
+    marginBottom: 4
   },
-  brandLetter: {
-    fontSize: 12,
-  },
-  deleteBtn: { padding: 8 },
-  footer: {
-    padding: 16,
-    alignItems: 'center',
-  },
-});
+  deleteBtn: { padding: 8 }
+})

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback } from 'react'
 import {
   View,
   Text,
@@ -7,212 +7,229 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
-} from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { readHistoryApi, DEFAULT_USER_ID } from '@/api/generated';
-import type { ProductDTO } from '@/src/generated/api/models';
+  Alert
+} from 'react-native'
+import { useRouter, useFocusEffect } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
+import { Colors } from '@/constants/Colors'
+import { useColorScheme } from '@/hooks/useColorScheme'
+import { IconSymbol } from '@/components/ui/IconSymbol'
+import { useAuth } from '@/contexts/AuthContext'
+import { apiClient } from '@/lib/api'
+import { assertSuccess } from '@/lib/api/errors'
 
-const PAGE_SIZE = 10;
-
-type AppColors = typeof Colors.light;
-type AppRouter = ReturnType<typeof useRouter>;
-type Translate = ReturnType<typeof useTranslation>['t'];
-type SetProducts = React.Dispatch<React.SetStateAction<ProductDTO[]>>;
-type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
-type PageRef = React.MutableRefObject<number>;
-
-async function fetchHistoryData(): Promise<ProductDTO[] | null> {
-  try {
-    const response = await readHistoryApi.listHistory1({ xUserId: DEFAULT_USER_ID });
-    return response.data ? response.data as ProductDTO[] : null;
-  } catch (error) {
-    return null;
-  }
+interface ReadHistoryItem {
+  id: number
+  productId: number
+  productName: string
+  productPic: string
+  createTime: string
 }
 
-function updateHistoryState(newItems: ProductDTO[], isRefresh: boolean, state: BrowseHistoryState) {
-  if (isRefresh) state.setProducts(newItems);
-  else state.setProducts(prev => [...prev, ...newItems]);
-  state.setHasMore(newItems.length >= PAGE_SIZE);
-  state.pageNumRef.current += 1;
+interface ApiResponse<T> {
+  code: string
+  message?: string
+  data: T
 }
 
-async function loadHistoryData(isRefresh: boolean, state: BrowseHistoryState) {
-  if (state.loading || state.loadingMore) return;
-  if (!isRefresh && !state.hasMore) return;
-  if (isRefresh) {
-    state.setLoading(true);
-    state.pageNumRef.current = 1;
-  } else {
-    state.setLoadingMore(true);
-  }
+type AppColors = typeof Colors.light
+type Translate = ReturnType<typeof useTranslation>['t']
+
+async function fetchHistoryData(t: Translate): Promise<ReadHistoryItem[]> {
+  const response = await apiClient.get<ApiResponse<ReadHistoryItem[]>>('/mall-user-service/member/readHistory/list')
+  assertSuccess(response, t('browseHistory.loadFailed'))
+  return Array.isArray(response.data) ? response.data : []
+}
+
+async function loadHistoryData(setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, setLoading: React.Dispatch<React.SetStateAction<boolean>>, t: Translate) {
+  setLoading(true)
   try {
-    const newItems = await fetchHistoryData();
-    if (newItems) updateHistoryState(newItems, isRefresh, state);
-  } catch (error) {
-    console.error('Load history failed:', error);
-    Alert.alert('Error', 'Failed to load the history.');
+    setProducts(await fetchHistoryData(t))
+  } catch {
+    Alert.alert(t('common.error'), t('browseHistory.loadFailed'))
   } finally {
-    state.setLoading(false);
-    state.setLoadingMore(false);
+    setLoading(false)
   }
 }
 
-async function deleteHistoryItem(productId: number, setProducts: SetProducts) {
+async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, t: Translate, userId: number | null) {
+  if (!userId) return
   try {
-    await readHistoryApi.deleteCollection2({ xUserId: DEFAULT_USER_ID, productId });
-    setProducts(prev => prev.filter(item => item.id !== productId));
-  } catch (error) {
-    console.error('Delete history failed:', error);
-    Alert.alert('Error', 'Failed to delete the history item.');
+    const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory', {
+      params: { productId }
+    })
+    assertSuccess(response, t('browseHistory.deleteFailed'))
+    setProducts(previous => previous.filter(item => item.productId !== productId))
+  } catch {
+    Alert.alert(t('common.error'), t('browseHistory.deleteFailed'))
   }
-}
-
-function handleClearHistory() {
-  // TODO: 需要后端 API 支持清除浏览历史
-  console.log('Clear history not implemented');
-  /* try {
-    await readHistoryApi.clearHistory({ xUserId: DEFAULT_USER_ID });
-    setProducts([]);
-  } catch (error) {
-    console.error('Clear history failed:', error);
-    Alert.alert('Error', 'Failed to clear the history.');
-  } */
 }
 
 function useBrowseHistoryState() {
-  const [products, setProducts] = useState<ProductDTO[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const pageNumRef = useRef(1);
-  return { products, setProducts, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef };
+  const [products, setProducts] = useState<ReadHistoryItem[]>([])
+  const [loading, setLoading] = useState(true)
+  return { products, setProducts, loading, setLoading }
 }
-
-type BrowseHistoryState = ReturnType<typeof useBrowseHistoryState>;
-
-function createHistoryActions(state: BrowseHistoryState, router: AppRouter) {
-  return {
-    handleDelete: (productId: number) => deleteHistoryItem(productId, state.setProducts),
-    handleClear: handleClearHistory,
-    handleProductPress: (productId: number) => router.push({ pathname: '/product/[id]', params: { id: productId } }),
-    handleBack: () => router.back(),
-  };
-}
-
-type HistoryActions = ReturnType<typeof createHistoryActions>;
 
 function useBrowseHistoryController() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
-  const state = useBrowseHistoryState();
-  const loadHistory = useCallback(async (isRefresh = false) => {
-    await loadHistoryData(isRefresh, state);
-  }, [state.loading, state.loadingMore, state.hasMore]);
+  const { t } = useTranslation()
+  const { userId, isLoading: authLoading } = useAuth()
+  const router = useRouter()
+  const colorScheme = useColorScheme() ?? 'light'
+  const colors = Colors[colorScheme]
+  const state = useBrowseHistoryState()
+
+  const loadHistory = useCallback(async () => {
+    if (authLoading) return
+    if (!userId) {
+      state.setProducts([])
+      state.setLoading(false)
+      return
+    }
+    await loadHistoryData(state.setProducts, state.setLoading, t)
+  }, [authLoading, state.setProducts, state.setLoading, t, userId])
+
   useFocusEffect(
     useCallback(() => {
-      loadHistory(true);
+      void loadHistory()
     }, [loadHistory])
-  );
-  return { t, router, colors, ...state, loadHistory, ...createHistoryActions(state, router) };
+  )
+
+  const handleDelete = useCallback((productId: number) => {
+    void deleteHistoryItem(productId, state.setProducts, t, userId)
+  }, [state.setProducts, t, userId])
+
+  const handleClear = useCallback(() => {
+    if (!userId) return
+    Alert.alert(t('browseHistory.clearConfirmTitle'), t('browseHistory.clearConfirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('browseHistory.clear'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory/clear')
+            assertSuccess(response, t('browseHistory.clearFailed'))
+            state.setProducts([])
+            Alert.alert(t('browseHistory.title'), t('browseHistory.clearSuccess'))
+          } catch {
+            Alert.alert(t('common.error'), t('browseHistory.clearFailed'))
+          }
+        }
+      }
+    ])
+  }, [state.setProducts, t, userId])
+
+  return {
+    t,
+    colors,
+    ...state,
+    handleDelete,
+    handleClear,
+    handleProductPress: (productId: number) => router.push({ pathname: '/product/[id]', params: { id: productId } }),
+    handleBack: () => router.back()
+  }
 }
 
-interface HistoryViewProps extends BrowseHistoryState, HistoryActions {
-  t: Translate;
-  router: AppRouter;
-  colors: AppColors;
-  loadHistory: (isRefresh?: boolean) => Promise<void>;
-}
+type HistoryController = ReturnType<typeof useBrowseHistoryController>
 
-function HistoryHeader({ colors, handleBack, handleClear, showClear }: Pick<HistoryViewProps, 'colors' | 'handleBack' | 'handleClear'> & { showClear: boolean }) {
+function HistoryHeader({ colors, handleBack, handleClear, showClear, t }: Pick<HistoryController, 'colors' | 'handleBack' | 'handleClear' | 't'> & { showClear: boolean }) {
   return (
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity
+        style={styles.backBtn}
+        onPress={handleBack}
+        accessibilityRole="button"
+        accessibilityLabel={t('browseHistory.back')}
+      >
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: colors.text }]}>浏览历史</Text>
+      <Text style={[styles.headerTitle, { color: colors.text }]}>{t('browseHistory.title')}</Text>
       {showClear ? (
-        <TouchableOpacity style={styles.clearBtn} onPress={handleClear}>
-          <Text style={{ color: colors.tint }}>清空</Text>
+        <TouchableOpacity
+          style={styles.clearBtn}
+          onPress={handleClear}
+          accessibilityRole="button"
+          accessibilityLabel={t('browseHistory.clear')}
+        >
+          <Text style={{ color: colors.tint }}>{t('browseHistory.clear')}</Text>
         </TouchableOpacity>
       ) : (
         <View style={styles.headerRight} />
       )}
     </View>
-  );
+  )
 }
 
-function LoadingView(props: HistoryViewProps) {
-  const { colors } = props;
+function LoadingView({ colors, handleBack, handleClear, t }: Pick<HistoryController, 'colors' | 'handleBack' | 'handleClear' | 't'>) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <HistoryHeader {...props} showClear={false} />
+      <HistoryHeader colors={colors} handleBack={handleBack} handleClear={handleClear} showClear={false} t={t} />
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={colors.tint} />
       </View>
     </SafeAreaView>
-  );
+  )
 }
 
-function EmptyHistory({ colors }: Pick<HistoryViewProps, 'colors'>) {
+function EmptyHistory({ colors, t }: Pick<HistoryController, 'colors' | 't'>) {
   return (
     <View style={styles.emptyContainer}>
       <IconSymbol name="clock" size={60} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>暂无浏览历史</Text>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('browseHistory.empty')}</Text>
     </View>
-  );
+  )
 }
 
-function ProductItem({ item, colors, handleProductPress, handleDelete }: Pick<HistoryViewProps, 'colors' | 'handleProductPress' | 'handleDelete'> & { item: ProductDTO }) {
+function ProductItem({ item, colors, handleProductPress, handleDelete, t }: Pick<HistoryController, 'colors' | 'handleProductPress' | 'handleDelete' | 't'> & { item: ReadHistoryItem }) {
   return (
-    <TouchableOpacity style={[styles.productItem, { backgroundColor: colors.card }]} onPress={() => handleProductPress(item.id!)}>
-      <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/90' }} style={styles.productImage} />
-      <View style={styles.productInfo}>
-        <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.name}</Text>
-        <View style={styles.priceRow}><Text style={[styles.price, { color: colors.tint }]}>¥{item.price}</Text></View>
-      </View>
-      <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(item.id!)}>
+    <View style={[styles.productItem, { backgroundColor: colors.card }]}>
+      <TouchableOpacity
+        style={styles.productPressable}
+        onPress={() => item.productId != null && handleProductPress(item.productId)}
+        accessibilityRole="button"
+        accessibilityLabel={t('browseHistory.openProduct', { name: item.productName })}
+      >
+        <Image source={{ uri: item.productPic || 'https://via.placeholder.com/90' }} style={styles.productImage} accessibilityLabel={item.productName} />
+        <View style={styles.productInfo}>
+          <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.productName}</Text>
+          </View>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.deleteBtn}
+        onPress={() => item.productId != null && handleDelete(item.productId)}
+        accessibilityRole="button"
+        accessibilityLabel={t('browseHistory.deleteProduct', { name: item.productName })}
+      >
         <IconSymbol name="xmark.circle.fill" size={20} color="#FF3B30" />
       </TouchableOpacity>
-    </TouchableOpacity>
-  );
+    </View>
+  )
 }
 
-function ListFooter({ loadingMore, hasMore, products, colors, t }: Pick<HistoryViewProps, 'loadingMore' | 'hasMore' | 'products' | 'colors' | 't'>) {
-  if (loadingMore) return <View style={styles.footer}><ActivityIndicator size="small" color={colors.tint} /></View>;
-  if (!hasMore && products.length > 0) return <View style={styles.footer}><Text style={{ color: colors.textSecondary }}>{t('common.no_more_data')}</Text></View>;
-  return null;
-}
-
-function HistoryView(props: HistoryViewProps) {
-  const { colors, products, loadHistory } = props;
+function HistoryView(props: HistoryController) {
+  const { colors, products, t } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <HistoryHeader {...props} showClear />
-      {products.length === 0 ? <EmptyHistory colors={colors} /> : (
+      <HistoryHeader {...props} showClear={products.length > 0} />
+      {products.length === 0 ? (
+        <EmptyHistory colors={colors} t={t} />
+      ) : (
         <FlatList
-          data={products} keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => <ProductItem item={item} colors={colors} handleProductPress={props.handleProductPress} handleDelete={props.handleDelete} />}
+          data={products}
+          keyExtractor={item => String(item.id)}
+          renderItem={({ item }) => <ProductItem item={item} colors={colors} handleProductPress={props.handleProductPress} handleDelete={props.handleDelete} t={t} />}
           contentContainerStyle={styles.listContent}
-          onEndReached={() => loadHistory(false)} onEndReachedThreshold={0.5}
-          ListFooterComponent={<ListFooter {...props} />}
         />
       )}
     </SafeAreaView>
-  );
+  )
 }
 
 export default function BrowseHistoryScreen() {
-  const controller = useBrowseHistoryController();
-  return controller.loading ? <LoadingView {...controller} /> : <HistoryView {...controller} />;
+  const controller = useBrowseHistoryController()
+  return controller.loading ? <LoadingView {...controller} /> : <HistoryView {...controller} />
 }
 
 const styles = StyleSheet.create({
@@ -222,7 +239,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth
   },
   backBtn: { padding: 8 },
   headerTitle: {
@@ -230,20 +247,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     textAlign: 'center',
-    marginRight: 40,
+    marginRight: 40
   },
   headerRight: { width: 40 },
   clearBtn: { padding: 8 },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'center'
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 40,
+    paddingHorizontal: 40
   },
   emptyText: { marginTop: 12, fontSize: 14 },
   listContent: { padding: 12 },
@@ -252,38 +269,26 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     marginBottom: 12,
-    alignItems: 'center',
+    alignItems: 'center'
+  },
+  productPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center'
   },
   productImage: {
     width: 90,
     height: 90,
-    borderRadius: 8,
+    borderRadius: 8
   },
   productInfo: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 12
   },
   productName: {
     fontSize: 14,
     lineHeight: 20,
-    marginBottom: 4,
+    marginBottom: 4
   },
-  subTitle: {
-    fontSize: 12,
-    marginBottom: 8,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  price: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  deleteBtn: { padding: 8 },
-  footer: {
-    padding: 16,
-    alignItems: 'center',
-  },
-});
+  deleteBtn: { padding: 8 }
+})

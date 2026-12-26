@@ -345,5 +345,30 @@
     "mark_all_failed": "Failed to mark notifications as read",
     "delete_failed": "Failed to delete notification",
     "item_accessibility": "{{title}}. {{content}}"
+  },
+  "brandAttention": {
+    "title": "Followed brands",
+    "empty": "No followed brands",
+    "back": "Back",
+    "remove": "Unfollow",
+    "removeTitle": "Remove followed brand",
+    "removeConfirm": "Are you sure you want to unfollow this brand?",
+    "removeBrand": "Unfollow {{name}}",
+    "loadFailed": "Failed to load followed brands",
+    "deleteFailed": "Failed to unfollow brand"
+  },
+  "browseHistory": {
+    "title": "Browsing history",
+    "empty": "No browsing history",
+    "back": "Back",
+    "clear": "Clear",
+    "clearConfirmTitle": "Clear browsing history",
+    "clearConfirmMessage": "Are you sure you want to clear all browsing history?",
+    "clearSuccess": "Browsing history cleared",
+    "clearFailed": "Failed to clear browsing history",
+    "loadFailed": "Failed to load browsing history",
+    "deleteFailed": "Failed to delete history item",
+    "openProduct": "Open {{name}}",
+    "deleteProduct": "Delete {{name}} from browsing history"
   }
 }
