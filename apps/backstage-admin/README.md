@@ -60,7 +60,7 @@ npm run dev
 /mall-trade-service/prefrenceArea/listAll
 ```
 
-前端路径前缀与服务的对应关系维护在 `src/utils/http.ts` 的 `SERVICE_PREFIX_MAP`。
+前端路径前缀与服务的对应关系维护在 `src/utils/servicePrefixMap.ts` 的 `SERVICE_PREFIX_MAP`。
 新增接口时必须同步维护该映射，否则请求会因为缺少服务前缀而返回 404。
 
 ## API Client
@@ -81,7 +81,7 @@ npm run dev
 新增 / 变更接口时的同步机制：
 
 1. 在对应 `src/apis/*.ts` 模块中手写接口函数，复用 `src/utils/http.ts` 的 `http`。
-2. 若涉及新的网关服务前缀，同步更新 `src/utils/http.ts` 的 `SERVICE_PREFIX_MAP`。
+2. 若涉及新的网关服务前缀，同步更新 `src/utils/servicePrefixMap.ts` 的 `SERVICE_PREFIX_MAP`。
 3. 可选：运行 `yarn generate:api` 对照生成签名确认字段（运行需网关可访问）。
 4. 保持既有函数签名兼容，避免改动调用方视图。
 
