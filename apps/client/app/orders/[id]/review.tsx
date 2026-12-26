@@ -216,6 +216,7 @@ function RatingStars({ rating, colors, onRate }: Pick<ReviewViewProps, 'rating' 
 }
 
 function CommentTextInput({ colors, content, onContentChange }: Pick<ReviewViewProps, 'colors' | 'content' | 'onContentChange'>) {
+  const { t } = useTranslation()
   return (
     <TextInput
       style={[styles.textInput, {
@@ -225,8 +226,9 @@ function CommentTextInput({ colors, content, onContentChange }: Pick<ReviewViewP
       }]}
       multiline
       numberOfLines={6}
-      placeholder="分享你对商品的真实感受..."
+      placeholder={t('review.content_placeholder')}
       placeholderTextColor={colors.fontColorDisabled}
+      accessibilityLabel={t('review.content_placeholder')}
       value={content}
       onChangeText={onContentChange}
       maxLength={500}
