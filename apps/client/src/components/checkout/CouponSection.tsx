@@ -111,6 +111,7 @@ function CouponRowContent({ selectedCoupon, colors, onClearCoupon }: CouponRowPr
 }
 
 function CouponSummaryRow({
+  selectedCoupon,
   colors,
   onOpenCouponSelector,
   ...rowProps
