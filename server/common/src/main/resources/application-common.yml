@@ -21,18 +21,6 @@ spring:
       minimum-idle: 0
       connection-timeout: 5000
       idle-timeout: 60000
-  management:
-    endpoints:
-      web:
-        exposure:
-          include: health,info,metrics,prometheus,loggers,threaddump,heapdump,env
-    endpoint:
-      health:
-        show-details: always
-      metrics:
-        enabled: true
-      prometheus:
-        enabled: true
     # quartz:
     # #如果需要quartz 第一次运行时自动生成 quartz 所需的表那么 quartzJob? 后面的配置为 ：allowMultiQueries=true&useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
     #   url: jdbc:postgresql://localhost:5432/quartzJob
@@ -134,3 +122,16 @@ digital-twin:
       - http://127.0.0.1:5173
   websocket:
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true

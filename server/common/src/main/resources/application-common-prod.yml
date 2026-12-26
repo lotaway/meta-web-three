@@ -21,3 +21,12 @@ logging:
   level:
     com.metawebthree: ERROR
     org.springframework.web: ERROR
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
