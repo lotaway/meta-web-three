@@ -12,7 +12,6 @@ import {
   type ApproveDisposalParams,
   type FixedAsset
 } from '@/apis/asset'
-import { MESSAGE_DURATION_SHORT } from '@/constants'
 import { useI18n } from 'vue-i18n'
 
 const { t, locale } = useI18n()
@@ -57,7 +56,6 @@ const approvalForm = reactive({
 })
 
 const formRef = ref()
-const approvalFormRef = ref()
 
 const statusOptions = computed(() => [
   { value: 'PENDING_APPROVAL', label: t('assetDisposal.statuses.pendingApproval') },
@@ -401,7 +399,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="cancelDialog">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitForm">{{ t('common.confirm) }}</el-button>
+        <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
 
@@ -413,7 +411,7 @@ onMounted(() => {
         <el-form-item :label="t('assetDisposal.approverName')">
           <el-input v-model="approvalForm.approverName" :placeholder="t('assetDisposal.enterName')" />
         </el-form-item>
-        <el-form-item label="Comment">
+        <el-form-item :label="t('assetDisposal.comment')">
           <el-input v-model="approvalForm.comment" type="textarea" :rows="3" :placeholder="t('assetDisposal.enterComment')" />
         </el-form-item>
       </el-form>
