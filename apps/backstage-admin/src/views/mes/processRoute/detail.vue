@@ -33,8 +33,8 @@
 
       <div class="steps-flow" v-if="routeData.steps && routeData.steps.length > 0">
         <el-steps :active="routeData.steps.length" align-center finish-status="success">
-          <el-step 
-            v-for="step in sortedSteps" 
+          <el-step
+            v-for="step in sortedSteps"
             :key="step.stepNo"
             :title="step.processName || t('mes.processRoute.step') + step.stepNo"
             :description="getStepDescription(step)"
@@ -79,7 +79,6 @@
         </el-table-column>
       </el-table>
 
-      <!-- Validation result -->
       <el-alert
         v-if="validationResult !== null"
         :title="validationResult ? t('mes.processRoute.validateSuccess') : t('mes.processRoute.validateFailed')"
@@ -98,7 +97,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { ProcessRoute, ProcessStep } from '@/apis/processRoute'
-import { 
+import {
   getProcessRouteByIdAPI,
   activateProcessRouteAPI,
   archiveProcessRouteAPI,
