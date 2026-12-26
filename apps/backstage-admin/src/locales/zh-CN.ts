@@ -2901,6 +2901,7 @@ export default {
     unbindSuccess: '资源解绑成功',
     unbindFailed: '解绑资源失败',
     operationFailed: '操作失败',
+    create: '创建',
   },
   ai: {
     routeOptimizer: {
