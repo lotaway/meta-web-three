@@ -307,7 +307,11 @@ const applySubmitResult = (code: string | number, successKey: string) => {
 
 const submitForm = async () => {
   if (!formRef.value) return
-  await formRef.value.validate()
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
   try {
     if (isEdit.value) {
       const res = await updateProject(form as ProjectUpdateCommand)
