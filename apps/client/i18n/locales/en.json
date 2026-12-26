@@ -230,7 +230,9 @@
     "description_placeholder": "Describe the reason (optional)",
     "submit": "Submit",
     "submit_success": "Refund request submitted",
-    "submit_failed": "Submission failed, please try again"
+    "submit_failed": "Submission failed, please try again",
+    "add_image": "Add proof image",
+    "remove_image": "Remove proof image"
   },
   "favorites": {
     "title": "My Favorites",
