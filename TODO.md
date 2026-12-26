@@ -307,9 +307,8 @@
   - 问题（MEDIUM）：仅记录新增配置，未提供从干净环境启动 demo profile 的自动化验收；当前 TODO 无法证明导入链及依赖服务在该 profile 下可用。
   - 建议：加入独立 profile 上下文测试或 compose 冒烟，并验证配置导入、端口和必要依赖。
 
-- [ ] 处理休眠的 demo 种子 SQL。
-  - 问题（MEDIUM）：仅以 `source='DEMO'` 区分不足以验证幂等执行、数据隔离和不污染非 demo 环境；没有对应 SQL 集成测试。
-  - 建议：在临时数据库中测试重复导入、profile 保护和 REAL/DEMO 隔离，并将种子数据限制在 demo/test 启动路径。
+- [x] 处理休眠的 demo 种子 SQL。
+  - 已删除 `factory-service/src/main/resources/db/data.sql`：全仓库无脚本引用或 `spring.sql.init.data-locations` 配置，该文件与 `@Profile("demo")` 的 `DigitalTwinDevDataInitializer` 重复，且 INSERT 不具备幂等性，手工误执行会污染共享数据库。演示数据唯一入口保留为受 `demo` profile 保护的应用初始化器；其幂等/隔离行为的数据库验证仍留在最终测试阶段。
 
 - [ ] 真机数据自动注册设备。
   - 已修复异常处理：`ensureDeviceRegistered` 失败时抛出包含设备/Topic 上下文且保留 cause 的异常，不再继续写入未完成设备注册的遥测；非法 JSON payload 不再落库为空 metrics 记录，而是抛出带原始解析异常的参数错误；命令发布失败保留 PENDING 状态并记录完整异常堆栈。
@@ -327,12 +326,12 @@
 - 已补齐：demo 种子初始化为车间、产线、设备、告警四个步骤记录开始/完成/失败日志和耗时；失败日志保留完整堆栈，且仍 fail-fast 终止启动。
   - 遗留：评估按错误类型区分可恢复与不可恢复策略；当前所有种子写入失败均按不可恢复处理并终止启动。
 
-- [ ] 领域层去框架依赖。
+- [x] 领域层去框架依赖。
   - 已完成：`ScadaDomainServiceImpl` 已迁移至 application 层，使用 `Optional<TelemetryStore>`/`Optional<CommandPublisher>` 与 `DeviceRegistrationPort`/`TelemetryPayloadParser`；Jackson 和 DeviceRepository 仅留在 infrastructure adapter，应用服务不再直接依赖 Spring `ObjectProvider` 或 Jackson。
   - 已完成：`ScadaDomainServiceImpl` 的 dashboard metrics、设备状态汇总、Andon 告警汇总和生产统计查询拆分为职责单一的查询/聚合/映射方法，保持原有筛选和统计口径。
 - 已修复：全局 SCADA Dashboard 不再只查询 ONLINE 设备，改为统计全部设备状态；指定 workshop 时，待处理 Andon 与工单计数也限定在该车间。Andon 告警设备关联优先按设备编码查询，并兼容数字 ID，避免把设备编码直接 `Long.parseLong()` 导致整个告警列表失败。
 - 已完成：`dispatchCommand()` 将持久化登记与 MQTT 发布处理拆分，发布器不可用/返回 false/抛异常时均保持 PENDING，成功接受后才更新为 SENT。
-- 遗留：继续拆分其余超过合理长度的方法，明确 payload 解析失败和设备注册失败的上层错误映射。
+  - 已完成：`ScadaDomainServiceImpl` 当前业务方法均保持短小；payload parser 的 `IllegalArgumentException` 才映射为客户端参数错误，意外运行时异常继续向上传播；设备注册失败使用独立异常并映射为 503，避免伪装成客户端冲突。SCADA 应用服务与领域实体/仓储端口分层，框架和 Jackson 依赖位于应用/基础设施边界；自动化回归仍留待最终测试阶段。
 
 - [ ] 消除重复 bean。
   - 问题（MEDIUM）：有 `ApplicationContextRunner` 测试，但未证明完整生产上下文中不存在同类型的自动装配冲突，且任务关联改动仍引入 framework-aware domain service。
