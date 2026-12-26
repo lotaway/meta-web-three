@@ -115,7 +115,7 @@ interface FavoritesViewProps extends FavoritesState, FavoritesActions {
 function FavoritesHeader({ colors, t, handleBack, withBorder }: Pick<FavoritesViewProps, 'colors' | 't' | 'handleBack'> & { withBorder?: boolean }) {
   return (
     <View style={withBorder ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('favorites.title')}</Text>
@@ -141,7 +141,7 @@ function EmptyFavorites({ colors, t, handleGoShopping }: Pick<FavoritesViewProps
     <View style={styles.emptyContainer}>
       <IconSymbol name="heart" size={60} color={colors.textSecondary} />
       <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('favorites.empty')}</Text>
-      <TouchableOpacity style={[styles.goShoppingBtn, { backgroundColor: colors.tint }]} onPress={handleGoShopping}>
+      <TouchableOpacity accessibilityRole="button" style={[styles.goShoppingBtn, { backgroundColor: colors.tint }]} onPress={handleGoShopping}>
         <Text style={styles.goShoppingBtnText}>{t('favorites.go_shopping')}</Text>
       </TouchableOpacity>
     </View>
@@ -150,13 +150,13 @@ function EmptyFavorites({ colors, t, handleGoShopping }: Pick<FavoritesViewProps
 
 function ProductItem({ item, colors, handleProductPress, handleRemove }: Pick<FavoritesViewProps, 'colors' | 'handleProductPress' | 'handleRemove'> & { item: ProductDTO }) {
   return (
-    <TouchableOpacity style={[styles.productCard, { backgroundColor: colors.card }]} onPress={() => handleProductPress(item.id!)}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.productCard, { backgroundColor: colors.card }]} onPress={() => handleProductPress(item.id!)}>
       <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/90' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.name}</Text>
         <View style={styles.priceRow}><Text style={[styles.price, { color: colors.tint }]}>¥{item.price}</Text></View>
       </View>
-      <TouchableOpacity style={styles.removeBtn} onPress={() => handleRemove(item.id!)}>
+      <TouchableOpacity accessibilityRole="button" style={styles.removeBtn} onPress={() => handleRemove(item.id!)}>
         <IconSymbol name="heart.fill" size={20} color="#FF3B30" />
       </TouchableOpacity>
     </TouchableOpacity>
