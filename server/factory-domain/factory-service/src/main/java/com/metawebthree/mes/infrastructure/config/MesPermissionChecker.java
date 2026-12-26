@@ -23,6 +23,7 @@ public class MesPermissionChecker implements PermissionChecker {
             MesPermissions.PROCESS_PARAMETER_READ, MesPermissions.PROCESS_PARAMETER_CREATE, MesPermissions.PROCESS_PARAMETER_UPDATE, MesPermissions.PROCESS_PARAMETER_DELETE,
             MesPermissions.CONFIG_READ, MesPermissions.CONFIG_CREATE, MesPermissions.CONFIG_UPDATE, MesPermissions.CONFIG_DELETE,
             MesPermissions.SCADA_READ, MesPermissions.SCADA_TELEMETRY_READ, MesPermissions.SCADA_COMMAND_DISPATCH, MesPermissions.SCADA_COMMAND_READ,
+            MesPermissions.SCADA_TELEMETRY_FAILURE_MANAGE,
             MesPermissions.TRACE_READ, MesPermissions.TRACE_FORWARD, MesPermissions.TRACE_BACKWARD, MesPermissions.TRACE_CHAIN, MesPermissions.TRACE_CREATE, MesPermissions.TRACE_UPDATE, MesPermissions.TRACE_DELETE,
             MesPermissions.SCHEDULING_READ, MesPermissions.SCHEDULING_CREATE, MesPermissions.SCHEDULING_UPDATE, MesPermissions.SCHEDULING_DELETE, MesPermissions.SCHEDULING_FORWARD, MesPermissions.SCHEDULING_BACKWARD,
             MesPermissions.LABOR_OPERATOR_READ, MesPermissions.LABOR_OPERATOR_CREATE, MesPermissions.LABOR_OPERATOR_UPDATE, MesPermissions.LABOR_OPERATOR_DELETE,
