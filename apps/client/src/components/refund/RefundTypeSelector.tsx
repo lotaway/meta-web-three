@@ -21,6 +21,9 @@ function RefundTypeButton({ type, selected, colors, onPress }: { type: { value: 
     <TouchableOpacity
       style={[styles.typeBtn, { borderColor: selected ? colors.primary : colors.border }, selected && { backgroundColor: colors.primary + '10' }]}
       onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityLabel={type.label}
+      accessibilityState={{ selected }}
     >
       <Text style={[styles.typeBtnText, { color: selected ? colors.primary : colors.textSecondary }]}>
         {type.label}
