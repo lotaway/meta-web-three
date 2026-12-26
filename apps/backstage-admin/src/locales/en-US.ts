@@ -3141,6 +3141,10 @@ export default {
       modifySuccess: 'Modified successfully',
       createSuccess: 'Submitted successfully',
     },
+    productAttr: {
+      valueRequired: 'Attribute value is required',
+            valueDuplicate: 'Attribute values must be unique',
+    },
   },
   home: {
     todayOrders: 'Today\'s orders',
