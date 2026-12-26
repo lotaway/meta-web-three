@@ -7,10 +7,11 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
+  Linking,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -54,21 +55,35 @@ function HomeHeader({ colors }: { colors: AppColors }) {
 }
 
 function BannerSection({ advertiseList }: { advertiseList: AdvertiseItem[] }) {
-  const { width } = useWindowDimensions();
+  const { width } = useWindowDimensions()
+  const openAdvertise = (link?: string) => {
+    if (!link) return
+    if (/^https?:\/\//i.test(link)) {
+      void Linking.openURL(link).catch(error => console.error('Failed to open advertisement link', error))
+      return
+    }
+    router.push((link.startsWith('/') ? link : `/${link}`) as Href)
+  }
+
   return (
-    <ScrollView
-      horizontal
-      pagingEnabled
-      showsHorizontalScrollIndicator={false}
-      style={styles.bannerContainer}
-    >
-      {advertiseList.map((item) => (
-        <TouchableOpacity key={item.id} activeOpacity={0.9}>
-          <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} />
-        </TouchableOpacity>
-      ))}
+    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.bannerContainer}>
+      {advertiseList.map(item => {
+        const image = <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} accessibilityLabel={item.name} />
+        if (!item.link) return <View key={item.id}>{image}</View>
+        return (
+          <TouchableOpacity
+            key={item.id}
+            activeOpacity={0.9}
+            onPress={() => openAdvertise(item.link)}
+            accessibilityRole={/^https?:\/\//i.test(item.link) ? 'link' : 'button'}
+            accessibilityLabel={item.name}
+          >
+            {image}
+          </TouchableOpacity>
+        )
+      })}
     </ScrollView>
-  );
+  )
 }
 
 function CategorySection({ colors }: { colors: AppColors }) {
@@ -76,12 +91,12 @@ function CategorySection({ colors }: { colors: AppColors }) {
   return (
     <View style={styles.cateSection}>
       {CATE_ITEMS.map((item, index) => (
-        <TouchableOpacity key={index} style={styles.cateItem}>
+        <View key={item.nameKey} style={styles.cateItem}>
           <View style={[styles.cateIconBox, { backgroundColor: colors.primary + '20' }]}>
             <IconSymbol name={item.icon as any} size={32} color={colors.primary} />
           </View>
           <Text style={[styles.cateName, { color: colors.fontColorDark }]}>{t(item.nameKey)}</Text>
-        </TouchableOpacity>
+        </View>
       ))}
     </View>
   );
@@ -167,21 +182,15 @@ function ProductGridSection({ title, subtitle, productList, colors, onProductPre
   );
 }
 
-function SectionHeader({ title, subtitle, colors, onMorePress }: { title: string; subtitle: string; colors: AppColors; onMorePress?: () => void }) {
+function SectionHeader({ title, subtitle, colors }: { title: string; subtitle: string; colors: AppColors }) {
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.sectionTitleBox}>
         <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>{title}</Text>
         <Text style={[styles.sectionSubtitle, { color: colors.fontColorLight }]}>{subtitle}</Text>
       </View>
-      {onMorePress && (
-        <TouchableOpacity onPress={onMorePress} style={styles.moreBtn}>
-          <Text style={[styles.moreText, { color: colors.fontColorLight }]}>查看更多</Text>
-          <IconSymbol name="chevron.right" size={14} color={colors.fontColorLight} />
-        </TouchableOpacity>
-      )}
     </View>
-  );
+  )
 }
 
 function HomeLoadingView({ t }: { t: Translate }) {
