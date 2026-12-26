@@ -102,46 +102,46 @@ const {
               {{ getProductSkuSp(scope.row, index) }}
             </template>
           </el-table-column>
-          <el-table-column label="销售价格" width="100" align="center">
+          <el-table-column :label="t('pms.productAttr.salesPrice')" width="100" align="center">
             <template #default="scope">
               <el-input v-model="scope.row.price"></el-input>
             </template>
           </el-table-column>
-          <el-table-column label="促销价格" width="100" align="center">
+          <el-table-column :label="t('pms.productAttr.promotionPrice')" width="100" align="center">
             <template #default="scope">
               <el-input v-model="scope.row.promotionPrice"></el-input>
             </template>
           </el-table-column>
-          <el-table-column label="商品库存" width="80" align="center">
+          <el-table-column :label="t('pms.productAttr.stock')" width="80" align="center">
             <template #default="scope">
               <el-input v-model="scope.row.stock"></el-input>
             </template>
           </el-table-column>
-          <el-table-column label="库存预警值" width="80" align="center">
+          <el-table-column :label="t('pms.productAttr.stockWarning')" width="80" align="center">
             <template #default="scope">
               <el-input v-model="scope.row.lowStock"></el-input>
             </template>
           </el-table-column>
-          <el-table-column label="SKU编号" width="160" align="center">
+          <el-table-column :label="t('pms.productAttr.skuCode')" width="160" align="center">
             <template #default="scope">
               <el-input v-model="scope.row.skuCode"></el-input>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="80" align="center">
+          <el-table-column :label="t('pms.productAttr.actions')" width="80" align="center">
             <template #default="scope">
               <el-button type="primary" link @click="handleRemoveProductSku(scope.$index)">{{ t('common.delete') }}
               </el-button>
             </template>
           </el-table-column>
         </el-table>
-        <el-button type="primary" style="margin-top: 20px" @click="handleRefreshProductSkuList">刷新列表
+        <el-button type="primary" style="margin-top: 20px" @click="handleRefreshProductSkuList">{{ t('pms.productAttr.refreshList') }}
         </el-button>
-        <el-button type="primary" style="margin-top: 20px" @click="handleSyncProductSkuPrice">同步价格
+        <el-button type="primary" style="margin-top: 20px" @click="handleSyncProductSkuPrice">{{ t('pms.productAttr.syncPrice') }}
         </el-button>
-        <el-button type="primary" style="margin-top: 20px" @click="handleSyncProductSkuStock">同步库存
+        <el-button type="primary" style="margin-top: 20px" @click="handleSyncProductSkuStock">{{ t('pms.productAttr.syncStock') }}
         </el-button>
       </el-form-item>
-      <el-form-item label="属性图片：" v-if="hasAttrPic">
+      <el-form-item :label="t('pms.productAttr.attributeImage')" v-if="hasAttrPic">
         <el-card shadow="never" class="cardBg">
           <div v-for="(item, index) in state.selectProductAttrPics" :key="'productAttrPic' + index">
             <span>{{ item.name }}:</span>
@@ -150,7 +150,7 @@ const {
           </div>
         </el-card>
       </el-form-item>
-      <el-form-item label="商品参数：">
+      <el-form-item :label="t('pms.productAttr.productParameters')">
         <el-card shadow="never" class="cardBg">
           <div v-for="(item, index) in state.selectProductParam" :class="{ littleMarginTop: index !== 0 }"
             :key="'productParam' + index">
@@ -163,23 +163,23 @@ const {
           </div>
         </el-card>
       </el-form-item>
-      <el-form-item label="商品相册：">
+      <el-form-item :label="t('pms.productAttr.productGallery')">
         <multi-upload v-model="selectProductPics"></multi-upload>
       </el-form-item>
-      <el-form-item label="商品详情：">
+      <el-form-item :label="t('pms.productAttr.productDetails')">
         <el-tabs v-model="state.activeHtmlName" type="card" style="width: 100%;">
-          <el-tab-pane label="电脑端详情" name="pc">
+          <el-tab-pane :label="t('pms.productAttr.desktopDetails')" name="pc">
             <tinymce :height="720" v-model="compProductParam.detailHtml!" />
           </el-tab-pane>
-          <el-tab-pane label="移动端详情" name="mobile">
+          <el-tab-pane :label="t('pms.productAttr.mobileDetails')" name="mobile">
             <tinymce :height="720" v-model="compProductParam.detailMobileHtml!" />
           </el-tab-pane>
         </el-tabs>
       </el-form-item>
       <el-form-item>
         <div style="width: 100%; text-align: center;">
-          <el-button @click="handlePrev">上一步，填写商品促销</el-button>
-          <el-button type="primary" @click="handleNext">下一步，选择商品关联</el-button>
+          <el-button @click="handlePrev">{{ t('pms.productAttr.previousStep') }}</el-button>
+          <el-button type="primary" @click="handleNext">{{ t('pms.productAttr.nextStep') }}</el-button>
         </div>
       </el-form-item>
     </el-form>
