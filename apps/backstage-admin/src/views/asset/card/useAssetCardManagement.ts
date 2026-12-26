@@ -1,5 +1,6 @@
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import {
   listAssets,
   getAsset,
@@ -14,303 +15,279 @@ import {
 } from '@/apis/asset'
 
 export const useAssetCardManagement = () => {
-const loading = ref(false)
-const statsLoading = ref(false)
-const dialogVisible = ref(false)
-const transferDialogVisible = ref(false)
-const dialogTitle = ref('')
-const isEdit = ref(false)
-const currentId = ref<number | null>(null)
+  const { t, locale } = useI18n()
+  const loading = ref(false)
+  const statsLoading = ref(false)
+  const dialogVisible = ref(false)
+  const transferDialogVisible = ref(false)
+  const isEdit = ref(false)
+  const currentId = ref<number | null>(null)
 
+  const statistics = ref<AssetStatistics>({
+    totalCount: 0,
+    totalOriginalValue: 0,
+    totalNetValue: 0,
+    totalAccumulatedDepreciation: 0,
+    categoryDistribution: [],
+    departmentDistribution: [],
+    statusDistribution: []
+  })
 
-const statistics = ref<AssetStatistics>({
-  totalCount: 0,
-  totalOriginalValue: 0,
-  totalNetValue: 0,
-  totalAccumulatedDepreciation: 0,
-  categoryDistribution: [],
-  departmentDistribution: [],
-  statusDistribution: []
-})
+  const assetList = ref<FixedAsset[]>([])
+  const currentPage = ref(1)
+  const pageSize = ref(10)
+  const total = computed(() => assetList.value.length)
+  const paginatedAssetList = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    return assetList.value.slice(start, start + pageSize.value)
+  })
 
+  const searchParams = reactive({
+    status: '',
+    category: ''
+  })
 
-const assetList = ref<FixedAsset[]>([])
-const total = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(10)
+  const createAssetForm = (): FixedAssetCreateParams => ({
+    assetCode: '',
+    assetName: '',
+    assetCategory: '',
+    specification: '',
+    model: '',
+    serialNumber: '',
+    supplierId: undefined,
+    supplierName: '',
+    manufacturer: '',
+    purchaseDate: '',
+    originalValue: 0,
+    residualValue: 0,
+    usefulLife: 0,
+    depreciationMethod: 'STRAIGHT_LINE',
+    departmentId: undefined,
+    departmentName: '',
+    location: '',
+    custodian: '',
+    remark: ''
+  })
 
+  const formData = reactive<FixedAssetCreateParams>(createAssetForm())
+  const transferForm = reactive({
+    newDepartmentId: 0,
+    newDepartmentName: '',
+    newLocation: '',
+    newCustodian: ''
+  })
 
-const searchParams = reactive({
-  status: '',
-  category: '',
-  departmentId: null as number | null,
-  keyword: ''
-})
+  const formRef = ref()
+  const transferFormRef = ref()
 
-const createAssetForm = (): FixedAssetCreateParams => ({
-  assetCode: '',
-  assetName: '',
-  assetCategory: '',
-  specification: '',
-  model: '',
-  serialNumber: '',
-  supplierId: undefined,
-  supplierName: '',
-  manufacturer: '',
-  purchaseDate: '',
-  originalValue: 0,
-  residualValue: 0,
-  usefulLife: 0,
-  depreciationMethod: 'STRAIGHT_LINE',
-  departmentId: undefined,
-  departmentName: '',
-  location: '',
-  custodian: '',
-  remark: ''
-})
+  const dialogTitle = computed(() => t(isEdit.value ? 'assetCard.editTitle' : 'assetCard.addTitle'))
 
+  const rules = computed(() => ({
+    assetCode: [{ required: true, message: t('assetCard.enterAssetCode'), trigger: 'blur' }],
+    assetName: [{ required: true, message: t('assetCard.enterAssetName'), trigger: 'blur' }],
+    assetCategory: [{ required: true, message: t('assetCard.selectCategory'), trigger: 'change' }],
+    purchaseDate: [{ required: true, message: t('assetCard.selectPurchaseDate'), trigger: 'change' }],
+    originalValue: [{ required: true, message: t('assetCard.enterOriginalValue'), trigger: 'blur' }],
+    usefulLife: [{ required: true, message: t('assetCard.enterUsefulLife'), trigger: 'blur' }],
+    depreciationMethod: [{ required: true, message: t('assetCard.selectDepreciationMethod'), trigger: 'change' }]
+  }))
 
-const formData = reactive<FixedAssetCreateParams>(createAssetForm())
+  const statusOptions = computed(() => [
+    { value: 'IN_USE', label: t('assetCard.statuses.inUse') },
+    { value: 'IDLE', label: t('assetCard.statuses.idle') },
+    { value: 'UNDER_MAINTENANCE', label: t('assetCard.statuses.underMaintenance') },
+    { value: 'DISPOSED', label: t('assetCard.statuses.disposed') }
+  ])
 
+  const categoryOptions = computed(() => [
+    { value: 'ELECTRONIC', label: t('assetCard.categories.electronic') },
+    { value: 'FURNITURE', label: t('assetCard.categories.furniture') },
+    { value: 'VEHICLE', label: t('assetCard.categories.vehicle') },
+    { value: 'MACHINERY', label: t('assetCard.categories.machinery') },
+    { value: 'BUILDING', label: t('assetCard.categories.building') },
+    { value: 'OTHER', label: t('assetCard.categories.other') }
+  ])
 
-const transferForm = reactive({
-  newDepartmentId: 0,
-  newDepartmentName: '',
-  newLocation: '',
-  newCustodian: ''
-})
+  const depreciationMethodOptions = computed(() => [
+    { value: 'STRAIGHT_LINE', label: t('assetCard.depreciationMethods.straightLine') },
+    { value: 'DOUBLE_DECLINING', label: t('assetCard.depreciationMethods.doubleDeclining') },
+    { value: 'SUM_OF_YEARS', label: t('assetCard.depreciationMethods.sumOfYears') }
+  ])
 
-
-const rules = {
-  assetCode: [{ required: true, message: 'Please enter asset code', trigger: 'blur' }],
-  assetName: [{ required: true, message: 'Please enter asset name', trigger: 'blur' }],
-  assetCategory: [{ required: true, message: 'Please select asset category', trigger: 'change' }],
-  purchaseDate: [{ required: true, message: 'Please select purchase date', trigger: 'change' }],
-  originalValue: [{ required: true, message: 'Please enter original value', trigger: 'blur' }],
-  usefulLife: [{ required: true, message: 'Please enter useful life', trigger: 'blur' }],
-  depreciationMethod: [{ required: true, message: 'Please select depreciation method', trigger: 'change' }]
-}
-
-const formRef = ref()
-const transferFormRef = ref()
-
-const statusOptions = [
-  { value: 'IN_USE', label: 'In Use' },
-  { value: 'IDLE', label: 'Idle' },
-  { value: 'UNDER_MAINTENANCE', label: 'Under Maintenance' },
-  { value: 'DISPOSED', label: 'Disposed' }
-]
-
-const categoryOptions = [
-  { value: 'ELECTRONIC', label: 'Electronic Equipment' },
-  { value: 'FURNITURE', label: 'Furniture' },
-  { value: 'VEHICLE', label: 'Vehicle' },
-  { value: 'MACHINERY', label: 'Machinery' },
-  { value: 'BUILDING', label: 'Building' },
-  { value: 'OTHER', label: 'Other' }
-]
-
-const depreciationMethodOptions = [
-  { value: 'STRAIGHT_LINE', label: 'Straight Line' },
-  { value: 'DOUBLE_DECLINING', label: 'Double Declining Balance' },
-  { value: 'SUM_OF_YEARS', label: 'Sum of Years Digits' }
-]
-
-const formatMoney = (value: number | undefined | null) => {
-  if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
-}
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    IN_USE: 'In Use',
-    IDLE: 'Idle',
-    UNDER_MAINTENANCE: 'Under Maintenance',
-    DISPOSED: 'Disposed'
+  const formatMoney = (value: number | undefined | null) => {
+    if (value === undefined || value === null) return '0.00'
+    const formatLocale = locale.value === 'zh-CN' ? 'zh-CN' : 'en-US'
+    return new Intl.NumberFormat(formatLocale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(value)
   }
-  return map[status] || status
-}
 
-const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    IN_USE: 'success',
-    IDLE: 'info',
-    UNDER_MAINTENANCE: 'warning',
-    DISPOSED: 'danger'
-  }
-  return map[status] || 'info'
-}
+  const getStatusLabel = (status: string) =>
+    statusOptions.value.find(option => option.value === status)?.label || status
 
-const getDepreciationMethodLabel = (method: string) => {
-  const map: Record<string, string> = {
-    STRAIGHT_LINE: 'Straight Line',
-    DOUBLE_DECLINING: 'Double Declining',
-    SUM_OF_YEARS: 'Sum of Years'
-  }
-  return map[method] || method
-}
-
-const loadStatistics = async () => {
-  statsLoading.value = true
-  try {
-    const response = await getAssetStatistics()
-    statistics.value = response.data || statistics.value
-  } catch (error) {
-    console.error('Failed to load statistics:', error)
-  } finally {
-    statsLoading.value = false
-  }
-}
-
-const loadData = async () => {
-  loading.value = true
-  try {
-    const params = {
-      ...(searchParams.status && { status: searchParams.status }),
-      ...(searchParams.category && { category: searchParams.category }),
-      ...(searchParams.departmentId && { departmentId: searchParams.departmentId })
+  const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+    const types: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+      IN_USE: 'success',
+      IDLE: 'info',
+      UNDER_MAINTENANCE: 'warning',
+      DISPOSED: 'danger'
     }
-    const response = await listAssets(params)
-    assetList.value = response.data || []
-    total.value = (response.data || []).length
-  } catch (error) {
-    console.error('Failed to load assets:', error)
-    ElMessage.error('Failed to load asset list')
-  } finally {
-    loading.value = false
+    return types[status] || 'info'
   }
-}
 
-const handleSearch = () => {
-  currentPage.value = 1
-  loadData()
-}
+  const getDepreciationMethodLabel = (method: string) =>
+    depreciationMethodOptions.value.find(option => option.value === method)?.label || method
 
-const handleReset = () => {
-  searchParams.status = ''
-  searchParams.category = ''
-  searchParams.departmentId = null
-  searchParams.keyword = ''
-  currentPage.value = 1
-  loadData()
-}
-
-const handlePageChange = (page: number) => {
-  currentPage.value = page
-  loadData()
-}
-
-const handleSizeChange = (size: number) => {
-  pageSize.value = size
-  currentPage.value = 1
-  loadData()
-}
-
-const handleAdd = () => {
-  dialogTitle.value = 'Add Asset'
-  isEdit.value = false
-  currentId.value = null
-  resetForm()
-  dialogVisible.value = true
-}
-
-const handleEdit = async (row: FixedAsset) => {
-  dialogTitle.value = 'Edit Asset'
-  isEdit.value = true
-  currentId.value = row.id
-  try {
-    const response = await getAsset(row.id)
-    Object.assign(formData, response.data)
-  } catch (error) {
-    console.error('Failed to load asset detail:', error)
-    ElMessage.error('Failed to load asset detail')
-  }
-  dialogVisible.value = true
-}
-
-const handleDelete = async (row: FixedAsset) => {
-  try {
-    await ElMessageBox.confirm(
-      `Are you sure you want to delete asset ${row.assetName}?`,
-      'Confirm Delete',
-      { type: 'warning' }
-    )
-    await deleteAsset(row.id)
-    ElMessage.success('Asset deleted successfully')
-    loadData()
-    loadStatistics()
-  } catch (error: any) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete asset:', error)
-      ElMessage.error('Failed to delete asset')
+  const loadStatistics = async () => {
+    statsLoading.value = true
+    try {
+      const response = await getAssetStatistics()
+      statistics.value = response.data || statistics.value
+    } catch (error) {
+      console.error('Failed to load asset statistics', error)
+      ElMessage.error(t('assetCard.loadStatisticsFailed'))
+    } finally {
+      statsLoading.value = false
     }
   }
-}
 
-const handleTransfer = (row: FixedAsset) => {
-  currentId.value = row.id
-  transferForm.newDepartmentId = row.departmentId || 0
-  transferForm.newDepartmentName = row.departmentName || ''
-  transferForm.newLocation = row.location || ''
-  transferForm.newCustodian = row.custodian || ''
-  transferDialogVisible.value = true
-}
-
-const saveAsset = async () => {
-  try {
-    if (isEdit.value && currentId.value) {
-      await updateAsset(currentId.value, { ...formData, id: currentId.value })
-      ElMessage.success('Asset updated successfully')
-    } else {
-      await createAsset(formData)
-      ElMessage.success('Asset created successfully')
+  const loadData = async () => {
+    loading.value = true
+    try {
+      const params = {
+        ...(searchParams.status && { status: searchParams.status }),
+        ...(searchParams.category && { category: searchParams.category })
+      }
+      const response = await listAssets(params)
+      assetList.value = response.data || []
+      currentPage.value = Math.min(currentPage.value, Math.max(1, Math.ceil(total.value / pageSize.value)))
+    } catch (error) {
+      console.error('Failed to load assets', error)
+      ElMessage.error(t('assetCard.loadListFailed'))
+    } finally {
+      loading.value = false
     }
-    dialogVisible.value = false
-    loadData()
-    loadStatistics()
-  } catch (error) {
-    console.error('Failed to save asset:', error)
-    ElMessage.error('Failed to save asset')
   }
-}
 
-const submitForm = async () => {
-  if (!formRef.value) return
-  await formRef.value.validate(async (valid: boolean) => {
+  const handleSearch = () => {
+    currentPage.value = 1
+    void loadData()
+  }
+
+  const handleReset = () => {
+    searchParams.status = ''
+    searchParams.category = ''
+    currentPage.value = 1
+    void loadData()
+  }
+
+  const handlePageChange = (page: number) => {
+    currentPage.value = page
+  }
+
+  const handleSizeChange = (size: number) => {
+    pageSize.value = size
+    currentPage.value = 1
+  }
+
+  const handleAdd = () => {
+    isEdit.value = false
+    currentId.value = null
+    resetForm()
+    dialogVisible.value = true
+  }
+
+  const handleEdit = async (row: FixedAsset) => {
+    try {
+      const response = await getAsset(row.id)
+      Object.assign(formData, createAssetForm(), response.data)
+      isEdit.value = true
+      currentId.value = row.id
+      dialogVisible.value = true
+    } catch (error) {
+      console.error('Failed to load asset detail', error)
+      ElMessage.error(t('assetCard.loadDetailFailed'))
+    }
+  }
+
+  const handleDelete = async (row: FixedAsset) => {
+    try {
+      await ElMessageBox.confirm(
+        t('assetCard.confirmDelete', { assetName: row.assetName }),
+        t('common.confirm'),
+        { type: 'warning' }
+      )
+      await deleteAsset(row.id)
+      ElMessage.success(t('assetCard.deleteSuccess'))
+      await Promise.all([loadData(), loadStatistics()])
+    } catch (error) {
+      if (error === 'cancel' || error === 'close') return
+      console.error('Failed to delete asset', error)
+      ElMessage.error(t('assetCard.deleteFailed'))
+    }
+  }
+
+  const handleTransfer = (row: FixedAsset) => {
+    currentId.value = row.id
+    transferForm.newDepartmentId = row.departmentId || 0
+    transferForm.newDepartmentName = row.departmentName || ''
+    transferForm.newLocation = row.location || ''
+    transferForm.newCustodian = row.custodian || ''
+    transferDialogVisible.value = true
+  }
+
+  const saveAsset = async () => {
+    try {
+      if (isEdit.value && currentId.value) {
+        await updateAsset(currentId.value, { ...formData, id: currentId.value })
+        ElMessage.success(t('assetCard.updateSuccess'))
+      } else {
+        await createAsset(formData)
+        ElMessage.success(t('assetCard.createSuccess'))
+      }
+      dialogVisible.value = false
+      await Promise.all([loadData(), loadStatistics()])
+    } catch (error) {
+      console.error('Failed to save asset', error)
+      ElMessage.error(t('assetCard.saveFailed'))
+    }
+  }
+
+  const submitForm = async () => {
+    if (!formRef.value) return
+    const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return
     await saveAsset()
-  })
-}
+  }
 
-const submitTransfer = async () => {
-  if (!transferFormRef.value) return
-  await transferFormRef.value.validate(async (valid: boolean) => {
-    if (!valid || !currentId.value) return
+  const submitTransfer = async () => {
+    if (!transferFormRef.value || !currentId.value) return
+    const valid = await transferFormRef.value.validate().catch(() => false)
+    if (!valid) return
     try {
       await transferAsset(currentId.value, transferForm)
-      ElMessage.success('Asset transferred successfully')
+      ElMessage.success(t('assetCard.transferSuccess'))
       transferDialogVisible.value = false
-      loadData()
+      await Promise.all([loadData(), loadStatistics()])
     } catch (error) {
-      console.error('Failed to transfer asset:', error)
-      ElMessage.error('Failed to transfer asset')
+      console.error('Failed to transfer asset', error)
+      ElMessage.error(t('assetCard.transferFailed'))
     }
+  }
+
+  const resetForm = () => {
+    Object.assign(formData, createAssetForm())
+  }
+
+  const cancelDialog = () => {
+    dialogVisible.value = false
+    resetForm()
+  }
+
+  onMounted(() => {
+    void Promise.all([loadData(), loadStatistics()])
   })
-}
-
-const resetForm = () => {
-  Object.assign(formData, createAssetForm())
-}
-
-const cancelDialog = () => {
-  dialogVisible.value = false
-  resetForm()
-}
-
-onMounted(() => {
-  loadData()
-  loadStatistics()
-})
 
   return {
     loading,
@@ -322,6 +299,7 @@ onMounted(() => {
     currentId,
     statistics,
     assetList,
+    paginatedAssetList,
     total,
     currentPage,
     pageSize,
