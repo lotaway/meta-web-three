@@ -13,7 +13,7 @@
     </div>
 
     <el-tabs v-model="activeTab">
-      <!-- Sales Analysis -->
+
       <el-tab-pane :label="t('bi.salesAnalysis')" name="sales">
         <el-row :gutter="20" class="stat-cards">
           <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ formatMoney(salesRevenue) }}</div><div class="stat-label">{{ t('bi.totalRevenue') }}</div></div></el-card></el-col>
@@ -53,7 +53,6 @@
         </el-row>
       </el-tab-pane>
 
-      <!-- Financial Analysis -->
       <el-tab-pane :label="t('bi.financialAnalysis')" name="financial">
         <el-row :gutter="20" class="stat-cards">
           <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ formatMoney(financialRevenue) }}</div><div class="stat-label">{{ t('bi.revenue') }}</div></div></el-card></el-col>
@@ -63,7 +62,6 @@
         </el-row>
       </el-tab-pane>
 
-      <!-- Inventory Analysis -->
       <el-tab-pane :label="t('bi.inventoryAnalysis')" name="inventory">
         <el-row :gutter="20" class="stat-cards">
           <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ inventoryTotalProducts }}</div><div class="stat-label">{{ t('bi.totalProducts') }}</div></div></el-card></el-col>
@@ -82,7 +80,6 @@
         </el-card>
       </el-tab-pane>
 
-      <!-- Production Analysis -->
       <el-tab-pane :label="t('bi.productionAnalysis')" name="production">
         <el-row :gutter="20" class="stat-cards">
           <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ formatPercent(productionYield) }}</div><div class="stat-label">{{ t('bi.yieldRate') }}</div></div></el-card></el-col>
