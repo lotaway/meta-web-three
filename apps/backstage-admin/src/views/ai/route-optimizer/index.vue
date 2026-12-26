@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, Location, Van } from '@element-plus/icons-vue'
@@ -34,21 +34,21 @@ const formData = ref({
   optimizationType: 'BALANCED'
 })
 
-const statusOptions = [
+const statusOptions = computed(() => [
   { label: t('ai.routeOptimizer.statuses.draft'), value: 'DRAFT' },
   { label: t('ai.routeOptimizer.statuses.pending'), value: 'PENDING' },
   { label: t('ai.routeOptimizer.statuses.optimizing'), value: 'OPTIMIZING' },
   { label: t('ai.routeOptimizer.statuses.inProgress'), value: 'IN_PROGRESS' },
   { label: t('ai.routeOptimizer.statuses.completed'), value: 'COMPLETED' },
   { label: t('ai.routeOptimizer.statuses.cancelled'), value: 'CANCELLED' }
-]
+])
 
-const optimizationTypeOptions = [
+const optimizationTypeOptions = computed(() => [
   { label: t('ai.routeOptimizer.optimizationTypes.distance'), value: 'DISTANCE' },
   { label: t('ai.routeOptimizer.optimizationTypes.time'), value: 'TIME' },
   { label: t('ai.routeOptimizer.optimizationTypes.cost'), value: 'COST' },
   { label: t('ai.routeOptimizer.optimizationTypes.balanced'), value: 'BALANCED' }
-]
+])
 
 const getList = async () => {
   listLoading.value = true
@@ -139,12 +139,12 @@ const handleComplete = async (row: RoutePlan) => {
 }
 
 const getStatusLabel = (status: string) => {
-  const option = statusOptions.find(s => s.value === status)
+  const option = statusOptions.value.find(s => s.value === status)
   return option?.label || status
 }
 
 const getOptimizationTypeLabel = (type: string) => {
-  const option = optimizationTypeOptions.find(o => o.value === type)
+  const option = optimizationTypeOptions.value.find(o => o.value === type)
   return option?.label || type
 }
 
