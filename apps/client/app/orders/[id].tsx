@@ -18,6 +18,7 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { apiClient } from '@/src/lib/api'
 import { normalizeOrderDetail, unwrapApiData, type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
 import { useAuth } from '@/contexts/AuthContext'
+import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
 import { OrderInfo } from '@/components/order/OrderInfo'
 import { ProductList } from '@/components/order/ProductList'
 import { AddressInfo } from '@/components/order/AddressInfo'
@@ -68,33 +69,13 @@ async function loadOrderDetail(
   }
 }
 
-async function cancelOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
-  try {
-    unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/cancel/${orderId}`))
-    Alert.alert(t('common.success'), t('orders.cancel_success'))
-    reload()
-  } catch (error) {
-    Alert.alert(t('common.error'), t('orders.cancel_failed'))
-  }
-}
-
-async function receiveOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
-  try {
-    unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/confirm-receive/${orderId}`))
-    Alert.alert(t('common.success'), t('orders.confirm_receive_success'))
-    reload()
-  } catch (error) {
-    Alert.alert(t('common.error'), t('orders.confirm_receive_failed'))
-  }
-}
-
 function contactDelivery(order: OrderDetailViewModel | null) {
   if (order?.deliveryCompanyPhone) {
     Linking.openURL(`tel:${order.deliveryCompanyPhone}`)
   }
 }
 
-async function createOrderConversation(orderId: number, router: AppRouter): Promise<void> {
+async function createOrderConversation(orderId: number, router: AppRouter, t: Translate): Promise<void> {
   try {
     const response = await apiClient.post<unknown>('/cs/conversation/create', { channel: 'ORDER', orderId })
     const data = unwrapApiData(response)
@@ -102,30 +83,8 @@ async function createOrderConversation(orderId: number, router: AppRouter): Prom
       router.push(`/cs/${data.sessionId}`)
     }
   } catch {
-    Alert.alert('提示', '创建会话失败')
+    Alert.alert(t('common.error'), t('orders.create_conversation_failed'))
   }
-}
-
-function showCancelConfirm(orderId: number, reload: () => void, t: Translate) {
-  Alert.alert(
-    t('orders.cancel_confirm_title'),
-    t('orders.cancel_confirm_message'),
-    [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('orders.confirm'), style: 'destructive', onPress: () => cancelOrder(orderId, reload, t) },
-    ]
-  )
-}
-
-function showReceiveConfirm(orderId: number, reload: () => void, t: Translate) {
-  Alert.alert(
-    t('orders.confirm_receive_title'),
-    t('orders.confirm_receive_message'),
-    [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('orders.confirm'), onPress: () => receiveOrder(orderId, reload, t) },
-    ]
-  )
 }
 
 function navigateToReview(orderId: number, router: AppRouter, item: OrderItemViewModel) {
@@ -154,7 +113,7 @@ function createDetailActions(router: AppRouter, t: Translate, orderId: number, o
       const item = order?.orderItems[0]
       if (item) navigateToReview(orderId, router, item)
     },
-    onContactService: () => createOrderConversation(orderId, router),
+    onContactService: () => createOrderConversation(orderId, router, t),
   }
 }
 
@@ -189,19 +148,20 @@ function useOrderDetailController() {
 
 interface DetailHeaderProps {
   title: string
+  t: Translate
   colors: AppColors
   onBack: () => void
   colored?: boolean
   showRight?: boolean
 }
 
-function DetailHeader({ title, colors, onBack, colored, showRight }: DetailHeaderProps) {
+function DetailHeader({ title, colors, onBack, colored, showRight, t }: DetailHeaderProps) {
   const headerStyle = colored
     ? [styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]
     : styles.header
   return (
     <View style={headerStyle}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.backBtn} onPress={onBack}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
@@ -223,7 +183,7 @@ function LoadingView({ colors }: { colors: AppColors }) {
 function NotFoundView({ colors, t, onBack }: { colors: AppColors; t: Translate; onBack: () => void }) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} />
+      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} t={t} />
       <View style={styles.emptyContainer}>
         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('orders.not_found')}</Text>
       </View>
@@ -245,7 +205,7 @@ function LogisticsButton({ deliveryCompanyName, t, onPress }: {
   onPress: () => void
 }) {
   return (
-    <TouchableOpacity style={styles.logisticsBtn} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('orders.view_logistics')} style={styles.logisticsBtn} onPress={onPress}>
       <Text style={styles.logisticsBtnText}>
         {t('orders.view_logistics')} ({deliveryCompanyName})
       </Text>
@@ -340,7 +300,7 @@ function OrderDetailView(props: OrderDetailViewProps) {
   const { colors, t, onBack } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} colored showRight />
+      <DetailHeader title={t('orders.detail_title')} colors={colors} onBack={onBack} t={t} colored showRight />
       <OrderSections {...props} />
       <DetailActionBar {...props} />
     </SafeAreaView>
