@@ -315,14 +315,15 @@ async function handlePay(
   setPaying: SetBoolean,
   context: PaymentContext,
   setOrderInfo: React.Dispatch<React.SetStateAction<OrderInfo | null>>,
-  userId: number
+  userId: number,
+  t: Translate
 ): Promise<void> {
   if (!orderInfo || paying) return
   setPaying(true)
   try {
     const outcome = await handlePaymentWithOrder(orderInfo, context, setOrderInfo, userId)
     handlePayResult(outcome.result, outcome.orderId, orderInfo.productIds, userId, t)
-  } catch (error) {
+  } catch {
     Alert.alert(t('common.error'), t('orders.payment_error'))
   } finally {
     setPaying(false)
@@ -400,7 +401,7 @@ export function useCheckoutController() {
       await loadOrder(checkoutItems, address, state.setOrderInfo, state.setLoading, userId, t)
       initialLoadCompleted.current = true
     })()
-  }, [authLoading, userId, existingOrderId, checkoutItems, state.setLoading, state.setOrderInfo, state.setSelectedAddress])
+  }, [authLoading, userId, existingOrderId, checkoutItems, state.setLoading, state.setOrderInfo, state.setSelectedAddress, t])
 
   useFocusEffect(useCallback(() => {
     if (initialLoadCompleted.current && !authLoading && userId && !existingOrderId) {
