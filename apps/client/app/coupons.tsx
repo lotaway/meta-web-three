@@ -143,7 +143,7 @@ function StatusTabs({ selectedTab, setSelectedTab, colors }: Pick<CouponViewProp
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}>
       {USE_STATUS_TABS.map(tab => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={String(tab.value)}
           style={[styles.tab, { borderColor: selectedTab === tab.value ? colors.primary : colors.border }, selectedTab === tab.value && { backgroundColor: colors.primary + '10' }]}
           onPress={() => setSelectedTab(tab.value)}
