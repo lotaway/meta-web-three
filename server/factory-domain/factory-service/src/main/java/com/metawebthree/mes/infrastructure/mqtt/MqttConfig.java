@@ -1,6 +1,7 @@
 package com.metawebthree.mes.infrastructure.mqtt;
 
 import lombok.extern.slf4j.Slf4j;
+import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,8 +13,8 @@ public class MqttConfig {
     @Value("${mqtt.broker.url:tcp://localhost:1883}")
     private String brokerUrl;
 
-    @Value("${mqtt.client.id:mes-service-" + "${random.uuid}" + "}")
-    private String clientId;
+    @Value("${mqtt.client.id:}")
+    private String configuredClientId;
 
     @Value("${mqtt.topic.prefix:mes/equipment/}")
     private String topicPrefix;
@@ -21,13 +22,28 @@ public class MqttConfig {
     @Value("${mqtt.enabled:false}")
     private boolean enabled;
 
+    @Value("${mqtt.clean-session:true}")
+    private boolean cleanSession;
+
+    @Value("${mqtt.persistence-dir:./data/mqtt}")
+    private String persistenceDirectory;
+
     @Bean
     public MqttTelemetrySubscriber mqttTelemetrySubscriber() {
-        return new MqttTelemetrySubscriber(brokerUrl, clientId, topicPrefix, enabled);
+        return new MqttTelemetrySubscriber(
+            brokerUrl, resolveClientId(), topicPrefix, enabled, cleanSession, persistenceDirectory);
     }
 
     @Bean
     public MqttCommandPublisher mqttCommandPublisher() {
-        return new MqttCommandPublisher(brokerUrl, clientId + "-cmd", topicPrefix, enabled);
+        return new MqttCommandPublisher(brokerUrl, resolveClientId() + "-cmd", topicPrefix, enabled);
+    }
+
+    private String resolveClientId() {
+        if (configuredClientId != null && !configuredClientId.isBlank()) return configuredClientId;
+        if (enabled && !cleanSession) {
+            throw new IllegalStateException("mqtt.client.id must be configured when mqtt.clean-session=false");
+        }
+        return MqttClient.generateClientId();
     }
 }
