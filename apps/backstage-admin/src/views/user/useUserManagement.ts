@@ -158,7 +158,7 @@ const handleView = async (row: User) => {
     viewUser.value = res.data
     viewDialogVisible.value = true
   } catch (error) {
-    ElMessage.error('Failed to load user details')
+    ElMessage.error(t('ums.userManagement.loadDetailsFailed'))
   }
 }
 
@@ -193,8 +193,7 @@ const handleStatusChange = async (row: User) => {
     ElMessage.success(t('ums.userManagement.statusUpdated'))
     getUserList()
   } catch (error) {
-    
-    getUserList()
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('ums.userManagement.statusUpdateFailed'))
   }
 }
 
@@ -206,7 +205,7 @@ const handleDelete = async (row: User) => {
       t('ums.userManagement.warning'),
       {
         confirmButtonText: t('ums.userManagement.delete'),
-        cancelButtonText: 'Cancel',
+        cancelButtonText: t('ums.userManagement.cancel'),
         type: 'warning'
       }
     )
@@ -220,9 +219,9 @@ const handleDelete = async (row: User) => {
 
 const confirmBatchDelete = () => ElMessageBox.confirm(
   t('ums.userManagement.batchDeleteConfirm', { count: selectedUsers.value.length }),
-  'Warning',
+  t('ums.userManagement.warning'),
   {
-    confirmButtonText: 'Delete',
+    confirmButtonText: t('ums.userManagement.delete'),
     cancelButtonText: 'Cancel',
     type: 'warning'
   }
@@ -245,7 +244,6 @@ const handleBatchDelete = async () => {
   }
 }
 
-const handlePageChange
 const handlePageChange = (page: number) => {
   query.pageNum = page
   getUserList()
