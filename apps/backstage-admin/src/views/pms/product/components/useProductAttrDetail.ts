@@ -34,11 +34,8 @@ const productId = computed(() => {
 })
 
 
-watch(productId, (newVal, oldVal) => {
-  if (isEdit) {
-    handleEditCreated()
-  }
-  console.log("attr", newVal, oldVal)
+watch(productId, () => {
+  if (isEdit) handleEditCreated()
 })
 
 
