@@ -194,7 +194,7 @@ async function handleForwardChain() {
   forwardList.value = []
   chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
-    chainError.value = 'Please enter a trace code'
+    chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
   chainLoading.value = true
@@ -213,7 +213,7 @@ async function handleBackwardChain() {
   backwardList.value = []
   chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
-    chainError.value = 'Please enter a trace code'
+    chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
   chainLoading.value = true
