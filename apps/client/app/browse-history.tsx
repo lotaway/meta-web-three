@@ -19,7 +19,14 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiClient } from '@/src/lib/api'
 import { assertSuccess } from '@/src/lib/api/errors'
-import type { ProductDTO } from '@/src/generated/api/models'
+
+interface ReadHistoryItem {
+  id: number
+  productId: number
+  productName: string
+  productPic: string
+  createTime: string
+}
 
 interface ApiResponse<T> {
   code: string
@@ -30,13 +37,13 @@ interface ApiResponse<T> {
 type AppColors = typeof Colors.light
 type Translate = ReturnType<typeof useTranslation>['t']
 
-async function fetchHistoryData(t: Translate): Promise<ProductDTO[]> {
-  const response = await apiClient.get<ApiResponse<ProductDTO[]>>('/mall-user-service/member/readHistory/list')
+async function fetchHistoryData(t: Translate): Promise<ReadHistoryItem[]> {
+  const response = await apiClient.get<ApiResponse<ReadHistoryItem[]>>('/mall-user-service/member/readHistory/list')
   assertSuccess(response, t('browseHistory.loadFailed'))
   return Array.isArray(response.data) ? response.data : []
 }
 
-async function loadHistoryData(setProducts: React.Dispatch<React.SetStateAction<ProductDTO[]>>, setLoading: React.Dispatch<React.SetStateAction<boolean>>, t: Translate) {
+async function loadHistoryData(setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, setLoading: React.Dispatch<React.SetStateAction<boolean>>, t: Translate) {
   setLoading(true)
   try {
     setProducts(await fetchHistoryData(t))
@@ -47,13 +54,14 @@ async function loadHistoryData(setProducts: React.Dispatch<React.SetStateAction<
   }
 }
 
-async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<React.SetStateAction<ProductDTO[]>>, t: Translate) {
+async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, t: Translate, userId: number | null) {
+  if (!userId) return {
   try {
     const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory', {
       params: { productId }
     })
     assertSuccess(response, t('browseHistory.deleteFailed'))
-    setProducts(previous => previous.filter(item => item.id !== productId))
+    setProducts(previous => previous.filter(item => item.productId !== productId))
   } catch {
     Alert.alert(t('common.error'), t('browseHistory.deleteFailed'))
   }
@@ -90,10 +98,11 @@ function useBrowseHistoryController() {
   )
 
   const handleDelete = useCallback((productId: number) => {
-    void deleteHistoryItem(productId, state.setProducts, t)
-  }, [state.setProducts, t])
+    void deleteHistoryItem(productId, state.setProducts, t, userId)
+  }, [state.setProducts, t, userId])
 
   const handleClear = useCallback(() => {
+    if (!userId) return
     Alert.alert(t('browseHistory.clearConfirmTitle'), t('browseHistory.clearConfirmMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
@@ -104,13 +113,14 @@ function useBrowseHistoryController() {
             const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory/clear')
             assertSuccess(response, t('browseHistory.clearFailed'))
             state.setProducts([])
+            Alert.alert(t('browseHistory.title'), t('browseHistory.clearSuccess'))
           } catch {
             Alert.alert(t('common.error'), t('browseHistory.clearFailed'))
           }
         }
       }
     ])
-  }, [state.setProducts, t])
+  }, [state.setProducts, t, userId])
 
   return {
     t,
@@ -178,23 +188,20 @@ function ProductItem({ item, colors, handleProductPress, handleDelete, t }: Pick
     <View style={[styles.productItem, { backgroundColor: colors.card }]}>
       <TouchableOpacity
         style={styles.productPressable}
-        onPress={() => item.id != null && handleProductPress(item.id)}
+        onPress={() => item.productId != null && handleProductPress(item.productId)}
         accessibilityRole="button"
-        accessibilityLabel={t('browseHistory.openProduct', { name: item.name })}
+        accessibilityLabel={t('browseHistory.openProduct', { name: item.productName })}
       >
-        <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/90' }} style={styles.productImage} accessibilityLabel={item.name} />
+        <Image source={{ uri: item.productPic || 'https://via.placeholder.com/90' }} style={styles.productImage} accessibilityLabel={item.productName} />
         <View style={styles.productInfo}>
-          <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.name}</Text>
-          <View style={styles.priceRow}>
-            <Text style={[styles.price, { color: colors.tint }]}>¥{item.price}</Text>
+          <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.productName}</Text>
           </View>
-        </View>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.deleteBtn}
-        onPress={() => item.id != null && handleDelete(item.id)}
+        onPress={() => item.productId != null && handleDelete(item.productId)}
         accessibilityRole="button"
-        accessibilityLabel={t('browseHistory.deleteProduct', { name: item.name })}
+        accessibilityLabel={t('browseHistory.deleteProduct', { name: item.productName })}
       >
         <IconSymbol name="xmark.circle.fill" size={20} color="#FF3B30" />
       </TouchableOpacity>
