@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getProductListAPI,
@@ -22,6 +22,7 @@ import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/
 import { t } from '@/locales'
 
 const router = useRouter()
+const route = useRoute()
 
 const listQuery = ref<ProductQueryParam>({
   pageNum: 1,
@@ -34,17 +35,18 @@ const getList = async () => {
   listLoading.value = true
   try {
     const response = await getProductListAPI(listQuery.value)
-    listLoading.value = false
     list.value = response.data.list
     total.value = response.data.total
   } catch {
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
     listLoading.value = false
   }
 }
 const brandOptions = ref<ElSelectDataVo[]>([])
 const getBrandList = async () => {
   const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
-  brandOptions.value = res.data.list.map(item => ({ label: item.name, value: item.id!.toString() }))
+  brandOptions.value = res.data.list.map(item => ({ label: item.name, value: item.id! }))
 }
 const productCateOptions = ref<ElCascaderDataVo[]>([])
 const selectProductCateValue = ref([])
@@ -75,6 +77,8 @@ watch(selectProductCateValue, (newValue) => {
 }, { immediate: true })
 
 onMounted(() => {
+  const brandId = Number(route.query.brandId)
+  if (Number.isSafeInteger(brandId) && brandId > 0) listQuery.value.brandId = brandId
   getList()
   getBrandList()
   getProductCateList()
@@ -87,8 +91,7 @@ const operates = ref([
   { label: t('product.cancelRecommend'), value: 'recommendOff' },
   { label: t('product.setNew'), value: 'newOn' },
   { label: t('product.cancelNew'), value: 'newOff' },
-  { label: t('product.moveToRecycleBin'), value: 'recycle' },
-  { label: t('product.transferCategory'), value: 'transferCategory' }
+  { label: t('product.moveToRecycleBin'), value: 'recycle' }
 ])
 const operateType = ref<string>()
 const multipleSelection = ref<PmsProduct[]>([])
@@ -159,7 +162,7 @@ const handleAddProduct = () => {
   router.push({ path: '/pms/addProduct' })
 }
 
-const batchOperationHandlers: Record<string, (ids: number[]) => void> = {
+const batchOperationHandlers: Record<string, (ids: number[]) => Promise<void>> = {
   [operates.value[0]!.value]: ids => updatePublishStatus(1, ids),
   [operates.value[1]!.value]: ids => updatePublishStatus(0, ids),
   [operates.value[2]!.value]: ids => updateRecommendStatus(1, ids),
@@ -178,14 +181,20 @@ const handleBatchOperate = async () => {
     showOperationMessage(t('message.selectOperateProduct'), 'warning')
     return
   }
-  await ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
+  try {
+    await ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
   const ids = multipleSelection.value.map(item => item.id!)
-  batchOperationHandlers[operateType.value]?.(ids)
-  getList()
+  const handler = batchOperationHandlers[operateType.value]
+  if (!handler) return
+  await handler(ids)
+  await getList()
 }
 
 const handleSizeChange = (val: number) => {
@@ -221,20 +230,12 @@ const handleResetSearch = () => {
 }
 
 const handleDelete = async (index: number, row: PmsProduct) => {
-  updateDeleteStatus(1, [row.id!])
+  await updateDeleteStatus(1, [row.id!])
+  await getList()
 }
 
 const handleUpdateProduct = (index: number, row: PmsProduct) => {
   router.push({ path: '/pms/updateProduct', query: { id: row.id } })
-}
-
-const handleShowProduct = (index: number, row: PmsProduct) => {
-}
-
-const handleShowVerifyDetail = (index: number, row: PmsProduct) => {
-}
-
-const handleShowLog = (index: number, row: PmsProduct) => {
 }
 
 const updatePublishStatus = async (publishStatus: number, ids: number[]) => {
@@ -271,7 +272,6 @@ const updateDeleteStatus = async (deleteStatus: number, ids: number[]) => {
     type: 'success',
     duration: MESSAGE_DURATION_SHORT
   })
-  getList()
 }
 
 const verifyStatusFilter = (value: number) => {
@@ -396,27 +396,16 @@ const verifyStatusFilter = (value: number) => {
         <el-table-column :label="t('product.verifyStatus')" width="100" align="center">
           <template #default="scope">
             <p>{{ verifyStatusFilter(scope.row.verifyStatus) }}</p>
-            <p>
-              <el-button type="primary" link @click="handleShowVerifyDetail(scope.$index, scope.row as PmsProduct)">
-                {{ t('product.verifyDetail') }}
-              </el-button>
-            </p>
           </template>
         </el-table-column>
         <el-table-column :label="t('product.operation')" width="160" align="center">
           <template #default="scope">
             <p>
-              <el-button size="small" @click="handleShowProduct(scope.$index, scope.row as PmsProduct)">
-                {{ t('product.view') }}
-              </el-button>
               <el-button size="small" @click="handleUpdateProduct(scope.$index, scope.row as PmsProduct)">
                 {{ t('common.edit') }}
               </el-button>
             </p>
             <p>
-              <el-button size="small" @click="handleShowLog(scope.$index, scope.row as PmsProduct)">
-                {{ t('product.log') }}
-              </el-button>
               <el-button size="small" type="danger" @click="handleDelete(scope.$index, scope.row as PmsProduct)">
                 {{ t('common.delete') }}
               </el-button>

@@ -230,6 +230,13 @@ export default {
     },
   },
   product: {
+    categoryLevel: '分类级别',
+    productCount: '商品数量',
+    showInNav: '导航栏显示',
+    settings: '设置',
+    related: '相关',
+    showBrand: '显示品牌',
+    hideBrand: '隐藏品牌',
     filterSearch: '筛选搜索',
     queryResult: '查询结果',
     reset: '重置',
@@ -365,6 +372,7 @@ export default {
     productList: '商品列表',
   },
   dialog: {
+    confirmDeleteCategory: '确定删除该商品分类吗？',
     editProductInfo: '编辑货品信息',
     productSn: '商品货号',
     searchBySkuCode: '按sku编号搜索',
