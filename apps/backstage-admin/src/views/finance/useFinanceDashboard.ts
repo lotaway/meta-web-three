@@ -39,9 +39,8 @@ import { listCashPlansAPI } from '@/apis/cash'
 import { listBudgetsAPI } from '@/apis/budget'
 import { useI18n } from 'vue-i18n'
 
-const { t } = useI18n()
-
 export const useFinanceDashboard = () => {
+const { t } = useI18n()
 interface FinanceDashboardData {
   accounts: number
   vouchers: number
@@ -72,7 +71,7 @@ const standardCosts = ref<StandardCost[]>([])
 const costVariances = ref<CostVariance[]>([])
 const ratios = ref<FinancialRatio[]>([])
 
-const reportLoadFailure = (results: PromiseSettledResult<unknown>[]) => {
+const reportLoadFailure = (results: readonly { status: 'fulfilled' | 'rejected' }[]) => {
   if (results.some(result => result.status === 'rejected')) {
     ElMessage.error(t('common.loadFailed'))
   }
