@@ -206,7 +206,7 @@ interface OrdersViewProps extends ListActions {
 function OrdersHeader({ colors, t, router }: Pick<OrdersViewProps, 'colors' | 't' | 'router'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.backBtn} onPress={() => router.back()}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('orders.title')}</Text>
@@ -237,10 +237,10 @@ function OrderTabBar({ activeTab, colors, t, onSelectTab }: Pick<OrdersViewProps
   )
 }
 
-function LoadingState({ colors }: { colors: AppColors }) {
+function LoadingState({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={styles.loadingContainer}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator accessibilityLabel={t('common.loading')} size="large" color={colors.primary} />
     </View>
   )
 }
@@ -250,7 +250,7 @@ function EmptyState({ colors, t, onGoShopping }: Pick<OrdersViewProps, 'colors' 
     <View style={styles.emptyContainer}>
       <IconSymbol name="list.bullet.rectangle" size={60} color={colors.textSecondary} />
       <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('orders.no_orders')}</Text>
-      <TouchableOpacity style={[styles.goShoppingBtn, { backgroundColor: colors.primary }]} onPress={onGoShopping}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('orders.go_shopping')} style={[styles.goShoppingBtn, { backgroundColor: colors.primary }]} onPress={onGoShopping}>
         <Text style={styles.goShoppingBtnText}>{t('orders.go_shopping')}</Text>
       </TouchableOpacity>
     </View>
@@ -343,7 +343,7 @@ function OrderCardFooter({ item, colors, t, onCancel, onPay, onConfirmReceive, o
 function OrderProductRow({ product, colors }: { product: OrderItemViewModel; colors: AppColors }) {
   return (
     <View style={styles.orderItemRow}>
-      <Image source={{ uri: product.productPic || '' }} style={styles.productImage} />
+      <Image accessible accessibilityLabel={product.productName} source={{ uri: product.productPic || '' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
           {product.productName}
@@ -385,15 +385,17 @@ function OrderCardHeader({ item, colors, t }: { item: OrderDetailViewModel; colo
   )
 }
 
-function OrderCard({ item, colors, t, onPress }: { item: OrderDetailViewModel; colors: AppColors; t: Translate; onPress: () => void }) {
+function OrderCard({ item, colors, t, onPress, onCancel, onPay, onConfirmReceive, onRefund }: Pick<OrdersViewProps, 'colors' | 't' | 'onCancel' | 'onPay' | 'onConfirmReceive' | 'onRefund'> & { item: OrderDetailViewModel; onPress: () => void }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={t('orders.open_order', { orderNo: item.orderSn || item.id })}
       style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}
       onPress={onPress}
     >
       <OrderCardHeader item={item} colors={colors} t={t} />
       <OrderProductList item={item} colors={colors} t={t} />
-      <OrderCardFooter item={item} colors={colors} t={t} />
+      <OrderCardFooter item={item} colors={colors} t={t} onCancel={onCancel} onPay={onPay} onConfirmReceive={onConfirmReceive} onRefund={onRefund} />
     </TouchableOpacity>
   )
 }
@@ -431,7 +433,7 @@ function OrderList(props: OrdersViewProps) {
       data={orders}
       keyExtractor={(item) => String(item.id)}
       renderItem={({ item }) => (
-        <OrderCard item={item} colors={colors} t={t} onPress={() => onOrderPress(item.id)} />
+        <OrderCard item={item} colors={colors} t={t} onPress={() => onOrderPress(item.id)} onCancel={props.onCancel} onPay={props.onPay} onConfirmReceive={props.onConfirmReceive} onRefund={props.onRefund} />
       )}
       contentContainerStyle={styles.listContent}
       onEndReached={onLoadMore}
@@ -448,7 +450,7 @@ function OrdersView(props: OrdersViewProps) {
       <OrdersHeader {...props} />
       <OrderTabBar {...props} />
       {loading ? (
-        <LoadingState colors={colors} />
+        <LoadingState colors={colors} t={props.t} />
       ) : orders.length === 0 ? (
         <EmptyState {...props} />
       ) : (
