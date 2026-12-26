@@ -114,6 +114,8 @@ const loading = ref(false)
 const projectList = ref<Project[]>([])
 const total = ref(0)
 const dialogVisible = ref(false)
+const viewDialogVisible = ref(false)
+const viewProject = ref<Project>()
 const dialogTitle = ref('')
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
@@ -140,12 +142,12 @@ const form = reactive<ProjectCreateCommand & { id?: number }>({
   remark: ''
 })
 
-const rules = {
-  projectCode: [{ required: true, message: '请输入项目编码', trigger: 'blur' }],
-  projectName: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
-  departmentName: [{ required: true, message: '请输入所属部门', trigger: 'blur' }],
-  managerName: [{ required: true, message: '请输入项目经理', trigger: 'blur' }]
-}
+const rules = computed(() => ({
+  projectCode: [{ required: true, message: t('project.codeRequired'), trigger: 'blur' }],
+  projectName: [{ required: true, message: t('project.nameRequired'), trigger: 'blur' }],
+  departmentName: [{ required: true, message: t('project.departmentRequired'), trigger: 'blur' }],
+  managerName: [{ required: true, message: t('project.managerRequired'), trigger: 'blur' }]
+}))
 
 const getStatusType = (status: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
@@ -160,11 +162,11 @@ const getStatusType = (status: string): 'success' | 'warning' | 'danger' | 'info
 
 const getStatusText = (status: string) => {
   const map: Record<string, string> = {
-    DRAFT: '草稿',
-    ACTIVE: '进行中',
-    SUSPENDED: '已暂停',
-    COMPLETED: '已完成',
-    CANCELLED: '已取消'
+    DRAFT: t('project.statusDraft'),
+    ACTIVE: t('project.statusActive'),
+    SUSPENDED: t('project.statusSuspended'),
+    COMPLETED: t('project.statusCompleted'),
+    CANCELLED: t('project.statusCancelled')
   }
   return map[status] || status
 }
@@ -194,7 +196,7 @@ const handleReset = () => {
 }
 
 const handleCreate = () => {
-  dialogTitle.value = '新建项目'
+  dialogTitle.value = t('project.create')
   isEdit.value = false
   Object.assign(form, {
     projectCode: '',
@@ -214,7 +216,7 @@ const handleCreate = () => {
 }
 
 const handleEdit = (row: Project) => {
-  dialogTitle.value = '编辑项目'
+  dialogTitle.value = t('project.edit')
   isEdit.value = true
   Object.assign(form, {
     id: row.id,
