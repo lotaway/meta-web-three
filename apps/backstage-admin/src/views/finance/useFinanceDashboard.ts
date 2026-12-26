@@ -1,0 +1,357 @@
+import { ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import type { TagType } from '@/types/ui'
+import {
+  listSubjectsAPI,
+  createSubjectAPI,
+  disableSubjectAPI,
+  enableSubjectAPI,
+  type AccountSubject,
+  listAccountsAPI,
+  createAccountAPI,
+  freezeAccountAPI,
+  unfreezeAccountAPI,
+  closeAccountAPI,
+  type Account,
+  listVouchersAPI,
+  createVoucherAPI,
+  submitVoucherAPI,
+  approveVoucherAPI,
+  postVoucherAPI,
+  type Voucher,
+  listArAPI,
+  createArAPI,
+  getOverdueArAPI,
+  listApAPI,
+  createApAPI,
+  getOverdueApAPI,
+  type ArApRecord,
+  type CostCenter,
+  type StandardCost,
+  type CostVariance,
+  type FinancialRatio,
+  listCostCentersAPI,
+  listStandardCostsAPI,
+  listCostVariancesAPI,
+  listRatiosAPI
+} from '@/apis/finance'
+import { listCashPlansAPI } from '@/apis/cash'
+import { listBudgetsAPI } from '@/apis/budget'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+export const useFinanceDashboard = () => {
+interface FinanceDashboardData {
+  accounts: number
+  vouchers: number
+  cashPlans: number
+  budgets: number
+  overdueAr: number
+  overdueAp: number
+}
+
+const activeTab = ref('dashboard')
+const loading = ref(false)
+const dashData = ref<FinanceDashboardData>({
+  accounts: 0,
+  vouchers: 0,
+  cashPlans: 0,
+  budgets: 0,
+  overdueAr: 0,
+  overdueAp: 0
+})
+
+const subjects = ref<AccountSubject[]>([])
+const accounts = ref<Account[]>([])
+const vouchers = ref<Voucher[]>([])
+const arRecords = ref<ArApRecord[]>([])
+const apRecords = ref<ArApRecord[]>([])
+const costCenters = ref<CostCenter[]>([])
+const standardCosts = ref<StandardCost[]>([])
+const costVariances = ref<CostVariance[]>([])
+const ratios = ref<FinancialRatio[]>([])
+
+const reportLoadFailure = (results: PromiseSettledResult<unknown>[]) => {
+  if (results.some(result => result.status === 'rejected')) {
+    ElMessage.error(t('common.loadFailed'))
+  }
+}
+
+const reportOperationFailure = () => ElMessage.error(t('message.operationFailed'))
+
+const loadDashboard = async () => {
+  const results = await Promise.allSettled([
+    listCashPlansAPI({}),
+    listBudgetsAPI({}),
+    listAccountsAPI({}),
+    listVouchersAPI({})
+  ])
+  const [cashPlans, budgets, financeAccounts, financeVouchers] = results
+  if (cashPlans.status === 'fulfilled') dashData.value.cashPlans = cashPlans.value.data?.length || 0
+  if (budgets.status === 'fulfilled') dashData.value.budgets = budgets.value.data?.length || 0
+  if (financeAccounts.status === 'fulfilled') dashData.value.accounts = financeAccounts.value.data?.length || 0
+  if (financeVouchers.status === 'fulfilled') dashData.value.vouchers = financeVouchers.value.data?.length || 0
+  reportLoadFailure(results)
+}
+
+const loadSubjects = async () => {
+  loading.value = true
+  try {
+    const res = await listSubjectsAPI({})
+    subjects.value = res.data || []
+  } catch {
+    ElMessage.error(t('common.loadFailed'))
+  } finally {
+    loading.value = false
+  }
+}
+
+const subjectDialog = ref(false)
+const subjectForm = ref({ subjectCode: '', subjectName: '', subjectType: 'ASSET', level: 1, balanceDirection: 'DEBIT' })
+
+const createSubject = async () => {
+  try {
+    await createSubjectAPI(subjectForm.value)
+    ElMessage.success('Created')
+    subjectDialog.value = false
+    await loadSubjects()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const toggleSubject = async (id: number, enable: boolean) => {
+  try {
+    if (enable) await enableSubjectAPI(id)
+    else await disableSubjectAPI(id)
+    ElMessage.success('Updated')
+    await loadSubjects()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const loadFinanceAccounts = async () => {
+  try {
+    const res = await listAccountsAPI({})
+    accounts.value = res.data || []
+  } catch {
+    ElMessage.error(t('common.loadFailed'))
+  }
+}
+
+const accountDialog = ref(false)
+const accountForm = ref({ accountCode: '', accountName: '', accountType: 'CASH', currency: 'CNY', description: '' })
+
+const createFinanceAccount = async () => {
+  try {
+    await createAccountAPI(accountForm.value)
+    ElMessage.success('Created')
+    accountDialog.value = false
+    await loadFinanceAccounts()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const runAccountAction = async (action: () => Promise<unknown>) => {
+  try {
+    await action()
+    await loadFinanceAccounts()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const freezeAccount = (id: number) => runAccountAction(() => freezeAccountAPI(id))
+const unfreezeAccount = (id: number) => runAccountAction(() => unfreezeAccountAPI(id))
+const closeAccount = (id: number) => runAccountAction(() => closeAccountAPI(id))
+
+const loadVouchers = async () => {
+  try {
+    const res = await listVouchersAPI({})
+    vouchers.value = res.data || []
+  } catch {
+    ElMessage.error(t('common.loadFailed'))
+  }
+}
+
+const voucherDialog = ref(false)
+const voucherForm = ref({ voucherNo: '', voucherType: 'GENERAL', remark: '' })
+
+const createVoucher = async () => {
+  try {
+    await createVoucherAPI(voucherForm.value)
+    ElMessage.success('Created')
+    voucherDialog.value = false
+    await loadVouchers()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const approveV = async (id: number) => {
+  try {
+    const { value } = await ElMessageBox.prompt('Approver name:', 'Approve')
+    if (!value) return
+    await approveVoucherAPI(id, value)
+    ElMessage.success('Approved')
+    await loadVouchers()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') reportOperationFailure()
+  }
+}
+
+const submitV = async (id: number) => {
+  try {
+    await submitVoucherAPI(id)
+    ElMessage.success('Submitted')
+    await loadVouchers()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const postV = async (id: number) => {
+  try {
+    await postVoucherAPI(id)
+    ElMessage.success('Posted')
+    await loadVouchers()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const loadArAp = async () => {
+  const results = await Promise.allSettled([
+    listArAPI(),
+    listApAPI(),
+    getOverdueArAPI(),
+    getOverdueApAPI()
+  ])
+  const [ar, ap, overdueAr, overdueAp] = results
+  if (ar.status === 'fulfilled') arRecords.value = ar.value.data || []
+  if (ap.status === 'fulfilled') apRecords.value = ap.value.data || []
+  if (overdueAr.status === 'fulfilled') dashData.value.overdueAr = overdueAr.value.data?.length || 0
+  if (overdueAp.status === 'fulfilled') dashData.value.overdueAp = overdueAp.value.data?.length || 0
+  reportLoadFailure(results)
+}
+
+const arDialog = ref(false)
+const arForm = ref({ customerOrSupplierName: '', amount: 0, dueDate: '' })
+
+const createAr = async () => {
+  try {
+    await createArAPI(arForm.value)
+    ElMessage.success('AR created')
+    arDialog.value = false
+    await loadArAp()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const apDialog = ref(false)
+const apForm = ref({ customerOrSupplierName: '', amount: 0, dueDate: '' })
+
+const createAp = async () => {
+  try {
+    await createApAPI(apForm.value)
+    ElMessage.success('AP created')
+    apDialog.value = false
+    await loadArAp()
+  } catch {
+    reportOperationFailure()
+  }
+}
+
+const loadCost = async () => {
+  const results = await Promise.allSettled([
+    listCostCentersAPI(),
+    listStandardCostsAPI(),
+    listCostVariancesAPI()
+  ])
+  const [centers, standard, variances] = results
+  if (centers.status === 'fulfilled') costCenters.value = centers.value.data || []
+  if (standard.status === 'fulfilled') standardCosts.value = standard.value.data || []
+  if (variances.status === 'fulfilled') costVariances.value = variances.value.data || []
+  reportLoadFailure(results)
+}
+
+const loadRatios = async () => {
+  try {
+    const res = await listRatiosAPI()
+    ratios.value = res.data || []
+  } catch {
+    ElMessage.error(t('common.loadFailed'))
+  }
+}
+
+const refreshAll = () => {
+  void loadDashboard()
+  void loadSubjects()
+  void loadFinanceAccounts()
+  void loadVouchers()
+  void loadArAp()
+  void loadCost()
+  void loadRatios()
+}
+
+const statusTag = (status?: string): TagType => {
+  const statuses: Record<string, TagType> = {
+    ACTIVE: 'success',
+    INACTIVE: 'info',
+    PENDING: 'info',
+    SUBMITTED: 'warning',
+    APPROVED: 'success',
+    REJECTED: 'danger',
+    POSTED: 'success',
+    CLOSED: 'info',
+    DRAFT: 'info',
+    OVERDUE: 'danger'
+  }
+  return statuses[status || ''] || 'info'
+}
+
+onMounted(refreshAll)
+
+  return {
+    activeTab,
+    loading,
+    dashData,
+    subjects,
+    accounts,
+    vouchers,
+    arRecords,
+    apRecords,
+    costCenters,
+    standardCosts,
+    costVariances,
+    ratios,
+    subjectDialog,
+    subjectForm,
+    createSubject,
+    toggleSubject,
+    accountDialog,
+    accountForm,
+    createFinanceAccount,
+    freezeAccount,
+    unfreezeAccount,
+    closeAccount,
+    voucherDialog,
+    voucherForm,
+    createVoucher,
+    approveV,
+    submitV,
+    postV,
+    arDialog,
+    arForm,
+    createAr,
+    apDialog,
+    apForm,
+    createAp,
+    statusTag,
+    refreshAll
+  }
+}
