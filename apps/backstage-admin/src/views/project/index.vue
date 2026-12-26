@@ -36,14 +36,14 @@
           <el-progress :percentage="row.progress" :stroke-width="10" />
         </template>
       </el-table-column>
-      <el-table-column prop="status" label="状态" width="100">
+      <el-table-column prop="status" :label="t('project.status')" width="100">
         <template #default="{ row }">
           <el-tag :type="getStatusType(row.status)">{{ getStatusText(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="startDate" label="开始日期" width="120" />
-      <el-table-column prop="endDate" label="结束日期" width="120" />
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column prop="startDate" :label="t('project.startDate')" width="120" />
+      <el-table-column prop="endDate" :label="t('project.endDate')" width="120" />
+      <el-table-column :label="t('project.actions')" width="200" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="handleView(row as Project)">{{ t('product.view') }}</el-button>
           <el-button link type="primary" @click="handleEdit(row as Project)">{{ t('common.edit') }}</el-button>
@@ -64,31 +64,31 @@
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
-        <el-form-item label="项目编码" prop="projectCode">
+        <el-form-item :label="t('project.code')" prop="projectCode">
           <el-input v-model="form.projectCode" :disabled="isEdit" />
         </el-form-item>
-        <el-form-item label="项目名称" prop="projectName">
+        <el-form-item :label="t('project.name')" prop="projectName">
           <el-input v-model="form.projectName" />
         </el-form-item>
-        <el-form-item label="所属部门" prop="departmentName">
+        <el-form-item :label="t('project.department')" prop="departmentName">
           <el-input v-model="form.departmentName" />
         </el-form-item>
-        <el-form-item label="项目经理" prop="managerName">
+        <el-form-item :label="t('project.manager')" prop="managerName">
           <el-input v-model="form.managerName" />
         </el-form-item>
-        <el-form-item label="预算金额" prop="budgetAmount">
+        <el-form-item :label="t('project.budget')" prop="budgetAmount">
           <el-input-number v-model="form.budgetAmount" :min="0" :precision="2" />
         </el-form-item>
-        <el-form-item label="开始日期" prop="startDate">
+        <el-form-item :label="t('project.startDate')" prop="startDate">
           <el-date-picker v-model="form.startDate" type="date" value-format="YYYY-MM-DD" />
         </el-form-item>
-        <el-form-item label="结束日期" prop="endDate">
+        <el-form-item :label="t('project.endDate')" prop="endDate">
           <el-date-picker v-model="form.endDate" type="date" value-format="YYYY-MM-DD" />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item :label="t('project.description')" prop="description">
           <el-input v-model="form.description" type="textarea" :rows="3" />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item :label="t('project.remark')" prop="remark">
           <el-input v-model="form.remark" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
@@ -101,10 +101,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
-import { getProjectList, createProject, updateProject, deleteProject } from '@/apis/project'
+import { getProjectList, getProjectById, createProject, updateProject, deleteProject } from '@/apis/project'
 import type { Project, ProjectCreateCommand, ProjectUpdateCommand } from '@/apis/project'
 import { useI18n } from 'vue-i18n'
 
