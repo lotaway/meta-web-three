@@ -58,7 +58,7 @@ public class WalletController {
     @PostMapping("/{id}/withdraw")
     @RequirePermission(WalletPermission.WALLET_WITHDRAW)
     public ResponseEntity<WalletDTO> withdraw(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request,
-                                            @RequestParam(required = false) String userId) {
+                                            @RequestHeader(HeaderConstants.USER_ID) String userId) {
         BigDecimal amount = request.get("amount");
         WalletDTO wallet = commandService.withdraw(id, amount, userId);
         return ResponseEntity.ok(wallet);
