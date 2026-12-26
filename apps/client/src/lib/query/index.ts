@@ -1,9 +1,5 @@
 export { queryClient, queryKeys } from './queryClient'
-export {
-  OfflinePersistProvider,
-  useOfflineManager,
-  useCachedQuery,
-} from './offline'
+export { OfflinePersistProvider } from './offline'
 export {
   useProducts,
   useProductDetail,
