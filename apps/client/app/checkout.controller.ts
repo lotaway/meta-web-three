@@ -371,7 +371,8 @@ async function verifySuccessfulPayment(orderId: number, result: PaySuccessResult
     throw new Error('Payment result is missing a transaction voucher')
   }
   const verification = await verifyPayment(orderId, result.transactionId, userId)
-  if (!isSuccessCode(verification.code) || verification.data?.valid !== true) {
+  const verificationData = verification.data as Record<string, unknown> | undefined
+  if (!isSuccessCode(verification.code) || verificationData?.valid !== true) {
     throw new Error('Payment verification failed')
   }
 }
@@ -510,7 +511,7 @@ export function useCheckoutController() {
       await loadOrder(checkoutItems, address, state.setOrderInfo, state.setLoading, userId)
       initialLoadCompleted.current = true
     })()
-  }, [authLoading, userId, existingOrderId, checkoutItems])
+  }, [authLoading, userId, existingOrderId, checkoutItems, state.setLoading, state.setOrderInfo, state.setSelectedAddress])
 
   useFocusEffect(useCallback(() => {
     if (initialLoadCompleted.current && !authLoading && userId && !existingOrderId) {
