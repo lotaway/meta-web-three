@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { Alert } from 'react-native'
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router'
 import { Colors } from '@/constants/Colors'
@@ -7,6 +7,8 @@ import { pay, type PayResult, type PaySuccessResult } from '@/lib/payment'
 import { orderApi, payApi, addressApi, couponApi } from '@/api/generated'
 import type { ApiResponseLong, ApiResponseMapStringObject, ApiResponseMapStringString, OrderItemCreate, MemberAddress } from '@/src/generated/api/models'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
+import { useAuth } from '@/contexts/AuthContext'
+import type { WechatPayParams } from 'wechat-pay-module'
 
 type PayMethod = 'wechat' | 'alipay' | 'stripe'
 export type CheckoutColors = typeof Colors.light
@@ -88,6 +90,7 @@ interface CheckoutState {
 
 export interface CheckoutViewProps {
   colors: CheckoutColors
+  isExistingOrder: boolean
   orderInfo: OrderInfo
   checkoutItems: CheckoutItemParam[]
   selectedAddress: MemberAddress | null
