@@ -91,7 +91,9 @@
     "sort_price": "Price",
     "sort_sales": "Sales",
     "sales": "Sold",
-    "no_products": "No products in this category"
+    "no_products": "No products in this category",
+    "filter": "Filter categories",
+    "close_filter": "Close category filter"
   },
   "product": {
     "sku_stock": "Stock",
