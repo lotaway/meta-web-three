@@ -213,7 +213,6 @@
   - 已重构（admin）：将 1,492 行 `src/router/index.ts` 的 47 条动态路由按业务域拆分为 6 个模块，主入口仅保留静态路由、动态路由聚合与 Router 实例，保持原路由顺序。
   - 已重构（admin）：拆分 payment、cash/plan、warehouse、asset/card、reporting、settlement、recommendation、blockchain/wallet 与 Pms ProductAttrDetail 页面状态逻辑至独立 composables，页面和 composable 均控制在 500 行以内；移除仅显示提示的 KYC 查看占位操作，报表导出文件名改为中英文 i18n，数字格式使用当前 locale。
 
-  - 已重构（admin）：将 1,492 行的 `src/router/index.ts` 中 47 条动态路由按业务域拆分为 6 个路由模块，主入口仅保留静态路由、模块聚合与 Router 实例；动态路由顺序保持不变，移除路由分组说明性注释。自动化检查留到最终验证阶段。
   - 已完成（cash admin）：银行账户、资金调拨、银行对账、现金流预测均已实现新增流程；资金计划已实现新增、草稿头字段编辑和详情查看。
   - 已实现（cash admin）：资金调拨仅允许 DRAFT 状态编辑；编辑时重新校验来源/目标账户均为 ACTIVE、账户不能相同、币种必须一致及金额/用途有效，审批后不允许修改。
 - 已实现（cash admin）：银行对账仅允许 DRAFT 状态编辑；编辑时重新校验活跃银行账户、对账区间、余额和逐笔明细，替换明细与更新主单在同一事务内完成；提交审批后不可修改。
