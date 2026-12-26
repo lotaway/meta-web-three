@@ -1,6 +1,7 @@
 package com.metawebthree.mes.infrastructure.telemetry;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.mes.application.telemetry.TelemetryFailureService;
 import com.metawebthree.mes.domain.telemetry.TelemetryNormalizer;
 import com.metawebthree.mes.domain.telemetry.TelemetryPoint;
 import com.metawebthree.mes.domain.telemetry.TelemetrySource;
@@ -19,14 +20,23 @@ public class MqttTelemetrySource implements TelemetrySource {
     private final TelemetryNormalizer normalizer;
     private final String sourceName;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final TelemetryFailureService failureService;
     private Consumer<TelemetryPoint> consumer;
 
     public MqttTelemetrySource(MqttTelemetrySubscriber subscriber,
                                TelemetryNormalizer normalizer,
                                String sourceName) {
+        this(subscriber, normalizer, sourceName, null);
+    }
+
+    public MqttTelemetrySource(MqttTelemetrySubscriber subscriber,
+                               TelemetryNormalizer normalizer,
+                               String sourceName,
+                               TelemetryFailureService failureService) {
         this.subscriber = subscriber;
         this.normalizer = normalizer;
         this.sourceName = sourceName;
+        this.failureService = failureService;
     }
 
     @Override
@@ -59,10 +69,12 @@ public class MqttTelemetrySource implements TelemetrySource {
         List<TelemetryPoint> points = normalize(topic, payload);
         Consumer<TelemetryPoint> target = consumer;
         if (target == null) {
-            log.warn("Dropped MQTT telemetry from {} because no consumer is registered", topic);
+            IllegalStateException error = new IllegalStateException("No telemetry consumer is registered");
+            recordFailure(topic, payload, null, "NO_CONSUMER", error);
+            log.warn("Stored MQTT telemetry from {} because no consumer is registered", topic);
             return;
         }
-        points.forEach(point -> deliverPoint(target, topic, point));
+        points.forEach(point -> deliverPoint(target, topic, payload, point));
     }
 
     private List<TelemetryPoint> normalize(String topic, String payload) {
@@ -70,16 +82,39 @@ public class MqttTelemetrySource implements TelemetrySource {
             Map<String, Object> data = objectMapper.readValue(payload, Map.class);
             return normalizer.normalize(topic, data);
         } catch (Exception e) {
-            log.error("Rejected invalid MQTT telemetry from {}", topic, e);
+            recordFailure(topic, payload, null, "NORMALIZATION", e);
+            log.error("Persisted invalid MQTT telemetry from {}", topic, e);
             return List.of();
         }
     }
 
-    private void deliverPoint(Consumer<TelemetryPoint> target, String topic, TelemetryPoint point) {
+    private void deliverPoint(Consumer<TelemetryPoint> target, String topic, String payload, TelemetryPoint point) {
         try {
             target.accept(point);
         } catch (RuntimeException e) {
-            log.error("Telemetry consumer failed for MQTT message from {}", topic, e);
+            String pointPayload = serializePoint(point, e);
+            recordFailure(topic, payload, pointPayload, "INGESTION", e);
+            log.error("Persisted failed MQTT telemetry point from {}", topic, e);
+        }
+    }
+
+    private String serializePoint(TelemetryPoint point, RuntimeException cause) {
+        try {
+            return objectMapper.writeValueAsString(point);
+        } catch (Exception e) {
+            e.addSuppressed(cause);
+            throw new IllegalStateException("Failed to serialize rejected telemetry point", e);
+        }
+    }
+
+    private void recordFailure(String topic, String payload, String pointPayload,
+                               String stage, Throwable error) {
+        if (failureService == null) return;
+        try {
+            failureService.record(sourceName, topic, payload, pointPayload, stage, error);
+        } catch (RuntimeException persistenceError) {
+            persistenceError.addSuppressed(error);
+            throw new IllegalStateException("Failed to persist MQTT telemetry failure", persistenceError);
         }
     }
 }
