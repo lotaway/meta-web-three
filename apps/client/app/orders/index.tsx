@@ -419,7 +419,7 @@ function ListFooter({ loadingMore, hasMore, ordersLength, colors, t }: {
   if (loadingMore) {
     return (
       <View style={styles.footer}>
-        <ActivityIndicator size="small" color={colors.primary} />
+        <ActivityIndicator accessibilityLabel={t('common.loading')} size="small" color={colors.primary} />
       </View>
     )
   }
