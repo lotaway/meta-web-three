@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <el-tabs v-model="activeTab">
-      <!-- Trace Records Tab -->
+
       <el-tab-pane :label="t('mes.traceability.recordList')" name="records">
         <div class="filter-container">
           <el-input v-model="listQuery.traceCode" :placeholder="t('mes.traceability.traceCodePlaceholder')"
@@ -78,7 +78,6 @@
         </el-table>
       </el-tab-pane>
 
-      <!-- Trace Chain Tab -->
       <el-tab-pane :label="t('mes.traceability.traceChain')" name="chain">
         <div class="filter-container">
           <el-input v-model="chainQuery.traceCode" :placeholder="t('mes.traceability.traceCodePlaceholder')"
@@ -101,7 +100,7 @@
           style="margin-bottom: 16px;" @close="chainError = ''" />
 
         <div v-loading="chainLoading">
-          <!-- Root Node -->
+
           <el-card v-if="chainResult.root" class="chain-card" shadow="hover">
             <template #header>
               <span>
@@ -133,7 +132,6 @@
             </el-descriptions>
           </el-card>
 
-          <!-- Forward Path -->
           <el-card v-if="chainResult.forwardPath && chainResult.forwardPath.length > 0" class="chain-card" shadow="hover">
             <template #header>
               <span>
@@ -162,7 +160,6 @@
             </el-table>
           </el-card>
 
-          <!-- Backward Path -->
           <el-card v-if="chainResult.backwardPath && chainResult.backwardPath.length > 0" class="chain-card" shadow="hover">
             <template #header>
               <span>
@@ -191,7 +188,6 @@
             </el-table>
           </el-card>
 
-          <!-- Forward trace result (linear list from domain service) -->
           <el-card v-if="forwardList && forwardList.length > 0 && !chainResult.root" class="chain-card" shadow="hover">
             <template #header>
               <span>
@@ -219,7 +215,6 @@
             </el-table>
           </el-card>
 
-          <!-- Backward trace result -->
           <el-card v-if="backwardList && backwardList.length > 0 && !chainResult.root" class="chain-card" shadow="hover">
             <template #header>
               <span>
@@ -253,7 +248,6 @@
       </el-tab-pane>
     </el-tabs>
 
-    <!-- Create Dialog -->
     <el-dialog :title="t('mes.traceability.create')" v-model="createDialogVisible" width="550px">
       <el-form :model="createForm" label-width="110px">
         <el-form-item :label="t('mes.traceability.traceCode')" :required="true">
