@@ -144,6 +144,16 @@
     "checkout": "Checkout"
   },
   "orders": {
+    "address_load_failed": "Failed to load delivery address.",
+    "coupons_load_failed": "Failed to load available coupons.",
+    "payment_success_message": "Order {{orderId}} has been paid.",
+    "payment_cancelled": "Payment cancelled",
+    "payment_cancelled_message": "You cancelled the payment.",
+    "payment_failed": "Payment failed",
+    "payment_retry": "Please try again.",
+    "payment_error": "Unable to complete payment. Please try again.",
+    "sign_in_to_pay": "Sign in before paying.",
+    "sign_in_to_checkout": "Sign in before checkout.",
     "open_order": "Open order {{orderNo}}",
     "title": "My Orders",
     "detail_title": "Order Details",
