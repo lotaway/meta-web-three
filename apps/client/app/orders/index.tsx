@@ -387,16 +387,17 @@ function OrderCardHeader({ item, colors, t }: { item: OrderDetailViewModel; colo
 
 function OrderCard({ item, colors, t, onPress, onCancel, onPay, onConfirmReceive, onRefund }: Pick<OrdersViewProps, 'colors' | 't' | 'onCancel' | 'onPay' | 'onConfirmReceive' | 'onRefund'> & { item: OrderDetailViewModel; onPress: () => void }) {
   return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel={t('orders.open_order', { orderNo: item.orderSn || item.id })}
-      style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={onPress}
-    >
-      <OrderCardHeader item={item} colors={colors} t={t} />
-      <OrderProductList item={item} colors={colors} t={t} />
+    <View style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={t('orders.open_order', { orderNo: item.orderSn || item.id })}
+        onPress={onPress}
+      >
+        <OrderCardHeader item={item} colors={colors} t={t} />
+        <OrderProductList item={item} colors={colors} t={t} />
+      </TouchableOpacity>
       <OrderCardFooter item={item} colors={colors} t={t} onCancel={onCancel} onPay={onPay} onConfirmReceive={onConfirmReceive} onRefund={onRefund} />
-    </TouchableOpacity>
+    </View>
   )
 }
 
