@@ -201,7 +201,7 @@ function DetailHeader({ title, colors, onBack, colored, showRight }: DetailHeade
     : styles.header
   return (
     <View style={headerStyle}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
