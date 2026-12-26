@@ -56,7 +56,9 @@ public class EncryptionAspect {
             return;
         }
         if (value instanceof IPage<?> page) {
-            if (page.getRecords() != null) {\n                page.getRecords().forEach(this::encryptFields);\n            }
+            if (page.getRecords() != null) {
+                page.getRecords().forEach(this::encryptFields);
+            }
             return;
         }
         if (value instanceof Iterable<?> values) {
@@ -98,7 +100,9 @@ public class EncryptionAspect {
             return;
         }
         if (value instanceof IPage<?> page) {
-            if (page.getRecords() != null) {\n                page.getRecords().forEach(this::decryptFields);\n            }
+            if (page.getRecords() != null) {
+                page.getRecords().forEach(this::decryptFields);
+            }
             return;
         }
         if (value instanceof Iterable<?> values) {
