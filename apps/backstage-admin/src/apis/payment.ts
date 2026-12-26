@@ -1,8 +1,6 @@
 import type { CommonPage } from '@/types/common'
 import http from '@/utils/http'
 
-// ==================== Admin API for Payment Management ====================
-
 export interface UserKYC {
   id: number
   userId: number
@@ -132,7 +130,6 @@ export interface PaymentStatistics {
   cryptoSymbols: number
 }
 
-// Get KYC list (admin)
 export function getKYCListAPI(params: UserKYCQueryParams) {
   return http<CommonPage<UserKYC>>({
     url: '/api/admin/payment/kyc/list',
@@ -141,7 +138,6 @@ export function getKYCListAPI(params: UserKYCQueryParams) {
   })
 }
 
-// Get KYC by ID (admin)
 export function getKYCByIdAPI(id: number) {
   return http<UserKYC>({
     url: `/api/admin/payment/kyc/${id}`,
@@ -149,7 +145,6 @@ export function getKYCByIdAPI(id: number) {
   })
 }
 
-// Review KYC (admin)
 export function reviewKYCAPI(id: number, data: { status: string; reviewerId: string; reviewNotes: string }) {
   return http({
     url: `/api/admin/payment/kyc/${id}/review`,
@@ -158,7 +153,6 @@ export function reviewKYCAPI(id: number, data: { status: string; reviewerId: str
   })
 }
 
-// Get KYC statistics (admin)
 export function getKYCStatisticsAPI() {
   return http<KYCStatistics>({
     url: '/api/admin/payment/kyc/statistics',
@@ -166,7 +160,6 @@ export function getKYCStatisticsAPI() {
   })
 }
 
-// Get crypto price list (admin)
 export function getCryptoPriceListAPI(params: CryptoPriceQueryParams) {
   return http<CommonPage<CryptoPrice>>({
     url: '/api/admin/payment/crypto-price/list',
@@ -175,7 +168,6 @@ export function getCryptoPriceListAPI(params: CryptoPriceQueryParams) {
   })
 }
 
-// Get latest crypto prices (admin)
 export function getLatestCryptoPricesAPI(baseCurrency?: string, quoteCurrency?: string) {
   return http<CryptoPrice[]>({
     url: '/api/admin/payment/crypto-price/latest',
@@ -184,7 +176,6 @@ export function getLatestCryptoPricesAPI(baseCurrency?: string, quoteCurrency?: 
   })
 }
 
-// Get exchange order list (admin)
 export function getExchangeOrderListAPI(params: ExchangeOrderQueryParams) {
   return http<CommonPage<ExchangeOrder>>({
     url: '/api/admin/payment/exchange-order/list',
@@ -193,7 +184,6 @@ export function getExchangeOrderListAPI(params: ExchangeOrderQueryParams) {
   })
 }
 
-// Get exchange order by ID (admin)
 export function getExchangeOrderByIdAPI(id: number) {
   return http<ExchangeOrder>({
     url: `/api/admin/payment/exchange-order/${id}`,
@@ -201,7 +191,6 @@ export function getExchangeOrderByIdAPI(id: number) {
   })
 }
 
-// Get exchange order statistics (admin)
 export function getExchangeOrderStatisticsAPI() {
   return http<ExchangeOrderStatistics>({
     url: '/api/admin/payment/exchange-order/statistics',
@@ -209,7 +198,6 @@ export function getExchangeOrderStatisticsAPI() {
   })
 }
 
-// Get payment statistics (admin)
 export function getPaymentStatisticsAPI() {
   return http<PaymentStatistics>({
     url: '/api/admin/payment/statistics',
