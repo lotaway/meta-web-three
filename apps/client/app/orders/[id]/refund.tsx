@@ -279,7 +279,7 @@ function RefundHeader({ colors, t, onBack, onOpenHistory }: Pick<RefundViewProps
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('refund.title')}</Text>
-      <TouchableOpacity style={styles.historyBtn} onPress={onOpenHistory}>
+      <TouchableOpacity accessibilityRole="button" style={styles.historyBtn} onPress={onOpenHistory}>
         <IconSymbol name="clock.fill" size={20} color={colors.primary} />
       </TouchableOpacity>
     </View>
@@ -334,7 +334,7 @@ function DescriptionSection({ colors, t, description, onSetDescription }: Pick<R
 
 function SubmitButton({ colors, t, submitting, onSubmit }: Pick<RefundViewProps, 'colors' | 't' | 'submitting' | 'onSubmit'>) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={[styles.submitBtn, { backgroundColor: colors.primary }]}
       onPress={onSubmit}
       disabled={submitting}
