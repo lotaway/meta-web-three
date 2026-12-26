@@ -23,17 +23,17 @@
         </el-row>
         <el-card class="section-card" v-loading="loading">
           <template #header><span>{{ t('bi.salesTrend') }}</span></template>
-          <el-table :data="salesTrendRows" stripe size="small" empty-text="暂无数据">
-            <el-table-column prop="date" label="日期" width="120" />
+          <el-table :data="salesTrendRows" stripe size="small" :empty-text="t('bi.noData')">
+            <el-table-column prop="date" :label="t('bi.date')" width="120" />
             <el-table-column prop="amount" :label="t('bi.salesAmount')" width="150"><template #default="{ row }">{{ formatMoney(row.amount) }}</template></el-table-column>
-            <el-table-column prop="orderCount" label="订单数" width="100" />
+            <el-table-column prop="orderCount" :label="t('bi.orderCount')" width="100" />
           </el-table>
         </el-card>
         <el-row :gutter="20" class="section-row">
           <el-col :xs="24" :sm="12">
             <el-card v-loading="loading">
               <template #header><span>{{ t('bi.categoryDistribution') }}</span></template>
-              <el-table :data="categoryList" stripe size="small" max-height="300" empty-text="暂无数据">
+              <el-table :data="categoryList" stripe size="small" max-height="300" :empty-text="t('bi.noData')">
                 <el-table-column prop="categoryName" :label="t('bi.categoryName')" />
                 <el-table-column prop="salesAmount" :label="t('bi.salesAmount')" width="120"><template #default="{ row }">{{ formatMoney(row.salesAmount) }}</template></el-table-column>
                 <el-table-column prop="growthRate" :label="t('bi.growthRate')" width="80"><template #default="{ row }">{{ (row.growthRate * 100).toFixed(1) }}%</template></el-table-column>
@@ -43,7 +43,7 @@
           <el-col :xs="24" :sm="12">
             <el-card v-loading="loading">
               <template #header><span>{{ t('bi.regionalComparison') }}</span></template>
-              <el-table :data="regionList" stripe size="small" max-height="300" empty-text="暂无数据">
+              <el-table :data="regionList" stripe size="small" max-height="300" :empty-text="t('bi.noData')">
                 <el-table-column prop="region" :label="t('bi.region')" />
                 <el-table-column prop="salesAmount" :label="t('bi.salesAmount')" width="120"><template #default="{ row }">{{ formatMoney(row.salesAmount) }}</template></el-table-column>
                 <el-table-column prop="orderCount" :label="t('bi.orderCount')" width="80" />
@@ -71,7 +71,7 @@
         </el-row>
         <el-card class="section-card" v-loading="loading">
           <template #header><span>{{ t('bi.safetyStockAlert') }}</span></template>
-          <el-table :data="safetyAlerts" stripe size="small" empty-text="暂无数据">
+          <el-table :data="safetyAlerts" stripe size="small" :empty-text="t('bi.noData')">
             <el-table-column prop="productName" :label="t('bi.productName')" />
             <el-table-column prop="warehouseName" :label="t('bi.warehouse')" />
             <el-table-column prop="quantity" :label="t('bi.currentStock')" width="100" />
@@ -92,6 +92,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { ref, onMounted, computed } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
