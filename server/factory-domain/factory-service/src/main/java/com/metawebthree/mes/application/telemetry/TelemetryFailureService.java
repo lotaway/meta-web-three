@@ -32,7 +32,9 @@ public class TelemetryFailureService {
         failure.setErrorMessage(formatError(error));
         failure.setStatus(STATUS_OPEN);
         failure.setReceivedAt(LocalDateTime.now());
-        mapper.insert(failure);
+        if (mapper.insert(failure) != 1) {
+            throw new IllegalStateException("Failed to persist telemetry failure event");
+        }
     }
 
     public List<ScadaTelemetryFailureDO> findOpen(int limit) {
