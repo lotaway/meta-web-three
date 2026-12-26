@@ -16,8 +16,8 @@ import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useAuth } from '@/contexts/AuthContext'
-import { apiClient } from '@/src/lib/api'
-import { assertSuccess } from '@/src/lib/api/errors'
+import { apiClient } from '@/lib/api'
+import { assertSuccess } from '@/lib/api/errors'
 
 interface ReadHistoryItem {
   id: number
