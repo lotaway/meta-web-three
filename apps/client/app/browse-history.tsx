@@ -9,10 +9,9 @@ import {
   ActivityIndicator,
   Alert
 } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { useFocusEffect } from 'expo-router'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
@@ -163,10 +162,10 @@ function HistoryHeader({ colors, handleBack, handleClear, showClear, t }: Pick<H
   )
 }
 
-function LoadingView({ colors, handleBack, t }: Pick<HistoryController, 'colors' | 'handleBack' | 't'>) {
+function LoadingView({ colors, handleBack, handleClear, t }: Pick<HistoryController, 'colors' | 'handleBack' | 'handleClear' | 't'>) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <HistoryHeader colors={colors} handleBack={handleBack} handleClear={() => {}} showClear={false} t={t} />
+      <HistoryHeader colors={colors} handleBack={handleBack} handleClear={handleClear} showClear={false} t={t} />
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={colors.tint} />
       </View>
