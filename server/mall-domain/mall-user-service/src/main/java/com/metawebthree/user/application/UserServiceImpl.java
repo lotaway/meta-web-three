@@ -437,7 +437,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         
         // 使用 Redis 验证验证码
         if (!verifyAuthCode(telephone, authCode)) {
-            log.warn("验证码错误 - 手机号: {}, 输入: {}", telephone, authCode);
+            log.warn("Authentication code validation failed");
             return null;
         }
         
