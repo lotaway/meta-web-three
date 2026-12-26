@@ -16,7 +16,7 @@ import {
   SettlementStatus,
   SettlementStatusText
 } from '@/apis/settlement'
-import { DEFAULT_PAGE_SIZE, MESSAGE_DURATION_SHORT } from '@/constants'
+import { DEFAULT_PAGE_SIZE } from '@/constants'
 import { t } from '@/locales'
 
 export const useSettlementManagement = () => {
