@@ -130,6 +130,13 @@ export default {
     'deleteFailed': 'Failed to delete menu',
   },
   product: {
+    categoryLevel: 'Category level',
+    productCount: 'Product count',
+    showInNav: 'Show in navigation',
+    settings: 'Settings',
+    related: 'Related',
+    showBrand: 'Show brand',
+    hideBrand: 'Hide brand',
     filterSearch: 'Filter Search',
     queryResult: 'Query Result',
     reset: 'Reset',
@@ -315,6 +322,7 @@ export default {
     },
   },
   dialog: {
+    confirmDeleteCategory: 'Are you sure you want to delete this product category?',
     editProductInfo: 'Edit Product Info',
     productSn: 'Product SN',
     searchBySkuCode: 'Search by SKU code',
