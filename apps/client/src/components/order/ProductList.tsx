@@ -16,8 +16,8 @@ interface ProductListProps {
 
 function ProductRowContent({ item, colors, onOpen }: { item: any; colors: AppColors; onOpen: () => void }) {
   return (
-    <TouchableOpacity style={styles.productRowContent} onPress={onOpen}>
-      <Image source={{ uri: item.productPic || '' }} style={styles.productImage} />
+    <TouchableOpacity style={styles.productRowContent} onPress={onOpen} accessibilityRole="button" accessibilityLabel={item.productName}>
+      <Image source={{ uri: item.productPic || '' }} style={styles.productImage} accessibilityLabel={item.productName} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
           {item.productName}
@@ -31,11 +31,11 @@ function ProductRowContent({ item, colors, onOpen }: { item: any; colors: AppCol
   )
 }
 
-function ReviewItemButton({ colors, onPress }: { colors: AppColors; onPress: () => void }) {
+function ReviewItemButton({ colors, label, onPress }: { colors: AppColors; label: string; onPress: () => void }) {
   return (
-    <TouchableOpacity style={styles.reviewItemBtn} onPress={onPress}>
+    <TouchableOpacity style={styles.reviewItemBtn} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
       <IconSymbol name="pencil" size={16} color={colors.primary} />
-      <Text style={[styles.reviewItemText, { color: colors.primary }]}>评价</Text>
+      <Text style={[styles.reviewItemText, { color: colors.primary }]}>{label}</Text>
     </TouchableOpacity>
   )
 }
@@ -50,7 +50,7 @@ function ProductRow({ item, status, colors, onReview, onOpen }: {
   return (
     <View style={[styles.productRow, { borderBottomColor: colors.border }]}>
       <ProductRowContent item={item} colors={colors} onOpen={onOpen} />
-      {status === 3 && <ReviewItemButton colors={colors} onPress={() => onReview(item)} />}
+      {status === 3 && <ReviewItemButton colors={colors} label={t('orders.review')} onPress={() => onReview(item)} />}
     </View>
   )
 }

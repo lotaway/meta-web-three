@@ -201,6 +201,7 @@
     "open_order": "Open order {{orderNo}}",
     "create_conversation_failed": "Failed to start customer support conversation",
     "payment_processing": "Processing payment..."
+    "review": "Review",
   },
   "logistics": {
     "title": "Logistics Info",
