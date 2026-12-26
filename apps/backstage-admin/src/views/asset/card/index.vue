@@ -1,5 +1,7 @@
-<script setup lang="ts"><script setup lang="ts">
-import { t } from '@/locales'
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import type { FixedAsset } from '@/apis/asset'
 import { useAssetCardManagement } from './useAssetCardManagement'
 
@@ -13,6 +15,7 @@ const {
   currentId,
   statistics,
   assetList,
+  paginatedAssetList,
   total,
   currentPage,
   pageSize,
