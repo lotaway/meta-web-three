@@ -317,6 +317,7 @@
 - 已完成：`ScadaDomainServiceImpl` 已移除 Spring `ObjectProvider` 与 Jackson 依赖，改用 `Optional<TelemetryStore>`、`Optional<CommandPublisher>` 和应用层 `DeviceRegistrationPort`/`TelemetryPayloadParser`；新增 Jackson payload parser 与按 `DeviceRepository` Bean 条件注册的数字孪生设备注册适配器。应用服务测试源码已同步改为 mock 端口，未执行测试。
   - 已修复：遥测入库入口统一校验设备编码与 topic；JSON payload 解析只将明确的 `IllegalArgumentException` 映射为 400，不再把解析器意外运行时异常伪装成客户端参数错误；JSON null/非对象 payload 明确拒绝。设备自动注册失败使用独立 `DeviceRegistrationException`，SCADA 控制器将其映射为 503，避免把数据库/注册基础设施故障错误映射为 409。
   - 已修复：设备自动注册仅在数据库唯一键冲突时重新查询并将并发创建视为幂等成功；其他持久化异常不再通过“重新查询到设备已存在”而被吞掉，保留原始 cause。`devices.device_code` 已有数据库唯一约束。
+  - 已实现：设备注册对 Spring `TransientDataAccessException` 增加最多 3 次尝试，间隔 100ms/200ms；仅重试明确的瞬时数据访问异常，唯一键并发冲突仍通过按设备编码重新查询实现幂等成功，其他异常立即失败；若等待期间线程被中断则恢复中断标记并终止注册。
   - 遗留：补充 `DigitalTwinDeviceRegistrationAdapter` 的新设备注册、已有 DEMO 设备不覆盖、并发重复注册测试；确定注册失败的重试策略。
 
 - [ ] 修吞异常。
