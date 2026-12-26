@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.metawebthree.common.annotations.RequirePermission;
 import com.metawebthree.common.dto.ApiResponse;
 import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.security.EncryptionService;
 import com.metawebthree.user.application.UserService;
 import com.metawebthree.user.domain.model.UserDO;
 import com.metawebthree.user.infrastructure.persistence.mapper.UserMapper;
@@ -27,6 +28,7 @@ public class UserAdminController {
 
     private final UserService userService;
     private final UserMapper userMapper;
+    private final EncryptionService encryptionService;
 
     @RequirePermission("ums:user:read")
     @Operation(summary = "Get user list")
@@ -39,13 +41,25 @@ public class UserAdminController {
             @RequestParam(required = false) String email) {
         
         LambdaQueryWrapper<UserDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.like(keyword != null, UserDO::getEmail, keyword)
-               .or(keyword != null)
-               .like(keyword != null, UserDO::getNickname, keyword)
-               .or()
-               .like(keyword != null, UserDO::getUsername, keyword)
-               .eq(email != null, UserDO::getEmail, email)
-               .eq(typeId != null, UserDO::getTypeId, typeId)
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.and(query -> query
+                    .eq(UserDO::getEmail, encryptionService.encryptEmail(keyword))
+                    .or()
+                    .eq(UserDO::getEmail, keyword)
+                    .or()
+                    .like(UserDO::getEmail, keyword)
+                    .or()
+                    .like(UserDO::getNickname, keyword)
+                    .or()
+                    .like(UserDO::getUsername, keyword));
+        }
+        if (email != null && !email.isBlank()) {
+            wrapper.and(query -> query
+                    .eq(UserDO::getEmail, encryptionService.encryptEmail(email))
+                    .or()
+                    .eq(UserDO::getEmail, email));
+        }
+        wrapper.eq(typeId != null, UserDO::getTypeId, typeId)
                .orderByDesc(UserDO::getCreatedAt);
         
         Page<UserDO> page = new Page<>(pageNum, pageSize);
@@ -78,10 +92,10 @@ public class UserAdminController {
             user.setAvatar((String) params.get("avatar"));
         }
         if (params.containsKey("email")) {
-            user.setEmail((String) params.get("email"));
+            user.setEmail(encryptionService.encryptEmail((String) params.get("email")));
         }
         if (params.containsKey("telephone")) {
-            user.setTelephone((String) params.get("telephone"));
+            user.setTelephone(encryptionService.encryptPhone((String) params.get("telephone")));
         }
         if (params.containsKey("username")) {
             user.setUsername((String) params.get("username"));

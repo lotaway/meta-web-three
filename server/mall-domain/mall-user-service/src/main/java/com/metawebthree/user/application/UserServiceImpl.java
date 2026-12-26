@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import com.metawebthree.author.AuthorDO;
 import com.metawebthree.common.VO.PageConfigVO;
+import com.metawebthree.common.security.EncryptionService;
 import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.enums.ResponseStatus;
 import com.metawebthree.common.utils.UserRole;
@@ -48,6 +49,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     private static final long REFRESH_TOKEN_EXPIRE_DAYS = 30; // Refresh token expires in 30 days
 
     private final PageConfigVO pageConfigVo;
+    private final EncryptionService encryptionService;
 
     private final UserMapper userMapper;
     private final Web3UserMapper web3UserMapper;
@@ -57,10 +59,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     private final ReferralBindingPort referralBindingPort;
     private final StringRedisTemplate redisTemplate;
 
-    public UserServiceImpl(PageConfigVO pageConfigVo, UserMapper userMapper, Web3UserMapper web3UserMapper,
+    public UserServiceImpl(PageConfigVO pageConfigVo, EncryptionService encryptionService, UserMapper userMapper, Web3UserMapper web3UserMapper,
             UserRoleMappingMapper userRoleMappingMapper, TokenMappingMapper tokenMappingMapper, UserJwtUtil jwtUtil,
             ReferralBindingPort referralBindingPort, StringRedisTemplate redisTemplate) {
         this.pageConfigVo = pageConfigVo;
+        this.encryptionService = encryptionService;
         this.userMapper = userMapper;
         this.web3UserMapper = web3UserMapper;
         this.userRoleMappingMapper = userRoleMappingMapper;
@@ -102,9 +105,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
                 .eq(
                         UserDTO::getUserRoleId,
                         userDTO.getUserRoleId())
-                .eq(
-                        UserDTO::getEmail,
-                        userDTO.getEmail());
+                .and(userDTO.getEmail() != null, query -> query
+                        .eq(UserDO::getEmail, encryptionService.encryptEmail(userDTO.getEmail()))
+                        .or()
+                        .eq(UserDO::getEmail, userDTO.getEmail()));
         return getUserList(pageNum, wrapper);
     }
 
@@ -153,7 +157,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
                 .leftJoin(Web3UserDO.class, Web3UserDO::getUserId, UserDO::getId);
         if (userDTO != null) {
             if (userDTO.getEmail() != null) {
-                wrapper.eq(UserDO::getEmail, userDTO.getEmail());
+                wrapper.and(query -> query
+                        .eq(UserDO::getEmail, encryptionService.encryptEmail(userDTO.getEmail()))
+                        .or()
+                        .eq(UserDO::getEmail, userDTO.getEmail()));
             }
             if (userDTO.getUserRoleId() != null) {
                 wrapper.eq(UserRoleMappingDO::getUserRoleId, userDTO.getUserRoleId());
@@ -185,7 +192,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     public Long createUserWithReferrer(String email, String password, UserRole userRoleId, Long referrerId)
             throws NoSuchAlgorithmException {
         UserDO userDO = new UserDO();
-        userDO.setEmail(email);
+        userDO.setEmail(encryptionService.encryptEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
         UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO.builder().userRoleId(userRoleId).build();
@@ -209,7 +216,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             throws NoSuchAlgorithmException {
         UserDO userDO = new UserDO();
         userDO.setId(IdWorker.getId());
-        userDO.setEmail(email);
+        userDO.setEmail(encryptionService.encryptEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
         UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO
@@ -255,10 +262,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     public UserDTO validateUser(String email, String password, Long userRoleId) throws NoSuchAlgorithmException {
         // 根据邮箱和类型ID查询用户
-        UserDTO user = userMapper.findByEmailAndTypeId(email, userRoleId);
+        UserDTO user = userMapper.findByEmailAndTypeId(email, encryptionService.encryptEmail(email), userRoleId);
         if (user == null) {
             return null;
         }
+        user.setEmail(encryptionService.decryptEmail(user.getEmail()));
         String encryptedPassword = md5Encrypt(password);
         if (!user.getPassword().equals(encryptedPassword)) {
             return null;
@@ -270,6 +278,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     public UserDTO findOrCreateUserByWallet(String walletAddress) {
         UserDTO user = userMapper.findByWalletAddress(walletAddress);
         if (user != null) {
+            user.setEmail(encryptionService.decryptEmail(user.getEmail()));
             return user;
         }
         user = new UserDTO();
@@ -349,7 +358,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     @Override
     public String generateAuthCode(String telephone) {
         String authCode = String.valueOf((int) (Math.random() * 900000) + 100000);
-        log.info("生成验证码 - 手机号: {}, 验证码: {}", telephone, authCode);
+        log.info("Authentication code generated");
         // 集成 Redis 存储验证码，设置 5 分钟过期
         String key = AUTH_CODE_PREFIX + telephone;
         redisTemplate.opsForValue().set(key, authCode, AUTH_CODE_EXPIRE_SECONDS, TimeUnit.SECONDS);
@@ -360,16 +369,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         String key = AUTH_CODE_PREFIX + telephone;
         String storedCode = redisTemplate.opsForValue().get(key);
         if (storedCode == null) {
-            log.warn("验证码已过期或不存在 - 手机号: {}", telephone);
+            log.warn("Authentication code is missing or expired");
             return false;
         }
         boolean valid = storedCode.equals(authCode);
         if (valid) {
             // 验证成功后删除验证码，防止重复使用
             redisTemplate.delete(key);
-            log.info("验证码验证成功 - 手机号: {}", telephone);
+            log.info("Authentication code verified");
         } else {
-            log.warn("验证码错误 - 手机号: {}, 输入: {}", telephone, authCode);
+            log.warn("Authentication code validation failed");
         }
         return valid;
     }
@@ -382,13 +391,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             if (!verifyAuthCode(telephone, authCode)) {
                 throw new IllegalArgumentException("验证码错误或已过期");
             }
-            UserDO user = userMapper.selectByTelephone(telephone);
+            UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), telephone);
             if (user == null) {
                 throw new IllegalArgumentException("用户不存在");
             }
+            user.setEmail(encryptionService.encryptEmail(user.getEmail()));
+            user.setTelephone(encryptionService.encryptPhone(user.getTelephone()));
             user.setPassword(md5Encrypt(password));
             userMapper.updateById(user);
-            log.info("密码修改成功 - 手机号: {}", telephone);
+            log.info("Password updated");
         } catch (Exception e) {
             log.error("修改密码失败: {}", e.getMessage());
             throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Password change failed", e);
@@ -420,21 +431,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     @Override
     public UserDTO validateUserByPhone(String telephone, String authCode) {
-        UserDO user = userMapper.selectByTelephone(telephone);
+        UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), telephone);
         if (user == null) {
-            log.warn("用户不存在 - 手机号: {}", telephone);
+            log.warn("Phone authentication user lookup failed");
             return null;
         }
         
         // 使用 Redis 验证验证码
         if (!verifyAuthCode(telephone, authCode)) {
-            log.warn("验证码错误 - 手机号: {}, 输入: {}", telephone, authCode);
+            log.warn("Authentication code validation failed");
             return null;
         }
         
         UserDTO dto = new UserDTO();
         dto.setId(user.getId());
-        dto.setEmail(user.getEmail());
+        dto.setEmail(encryptionService.decryptEmail(user.getEmail()));
         dto.setTypeId(user.getTypeId());
         return dto;
     }

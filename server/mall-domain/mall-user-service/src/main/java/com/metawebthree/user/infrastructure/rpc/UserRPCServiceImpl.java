@@ -1,6 +1,7 @@
 package com.metawebthree.user.infrastructure.rpc;
 
 import com.metawebthree.common.generated.rpc.*;
+import com.metawebthree.common.security.EncryptionService;
 import com.metawebthree.user.application.dto.UserDTO;
 import com.metawebthree.user.application.MemberLevelService;
 import com.metawebthree.user.domain.model.MemberAddress;
@@ -21,12 +22,14 @@ import java.util.concurrent.CompletableFuture;
 @Service
 public class UserRPCServiceImpl implements UserService {
     private final UserMapper userMapper;
+    private final EncryptionService encryptionService;
     private final MemberLevelService memberLevelService;
     private final MemberAddressRepository memberAddressRepository;
 
-    public UserRPCServiceImpl(UserMapper userMapper, MemberLevelService memberLevelService,
+    public UserRPCServiceImpl(UserMapper userMapper, EncryptionService encryptionService, MemberLevelService memberLevelService,
                               MemberAddressRepository memberAddressRepository) {
         this.userMapper = userMapper;
+        this.encryptionService = encryptionService;
         this.memberLevelService = memberLevelService;
         this.memberAddressRepository = memberAddressRepository;
     }
@@ -210,7 +213,7 @@ public class UserRPCServiceImpl implements UserService {
             String phone = userMapper.selectTelephoneByUserId(request.getUserId());
             if (phone != null && !phone.isEmpty()) {
                 responseBuilder.setSuccess(true)
-                        .setPhone(phone)
+                        .setPhone(encryptionService.decryptPhone(phone))
                         .setMessage("查询成功");
                 log.info("获取用户手机号成功 - userId: {}, phone: ***", request.getUserId());
             } else {
@@ -249,7 +252,7 @@ public class UserRPCServiceImpl implements UserService {
                     .map(u -> UserInfoProto.newBuilder()
                             .setId(u.getId() != null ? u.getId() : 0L)
                             .setUsername(u.getUsername() != null ? u.getUsername() : "")
-                            .setPhone(u.getTelephone() != null ? u.getTelephone() : "")
+                            .setPhone(u.getTelephone() != null ? encryptionService.decryptPhone(u.getTelephone()) : "")
                             .setAvatar(u.getAvatar() != null ? u.getAvatar() : "")
                             .build())
                     .toList();

@@ -119,7 +119,38 @@ public class EncryptionService {
         if (phone == null || phone.isEmpty()) {
             return phone;
         }
-        return encrypt(phone);
+        if (isPlainPhone(phone)) {
+            return encrypt(phone);
+        }
+        return encryptIfNeeded(phone);
+    }
+
+    public String encryptIfNeeded(String value) {
+        if (value == null || value.isEmpty()) {
+            return value;
+        }
+        if (isCiphertext(value)) {
+            decrypt(value);
+            return value;
+        }
+        return encrypt(value);
+    }
+
+    private boolean isPlainPhone(String value) {
+        if (!value.matches("[+()0-9\\s-]+")) {
+            return false;
+        }
+        int digits = value.replaceAll("\\D", "").length();
+        return digits >= 7 && digits <= 15;
+    }
+
+    private boolean isCiphertext(String value) {
+        try {
+            byte[] decoded = Base64.getDecoder().decode(value);
+            return decoded.length > 0 && decoded.length % 16 == 0;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
     
     /**
@@ -129,6 +160,9 @@ public class EncryptionService {
      * @return Decrypted phone number
      */
     public String decryptPhone(String encryptedPhone) {
+        if (encryptedPhone == null || encryptedPhone.isEmpty() || isPlainPhone(encryptedPhone)) {
+            return encryptedPhone;
+        }
         return decrypt(encryptedPhone);
     }
     
@@ -165,7 +199,7 @@ public class EncryptionService {
         if (email == null || email.isEmpty()) {
             return email;
         }
-        return encrypt(email);
+        return email.contains("@") ? encrypt(email) : encryptIfNeeded(email);
     }
     
     /**
@@ -175,6 +209,9 @@ public class EncryptionService {
      * @return Decrypted email
      */
     public String decryptEmail(String encryptedEmail) {
+        if (encryptedEmail == null || encryptedEmail.isEmpty() || encryptedEmail.contains("@")) {
+            return encryptedEmail;
+        }
         return decrypt(encryptedEmail);
     }
     
