@@ -141,7 +141,7 @@
     "removeItem": "Remove {{productName}}",
     "selectAll": "Select all",
     "total": "Total",
-    "checkout": "Checkout",
+    "checkout": "Checkout"
   },
   "orders": {
     "open_order": "Open order {{orderNo}}",
