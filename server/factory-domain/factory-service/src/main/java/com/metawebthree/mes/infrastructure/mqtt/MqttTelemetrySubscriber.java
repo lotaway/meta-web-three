@@ -14,7 +14,6 @@ public class MqttTelemetrySubscriber {
 
     private final String brokerUrl;
     private final String clientId;
-    private final String topicPrefix;
     private final boolean enabled;
     private final boolean cleanSession;
     private final String persistenceDirectory;
@@ -33,7 +32,6 @@ public class MqttTelemetrySubscriber {
         }
         this.brokerUrl = brokerUrl;
         this.clientId = clientId;
-        this.topicPrefix = topicPrefix;
         this.enabled = enabled;
         this.cleanSession = cleanSession;
         this.persistenceDirectory = persistenceDirectory;
@@ -41,7 +39,7 @@ public class MqttTelemetrySubscriber {
     }
 
     public void setTopicFilters(List<String> topicFilters) {
-        if (topicFilters != null && !topicFilters.isEmpty()) this.topicFilters = topicFilters;
+        if (topicFilters != null && !topicFilters.isEmpty()) this.topicFilters = List.copyOf(topicFilters);
     }
 
     public void setMessageHandler(BiConsumer<String, String> handler) {
@@ -54,24 +52,54 @@ public class MqttTelemetrySubscriber {
             return;
         }
         try {
+            if (client != null) return;
             MqttClientPersistence persistence = cleanSession
                 ? new MemoryPersistence()
                 : new MqttDefaultFilePersistence(persistenceDirectory);
             client = new MqttClient(brokerUrl, clientId, persistence);
             client.setManualAcks(true);
+            client.setCallback(new MqttCallbackExtended() {
+                @Override
+                public void connectComplete(boolean reconnect, String serverURI) {
+                    if (!reconnect) return;
+                    try {
+                        subscribeToTopics();
+                        log.info("MQTT subscriber reconnected to {} and restored subscriptions {}", serverURI, topicFilters);
+                    } catch (MqttException e) {
+                        log.error("Failed to restore MQTT subscriptions after reconnect", e);
+                    }
+                }
+
+                @Override
+                public void connectionLost(Throwable cause) {
+                    log.warn("MQTT subscriber connection lost for {}", brokerUrl, cause);
+                }
+
+                @Override
+                public void messageArrived(String topic, MqttMessage message) {
+                }
+
+                @Override
+                public void deliveryComplete(IMqttDeliveryToken token) {
+                }
+            });
             MqttConnectOptions opts = new MqttConnectOptions();
             opts.setCleanSession(cleanSession);
             opts.setAutomaticReconnect(true);
             opts.setConnectionTimeout(30);
             opts.setKeepAliveInterval(60);
             client.connect(opts);
-            for (String topicFilter : topicFilters) {
-                client.subscribe(topicFilter, this::handleMessage);
-            }
+            subscribeToTopics();
             log.info("MQTT subscriber connected to {} subscribed to {}", brokerUrl, topicFilters);
         } catch (MqttException e) {
             closeAfterConnectionFailure(e);
             throw new IllegalStateException("MQTT subscriber connection failed for " + brokerUrl, e);
+        }
+    }
+
+    private void subscribeToTopics() throws MqttException {
+        for (String topicFilter : topicFilters) {
+            client.subscribe(topicFilter, this::handleMessage);
         }
     }
 
