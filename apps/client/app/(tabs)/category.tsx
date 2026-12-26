@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { CategoryContainer, type CategoryVM } from '@/containers/category/CategoryContainer';
+import { CategoryContainer, type CategoryContainerState, type CategoryVM } from '@/containers/category/CategoryContainer';
 
 type AppColors = typeof Colors.light;
 
@@ -82,7 +82,7 @@ function SecondaryCategoryList({ secondaryCategories, colors }: { secondaryCateg
   );
 }
 
-function CategoryContent({ data, colors }: { data: any; colors: AppColors }) {
+function CategoryContent({ data, colors }: { data: CategoryContainerState; colors: AppColors }) {
   const { primaryCategories, secondaryCategories, selectedMainCategoryId, onMainCategorySelect } = data;
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
