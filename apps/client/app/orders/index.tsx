@@ -208,7 +208,7 @@ interface OrdersViewProps extends ListActions {
 function OrdersHeader({ colors, t, router }: Pick<OrdersViewProps, 'colors' | 't' | 'router'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
+      <TouchableOpacity accessibilityRole="button" style={styles.backBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('orders.title')}</Text>
@@ -221,7 +221,7 @@ function OrderTabBar({ activeTab, colors, t, onSelectTab }: Pick<OrdersViewProps
   return (
     <View style={[styles.tabBar, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
       {STATUS_TABS.map(tab => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={tab.key}
           style={[styles.tab, activeTab === tab.key && styles.tabActive]}
           onPress={() => onSelectTab(tab.key)}
@@ -249,7 +249,7 @@ function EmptyState({ colors, t, onGoShopping }: Pick<OrdersViewProps, 'colors' 
     <View style={styles.emptyContainer}>
       <IconSymbol name="list.bullet.rectangle" size={60} color={colors.textSecondary} />
       <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('orders.no_orders')}</Text>
-      <TouchableOpacity style={[styles.goShoppingBtn, { backgroundColor: colors.primary }]} onPress={onGoShopping}>
+      <TouchableOpacity accessibilityRole="button" style={[styles.goShoppingBtn, { backgroundColor: colors.primary }]} onPress={onGoShopping}>
         <Text style={styles.goShoppingBtnText}>{t('orders.go_shopping')}</Text>
       </TouchableOpacity>
     </View>
@@ -258,7 +258,7 @@ function EmptyState({ colors, t, onGoShopping }: Pick<OrdersViewProps, 'colors' 
 
 function BorderActionButton({ label, colors }: { label: string; colors: AppColors }) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, { borderColor: colors.border }]}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, { borderColor: colors.border }]}>
       <Text style={[styles.actionBtnText, { color: colors.text }]}>{label}</Text>
     </TouchableOpacity>
   )
@@ -266,7 +266,7 @@ function BorderActionButton({ label, colors }: { label: string; colors: AppColor
 
 function PayActionButton({ label, colors }: { label: string; colors: AppColors }) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, styles.payBtn, { backgroundColor: colors.primary }]}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.payBtn, { backgroundColor: colors.primary }]}>
       <Text style={styles.payBtnText}>{label}</Text>
     </TouchableOpacity>
   )
@@ -274,7 +274,7 @@ function PayActionButton({ label, colors }: { label: string; colors: AppColors }
 
 function ConfirmActionButton({ label, colors }: { label: string; colors: AppColors }) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, styles.confirmBtn, { backgroundColor: colors.primary }]}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, styles.confirmBtn, { backgroundColor: colors.primary }]}>
       <Text style={styles.confirmBtnText}>{label}</Text>
     </TouchableOpacity>
   )
@@ -353,7 +353,7 @@ function OrderCardHeader({ item, colors, t }: { item: OrderDetailViewModel; colo
 
 function OrderCard({ item, colors, t, onPress }: { item: OrderDetailViewModel; colors: AppColors; t: Translate; onPress: () => void }) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}
       onPress={onPress}
     >
