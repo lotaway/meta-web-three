@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Linking,
+  Share,
 } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -73,11 +75,27 @@ function useLogisticsState() {
 
 type LogisticsState = ReturnType<typeof useLogisticsState>
 
-function createLogisticsActions(router: AppRouter, state: LogisticsState) {
+function createLogisticsActions(router: AppRouter, state: LogisticsState, t: Translate) {
   return {
     onBack: () => router.back(),
-    onCopyTrackingNo: () => console.log('Copy:', state.logisticsInfo.trackingNo),
-    onCallDelivery: () => console.log('Call:', state.logisticsInfo.phone),
+    onShareTrackingNo: async () => {
+      const trackingNo = state.logisticsInfo.trackingNo
+      if (!trackingNo) return
+      try {
+        await Share.share({ message: trackingNo })
+      } catch {
+        Alert.alert(t('common.error'), t('logistics.share_failed'))
+      }
+    },
+    onCallDelivery: async () => {
+      const phone = state.logisticsInfo.phone
+      if (!phone) return
+      try {
+        await Linking.openURL(`tel:${phone}`)
+      } catch {
+        Alert.alert(t('common.error'), t('logistics.call_failed'))
+      }
+    },
   }
 }
 
@@ -93,7 +111,7 @@ function useLogisticsController() {
   const state = useLogisticsState()
   const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setLoading)
   useEffect(() => { loadLogistics() }, [orderId])
-  return { t, colors, ...state, ...createLogisticsActions(router, state) }
+  return { t, colors, ...state, ...createLogisticsActions(router, state, t) }
 }
 
 interface LogisticsViewProps extends LogisticsActions {
@@ -107,7 +125,7 @@ interface LogisticsViewProps extends LogisticsActions {
 function LogisticsHeader({ colors, t, onBack }: Pick<LogisticsViewProps, 'colors' | 't' | 'onBack'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('logistics.title')}</Text>
@@ -132,7 +150,7 @@ function LogisticsInfoRow({ icon, label, value, actionLabel, onAction, colors }:
       <Text style={[styles.logisticsLabel, { color: colors.textSecondary }]}>{label}</Text>
       <Text style={[styles.logisticsValue, { color: colors.text }]}>{value}</Text>
       {!!actionLabel && (
-        <TouchableOpacity style={styles.copyBtn} onPress={onAction}>
+        <TouchableOpacity style={styles.copyBtn} onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel}>
           <Text style={[styles.copyBtnText, { color: colors.primary }]}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
@@ -140,11 +158,11 @@ function LogisticsInfoRow({ icon, label, value, actionLabel, onAction, colors }:
   )
 }
 
-function LogisticsInfoCard({ colors, t, logisticsInfo, onCopyTrackingNo, onCallDelivery }: LogisticsViewProps) {
+function LogisticsInfoCard({ colors, t, logisticsInfo, onShareTrackingNo, onCallDelivery }: LogisticsViewProps) {
   return (
     <View style={[styles.logisticsInfo, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
       <LogisticsInfoRow icon="shippingbox" label={t('logistics.company')} value={logisticsInfo.company} colors={colors} />
-      <LogisticsInfoRow icon="doc" label={t('logistics.tracking_no')} value={logisticsInfo.trackingNo} actionLabel={t('logistics.copy')} onAction={onCopyTrackingNo} colors={colors} />
+      <LogisticsInfoRow icon="doc" label={t('logistics.tracking_no')} value={logisticsInfo.trackingNo} actionLabel={t('logistics.share')} onAction={onShareTrackingNo} colors={colors} />
       <LogisticsInfoRow icon="phone" label={t('logistics.phone')} value={logisticsInfo.phone} actionLabel={t('logistics.call')} onAction={onCallDelivery} colors={colors} />
     </View>
   )
