@@ -93,6 +93,9 @@ public class DeviceCommandRepositoryImpl implements DeviceCommandRepository {
         entity.setCreatedAt(doObj.getCreatedAt());
         entity.setExecutedAt(doObj.getExecutedAt());
         entity.setResultMessage(doObj.getResultMessage());
+        entity.setPublishAttempts(doObj.getPublishAttempts() != null ? doObj.getPublishAttempts() : 0);
+        entity.setLastPublishAttemptAt(doObj.getLastPublishAttemptAt());
+        entity.setLastPublishError(doObj.getLastPublishError());
         return entity;
     }
 
@@ -108,6 +111,9 @@ public class DeviceCommandRepositoryImpl implements DeviceCommandRepository {
         doObj.setCreatedAt(entity.getCreatedAt());
         doObj.setExecutedAt(entity.getExecutedAt());
         doObj.setResultMessage(entity.getResultMessage());
+        doObj.setPublishAttempts(entity.getPublishAttempts());
+        doObj.setLastPublishAttemptAt(entity.getLastPublishAttemptAt());
+        doObj.setLastPublishError(entity.getLastPublishError());
         return doObj;
     }
 }

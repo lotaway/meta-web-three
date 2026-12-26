@@ -1074,6 +1074,9 @@ CREATE TABLE IF NOT EXISTS mes_scada_device_command (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     executed_at TIMESTAMP,
     result_message TEXT,
+    publish_attempts INTEGER NOT NULL DEFAULT 0,
+    last_publish_attempt_at TIMESTAMP,
+    last_publish_error TEXT,
     CONSTRAINT uk_scada_device_command_code UNIQUE (command_code)
 );
 CREATE INDEX IF NOT EXISTS idx_scada_device_command_equipment_time

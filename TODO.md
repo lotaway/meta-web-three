@@ -350,5 +350,6 @@
 
 - [ ] 数字影子状态与死代码。
   - 已修复：新增 `mes_scada_device_command` 建表定义及增量 SQL，字段与 `ScadaDeviceCommandDO` 对齐，增加 commandCode 唯一约束及设备/状态查询索引；此前 DO 已引用该表，但仓库 schema 与迁移目录均缺少建表语句。
-- 遗留（HIGH）：`dispatchCommand()` 发布异常仍只保持 PENDING，没有持久化失败原因、可观测失败事件或重试调度；需先明确设备命令重放的幂等协议，避免自动重试造成重复执行。
-  - 建议：增加明确的发布失败状态/错误字段与重试次数、下次重试时间，交由基础设施调度器重试；保持幂等并为超过重试上限的命令提供人工处理入口。
+  - 已实现：SCADA 命令增加 `publish_attempts`、`last_publish_attempt_at`、`last_publish_error` 持久化字段；MQTT 发布返回失败或抛出异常时，命令保持 PENDING 并保存尝试次数、时间和错误原因；MQTT publish 异常不再降级为无原因的 false。更新了增量迁移、初始化 schema、领域实体与持久化映射。
+  - 设计约束：暂不自动重发。当前设备侧尚未证明会按 `commandCode` 去重；在设备端幂等协议落地前自动重试可能导致 START/STOP/SET_PARAMETER 等命令重复执行。
+- 遗留（HIGH）：建立设备端基于 `commandCode` 的幂等确认协议后，再实现有界重试、指数退避、超限终态/DLQ 与人工重放入口；重放必须复用原 commandCode，不得生成新命令标识。

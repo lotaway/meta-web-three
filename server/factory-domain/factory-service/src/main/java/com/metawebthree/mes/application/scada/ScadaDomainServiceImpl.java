@@ -142,16 +142,19 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
     private void publishCommand(DeviceCommand command) {
         CommandPublisher publisher = commandPublisher.orElse(null);
         if (publisher == null || !publisher.enabled()) return;
+        command.markPublishAttempted();
         try {
             if (publisher.publish(command.getEquipmentCode(), command.getPayload())) {
                 command.markSent();
-                deviceCommandRepository.update(command);
-                return;
+            } else {
+                command.markPublishFailed("MQTT publisher returned false");
+                log.warn("Command {} publish returned false; status remains PENDING", command.getCommandCode());
             }
-            log.warn("Command {} publish returned false; status remains PENDING", command.getCommandCode());
         } catch (RuntimeException e) {
-            log.warn("Failed to publish command {}; command remains PENDING", command.getCommandCode(), e);
+            command.markPublishFailed(e.getClass().getSimpleName() + ": " + e.getMessage());
+            log.warn("Failed to publish command {}; status remains PENDING", command.getCommandCode(), e);
         }
+        deviceCommandRepository.update(command);
     }
 
     @Override
