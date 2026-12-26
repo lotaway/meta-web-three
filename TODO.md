@@ -190,6 +190,7 @@
 - 已修复（admin/i18n）：`orderDetail.vue` 的收货人、商品、费用、操作记录及弹窗表单文案全部改为现有中英文 locale key，页面不再包含硬编码中文。
 - 已修复（admin/i18n）：财务报表页面的表格列、标签页、日期占位、查询/导出按钮、空状态、报表标题及试算平衡提示全部接入中英文 locale；数字格式按当前 locale 显示。
 - 已修复（admin/i18n）：商品属性编辑页的 SKU 表格、库存/价格操作、图片/参数/详情表单、步骤按钮及属性值校验提示全部改为中英文 locale key，页面与 composable 不再包含硬编码中文。
+- 已重构（admin）：用户管理页从 537 行拆分为 281 行页面与独立 `useUserManagement.ts`；表格、搜索、详情/编辑弹窗、状态与删除确认及反馈全部接入中英文 locale；移除后端未提供创建 API、点击后只提示“不支持”的新增用户入口，并区分取消确认与实际操作失败。
 - 已清理（client）：优惠券列表移除指向不存在页面的伪点击跳转并用运行时类型守卫解析 API 数据；个人资料和钱包页移除 `any` 断言；钱包操作图标改为受 IconSymbol 名称类型约束，并补齐对应 Material Icons 映射。
 - 已重构（client API）：`ApiClient` 增加类型化 query 参数支持，统一编码数组/基础类型并跳过 nullish 值；修复品牌与订单查询原先把参数对象当作 `RequestInit` 传入而未编码到 URL 的问题；移除 API 响应拦截器及请求参数中的 `any` 断言，购物车/用户资料 mutation 改为 `Record<string, unknown>`。- 已清理（client API）：`ApiError.fromResponse()` 对未知响应体使用运行时类型收窄，不再将任意 `message/code` 直接断言为字符串；React Query 的查询键参数与未生成 schema 的 GraphQL mutation variables 改为 `Record<string, unknown>`。
 - 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
