@@ -143,14 +143,14 @@ function getStatusType(status: string): 'primary' | 'success' | 'warning' | 'inf
 }
 
 function getPriorityType(p: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
     LOW: 'info', NORMAL: 'primary', HIGH: 'warning', URGENT: 'danger',
   }
   return map[p] || 'info'
 }
 
 function getOpStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
     PENDING: 'info', SCHEDULED: 'primary', IN_PROGRESS: 'warning',
     COMPLETED: 'success', BLOCKED: 'danger',
   }
