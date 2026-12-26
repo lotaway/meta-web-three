@@ -75,7 +75,7 @@ function contactDelivery(order: OrderDetailViewModel | null) {
   }
 }
 
-async function createOrderConversation(orderId: number, router: AppRouter): Promise<void> {
+async function createOrderConversation(orderId: number, router: AppRouter, t: Translate): Promise<void> {
   try {
     const response = await apiClient.post<unknown>('/cs/conversation/create', { channel: 'ORDER', orderId })
     const data = unwrapApiData(response)
@@ -83,7 +83,7 @@ async function createOrderConversation(orderId: number, router: AppRouter): Prom
       router.push(`/cs/${data.sessionId}`)
     }
   } catch {
-    Alert.alert('提示', '创建会话失败')
+    Alert.alert(t('common.error'), t('orders.create_conversation_failed'))
   }
 }
 
@@ -113,7 +113,7 @@ function createDetailActions(router: AppRouter, t: Translate, orderId: number, o
       const item = order?.orderItems[0]
       if (item) navigateToReview(orderId, router, item)
     },
-    onContactService: () => createOrderConversation(orderId, router),
+    onContactService: () => createOrderConversation(orderId, router, t),
   }
 }
 
