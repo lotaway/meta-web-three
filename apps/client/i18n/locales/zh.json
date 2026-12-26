@@ -17,7 +17,8 @@
     },
     "ok": "确定",
     "no_more_data": "没有更多数据了",
-    "back": "返回"
+    "back": "返回",
+    "close": "关闭"
   },
   "auth": {
     "login_title": "登录",
@@ -404,5 +405,29 @@
     "selectAll": "全选",
     "total": "合计",
     "checkout": "结算"
+  },
+  "checkout": {
+    "paymentMethod": "支付方式",
+    "wechatPay": "微信支付",
+    "alipay": "支付宝",
+    "bankCard": "银行卡",
+    "selectAddress": "请选择收货地址",
+    "selectedAddress": "收货地址：{{name}}，{{phone}}",
+    "changeAddressHint": "双击选择或更改收货地址",
+    "coupon": "优惠券",
+    "selectCoupon": "选择优惠券",
+    "clearCoupon": "清除已选优惠券",
+    "selectedCoupon": "已选择优惠券：{{name}}",
+    "couponMinimumSpend": "满 ¥{{amount}} 可用",
+    "validUntil": "有效期至 {{date}}",
+    "couponUseTypeAll": "全场通用",
+    "couponUseTypeCategory": "指定分类可用",
+    "couponUseTypeProduct": "指定商品可用",
+    "couponOption": "{{name}}，优惠 ¥{{amount}}，满 ¥{{minPoint}} 可用",
+    "noAvailableCoupons": "暂无可用优惠券",
+    "selectCouponTitle": "选择优惠券",
+    "orderInfo": "订单信息",
+    "orderNumber": "订单号：{{orderId}}",
+    "orderItems": "商品：{{items}}"
   }
 }
