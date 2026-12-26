@@ -25,8 +25,8 @@ public interface UserMapper extends MPJBaseMapper<UserDO> {
 
     void deleteUsers(Long[] ids);
 
-    @Select("select User.*, User_Role_Mapping.user_role_id, Web3_User.wallet_address from User, User_Role_Mapping, Web3_User where email = #{email} and User.id = User_Role_Mapping.user_id and User_Role_Mapping.user_role_id = #{userRoleId} and User.id = Web3_User.user_id group by User.id")
-    UserDTO findByEmailAndTypeId(@Param("email") String email, @Param("userRoleId") Long userRoleId);
+    @Select("select User.*, User_Role_Mapping.user_role_id, Web3_User.wallet_address from User, User_Role_Mapping, Web3_User where (User.email = #{email} or User.email = #{encryptedEmail}) and User.id = User_Role_Mapping.user_id and User_Role_Mapping.user_role_id = #{userRoleId} and User.id = Web3_User.user_id group by User.id")
+    UserDTO findByEmailAndTypeId(@Param("email") String email, @Param("encryptedEmail") String encryptedEmail, @Param("userRoleId") Long userRoleId);
 
     @Select("select User.*, Web3_User.wallet_address from User, Web3_User where Web3_User.user_id = User.id and Web3_User.wallet_address = #{walletAddress} group by User.id")
     UserDTO findByWalletAddress(@Param("walletAddress") String walletAddress);
@@ -34,8 +34,8 @@ public interface UserMapper extends MPJBaseMapper<UserDO> {
     @Select("select User.*, Web3_User.wallet_address from User, Web3_User where User.id = #{id} and Web3_User.user_id = User.id")
     UserDTO findByIdWithWallet(@Param("id") Long id);
 
-    @Select("select * from User where email = #{telephone} or id in (select user_id from Web3_User where wallet_address = #{telephone}) limit 1")
-    UserDO selectByTelephone(@Param("telephone") String telephone);
+    @Select("select * from User where email in (#{email}, #{encryptedEmail}) or telephone in (#{telephone}, #{encryptedTelephone}) or id in (select user_id from Web3_User where wallet_address = #{walletAddress}) limit 1")
+    UserDO selectByTelephone(@Param("email") String email, @Param("encryptedEmail") String encryptedEmail, @Param("telephone") String telephone, @Param("encryptedTelephone") String encryptedTelephone, @Param("walletAddress") String walletAddress);
 
     @Update("update User set integration = integration + #{delta} where id = #{userId}")
     int updateIntegration(@Param("userId") Long userId, @Param("delta") Integer delta);
