@@ -16,8 +16,8 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -167,14 +167,13 @@ public class DigitalTwinKafkaConsumer {
         dispatchToHandler(logicalTopic, message);
     }
 
-    /**
-     * Broadcasts a structured payload so the UI can read data.eventId directly
-     * instead of receiving an opaque JSON string it must parse and enrich.
-     */
     private void broadcast(String eventType, String message) {
         JsonNode payload = parseJson(message);
         Map<String, Object> data = objectMapper.convertValue(payload, Map.class);
-        data.putIfAbsent("eventId", extractMessageId(payload, message));
+        String eventId = extractMessageId(payload, message);
+        if (!data.containsKey("eventId") || data.get("eventId") == null || data.get("eventId").toString().isBlank()) {
+            data.put("eventId", eventId);
+        }
         data.putIfAbsent("eventType", eventType);
         data.putIfAbsent("timestamp", System.currentTimeMillis());
         webSocketHandler.broadcast(Map.of("type", eventType, "data", data));
