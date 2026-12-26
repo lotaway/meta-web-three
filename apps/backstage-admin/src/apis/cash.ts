@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// Cash Plan Types
 export interface CashPlan {
   id: number
   planCode: string
@@ -40,7 +39,6 @@ export interface CashPlanLine {
   sort: number
 }
 
-// Bank Account Types
 export interface BankAccount {
   id: number
   accountCode: string
@@ -60,7 +58,6 @@ export interface BankAccount {
   isActive: boolean
 }
 
-// Cash Transfer Types
 export interface CashTransfer {
   id: number
   transferNo: string
@@ -86,7 +83,6 @@ export interface CashTransfer {
   executorName: string | null
 }
 
-// Bank Reconciliation Types
 export interface BankReconciliationItem {
   id: number
   reconciliationId: number
@@ -124,7 +120,6 @@ export interface BankReconciliation {
   items: BankReconciliationItem[]
 }
 
-// Cash Flow Forecast Types
 export interface CashFlowForecast {
   id: number
   forecastNo: string
@@ -160,7 +155,6 @@ export interface ForecastItem {
   remark: string | null
 }
 
-// Cash Summary
 export interface CashSummary {
   totalBalance: number
   activeAccountCount: number
@@ -260,7 +254,6 @@ export interface CashFlowForecastPayload {
   items?: ForecastItemInput[]
 }
 
-// Cash Plan API
 export function createCashPlanAPI(data: CashPlanPayload) {
   return http<{ id: number }>({ url: '/api/cash/plan', method: 'post', data })
 }
@@ -301,7 +294,6 @@ export function deleteCashPlanAPI(id: number) {
   return http({ url: `/api/cash/plan/${id}`, method: 'delete' })
 }
 
-// Bank Account API
 export function createBankAccountAPI(data: BankAccountPayload) {
   return http<{ id: number }>({ url: '/api/cash/account', method: 'post', data })
 }
@@ -346,7 +338,6 @@ export function deleteBankAccountAPI(id: number) {
   return http({ url: `/api/cash/account/${id}`, method: 'delete' })
 }
 
-// Cash Transfer API
 export function createCashTransferAPI(data: CashTransferPayload) {
   return http<{ id: number }>({ url: '/api/cash/transfer', method: 'post', data })
 }
@@ -383,7 +374,6 @@ export function deleteCashTransferAPI(id: number) {
   return http({ url: `/api/cash/transfer/${id}`, method: 'delete' })
 }
 
-// Bank Reconciliation API
 export function createBankReconciliationAPI(data: BankReconciliationPayload) {
   return http<{ id: number }>({ url: '/api/cash/reconciliation', method: 'post', data })
 }
@@ -412,7 +402,6 @@ export function deleteBankReconciliationAPI(id: number) {
   return http({ url: `/api/cash/reconciliation/${id}`, method: 'delete' })
 }
 
-// Cash Flow Forecast API
 export function createCashFlowForecastAPI(data: CashFlowForecastPayload) {
   return http<{ id: number }>({ url: '/api/cash/forecast', method: 'post', data })
 }
@@ -441,7 +430,6 @@ export function deleteCashFlowForecastAPI(id: number) {
   return http({ url: `/api/cash/forecast/${id}`, method: 'delete' })
 }
 
-// Dashboard API
 export function getCashSummaryAPI() {
   return http<CashSummary>({ url: '/api/cash/summary', method: 'get' })
 }
