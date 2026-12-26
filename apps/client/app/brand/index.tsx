@@ -146,7 +146,7 @@ function EmptyBrands({ colors }: { colors: AppColors }) {
 
 function BrandItemRow({ item, colors, t, handleBrandPress }: Pick<BrandListViewProps, 'colors' | 't' | 'handleBrandPress'> & { item: Brand }) {
   return (
-    <TouchableOpacity style={[styles.brandItem, { backgroundColor: colors.card }]} onPress={() => handleBrandPress(item.id!)} activeOpacity={0.7}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.brandItem, { backgroundColor: colors.card }]} onPress={() => handleBrandPress(item.id!)} activeOpacity={0.7}>
       <Image source={{ uri: item.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
       <View style={styles.brandInfo}>
         <Text style={[styles.brandName, { color: colors.text }]}>{item.name}</Text>
