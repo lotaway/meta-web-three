@@ -6,7 +6,7 @@ import { useColorScheme } from '@/hooks/useColorScheme'
 import { pay, type PayResult, type PaySuccessResult } from '@/lib/payment'
 import { orderApi, payApi, addressApi, couponApi } from '@/api/generated'
 import type { ApiResponseLong, ApiResponseMapStringObject, ApiResponseMapStringString, MemberAddress } from '@/src/generated/api/models'
-import { parseCheckoutItems, parseOrderId, isSuccessCode, mapItemsToOrderCreate, buildOrderInfo, type OrderInfo, type CheckoutItemParam, type AvailableCoupon } from './checkout.helpers'
+import { parseCheckoutItems, parseOrderId, isSuccessCode, mapItemsToOrderCreate, buildOrderInfo, type OrderInfo, type CheckoutItemParam, type AvailableCoupon, type CheckoutOrderDetail } from './checkout.helpers'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
 import { useAuth } from '@/contexts/AuthContext'
 import type { WechatPayParams } from 'wechat-pay-module'
@@ -149,7 +149,7 @@ async function loadOrderDetail(
   if (!isSuccessCode(detailResponse.code) || !detailResponse.data) {
     throw new Error(detailResponse.message || 'Failed to load order details')
   }
-  setOrderInfo(buildOrderInfo(orderId, detailResponse.data as Parameters<typeof buildOrderInfo>[1], checkoutItems))
+  setOrderInfo(buildOrderInfo(orderId, detailResponse.data as CheckoutOrderDetail, checkoutItems))
 }
 
 async function loadOrderBase(checkoutItems: CheckoutItemParam[], selectedAddress: MemberAddress | null, userId: number): Promise<number> {
