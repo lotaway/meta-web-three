@@ -150,11 +150,11 @@ onMounted(() => {
 <template>
   <div class="depreciation-container">
 
-    <el-row :gutter="20" class="stats-row">
+    <el-row :gutter="20" class="stats-row" v-loading="statsLoading">
       <el-col :span="12">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-label">Total Depreciation Amount</div>
+            <div class="stat-label">{{ t('assetDepreciation.statistics.totalAmount') }}</div>
             <div class="stat-value">¥{{ formatMoney(statistics.totalDepreciationAmount) }}</div>
           </div>
         </el-card>
@@ -162,7 +162,7 @@ onMounted(() => {
       <el-col :span="12">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-label">Total Accumulated Depreciation</div>
+            <div class="stat-label">{{ t('assetDepreciation.statistics.accumulatedAmount') }}</div>
             <div class="stat-value">¥{{ formatMoney(statistics.totalAccumulatedDepreciation) }}</div>
           </div>
         </el-card>
@@ -171,62 +171,62 @@ onMounted(() => {
 
     <el-card class="search-card">
       <el-form :model="searchParams" inline>
-        <el-form-item label="Period">
+        <el-form-item :label="t('assetDepreciation.period')">
           <el-date-picker
             v-model="searchParams.period"
             type="month"
-            placeholder="Select period"
+            :placeholder="t('assetDepreciation.selectPeriod')"
             value-format="YYYY-MM"
             @change="handleSearch"
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
+          <el-button type="primary" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <div class="table-header">
-        <el-button type="primary" @click="handleGenerate">Generate Depreciation</el-button>
+        <el-button type="primary" @click="handleGenerate">{{ t('assetDepreciation.generate') }}</el-button>
       </div>
 
-      <el-table :data="depreciationList" v-loading="loading" stripe>
-        <el-table-column prop="assetCode" label="Asset Code" width="120" />
-        <el-table-column prop="assetName" label="Asset Name" min-width="150" />
-        <el-table-column prop="depreciationPeriod" label="Period" width="100" />
-        <el-table-column prop="depreciationMethod" label="Method" width="150">
+      <el-table :data="paginatedDepreciationList" v-loading="loading" stripe>
+        <el-table-column prop="assetCode" :label="t('assetDepreciation.assetCode')" width="120" />
+        <el-table-column prop="assetName" :label="t('assetDepreciation.assetName')" min-width="150" />
+        <el-table-column prop="depreciationPeriod" :label="t('assetDepreciation.period')" width="100" />
+        <el-table-column prop="depreciationMethod" :label="t('assetDepreciation.method')" width="150">
           <template #default="{ row }">
             {{ getMethodLabel(row.depreciationMethod) }}
           </template>
         </el-table-column>
-        <el-table-column prop="originalValue" label="Original Value" width="130" align="right">
+        <el-table-column prop="originalValue" :label="t('assetDepreciation.originalValue')" width="130" align="right">
           <template #default="{ row }">
             ¥{{ formatMoney(row.originalValue) }}
           </template>
         </el-table-column>
-        <el-table-column prop="depreciationAmount" label="Depreciation" width="130" align="right">
+        <el-table-column prop="depreciationAmount" :label="t('assetDepreciation.depreciation')" width="130" align="right">
           <template #default="{ row }">
             ¥{{ formatMoney(row.depreciationAmount) }}
           </template>
         </el-table-column>
-        <el-table-column prop="accumulatedDepreciation" label="Accumulated" width="130" align="right">
+        <el-table-column prop="accumulatedDepreciation" :label="t('assetDepreciation.accumulated')" width="130" align="right">
           <template #default="{ row }">
             ¥{{ formatMoney(row.accumulatedDepreciation) }}
           </template>
         </el-table-column>
-        <el-table-column prop="netBookValue" label="Net Book Value" width="130" align="right">
+        <el-table-column prop="netBookValue" :label="t('assetDepreciation.netBookValue')" width="130" align="right">
           <template #default="{ row }">
             ¥{{ formatMoney(row.netBookValue) }}
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="Status" width="100">
+        <el-table-column prop="status" :label="t('assetDepreciation.status')" width="100">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">{{ getStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="depreciationDate" label="Depreciation Date" width="120">
+        <el-table-column prop="depreciationDate" :label="t('assetDepreciation.depreciationDate')" width="120">
           <template #default="{ row }">
             {{ formatDate(row.depreciationDate) }}
           </template>
@@ -245,26 +245,26 @@ onMounted(() => {
       />
     </el-card>
 
-    <el-dialog v-model="generateDialogVisible" title="Generate Depreciation" width="500px" destroy-on-close>
+    <el-dialog v-model="generateDialogVisible" :title="t('assetDepreciation.generateTitle')" width="500px" destroy-on-close>
       <el-form :model="generateForm" label-width="140px">
-        <el-form-item label="Depreciation Method">
-          <el-select v-model="generateForm.depreciationMethod" placeholder="Select method" style="width: 100%">
+        <el-form-item :label="t('assetDepreciation.method')">
+          <el-select v-model="generateForm.depreciationMethod" :placeholder="t('assetDepreciation.selectMethod')" style="width: 100%">
             <el-option v-for="item in depreciationMethodOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Depreciation Period">
+        <el-form-item :label="t('assetDepreciation.period')">
           <el-date-picker
             v-model="generateForm.depreciationPeriod"
             type="month"
-            placeholder="Select period"
+            :placeholder="t('assetDepreciation.selectPeriod')"
             value-format="YYYY-MM"
             style="width: 100%"
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="generateDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="submitGenerate">Generate</el-button>
+        <el-button @click="generateDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitGenerate">{{ t('assetDepreciation.generate) }}</el-button>
       </template>
     </el-dialog>
   </div>
