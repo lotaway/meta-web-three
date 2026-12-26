@@ -272,7 +272,7 @@ function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<Categ
   );
 }
 
-function CateMask({ cateMaskVisible, cateList, colors, selectedCateId, handleCateChange, setCateMaskVisible }: Pick<CategoryListViewProps, 'cateMaskVisible' | 'cateList' | 'colors' | 'selectedCateId' | 'handleCateChange' | 'setCateMaskVisible' | 't'>) {
+function CateMask({ cateMaskVisible, cateList, colors, selectedCateId, handleCateChange, setCateMaskVisible, t }: Pick<CategoryListViewProps, 'cateMaskVisible' | 'cateList' | 'colors' | 'selectedCateId' | 'handleCateChange' | 'setCateMaskVisible' | 't'>) {
   return (
     <View
       pointerEvents={cateMaskVisible ? 'auto' : 'none'}
