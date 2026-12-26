@@ -21,4 +21,7 @@ public class ScadaDeviceCommandDO {
     private LocalDateTime createdAt;
     private LocalDateTime executedAt;
     private String resultMessage;
+    private Integer publishAttempts;
+    private LocalDateTime lastPublishAttemptAt;
+    private String lastPublishError;
 }
