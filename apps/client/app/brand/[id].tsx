@@ -237,8 +237,8 @@ const styles = StyleSheet.create({
   headerRight: { width: 40 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   bannerImage: {
-    width: 375,
-    height: 200,
+    width: '100%',
+    aspectRatio: 1.875,
   },
   brandInfo: {
     flexDirection: 'row',
