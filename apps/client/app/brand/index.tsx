@@ -111,9 +111,10 @@ interface BrandListViewProps extends BrandListState, BrandListActions {
 }
 
 function BrandHeader({ colors, handleBack, withBorder }: Pick<BrandListViewProps, 'colors' | 'handleBack'> & { withBorder?: boolean }) {
+  const { t } = useTranslation()
   return (
     <View style={withBorder ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>品牌列表</Text>
