@@ -237,6 +237,7 @@
   - 已完成（client）：登录与重置密码页所有按钮/输入框补 `accessibilityRole`/`accessibilityLabel`/`accessibilityState`，并把剩余硬编码中文改为 i18n；浅色主题 primary/secondary/textSecondary/fontColorLight 调至 WCAG AA（≥4.5:1），新增对比度回归测试；client jest 14 suites/126 tests、`tsc` 通过。（c64cc720）
   - 已修复（client）：搜索页的返回、输入框、清空关键词、图片搜索、搜索提交、纠错操作、历史清理、AI 匹配卡片、历史/热门词条和商品卡片均补充语义化 accessibilityRole/Label/State；新增中英文搜索无障碍文案。
 - 已补齐（client/a11y）：优惠券、收藏、地址列表/编辑、订单列表/详情/评价/退款、注册、设置、扫码、品牌列表/详情等页面的返回按钮补充按钮角色和本地化标签；分类页商品卡片、排序/价格排序、分类筛选及选项补充语义标签与选中状态；购物车空态“去逛逛”按钮接入首页导航并补充按钮角色。
+- 已修复（client/chat）：会话消息、发送/关闭按钮及输入框补充无障碍标签；WebSocket 事件数据由 `any` 改为 `unknown` 并做运行时结构校验，连接组件卸载或 session 切换时清除重连/心跳定时器、关闭旧 socket，忽略过期回调，避免离开聊天页后后台持续重连。
 - 已修复（client）：个人资料保存改用带认证拦截器和 gateway 服务前缀的 `apiClient`，移除直接 fetch 路径；资料页与钱包页返回/保存控件补充无障碍角色、标签和状态，钱包未实现的快捷操作改为非交互展示，避免无响应按钮。
 - 已修复（client）：首页品牌与商品网格接入 `useResponsive`，窄屏保持两列，宽屏扩展为四列并按可用宽度计算卡片尺寸；首页搜索、扫码、通知、品牌、限时购和商品入口补充无障碍角色与标签，中英文 locale 增加扫码/通知文案。
 - 遗留（HIGH，client）：其他 TSX 文件的 a11y 标注仍稀疏；尚无溢出/横竖屏视口测试。
