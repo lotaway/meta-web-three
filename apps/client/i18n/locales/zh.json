@@ -14,7 +14,10 @@
       "cart": "购物车",
       "messages": "消息",
       "profile": "我的"
-    }
+    },
+    "ok": "确定",
+    "no_more_data": "没有更多数据了",
+    "back": "返回"
   },
   "auth": {
     "login_title": "登录",
@@ -180,7 +183,22 @@
     "product_amount": "商品金额",
     "freight": "运费",
     "coupon": "优惠金额",
-    "pay_amount": "实付金额"
+    "pay_amount": "实付金额",
+    "address_load_failed": "加载收货地址失败",
+    "coupons_load_failed": "加载可用优惠券失败",
+    "payment_success_message": "订单 {{orderId}} 已支付成功",
+    "payment_cancelled": "已取消支付",
+    "payment_cancelled_message": "你已取消本次支付",
+    "payment_failed": "支付失败",
+    "payment_retry": "请重试",
+    "payment_error": "无法完成支付，请重试",
+    "sign_in_to_pay": "请先登录再支付",
+    "sign_in_to_checkout": "请先登录再结算",
+    "review_product": "评价商品",
+    "contact_service": "联系客服",
+    "open_order": "打开订单 {{orderNo}}",
+    "create_conversation_failed": "创建客服会话失败",
+    "payment_processing": "支付中..."
   },
   "logistics": {
     "title": "物流信息",
@@ -374,5 +392,17 @@
     "deleteFailed": "删除浏览记录失败",
     "openProduct": "打开商品 {{name}}",
     "deleteProduct": "从浏览历史删除 {{name}}"
+  },
+  "cart": {
+    "loading": "正在加载购物车...",
+    "empty": "购物车是空的",
+    "goShopping": "去逛逛",
+    "decreaseQuantity": "减少{{productName}}数量",
+    "increaseQuantity": "增加{{productName}}数量",
+    "selectItem": "选择{{productName}}",
+    "removeItem": "移除{{productName}}",
+    "selectAll": "全选",
+    "total": "合计",
+    "checkout": "结算"
   }
 }
