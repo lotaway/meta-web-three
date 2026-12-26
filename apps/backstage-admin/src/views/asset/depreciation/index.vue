@@ -264,7 +264,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="generateDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="submitGenerate">{{ t('assetDepreciation.generate) }}</el-button>
+        <el-button type="primary" @click="submitGenerate">{{ t('assetDepreciation.generate') }}</el-button>
       </template>
     </el-dialog>
   </div>
