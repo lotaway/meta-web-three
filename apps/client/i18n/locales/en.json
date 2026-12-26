@@ -1,5 +1,5 @@
 {
-  ncommon": {
+  "common": {
     "loading": "Loading...",
     "search_placeholder": "Search products like: phone",
     "save": "Save",
@@ -191,7 +191,9 @@
     "share_failed": "Unable to share the tracking number",
     "call_failed": "Unable to open the phone dialer",
     "call": "Call",
-    "no_traces": "No logistics info"
+    "no_traces": "No logistics info",
+    "load_failed": "Failed to load logistics information",
+    "unavailable": "Logistics information is not available for this order yet"
   },
   "refund": {
     "title": "Request Refund",
