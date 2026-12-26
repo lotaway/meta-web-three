@@ -203,17 +203,6 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
   },
-  avatarEdit: {
-    position: 'absolute',
-    right: '42%',
-    bottom: 28,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   formSection: {
     marginHorizontal: 16,
     marginTop: 16,
