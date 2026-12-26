@@ -10,14 +10,15 @@ import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.UUID;
 
 @Component
 public class DigitalTwinKafkaConsumer {
@@ -25,28 +26,16 @@ public class DigitalTwinKafkaConsumer {
     private static final Logger logger = LoggerFactory.getLogger(DigitalTwinKafkaConsumer.class);
     private static final int DEFAULT_ANOMALY_DETECTION_HOURS = 24;
     private static final double DEFAULT_CONFIDENCE = 0.0;
-    private static final String MESSAGE_ID_DELIMITER = "_";
 
     private final DigitalTwinWebSocketHandler webSocketHandler;
     private final WarehouseAIService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    @Value("${digital-twin.kafka.topic-prefix:digital-twin}")
-    private String topicPrefix;
-
-    // Kafka consumer group provides built-in deduplication via offset commits
-    // No additional in-memory state required - relying on at-least-once delivery semantics
 
     public DigitalTwinKafkaConsumer(
             DigitalTwinWebSocketHandler webSocketHandler,
             WarehouseAIService aiService) {
         this.webSocketHandler = webSocketHandler;
         this.aiService = aiService;
-    }
-
-    private boolean isDuplicate(String messageId) {
-        // Rely on Kafka consumer group offset commits for deduplication
-        return messageId == null || messageId.isEmpty();
     }
 
     @RetryableTopic(
@@ -171,26 +160,20 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void processMessage(String topic, String message) {
-        parseJson(message);
-        String logicalTopic = stripTopicPrefix(topic);
-        String messageId = extractMessageId(message);
-        if (isDuplicate(messageId)) return;
-        logger.info("Received {}: {}", topic, message);
+        JsonNode payload = parseJson(message);
+        String logicalTopic = topic;
+        String messageId = extractMessageId(payload, message);
+        logger.info("Received digital twin event: topic={}, eventId={}", logicalTopic, messageId);
         dispatchToHandler(logicalTopic, message);
     }
 
-    private String stripTopicPrefix(String topic) {
-        String prefix = topicPrefix + ".";
-        return topic != null && topic.startsWith(prefix) ? topic.substring(prefix.length()) : topic;
-    }
-
-    /**
-     * Broadcasts a structured payload so the UI can read data.eventId directly
-     * instead of receiving an opaque JSON string it must parse and enrich.
-     */
     private void broadcast(String eventType, String message) {
-        Map<String, Object> data = objectMapper.convertValue(parseJson(message), Map.class);
-        data.putIfAbsent("eventId", java.util.UUID.randomUUID().toString());
+        JsonNode payload = parseJson(message);
+        Map<String, Object> data = objectMapper.convertValue(payload, Map.class);
+        String eventId = extractMessageId(payload, message);
+        if (!data.containsKey("eventId") || data.get("eventId") == null || data.get("eventId").toString().isBlank()) {
+            data.put("eventId", eventId);
+        }
         data.putIfAbsent("eventType", eventType);
         data.putIfAbsent("timestamp", System.currentTimeMillis());
         webSocketHandler.broadcast(Map.of("type", eventType, "data", data));
@@ -223,7 +206,7 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void handleDeviceHeartbeat(String message) {
-        logger.info("Device heartbeat received, event ignored for digital twin: {}", message);
+        logger.debug("Device heartbeat received and ignored for digital twin");
     }
 
     private void handleAlertCreated(String message) {
@@ -312,15 +295,15 @@ public class DigitalTwinKafkaConsumer {
         broadcast("SHELF_STATUS_CHANGED", message);
     }
 
-    private String extractMessageId(String message) {
-        JsonNode node = parseJson(message);
-        if (node.has("messageId")) return node.get("messageId").asText();
-        if (node.has("id")) return node.get("id").asText();
-        if (node.has("eventId")) return node.get("eventId").asText();
-        if (node.has("deviceCode") && node.has("timestamp")) {
-            return node.get("deviceCode").asText() + MESSAGE_ID_DELIMITER + node.get("timestamp").asText();
+    private String extractMessageId(JsonNode node, String message) {
+        for (String field : new String[]{"messageId", "id", "eventId"}) {
+            String value = node.path(field).asText();
+            if (!value.isBlank()) return value;
         }
-        return String.valueOf(message.hashCode());
+        String deviceCode = node.path("deviceCode").asText();
+        String timestamp = node.path("timestamp").asText();
+        if (!deviceCode.isBlank() && !timestamp.isBlank()) return deviceCode + ":" + timestamp;
+        return UUID.nameUUIDFromBytes(message.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private JsonNode parseJson(String message) {
@@ -340,10 +323,10 @@ public class DigitalTwinKafkaConsumer {
     public void handleDlt(
             @Payload String message,
             @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
-            @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage,
-            @Header(value = KafkaHeaders.EXCEPTION_STACKTRACE, required = false) String stackTrace) {
-        logger.error("Kafka event exhausted retries and reached DLT: topic={}, error={}, payload={}",
-            topic, exceptionMessage, message);
-        if (stackTrace != null) logger.error("Kafka DLT stack trace: {}", stackTrace);
+            @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage) {
+        String payloadHash = message == null ? "null" : Integer.toHexString(message.hashCode());
+        int payloadLength = message == null ? 0 : message.length();
+        logger.error("Kafka event exhausted retries and reached DLT: topic={}, error={}, payloadHash={}, payloadLength={}",
+            topic, exceptionMessage, payloadHash, payloadLength);
     }
 }
