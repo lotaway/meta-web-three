@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// Fixed Asset Types
 export interface FixedAsset {
   id: number
   assetCode: string
@@ -79,7 +78,6 @@ export interface AssetStatistics {
   statusDistribution: { status: string; count: number }[]
 }
 
-// Depreciation Types
 export interface FixedAssetDepreciation {
   id: number
   assetId: number
@@ -111,7 +109,6 @@ export interface DepreciationStatistics {
   periodDistribution: { period: string; amount: number }[]
 }
 
-// Inventory Types
 export interface FixedAssetInventory {
   id: number
   inventoryCode: string
@@ -167,7 +164,6 @@ export interface InventoryStatistics {
   resultDistribution: { result: string; count: number }[]
 }
 
-// Disposal Types
 export interface FixedAssetDisposal {
   id: number
   disposalCode: string
@@ -219,7 +215,6 @@ export interface ApproveDisposalParams {
   comment?: string
 }
 
-// API Functions
 export function listAssets(params?: { departmentId?: number; status?: string; category?: string }) {
   return http<FixedAsset[]>({
     url: '/api/fixed-asset/list',
