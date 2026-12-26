@@ -14,7 +14,6 @@ public class MqttTelemetrySubscriber {
 
     private final String brokerUrl;
     private final String clientId;
-    private final String topicPrefix;
     private final boolean enabled;
     private final boolean cleanSession;
     private final String persistenceDirectory;
@@ -33,7 +32,6 @@ public class MqttTelemetrySubscriber {
         }
         this.brokerUrl = brokerUrl;
         this.clientId = clientId;
-        this.topicPrefix = topicPrefix;
         this.enabled = enabled;
         this.cleanSession = cleanSession;
         this.persistenceDirectory = persistenceDirectory;
@@ -41,7 +39,7 @@ public class MqttTelemetrySubscriber {
     }
 
     public void setTopicFilters(List<String> topicFilters) {
-        if (topicFilters != null && !topicFilters.isEmpty()) this.topicFilters = topicFilters;
+        if (topicFilters != null && !topicFilters.isEmpty()) this.topicFilters = List.copyOf(topicFilters);
     }
 
     public void setMessageHandler(BiConsumer<String, String> handler) {
@@ -54,10 +52,10 @@ public class MqttTelemetrySubscriber {
             return;
         }
         try {
+            if (client != null) return;
             MqttClientPersistence persistence = cleanSession
                 ? new MemoryPersistence()
                 : new MqttDefaultFilePersistence(persistenceDirectory);
-            if (client != null) return;
             client = new MqttClient(brokerUrl, clientId, persistence);
             client.setManualAcks(true);
             client.setCallback(new MqttCallbackExtended() {
