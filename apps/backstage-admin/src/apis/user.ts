@@ -1,8 +1,6 @@
 import type { CommonPage } from '@/types/common'
 import http from '@/utils/http'
 
-// ==================== Admin API for User Management ====================
-
 export interface User {
   id: number
   username: string
@@ -45,7 +43,6 @@ export interface UserStatistics {
   vipUsers: number
 }
 
-// Get user list (admin)
 export function getUserListAPI(params: UserQueryParams) {
   return http<CommonPage<User>>({
     url: '/api/admin/user/list',
@@ -54,7 +51,6 @@ export function getUserListAPI(params: UserQueryParams) {
   })
 }
 
-// Get user by ID
 export function getUserByIdAPI(id: number) {
   return http<User>({
     url: `/api/admin/user/${id}`,
@@ -62,7 +58,6 @@ export function getUserByIdAPI(id: number) {
   })
 }
 
-// Update user
 export function updateUserAPI(id: number, data: UpdateUserParams) {
   return http({
     url: `/api/admin/user/${id}`,
@@ -71,7 +66,6 @@ export function updateUserAPI(id: number, data: UpdateUserParams) {
   })
 }
 
-// Update user status
 export function updateUserStatusAPI(id: number, status: number) {
   return http({
     url: `/api/admin/user/${id}/status`,
@@ -80,7 +74,6 @@ export function updateUserStatusAPI(id: number, status: number) {
   })
 }
 
-// Delete user
 export function deleteUserAPI(id: number) {
   return http({
     url: `/api/admin/user/${id}`,
@@ -88,7 +81,6 @@ export function deleteUserAPI(id: number) {
   })
 }
 
-// Batch delete users
 export function deleteUsersBatchAPI(ids: string) {
   return http({
     url: '/api/admin/user/batch',
@@ -97,7 +89,6 @@ export function deleteUsersBatchAPI(ids: string) {
   })
 }
 
-// Get user statistics
 export function getUserStatisticsAPI() {
   return http<UserStatistics>({
     url: '/api/admin/user/statistics',

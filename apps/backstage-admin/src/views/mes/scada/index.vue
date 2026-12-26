@@ -15,7 +15,7 @@
     </div>
 
     <el-row :gutter="16">
-      <!-- Real-time Metrics -->
+
       <el-col :span="16">
         <el-card v-loading="metricsLoading" shadow="hover">
           <template #header>
@@ -43,7 +43,6 @@
           <el-empty v-else :description="t('mes.scada.selectEquipmentHint')" />
         </el-card>
 
-        <!-- Telemetry History -->
         <el-card shadow="hover" style="margin-top: 16px;">
           <template #header>
             <span>
@@ -88,7 +87,6 @@
         </el-card>
       </el-col>
 
-      <!-- Command Panel -->
       <el-col :span="8">
         <el-card shadow="hover">
           <template #header>
@@ -212,7 +210,7 @@ async function loadEquipment() {
     const res = await getEquipmentListAPI()
     equipmentList.value = res.data || []
   } catch {
-    // silent
+
   }
 }
 
@@ -252,7 +250,7 @@ async function loadCommands() {
     const res = await getCommandListAPI(selectedEquipment.value)
     recentCommands.value = (res.data || []).slice(0, 10)
   } catch {
-    // silent
+
   } finally {
     cmdLoading.value = false
   }

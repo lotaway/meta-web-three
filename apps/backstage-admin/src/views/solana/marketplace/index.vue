@@ -175,7 +175,6 @@ function statusTag(status: number) {
       </el-table>
     </el-card>
 
-    <!-- Create Listing Dialog -->
     <el-dialog v-model="createDialogVisible" :title="t('solana.marketplace.list')" width="500px">
       <el-form :model="formData" label-width="140px">
         <el-form-item :label="t('solana.marketplace.seller')" required>
@@ -202,7 +201,6 @@ function statusTag(status: number) {
       </template>
     </el-dialog>
 
-    <!-- Buy Dialog -->
     <el-dialog v-model="buyDialogVisible" :title="t('solana.marketplace.buy')" width="500px">
       <el-form :model="buyForm" label-width="120px">
         <el-form-item :label="t('solana.marketplace.listingAddress')">

@@ -57,8 +57,6 @@ export interface TraceLevel {
   isRequired?: boolean
 }
 
-// ========== Trace Records ==========
-
 export function getTraceRecordListAPI(params?: {
   productCode?: string
   batchNo?: string
@@ -116,8 +114,6 @@ export function getTraceChainAPI(traceCode: string) {
 export function deleteTraceRecordAPI(id: number) {
   return http({ url: `/api/mes/trace/records/${id}`, method: 'delete' })
 }
-
-// ========== Trace Models ==========
 
 export function getTraceModelListAPI(productType?: string) {
   return http<TraceModel[]>({ url: '/api/mes/trace/models', method: 'get', params: productType ? { productType } : {} })

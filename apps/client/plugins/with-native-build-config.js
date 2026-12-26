@@ -33,27 +33,6 @@ const withProjectBuildSettings = config => {
   return withProjectBuildGradle(config, config => {
     const contents = config.modResults.contents
 
-    // config.modResults.contents = contents
-    //   .replace(/ext\s*{/, match => {
-    //     return (
-    //       match +
-    //       `
-    //     kotlinVersion = '1.9.0'
-    //     compileSdkVersion = 34
-    //     targetSdkVersion = 34
-    //     minSdkVersion = 24
-    //   `
-    //     )
-    //   })
-    //   .replace(
-    //     /dependencies\s*{[\s\S]*?}/m,
-    //     match =>
-    //       match +
-    //       `
-    //     classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.0")
-    //   `
-    //   )
-
     return config
   })
 }

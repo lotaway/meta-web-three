@@ -5,7 +5,7 @@ import ErrorBoundary from '@/components/ErrorBoundary.vue'
 </script>
 
 <template>
-  <!-- Global i18n configuration for Element Plus -->
+
   <el-config-provider :locale="currentElementLocale">
     <ErrorBoundary>
       <div id="app">

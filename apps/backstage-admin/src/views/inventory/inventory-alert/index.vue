@@ -107,7 +107,6 @@
       </el-table>
     </el-card>
 
-    <!-- Resolve Dialog -->
     <el-dialog v-model="resolveDialogVisible" title="Resolve Alert" width="400px">
       <el-form ref="resolveFormRef" :model="resolveForm" label-width="100px">
         <el-form-item label="Alert ID">
@@ -249,7 +248,7 @@ const handleIgnore = async (row: InventoryAlert) => {
     ElMessage.success('Alert ignored')
     loadAlertList()
   } catch {
-    // User cancelled
+
   }
 }
 

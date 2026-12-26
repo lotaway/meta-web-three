@@ -171,9 +171,6 @@ export function useThrottle<T extends (...args: any[]) => any>(
   callback: T,
   delay: number
 ): T {
-  // `null` means the throttled function has not run yet. Seeding the ref with
-  // `Date.now()` suppresses the very first call for a whole `delay` window,
-  // which contradicts leading-edge throttle semantics.
   const lastRun = useRef<number | null>(null)
   return useCallback(createThrottledCallback(callback, delay, lastRun), [callback, delay])
 }

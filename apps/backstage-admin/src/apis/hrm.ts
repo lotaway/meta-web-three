@@ -1,7 +1,6 @@
 import http from '@/utils/http'
 import type { CommonResult } from '@/types/common'
 
-// Employee Types
 export interface Employee {
   id?: number
   employeeNo: string
@@ -84,7 +83,6 @@ export interface EmployeeUpdateCommand {
   remark: string
 }
 
-// Department Types
 export interface Department {
   id?: number
   departmentCode: string
@@ -133,7 +131,6 @@ export interface DepartmentUpdateCommand {
   remark: string
 }
 
-// Employee APIs
 export const getEmployeeById = (id: number) => {
   return http<Employee>({ url: `/api/hrm/employee/${id}`, method: 'get' })
 }
@@ -182,7 +179,6 @@ export const deleteEmployee = (id: number) => {
   return http<void>({ url: `/api/hrm/employee/${id}`, method: 'delete' })
 }
 
-// Department APIs
 export const getDepartmentById = (id: number) => {
   return http<Department>({ url: `/api/hrm/department/${id}`, method: 'get' })
 }

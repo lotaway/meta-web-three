@@ -263,19 +263,19 @@ const recordStatusOptions = [
 ]
 
 function getOpStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { ACTIVE: 'success', INACTIVE: 'info', ON_LEAVE: 'warning', TERMINATED: 'danger' }
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { ACTIVE: 'success', INACTIVE: 'info', ON_LEAVE: 'warning', TERMINATED: 'danger' }
   return map[s] || 'info'
 }
 function getSkillLevelType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { TRAINEE: 'info', JUNIOR: 'primary', MIDDLE: 'warning', SENIOR: 'danger', MASTER: 'success' }
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { TRAINEE: 'info', JUNIOR: 'primary', MIDDLE: 'warning', SENIOR: 'danger', MASTER: 'success' }
   return map[s] || 'info'
 }
 function getAttStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { PRESENT: 'success', LATE: 'warning', ABSENT: 'danger', HALF_DAY: 'info', OVERTIME: 'primary', VACATION: 'info', SICK: 'warning', BUSINESS_TRIP: 'primary' }
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { PRESENT: 'success', LATE: 'warning', ABSENT: 'danger', HALF_DAY: 'info', OVERTIME: 'primary', VACATION: 'info', SICK: 'warning', BUSINESS_TRIP: 'primary' }
   return map[s] || 'info'
 }
 function getRecStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { DRAFT: 'info', SUBMITTED: 'primary', APPROVED: 'success', REJECTED: 'danger' }
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { DRAFT: 'info', SUBMITTED: 'primary', APPROVED: 'success', REJECTED: 'danger' }
   return map[s] || 'info'
 }
 function formatDT(dt: string) { return dt ? new Date(dt).toLocaleString() : '-' }
@@ -297,7 +297,8 @@ async function loadAttendance() {
   try {
     const res = await getAttendanceListAPI()
     attendanceList.value = res.data || []
-  } catch { /* silent */
+  } catch {
+    ElMessage.error(t('mes.labor.loadFailed'))
   } finally { attendanceLoading.value = false }
 }
 async function loadTimeRecords() {
@@ -308,7 +309,8 @@ async function loadTimeRecords() {
     if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status
     const res = await getTimeRecordListAPI(params)
     timeRecordList.value = res.data || []
-  } catch { /* silent */
+  } catch {
+    ElMessage.error(t('mes.labor.loadFailed'))
   } finally { timeRecordLoading.value = false }
 }
 async function loadAssignments() {
@@ -316,7 +318,8 @@ async function loadAssignments() {
   try {
     const res = await getAssignmentListAPI()
     assignmentList.value = res.data || []
-  } catch { /* silent */
+  } catch {
+    ElMessage.error(t('mes.labor.loadFailed'))
   } finally { assignmentLoading.value = false }
 }
 
@@ -331,7 +334,9 @@ async function handleDelete(row: Operator) {
     await deleteOperatorAPI(row.id!)
     ElMessage.success(t('common.deleteSuccess'))
     loadOperators()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.deleteFailed'))
+  }
 }
 
 async function handleClockIn() {
@@ -341,7 +346,9 @@ async function handleClockIn() {
     await clockInAPI(Number(oid))
     ElMessage.success(t('mes.labor.clockInSuccess'))
     loadAttendance()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.clockInFailed'))
+  }
 }
 async function handleClockOut() {
   try {
@@ -350,16 +357,18 @@ async function handleClockOut() {
     await clockOutAPI(Number(oid))
     ElMessage.success(t('mes.labor.clockOutSuccess'))
     loadAttendance()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.clockOutFailed'))
+  }
 }
 
 async function handleEndRecord(row: TimeRecord) {
   try { await endTimeRecordAPI(row.id!); ElMessage.success(t('mes.labor.endSuccess')); loadTimeRecords() }
-  catch { /* error */ }
+  catch { ElMessage.error(t('mes.labor.endRecordFailed')) }
 }
 async function handleSubmitRecord(row: TimeRecord) {
   try { await submitTimeRecordAPI(row.id!); ElMessage.success(t('mes.labor.submitSuccess')); loadTimeRecords() }
-  catch { /* error */ }
+  catch { ElMessage.error(t('mes.labor.submitRecordFailed')) }
 }
 async function handleApproveRecord(row: TimeRecord) {
   try {
@@ -368,7 +377,9 @@ async function handleApproveRecord(row: TimeRecord) {
     await approveTimeRecordAPI(row.id!, value)
     ElMessage.success(t('mes.labor.approveSuccess'))
     loadTimeRecords()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.approveFailed'))
+  }
 }
 async function handleRejectRecord(row: TimeRecord) {
   try {
@@ -377,7 +388,9 @@ async function handleRejectRecord(row: TimeRecord) {
     await rejectTimeRecordAPI(row.id!, value)
     ElMessage.success(t('mes.labor.rejectSuccess'))
     loadTimeRecords()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.rejectFailed'))
+  }
 }
 async function handleDeleteRecord(row: TimeRecord) {
   try {
@@ -386,7 +399,9 @@ async function handleDeleteRecord(row: TimeRecord) {
     await deleteTimeRecordAPI(row.id!)
     ElMessage.success(t('common.deleteSuccess'))
     loadTimeRecords()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.deleteRecordFailed'))
+  }
 }
 
 async function handleEndAssignment(row: WorkCenterAssignment) {
@@ -396,7 +411,9 @@ async function handleEndAssignment(row: WorkCenterAssignment) {
     await endAssignmentAPI(row.id!)
     ElMessage.success(t('mes.labor.endAssignmentSuccess'))
     loadAssignments()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.endAssignmentFailed'))
+  }
 }
 
 async function submitAssignment() {

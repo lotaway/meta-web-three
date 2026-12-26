@@ -51,9 +51,9 @@ export function roleListMenuByRoleIdAPI(id: number) {
   })
 }
 export function roleAllocMenuAPI(params: {
-  /** Role ID */
+
   roleId: number
-  /** Menu IDs, comma-separated */
+
   menuIds: string
 }) {
   return http({
@@ -69,9 +69,9 @@ export function roleListResourceById(id: number) {
   })
 }
 export function roleAllocResourceAPI(params: {
-  /** Role ID */
+
   roleId: number
-  /** Resource IDs, comma-separated */
+
   resourceIds: string
 }) {
   return http({

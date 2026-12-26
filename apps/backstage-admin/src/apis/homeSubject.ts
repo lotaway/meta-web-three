@@ -9,9 +9,9 @@ export function getHomeRecommendSubjectListAPI(params: HomeSubjectQueryParam) {
   })
 }
 export function homeRecommendSubjectUpdateRecommendStatusAPI(params: {
-  /** Recommendation ID */
+
   ids: string
-  /** Recommendation status */
+
   recommendStatus: number
 }) {
   return http({

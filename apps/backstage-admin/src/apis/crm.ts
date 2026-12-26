@@ -96,7 +96,6 @@ export interface PipelineSummary {
   counts: number[]
 }
 
-// Lead APIs
 export const getLeadById = (id: number) => {
   return http<Lead>({ url: `/api/crm/leads/${id}`, method: 'get' })
 }
@@ -125,7 +124,6 @@ export const disqualifyLead = (id: number, reason: string) => {
   return http<void>({ url: `/api/crm/leads/${id}/disqualify`, method: 'post', params: { reason } })
 }
 
-// Opportunity APIs
 export const getOpportunityById = (id: number) => {
   return http<Opportunity>({ url: `/api/crm/opportunities/${id}`, method: 'get' })
 }
@@ -162,7 +160,6 @@ export const getPipelineSummary = () => {
   return http<PipelineSummary>({ url: '/api/crm/opportunities/summary', method: 'get' })
 }
 
-// Ticket APIs
 export const getTicketById = (id: number) => {
   return http<CustomerServiceTicket>({ url: `/api/crm/tickets/${id}`, method: 'get' })
 }
@@ -191,7 +188,6 @@ export const updateTicketStatus = (id: number, status: string, resolution?: stri
   return http<CustomerServiceTicket>({ url: `/api/crm/tickets/${id}/status`, method: 'put', params: { status } })
 }
 
-// Campaign APIs
 export const getCampaignById = (id: number) => {
   return http<Campaign>({ url: `/api/crm/campaigns/${id}`, method: 'get' })
 }
@@ -212,7 +208,6 @@ export const deleteCampaign = (id: number) => {
   return http<void>({ url: `/api/crm/campaigns/${id}`, method: 'delete' })
 }
 
-// Contact APIs
 export const getContactById = (id: number) => {
   return http<Contact>({ url: `/api/crm/contacts/${id}`, method: 'get' })
 }

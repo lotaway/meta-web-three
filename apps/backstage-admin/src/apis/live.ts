@@ -79,7 +79,6 @@ export interface AnchorQueryParam {
   userId?: number
 }
 
-// Live Room APIs
 export function getLiveRoomListAPI(params: LiveQueryParam) {
   return http<{ data: LiveRoom[]; total: number }>({
     url: '/api/live/room',
@@ -122,7 +121,6 @@ export function endLiveRoomAPI(roomId: number) {
   })
 }
 
-// Anchor APIs
 export function getAnchorListAPI(params: AnchorQueryParam) {
   return http<{ data: Anchor[]; total: number }>({
     url: '/api/live/anchor',
@@ -158,7 +156,6 @@ export function createAnchorAPI(data: {
   })
 }
 
-// Live Product APIs
 export function getLiveProductsByRoomAPI(roomId: number) {
   return http<LiveProduct[]>({
     url: '/api/live/room/' + roomId + '/products',
@@ -180,7 +177,6 @@ export function attachProductAPI(data: {
   })
 }
 
-// Live Comment APIs
 export function getLiveCommentsByRoomAPI(roomId: number) {
   return http<LiveComment[]>({
     url: '/api/live/room/' + roomId + '/comments',
@@ -201,7 +197,6 @@ export function postCommentAPI(data: {
   })
 }
 
-// Live Order APIs
 export function getLiveOrdersByRoomAPI(roomId: number) {
   return http<LiveOrder[]>({
     url: '/api/live/room/' + roomId + '/orders',

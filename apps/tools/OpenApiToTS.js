@@ -1,16 +1,3 @@
-// OpenAPI to TypeScript code generator (shared version)
-// Usage: node apps/tools/OpenApiToTS.js
-//
-// Config via environment variables:
-//   OPENAPI_ENV_FILES        - comma-separated env files (default: .env)
-//   OPENAPI_API_HOST_ENV     - env var name for API host (default: VITE_BASE_SERVER_URL)
-//   OPENAPI_API_DOC_HOST_ENV - env var name for API doc host (default: same as API_HOST)
-//   OPENAPI_OUTPUT_DIR       - output dir relative to cwd (default: src/generated/api)
-//   OPENAPI_RUNTIME_ENV_VAR  - runtime env expression (default: import.meta.env.VITE_BASE_SERVER_URL)
-//   OPENAPI_TIMEOUT          - timeout in ms (default: 180000)
-//   OPENAPI_USE_NPX          - (deprecated, always uses npx now)
-//   OPENAPI_DEFAULT_HOST     - fallback host (default: http://localhost:10081)
-
 const fs = require("node:fs")
 const https = require("node:https")
 const http = require("node:http")
@@ -149,9 +136,7 @@ function findServerUrl(openApiConfig, origin) {
 
 function buildRuntimeBasePath(config, url, origin) {
   const serverUrl = new URL(url)
-  // The runtime fallback must point at the API host, not the doc host: the doc
-  // host only serves /v3/api-docs and may live on a different port than the
-  // gateway that serves the business APIs.
+
   const fallbackHost = (config.apiHost || origin).replace(/\/+$/, "")
   const pathSuffix = serverUrl.pathname === "/" ? "" : serverUrl.pathname
   return `\`\${${config.runtimeEnvVar} || "${fallbackHost}"}${pathSuffix}\``
@@ -190,11 +175,6 @@ async function customizeCode(config) {
     console.log("Skipping server URL customization:", error.message)
   }
 }
-
-// The aggregated (multi-service) OpenAPI document can contain the same
-// operation-derived request interface name (e.g. `CreateRequest`,
-// `GetByIdRequest`) in several API modules, which makes the generated
-// `apis/index.ts` barrel ambiguous (TS2308). See fixApiIndexBarrel.js.
 
 async function main() {
   const config = readConfig()

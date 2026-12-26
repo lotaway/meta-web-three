@@ -58,13 +58,12 @@ function reportBusinessError(res: CommonResult<unknown>, code: string): void {
   confirmRelogin()
 }
 
-// Response interceptor
 service.interceptors.response.use(
   (response: AxiosResponse) => {
     const res = response.data as CommonResult<unknown>
     const code = String(res.code)
     if (code === '0000') {
-      // Return the full response object, with .data for callers to access the payload
+
       return response
     }
     reportBusinessError(res, code)
@@ -76,14 +75,10 @@ service.interceptors.response.use(
   },
 )
 
-// http function - supports generics
-// The response interceptor resolves with the full AxiosResponse, so `request`
-// can be typed with CommonResult<T> and no suppression directive is needed.
 function http<T = unknown>(config: AxiosRequestConfig): Promise<CommonResult<T>> {
   return service.request<CommonResult<T>>(config).then(response => response.data)
 }
 
-// Add convenience methods
 http.get = <T = unknown>(url: string, config?: AxiosRequestConfig): Promise<CommonResult<T>> => {
   return http<T>({ ...config, method: 'GET', url })
 }

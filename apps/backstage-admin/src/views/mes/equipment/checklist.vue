@@ -85,7 +85,6 @@
       />
     </el-card>
 
-    <!-- Add/Edit Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="140px">
         <el-form-item :label="t('mes.equipment.checklist.equipment')" prop="equipmentId">
@@ -121,7 +120,6 @@
       </template>
     </el-dialog>
 
-    <!-- Complete Checklist Dialog -->
     <el-dialog v-model="completeDialogVisible" :title="t('mes.equipment.checklist.completeTitle')" width="500px">
       <el-form :model="completeForm" label-width="120px">
         <el-form-item :label="t('mes.equipment.checklist.result')">
@@ -149,12 +147,12 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import type { EquipmentChecklist, CreateChecklistRequest } from '@/apis/equipment'
 import { getEquipmentListAPI } from '@/apis/equipment'
-import { 
-  getChecklistListAPI, 
-  createChecklistAPI, 
-  updateChecklistAPI, 
+import {
+  getChecklistListAPI,
+  createChecklistAPI,
+  updateChecklistAPI,
   deleteChecklistAPI,
-  completeChecklistAPI 
+  completeChecklistAPI
 } from '@/apis/equipment'
 
 const { t } = useI18n()

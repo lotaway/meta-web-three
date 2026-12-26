@@ -16,7 +16,6 @@ const listLoading = ref(true)
 const dashboardData = ref<SupplierPerformanceDashboard | null>(null)
 const dashboardLoading = ref(true)
 
-// Dialog
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const isEdit = ref(false)
@@ -172,7 +171,7 @@ onMounted(() => {
 
 <template>
   <div class="supplier-performance-container">
-    <!-- Dashboard -->
+
     <el-row :gutter="20" class="dashboard-row" v-loading="dashboardLoading">
       <el-col :span="6">
         <el-card class="dashboard-card">
@@ -227,7 +226,6 @@ onMounted(() => {
       </el-col>
     </el-row>
 
-    <!-- Action Bar -->
     <div class="action-bar">
       <el-button type="primary" @click="handleAdd">
         {{ t('common.add') }}
@@ -237,7 +235,6 @@ onMounted(() => {
       </el-button>
     </div>
 
-    <!-- Table -->
     <el-table
       v-loading="listLoading"
       :data="list"
@@ -296,7 +293,6 @@ onMounted(() => {
       </el-table-column>
     </el-table>
 
-    <!-- Dialog -->
     <el-dialog
       v-model="dialogVisible"
       :title="isEdit ? t('sp.editEvaluation') : t('sp.addEvaluation')"
@@ -390,13 +386,13 @@ onMounted(() => {
 
 .dashboard-card {
   text-align: center;
-  
+
   .dashboard-title {
     font-size: 14px;
     color: #666;
     margin-bottom: 10px;
   }
-  
+
   .dashboard-value {
     font-size: 28px;
     font-weight: bold;

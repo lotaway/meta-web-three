@@ -25,7 +25,6 @@ const { t } = useI18n()
 const activeTab = ref('dashboard')
 const loading = ref(false)
 
-// === Dashboard ===
 const dashData = ref<any>({})
 const loadDashboard = async () => {
   try {
@@ -42,7 +41,6 @@ const loadDashboard = async () => {
   } catch (e: any) { console.error('[loadDashboard]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// === Subjects ===
 const subjects = ref<AccountSubject[]>([])
 const loadSubjects = async () => {
   try { const res = await listSubjectsAPI({}); subjects.value = (res.data as any) || [] } catch (e: any) { console.error('[loadSubjects]', e); ElMessage.error(t('common.loadFailed')) }
@@ -56,7 +54,6 @@ const toggleSubject = async (id: number, enable: boolean) => {
   try { enable ? await enableSubjectAPI(id) : await disableSubjectAPI(id); ElMessage.success('Updated'); loadSubjects() } catch (_) { ElMessage.error('Failed') }
 }
 
-// === Accounts ===
 const accounts = ref<Account[]>([])
 const loadFinanceAccounts = async () => {
   try { const res = await listAccountsAPI({}); accounts.value = (res.data as any) || [] } catch (e: any) { console.error('[loadFinanceAccounts]', e); ElMessage.error(t('common.loadFailed')) }
@@ -67,7 +64,6 @@ const createFinanceAccount = async () => {
   try { await createAccountAPI(accountForm.value); ElMessage.success('Created'); accountDialog.value = false; loadFinanceAccounts() } catch (_) { ElMessage.error('Failed') }
 }
 
-// === Vouchers ===
 const vouchers = ref<Voucher[]>([])
 const loadVouchers = async () => {
   try { const res = await listVouchersAPI({}); vouchers.value = (res.data as any) || [] } catch (e: any) { console.error('[loadVouchers]', e); ElMessage.error(t('common.loadFailed')) }
@@ -87,7 +83,6 @@ const postV = async (id: number) => {
   try { await postVoucherAPI(id); ElMessage.success('Posted'); loadVouchers() } catch (_) { ElMessage.error('Failed') }
 }
 
-// === AR/AP ===
 const arRecords = ref<ArApRecord[]>([])
 const apRecords = ref<ArApRecord[]>([])
 const loadArAp = async () => {
@@ -112,7 +107,6 @@ const createAp = async () => {
   try { await createApAPI(apForm.value); ElMessage.success('AP created'); apDialog.value = false; loadArAp() } catch (_) { ElMessage.error('Failed') }
 }
 
-// === Cost Centers ===
 const costCenters = ref<CostCenter[]>([])
 const standardCosts = ref<any[]>([])
 const actualCosts = ref<any[]>([])
@@ -129,7 +123,6 @@ const loadCost = async () => {
   } catch (e: any) { console.error('[loadCost]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// === Ratios ===
 const ratios = ref<any[]>([])
 const ratioDashboard = ref<any>({})
 const loadRatios = async () => {
@@ -159,7 +152,7 @@ onMounted(refreshAll)
     </div>
 
     <el-tabs v-model="activeTab" type="border-card">
-      <!-- Dashboard -->
+
       <el-tab-pane label="Dashboard" name="dashboard">
         <el-row :gutter="16">
           <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.accounts || 0 }}</div><div class="stat-label">Accounts</div></el-card></el-col>
@@ -173,7 +166,6 @@ onMounted(refreshAll)
         </el-row>
       </el-tab-pane>
 
-      <!-- Subjects -->
       <el-tab-pane label="Account Subjects" name="subjects">
         <div class="section-toolbar">
           <el-button type="primary" @click="subjectDialog = true">Create Subject</el-button>
@@ -196,7 +188,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Accounts -->
       <el-tab-pane label="Accounts" name="accounts">
         <div class="section-toolbar">
           <el-button type="primary" @click="accountDialog = true">Create Account</el-button>
@@ -222,7 +213,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Vouchers -->
       <el-tab-pane label="Vouchers" name="vouchers">
         <div class="section-toolbar">
           <el-button type="primary" @click="voucherDialog = true">Create Voucher</el-button>
@@ -249,7 +239,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- AR/AP -->
       <el-tab-pane label="AR/AP" name="arap">
         <el-tabs>
           <el-tab-pane label="Accounts Receivable" name="ar">
@@ -277,7 +266,6 @@ onMounted(refreshAll)
         </el-tabs>
       </el-tab-pane>
 
-      <!-- Cost Accounting -->
       <el-tab-pane label="Cost Accounting" name="cost">
         <el-tabs>
           <el-tab-pane label="Cost Centers" name="cc">
@@ -310,7 +298,6 @@ onMounted(refreshAll)
         </el-tabs>
       </el-tab-pane>
 
-      <!-- Ratios -->
       <el-tab-pane label="Financial Ratios" name="ratios">
         <el-table :data="ratios" border stripe>
           <el-table-column prop="ratioCode" label="Code" width="120" />
@@ -322,7 +309,6 @@ onMounted(refreshAll)
       </el-tab-pane>
     </el-tabs>
 
-    <!-- Dialogs -->
     <el-dialog v-model="subjectDialog" title="Create Subject" width="450px">
       <el-form :model="subjectForm" label-width="120px">
         <el-form-item label="Code"><el-input v-model="subjectForm.subjectCode" /></el-form-item>

@@ -2,8 +2,6 @@ import type { CommonPage } from '@/types/common'
 import type { Recommendation, RecommendationRule } from '@/types/recommendation'
 import http from '@/utils/http'
 
-// ==================== Admin API for Recommendation Management ====================
-
 export interface RecommendationRuleQueryParams {
   pageNum?: number
   pageSize?: number
@@ -42,7 +40,6 @@ export interface RecommendationStatistics {
   algorithmDistribution: Record<string, number>
 }
 
-// Get recommendation rule list (admin)
 export function getRecommendationRuleListAPI(params: RecommendationRuleQueryParams) {
   return http<CommonPage<RecommendationRule>>({
     url: '/api/admin/recommendation/rule/list',
@@ -51,7 +48,6 @@ export function getRecommendationRuleListAPI(params: RecommendationRuleQueryPara
   })
 }
 
-// Get recommendation rule by ID (admin)
 export function getRecommendationRuleByIdAPI(id: number) {
   return http<RecommendationRule>({
     url: `/api/admin/recommendation/rule/${id}`,
@@ -59,7 +55,6 @@ export function getRecommendationRuleByIdAPI(id: number) {
   })
 }
 
-// Create recommendation rule (admin)
 export function createRecommendationRuleAPI(data: CreateRecommendationRuleParams) {
   return http<RecommendationRule>({
     url: '/api/admin/recommendation/rule',
@@ -68,7 +63,6 @@ export function createRecommendationRuleAPI(data: CreateRecommendationRuleParams
   })
 }
 
-// Update recommendation rule (admin)
 export function updateRecommendationRuleAPI(id: number, data: Partial<CreateRecommendationRuleParams>) {
   return http({
     url: `/api/admin/recommendation/rule/${id}`,
@@ -77,7 +71,6 @@ export function updateRecommendationRuleAPI(id: number, data: Partial<CreateReco
   })
 }
 
-// Delete recommendation rule (admin)
 export function deleteRecommendationRuleAPI(id: number) {
   return http({
     url: `/api/admin/recommendation/rule/${id}`,
@@ -85,7 +78,6 @@ export function deleteRecommendationRuleAPI(id: number) {
   })
 }
 
-// Activate recommendation rule
 export function activateRecommendationRuleAPI(id: number) {
   return http({
     url: `/api/admin/recommendation/rule/${id}/activate`,
@@ -93,7 +85,6 @@ export function activateRecommendationRuleAPI(id: number) {
   })
 }
 
-// Pause recommendation rule
 export function pauseRecommendationRuleAPI(id: number) {
   return http({
     url: `/api/admin/recommendation/rule/${id}/pause`,
@@ -101,7 +92,6 @@ export function pauseRecommendationRuleAPI(id: number) {
   })
 }
 
-// Archive recommendation rule
 export function archiveRecommendationRuleAPI(id: number) {
   return http({
     url: `/api/admin/recommendation/rule/${id}/archive`,
@@ -109,7 +99,6 @@ export function archiveRecommendationRuleAPI(id: number) {
   })
 }
 
-// Get recommendation records (admin)
 export function getRecommendationListAPI(params: RecommendationQueryParams) {
   return http<CommonPage<Recommendation>>({
     url: '/api/admin/recommendation/list',
@@ -118,7 +107,6 @@ export function getRecommendationListAPI(params: RecommendationQueryParams) {
   })
 }
 
-// Get recommendation statistics
 export function getRecommendationStatisticsAPI() {
   return http<RecommendationStatistics>({
     url: '/api/admin/recommendation/statistics',
@@ -126,7 +114,6 @@ export function getRecommendationStatisticsAPI() {
   })
 }
 
-// Re-export types for external usage
 export type { Recommendation, RecommendationRule }
 
 export interface RecommendationQueryParams {
@@ -161,7 +148,6 @@ export interface RecordBehaviorParams {
   behaviorType: string
 }
 
-// Get recommendation by ID
 export function getRecommendationByIdAPI(id: number) {
   return http<Recommendation>({
     url: `/api/recommendation/${id}`,
@@ -169,7 +155,6 @@ export function getRecommendationByIdAPI(id: number) {
   })
 }
 
-// Get user recommendations
 export function getUserRecommendationsAPI(userId: number, params?: { scene?: string }) {
   return http<Recommendation[]>({
     url: `/api/recommendation/user/${userId}`,
@@ -178,7 +163,6 @@ export function getUserRecommendationsAPI(userId: number, params?: { scene?: str
   })
 }
 
-// Generate recommendation
 export function generateRecommendationAPI(data: GenerateRecommendationParams) {
   return http<{ recommendationId: number }>({
     url: '/api/recommendation/generate',
@@ -187,7 +171,6 @@ export function generateRecommendationAPI(data: GenerateRecommendationParams) {
   })
 }
 
-// Record user behavior
 export function recordBehaviorAPI(data: RecordBehaviorParams) {
   return http({
     url: '/api/recommendation/behavior',
@@ -196,7 +179,6 @@ export function recordBehaviorAPI(data: RecordBehaviorParams) {
   })
 }
 
-// Create recommendation rule
 export function createRuleAPI(data: CreateRuleParams) {
   return http<{ ruleId: number }>({
     url: '/api/recommendation/rule',
@@ -205,7 +187,6 @@ export function createRuleAPI(data: CreateRuleParams) {
   })
 }
 
-// Activate rule
 export function activateRuleAPI(id: number) {
   return http({
     url: `/api/recommendation/rule/${id}/activate`,
@@ -213,7 +194,6 @@ export function activateRuleAPI(id: number) {
   })
 }
 
-// Delete rule
 export function deleteRuleAPI(id: number) {
   return http({
     url: `/api/recommendation/rule/${id}`,
@@ -221,7 +201,6 @@ export function deleteRuleAPI(id: number) {
   })
 }
 
-// Get rules by scene
 export function getRulesBySceneAPI(scene: string) {
   return http<RecommendationRule[]>({
     url: `/api/recommendation/rule/scene/${scene}`,

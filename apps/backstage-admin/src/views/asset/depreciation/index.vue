@@ -16,25 +16,21 @@ const loading = ref(false)
 const statsLoading = ref(false)
 const generateDialogVisible = ref(false)
 
-// Statistics
 const statistics = ref<DepreciationStatistics>({
   totalDepreciationAmount: 0,
   totalAccumulatedDepreciation: 0,
   periodDistribution: []
 })
 
-// List data
 const depreciationList = ref<FixedAssetDepreciation[]>([])
 const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
 
-// Search params
 const searchParams = reactive({
   period: ''
 })
 
-// Generate form
 const generateForm = reactive({
   depreciationMethod: 'STRAIGHT_LINE',
   depreciationPeriod: ''
@@ -162,7 +158,7 @@ onMounted(() => {
 
 <template>
   <div class="depreciation-container">
-    <!-- Statistics Cards -->
+
     <el-row :gutter="20" class="stats-row">
       <el-col :span="12">
         <el-card shadow="hover" class="stat-card">
@@ -182,7 +178,6 @@ onMounted(() => {
       </el-col>
     </el-row>
 
-    <!-- Search Bar -->
     <el-card class="search-card">
       <el-form :model="searchParams" inline>
         <el-form-item label="Period">
@@ -201,13 +196,11 @@ onMounted(() => {
       </el-form>
     </el-card>
 
-    <!-- Action Bar -->
     <el-card class="table-card">
       <div class="table-header">
         <el-button type="primary" @click="handleGenerate">Generate Depreciation</el-button>
       </div>
 
-      <!-- Table -->
       <el-table :data="depreciationList" v-loading="loading" stripe>
         <el-table-column prop="assetCode" label="Asset Code" width="120" />
         <el-table-column prop="assetName" label="Asset Name" min-width="150" />
@@ -249,7 +242,6 @@ onMounted(() => {
         </el-table-column>
       </el-table>
 
-      <!-- Pagination -->
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
@@ -262,7 +254,6 @@ onMounted(() => {
       />
     </el-card>
 
-    <!-- Generate Dialog -->
     <el-dialog v-model="generateDialogVisible" title="Generate Depreciation" width="500px" destroy-on-close>
       <el-form :model="generateForm" label-width="140px">
         <el-form-item label="Depreciation Method">

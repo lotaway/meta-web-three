@@ -18,7 +18,6 @@ const { t } = useI18n()
 const activeTab = ref('orders')
 const loading = ref(false)
 
-// Orders
 const orders = ref<ProductionOrder[]>([])
 const loadOrders = async () => {
   try { const res = await listOrdersAPI(); orders.value = (res.data as any) || [] } catch (e: any) { console.error('[loadOrders]', e); ElMessage.error(t('common.loadFailed')) }
@@ -57,7 +56,6 @@ const lifecycleAction = async (id: number, action: string, fn: (id: number) => P
   } catch (e: any) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
 
-// Stations
 const stations = ref<WorkStation[]>([])
 const loadStations = async () => {
   try { const res = await listStationsAPI(); stations.value = (res.data as any) || [] } catch (e: any) { console.error('[loadStations]', e); ElMessage.error(t('common.loadFailed')) }
@@ -86,7 +84,6 @@ const assignStation = async () => {
   } catch (_) { ElMessage.error('Failed') }
 }
 
-// Bindings
 const bindings = ref<WorkStationBinding[]>([])
 const selectedStationForBindings = ref('')
 const loadBindings = async (code: string) => {
@@ -136,7 +133,7 @@ onMounted(refreshAll)
     </div>
 
     <el-tabs v-model="activeTab" type="border-card">
-      <!-- Orders -->
+
       <el-tab-pane label="Production Orders" name="orders">
         <div class="section-toolbar">
           <el-button type="primary" :icon="Plus" @click="orderDialog = true">Create Order</el-button>
@@ -169,7 +166,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Work Stations -->
       <el-tab-pane label="Work Stations" name="stations">
         <div class="section-toolbar">
           <el-button type="primary" :icon="Plus" @click="stationDialog = true">Create Station</el-button>
@@ -194,7 +190,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Station Bindings -->
       <el-tab-pane label="Station Bindings" name="bindings">
         <div class="section-toolbar">
           <el-select v-model="selectedStationForBindings" placeholder="Select station" @change="loadBindings" style="width:200px; margin-right:8px">
@@ -224,7 +219,6 @@ onMounted(refreshAll)
       </el-tab-pane>
     </el-tabs>
 
-    <!-- Dialogs -->
     <el-dialog v-model="orderDialog" title="Create Order" width="450px">
       <el-form :model="orderForm" label-width="120px">
         <el-form-item label="Product Code"><el-input v-model="orderForm.productCode" /></el-form-item>

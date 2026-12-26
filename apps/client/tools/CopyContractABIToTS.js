@@ -64,17 +64,6 @@ function generateContractTypeFiles() {
     console.log("generateContractABIAndTypeFiles done.")
 }
 
-// interface EnumDefinition {
-//     name: string
-//     members: string[]
-//     documentation ?: string
-// }
-
-/**
- * 
- * @param {*} ast 
- * @returns EnumDefinition[]
- */
 function findEnums(ast) {
     const enums = []
 
@@ -98,11 +87,6 @@ function findEnums(ast) {
     return enums
 }
 
-/**
- * 
- * @param {EnumDefinition} enumDef 
- * @returns {string}
- */
 function generateEnumTS(enumDef) {
     const members = enumDef.members
         .map((member, index) => `  ${member} = ${index}`)
@@ -113,12 +97,6 @@ ${members}
 }`
 }
 
-/**
- * 
- * @param {string} solidityFilePath 
- * @param {string} outputPath 
- * @returns {void}
- */
 async function generateEnumsFromSolidity(solidityFilePath, outputPath) {
     const source = fs.readFileSync(solidityFilePath, 'utf8')
     const input = {
@@ -166,8 +144,7 @@ async function generateExtra(contractSrcPath) {
 async function main() {
     copyAbiFiles()
     generateContractTypeFiles()
-    // const CONTRACT_SRC_PATH = path.resolve(__dirname, CONTRACT_PROJECT_PATH, 'contracts/')
-    // await generateExtra(CONTRACT_SRC_PATH)
+
 }
 
 main().then(() => {

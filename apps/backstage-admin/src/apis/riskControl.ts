@@ -1,8 +1,6 @@
 import http from '@/utils/http'
 import type { CommonPage } from '@/types/common'
 
-// ==================== Risk Event Types ====================
-
 export interface RiskEvent {
   id?: number
   eventId?: string
@@ -61,9 +59,6 @@ export interface RiskStatistics {
   reviewPending: number
 }
 
-// ==================== Risk Event API ====================
-
-// Get risk event list
 export function getRiskEventListAPI(params: RiskEventQueryParams) {
   return http<CommonPage<RiskEvent>>({
     url: '/api/admin/risk/event/list',
@@ -72,7 +67,6 @@ export function getRiskEventListAPI(params: RiskEventQueryParams) {
   })
 }
 
-// Get risk event by ID
 export function getRiskEventByIdAPI(id: number) {
   return http<RiskEvent>({
     url: `/api/admin/risk/event/${id}`,
@@ -80,7 +74,6 @@ export function getRiskEventByIdAPI(id: number) {
   })
 }
 
-// Update risk event status
 export function updateRiskEventStatusAPI(id: number, status: number) {
   return http({
     url: `/api/admin/risk/event/${id}/status`,
@@ -89,7 +82,6 @@ export function updateRiskEventStatusAPI(id: number, status: number) {
   })
 }
 
-// Get risk event statistics
 export function getRiskStatisticsAPI() {
   return http<RiskStatistics>({
     url: '/api/admin/risk/event/statistics',
@@ -97,9 +89,6 @@ export function getRiskStatisticsAPI() {
   })
 }
 
-// ==================== Risk Rule API ====================
-
-// Get risk rule list
 export function getRiskRuleListAPI(params: RiskRuleQueryParams) {
   return http<CommonPage<RiskRule>>({
     url: '/api/admin/risk/rule/list',
@@ -108,7 +97,6 @@ export function getRiskRuleListAPI(params: RiskRuleQueryParams) {
   })
 }
 
-// Get risk rule by ID
 export function getRiskRuleByIdAPI(id: number) {
   return http<RiskRule>({
     url: `/api/admin/risk/rule/${id}`,
@@ -116,7 +104,6 @@ export function getRiskRuleByIdAPI(id: number) {
   })
 }
 
-// Create risk rule
 export function createRiskRuleAPI(data: RiskRule) {
   return http<RiskRule>({
     url: '/api/admin/risk/rule',
@@ -125,7 +112,6 @@ export function createRiskRuleAPI(data: RiskRule) {
   })
 }
 
-// Update risk rule
 export function updateRiskRuleAPI(id: number, data: RiskRule) {
   return http({
     url: `/api/admin/risk/rule/${id}`,
@@ -134,7 +120,6 @@ export function updateRiskRuleAPI(id: number, data: RiskRule) {
   })
 }
 
-// Delete risk rule
 export function deleteRiskRuleAPI(id: number) {
   return http({
     url: `/api/admin/risk/rule/${id}`,
@@ -142,7 +127,6 @@ export function deleteRiskRuleAPI(id: number) {
   })
 }
 
-// Update risk rule status
 export function updateRiskRuleStatusAPI(id: number, status: number) {
   return http({
     url: `/api/admin/risk/rule/${id}/status`,

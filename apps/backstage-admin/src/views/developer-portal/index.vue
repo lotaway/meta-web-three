@@ -23,7 +23,6 @@ const { t } = useI18n()
 const activeTab = ref('developers')
 const loading = ref(false)
 
-// Developers
 const pendingDevs = ref<Developer[]>([])
 const approvedDevs = ref<Developer[]>([])
 const loadDevelopers = async () => {
@@ -64,7 +63,6 @@ const suspendDev = async (id: string) => {
   } catch (e: any) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
 
-// API Keys
 const selectedDevId = ref('')
 const apiKeys = ref<ApiKey[]>([])
 const loadApiKeys = async (devId: string) => {
@@ -84,7 +82,6 @@ const createKey = async () => {
   } catch (_) { ElMessage.error('Failed') }
 }
 
-// Subscriptions
 const pendingSubs = ref<Subscription[]>([])
 const activeSubs = ref<Subscription[]>([])
 const loadSubscriptions = async () => {
@@ -115,7 +112,6 @@ const rejectSub = async (id: string) => {
   } catch (e: any) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
 
-// OAuth Apps
 const selectedOAuthDevId = ref('')
 const oauthApps = ref<OAuthApp[]>([])
 const loadOAuthApps = async (devId: string) => {
@@ -135,7 +131,6 @@ const createOAuth = async () => {
   } catch (_) { ElMessage.error('Failed') }
 }
 
-// Usage
 const currentUsage = ref<Record<string, any>>({})
 const usageDevId = ref('')
 const loadUsage = async (devId: string) => {
@@ -144,7 +139,6 @@ const loadUsage = async (devId: string) => {
   try { const res = await getCurrentUsageAPI(devId); currentUsage.value = (res.data as any) || {} } catch (e: any) { console.error('[loadUsage]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// Docs
 const docsOpenApi = ref<Record<string, any>>({})
 const sdkSamples = ref<Record<string, string>>({})
 const loadDocs = async () => {
@@ -172,7 +166,7 @@ onMounted(refreshAll)
     </div>
 
     <el-tabs v-model="activeTab" type="border-card">
-      <!-- Developers -->
+
       <el-tab-pane label="Developers" name="developers">
         <el-tabs>
           <el-tab-pane label="Pending Approval" name="pending">
@@ -210,7 +204,6 @@ onMounted(refreshAll)
         </el-tabs>
       </el-tab-pane>
 
-      <!-- API Keys -->
       <el-tab-pane label="API Keys" name="api-keys">
         <div class="section-toolbar">
           <el-select v-model="selectedDevId" placeholder="Select developer" @change="loadApiKeys" style="width:220px; margin-right:8px">
@@ -234,7 +227,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Subscriptions -->
       <el-tab-pane label="Subscriptions" name="subscriptions">
         <el-tabs>
           <el-tab-pane label="Pending" name="sub-pending">
@@ -269,7 +261,6 @@ onMounted(refreshAll)
         </el-tabs>
       </el-tab-pane>
 
-      <!-- OAuth Apps -->
       <el-tab-pane label="OAuth Apps" name="oauth">
         <div class="section-toolbar">
           <el-select v-model="selectedOAuthDevId" placeholder="Select developer" @change="loadOAuthApps" style="width:220px; margin-right:8px">
@@ -292,7 +283,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Usage -->
       <el-tab-pane label="Usage Stats" name="usage">
         <div class="section-toolbar">
           <el-select v-model="usageDevId" placeholder="Select developer" @change="loadUsage" style="width:220px">
@@ -306,7 +296,6 @@ onMounted(refreshAll)
         <el-empty v-else description="Select a developer to view usage" />
       </el-tab-pane>
 
-      <!-- Docs -->
       <el-tab-pane label="Documentation" name="docs">
         <el-descriptions border :column="1">
           <el-descriptions-item label="OpenAPI Spec">{{ docsOpenApi.openapi || 'Not loaded' }}</el-descriptions-item>
@@ -321,7 +310,6 @@ onMounted(refreshAll)
       </el-tab-pane>
     </el-tabs>
 
-    <!-- Dialogs -->
     <el-dialog v-model="keyDialog" title="Create API Key" width="400px">
       <el-form :model="keyForm" label-width="110px">
         <el-form-item label="Key Name"><el-input v-model="keyForm.keyName" /></el-form-item>

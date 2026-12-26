@@ -108,8 +108,6 @@ export function batchRejectAfterSaleAPI(ids: number[], reason: string) {
   })
 }
 
-// ==================== Admin APIs ====================
-
 export function getAfterSaleListAdminAPI(params: AfterSaleQueryParam) {
   return http<{ data: AfterSale[]; total: number; pageNum: number; pageSize: number }>({
     url: '/api/admin/after-sale/list',

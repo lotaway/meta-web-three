@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// Cart Item Types
 export interface CartItem {
   id?: number
   productId: number
@@ -46,7 +45,6 @@ export interface CartItemUpdateAttrParam {
   productAttr: string
 }
 
-// Cart APIs
 export function getCartListAPI(memberId?: number) {
   return http<CartItem[]>({
     url: '/api/cart/list',

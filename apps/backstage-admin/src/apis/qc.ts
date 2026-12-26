@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// ==================== Inspection Type ====================
 export type InspectionCategory = 'INCOMING' | 'PROCESS' | 'FINAL' | 'OUTGOING' | 'CUSTOM'
 
 export interface QcInspectionType {
@@ -53,7 +52,6 @@ export const deactivateInspectionTypeAPI = (id: number) => {
   return http<QcInspectionType>({ method: 'post', url: `/api/mes/qc/inspection-type/${id}/deactivate` })
 }
 
-// ==================== Inspection Plan ====================
 export type PlanStatus = 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'
 
 export interface QcPlanItem {
@@ -144,7 +142,6 @@ export const removeInspectionPlanItemAPI = (planId: number, itemId: number) => {
   return http({ method: 'delete', url: `/api/mes/qc/inspection-plan/${planId}/items/${itemId}` })
 }
 
-// ==================== Inspection Item ====================
 export const getInspectionItemListAPI = () => {
   return http<QcInspectionItem[]>({ method: 'get', url: '/api/mes/qc/inspection-item' })
 }
@@ -181,7 +178,6 @@ export const deactivateInspectionItemAPI = (id: number) => {
   return http<QcInspectionItem>({ method: 'post', url: `/api/mes/qc/inspection-item/${id}/deactivate` })
 }
 
-// ==================== Defect Code ====================
 export type DefectCategory = '外观' | '尺寸' | '功能' | '性能' | '材料' | '装配' | '其他'
 export type DefectSeverity = 'CRITICAL' | 'MAJOR' | 'MINOR' | 'OBSERVATION'
 
@@ -243,7 +239,6 @@ export const disableDefectCodeAPI = (id: number) => {
   return http<DefectCode>({ method: 'post', url: `/api/mes/qc/defect-code/${id}/disable` })
 }
 
-// ==================== Trigger Rule ====================
 export type TriggerType = 'AUTO' | 'MANUAL' | 'SCHEDULED' | 'EVENT_BASED'
 export type RuleStatus = 'ACTIVE' | 'INACTIVE'
 
@@ -303,7 +298,6 @@ export const disableTriggerRuleAPI = (id: number) => {
   return http<QcTriggerRule>({ method: 'post', url: `/api/mes/qc/trigger-rule/${id}/disable` })
 }
 
-// ==================== SPC Control Chart ====================
 export type ChartType = 'XBAR_R' | 'XBAR_S' | 'X_MR' | 'P_CHART' | 'NP_CHART' | 'C_CHART' | 'U_CHART'
 
 export interface SpcDataPoint {
@@ -379,7 +373,6 @@ export const calculateSpcControlLimitsAPI = (chartId: number, dataPoints: SpcDat
   })
 }
 
-// ==================== NonConformance Disposition ====================
 export type DispositionType = 'SCRAP' | 'REWORK' | 'RETURN' | 'USE_AS_IS' | '降级使用'
 
 export interface DispositionStep {

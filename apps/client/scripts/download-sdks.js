@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-/**
- * Mobile SDK Auto Download Script
- * 
- * Resolves version inconsistency issues from manual SDK downloads.
- * Ensures all developers use identical SDKs by locking versions + SHA256 verification.
- * 
- * Supported Platforms:
- *   - iOS: WeChatOpenSDK, AlipaySDK
- *   - Android: WeChat SDK, Alipay SDK
- * 
- * Usage:
- *   node scripts/download-sdks.js          # Download all SDKs
- *   node scripts/download-sdks.js --ios    # Download iOS SDKs only
- *   node scripts/download-sdks.js --android # Download Android SDKs only
- * 
- * Environment Variables:
- *   WECHAT_IOS_SDK_URL    - Custom WeChat iOS SDK download URL
- *   ALIPAY_IOS_SDK_URL    - Custom Alipay iOS SDK download URL
- *   WECHAT_ANDROID_SDK_URL - Custom WeChat Android SDK download URL
- *   ALIPAY_ANDROID_SDK_URL - Custom Alipay Android SDK download URL
- *   SDK_CACHE_DIR         - Cache directory (default: ./.sdk-cache)
- */
 
 const fs = require('fs')
 const path = require('path')
@@ -29,9 +7,6 @@ const http = require('http')
 const crypto = require('crypto')
 const { execSync } = require('child_process')
 
-// ==========================================
-// Version Configuration - Modify here to upgrade SDK versions
-// ==========================================
 const SDK_CONFIG = {
     ios: {
         wechat: {
@@ -41,7 +16,7 @@ const SDK_CONFIG = {
             sha256: process.env.WECHAT_IOS_SHA256 || '',
             targetDir: path.join(__dirname, '../turbo-module/wechat-pay/ios'),
             frameworkName: 'WeChatOpenSDK.xcframework',
-            downloadType: 'direct', // direct, cocoapods, manual
+            downloadType: 'direct',
         },
         alipay: {
             name: 'AlipaySDK',
@@ -50,7 +25,7 @@ const SDK_CONFIG = {
             sha256: process.env.ALIPAY_IOS_SHA256 || '',
             targetDir: path.join(__dirname, '../turbo-module/alipay/ios'),
             frameworkName: 'AlipaySDK.xcframework',
-            downloadType: 'direct', // direct, cocoapods, manual
+            downloadType: 'direct',
             cocoapodName: 'AlipaySDK-iOS',
         },
     },
@@ -62,7 +37,7 @@ const SDK_CONFIG = {
             sha256: process.env.WECHAT_ANDROID_SHA256 || '',
             targetDir: path.join(__dirname, '../modules/wechat-pay-module/android/libs'),
             fileName: 'libwechat-sdk-core.aar',
-            downloadType: 'manual', // direct, maven, manual
+            downloadType: 'manual',
             mavenDependency: 'com.tencent.mm.opensdk:wechat-sdk-android:6.8.0',
         },
         alipay: {
@@ -72,17 +47,13 @@ const SDK_CONFIG = {
             sha256: process.env.ALIPAY_ANDROID_SHA256 || '',
             targetDir: path.join(__dirname, '../modules/alipay-module/android/libs'),
             fileName: 'alipaysdk-15.8.40.aar',
-            downloadType: 'maven', // direct, maven, manual
+            downloadType: 'maven',
             mavenDependency: 'com.alipay.sdk:alipaysdk:15.8.40',
         },
     },
 }
 
 const CACHE_DIR = process.env.SDK_CACHE_DIR || path.join(__dirname, '../.sdk-cache')
-
-// ==========================================
-// Utility Functions
-// ==========================================
 
 function ensureDir(dir) {
     if (!fs.existsSync(dir)) {
@@ -101,7 +72,7 @@ function downloadFile(url, dest) {
         const protocol = url.startsWith('https') ? https : http
         const file = fs.createWriteStream(dest)
         console.log(`  Downloading: ${url}`)
-        
+
         protocol
             .get(url, { timeout: 120000 }, (response) => {
                 if (response.statusCode === 301 || response.statusCode === 302) {
@@ -166,10 +137,6 @@ function findFramework(dir, frameworkName) {
     }
     return null
 }
-
-// ==========================================
-// Platform Specific Functions
-// ==========================================
 
 async function downloadIOSSDK(key, config) {
     console.log(`\n📦 iOS - ${config.name} v${config.version}`)
@@ -288,10 +255,6 @@ async function downloadDirectSDK(key, config, fileExtension, findFn) {
     }
 }
 
-// ==========================================
-// Main Logic
-// ==========================================
-
 async function main() {
     console.log('========================================')
     console.log('  Mobile SDK Auto Download Tool')
@@ -299,7 +262,7 @@ async function main() {
 
     const args = process.argv.slice(2)
     const platforms = []
-    
+
     if (args.includes('--ios')) {
         platforms.push('ios')
     }

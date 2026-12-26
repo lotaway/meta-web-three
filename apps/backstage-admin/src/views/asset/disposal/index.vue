@@ -23,19 +23,16 @@ const dialogTitle = ref('Add Disposal')
 const isEdit = ref(false)
 const currentId = ref<number | null>(null)
 
-// List data
 const disposalList = ref<FixedAssetDisposal[]>([])
 const assetList = ref<FixedAsset[]>([])
 const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
 
-// Search params
 const searchParams = reactive({
   status: ''
 })
 
-// Form data
 const formData = reactive<AssetDisposalCreateParams>({
   disposalCode: '',
   disposalType: '',
@@ -49,7 +46,6 @@ const formData = reactive<AssetDisposalCreateParams>({
   remark: ''
 })
 
-// Approve/Reject form
 const approvalForm = reactive({
   approverId: 0,
   approverName: '',
@@ -268,7 +264,7 @@ onMounted(() => {
 
 <template>
   <div class="disposal-container">
-    <!-- Search Bar -->
+
     <el-card class="search-card">
       <el-form :model="searchParams" inline>
         <el-form-item label="Status">
@@ -283,13 +279,11 @@ onMounted(() => {
       </el-form>
     </el-card>
 
-    <!-- Action Bar -->
     <el-card class="table-card">
       <div class="table-header">
         <el-button type="primary" @click="handleAdd">Add Disposal</el-button>
       </div>
 
-      <!-- Table -->
       <el-table :data="disposalList" v-loading="loading" stripe>
         <el-table-column prop="disposalCode" label="Disposal Code" width="140" />
         <el-table-column prop="assetCode" label="Asset Code" width="120" />
@@ -339,7 +333,6 @@ onMounted(() => {
         </el-table-column>
       </el-table>
 
-      <!-- Pagination -->
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
@@ -352,7 +345,6 @@ onMounted(() => {
       />
     </el-card>
 
-    <!-- Add Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" destroy-on-close>
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
@@ -430,7 +422,6 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <!-- Approve Dialog -->
     <el-dialog v-model="approveDialogVisible" title="Approve Disposal" width="500px" destroy-on-close>
       <el-form :model="approvalForm" label-width="140px">
         <el-form-item label="Approver ID">
@@ -449,7 +440,6 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <!-- Reject Dialog -->
     <el-dialog v-model="rejectDialogVisible" title="Reject Disposal" width="500px" destroy-on-close>
       <el-form :model="approvalForm" label-width="140px">
         <el-form-item label="Approver ID">

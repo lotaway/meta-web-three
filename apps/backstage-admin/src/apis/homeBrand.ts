@@ -9,9 +9,9 @@ export function getHomeBrandListAPI(params: HomeBrandQueryParam) {
   })
 }
 export function homeBrandUpdateRecommendStatusAPI(params: {
-  /** Brand recommendation ID */
+
   ids: string
-  /** Brand recommendation status */
+
   recommendStatus: number
 }) {
   return http({

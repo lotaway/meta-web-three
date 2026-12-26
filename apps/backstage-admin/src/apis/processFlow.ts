@@ -51,8 +51,6 @@ export interface ProcessNodeType {
   createdAt?: string
 }
 
-// ========== Process template management ==========
-
 export function createProcessTemplateAPI(data: ProcessFlowTemplate) {
   return http<ProcessFlowTemplate>({
     url: '/api/mes/process-flow/templates',
@@ -107,8 +105,6 @@ export function archiveProcessTemplateAPI(id: number, userId: number) {
   })
 }
 
-// ========== Process template version management ==========
-
 export function getTemplateVersionHistoryAPI(templateId: number) {
   return http<ProcessFlowTemplateVersion[]>({
     url: `/api/mes/process-flow/templates/${templateId}/versions`,
@@ -131,8 +127,6 @@ export function saveTemplateVersionAPI(templateId: number, changeDescription: st
     params: { changeDescription },
   })
 }
-
-// ========== Node type management ==========
 
 export function listNodeTypesAPI(category?: string) {
   return http<ProcessNodeType[]>({
@@ -171,8 +165,6 @@ export function initDefaultNodeTypesAPI() {
     method: 'post',
   })
 }
-
-// ========== Process instance management ==========
 
 export function startProcessInstanceAPI(data: {
   templateId: number

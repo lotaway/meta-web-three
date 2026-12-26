@@ -77,7 +77,6 @@
       />
     </el-card>
 
-    <!-- Add/Edit Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="140px">
         <el-form-item :label="t('mes.equipment.maintenancePlan.equipment')" prop="equipmentId">
@@ -126,7 +125,6 @@
       </template>
     </el-dialog>
 
-    <!-- Execute Maintenance Dialog -->
     <el-dialog v-model="executeDialogVisible" :title="t('mes.equipment.maintenancePlan.executeTitle')" width="400px">
       <el-form :model="executeForm" label-width="100px">
         <el-form-item :label="t('mes.equipment.maintenancePlan.result')">
@@ -148,12 +146,12 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import type { MaintenancePlan, CreateMaintenancePlanRequest } from '@/apis/equipment'
 import { getEquipmentListAPI } from '@/apis/equipment'
-import { 
-  getMaintenancePlanListAPI, 
-  createMaintenancePlanAPI, 
-  updateMaintenancePlanAPI, 
+import {
+  getMaintenancePlanListAPI,
+  createMaintenancePlanAPI,
+  updateMaintenancePlanAPI,
   deleteMaintenancePlanAPI,
-  executeMaintenancePlanAPI 
+  executeMaintenancePlanAPI
 } from '@/apis/equipment'
 
 const { t } = useI18n()
