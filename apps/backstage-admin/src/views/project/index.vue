@@ -202,7 +202,11 @@ const getList = async () => {
     if (res.data.code === 200) {
       projectList.value = res.data.data.list
       total.value = res.data.data.total
+    } else {
+      ElMessage.error(t('project.loadFailed'))
     }
+  } catch {
+    ElMessage.error(t('project.loadFailed'))
   } finally {
     loading.value = false
   }
