@@ -246,6 +246,18 @@
     "load_failed_title": "Error",
     "load_failed": "Failed to load the favorite status."
   },
+  "userInfo": {
+    "title": "Edit profile",
+    "saving": "Saving...",
+    "avatar": "Profile avatar",
+    "nickname": "Nickname",
+    "nicknamePlaceholder": "Enter your nickname",
+    "email": "Email",
+    "loadFailed": "Failed to load user information",
+    "nicknameRequired": "Nickname cannot be empty",
+    "saveSuccess": "Profile updated successfully",
+    "saveFailed": "Failed to update profile",
+  },
   "wallet": {
     "title": "My wallet",
     "availablePoints": "Available points",
