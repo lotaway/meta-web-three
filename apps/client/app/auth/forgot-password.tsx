@@ -101,14 +101,14 @@ function getSubmitValidationError(credentials: ResetCredentials, t: Translate): 
     () => (!credentials.newPassword || credentials.newPassword.length < 6
       ? t('auth.password_invalid') : null),
     () => (credentials.newPassword !== credentials.confirmPassword
-      ? '两次输入的密码不一致' : null),
+      ? t('auth.password_mismatch') : null),
   ]
   return firstValidationError(rules)
 }
 
 function showResetSuccess(t: Translate, router: AppRouter) {
-  Alert.alert(t('auth.success'), '密码重置成功，请登录', [
-    { text: 'OK', onPress: () => router.replace('/auth/login') }
+  Alert.alert(t('auth.success'), t('auth.password_reset_success'), [
+    { text: t('common.confirm'), onPress: () => router.replace('/auth/login') }
   ])
 }
 
@@ -122,7 +122,7 @@ async function runPasswordReset(credentials: ResetCredentials, t: Translate, rou
     )
     showResetSuccess(t, router)
   } catch (error: any) {
-    Alert.alert(t('auth.error'), error?.message || '密码重置失败')
+    Alert.alert(t('auth.error'), error?.message || t('auth.password_reset_failed'))
   } finally {
     setLoading(false)
   }

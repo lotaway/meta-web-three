@@ -67,7 +67,10 @@
     "register_btn": "Register",
     "register_success": "Registration successful",
     "register_failed": "Registration failed, please try again later",
-    "go_login": "Go to Login"
+    "go_login": "Go to Login",
+    "password_mismatch": "The passwords do not match",
+    "password_reset_success": "Password reset successfully. Please sign in.",
+    "password_reset_failed": "Failed to reset password"
   },
   "search": {
     "back": "Go back",
