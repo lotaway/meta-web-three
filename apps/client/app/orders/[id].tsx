@@ -245,7 +245,7 @@ function LogisticsButton({ deliveryCompanyName, t, onPress }: {
   onPress: () => void
 }) {
   return (
-    <TouchableOpacity style={styles.logisticsBtn} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" style={styles.logisticsBtn} onPress={onPress}>
       <Text style={styles.logisticsBtnText}>
         {t('orders.view_logistics')} ({deliveryCompanyName})
       </Text>
