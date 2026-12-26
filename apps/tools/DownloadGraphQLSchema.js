@@ -1,12 +1,3 @@
-// GraphQL Schema downloader for client code generation
-// Downloads the GraphQL schema via introspection from the gateway
-//
-// Config via environment variables:
-//   SCHEMA_ENV_FILES          - comma-separated env files (default: .env)
-//   SCHEMA_API_HOST_ENV       - env var name for API host (default: VITE_BASE_SERVER_URL)
-//   SCHEMA_OUTPUT_DIR         - output dir relative to cwd (default: graphql)
-//   SCHEMA_DEFAULT_HOST       - fallback host (default: http://localhost:10081)
-
 const fs = require('node:fs')
 const https = require('node:https')
 const http = require('node:http')
@@ -15,11 +6,6 @@ const { createRequire } = require('node:module')
 
 const projectRoot = process.cwd()
 
-/**
- * This script lives in apps/tools but is launched from apps/client, so plain
- * `require()` never looks into the client's node_modules. Resolve tooling
- * dependencies from the calling project first, then from the usual fallbacks.
- */
 function requireFromProject(name) {
   const roots = [
     path.resolve(projectRoot, 'node_modules'),
@@ -41,7 +27,6 @@ function requireFromProject(name) {
   throw error
 }
 
-// dotenv is optional; configuration can also be supplied via real env vars.
 let dotenv = null
 try {
   dotenv = requireFromProject('dotenv')
@@ -194,7 +179,7 @@ async function downloadSchema(config) {
           if (result.errors) {
             console.warn('Introspection errors:', result.errors)
           }
-          // Build the SDL string from the introspection result
+
           const { buildClientSchema, printSchema } = requireFromProject('graphql')
           const schema = buildClientSchema(result.data)
           const sdl = printSchema(schema)
