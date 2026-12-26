@@ -1,6 +1,7 @@
 {
   "common": {
     "ok": "OK",
+    "no_more_data": "No more data",
     "back": "Back",
     "loading": "Loading...",
     "search_placeholder": "Search products like: phone",
@@ -155,6 +156,8 @@
     "payment_error": "Unable to complete payment. Please try again.",
     "sign_in_to_pay": "Sign in before paying.",
     "sign_in_to_checkout": "Sign in before checkout.",
+    "review_product": "Review product",
+    "contact_service": "Contact support",
     "open_order": "Open order {{orderNo}}",
     "title": "My Orders",
     "detail_title": "Order Details",
