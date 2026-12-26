@@ -111,6 +111,9 @@ async function loadLogisticsData(
     setLoading(false)
     return
   }
+  setAvailable(false)
+  setLogisticsInfo({ company: '', trackingNo: '', phone: '' })
+  setTraces([])
   setLoading(true)
   try {
     const response = await apiClient.get<unknown>(`/mall-trade-service/order/${encodeURIComponent(id)}/logistics`)
@@ -205,6 +208,7 @@ interface LogisticsInfoRowProps {
 }
 
 function LogisticsInfoRow({ icon, label, value, actionLabel, onAction, colors }: LogisticsInfoRowProps) {
+  if (!value) return null
   return (
     <View style={styles.logisticsRow}>
       <IconSymbol name={icon} size={20} color={colors.primary} />
