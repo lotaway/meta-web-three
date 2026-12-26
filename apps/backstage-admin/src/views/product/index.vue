@@ -13,12 +13,10 @@ import type { PmsProduct, ProductQueryParam } from '@/types/product'
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
 
-// State
 const loading = ref(false)
 const productList = ref<PmsProduct[]>([])
 const total = ref(0)
 
-// Query params
 const queryParams = reactive<ProductQueryParam>({
   pageNum: 1,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -29,12 +27,10 @@ const queryParams = reactive<ProductQueryParam>({
   verifyStatus: undefined
 })
 
-// Dialog state
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const currentProduct = ref<Partial<PmsProduct>>({})
 
-// Options
 const publishStatusOptions = [
   { value: 0, label: 'product.offline' },
   { value: 1, label: 'product.online' }
@@ -55,7 +51,6 @@ const recommandStatusOptions = [
   { value: 1, label: 'product.recommended' }
 ]
 
-// Methods
 const getList = async () => {
   loading.value = true
   try {
@@ -105,7 +100,6 @@ const handleDelete = async (row: PmsProduct) => {
     ElMessage.success(t('common.deleteSuccess'))
     getList()
   } catch {
-    // cancelled
   }
 }
 
@@ -126,7 +120,6 @@ const handleBatchDelete = async () => {
     ElMessage.success(t('common.deleteSuccess'))
     getList()
   } catch {
-    // cancelled
   }
 }
 
