@@ -11,68 +11,55 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// List query params
 const listQuery = ref<PageParam>({
   pageNum: 1,
   pageSize: 10,
   keyword: ''
 })
-// Admin list data
 const list = ref<UmsAdmin[]>([])
-// All role list
 const allRoleList = ref<UmsRole[]>([])
-// Table loading state
 const listLoading = ref(true)
-// Pagination total
 const total = ref(0)
-// Get admin list
 const getList = async () => {
   listLoading.value = true
   try {
     const res = await getAdminListAPI(listQuery.value)
-    listLoading.value = false
     list.value = res.data.list
     total.value = res.data.total
   } catch (error) {
-    listLoading.value = false
     console.error('Failed to load admin list:', error)
+    ElMessage.error(t('ums.adminManagement.loadListFailed'))
+  } finally {
+    listLoading.value = false
   }
 }
-// Get all roles
 const getAllRoleList = async () => {
   try {
     const response = await getRoleListAllAPI()
     allRoleList.value = response.data
   } catch (error) {
     console.error('Failed to load role list:', error)
+    ElMessage.error(t('ums.adminManagement.loadRoleListFailed'))
   }
 }
 
-// Initialize data after mount
 onMounted(() => {
   getList()
   getAllRoleList()
 })
 
-// Current admin
 const admin = ref<UmsAdmin>({
   username: '',
   password: '',
   status: 1
 })
-// Whether the admin edit dialog is visible
 const dialogVisible = ref(false)
-// Whether in edit state
 const isEdit = ref(false)
 
-// Whether the assign-role dialog is visible
 const allocDialogVisible = ref(false)
-// Admin ID currently being assigned roles
 const allocAdminId = ref<number>()
-// Role IDs already assigned to the current admin
 const allocRoleIds = ref<number[]>([])
 
-// Get roles by admin ID
 const getRoleListByAdmin = async (adminId: number) => {
   try {
     const res = await getRoleByAdminIdAPI(adminId)
@@ -81,35 +68,31 @@ const getRoleListByAdmin = async (adminId: number) => {
     allocRoleList.forEach((item) => allocRoleIds.value.push(item.id!))
   } catch (error) {
     console.error('Failed to load admin role list:', error)
+    ElMessage.error(t('ums.adminManagement.loadAdminRolesFailed'))
   }
 }
 
-// Reset search conditions
 const handleResetSearch = () => {
   listQuery.value.pageNum = 1
   listQuery.value.keyword = ''
 }
 
-// Handle search
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Handle add admin
 const handleAdd = () => {
   dialogVisible.value = true
   isEdit.value = false
@@ -120,8 +103,7 @@ const handleAdd = () => {
   }
 }
 
-// Handle status change
-const handleStatusChange = async (index: number, row: UmsAdmin) => {
+const handleStatusChange = async (_index: number, row: UmsAdmin) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
@@ -131,14 +113,15 @@ const handleStatusChange = async (index: number, row: UmsAdmin) => {
     await adminUpdateStatusByIdAPI(row.id!, { status: row.status })
     ElMessage.success(t('message.modifySuccess'))
   } catch (error) {
-    console.error('Failed to update status:', error)
-    // If cancelled or failed, refetch the list to restore state
-    getList()
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update status:', error)
+      ElMessage.error(t('ums.adminManagement.statusUpdateFailed'))
+    }
+    await getList()
   }
 }
 
-// Handle delete
-const handleDelete = async (index: number, row: UmsAdmin) => {
+const handleDelete = async (_index: number, row: UmsAdmin) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteUser'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
@@ -149,15 +132,15 @@ const handleDelete = async (index: number, row: UmsAdmin) => {
     ElMessage.success(t('common.deleteSuccess'))
     getList()
   } catch (error) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete:', error)
+    ElMessage.error(t('ums.adminManagement.deleteFailed'))
   }
 }
 
-// Handle update
-const handleUpdate = (index: number, row: UmsAdmin) => {
+const handleUpdate = (_index: number, row: UmsAdmin) => {
   dialogVisible.value = true
   isEdit.value = true
-  // Deep-copy the row object to avoid mutating the original data
   admin.value = Object.assign({}, row)
 }
 
@@ -179,7 +162,6 @@ const saveAdmin = async () => {
   ElMessage.success(t('message.operationSuccess'))
 }
 
-// Handle dialog confirmation
 const handleDialogConfirm = async () => {
   try {
     await confirmAdminAction()
@@ -187,11 +169,12 @@ const handleDialogConfirm = async () => {
     dialogVisible.value = false
     getList()
   } catch (error) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to perform operation:', error)
+    ElMessage.error(t('ums.adminManagement.saveFailed'))
   }
 }
 
-// Handle assign-role dialog confirmation
 const handleAllocDialogConfirm = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
@@ -203,21 +186,21 @@ const handleAllocDialogConfirm = async () => {
     ElMessage.success(t('ums.assignSuccess'))
     allocDialogVisible.value = false
   } catch (error) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to assign roles:', error)
+    ElMessage.error(t('ums.adminManagement.assignRolesFailed'))
   }
 }
 
-// Handle role selection
-const handleSelectRole = (index: number, row: UmsAdmin) => {
+const handleSelectRole = (_index: number, row: UmsAdmin) => {
   allocAdminId.value = row.id!
   allocDialogVisible.value = true
   getRoleListByAdmin(allocAdminId.value)
 }
 
-// Date format filter function
 const formatDateTime = (time: string) => {
   if (!time) {
-    return 'N/A'
+    return t('ums.adminManagement.notAvailable')
   }
   return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
 }
@@ -260,29 +243,29 @@ const formatDateTime = (time: string) => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="帐号" align="center">
+        <el-table-column :label="t('ums.userManagement.username')" align="center">
           <template #default="scope">{{ scope.row.username }}</template>
         </el-table-column>
-        <el-table-column label="姓名" align="center">
+        <el-table-column :label="t('ums.userManagement.nickname')" align="center">
           <template #default="scope">{{ scope.row.nickName }}</template>
         </el-table-column>
-        <el-table-column label="邮箱" align="center">
+        <el-table-column :label="t('ums.userManagement.email')" align="center">
           <template #default="scope">{{ scope.row.email }}</template>
         </el-table-column>
-        <el-table-column label="添加时间" width="160" align="center">
+        <el-table-column :label="t('ums.userManagement.createdAt')" width="160" align="center">
           <template #default="scope">{{ formatDateTime(scope.row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="最后登录" width="160" align="center">
+        <el-table-column :label="t('ums.adminManagement.lastLogin')" width="160" align="center">
           <template #default="scope">{{ formatDateTime(scope.row.loginTime) }}</template>
         </el-table-column>
-        <el-table-column label="是否启用" width="140" align="center">
+        <el-table-column :label="t('ums.userManagement.status')" width="140" align="center">
           <template #default="scope">
             <el-switch @change="handleStatusChange(scope.$index, scope.row as UmsAdmin)" :active-value="1" :inactive-value="0"
               v-model="scope.row.status">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column :label="t('ums.userManagement.actions')" width="180" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleSelectRole(scope.$index, scope.row as UmsAdmin)">{{ t('ums.assignRoles') }}
             </el-button>
@@ -301,27 +284,27 @@ const formatDateTime = (time: string) => {
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑用户' : '添加用户'" width="40%">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? t('ums.adminManagement.editAdmin') : t('ums.adminManagement.addAdmin')" width="40%">
       <el-form :model="admin" label-width="150px" size="default">
-        <el-form-item label="帐号：">
+        <el-form-item :label="t('ums.userManagement.username')">
           <el-input v-model="admin.username" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="姓名：">
+        <el-form-item :label="t('ums.userManagement.nickname')">
           <el-input v-model="admin.nickName" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="邮箱：">
+        <el-form-item :label="t('ums.userManagement.email')">
           <el-input v-model="admin.email" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="密码：" v-if="!isEdit">
+        <el-form-item :label="t('ums.adminManagement.password')" v-if="!isEdit">
           <el-input v-model="admin.password" type="password" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="备注：">
+        <el-form-item :label="t('ums.adminManagement.remark')">
           <el-input v-model="admin.note" type="textarea" :rows="5" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="是否启用：">
+        <el-form-item :label="t('ums.adminManagement.enabled')">
           <el-radio-group v-model="admin.status">
-            <el-radio :label="1">是</el-radio>
-            <el-radio :label="0">否</el-radio>
+            <el-radio :label="1">{{ t('ums.adminManagement.yes') }}</el-radio>
+            <el-radio :label="0">{{ t('ums.adminManagement.no') }}</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -332,8 +315,8 @@ const formatDateTime = (time: string) => {
         </span>
       </template>
     </el-dialog>
-    <el-dialog title="分配角色" v-model="allocDialogVisible" width="30%">
-      <el-select v-model="allocRoleIds" multiple placeholder="请选择" size="default" style="width: 80%">
+    <el-dialog :title="t('ums.assignRoles')" v-model="allocDialogVisible" width="30%">
+      <el-select v-model="allocRoleIds" multiple :placeholder="t('ums.adminManagement.selectRole')" size="default" style="width: 80%">
         <el-option v-for="item in allRoleList" :key="item.id" :label="item.name" :value="item.id!">
         </el-option>
       </el-select>
