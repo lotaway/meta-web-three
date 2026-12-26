@@ -195,6 +195,7 @@
     "product_amount": "Product Amount",
     "freight": "Shipping Fee",
     "coupon": "Discount",
+    "payment_processing": "Processing payment...",
     "pay_amount": "Total Paid"
   },
   "logistics": {
