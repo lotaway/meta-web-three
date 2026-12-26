@@ -4,16 +4,21 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.DltStrategy;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Kafka implementation of EventConsumer.
@@ -24,7 +29,6 @@ public class KafkaEventConsumer implements EventConsumer {
 
     private final ObjectMapper objectMapper;
     private final Map<String, EventHandler<BaseEvent>> handlers = new HashMap<>();
-    private final ExecutorService executor = Executors.newCachedThreadPool();
     private boolean started = false;
 
     public KafkaEventConsumer(ObjectMapper objectMapper) {
@@ -62,7 +66,6 @@ public class KafkaEventConsumer implements EventConsumer {
     public void stop() {
         if (started) {
             started = false;
-            executor.shutdown();
             log.info("Event consumer stopped");
         }
     }
@@ -81,7 +84,12 @@ public class KafkaEventConsumer implements EventConsumer {
      * Kafka listener for all registered topics.
      * Uses pattern matching to listen to multiple topics.
      */
-    @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released}", 
+    @RetryableTopic(
+            attempts = "3",
+            backoff = @Backoff(delay = 1000, multiplier = 2.0),
+            dltStrategy = DltStrategy.FAIL_ON_ERROR
+    )
+    @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released}",
                    groupId = "${spring.kafka.consumer.group-id:meta-web-three}")
     public void consume(String message) {
         JsonNode node;
@@ -89,6 +97,10 @@ public class KafkaEventConsumer implements EventConsumer {
             node = objectMapper.readTree(message);
         } catch (JsonProcessingException e) {
             throw new EventDeserializationException("Invalid event JSON", e);
+        }
+
+        if (node == null || !node.isObject()) {
+            throw new EventDeserializationException("Event payload must be a JSON object");
         }
 
         JsonNode typeNode = node.get("eventType");
@@ -112,10 +124,19 @@ public class KafkaEventConsumer implements EventConsumer {
 
         EventHandler<BaseEvent> handler = handlers.get(eventType.getTopic());
         if (handler != null) {
-            executor.submit(() -> handler.handle(event));
+            handler.handle(event);
         } else {
             log.debug("No handler registered for topic: {}", eventType.getTopic());
         }
+    }
+
+    @DltHandler
+    public void handleDlt(
+            @Payload String message,
+            @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
+            @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage) {
+        log.error("Event message exhausted retries and reached DLT: topic={}, error={}, payloadHash={}",
+            topic, exceptionMessage, message == null ? 0 : message.hashCode());
     }
 
     /**
