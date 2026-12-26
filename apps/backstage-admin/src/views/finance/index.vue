@@ -1,5 +1,7 @@
 <script setup lang="ts"><script setup lang="ts">
 import { Refresh } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 import { useFinanceDashboard } from './useFinanceDashboard'
 
 const {
@@ -38,6 +40,11 @@ const {
   apForm,
   createAp,
   statusTag,
+  getStatusText,
+  getSubjectTypeText,
+  getDirectionText,
+  getAccountTypeText,
+  getVoucherTypeText,
   refreshAll
 } = useFinanceDashboard()
 </script>
@@ -45,17 +52,17 @@ const {
 <template>
   <div class="fi-container">
     <div class="toolbar">
-      <el-button :icon="Refresh" @click="refreshAll">Refresh</el-button>
+      <el-button :icon="Refresh" @click="refreshAll">{{ t('finance.refresh') }}</el-button>
     </div>
 
     <el-tabs v-model="activeTab" type="border-card">
 
       <el-tab-pane :label="t('finance.dashboard')"  name="dashboard">
         <el-row :gutter="16">
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.accounts || 0 }}</div><div class="stat-label">Accounts</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.vouchers || 0 }}</div><div class="stat-label">Vouchers</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.cashPlans || 0 }}</div><div class="stat-label">Cash Plans</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.budgets || 0 }}</div><div class="stat-label">Budgets</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.accounts || 0 }}</div><div class="stat-label">{{ t('finance.accounts') }}</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.vouchers || 0 }}</div><div class="stat-label">{{ t('finance.vouchers') }}</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.cashPlans || 0 }}</div><div class="stat-label">{{ t('finance.cashPlans') }}</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.budgets || 0 }}</div><div class="stat-label">{{ t('finance.budgets') }}</div></el-card></el-col>
         </el-row>
         <el-row :gutter="16" style="margin-top:12px">
           <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAr || 0 }}</div><div class="stat-label" style="color:#e6a23c">Overdue AR</div></el-card></el-col>
@@ -74,12 +81,12 @@ const {
           <el-table-column prop="level" :label="t('finance.level')"  width="60" />
           <el-table-column prop="balanceDirection" :label="t('finance.direction')"  width="80" />
           <el-table-column prop="status" :label="t('finance.status')"  width="80">
-            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template>
+            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template>
           </el-table-column>
           <el-table-column :label="t('finance.actions')"  width="120">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="toggleSubject(row.id, false)">Disable</el-button>
-              <el-button v-else link type="success" size="small" @click="toggleSubject(row.id, true)">Enable</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="toggleSubject(row.id, false)">{{ t('finance.disable') }}</el-button>
+              <el-button v-else link type="success" size="small" @click="toggleSubject(row.id, true)">{{ t('finance.enable') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -98,13 +105,13 @@ const {
             <template #default="{ row }">{{ row.balance?.toLocaleString() }}</template>
           </el-table-column>
           <el-table-column prop="status" :label="t('finance.status')"  width="80">
-            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template>
+            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template>
           </el-table-column>
           <el-table-column :label="t('finance.actions')"  width="160">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="freezeAccount(row.id)">Freeze</el-button>
-              <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="unfreezeAccount(row.id)">Unfreeze</el-button>
-              <el-button v-if="row.status !== 'CLOSED'" link type="danger" size="small" @click="closeAccount(row.id)">Close</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="freezeAccount(row.id)">{{ t('finance.freeze') }}</el-button>
+              <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="unfreezeAccount(row.id)">{{ t('finance.unfreeze') }}</el-button>
+              <el-button v-if="row.status !== 'CLOSED'" link type="danger" size="small" @click="closeAccount(row.id)">{{ t('finance.close') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -124,13 +131,13 @@ const {
             <template #default="{ row }">{{ row.totalCredit?.toLocaleString() }}</template>
           </el-table-column>
           <el-table-column prop="status" :label="t('finance.status')"  width="100">
-            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template>
+            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template>
           </el-table-column>
           <el-table-column :label="t('finance.actions')"  width="280">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="submitV(row.id)">Submit</el-button>
-              <el-button v-if="row.status === 'SUBMITTED'" link type="success" size="small" @click="approveV(row.id)">Approve</el-button>
-              <el-button v-if="row.status === 'APPROVED'" link type="primary" size="small" @click="postV(row.id)">Post</el-button>
+              <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="submitV(row.id)">{{ t('finance.submit') }}</el-button>
+              <el-button v-if="row.status === 'SUBMITTED'" link type="success" size="small" @click="approveV(row.id)">{{ t('finance.approve') }}</el-button>
+              <el-button v-if="row.status === 'APPROVED'" link type="primary" size="small" @click="postV(row.id)">{{ t('finance.post') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -145,7 +152,7 @@ const {
               <el-table-column prop="customerOrSupplierName" :label="t('finance.customer')"  min-width="150" />
               <el-table-column prop="amount" :label="t('finance.amount')"  width="110" />
               <el-table-column prop="balance" :label="t('finance.balance')"  width="110" />
-              <el-table-column prop="status" :label="t('finance.status')"  width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
+              <el-table-column prop="status" :label="t('finance.status')"  width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template></el-table-column>
               <el-table-column prop="dueDate" :label="t('finance.dueDate')"  width="110" />
             </el-table>
           </el-tab-pane>
@@ -156,7 +163,7 @@ const {
               <el-table-column prop="customerOrSupplierName" :label="t('finance.supplier')"  min-width="150" />
               <el-table-column prop="amount" :label="t('finance.amount')"  width="110" />
               <el-table-column prop="balance" :label="t('finance.balance')"  width="110" />
-              <el-table-column prop="status" :label="t('finance.status')"  width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
+              <el-table-column prop="status" :label="t('finance.status')"  width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template></el-table-column>
               <el-table-column prop="dueDate" :label="t('finance.dueDate')"  width="110" />
             </el-table>
           </el-tab-pane>
@@ -170,7 +177,7 @@ const {
               <el-table-column prop="code" :label="t('finance.code')"  width="110" />
               <el-table-column prop="name" :label="t('finance.name')"  min-width="180" />
               <el-table-column prop="type" :label="t('finance.type')"  width="100" />
-              <el-table-column prop="status" :label="t('finance.status')"  width="80"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
+              <el-table-column prop="status" :label="t('finance.status')"  width="80"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template></el-table-column>
             </el-table>
           </el-tab-pane>
           <el-tab-pane :label="t('finance.standardCosts')"  name="sc">
@@ -224,8 +231,8 @@ const {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="subjectDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createSubject">Create</el-button>
+        <el-button @click="subjectDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createSubject">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -248,8 +255,8 @@ const {
         <el-form-item :label="t('finance.description')" ><el-input v-model="accountForm.description" type="textarea" :rows="2" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="accountDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createFinanceAccount">Create</el-button>
+        <el-button @click="accountDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createFinanceAccount">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -265,8 +272,8 @@ const {
         <el-form-item :label="t('finance.remark')" ><el-input v-model="voucherForm.remark" type="textarea" :rows="2" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="voucherDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createVoucher">Create</el-button>
+        <el-button @click="voucherDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createVoucher">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -274,11 +281,11 @@ const {
       <el-form :model="arForm" label-width="130px">
         <el-form-item :label="t('finance.customer')" ><el-input v-model="arForm.customerOrSupplierName" /></el-form-item>
         <el-form-item :label="t('finance.amount')" ><el-input-number v-model="arForm.amount" :min="0" style="width:100%" /></el-form-item>
-        <el-form-item :label="t('finance.dueDate')" ><el-input v-model="arForm.dueDate" placeholder="YYYY-MM-DD" /></el-form-item>
+        <el-form-item :label="t('finance.dueDate')" ><el-input v-model="arForm.dueDate" :placeholder="t('finance.datePlaceholder')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="arDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createAr">Create</el-button>
+        <el-button @click="arDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createAr">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -286,11 +293,11 @@ const {
       <el-form :model="apForm" label-width="130px">
         <el-form-item :label="t('finance.supplier')" ><el-input v-model="apForm.customerOrSupplierName" /></el-form-item>
         <el-form-item :label="t('finance.amount')" ><el-input-number v-model="apForm.amount" :min="0" style="width:100%" /></el-form-item>
-        <el-form-item :label="t('finance.dueDate')" ><el-input v-model="apForm.dueDate" placeholder="YYYY-MM-DD" /></el-form-item>
+        <el-form-item :label="t('finance.dueDate')" ><el-input v-model="apForm.dueDate" :placeholder="t('finance.datePlaceholder')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="apDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createAp">Create</el-button>
+        <el-button @click="apDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createAp">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
   </div>
