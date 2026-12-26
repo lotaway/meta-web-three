@@ -19,6 +19,7 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { apiClient } from '@/src/lib/api'
 import { normalizeOrderList, type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
 import { useAuth } from '@/contexts/AuthContext'
+import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
 
 type OrderStatus = 'all' | 'unpaid' | 'undelivered' | 'received' | 'completed' | 'refund'
 type Translate = ReturnType<typeof useTranslation>['t']
@@ -29,14 +30,7 @@ type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 type SetOrders = React.Dispatch<React.SetStateAction<OrderDetailViewModel[]>>
 type PageNumRef = React.MutableRefObject<number>
 
-const STATUS_TABS: { key: OrderStatus; label: string }[] = [
-  { key: 'all', label: '全部' },
-  { key: 'unpaid', label: '待付款' },
-  { key: 'undelivered', label: '待发货' },
-  { key: 'received', label: '待收货' },
-  { key: 'completed', label: '已完成' },
-  { key: 'refund', label: '退款' },
-]
+const STATUS_TABS: OrderStatus[] = ['all', 'unpaid', 'undelivered', 'received', 'completed', 'refund']
 
 const STATUS_MAP: Record<OrderStatus, number | undefined> = {
   all: undefined,
@@ -128,6 +122,7 @@ interface OrdersLoadContext {
   setHasMore: SetBoolean
   setLoading: SetBoolean
   setLoadingMore: SetBoolean
+  t: Translate
 }
 
 async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
@@ -137,8 +132,7 @@ async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
     const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
     if (newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef)
   } catch (error) {
-    console.error('Failed to load orders:', error)
-    Alert.alert('Error', 'Failed to load orders.')
+    Alert.alert(ctx.t('common.error'), ctx.t('orders.load_failed'))
   } finally {
     ctx.setLoading(false)
     ctx.setLoadingMore(false)
@@ -157,21 +151,25 @@ function useListState(initialStatus: OrderStatus) {
 
 type ListState = ReturnType<typeof useListState>
 
-function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState): OrdersLoadContext {
+function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState, t: Translate): OrdersLoadContext {
   return {
     userId: userId ?? undefined, status, isRefresh,
     loading: state.loading, loadingMore: state.loadingMore, hasMore: state.hasMore,
     pageNumRef: state.pageNumRef, setOrders: state.setOrders, setHasMore: state.setHasMore,
-    setLoading: state.setLoading, setLoadingMore: state.setLoadingMore,
+    setLoading: state.setLoading, setLoadingMore: state.setLoadingMore, t,
   }
 }
 
-function createListActions(router: AppRouter, setActiveTab: (tab: OrderStatus) => void, loadOrders: (isRefresh?: boolean) => void) {
+function createListActions(router: AppRouter, setActiveTab: (tab: OrderStatus) => void, loadOrders: (isRefresh?: boolean) => void, t: Translate) {
   return {
     onSelectTab: setActiveTab,
     onOrderPress: (orderId: number) => router.push({ pathname: '/orders/[id]', params: { id: orderId } }),
     onLoadMore: () => loadOrders(false),
     onGoShopping: () => router.replace('/(tabs)'),
+    onCancel: (orderId: number) => showCancelConfirm(orderId, () => { void loadOrders(true) }, t),
+    onPay: (orderId: number) => router.push({ pathname: '/checkout', params: { orderId } }),
+    onConfirmReceive: (orderId: number) => showReceiveConfirm(orderId, () => { void loadOrders(true) }, t),
+    onRefund: (orderId: number) => router.push({ pathname: '/orders/[id]/refund', params: { id: orderId } }),
   }
 }
 
@@ -186,12 +184,12 @@ function useOrdersController() {
   const params = useLocalSearchParams()
   const state = useListState((params.status as OrderStatus) || 'all')
   const loadOrders = useCallback(
-    (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[state.activeTab], isRefresh, state)),
+    (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[state.activeTab], isRefresh, state, t)),
     [userId, state.activeTab, state.loading, state.loadingMore, state.hasMore]
   )
   React.useEffect(() => { loadOrders(true) }, [state.activeTab])
   useFocusEffect(useCallback(() => { loadOrders() }, [loadOrders]))
-  return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders) }
+  return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders, t) }
 }
 
 interface OrdersViewProps extends ListActions {
