@@ -44,3 +44,12 @@ ai:
     endpoint: http://localhost:8084
     timeout-ms: 5000
     retry-count: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers,threaddump,heapdump,env
+  endpoint:
+    health:
+      show-details: always
