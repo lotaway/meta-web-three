@@ -1,8 +1,6 @@
 import type { CommonResult } from '@/types/common'
 import http from '@/utils/http'
 
-// ==================== AI Shopping Admin API ====================
-
 export interface AiShoppingConfig {
   configKey: string
   configValue: string
@@ -30,7 +28,6 @@ export interface AiIndexStatus {
   collectionImage?: string
 }
 
-// List runtime config overrides
 export function listAiShoppingConfigsAPI() {
   return http<AiShoppingConfig[]>({
     url: '/api/admin/ai-shopping/config',
@@ -38,7 +35,6 @@ export function listAiShoppingConfigsAPI() {
   })
 }
 
-// Save runtime config override
 export function saveAiShoppingConfigAPI(data: Partial<AiShoppingConfig>) {
   return http<AiShoppingConfig>({
     url: '/api/admin/ai-shopping/config',
@@ -47,7 +43,6 @@ export function saveAiShoppingConfigAPI(data: Partial<AiShoppingConfig>) {
   })
 }
 
-// Delete runtime config override
 export function deleteAiShoppingConfigAPI(key: string) {
   return http<null>({
     url: `/api/admin/ai-shopping/config/${encodeURIComponent(key)}`,
@@ -55,7 +50,6 @@ export function deleteAiShoppingConfigAPI(key: string) {
   })
 }
 
-// Rebuild vector index (type: all | text | image)
 export function rebuildAiShoppingIndexAPI(type: string = 'all') {
   return http<{ started: boolean; type: string }>({
     url: '/api/admin/ai-shopping/index/rebuild',
@@ -64,7 +58,6 @@ export function rebuildAiShoppingIndexAPI(type: string = 'all') {
   })
 }
 
-// Get vector index status
 export function getAiShoppingIndexStatusAPI() {
   return http<AiIndexStatus>({
     url: '/api/admin/ai-shopping/index/status',
@@ -72,7 +65,6 @@ export function getAiShoppingIndexStatusAPI() {
   })
 }
 
-// Test AI provider connectivity (type: embedding | image | llm)
 export function testAiProviderAPI(type: string = 'embedding') {
   return http<{ success: boolean; type: string; responseTimeMs?: number; error?: string }>({
     url: '/api/admin/ai-shopping/provider/test',
@@ -81,7 +73,6 @@ export function testAiProviderAPI(type: string = 'embedding') {
   })
 }
 
-// Recent AI search logs
 export function getAiShoppingLogsAPI(limit: number = 50) {
   return http<AiSearchLog[]>({
     url: '/api/admin/ai-shopping/logs',
