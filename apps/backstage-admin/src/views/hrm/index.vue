@@ -66,7 +66,7 @@ const {
             <el-table-column prop="email" :label="t('hrm.email')" width="180" />
             <el-table-column prop="status" :label="t('hrm.status')" width="100">
               <template #default="{ row }">
-                <el-tag :type="getStatusType(row.status)">{{ row.status === 1 ? 'Active' : 'Inactive' }}</el-tag>
+                <el-tag :type="getStatusType(row.status)">{{ row.status === 1 ? t('hrm.statusActive') : t('hrm.statusInactive') }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="sort" :label="t('hrm.sortOrder')" width="80" />
@@ -88,7 +88,7 @@ const {
               <el-input v-model="deptFormData.departmentName" />
             </el-form-item>
             <el-form-item :label="t('hrm.parentDepartment')">
-              <el-select v-model="deptFormData.parentId" clearable placeholder="Root Department">
+              <el-select v-model="deptFormData.parentId" clearable :placeholder="t('hrm.rootDepartment')">
                 <el-option v-for="dept in deptList" :key="dept.id" :label="dept.departmentName" :value="dept.id!" />
               </el-select>
             </el-form-item>
@@ -127,7 +127,7 @@ const {
         <el-card class="search-card">
           <el-form :inline="true" :model="{}" class="search-form">
             <el-form-item :label="t('hrm.department')">
-              <el-select :model-value="selectedDeptId" @change="handleDeptChange" clearable placeholder="All Departments">
+              <el-select :model-value="selectedDeptId" @change="handleDeptChange" clearable :placeholder="t('hrm.allDepartments')">
                 <el-option v-for="dept in deptList" :key="dept.id" :label="dept.departmentName" :value="dept.id!" />
               </el-select>
             </el-form-item>
