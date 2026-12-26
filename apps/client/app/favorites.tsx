@@ -115,7 +115,7 @@ interface FavoritesViewProps extends FavoritesState, FavoritesActions {
 function FavoritesHeader({ colors, t, handleBack, withBorder }: Pick<FavoritesViewProps, 'colors' | 't' | 'handleBack'> & { withBorder?: boolean }) {
   return (
     <View style={withBorder ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('favorites.title')}</Text>
