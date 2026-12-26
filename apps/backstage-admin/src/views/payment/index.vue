@@ -136,9 +136,6 @@ const {
                 <el-button v-if="row.status === 'PENDING'" type="primary" size="small" @click="handleReviewKYC(row as UserKYC)">
                   {{ t('payment.review') }}
                 </el-button>
-                <el-button type="info" size="small" @click="handleViewKYC(row as UserKYC)">
-                  {{ t('common.view') }}
-                </el-button>
               </template>
             </el-table-column>
           </el-table>
