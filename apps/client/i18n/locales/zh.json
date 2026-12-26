@@ -179,6 +179,7 @@
     "confirm_receive_success": "确认收货成功",
     "confirm_receive_failed": "确认收货失败",
     "load_failed": "加载失败",
+    "create_conversation_failed": "创建客服会话失败",
     "not_found": "订单不存在",
     "address_title": "收货地址",
     "products_title": "商品信息",
