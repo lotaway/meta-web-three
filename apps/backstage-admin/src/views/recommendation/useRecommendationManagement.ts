@@ -12,7 +12,7 @@ import {
   type RecommendationRuleQueryParams,
   type CreateRecommendationRuleParams
 } from '@/apis/recommendation'
-import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE } from '@/constants'
+import { DEFAULT_PAGE_SIZE } from '@/constants'
 import { t } from '@/locales'
 
 export const useRecommendationManagement = () => {
