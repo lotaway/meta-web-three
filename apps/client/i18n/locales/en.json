@@ -131,6 +131,18 @@
     "postcode_label": "Post Code",
     "postcode_placeholder": "Enter post code (optional)"
   },
+  "cart": {
+    "loading": "Loading cart...",
+    "empty": "Your cart is empty",
+    "goShopping": "Continue shopping",
+    "decreaseQuantity": "Decrease quantity for {{productName}}",
+    "increaseQuantity": "Increase quantity for {{productName}}",
+    "selectItem": "Select {{productName}}",
+    "removeItem": "Remove {{productName}}",
+    "selectAll": "Select all",
+    "total": "Total",
+    "checkout": "Checkout",
+  },
   "orders": {
     "open_order": "Open order {{orderNo}}",
     "title": "My Orders",
