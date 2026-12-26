@@ -1,6 +1,7 @@
 package com.metawebthree.user.application.dto;
 
 import com.metawebthree.common.utils.UserRole;
+import com.metawebthree.common.security.EncryptField;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,6 +17,7 @@ public class UserDTO {
     private String username;
     private String nickname;
     private String avatar;
+    @EncryptField
     private String email;
     private String password;
     private UserRole userRoleId;
