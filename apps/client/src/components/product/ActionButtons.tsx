@@ -111,7 +111,7 @@ function createServiceHandler(productId: number | undefined, t: Translate) {
   }
 }
 
-function BottomIconButton({ name, label, color, onPress }: {
+function BottomIconButton({ name, label, color, onPress, accessibilityState }: {
   name: React.ComponentProps<typeof IconSymbol>['name'];
   label: string;
   color: string;
