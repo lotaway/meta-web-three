@@ -345,5 +345,30 @@
     "mark_all_failed": "全部标记已读失败",
     "delete_failed": "删除通知失败",
     "item_accessibility": "{{title}}。{{content}}"
+  },
+  "brandAttention": {
+    "title": "品牌关注",
+    "empty": "暂无关注品牌",
+    "back": "返回",
+    "remove": "取消关注",
+    "removeTitle": "取消品牌关注",
+    "removeConfirm": "确定取消关注该品牌吗？",
+    "removeBrand": "取消关注 {{name}}",
+    "loadFailed": "加载关注品牌失败",
+    "deleteFailed": "取消品牌关注失败"
+  },
+  "browseHistory": {
+    "title": "浏览历史",
+    "empty": "暂无浏览历史",
+    "back": "返回",
+    "clear": "清空",
+    "clearConfirmTitle": "清空浏览历史",
+    "clearConfirmMessage": "确定要清空全部浏览历史吗？",
+    "clearSuccess": "浏览历史已清空",
+    "clearFailed": "清空浏览历史失败",
+    "loadFailed": "加载浏览历史失败",
+    "deleteFailed": "删除浏览记录失败",
+    "openProduct": "打开商品 {{name}}",
+    "deleteProduct": "从浏览历史删除 {{name}}"
   }
 }
