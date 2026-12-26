@@ -131,7 +131,7 @@ async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
   try {
     const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
     if (newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef)
-  } catch (error) {
+  } catch {
     Alert.alert(ctx.t('common.error'), ctx.t('orders.load_failed'))
   } finally {
     ctx.setLoading(false)
@@ -185,7 +185,7 @@ function useOrdersController() {
   const state = useListState((params.status as OrderStatus) || 'all')
   const loadOrders = useCallback(
     (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[state.activeTab], isRefresh, state, t)),
-    [userId, state.activeTab, state.loading, state.loadingMore, state.hasMore]
+    [userId, state.activeTab, state.loading, state.loadingMore, state.hasMore, t]
   )
   React.useEffect(() => { loadOrders(true) }, [state.activeTab])
   useFocusEffect(useCallback(() => { loadOrders() }, [loadOrders]))
