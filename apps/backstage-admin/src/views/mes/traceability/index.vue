@@ -20,7 +20,7 @@
           </el-button>
         </div>
 
-        <el-table v-loading="listLoading" :data="recordList" border style="width: 100%">
+        <el-table v-loading="listLoading" :data="filteredRecordList" border style="width: 100%">
           <el-table-column type="expand">
             <template #default="{ row }">
               <div v-if="row.relations && row.relations.length > 0" style="padding: 12px;">
@@ -39,7 +39,7 @@
                       </el-tag>
                     </template>
                   </el-table-column>
-                  <el-table-column :label="'Qty'" prop="quantity" width="60" />
+                  <el-table-column :label="t('mes.traceability.quantity')" prop="quantity" width="60" />
                 </el-table>
               </div>
               <el-empty v-else :description="t('mes.traceability.noRecords')" />
@@ -312,235 +312,41 @@
 
 <script setup lang="ts">
 import { Search, Plus } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  getTraceRecordListAPI,
-  createTraceRecordAPI,
-  deleteTraceRecordAPI,
-  forwardTraceAPI,
-  backwardTraceAPI,
-  getTraceChainAPI,
-  type TraceRecord,
-  type TraceChain,
-  type TraceType,
-  type TraceSource,
-} from '@/apis/traceability-mes'
+import type { TraceRecord } from '@/apis/traceability-mes'
+import { useTraceability } from './useTraceability'
 
 const { t } = useI18n()
 
-const activeTab = ref('records')
-const listLoading = ref(false)
-const chainLoading = ref(false)
-
-const listQuery = ref({
-  traceCode: '',
-  batchNo: '',
-  productCode: '',
-  sn: '',
-})
-
-const recordList = ref<TraceRecord[]>([])
-
-const chainQuery = ref({ traceCode: '' })
-const chainResult = ref<TraceChain>({ root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] })
-const forwardList = ref<TraceRecord[]>([])
-const backwardList = ref<TraceRecord[]>([])
-const chainError = ref('')
-
-const createDialogVisible = ref(false)
-const createSubmitting = ref(false)
-const createForm = ref({
-  traceCode: '',
-  traceType: 'PRODUCT' as TraceType,
-  productCode: '',
-  productName: '',
-  batchNo: '',
-  sn: '',
-  source: '' as TraceSource | '',
-  workOrderNo: '',
-})
-
-const traceTypeOptions = [
-  { value: 'PRODUCT', label: t('mes.traceability.traceTypePRODUCT') },
-  { value: 'BATCH', label: t('mes.traceability.traceTypeBATCH') },
-  { value: 'MATERIAL', label: t('mes.traceability.traceTypeMATERIAL') },
-  { value: 'SN', label: t('mes.traceability.traceTypeSN') },
-  { value: 'WORK_ORDER', label: t('mes.traceability.traceTypeWORK_ORDER') },
-  { value: 'PROCESS', label: t('mes.traceability.traceTypePROCESS') },
-  { value: 'QC', label: t('mes.traceability.traceTypeQC') },
-  { value: 'EQUIPMENT', label: t('mes.traceability.traceTypeEQUIPMENT') },
-  { value: 'OPERATOR', label: t('mes.traceability.traceTypeOPERATOR') },
-]
-
-const sourceOptions = [
-  { value: 'WORK_ORDER', label: t('mes.traceability.sourceWORK_ORDER') },
-  { value: 'PRODUCTION_TASK', label: t('mes.traceability.sourcePRODUCTION_TASK') },
-  { value: 'MATERIAL_ISSUE', label: t('mes.traceability.sourceMATERIAL_ISSUE') },
-  { value: 'QC_INSPECTION', label: t('mes.traceability.sourceQC_INSPECTION') },
-  { value: 'EQUIPMENT', label: t('mes.traceability.sourceEQUIPMENT') },
-  { value: 'ANDON', label: t('mes.traceability.sourceANDON') },
-]
-
-function getRelationTagType(rt: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    CONSUMED: 'warning', SPLIT_FROM: 'primary', PARENT: 'info', BIND: 'success',
-  }
-  return map[rt] || 'info'
-}
-
-function formatDateTime(dateStr: string) {
-  if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleString()
-}
-
-async function getList() {
-  listLoading.value = true
-  try {
-    const params: Record<string, unknown> = {}
-    if (listQuery.value.batchNo) params.batchNo = listQuery.value.batchNo
-    if (listQuery.value.productCode) params.productCode = listQuery.value.productCode
-    if (listQuery.value.sn) params.sn = listQuery.value.sn
-    const res = await getTraceRecordListAPI(params)
-    recordList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.traceability.loadFailed'))
-  } finally {
-    listLoading.value = false
-  }
-}
-
-function handleFilter() {
-  getList()
-}
-
-function handleCreate() {
-  createForm.value = {
-    traceCode: '',
-    traceType: 'PRODUCT',
-    productCode: '',
-    productName: '',
-    batchNo: '',
-    sn: '',
-    source: '',
-    workOrderNo: '',
-  }
-  createDialogVisible.value = true
-}
-
-function buildCreatePayload() {
-  return {
-    traceCode: createForm.value.traceCode,
-    traceType: createForm.value.traceType,
-    productCode: createForm.value.productCode || undefined,
-    productName: createForm.value.productName || undefined,
-    batchNo: createForm.value.batchNo || undefined,
-    sn: createForm.value.sn || undefined,
-    source: createForm.value.source || undefined,
-    workOrderNo: createForm.value.workOrderNo || undefined,
-  }
-}
-
-async function submitCreate() {
-  if (!createForm.value.traceCode) {
-    ElMessage.warning('Please enter trace code')
-    return
-  }
-  createSubmitting.value = true
-  try {
-    await createTraceRecordAPI(buildCreatePayload() as any)
-    ElMessage.success(t('mes.traceability.createSuccess'))
-    createDialogVisible.value = false
-    getList()
-  } catch {
-    ElMessage.error(t('common.submitFailed'))
-  } finally {
-    createSubmitting.value = false
-  }
-}
-
-async function handleDelete(row: TraceRecord) {
-  try {
-    await ElMessageBox.confirm(t('mes.traceability.deleteConfirm'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await deleteTraceRecordAPI(row.id!)
-    ElMessage.success(t('mes.traceability.deleteSuccess'))
-    getList()
-  } catch { /* cancel */ }
-}
-
-async function handleForwardTrace(row: TraceRecord) {
-  activeTab.value = 'chain'
-  chainQuery.value.traceCode = row.traceCode
-  await handleForwardChain()
-}
-
-async function handleChainQuery() {
-  chainError.value = ''
-  forwardList.value = []
-  backwardList.value = []
-  chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
-  if (!chainQuery.value.traceCode) {
-    chainError.value = 'Please enter a trace code'
-    return
-  }
-  chainLoading.value = true
-  try {
-    const res = await getTraceChainAPI(chainQuery.value.traceCode)
-    chainResult.value = res.data
-  } catch {
-    chainError.value = 'Trace code not found or query failed'
-  } finally {
-    chainLoading.value = false
-  }
-}
-
-async function handleForwardChain() {
-  chainError.value = ''
-  forwardList.value = []
-  chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
-  if (!chainQuery.value.traceCode) {
-    chainError.value = 'Please enter a trace code'
-    return
-  }
-  chainLoading.value = true
-  try {
-    const res = await forwardTraceAPI(chainQuery.value.traceCode)
-    forwardList.value = res.data || []
-  } catch {
-    chainError.value = 'Forward trace query failed'
-  } finally {
-    chainLoading.value = false
-  }
-}
-
-async function handleBackwardChain() {
-  chainError.value = ''
-  backwardList.value = []
-  chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
-  if (!chainQuery.value.traceCode) {
-    chainError.value = 'Please enter a trace code'
-    return
-  }
-  chainLoading.value = true
-  try {
-    const res = await backwardTraceAPI(chainQuery.value.traceCode)
-    backwardList.value = res.data || []
-  } catch {
-    chainError.value = 'Backward trace query failed'
-  } finally {
-    chainLoading.value = false
-  }
-}
-
-async function handleFullChain() {
-  await handleChainQuery()
-}
-
-onMounted(() => {
-  getList()
-})
+const {
+  activeTab,
+  listLoading,
+  chainLoading,
+  listQuery,
+  filteredRecordList,
+  chainQuery,
+  chainResult,
+  forwardList,
+  backwardList,
+  chainError,
+  createDialogVisible,
+  createSubmitting,
+  createForm,
+  traceTypeOptions,
+  sourceOptions,
+  getRelationTagType,
+  formatDateTime,
+  getList,
+  handleFilter,
+  handleCreate,
+  submitCreate,
+  handleDelete,
+  handleForwardTrace,
+  handleChainQuery,
+  handleForwardChain,
+  handleBackwardChain,
+  handleFullChain
+} = useTraceability()
 </script>
 
 <style scoped>
