@@ -8,6 +8,9 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -61,10 +64,12 @@ public class KafkaEventConsumer implements EventConsumer {
         }
     }
 
+    @PostConstruct
     public void init() {
         start();
     }
 
+    @PreDestroy
     public void shutdown() {
         stop();
     }
