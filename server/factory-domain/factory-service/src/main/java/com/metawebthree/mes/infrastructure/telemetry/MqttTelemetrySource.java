@@ -67,6 +67,7 @@ public class MqttTelemetrySource implements TelemetrySource {
 
     private void handleMessage(String topic, String payload) {
         List<TelemetryPoint> points = normalize(topic, payload);
+        if (points.isEmpty()) return;
         Consumer<TelemetryPoint> target = consumer;
         if (target == null) {
             IllegalStateException error = new IllegalStateException("No telemetry consumer is registered");
@@ -80,7 +81,13 @@ public class MqttTelemetrySource implements TelemetrySource {
     private List<TelemetryPoint> normalize(String topic, String payload) {
         try {
             Map<String, Object> data = objectMapper.readValue(payload, Map.class);
-            return normalizer.normalize(topic, data);
+            List<TelemetryPoint> points = normalizer.normalize(topic, data);
+            if (points.isEmpty()) {
+                IllegalArgumentException error = new IllegalArgumentException("MQTT payload contains no telemetry points");
+                recordFailure(topic, payload, null, "NORMALIZATION", error);
+                log.warn("Persisted MQTT telemetry without normalized points from {}", topic);
+            }
+            return points;
         } catch (Exception e) {
             recordFailure(topic, payload, null, "NORMALIZATION", e);
             log.error("Persisted invalid MQTT telemetry from {}", topic, e);
