@@ -37,6 +37,7 @@ interface CheckoutItemParam {
 type CartHook = ReturnType<typeof useCart>;
 type CartItemFromHook = CartHook['items'][number];
 type AppColors = typeof Colors.light;
+type Translate = ReturnType<typeof useTranslation>['t'];
 type SetChecked = React.Dispatch<React.SetStateAction<Set<number>>>;
 
 function toggleChecked(itemId: number, checkedItems: Set<number>, setCheckedItems: SetChecked) {
@@ -129,7 +130,7 @@ type CartHandlers = ReturnType<typeof createCartHandlers>;
 
 interface CartViewProps extends CartController, CartHandlers {}
 
-function LoadingView({ colors, t }: { colors: AppColors; t: (key: string) => string }) {
+function LoadingView({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={[styles.container, styles.empty, { backgroundColor: colors.background }]}>
       <Text style={[styles.emptyText, { color: colors.fontColorDisabled }]}>{t('cart.loading')}</Text>
@@ -149,7 +150,7 @@ function EmptyCartView({ colors, t, onGoShopping }: { colors: AppColors; t: (key
   );
 }
 
-function QuantityStepper({ item, onUpdateQuantity, t }: { item: ShoppingCartItem; onUpdateQuantity: CartHandlers['onUpdateQuantity']; t: (key: string, options?: Record<string, unknown>) => string }) {
+function QuantityStepper({ item, onUpdateQuantity, t }: { item: ShoppingCartItem; onUpdateQuantity: CartHandlers['onUpdateQuantity']; t: Translate }) {
   return (
     <View style={styles.stepBox}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.decreaseQuantity', { productName: item.productName })} onPress={() => onUpdateQuantity(item.id, -1)} style={styles.stepBtn}>
