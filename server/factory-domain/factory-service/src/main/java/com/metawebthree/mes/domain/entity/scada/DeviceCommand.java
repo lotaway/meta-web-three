@@ -13,6 +13,9 @@ public class DeviceCommand {
     private LocalDateTime createdAt;
     private LocalDateTime executedAt;
     private String resultMessage;
+    private int publishAttempts;
+    private LocalDateTime lastPublishAttemptAt;
+    private String lastPublishError;
 
     public enum CommandType {
         START, STOP, RESET, SET_PARAMETER, CALIBRATE, SET_SPEED, SET_TEMPERATURE, CUSTOM
@@ -32,18 +35,36 @@ public class DeviceCommand {
         this.createdAt = LocalDateTime.now();
     }
 
-    public void markSent() { this.status = CommandStatus.SENT; }
+    public void markPublishAttempted() {
+        this.publishAttempts++;
+        this.lastPublishAttemptAt = LocalDateTime.now();
+    }
+
+    public void markPublishFailed(String error) {
+        this.lastPublishError = error == null || error.isBlank()
+            ? "MQTT publish failed without an error message"
+            : error.substring(0, Math.min(error.length(), 2000));
+    }
+
+    public void markSent() {
+        this.status = CommandStatus.SENT;
+        this.lastPublishError = null;
+    }
+
     public void markDelivered() { this.status = CommandStatus.DELIVERED; }
+
     public void markExecuted(String result) {
         this.status = CommandStatus.EXECUTED;
         this.executedAt = LocalDateTime.now();
         this.resultMessage = result;
     }
+
     public void markFailed(String error) {
         this.status = CommandStatus.FAILED;
         this.executedAt = LocalDateTime.now();
         this.resultMessage = error;
     }
+
     public void markTimeout() { this.status = CommandStatus.TIMEOUT; }
 
     public Long getId() { return id; }
@@ -66,4 +87,10 @@ public class DeviceCommand {
     public void setExecutedAt(LocalDateTime executedAt) { this.executedAt = executedAt; }
     public String getResultMessage() { return resultMessage; }
     public void setResultMessage(String resultMessage) { this.resultMessage = resultMessage; }
+    public int getPublishAttempts() { return publishAttempts; }
+    public void setPublishAttempts(int publishAttempts) { this.publishAttempts = publishAttempts; }
+    public LocalDateTime getLastPublishAttemptAt() { return lastPublishAttemptAt; }
+    public void setLastPublishAttemptAt(LocalDateTime lastPublishAttemptAt) { this.lastPublishAttemptAt = lastPublishAttemptAt; }
+    public String getLastPublishError() { return lastPublishError; }
+    public void setLastPublishError(String lastPublishError) { this.lastPublishError = lastPublishError; }
 }
