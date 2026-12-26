@@ -126,7 +126,12 @@ interface OrdersLoadContext {
 }
 
 async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
-  if (!ctx.userId || ctx.loading || ctx.loadingMore) return
+  if (!ctx.userId) {
+    ctx.setLoading(false)
+    ctx.setLoadingMore(false)
+    return
+  }
+  if (ctx.loading || ctx.loadingMore) return
   if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMore, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef)) return
   try {
     const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
