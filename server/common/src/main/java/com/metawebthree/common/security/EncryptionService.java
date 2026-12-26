@@ -116,6 +116,12 @@ public class EncryptionService {
      * @return Encrypted phone
      */
     public String encryptPhone(String phone) {
+        if (phone == null || phone.isEmpty()) {
+            return phone;
+        }
+        if (isPlainPhone(phone)) {
+            return encrypt(phone);
+        }
         return encryptIfNeeded(phone);
     }
 
@@ -137,6 +143,10 @@ public class EncryptionService {
         return isCiphertext(value) ? decrypt(value) : value;
     }
 
+    private boolean isPlainPhone(String value) {
+        return value.matches("[+()0-9\\s-]+");
+    }
+
     private boolean isCiphertext(String value) {
         try {
             byte[] decoded = Base64.getDecoder().decode(value);
@@ -153,7 +163,10 @@ public class EncryptionService {
      * @return Decrypted phone number
      */
     public String decryptPhone(String encryptedPhone) {
-        return decryptIfEncrypted(encryptedPhone);
+        if (encryptedPhone == null || encryptedPhone.isEmpty() || isPlainPhone(encryptedPhone)) {
+            return encryptedPhone;
+        }
+        return decrypt(encryptedPhone);
     }
     
     /**
@@ -186,7 +199,10 @@ public class EncryptionService {
      * @return Encrypted email
      */
     public String encryptEmail(String email) {
-        return encryptIfNeeded(email);
+        if (email == null || email.isEmpty()) {
+            return email;
+        }
+        return email.contains("@") ? encrypt(email) : encryptIfNeeded(email);
     }
     
     /**
@@ -196,7 +212,10 @@ public class EncryptionService {
      * @return Decrypted email
      */
     public String decryptEmail(String encryptedEmail) {
-        return decryptIfEncrypted(encryptedEmail);
+        if (encryptedEmail == null || encryptedEmail.isEmpty() || encryptedEmail.contains("@")) {
+            return encryptedEmail;
+        }
+        return decrypt(encryptedEmail);
     }
     
     /**
