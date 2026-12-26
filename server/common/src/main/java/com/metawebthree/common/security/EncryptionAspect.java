@@ -48,12 +48,15 @@ public class EncryptionAspect {
     }
 
     private void encryptFields(Object value) {
+        if (value == null) {
+            return;
+        }
         if (value instanceof ApiResponse<?> response) {
             encryptFields(response.getData());
             return;
         }
         if (value instanceof IPage<?> page) {
-            page.getRecords().forEach(this::encryptFields);
+            if (page.getRecords() != null) {\n                page.getRecords().forEach(this::encryptFields);\n            }
             return;
         }
         if (value instanceof Iterable<?> values) {
@@ -87,12 +90,15 @@ public class EncryptionAspect {
     }
 
     private void decryptFields(Object value) {
+        if (value == null) {
+            return;
+        }
         if (value instanceof ApiResponse<?> response) {
             decryptFields(response.getData());
             return;
         }
         if (value instanceof IPage<?> page) {
-            page.getRecords().forEach(this::decryptFields);
+            if (page.getRecords() != null) {\n                page.getRecords().forEach(this::decryptFields);\n            }
             return;
         }
         if (value instanceof Iterable<?> values) {
