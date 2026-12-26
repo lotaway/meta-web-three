@@ -2,9 +2,12 @@ package com.metawebthree.mes.interfaces.controller;
 
 import com.metawebthree.common.MesPermissions;
 import com.metawebthree.common.annotations.RequirePermission;
+import com.metawebthree.common.constants.HeaderConstants;
+import com.metawebthree.mes.application.telemetry.TelemetryFailureService;
 import com.metawebthree.mes.domain.entity.scada.DeviceCommand;
 import com.metawebthree.mes.domain.entity.scada.DeviceCommand.CommandType;
 import com.metawebthree.mes.domain.entity.scada.TelemetryRecord;
+import com.metawebthree.mes.infrastructure.persistence.dataobject.ScadaTelemetryFailureDO;
 import com.metawebthree.mes.domain.repository.scada.DeviceCommandRepository;
 import com.metawebthree.mes.domain.repository.scada.TelemetryRecordRepository;
 import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
@@ -21,13 +24,16 @@ public class ScadaController {
     private final ScadaDomainService scadaDomainService;
     private final TelemetryRecordRepository telemetryRecordRepository;
     private final DeviceCommandRepository deviceCommandRepository;
+    private final TelemetryFailureService telemetryFailureService;
 
     public ScadaController(ScadaDomainService scadaDomainService,
             TelemetryRecordRepository telemetryRecordRepository,
-            DeviceCommandRepository deviceCommandRepository) {
+            DeviceCommandRepository deviceCommandRepository,
+            TelemetryFailureService telemetryFailureService) {
         this.scadaDomainService = scadaDomainService;
         this.telemetryRecordRepository = telemetryRecordRepository;
         this.deviceCommandRepository = deviceCommandRepository;
+        this.telemetryFailureService = telemetryFailureService;
     }
 
     @PostMapping("/telemetry/ingest")
@@ -53,6 +59,25 @@ public class ScadaController {
             @RequestParam String end) {
         return ResponseEntity.ok(scadaDomainService.getTelemetryByRange(
                 equipmentCode, LocalDateTime.parse(start), LocalDateTime.parse(end)));
+    }
+
+    @GetMapping("/telemetry/failures")
+    @RequirePermission(MesPermissions.SCADA_TELEMETRY_READ)
+    public ResponseEntity<List<ScadaTelemetryFailureDO>> getTelemetryFailures(
+            @RequestParam(defaultValue = "100") int limit) {
+        return ResponseEntity.ok(telemetryFailureService.findOpen(limit));
+    }
+
+    @PostMapping("/telemetry/failures/{id}/resolve")
+    @RequirePermission(MesPermissions.SCADA_TELEMETRY_FAILURE_MANAGE)
+    public ResponseEntity<Void> resolveTelemetryFailure(
+            @PathVariable Long id,
+            @RequestHeader(HeaderConstants.USER_ID) String resolvedBy,
+            @RequestBody ResolveTelemetryFailureRequest request) {
+        if (!telemetryFailureService.resolve(id, resolvedBy, request.getResolutionNote())) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/commands")
@@ -145,6 +170,18 @@ public class ScadaController {
 
         public void setCollectTime(LocalDateTime collectTime) {
             this.collectTime = collectTime;
+        }
+    }
+
+    public static class ResolveTelemetryFailureRequest {
+        private String resolutionNote;
+
+        public String getResolutionNote() {
+            return resolutionNote;
+        }
+
+        public void setResolutionNote(String resolutionNote) {
+            this.resolutionNote = resolutionNote;
         }
     }
 
