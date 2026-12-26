@@ -1,6 +1,7 @@
 import React from 'react'
 import { View, Text, TouchableOpacity, Modal, FlatList } from 'react-native'
 import { IconSymbol } from '@/components/ui/IconSymbol'
+import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 
 interface AvailableCoupon {
@@ -63,12 +64,13 @@ function SelectedCouponBadge({
   colors,
   onClearCoupon,
 }: CouponBadgeProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponSelected}>
       <Text style={[styles.couponSelectedText, { color: colors.primary }]}>
         -¥{coupon.amount}
       </Text>
-      <TouchableOpacity onPress={onClearCoupon} style={styles.clearCouponBtn}>
+      <TouchableOpacity onPress={onClearCoupon} style={styles.clearCouponBtn} accessibilityRole="button" accessibilityLabel={t('cart.clearCoupon')}>
         <IconSymbol name="xmark.circle.fill" size={18} color={colors.fontColorDisabled} />
       </TouchableOpacity>
     </View>
@@ -113,10 +115,13 @@ function CouponSummaryRow({
   onOpenCouponSelector,
   ...rowProps
 }: Pick<CouponSectionProps, 'selectedCoupon' | 'colors' | 'onOpenCouponSelector' | 'onClearCoupon'>) {
+  const { t } = useTranslation()
   return (
     <TouchableOpacity
       style={[styles.section, { backgroundColor: colors.background }]}
       onPress={onOpenCouponSelector}
+      accessibilityRole="button"
+      accessibilityLabel={selectedCoupon ? `${selectedCoupon.name}, ¥${selectedCoupon.amount}` : t('cart.selectCoupon')}
     >
       <CouponRowContent {...rowProps} colors={colors} />
     </TouchableOpacity>
@@ -157,6 +162,8 @@ function CouponItem({ coupon, colors, onSelectCoupon }: CouponItemProps) {
     <TouchableOpacity
       style={[styles.couponItem, { borderColor: colors.border }]}
       onPress={() => onSelectCoupon(coupon)}
+      accessibilityRole="button"
+      accessibilityLabel={`${coupon.name}, ¥${coupon.amount}, 满¥${coupon.minPoint}可用`}
     >
       <CouponAmount coupon={coupon} colors={colors} />
       <View style={[styles.couponItemDivider, { backgroundColor: colors.border }]} />
@@ -207,12 +214,13 @@ function CouponModalHeader({
   colors: CouponColors
   onCloseModal: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
       <Text style={[styles.modalTitle, { color: colors.fontColorDark }]}>
         选择优惠券
       </Text>
-      <TouchableOpacity onPress={onCloseModal}>
+      <TouchableOpacity onPress={onCloseModal} accessibilityRole="button" accessibilityLabel={t('common.close')}>
         <IconSymbol name="xmark" size={24} color={colors.fontColorBase} />
       </TouchableOpacity>
     </View>
