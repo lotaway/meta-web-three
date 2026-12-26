@@ -246,6 +246,21 @@
     "load_failed_title": "Error",
     "load_failed": "Failed to load the favorite status."
   },
+  "wallet": {
+    "title": "My wallet",
+    "availablePoints": "Available points",
+    "pointsUnit": "points",
+    "assetDetails": "Asset details",
+    "points": "Points",
+    "growth": "Growth value",
+    "commissionBalance": "Commission balance",
+    "loadFailed": "Failed to load wallet data",
+    "actions": {
+      "topUp": "Top up points",
+      "withdraw": "Withdraw points",
+      "transactions": "Transaction history",
+    },
+  },
   "home": {
     "categories": {
       "topic": "Topic",
