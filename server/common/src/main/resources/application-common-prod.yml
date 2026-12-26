@@ -17,6 +17,9 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
 spring.quartz.jdbc.initialize-schema: never
+dubbo:
+  registry:
+    group: /prod/metawebthree/dubbo
 logging:
   level:
     com.metawebthree: ERROR

@@ -217,6 +217,15 @@ The internal token secret is not supplied by common defaults or Compose fallback
 
 The import filter in `META-INF/spring.factories` additionally gates Spring Boot Redis data/health, Kafka, Quartz and RocketMQ auto-configurations. It does not filter JDBC/DataSource/JPA or MyBatis-Plus auto-configurations: those remain available to services that explicitly declare the corresponding dependencies. Common's own database defaults are gated separately by `storage.database.enabled`.
 
+## Profile and deployment boundaries
+
+| Deployment configuration | Services | Spring Cloud Zookeeper discovery root | Dubbo registry group | Data stores |
+| --- | --- | --- | --- | --- |
+| `docker-compose.server.yml` | All services in the server stack | Default dev namespace | `/dev/metawebthree/dubbo` | Development LAN PostgreSQL/Redis settings from `application-common-dev.yml` |
+| `docker-compose.digital-twin.yml` overlay | `gateway`, `factory-service`, `mall-user-service` | `/prod/metawebthree` | `/prod/metawebthree/dubbo` | Compose PostgreSQL/Redis with required credentials |
+
+The digital-twin overlay changes only the three services that form its authenticated gateway/user/factory path. Other services retain the server stack dev profile and are not silently moved to the production registry or data stores. Production Zookeeper discovery and Dubbo registry namespaces are kept aligned so dev consumers cannot accidentally discover production providers through the same registry group.
+
 ## Service capability enablement matrix
 
 The table records the explicit switches currently declared in each service's main `application.yml`. It is a configuration inventory, not a substitute for checking every injection point or profile-specific override.
