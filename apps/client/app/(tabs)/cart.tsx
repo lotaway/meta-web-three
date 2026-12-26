@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -137,11 +138,12 @@ function LoadingView({ colors }: { colors: AppColors }) {
 }
 
 function EmptyCartView({ colors }: { colors: AppColors }) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.container, styles.empty, { backgroundColor: colors.background }]}>
       <IconSymbol name="cart.fill" size={100} color={colors.fontColorDisabled} />
       <Text style={[styles.emptyText, { color: colors.fontColorDisabled }]}>购物车竟然是空的</Text>
-      <TouchableOpacity style={[styles.emptyBtn, { backgroundColor: colors.primary }]} onPress={() => router.push('/(tabs)')} accessibilityRole="button">
+      <TouchableOpacity style={[styles.emptyBtn, { backgroundColor: colors.primary }]} onPress={() => router.push('/(tabs)')} accessibilityRole="button" accessibilityLabel={t('orders.go_shopping')}>
         <Text style={styles.emptyBtnText}>去逛逛</Text>
       </TouchableOpacity>
     </View>
