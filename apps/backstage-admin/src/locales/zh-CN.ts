@@ -3217,6 +3217,10 @@ export default {
       modifySuccess: '修改成功',
       createSuccess: '提交成功',
     },
+    productAttr: {
+      valueRequired: '属性值不能为空',
+            valueDuplicate: '属性值不能重复',
+    },
   },
   home: {
     todayOrders: '今日订单总数',
