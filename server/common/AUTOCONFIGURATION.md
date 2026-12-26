@@ -226,6 +226,10 @@ The import filter in `META-INF/spring.factories` additionally gates Spring Boot 
 
 The digital-twin overlay changes only the three services that form its authenticated gateway/user/factory path. Other services retain the server stack dev profile and are not silently moved to the production registry or data stores. Production Zookeeper discovery and Dubbo registry namespaces are kept aligned so dev consumers cannot accidentally discover production providers through the same registry group.
 
+## Service component-scan boundary
+
+The 14 service application classes were statically reviewed. Their component-scan roots are service-owned packages; none scans `com.metawebthree.common` or uses a broad common-package `@ComponentScan`. Common beans are loaded through `AutoConfiguration.imports`; `spring.factories` is limited to `LocalConfig` and `CommonOptionalAutoConfigurationImportFilter`. This prevents common stereotype classes from bypassing their auto-configuration import conditions through service component scanning.
+
 ## Service capability enablement matrix
 
 The table records the explicit switches currently declared in each service's main `application.yml`. It is a configuration inventory, not a substitute for checking every injection point or profile-specific override.
