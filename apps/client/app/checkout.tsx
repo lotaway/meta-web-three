@@ -83,7 +83,7 @@ export default function CheckoutScreen() {
     return <CheckoutMessage colors={colors} message={t('common.loading')} />
   }
   if (!state.orderInfo) {
-    return <CheckoutMessage colors={colors} message={t('orders.order_not_found')} />
+    return <CheckoutMessage colors={colors} message={t('orders.not_found')} />
   }
   return (
     <CheckoutView
