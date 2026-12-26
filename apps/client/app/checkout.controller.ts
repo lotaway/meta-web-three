@@ -14,18 +14,6 @@ type PayMethod = 'wechat' | 'alipay' | 'stripe'
 export type CheckoutColors = typeof Colors.light
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 
-interface PayMethodOption {
-  id: PayMethod
-  name: string
-  icon: string
-}
-
-const PAY_METHODS: PayMethodOption[] = [
-  { id: 'wechat', name: '微信支付', icon: 'weixin' },
-  { id: 'alipay', name: '支付宝', icon: 'alipay' },
-  { id: 'stripe', name: '银行卡', icon: 'creditcard' },
-]
-
 interface OrderInfo {
   orderId: number
   amount: number
