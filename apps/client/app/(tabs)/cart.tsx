@@ -141,7 +141,7 @@ function EmptyCartView({ colors }: { colors: AppColors }) {
     <View style={[styles.container, styles.empty, { backgroundColor: colors.background }]}>
       <IconSymbol name="cart.fill" size={100} color={colors.fontColorDisabled} />
       <Text style={[styles.emptyText, { color: colors.fontColorDisabled }]}>购物车竟然是空的</Text>
-      <TouchableOpacity style={[styles.emptyBtn, { backgroundColor: colors.primary }]}>
+      <TouchableOpacity style={[styles.emptyBtn, { backgroundColor: colors.primary }]} onPress={() => router.push('/(tabs)')} accessibilityRole="button">
         <Text style={styles.emptyBtnText}>去逛逛</Text>
       </TouchableOpacity>
     </View>
