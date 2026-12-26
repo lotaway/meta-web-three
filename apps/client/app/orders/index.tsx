@@ -1,3 +1,4 @@
+import React, { useCallback, useEffect, useRef } from 'react'
 import React, { useState, useCallback, useRef } from 'react'
 import {
   View,
@@ -19,6 +20,7 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { apiClient } from '@/src/lib/api'
 import { normalizeOrderList, type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
 import { useAuth } from '@/contexts/AuthContext'
+import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
 
 type OrderStatus = 'all' | 'unpaid' | 'undelivered' | 'received' | 'completed' | 'refund'
 type Translate = ReturnType<typeof useTranslation>['t']
@@ -29,14 +31,7 @@ type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 type SetOrders = React.Dispatch<React.SetStateAction<OrderDetailViewModel[]>>
 type PageNumRef = React.MutableRefObject<number>
 
-const STATUS_TABS: { key: OrderStatus; label: string }[] = [
-  { key: 'all', label: '全部' },
-  { key: 'unpaid', label: '待付款' },
-  { key: 'undelivered', label: '待发货' },
-  { key: 'received', label: '待收货' },
-  { key: 'completed', label: '已完成' },
-  { key: 'refund', label: '退款' },
-]
+const STATUS_TABS: OrderStatus[] = ['all', 'unpaid', 'undelivered', 'received', 'completed', 'refund']
 
 const STATUS_MAP: Record<OrderStatus, number | undefined> = {
   all: undefined,
@@ -128,17 +123,22 @@ interface OrdersLoadContext {
   setHasMore: SetBoolean
   setLoading: SetBoolean
   setLoadingMore: SetBoolean
+  t: Translate
 }
 
 async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
-  if (!ctx.userId || ctx.loading || ctx.loadingMore) return
+  if (!ctx.userId) {
+    ctx.setLoading(false)
+    ctx.setLoadingMore(false)
+    return
+  }
+  if (ctx.loading || ctx.loadingMore) return
   if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMore, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef)) return
   try {
     const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
     if (newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef)
-  } catch (error) {
-    console.error('Failed to load orders:', error)
-    Alert.alert('Error', 'Failed to load orders.')
+  } catch {
+    Alert.alert(ctx.t('common.error'), ctx.t('orders.load_failed'))
   } finally {
     ctx.setLoading(false)
     ctx.setLoadingMore(false)
@@ -157,21 +157,25 @@ function useListState(initialStatus: OrderStatus) {
 
 type ListState = ReturnType<typeof useListState>
 
-function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState): OrdersLoadContext {
+function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState, t: Translate): OrdersLoadContext {
   return {
     userId: userId ?? undefined, status, isRefresh,
     loading: state.loading, loadingMore: state.loadingMore, hasMore: state.hasMore,
     pageNumRef: state.pageNumRef, setOrders: state.setOrders, setHasMore: state.setHasMore,
-    setLoading: state.setLoading, setLoadingMore: state.setLoadingMore,
+    setLoading: state.setLoading, setLoadingMore: state.setLoadingMore, t,
   }
 }
 
-function createListActions(router: AppRouter, setActiveTab: (tab: OrderStatus) => void, loadOrders: (isRefresh?: boolean) => void) {
+function createListActions(router: AppRouter, setActiveTab: (tab: OrderStatus) => void, loadOrders: (isRefresh?: boolean) => void, t: Translate) {
   return {
     onSelectTab: setActiveTab,
     onOrderPress: (orderId: number) => router.push({ pathname: '/orders/[id]', params: { id: orderId } }),
     onLoadMore: () => loadOrders(false),
     onGoShopping: () => router.replace('/(tabs)'),
+    onCancel: (orderId: number) => showCancelConfirm(orderId, () => { void loadOrders(true) }, t),
+    onPay: (orderId: number) => router.push({ pathname: '/checkout', params: { orderId } }),
+    onConfirmReceive: (orderId: number) => showReceiveConfirm(orderId, () => { void loadOrders(true) }, t),
+    onRefund: (orderId: number) => router.push({ pathname: '/orders/[id]/refund', params: { id: orderId } }),
   }
 }
 
@@ -185,13 +189,15 @@ function useOrdersController() {
   const { userId } = useAuth()
   const params = useLocalSearchParams()
   const state = useListState((params.status as OrderStatus) || 'all')
+  const stateRef = useRef(state)
+  stateRef.current = state
   const loadOrders = useCallback(
-    (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[state.activeTab], isRefresh, state)),
-    [userId, state.activeTab, state.loading, state.loadingMore, state.hasMore]
+    (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[stateRef.current.activeTab], isRefresh, stateRef.current, t)),
+    [userId, t]
   )
-  React.useEffect(() => { loadOrders(true) }, [state.activeTab])
-  useFocusEffect(useCallback(() => { loadOrders() }, [loadOrders]))
-  return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders) }
+  useEffect(() => { void loadOrders(true) }, [loadOrders, state.activeTab])
+  useFocusEffect(useCallback(() => { void loadOrders() }, [loadOrders]))
+  return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders, t) }
 }
 
 interface OrdersViewProps extends ListActions {
@@ -208,7 +214,7 @@ interface OrdersViewProps extends ListActions {
 function OrdersHeader({ colors, t, router }: Pick<OrdersViewProps, 'colors' | 't' | 'router'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.backBtn} onPress={() => router.back()}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('orders.title')}</Text>
@@ -222,24 +228,27 @@ function OrderTabBar({ activeTab, colors, t, onSelectTab }: Pick<OrdersViewProps
     <View style={[styles.tabBar, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
       {STATUS_TABS.map(tab => (
         <TouchableOpacity
-          key={tab.key}
-          style={[styles.tab, activeTab === tab.key && styles.tabActive]}
-          onPress={() => onSelectTab(tab.key)}
+          key={tab}
+          accessibilityRole="tab"
+          accessibilityLabel={t(`orders.tab_${tab}`)}
+          accessibilityState={{ selected: activeTab === tab }}
+          style={[styles.tab, activeTab === tab && styles.tabActive]}
+          onPress={() => onSelectTab(tab)}
         >
-          <Text style={[styles.tabText, { color: activeTab === tab.key ? colors.primary : colors.textSecondary }]}>
-            {t(`orders.tab_${tab.key}`)}
+          <Text style={[styles.tabText, { color: activeTab === tab ? colors.primary : colors.textSecondary }]}>
+            {t(`orders.tab_${tab}`)}
           </Text>
-          {activeTab === tab.key && <View style={[styles.tabIndicator, { backgroundColor: colors.primary }]} />}
+          {activeTab === tab && <View style={[styles.tabIndicator, { backgroundColor: colors.primary }]} />}
         </TouchableOpacity>
       ))}
     </View>
   )
 }
 
-function LoadingState({ colors }: { colors: AppColors }) {
+function LoadingState({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={styles.loadingContainer}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator accessibilityLabel={t('common.loading')} size="large" color={colors.primary} />
     </View>
   )
 }
@@ -249,59 +258,92 @@ function EmptyState({ colors, t, onGoShopping }: Pick<OrdersViewProps, 'colors' 
     <View style={styles.emptyContainer}>
       <IconSymbol name="list.bullet.rectangle" size={60} color={colors.textSecondary} />
       <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('orders.no_orders')}</Text>
-      <TouchableOpacity style={[styles.goShoppingBtn, { backgroundColor: colors.primary }]} onPress={onGoShopping}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('orders.go_shopping')} style={[styles.goShoppingBtn, { backgroundColor: colors.primary }]} onPress={onGoShopping}>
         <Text style={styles.goShoppingBtnText}>{t('orders.go_shopping')}</Text>
       </TouchableOpacity>
     </View>
   )
 }
 
-function BorderActionButton({ label, colors }: { label: string; colors: AppColors }) {
+function BorderActionButton({ label, colors, onPress, accessibilityLabel }: {
+  label: string
+  colors: AppColors
+  onPress: () => void
+  accessibilityLabel: string
+}) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, { borderColor: colors.border }]}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={[styles.actionBtn, { borderColor: colors.border }]}
+      onPress={event => {
+        event.stopPropagation()
+        onPress()
+      }}
+    >
       <Text style={[styles.actionBtnText, { color: colors.text }]}>{label}</Text>
     </TouchableOpacity>
   )
 }
 
-function PayActionButton({ label, colors }: { label: string; colors: AppColors }) {
+function PayActionButton({ label, colors, onPress }: { label: string; colors: AppColors; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, styles.payBtn, { backgroundColor: colors.primary }]}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.actionBtn, styles.payBtn, { backgroundColor: colors.primary }]}
+      onPress={event => {
+        event.stopPropagation()
+        onPress()
+      }}
+    >
       <Text style={styles.payBtnText}>{label}</Text>
     </TouchableOpacity>
   )
 }
 
-function ConfirmActionButton({ label, colors }: { label: string; colors: AppColors }) {
+function ConfirmActionButton({ label, colors, onPress }: { label: string; colors: AppColors; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, styles.confirmBtn, { backgroundColor: colors.primary }]}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.actionBtn, styles.confirmBtn, { backgroundColor: colors.primary }]}
+      onPress={event => {
+        event.stopPropagation()
+        onPress()
+      }}
+    >
       <Text style={styles.confirmBtnText}>{label}</Text>
     </TouchableOpacity>
   )
 }
 
-function OrderFooterActions({ status, colors, t }: { status: number; colors: AppColors; t: Translate }) {
+function OrderFooterActions({ item, colors, t, onCancel, onPay, onConfirmReceive, onRefund }: Pick<OrdersViewProps, 'colors' | 't' | 'onCancel' | 'onPay' | 'onConfirmReceive' | 'onRefund'> & { item: OrderDetailViewModel }) {
   return (
     <View style={styles.orderActions}>
-      {status === 0 && (
+      {item.status === 0 && (
         <>
-          <BorderActionButton label={t('orders.cancel')} colors={colors} />
-          <PayActionButton label={t('orders.pay')} colors={colors} />
+          <BorderActionButton label={t('orders.cancel')} accessibilityLabel={t('orders.cancel')} colors={colors} onPress={() => onCancel(item.id)} />
+          <PayActionButton label={t('orders.pay')} colors={colors} onPress={() => onPay(item.id)} />
         </>
       )}
-      {status === 2 && <ConfirmActionButton label={t('orders.confirm_receive')} colors={colors} />}
-      {(status === 1 || status === 2) && <BorderActionButton label={t('orders.refund')} colors={colors} />}
+      {item.status === 2 && (
+        <ConfirmActionButton label={t('orders.confirm_receive')} colors={colors} onPress={() => onConfirmReceive(item.id)} />
+      )}
+      {(item.status === 1 || item.status === 2) && (
+        <BorderActionButton label={t('orders.refund')} accessibilityLabel={t('orders.refund')} colors={colors} onPress={() => onRefund(item.id)} />
+      )}
     </View>
   )
 }
 
-function OrderCardFooter({ item, colors, t }: { item: OrderDetailViewModel; colors: AppColors; t: Translate }) {
+function OrderCardFooter({ item, colors, t, onCancel, onPay, onConfirmReceive, onRefund }: Pick<OrdersViewProps, 'colors' | 't' | 'onCancel' | 'onPay' | 'onConfirmReceive' | 'onRefund'> & { item: OrderDetailViewModel }) {
   return (
     <View style={[styles.orderFooter, { borderTopColor: colors.border }]}>
       <Text style={[styles.totalText, { color: colors.text }]}>
         {t('orders.total')}: <Text style={[styles.totalPrice, { color: colors.primary }]}>¥{item.payAmount || item.totalAmount}</Text>
       </Text>
-      <OrderFooterActions status={item.status} colors={colors} t={t} />
+      <OrderFooterActions item={item} colors={colors} t={t} onCancel={onCancel} onPay={onPay} onConfirmReceive={onConfirmReceive} onRefund={onRefund} />
     </View>
   )
 }
@@ -309,7 +351,7 @@ function OrderCardFooter({ item, colors, t }: { item: OrderDetailViewModel; colo
 function OrderProductRow({ product, colors }: { product: OrderItemViewModel; colors: AppColors }) {
   return (
     <View style={styles.orderItemRow}>
-      <Image source={{ uri: product.productPic || '' }} style={styles.productImage} />
+      <Image accessible accessibilityLabel={product.productName} source={{ uri: product.productPic || '' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
           {product.productName}
@@ -351,16 +393,19 @@ function OrderCardHeader({ item, colors, t }: { item: OrderDetailViewModel; colo
   )
 }
 
-function OrderCard({ item, colors, t, onPress }: { item: OrderDetailViewModel; colors: AppColors; t: Translate; onPress: () => void }) {
+function OrderCard({ item, colors, t, onPress, onCancel, onPay, onConfirmReceive, onRefund }: Pick<OrdersViewProps, 'colors' | 't' | 'onCancel' | 'onPay' | 'onConfirmReceive' | 'onRefund'> & { item: OrderDetailViewModel; onPress: () => void }) {
   return (
-    <TouchableOpacity
-      style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={onPress}
-    >
-      <OrderCardHeader item={item} colors={colors} t={t} />
-      <OrderProductList item={item} colors={colors} t={t} />
-      <OrderCardFooter item={item} colors={colors} t={t} />
-    </TouchableOpacity>
+    <View style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={t('orders.open_order', { orderNo: item.orderSn || item.id })}
+        onPress={onPress}
+      >
+        <OrderCardHeader item={item} colors={colors} t={t} />
+        <OrderProductList item={item} colors={colors} t={t} />
+      </TouchableOpacity>
+      <OrderCardFooter item={item} colors={colors} t={t} onCancel={onCancel} onPay={onPay} onConfirmReceive={onConfirmReceive} onRefund={onRefund} />
+    </View>
   )
 }
 
@@ -382,7 +427,7 @@ function ListFooter({ loadingMore, hasMore, ordersLength, colors, t }: {
   if (loadingMore) {
     return (
       <View style={styles.footer}>
-        <ActivityIndicator size="small" color={colors.primary} />
+        <ActivityIndicator accessibilityLabel={t('common.loading')} size="small" color={colors.primary} />
       </View>
     )
   }
@@ -397,7 +442,7 @@ function OrderList(props: OrdersViewProps) {
       data={orders}
       keyExtractor={(item) => String(item.id)}
       renderItem={({ item }) => (
-        <OrderCard item={item} colors={colors} t={t} onPress={() => onOrderPress(item.id)} />
+        <OrderCard item={item} colors={colors} t={t} onPress={() => onOrderPress(item.id)} onCancel={props.onCancel} onPay={props.onPay} onConfirmReceive={props.onConfirmReceive} onRefund={props.onRefund} />
       )}
       contentContainerStyle={styles.listContent}
       onEndReached={onLoadMore}
@@ -414,7 +459,7 @@ function OrdersView(props: OrdersViewProps) {
       <OrdersHeader {...props} />
       <OrderTabBar {...props} />
       {loading ? (
-        <LoadingState colors={colors} />
+        <LoadingState colors={colors} t={props.t} />
       ) : orders.length === 0 ? (
         <EmptyState {...props} />
       ) : (
