@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Warning } from '@element-plus/icons-vue'
+import { useI18n } from 'vue-i18n'
 import type { CascaderOption } from 'element-plus'
 import LogisticsDialog from '@/views/oms/order/components/logisticsDialog.vue'
 import { formatDateTime } from '@/utils/datetime'
 import { pcaTextArr } from 'element-china-area-data'
 import { useOrderDetail } from './useOrderDetail'
+
+const { t } = useI18n()
 
 const {
   order,
@@ -63,16 +66,16 @@ const {
         <div class="operate-button-container" v-show="order.status === 0">
           <el-button size="small" @click="showUpdateReceiverDialog">{{ t('oms.order.detail.btnModifyReceiver') }}</el-button>
           <el-button size="small" @click="showUpdateMoneyDialog">{{ t('oms.order.detail.btnModifyMoney') }}</el-button>
-                    <el-button size="small" @click="showCloseOrderDialog">{{ t('oms.order.detail.btnCloseOrder') }}</el-button>
+          <el-button size="small" @click="showCloseOrderDialog">{{ t('oms.order.detail.btnCloseOrder') }}</el-button>
           <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
         </div>
         <div class="operate-button-container" v-show="order.status === 1">
           <el-button size="small" @click="showUpdateReceiverDialog">{{ t('oms.order.detail.btnModifyReceiver') }}</el-button>
-                              <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
+          <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
         </div>
         <div class="operate-button-container" v-show="order.status === 2 || order.status === 3">
           <el-button size="small" @click="showLogisticsDialog">{{ t('oms.order.detail.btnOrderTrack') }}</el-button>
-                    <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
+          <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
         </div>
         <div class="operate-button-container" v-show="order.status === 4">
           <el-button size="small" @click="handleDeleteOrder">{{ t('oms.order.detail.btnDeleteOrder') }}</el-button>
