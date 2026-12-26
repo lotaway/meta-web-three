@@ -1,6 +1,8 @@
 package com.metawebthree.mes.infrastructure.mqtt;
 
 import lombok.extern.slf4j.Slf4j;
+
+import java.nio.charset.StandardCharsets;
 import org.eclipse.paho.client.mqttv3.*;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 
@@ -65,7 +67,7 @@ public class MqttTelemetrySubscriber {
     }
 
     private void handleMessage(String topic, MqttMessage message) {
-        String payload = new String(message.getPayload());
+        String payload = new String(message.getPayload(), StandardCharsets.UTF_8);
         log.debug("MQTT received from {}: {} bytes", topic, payload.length());
         if (messageHandler != null) {
             messageHandler.accept(topic, payload);
