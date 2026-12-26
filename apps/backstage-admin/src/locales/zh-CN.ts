@@ -2050,6 +2050,7 @@ export default {
     newCustodian: '新保管人',
     deleteConfirm: '确定删除该资产吗？',
     deleteSuccess: '资产删除成功',
+    deleteFailed: '删除资产失败',
     createSuccess: '资产创建成功',
     updateSuccess: '资产更新成功',
     loadFailed: '加载资产列表失败',
