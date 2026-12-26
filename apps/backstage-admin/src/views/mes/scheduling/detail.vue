@@ -135,7 +135,7 @@ const loading = ref(false)
 const order = ref<ScheduleOrder | null>(null)
 
 function getStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
     PENDING: 'info', SCHEDULED: 'primary', IN_PROGRESS: 'warning',
     COMPLETED: 'success', DELAYED: 'danger', CANCELLED: 'info',
   }
@@ -181,7 +181,9 @@ async function handleStart() {
     await startOrderAPI(order.value!.id!)
     ElMessage.success(t('mes.scheduling.startSuccess'))
     loadOrder(order.value!.id!)
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.scheduling.startFailed'))
+  }
 }
 
 async function handleComplete() {
@@ -191,7 +193,9 @@ async function handleComplete() {
     await completeOrderAPI(order.value!.id!)
     ElMessage.success(t('mes.scheduling.completeSuccess'))
     loadOrder(order.value!.id!)
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.scheduling.completeFailed'))
+  }
 }
 
 async function handleCancel() {
@@ -201,7 +205,9 @@ async function handleCancel() {
     await cancelOrderAPI(order.value!.id!)
     ElMessage.success(t('mes.scheduling.cancelSuccess'))
     loadOrder(order.value!.id!)
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.scheduling.cancelFailed'))
+  }
 }
 
 function handleBack() {
