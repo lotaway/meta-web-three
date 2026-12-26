@@ -1,7 +1,5 @@
-/** Storage key used by the persisted user store. */
 export const USER_PERSIST_KEY = 'user'
 
-/** Minimal Web Storage contract needed to purge a stored credential. */
 export interface UserStorage {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
@@ -12,7 +10,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** Null means the stored value is unusable and must be discarded. */
 function parseState(raw: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(raw)
@@ -31,10 +28,6 @@ function stripPassword(state: Record<string, unknown>): boolean {
   return hasNested || hasTopLevel
 }
 
-/**
- * Remove a password persisted by older builds while keeping the session intact.
- * Returns true when the stored value was rewritten or discarded.
- */
 export function purgePersistedPassword(
   storage: UserStorage,
   key: string = USER_PERSIST_KEY,
@@ -43,7 +36,7 @@ export function purgePersistedPassword(
   if (raw === null) return false
   const state = parseState(raw)
   if (state === null) {
-    // Damaged state cannot be repaired; drop it so no credential survives.
+
     storage.removeItem(key)
     return true
   }
