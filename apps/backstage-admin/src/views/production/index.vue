@@ -16,111 +16,238 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 const activeTab = ref('orders')
-const loading = ref(false)
+const ordersLoading = ref(false)
+const stationsLoading = ref(false)
+const bindingsLoading = ref(false)
 
 const orders = ref<ProductionOrder[]>([])
-const loadOrders = async () => {
-  try { const res = await listOrdersAPI(); orders.value = (res.data as any) || [] } catch (e: any) { console.error('[loadOrders]', e); ElMessage.error(t('common.loadFailed')) }
-}
+const stations = ref<WorkStation[]>([])
+const bindings = ref<WorkStationBinding[]>([])
+const selectedStationForBindings = ref('')
 
 const orderDialog = ref(false)
 const orderForm = ref({ productCode: '', productName: '', quantity: 10, priority: 'NORMAL', workshopCode: '' })
-const createOrder = async () => {
-  try {
-    await createOrderAPI({ productCode: orderForm.value.productCode, productName: orderForm.value.productName, quantityPlanned: orderForm.value.quantity, priority: orderForm.value.priority as any, workshopCode: orderForm.value.workshopCode })
-    ElMessage.success('Order created')
-    orderDialog.value = false
-    loadOrders()
-  } catch (_) { ElMessage.error('Failed') }
-}
-
-const scheduleDialog = ref(false)
-const scheduleTarget = ref<ProductionOrder | null>(null)
-const scheduleLineCode = ref('')
-const openSchedule = async (order: ProductionOrder) => {
-  const { value } = await ElMessageBox.prompt('Enter production line code:', 'Schedule Order')
-  if (!value) return
-  try {
-    await scheduleOrderAPI(order.id, value)
-    ElMessage.success('Scheduled')
-    loadOrders()
-  } catch (_) { ElMessage.error('Failed') }
-}
-
-const lifecycleAction = async (id: number, action: string, fn: (id: number) => Promise<any>) => {
-  try {
-    await ElMessageBox.confirm(`${action} this order?`, 'Confirm', { type: 'warning' })
-    await fn(id)
-    ElMessage.success(`${action} successful`)
-    loadOrders()
-  } catch (e: any) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
-
-const stations = ref<WorkStation[]>([])
-const loadStations = async () => {
-  try { const res = await listStationsAPI(); stations.value = (res.data as any) || [] } catch (e: any) { console.error('[loadStations]', e); ElMessage.error(t('common.loadFailed')) }
-}
-
 const stationDialog = ref(false)
 const stationForm = ref({ stationCode: '', stationName: '', stationType: 'ASSEMBLY', workshopCode: '', capacity: 10 })
-const createStation = async () => {
-  try {
-    await createStationAPI(stationForm.value)
-    ElMessage.success('Station created')
-    stationDialog.value = false
-    loadStations()
-  } catch (_) { ElMessage.error('Failed') }
-}
-
 const assignDialog = ref(false)
 const assignStationCode = ref('')
 const assignOrderCode = ref('')
+const bindDialog = ref(false)
+const bindForm = ref({ workstationCode: '', bindingType: 'EQUIPMENT', targetCode: '', targetName: '', targetType: '' })
+
+const statusLabels = computed<Record<string, string>>(() => ({
+  PENDING: t('production.statuses.pending'),
+  SCHEDULED: t('production.statuses.scheduled'),
+  IN_PROGRESS: t('production.statuses.inProgress'),
+  PAUSED: t('production.statuses.paused'),
+  COMPLETED: t('production.statuses.completed'),
+  CANCELLED: t('production.statuses.cancelled'),
+  IDLE: t('production.statuses.idle'),
+  OPERATING: t('production.statuses.operating'),
+  MAINTENANCE: t('production.statuses.maintenance'),
+  BREAKDOWN: t('production.statuses.breakdown'),
+  OFFLINE: t('production.statuses.offline'),
+  ACTIVE: t('production.statuses.active')
+}))
+
+const priorityLabels = computed<Record<string, string>>(() => ({
+  LOW: t('production.priorities.low'),
+  NORMAL: t('production.priorities.normal'),
+  HIGH: t('production.priorities.high'),
+  URGENT: t('production.priorities.urgent')
+}))
+
+const stationTypeLabels = computed<Record<string, string>>(() => ({
+  ASSEMBLY: t('production.stationTypes.assembly'),
+  MACHINING: t('production.stationTypes.machining'),
+  INSPECTION: t('production.stationTypes.inspection'),
+  PACKAGING: t('production.stationTypes.packaging')
+}))
+
+const bindingTypeLabels = computed<Record<string, string>>(() => ({
+  EQUIPMENT: t('production.bindingTypes.equipment'),
+  TOOL: t('production.bindingTypes.tool'),
+  PERSONNEL: t('production.bindingTypes.personnel')
+}))
+
+const getStatusLabel = (status?: string) => statusLabels.value[status || ''] || status || '-'
+const getPriorityLabel = (priority?: string) => priorityLabels.value[priority || ''] || priority || '-'
+const getStationTypeLabel = (type?: string) => stationTypeLabels.value[type || ''] || type || '-'
+const getBindingTypeLabel = (type?: string) => bindingTypeLabels.value[type || ''] || type || '-'
+
+const loadOrders = async () => {
+  ordersLoading.value = true
+  try {
+    const res = await listOrdersAPI()
+    orders.value = (res.data as ProductionOrder[]) || []
+  } catch (error) {
+    console.error('Failed to load production orders', error)
+    ElMessage.error(t('production.loadOrdersFailed'))
+  } finally {
+    ordersLoading.value = false
+  }
+}
+
+const loadStations = async () => {
+  stationsLoading.value = true
+  try {
+    const res = await listStationsAPI()
+    stations.value = (res.data as WorkStation[]) || []
+  } catch (error) {
+    console.error('Failed to load work stations', error)
+    ElMessage.error(t('production.loadStationsFailed'))
+  } finally {
+    stationsLoading.value = false
+  }
+}
+
+const loadBindings = async (code: string) => {
+  selectedStationForBindings.value = code
+  if (!code) {
+    bindings.value = []
+    return
+  }
+  bindingsLoading.value = true
+  try {
+    const res = await getStationBindingsAPI(code)
+    bindings.value = (res.data as WorkStationBinding[]) || []
+  } catch (error) {
+    console.error('Failed to load station bindings', error)
+    ElMessage.error(t('production.loadBindingsFailed'))
+  } finally {
+    bindingsLoading.value = false
+  }
+}
+
+const createOrder = async () => {
+  try {
+    await createOrderAPI({
+      productCode: orderForm.value.productCode,
+      productName: orderForm.value.productName,
+      quantityPlanned: orderForm.value.quantity,
+      priority: orderForm.value.priority as any,
+      workshopCode: orderForm.value.workshopCode
+    })
+    ElMessage.success(t('production.createOrderSuccess'))
+    orderDialog.value = false
+    await loadOrders()
+  } catch (error) {
+    console.error('Failed to create production order', error)
+    ElMessage.error(t('production.createOrderFailed'))
+  }
+}
+
+const openSchedule = async (order: ProductionOrder) => {
+  try {
+    const { value } = await ElMessageBox.prompt(
+      t('production.enterProductionLineCode'),
+      t('production.scheduleOrderTitle'),
+      { inputPlaceholder: t('production.productionLineCode') }
+    )
+    if (!value) return
+    await scheduleOrderAPI(order.id, value)
+    ElMessage.success(t('production.scheduleSuccess'))
+    await loadOrders()
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to schedule production order', error)
+    ElMessage.error(t('production.scheduleFailed'))
+  }
+}
+
+const lifecycleAction = async (
+  id: number,
+  actionKey: string,
+  fn: (id: number) => Promise<any>
+) => {
+  const action = t(actionKey)
+  try {
+    await ElMessageBox.confirm(
+      t('production.confirmAction', { action }),
+      t('common.confirm'),
+      { type: 'warning' }
+    )
+    await fn(id)
+    ElMessage.success(t('production.actionSuccess', { action }))
+    await loadOrders()
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to update production order', error)
+    ElMessage.error(t('production.operationFailed'))
+  }
+}
+
+const createStation = async () => {
+  try {
+    await createStationAPI(stationForm.value)
+    ElMessage.success(t('production.createStationSuccess'))
+    stationDialog.value = false
+    await loadStations()
+  } catch (error) {
+    console.error('Failed to create work station', error)
+    ElMessage.error(t('production.createStationFailed'))
+  }
+}
+
 const assignStation = async () => {
   try {
     await assignOrderToStationAPI(assignStationCode.value, assignOrderCode.value)
-    ElMessage.success('Assigned')
+    ElMessage.success(t('production.assignSuccess'))
     assignDialog.value = false
-    loadStations()
-  } catch (_) { ElMessage.error('Failed') }
+    await loadStations()
+  } catch (error) {
+    console.error('Failed to assign production order', error)
+    ElMessage.error(t('production.assignFailed'))
+  }
 }
 
-const bindings = ref<WorkStationBinding[]>([])
-const selectedStationForBindings = ref('')
-const loadBindings = async (code: string) => {
-  selectedStationForBindings.value = code
-  if (!code) { bindings.value = []; return }
-  try { const res = await getStationBindingsAPI(code); bindings.value = (res.data as any) || [] } catch (e: any) { console.error('[loadBindings]', e); ElMessage.error(t('common.loadFailed')) }
-}
-
-const bindDialog = ref(false)
-const bindForm = ref({ workstationCode: '', bindingType: 'EQUIPMENT', targetCode: '', targetName: '', targetType: '' })
 const createBinding = async () => {
   try {
     const { workstationCode, bindingType, targetCode, targetName, targetType } = bindForm.value
     if (bindingType === 'EQUIPMENT') await bindEquipmentAPI(workstationCode, targetCode, targetName, targetType)
     else if (bindingType === 'TOOL') await bindToolAPI(workstationCode, targetCode, targetName, targetType)
     else await bindPersonnelAPI(workstationCode, targetCode, targetName, targetType)
-    ElMessage.success('Bound')
+    ElMessage.success(t('production.bindSuccess'))
     bindDialog.value = false
-    loadBindings(workstationCode)
-  } catch (_) { ElMessage.error('Failed') }
+    await loadBindings(workstationCode)
+  } catch (error) {
+    console.error('Failed to bind station resource', error)
+    ElMessage.error(t('production.bindFailed'))
+  }
 }
 
 const unbind = async (id: number) => {
   try {
-    await ElMessageBox.confirm('Unbind this item?', 'Confirm')
+    await ElMessageBox.confirm(t('production.confirmUnbind'), t('common.confirm'))
     await unbindStationAPI(id)
-    ElMessage.success('Unbound')
-    loadBindings(selectedStationForBindings.value)
-  } catch (e: any) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
+    ElMessage.success(t('production.unbindSuccess'))
+    await loadBindings(selectedStationForBindings.value)
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to unbind station resource', error)
+    ElMessage.error(t('production.unbindFailed'))
+  }
 }
 
-const refreshAll = () => { loadOrders(); loadStations() }
+const refreshAll = () => {
+  void Promise.all([loadOrders(), loadStations()])
+}
 
-const statusTag = (s?: string): 'success' | 'warning' | 'danger' | 'info' => {
-  const m: Record<string, any> = { PENDING: 'info', SCHEDULED: 'warning', IN_PROGRESS: 'success', PAUSED: 'warning', COMPLETED: 'success', CANCELLED: 'danger',
-    IDLE: 'info', OPERATING: 'success', MAINTENANCE: 'warning', BREAKDOWN: 'danger', OFFLINE: 'danger' }
-  return m[s || ''] || 'info'
+const statusTag = (status?: string): 'success' | 'warning' | 'danger' | 'info' => {
+  const types: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
+    PENDING: 'info',
+    SCHEDULED: 'warning',
+    IN_PROGRESS: 'success',
+    PAUSED: 'warning',
+    COMPLETED: 'success',
+    CANCELLED: 'danger',
+    IDLE: 'info',
+    OPERATING: 'success',
+    MAINTENANCE: 'warning',
+    BREAKDOWN: 'danger',
+    OFFLINE: 'danger'
+  }
+  return types[status || ''] || 'info'
 }
 
 onMounted(refreshAll)
