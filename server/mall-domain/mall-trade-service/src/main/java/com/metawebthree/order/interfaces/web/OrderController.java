@@ -117,7 +117,7 @@ public class OrderController {
             @RequestHeader(HeaderConstants.USER_ID) Long userId,
             @PathVariable("id") Long id) {
         return orderService.getOrderDetail(id, userId)
-                .map(order -> ApiResponse.success(Map.of("available", false)))
+                .map(order -> ApiResponse.success(Map.<String, Object>of("available", false)))
                 .orElseGet(() -> ApiResponse.error(ResponseStatus.ORDER_NOT_FOUND));
     }
 
