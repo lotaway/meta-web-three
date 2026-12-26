@@ -6,11 +6,15 @@ import com.metawebthree.digitaltwin.application.ai.WarehouseAIService;
 import com.metawebthree.digitaltwin.interfaces.websocket.DigitalTwinWebSocketHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.retry.annotation.Backoff;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -167,18 +171,12 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void processMessage(String topic, String message) {
-        try {
-            String logicalTopic = stripTopicPrefix(topic);
-            String messageId = extractMessageId(message);
-            if (isDuplicate(messageId)) {
-                logger.info("Duplicate message detected, skipping: {}", messageId);
-                return;
-            }
-            logger.info("Received {}: {}", topic, message);
-            dispatchToHandler(logicalTopic, message);
-        } catch (Exception e) {
-            logger.error("Error processing message from topic {}: {}", topic, message, e);
-        }
+        parseJson(message);
+        String logicalTopic = stripTopicPrefix(topic);
+        String messageId = extractMessageId(message);
+        if (isDuplicate(messageId)) return;
+        logger.info("Received {}: {}", topic, message);
+        dispatchToHandler(logicalTopic, message);
     }
 
     private String stripTopicPrefix(String topic) {
@@ -191,15 +189,7 @@ public class DigitalTwinKafkaConsumer {
      * instead of receiving an opaque JSON string it must parse and enrich.
      */
     private void broadcast(String eventType, String message) {
-        Map<String, Object> data;
-        try {
-            JsonNode node = objectMapper.readTree(message);
-            data = objectMapper.convertValue(node, Map.class);
-        } catch (Exception e) {
-            logger.warn("Failed to parse message as JSON, wrapping raw payload: {}", e.getMessage());
-            data = new java.util.HashMap<>();
-            data.put("raw", message);
-        }
+        Map<String, Object> data = objectMapper.convertValue(parseJson(message), Map.class);
         data.putIfAbsent("eventId", java.util.UUID.randomUUID().toString());
         data.putIfAbsent("eventType", eventType);
         data.putIfAbsent("timestamp", System.currentTimeMillis());
@@ -258,17 +248,9 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void detectAnomalyForInventory(String message) {
-        try {
-            JsonNode node = objectMapper.readTree(message);
-            if (!node.has("sku") || !node.has("warehouseId") || node.get("sku").isNull()) {
-                return;
-            }
-            String skuCode = node.get("sku").asText();
-            Long warehouseId = node.get("warehouseId").asLong();
-            invokeAndBroadcastAnomalies(skuCode, warehouseId);
-        } catch (Exception e) {
-            logger.error("Failed to trigger anomaly detection for message: {}", message, e);
-        }
+        JsonNode node = parseJson(message);
+        if (!node.has("sku") || !node.has("warehouseId") || node.get("sku").isNull()) return;
+        invokeAndBroadcastAnomalies(node.get("sku").asText(), node.get("warehouseId").asLong());
     }
 
     private void invokeAndBroadcastAnomalies(String skuCode, Long warehouseId) {
@@ -289,24 +271,17 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void handleForecastComputed(String message) {
-        try {
-            JsonNode node = objectMapper.readTree(message);
-            String skuCode = node.has("skuCode") ? node.get("skuCode").asText() : null;
-            Long warehouseId = node.has("warehouseId") ? node.get("warehouseId").asLong() : null;
-            Integer predictedQty = node.has("predictedQuantity") ? node.get("predictedQuantity").asInt() : null;
-            Double confidence = node.has("confidence") ? node.get("confidence").asDouble() : null;
-            
-            logger.info("Forecast computed for SKU {} in warehouse {}: predicted={}, confidence={}",
-                skuCode, warehouseId, predictedQty, confidence);
-            
-            if (skuCode != null && warehouseId != null && predictedQty != null) {
-                adjustSafetyStock(warehouseId, skuCode, predictedQty, confidence);
-            }
-            
-            broadcast("FORECAST_COMPUTED", message);
-        } catch (Exception e) {
-            logger.error("Failed to process forecast.computed message: {}", message, e);
+        JsonNode node = parseJson(message);
+        String skuCode = node.has("skuCode") ? node.get("skuCode").asText() : null;
+        Long warehouseId = node.has("warehouseId") ? node.get("warehouseId").asLong() : null;
+        Integer predictedQty = node.has("predictedQuantity") ? node.get("predictedQuantity").asInt() : null;
+        Double confidence = node.has("confidence") ? node.get("confidence").asDouble() : null;
+        logger.info("Forecast computed for SKU {} in warehouse {}: predicted={}, confidence={}",
+            skuCode, warehouseId, predictedQty, confidence);
+        if (skuCode != null && warehouseId != null && predictedQty != null) {
+            adjustSafetyStock(warehouseId, skuCode, predictedQty, confidence);
         }
+        broadcast("FORECAST_COMPUTED", message);
     }
 
     private void adjustSafetyStock(Long warehouseId, String skuCode, Integer predictedQty, Double confidence) {
@@ -338,18 +313,37 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private String extractMessageId(String message) {
+        JsonNode node = parseJson(message);
+        if (node.has("messageId")) return node.get("messageId").asText();
+        if (node.has("id")) return node.get("id").asText();
+        if (node.has("eventId")) return node.get("eventId").asText();
+        if (node.has("deviceCode") && node.has("timestamp")) {
+            return node.get("deviceCode").asText() + MESSAGE_ID_DELIMITER + node.get("timestamp").asText();
+        }
+        return String.valueOf(message.hashCode());
+    }
+
+    private JsonNode parseJson(String message) {
         try {
             JsonNode node = objectMapper.readTree(message);
-            if (node.has("messageId")) return node.get("messageId").asText();
-            if (node.has("id")) return node.get("id").asText();
-            if (node.has("eventId")) return node.get("eventId").asText();
-            if (node.has("deviceCode") && node.has("timestamp")) {
-                return node.get("deviceCode").asText() + MESSAGE_ID_DELIMITER + node.get("timestamp").asText();
+            if (node == null || !node.isObject()) {
+                throw new IllegalArgumentException("Kafka event payload must be a JSON object");
             }
-            return String.valueOf(message.hashCode());
+            return node;
         } catch (Exception e) {
-            logger.warn("Failed to extract message ID, using hashCode fallback: {}", e.getMessage());
-            return String.valueOf(message.hashCode());
+            if (e instanceof IllegalArgumentException invalid) throw invalid;
+            throw new IllegalArgumentException("Invalid Kafka event payload", e);
         }
+    }
+
+    @DltHandler
+    public void handleDlt(
+            @Payload String message,
+            @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
+            @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage,
+            @Header(value = KafkaHeaders.EXCEPTION_STACKTRACE, required = false) String stackTrace) {
+        logger.error("Kafka event exhausted retries and reached DLT: topic={}, error={}, payload={}",
+            topic, exceptionMessage, message);
+        if (stackTrace != null) logger.error("Kafka DLT stack trace: {}", stackTrace);
     }
 }
