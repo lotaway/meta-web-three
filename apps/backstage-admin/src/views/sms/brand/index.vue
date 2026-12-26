@@ -188,7 +188,7 @@ const confirmAddHomeBrand = () => ElMessageBox.confirm(t('dialog.confirmAdd'), t
 
 const handleSelectDialogConfirm = async () => {
   if (dialogData.value.multipleSelection.length < 1) {
-    ElMessage.warning({ message: '请选择一条记录', duration: 1000 })
+    ElMessage.warning({ message: t('promotion.selectRecord'), duration: 1000 })
     return
   }
   try {
@@ -253,7 +253,7 @@ const updateRecommendStatusStatus = async (ids: number[], status: number) => {
     await getList()
     ElMessage.success({
       type: 'success',
-      message: '修改成功!'
+      message: t('promotion.updateSuccess')
     })
   } catch (error) {
     console.error('Failed to update:', error)
@@ -384,7 +384,7 @@ const formatRecommendStatus = (status: number) => {
       </el-input>
       <el-table :data="dialogData.list" @selection-change="handleDialogSelectionChange" border>
         <el-table-column type="selection" width="60" align="center"></el-table-column>
-        <el-table-column label="品牌名称" align="center">
+        <el-table-column :label="t('promotion.brandName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
         <el-table-column :label="t('promotion.related')" width="220" align="center">
