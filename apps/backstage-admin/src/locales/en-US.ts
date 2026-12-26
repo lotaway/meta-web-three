@@ -128,6 +128,8 @@ export default {
     'deleteSuccess': 'Deleted successfully',
     'confirmDeleteMenu': 'Are you sure to delete this menu?',
     'deleteFailed': 'Failed to delete menu',
+    'updateFailed': 'Failed to update menu',
+    'deleteFailed': 'Failed to delete menu',
   },
   product: {
     categoryLevel: 'Category level',
