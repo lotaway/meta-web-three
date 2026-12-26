@@ -71,18 +71,43 @@ export function listApAPI() { return http<ArApRecord[]>({ url: '/api/finance/ara
 export function getOverdueApAPI() { return http<ArApRecord[]>({ url: '/api/finance/arap/ap/overdue', method: 'get' }) }
 
 // Financial Ratio (/api/finance/financial-ratio)
-export function getRatioDashboardAPI(period?: string) { return http<Record<string, any>>({ url: '/api/finance/financial-ratio/dashboard', method: 'get', params: { period } }) }
-export function getRatioDetailsAPI(ratioType: string, period: string) { return http<Record<string, any>>({ url: '/api/finance/financial-ratio/details', method: 'get', params: { ratioType, period } }) }
-export function listRatiosAPI() { return http<any[]>({ url: '/api/finance/financial-ratio/list', method: 'get' }) }
-export function getCurrentRatiosAPI(period?: string) { return http<Record<string, any>>({ url: '/api/finance/financial-ratio/current', method: 'get', params: { period } }) }
+export function getRatioDashboardAPI(period?: string) { return http<Record<string, unknown>>({ url: '/api/finance/financial-ratio/dashboard', method: 'get', params: { period } }) }
+export function getRatioDetailsAPI(ratioType: string, period: string) { return http<Record<string, unknown>>({ url: '/api/finance/financial-ratio/details', method: 'get', params: { ratioType, period } }) }
+export function listRatiosAPI() { return http<FinancialRatio[]>({ url: '/api/finance/financial-ratio/list', method: 'get' }) }
+export function getCurrentRatiosAPI(period?: string) { return http<Record<string, unknown>>({ url: '/api/finance/financial-ratio/current', method: 'get', params: { period } }) }
 
 // Cost Accounting (/api/finance/cost)
+export interface StandardCost {
+  id: number
+  productCode: string
+  materialCost: number
+  laborCost: number
+  overheadCost: number
+  totalCost: number
+}
+
+export interface CostVariance {
+  id: number
+  productCode: string
+  varianceType: string
+  varianceAmount: number
+  variancePercentage: number
+}
+
+export interface FinancialRatio {
+  ratioCode: string
+  ratioName: string
+  value: number
+  period: string
+  benchmark: number
+}
+
 export interface CostCenter { id: number; code: string; name: string; type: string; status: string; createdAt: string }
 export function createCostCenterAPI(data: Record<string, any>) { return http<Record<string, any>>({ url: '/api/finance/cost/cost-center', method: 'post', data }) }
 export function getCostCenterAPI(id: number) { return http<CostCenter>({ url: `/api/finance/cost/cost-center/${id}`, method: 'get' }) }
 export function listCostCentersAPI(type?: string) { return http<CostCenter[]>({ url: '/api/finance/cost/cost-center/list', method: 'get', params: { type } }) }
 export function createStandardCostAPI(data: Record<string, any>) { return http<Record<string, any>>({ url: '/api/finance/cost/standard-cost', method: 'post', data }) }
-export function listStandardCostsAPI() { return http<any[]>({ url: '/api/finance/cost/standard-cost/list', method: 'get' }) }
+export function listStandardCostsAPI() { return http<StandardCost[]>({ url: '/api/finance/cost/standard-cost/list', method: 'get' }) }
 export function createActualCostAPI(data: Record<string, any>) { return http<Record<string, any>>({ url: '/api/finance/cost/actual-cost', method: 'post', data }) }
 export function listActualCostsAPI() { return http<any[]>({ url: '/api/finance/cost/actual-cost/list', method: 'get' }) }
-export function listCostVariancesAPI() { return http<any[]>({ url: '/api/finance/cost/variance/list', method: 'get' }) }
+export function listCostVariancesAPI() { return http<CostVariance[]>({ url: '/api/finance/cost/variance/list', method: 'get' }) }
