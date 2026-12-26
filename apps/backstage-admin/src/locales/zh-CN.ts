@@ -2804,6 +2804,40 @@ export default {
     cancelSuccess: 'DOM订单已取消',
   },
   // Promotion Management
+  assetDepreciation: {
+    statistics: {
+      totalAmount: '折旧总额',
+      accumulatedAmount: '累计折旧总额',
+    },
+    methods: {
+      straightLine: '直线法',
+      doubleDeclining: '双倍余额递减法',
+      sumOfYears: '年数总和法',
+    },
+    statuses: {
+      pending: '待过账',
+      posted: '已过账',
+      cancelled: '已取消',
+    },
+    period: '期间',
+    selectPeriod: '选择期间',
+    generate: '生成折旧',
+    assetCode: '资产编码',
+    assetName: '资产名称',
+    method: '折旧方法',
+    originalValue: '资产原值',
+    depreciation: '本期折旧',
+    accumulated: '累计折旧',
+    netBookValue: '账面净值',
+    status: '状态',
+    depreciationDate: '折旧日期',
+    generateTitle: '生成折旧',
+    selectMethod: '选择折旧方法',
+    loadStatisticsFailed: '加载折旧统计失败',
+    loadListFailed: '加载折旧列表失败',
+    generateSuccess: '折旧生成成功',
+    generateFailed: '生成折旧失败',
+  },
   assetCard: {
     statistics: {
       totalAssets: '资产总数',
