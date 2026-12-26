@@ -85,7 +85,6 @@ export interface WorkCenterAssignment {
   remark?: string
 }
 
-// ========== Operator APIs ==========
 export function getOperatorListAPI(params?: { department?: string; status?: OperatorStatus }) {
   return http<Operator[]>({ url: '/api/mes/labor/operators', method: 'get', params })
 }
@@ -108,7 +107,6 @@ export function deleteOperatorAPI(id: number) {
   return http({ url: `/api/mes/labor/operators/${id}`, method: 'delete' })
 }
 
-// ========== Attendance APIs ==========
 export function clockInAPI(operatorId: number) {
   return http<Attendance>({ url: '/api/mes/labor/attendance/clock-in', method: 'post', params: { operatorId } })
 }
@@ -119,7 +117,6 @@ export function getAttendanceListAPI(params?: { operatorId?: number; date?: stri
   return http<Attendance[]>({ url: '/api/mes/labor/attendance', method: 'get', params })
 }
 
-// ========== Time Record APIs ==========
 export function startTimeRecordAPI(operatorId: number, recordType?: RecordType) {
   return http<TimeRecord>({ url: '/api/mes/labor/time-records/start', method: 'post', params: { operatorId, recordType } })
 }
@@ -142,7 +139,6 @@ export function deleteTimeRecordAPI(id: number) {
   return http({ url: `/api/mes/labor/time-records/${id}`, method: 'delete' })
 }
 
-// ========== Assignment APIs ==========
 export function createAssignmentAPI(data: { operatorId: number; workCenterId: string; workCenterName: string; shiftType: ShiftType }) {
   return http<WorkCenterAssignment>({ url: '/api/mes/labor/assignments', method: 'post', data })
 }
