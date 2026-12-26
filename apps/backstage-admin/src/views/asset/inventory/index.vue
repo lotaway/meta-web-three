@@ -22,7 +22,6 @@ const dialogTitle = ref('Add Inventory')
 const isEdit = ref(false)
 const currentId = ref<number | null>(null)
 
-// Statistics
 const statistics = ref<InventoryStatistics>({
   totalCount: 0,
   pendingCount: 0,
@@ -31,19 +30,16 @@ const statistics = ref<InventoryStatistics>({
   resultDistribution: []
 })
 
-// List data
 const inventoryList = ref<FixedAssetInventory[]>([])
 const assetList = ref<FixedAsset[]>([])
 const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
 
-// Search params
 const searchParams = reactive({
   status: ''
 })
 
-// Form data
 const initialFormData = (): Required<AssetInventoryCreateParams> => ({
   inventoryCode: '',
   inventoryName: '',
@@ -258,7 +254,7 @@ onMounted(() => {
 
 <template>
   <div class="inventory-container">
-    <!-- Statistics Cards -->
+
     <el-row :gutter="20" class="stats-row">
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
@@ -294,7 +290,6 @@ onMounted(() => {
       </el-col>
     </el-row>
 
-    <!-- Search Bar -->
     <el-card class="search-card">
       <el-form :model="searchParams" inline>
         <el-form-item label="Status">
@@ -309,13 +304,11 @@ onMounted(() => {
       </el-form>
     </el-card>
 
-    <!-- Action Bar -->
     <el-card class="table-card">
       <div class="table-header">
         <el-button type="primary" @click="handleAdd">Add Inventory</el-button>
       </div>
 
-      <!-- Table -->
       <el-table :data="inventoryList" v-loading="loading" stripe>
         <el-table-column prop="inventoryCode" label="Inventory Code" width="140" />
         <el-table-column prop="inventoryName" label="Inventory Name" min-width="150" />
@@ -351,7 +344,6 @@ onMounted(() => {
         </el-table-column>
       </el-table>
 
-      <!-- Pagination -->
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
@@ -364,7 +356,6 @@ onMounted(() => {
       />
     </el-card>
 
-    <!-- Add Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" destroy-on-close>
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
