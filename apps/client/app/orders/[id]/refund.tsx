@@ -275,7 +275,7 @@ function LoadingView({ colors }: { colors: AppColors }) {
 function RefundHeader({ colors, t, onBack, onOpenHistory }: Pick<RefundViewProps, 'colors' | 't' | 'onBack' | 'onOpenHistory'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('refund.title')}</Text>
