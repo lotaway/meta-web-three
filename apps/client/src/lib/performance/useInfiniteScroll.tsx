@@ -29,8 +29,7 @@ async function runFetch(
   try {
     await fetchMore()
   } finally {
-    
-    
+
     setLoading(false)
     isLoadingRef.current = false
   }
@@ -171,9 +170,7 @@ export function useThrottle<T extends (...args: any[]) => any>(
   callback: T,
   delay: number
 ): T {
-  
-  
-  
+
   const lastRun = useRef<number | null>(null)
   return useCallback(createThrottledCallback(callback, delay, lastRun), [callback, delay])
 }
