@@ -1,5 +1,6 @@
 package com.metawebthree.common.security;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -7,129 +8,101 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 
 import java.lang.reflect.Field;
-import java.util.List;
 
-/**
- * Aspect for automatically encrypting/decrypting fields annotated with @EncryptField
- * Applies to entity save/update operations and query operations
- */
 @Slf4j
 @Aspect
 @RequiredArgsConstructor
 public class EncryptionAspect {
-    
+
     private final EncryptionService encryptionService;
-    
-    /**
-     * Encrypt fields before saving entity
-     * Applies to methods that save or update entities
-     */
-    @Around("@annotation(org.springframework.transaction.annotation.Transactional) && " +
-            "(execution(* com.metawebthree..*.save*(..)) || " +
-            "execution(* com.metawebthree..*.update*(..)) || " +
-            "execution(* com.metawebthree..*.create*(..)))")
+
+    @Around("@annotation(org.springframework.transaction.annotation.Transactional) && "
+            + "(execution(* com.metawebthree..*.save*(..)) || "
+            + "execution(* com.metawebthree..*.update*(..)) || "
+            + "execution(* com.metawebthree..*.create*(..)))")
     public Object encryptBeforeSave(ProceedingJoinPoint joinPoint) throws Throwable {
-        Object[] args = joinPoint.getArgs();
-        
-        // Encrypt sensitive fields in arguments
-        for (Object arg : args) {
+        for (Object arg : joinPoint.getArgs()) {
             if (arg != null) {
                 encryptFields(arg);
             }
         }
-        
-        // Proceed with method execution
         Object result = joinPoint.proceed();
-        
-        // Decrypt sensitive fields in result (for returning to caller)
         if (result != null) {
             decryptFields(result);
         }
-        
         return result;
     }
-    
-    /**
-     * Decrypt fields after querying entities
-     * Applies to methods that query entities
-     */
-    @Around("execution(* com.metawebthree..*.find*(..)) || " +
-            "execution(* com.metawebthree..*.get*(..)) || " +
-            "execution(* com.metawebthree..*.query*(..)) || " +
-            "execution(* com.metawebthree..*.list*(..)) || " +
-            "execution(* com.metawebthree..*.search*(..))")
+
+    @Around("execution(* com.metawebthree..*.find*(..)) || "
+            + "execution(* com.metawebthree..*.get*(..)) || "
+            + "execution(* com.metawebthree..*.query*(..)) || "
+            + "execution(* com.metawebthree..*.list*(..)) || "
+            + "execution(* com.metawebthree..*.search*(..))")
     public Object decryptAfterQuery(ProceedingJoinPoint joinPoint) throws Throwable {
-        // Proceed with method execution
         Object result = joinPoint.proceed();
-        
-        // Decrypt sensitive fields in result
         if (result != null) {
-            if (result instanceof List) {
-                List<?> list = (List<?>) result;
-                for (Object item : list) {
-                    if (item != null) {
-                        decryptFields(item);
-                    }
-                }
-            } else {
-                decryptFields(result);
-            }
+            decryptFields(result);
         }
-        
         return result;
     }
-    
-    /**
-     * Encrypt fields annotated with @EncryptField
-     */
-    private void encryptFields(Object obj) {
-        try {
-            Field[] fields = obj.getClass().getDeclaredFields();
-            for (Field field : fields) {
-                if (field.isAnnotationPresent(EncryptField.class)) {
-                    EncryptField annotation = field.getAnnotation(EncryptField.class);
-                    if (annotation.encrypt()) {
-                        field.setAccessible(true);
-                        Object value = field.get(obj);
-                        if (value != null && value instanceof String) {
-                            String plaintext = (String) value;
-                            String encrypted = encryptionService.encrypt(plaintext);
-                            field.set(obj, encrypted);
-                            log.debug("Encrypted field {} for class {}", field.getName(), obj.getClass().getSimpleName());
-                        }
-                    }
-                }
+
+    private void encryptFields(Object value) {
+        if (value instanceof IPage<?> page) {
+            page.getRecords().forEach(this::encryptFields);
+            return;
+        }
+        if (value instanceof Iterable<?> values) {
+            values.forEach(this::encryptFields);
+            return;
+        }
+        for (Field field : value.getClass().getDeclaredFields()) {
+            if (!field.isAnnotationPresent(EncryptField.class)) {
+                continue;
             }
-        } catch (Exception e) {
-            log.error("Failed to encrypt fields for class {}", obj.getClass().getName(), e);
-            throw new IllegalStateException("Field encryption failed", e);
+            EncryptField annotation = field.getAnnotation(EncryptField.class);
+            if (!annotation.encrypt()) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                Object fieldValue = field.get(value);
+                if (fieldValue instanceof String text) {
+                    field.set(value, encryptionService.encryptIfNeeded(text));
+                }
+            } catch (Exception exception) {
+                log.error("Failed to encrypt sensitive field {} on {}", field.getName(), value.getClass().getName(), exception);
+                throw new IllegalStateException("Field encryption failed", exception);
+            }
         }
     }
-    
-    /**
-     * Decrypt fields annotated with @EncryptField
-     */
-    private void decryptFields(Object obj) {
-        try {
-            Field[] fields = obj.getClass().getDeclaredFields();
-            for (Field field : fields) {
-                if (field.isAnnotationPresent(EncryptField.class)) {
-                    EncryptField annotation = field.getAnnotation(EncryptField.class);
-                    if (annotation.encrypt()) {
-                        field.setAccessible(true);
-                        Object value = field.get(obj);
-                        if (value != null && value instanceof String) {
-                            String ciphertext = (String) value;
-                            String decrypted = encryptionService.decrypt(ciphertext);
-                            field.set(obj, decrypted);
-                            log.debug("Decrypted field {} for class {}", field.getName(), obj.getClass().getSimpleName());
-                        }
-                    }
-                }
+
+    private void decryptFields(Object value) {
+        if (value instanceof IPage<?> page) {
+            page.getRecords().forEach(this::decryptFields);
+            return;
+        }
+        if (value instanceof Iterable<?> values) {
+            values.forEach(this::decryptFields);
+            return;
+        }
+        for (Field field : value.getClass().getDeclaredFields()) {
+            if (!field.isAnnotationPresent(EncryptField.class)) {
+                continue;
             }
-        } catch (Exception e) {
-            log.error("Failed to decrypt fields for class {}", obj.getClass().getName(), e);
-            throw new IllegalStateException("Field decryption failed", e);
+            EncryptField annotation = field.getAnnotation(EncryptField.class);
+            if (!annotation.encrypt()) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                Object fieldValue = field.get(value);
+                if (fieldValue instanceof String text) {
+                    field.set(value, encryptionService.decryptIfEncrypted(text));
+                }
+            } catch (Exception exception) {
+                log.error("Failed to decrypt sensitive field {} on {}", field.getName(), value.getClass().getName(), exception);
+                throw new IllegalStateException("Field decryption failed", exception);
+            }
         }
     }
 }
