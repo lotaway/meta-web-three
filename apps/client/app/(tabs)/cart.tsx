@@ -9,7 +9,8 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -36,6 +37,7 @@ interface CheckoutItemParam {
 type CartHook = ReturnType<typeof useCart>;
 type CartItemFromHook = CartHook['items'][number];
 type AppColors = typeof Colors.light;
+type Translate = ReturnType<typeof useTranslation>['t'];
 type SetChecked = React.Dispatch<React.SetStateAction<Set<number>>>;
 
 function toggleChecked(itemId: number, checkedItems: Set<number>, setCheckedItems: SetChecked) {
@@ -128,65 +130,65 @@ type CartHandlers = ReturnType<typeof createCartHandlers>;
 
 interface CartViewProps extends CartController, CartHandlers {}
 
-function LoadingView({ colors }: { colors: AppColors }) {
+function LoadingView({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={[styles.container, styles.empty, { backgroundColor: colors.background }]}>
-      <Text style={[styles.emptyText, { color: colors.fontColorDisabled }]}>加载中...</Text>
+      <Text style={[styles.emptyText, { color: colors.fontColorDisabled }]}>{t('cart.loading')}</Text>
     </View>
   );
 }
 
-function EmptyCartView({ colors }: { colors: AppColors }) {
+function EmptyCartView({ colors, t, onGoShopping }: { colors: AppColors; t: Translate; onGoShopping: () => void }) {
   return (
     <View style={[styles.container, styles.empty, { backgroundColor: colors.background }]}>
       <IconSymbol name="cart.fill" size={100} color={colors.fontColorDisabled} />
-      <Text style={[styles.emptyText, { color: colors.fontColorDisabled }]}>购物车竟然是空的</Text>
-      <TouchableOpacity style={[styles.emptyBtn, { backgroundColor: colors.primary }]}>
-        <Text style={styles.emptyBtnText}>去逛逛</Text>
+      <Text style={[styles.emptyText, { color: colors.fontColorDisabled }]}>{t('cart.empty')}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.goShopping')} onPress={onGoShopping} style={[styles.emptyBtn, { backgroundColor: colors.primary }]}>
+        <Text style={styles.emptyBtnText}>{t('cart.goShopping')}</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
-function QuantityStepper({ item, onUpdateQuantity }: { item: ShoppingCartItem; onUpdateQuantity: CartHandlers['onUpdateQuantity'] }) {
+function QuantityStepper({ item, onUpdateQuantity, t }: { item: ShoppingCartItem; onUpdateQuantity: CartHandlers['onUpdateQuantity']; t: Translate }) {
   return (
     <View style={styles.stepBox}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease quantity" onPress={() => onUpdateQuantity(item.id, -1)} style={styles.stepBtn}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.decreaseQuantity', { productName: item.productName })} onPress={() => onUpdateQuantity(item.id, -1)} style={styles.stepBtn}>
         <Text style={styles.stepText}>-</Text>
       </TouchableOpacity>
       <Text style={styles.stepVal}>{item.quantity}</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase quantity" onPress={() => onUpdateQuantity(item.id, 1)} style={styles.stepBtn}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.increaseQuantity', { productName: item.productName })} onPress={() => onUpdateQuantity(item.id, 1)} style={styles.stepBtn}>
         <Text style={styles.stepText}>+</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
-function CartItemRow({ item, colors, onToggleCheck, onUpdateQuantity, onRemove }: Pick<CartViewProps, 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { item: ShoppingCartItem }) {
+function CartItemRow({ item, colors, onToggleCheck, onUpdateQuantity, onRemove, t }: Pick<CartViewProps, 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { item: ShoppingCartItem; t: Translate }) {
   return (
     <View style={styles.cartItem}>
-      <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel="Select item" onPress={() => onToggleCheck(item.id)} style={styles.checkbox}>
+      <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={t('cart.selectItem', { productName: item.productName })} onPress={() => onToggleCheck(item.id)} style={styles.checkbox}>
         <IconSymbol name={item.checked ? 'checkmark.circle.fill' : 'circle'} size={24} color={item.checked ? colors.primary : colors.fontColorDisabled} />
       </TouchableOpacity>
-      <Image source={{ uri: item.productPic }} style={styles.productImage} />
+      <Image accessible accessibilityLabel={item.productName} source={{ uri: item.productPic }} style={styles.productImage} />
       <View style={styles.itemRight}>
         <Text numberOfLines={1} style={[styles.title, { color: colors.fontColorDark }]}>{item.productName}</Text>
         <Text style={[styles.attr, { color: colors.fontColorLight }]}>{item.spDataStr}</Text>
         <View style={styles.priceRow}>
           <Text style={[styles.price, { color: colors.primary }]}>¥{item.price}</Text>
-          <QuantityStepper item={item} onUpdateQuantity={onUpdateQuantity} />
+          <QuantityStepper item={item} onUpdateQuantity={onUpdateQuantity} t={t} />
         </View>
       </View>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove item" onPress={() => onRemove([item.id])} style={styles.delBtn}><IconSymbol name="xmark" size={16} color={colors.fontColorLight} /></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.removeItem', { productName: item.productName })} onPress={() => onRemove([item.id])} style={styles.delBtn}><IconSymbol name="xmark" size={16} color={colors.fontColorLight} /></TouchableOpacity>
     </View>
   );
 }
 
-function CartItemList({ shoppingCartItems, colors, onToggleCheck, onUpdateQuantity, onRemove }: Pick<CartViewProps, 'shoppingCartItems' | 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'>) {
+function CartItemList({ shoppingCartItems, colors, onToggleCheck, onUpdateQuantity, onRemove, t }: Pick<CartViewProps, 'shoppingCartItems' | 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { t: Translate }) {
   return (
     <ScrollView style={styles.cartList} showsVerticalScrollIndicator={false}>
       {shoppingCartItems.map((item) => (
-        <CartItemRow key={item.id} item={item} colors={colors} onToggleCheck={onToggleCheck} onUpdateQuantity={onUpdateQuantity} onRemove={onRemove} />
+        <CartItemRow key={item.id} item={item} colors={colors} onToggleCheck={onToggleCheck} onUpdateQuantity={onUpdateQuantity} onRemove={onRemove} t={t} />
       ))}
       <View style={styles.footerSpacer} />
     </ScrollView>
@@ -195,36 +197,37 @@ function CartItemList({ shoppingCartItems, colors, onToggleCheck, onUpdateQuanti
 
 function goToCheckout(selectedItems: CheckoutItemParam[]) {
   if (selectedItems.length === 0) return;
-  router.push({ pathname: '/checkout' as any, params: { items: JSON.stringify(selectedItems) } });
+  router.push({ pathname: '/checkout', params: { items: JSON.stringify(selectedItems) } });
 }
 
-function CartActionBar({ selectedItems, selectedTotal, isAllSelected, colors, onToggleAll }: Pick<CartViewProps, 'selectedItems' | 'colors' | 'onToggleAll'> & { selectedTotal: string; isAllSelected: boolean }) {
+function CartActionBar({ selectedItems, selectedTotal, isAllSelected, colors, onToggleAll, t }: Pick<CartViewProps, 'selectedItems' | 'colors' | 'onToggleAll'> & { selectedTotal: string; isAllSelected: boolean; t: Translate }) {
   return (
     <View style={styles.actionSection}>
-      <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: isAllSelected }} accessibilityLabel="Select all" onPress={onToggleAll} style={styles.allCheck}>
+      <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: isAllSelected }} accessibilityLabel={t('cart.selectAll')} onPress={onToggleAll} style={styles.allCheck}>
         <IconSymbol name={isAllSelected ? 'checkmark.circle.fill' : 'circle'} size={24} color={isAllSelected ? colors.primary : colors.fontColorDisabled} />
-        <Text style={[styles.allCheckText, { color: colors.fontColorBase }]}>全选</Text>
+        <Text style={[styles.allCheckText, { color: colors.fontColorBase }]}>{t('cart.selectAll')}</Text>
       </TouchableOpacity>
       <View style={styles.totalBox}>
         <Text style={[styles.totalLabel, { color: colors.fontColorDark }]}>
-          合计: <Text style={[styles.totalPrice, { color: colors.primary }]}>¥{selectedTotal}</Text>
+          {t('cart.total')}: <Text style={[styles.totalPrice, { color: colors.primary }]}>¥{selectedTotal}</Text>
         </Text>
       </View>
-      <TouchableOpacity accessibilityRole="button" style={[styles.confirmBtn, { backgroundColor: colors.primary }]} onPress={() => goToCheckout(selectedItems)}>
-        <Text style={styles.confirmBtnText}>结算</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.checkout')} accessibilityState={{ disabled: selectedItems.length === 0 }} disabled={selectedItems.length === 0} style={[styles.confirmBtn, { backgroundColor: colors.primary }]} onPress={() => goToCheckout(selectedItems)}>
+        <Text style={styles.confirmBtnText}>{t('cart.checkout')}</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 function CartView(props: CartViewProps) {
+  const { t } = useTranslation()
   const { colors, loading, cartItems, shoppingCartItems, selectedItems, selectedTotalPrice, isAllItemSelected, onToggleAll, onToggleCheck, onUpdateQuantity, onRemove } = props;
-  if (loading && cartItems.length === 0) return <LoadingView colors={colors} />;
-  if (shoppingCartItems.length === 0) return <EmptyCartView colors={colors} />;
+  if (loading && cartItems.length === 0) return <LoadingView colors={colors} t={t} />;
+  if (shoppingCartItems.length === 0) return <EmptyCartView colors={colors} t={t} onGoShopping={() => router.push('/(tabs)')} />;
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <CartItemList shoppingCartItems={shoppingCartItems} colors={colors} onToggleCheck={onToggleCheck} onUpdateQuantity={onUpdateQuantity} onRemove={onRemove} />
-      <CartActionBar selectedItems={selectedItems} selectedTotal={selectedTotalPrice} isAllSelected={isAllItemSelected} colors={colors} onToggleAll={onToggleAll} />
+      <CartItemList shoppingCartItems={shoppingCartItems} colors={colors} onToggleCheck={onToggleCheck} onUpdateQuantity={onUpdateQuantity} onRemove={onRemove} t={t} />
+      <CartActionBar selectedItems={selectedItems} selectedTotal={selectedTotalPrice} isAllSelected={isAllItemSelected} colors={colors} onToggleAll={onToggleAll} t={t} />
     </SafeAreaView>
   );
 }
