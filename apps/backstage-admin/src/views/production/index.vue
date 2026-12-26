@@ -361,7 +361,7 @@ onMounted(refreshAll)
       </el-form>
       <template #footer>
         <el-button @click="orderDialog = false">{{ t('production.actions.cancel') }}</el-button>
-        <el-button type="primary" @click="createOrder">{{ t('common.create') }}</el-button>
+        <el-button type="primary" @click="createOrder">{{ t('production.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -380,7 +380,7 @@ onMounted(refreshAll)
       </el-form>
       <template #footer>
         <el-button @click="stationDialog = false">{{ t('production.actions.cancel') }}</el-button>
-        <el-button type="primary" @click="createStation">{{ t('common.create') }}</el-button>
+        <el-button type="primary" @click="createStation">{{ t('production.create') }}</el-button>
       </template>
     </el-dialog>
 
