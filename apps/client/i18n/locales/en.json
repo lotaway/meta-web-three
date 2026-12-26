@@ -406,6 +406,8 @@
     "removeItem": "Remove {{productName}}",
     "selectAll": "Select all",
     "total": "Total",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "selectCoupon": "Select coupon",
+    "clearCoupon": "Clear selected coupon",
   }
 }
