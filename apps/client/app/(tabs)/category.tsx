@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { CategoryContainer } from '@/containers/category/CategoryContainer';
+import { CategoryContainer, type CategoryContainerState, type CategoryVM } from '@/containers/category/CategoryContainer';
 
 type AppColors = typeof Colors.light;
 
@@ -23,7 +23,7 @@ function navigateToProductList(subCategoryId: number, subCategoryName: string) {
 }
 
 function PrimaryCategoryItem({ category, selectedId, colors, onSelect }: {
-  category: any; selectedId: number | null; colors: AppColors; onSelect: (id: number) => void
+  category: CategoryVM; selectedId: number | null; colors: AppColors; onSelect: (id: number) => void
 }) {
   const selected = selectedId === category.id;
   return (
@@ -31,6 +31,9 @@ function PrimaryCategoryItem({ category, selectedId, colors, onSelect }: {
       key={category.id}
       style={[styles.fItem, selected && { backgroundColor: colors.background }]}
       onPress={() => onSelect(category.id)}
+      accessibilityRole="button"
+      accessibilityLabel={category.name}
+      accessibilityState={{ selected }}
     >
       {selected && <View style={[styles.activeLine, { backgroundColor: colors.primary }]} />}
       <Text style={[styles.fItemText, { color: selected ? colors.primary : colors.fontColorBase }]}>
@@ -40,12 +43,14 @@ function PrimaryCategoryItem({ category, selectedId, colors, onSelect }: {
   );
 }
 
-function SecondaryCategoryItem({ subCategory, colors }: { subCategory: any; colors: AppColors }) {
+function SecondaryCategoryItem({ subCategory, colors }: { subCategory: CategoryVM; colors: AppColors }) {
   return (
     <TouchableOpacity
       key={subCategory.id}
       style={styles.sItem}
       onPress={() => navigateToProductList(subCategory.id, subCategory.name)}
+      accessibilityRole="button"
+      accessibilityLabel={subCategory.name}
     >
       <Image source={{ uri: subCategory.icon || 'https://via.placeholder.com/70' }} style={styles.sImage} />
       <Text style={[styles.sItemText, { color: colors.fontColorBase }]}>{subCategory.name}</Text>
@@ -54,7 +59,7 @@ function SecondaryCategoryItem({ subCategory, colors }: { subCategory: any; colo
 }
 
 function PrimaryCategoryList({ primaryCategories, selectedMainCategoryId, colors, onMainCategorySelect }: {
-  primaryCategories: any[]; selectedMainCategoryId: number | null; colors: AppColors; onMainCategorySelect: (id: number) => void
+  primaryCategories: CategoryVM[]; selectedMainCategoryId: number | null; colors: AppColors; onMainCategorySelect: (id: number) => void
 }) {
   return (
     <ScrollView style={styles.leftAside} showsVerticalScrollIndicator={false}>
@@ -65,7 +70,7 @@ function PrimaryCategoryList({ primaryCategories, selectedMainCategoryId, colors
   );
 }
 
-function SecondaryCategoryList({ secondaryCategories, colors }: { secondaryCategories: any[]; colors: AppColors }) {
+function SecondaryCategoryList({ secondaryCategories, colors }: { secondaryCategories: CategoryVM[]; colors: AppColors }) {
   return (
     <ScrollView style={styles.rightAside} showsVerticalScrollIndicator={false}>
       <View style={styles.sList}>
@@ -77,7 +82,7 @@ function SecondaryCategoryList({ secondaryCategories, colors }: { secondaryCateg
   );
 }
 
-function CategoryContent({ data, colors }: { data: any; colors: AppColors }) {
+function CategoryContent({ data, colors }: { data: CategoryContainerState; colors: AppColors }) {
   const { primaryCategories, secondaryCategories, selectedMainCategoryId, onMainCategorySelect } = data;
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
