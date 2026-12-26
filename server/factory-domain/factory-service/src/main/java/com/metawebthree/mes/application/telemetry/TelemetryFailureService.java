@@ -2,6 +2,7 @@ package com.metawebthree.mes.application.telemetry;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.metawebthree.mes.application.telemetry.port.TelemetryFailureRecorder;
 import com.metawebthree.mes.infrastructure.persistence.dataobject.ScadaTelemetryFailureDO;
 import com.metawebthree.mes.infrastructure.persistence.mapper.ScadaTelemetryFailureMapper;
 import org.springframework.stereotype.Service;
@@ -10,7 +11,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
-public class TelemetryFailureService {
+public class TelemetryFailureService implements TelemetryFailureRecorder {
 
     private static final String STATUS_OPEN = "OPEN";
     private static final String STATUS_RESOLVED = "RESOLVED";
@@ -21,6 +22,7 @@ public class TelemetryFailureService {
         this.mapper = mapper;
     }
 
+    @Override
     public void record(String sourceName, String topic, String payload, String pointPayload,
                        String failureStage, Throwable error) {
         ScadaTelemetryFailureDO failure = new ScadaTelemetryFailureDO();
