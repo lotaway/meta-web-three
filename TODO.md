@@ -307,9 +307,8 @@
   - 问题（MEDIUM）：仅记录新增配置，未提供从干净环境启动 demo profile 的自动化验收；当前 TODO 无法证明导入链及依赖服务在该 profile 下可用。
   - 建议：加入独立 profile 上下文测试或 compose 冒烟，并验证配置导入、端口和必要依赖。
 
-- [ ] 处理休眠的 demo 种子 SQL。
-  - 问题（MEDIUM）：仅以 `source='DEMO'` 区分不足以验证幂等执行、数据隔离和不污染非 demo 环境；没有对应 SQL 集成测试。
-  - 建议：在临时数据库中测试重复导入、profile 保护和 REAL/DEMO 隔离，并将种子数据限制在 demo/test 启动路径。
+- [x] 处理休眠的 demo 种子 SQL。
+  - 已删除 `factory-service/src/main/resources/db/data.sql`：全仓库无脚本引用或 `spring.sql.init.data-locations` 配置，该文件与 `@Profile("demo")` 的 `DigitalTwinDevDataInitializer` 重复，且 INSERT 不具备幂等性，手工误执行会污染共享数据库。演示数据唯一入口保留为受 `demo` profile 保护的应用初始化器；其幂等/隔离行为的数据库验证仍留在最终测试阶段。
 
 - [ ] 真机数据自动注册设备。
   - 已修复异常处理：`ensureDeviceRegistered` 失败时抛出包含设备/Topic 上下文且保留 cause 的异常，不再继续写入未完成设备注册的遥测；非法 JSON payload 不再落库为空 metrics 记录，而是抛出带原始解析异常的参数错误；命令发布失败保留 PENDING 状态并记录完整异常堆栈。
