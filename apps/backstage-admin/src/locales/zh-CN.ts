@@ -2850,6 +2850,9 @@ export default {
     defectCount: '缺陷数',
     value: '数值',
     growthRate: '增长率',
+    date: '日期',
+    metric: '指标',
+    noData: '暂无数据',
   },
   promotion: {
     couponManagement: '优惠券管理',

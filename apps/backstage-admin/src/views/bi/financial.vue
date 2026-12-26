@@ -13,8 +13,8 @@
 
     <el-card v-loading="loading">
       <template #header><span>{{ t('bi.financialSummary') }}</span></template>
-      <el-table :data="summaryRows" stripe empty-text="暂无数据">
-        <el-table-column prop="metric" label="指标" width="120" />
+      <el-table :data="summaryRows" stripe :empty-text="t('bi.noData')">
+        <el-table-column prop="metric" :label="t('bi.metric')" width="120" />
         <el-table-column prop="value" :label="t('bi.value')"><template #default="{ row }">{{ row.value }}</template></el-table-column>
       </el-table>
     </el-card>
