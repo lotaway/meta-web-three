@@ -9,9 +9,9 @@ interface ProfileHeaderProps {
 
 function UserInfoBox({ nickname, avatar }: { nickname: string; avatar?: string }) {
   return (
-    <View style={styles.userInfoBox} accessible accessibilityRole="header" accessibilityLabel={nickname}>
+    <View style={styles.userInfoBox}>
       <View style={styles.portraitBox}>
-        {avatar ? <Image source={{ uri: avatar }} style={styles.avatarImage} accessibilityLabel={nickname} /> : <IconSymbol name="person.circle.fill" size={60} color="#fff" />}
+        {avatar ? <Image source={{ uri: avatar }} style={styles.avatarImage} accessible={false} /> : <IconSymbol name="person.circle.fill" size={60} color="#fff" />}
       </View>
       <Text style={styles.username} accessibilityRole="header">{nickname}</Text>
     </View>
