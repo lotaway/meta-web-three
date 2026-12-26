@@ -85,9 +85,10 @@ interface BrandDetailViewProps extends BrandDetailState {
 }
 
 function DetailHeader({ colors, handleBack, title }: { colors: AppColors; handleBack: () => void; title?: string }) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
