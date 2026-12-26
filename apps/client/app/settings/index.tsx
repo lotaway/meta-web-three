@@ -98,7 +98,7 @@ function MenuRow({ icon, color, label, colors, onPress, showBorder, right }: {
     </>
   );
   return onPress
-    ? <TouchableOpacity style={style} onPress={onPress}>{content}</TouchableOpacity>
+    ? <TouchableOpacity accessibilityRole="button" style={style} onPress={onPress}>{content}</TouchableOpacity>
     : <View style={style}>{content}</View>;
 }
 
@@ -157,7 +157,7 @@ function SystemMenuSection(props: SettingsViewProps) {
 function LogoutButton({ colors, isAuthenticated, handleLogout }: Pick<SettingsViewProps, 'colors' | 'isAuthenticated' | 'handleLogout'>) {
   if (!isAuthenticated) return null;
   return (
-    <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: colors.card }]} onPress={handleLogout}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.logoutBtn, { backgroundColor: colors.card }]} onPress={handleLogout}>
       <Text style={styles.logoutText}>退出登录</Text>
     </TouchableOpacity>
   );
