@@ -4,7 +4,7 @@ import { router, useLocalSearchParams, useFocusEffect } from 'expo-router'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { pay, type PayResult, type PaySuccessResult } from '@/lib/payment'
-import { DEFAULT_USER_ID, orderApi, payApi, addressApi, couponApi } from '@/api/generated'
+import { orderApi, payApi, addressApi, couponApi } from '@/api/generated'
 import type { ApiResponseLong, ApiResponseMapStringObject, ApiResponseMapStringString, OrderItemCreate, MemberAddress } from '@/src/generated/api/models'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
 
@@ -143,7 +143,7 @@ function mapItemsForView(items: CheckoutItemParam[]): OrderInfo['items'] {
 
 async function createOrder(items: CheckoutItemParam[], addressId?: number, couponId?: number, remark?: string): Promise<ApiResponseLong> {
   return orderApi.create2({
-    xUserId: DEFAULT_USER_ID,
+    xUserId: userId,
     orderCreateRequest: {
       items: mapItemsToOrderCreate(items),
       memberReceiveAddressId: addressId,
@@ -281,8 +281,8 @@ async function loadOrder(
   setLoading: SetBoolean
 ): Promise<void> {
   try {
-    const orderId = await loadOrderBase(checkoutItems, selectedAddress)
-    await loadOrderDetail(orderId, checkoutItems, setOrderInfo)
+    const orderId = await loadOrderBase(checkoutItems, selectedAddress, userId)
+    await loadOrderDetail(orderId, checkoutItems, setOrderInfo, userId)
   } catch (error) {
     Alert.alert('错误', '加载订单失败')
     router.back()
