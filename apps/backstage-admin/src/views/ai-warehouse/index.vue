@@ -17,7 +17,6 @@ const { t } = useI18n()
 const activeTab = ref('dashboard')
 const loading = ref(false)
 
-// Capabilities
 const capabilities = ref<AICapability[]>([])
 const loadCapabilities = async () => {
   try { const res = await listAICapabilitiesAPI(); capabilities.value = (res.data as any) || [] } catch (e: any) { console.error('[loadCapabilities]', e); ElMessage.error(t('common.loadFailed')) }
@@ -31,7 +30,6 @@ const toggleCap = async (cap: AICapability) => {
   } catch (_) { ElMessage.error('Failed to toggle') }
 }
 
-// Requests
 const requests = ref<AIWarehouseRequest[]>([])
 const loadRequests = async () => {
   try {
@@ -40,25 +38,21 @@ const loadRequests = async () => {
   } catch (e: any) { console.error('[loadRequests]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// Location Recommendation
 const locResult = ref<any[]>([])
 const loadLocRec = async () => {
   try { const res = await getLocationRecommendationAPI(1, {}); locResult.value = (res.data as any)?.recommendations || [] } catch (e: any) { console.error('[loadLocRec]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// Demand Forecast
 const forecastResult = ref<any[]>([])
 const loadForecast = async () => {
   try { const res = await getDemandForecastAPI(1, {}); forecastResult.value = (res.data as any)?.forecasts || [] } catch (e: any) { console.error('[loadForecast]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// Restock Suggestion
 const restockResult = ref<any[]>([])
 const loadRestock = async () => {
   try { const res = await getRestockSuggestionAPI(1, {}); restockResult.value = (res.data as any)?.suggestions || [] } catch (e: any) { console.error('[loadRestock]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// Anomaly Detection
 const anomalyResult = ref<any[]>([])
 const loadAnomalies = async () => {
   try { const res = await detectAnomaliesAPI(1, {}); anomalyResult.value = (res.data as any)?.anomalies || [] } catch (e: any) { console.error('[loadAnomalies]', e); ElMessage.error(t('common.loadFailed')) }
@@ -83,7 +77,7 @@ onMounted(refreshAll)
     </div>
 
     <el-tabs v-model="activeTab" type="border-card">
-      <!-- Dashboard -->
+
       <el-tab-pane label="Dashboard" name="dashboard">
         <el-row :gutter="20">
           <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ capabilities.length }}</div><div class="stat-label">Capabilities</div></el-card></el-col>
@@ -93,7 +87,6 @@ onMounted(refreshAll)
         </el-row>
       </el-tab-pane>
 
-      <!-- Capabilities -->
       <el-tab-pane label="AI Capabilities" name="capabilities">
         <el-table :data="capabilities" border stripe v-loading="loading">
           <el-table-column label="ID" width="180">
@@ -114,7 +107,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Request Records -->
       <el-tab-pane label="Request Records" name="requests">
         <el-table :data="requests" border stripe v-loading="loading">
           <el-table-column prop="id" label="ID" width="60" />
@@ -129,7 +121,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Location Recommendation -->
       <el-tab-pane label="Location Rec" name="location">
         <div class="section-toolbar">
           <el-button type="primary" size="small" @click="loadLocRec">Query</el-button>
@@ -143,7 +134,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Demand Forecast -->
       <el-tab-pane label="Demand Forecast" name="forecast">
         <div class="section-toolbar">
           <el-button type="primary" size="small" @click="loadForecast">Query</el-button>
@@ -157,7 +147,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Restock Suggestion -->
       <el-tab-pane label="Restock Suggestion" name="restock">
         <div class="section-toolbar">
           <el-button type="primary" size="small" @click="loadRestock">Query</el-button>
@@ -171,7 +160,6 @@ onMounted(refreshAll)
         </el-table>
       </el-tab-pane>
 
-      <!-- Anomaly Detection -->
       <el-tab-pane label="Anomaly Detection" name="anomalies">
         <div class="section-toolbar">
           <el-button type="primary" size="small" @click="loadAnomalies">Query</el-button>
