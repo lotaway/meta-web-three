@@ -113,7 +113,7 @@ const subjectForm = ref({ subjectCode: '', subjectName: '', subjectType: 'ASSET'
 const createSubject = async () => {
   try {
     await createSubjectAPI(subjectForm.value)
-    ElMessage.success('Created')
+    ElMessage.success(t('finance.created'))
     subjectDialog.value = false
     await loadSubjects()
   } catch {
@@ -125,7 +125,7 @@ const toggleSubject = async (id: number, enable: boolean) => {
   try {
     if (enable) await enableSubjectAPI(id)
     else await disableSubjectAPI(id)
-    ElMessage.success('Updated')
+    ElMessage.success(t('finance.updated'))
     await loadSubjects()
   } catch {
     reportOperationFailure()
@@ -193,10 +193,10 @@ const createVoucher = async () => {
 
 const approveV = async (id: number) => {
   try {
-    const { value } = await ElMessageBox.prompt('Approver name:', 'Approve')
+    const { value } = await ElMessageBox.prompt(t('finance.approverPrompt'), t('finance.approveVoucher'))
     if (!value) return
     await approveVoucherAPI(id, value)
-    ElMessage.success('Approved')
+    ElMessage.success(t('finance.approved'))
     await loadVouchers()
   } catch (error) {
     if (error !== 'cancel' && error !== 'close') reportOperationFailure()
@@ -206,7 +206,7 @@ const approveV = async (id: number) => {
 const submitV = async (id: number) => {
   try {
     await submitVoucherAPI(id)
-    ElMessage.success('Submitted')
+    ElMessage.success(t('finance.submitted'))
     await loadVouchers()
   } catch {
     reportOperationFailure()
@@ -216,7 +216,7 @@ const submitV = async (id: number) => {
 const postV = async (id: number) => {
   try {
     await postVoucherAPI(id)
-    ElMessage.success('Posted')
+    ElMessage.success(t('finance.posted'))
     await loadVouchers()
   } catch {
     reportOperationFailure()
@@ -244,7 +244,7 @@ const arForm = ref({ customerOrSupplierName: '', amount: 0, dueDate: '' })
 const createAr = async () => {
   try {
     await createArAPI(arForm.value)
-    ElMessage.success('AR created')
+    ElMessage.success(t('finance.arCreated'))
     arDialog.value = false
     await loadArAp()
   } catch {
@@ -258,7 +258,7 @@ const apForm = ref({ customerOrSupplierName: '', amount: 0, dueDate: '' })
 const createAp = async () => {
   try {
     await createApAPI(apForm.value)
-    ElMessage.success('AP created')
+    ElMessage.success(t('finance.apCreated'))
     apDialog.value = false
     await loadArAp()
   } catch {
@@ -296,6 +296,61 @@ const refreshAll = () => {
   void loadArAp()
   void loadCost()
   void loadRatios()
+}
+
+const getStatusText = (status?: string) => {
+  const statuses: Record<string, string> = {
+    ACTIVE: t('finance.statusActive'),
+    INACTIVE: t('finance.statusInactive'),
+    PENDING: t('finance.statusPending'),
+    SUBMITTED: t('finance.statusSubmitted'),
+    APPROVED: t('finance.statusApproved'),
+    REJECTED: t('finance.statusRejected'),
+    POSTED: t('finance.statusPosted'),
+    CLOSED: t('finance.statusClosed'),
+    DRAFT: t('finance.statusDraft'),
+    OVERDUE: t('finance.statusOverdue'),
+    FROZEN: t('finance.statusFrozen')
+  }
+  return statuses[status || ''] || status || '-'
+}
+
+const getSubjectTypeText = (type: string) => {
+  const types: Record<string, string> = {
+    ASSET: t('finance.asset'),
+    LIABILITY: t('finance.liability'),
+    EQUITY: t('finance.equity'),
+    REVENUE: t('finance.revenue'),
+    EXPENSE: t('finance.expense')
+  }
+  return types[type] || type
+}
+
+const getDirectionText = (direction: string) => direction === 'DEBIT'
+  ? t('finance.debit')
+  : direction === 'CREDIT'
+    ? t('finance.credit')
+    : direction
+
+const getAccountTypeText = (type: string) => {
+  const types: Record<string, string> = {
+    CASH: t('finance.cash'),
+    BANK: t('finance.bank'),
+    RECEIVABLE: t('finance.receivable'),
+    PAYABLE: t('finance.payable'),
+    FIXED_ASSET: t('finance.fixedAsset')
+  }
+  return types[type] || type
+}
+
+const getVoucherTypeText = (type: string) => {
+  const types: Record<string, string> = {
+    GENERAL: t('finance.general'),
+    PAYMENT: t('finance.payment'),
+    RECEIPT: t('finance.receipt'),
+    TRANSFER: t('finance.transfer')
+  }
+  return types[type] || type
 }
 
 const statusTag = (status?: string): TagType => {
@@ -352,6 +407,11 @@ onMounted(refreshAll)
     apForm,
     createAp,
     statusTag,
+    getStatusText,
+    getSubjectTypeText,
+    getDirectionText,
+    getAccountTypeText,
+    getVoucherTypeText,
     refreshAll
   }
 }
