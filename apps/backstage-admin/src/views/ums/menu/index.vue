@@ -102,7 +102,8 @@ watch(() => route, () => {
 }, { deep: true })
 
 const getMenuTitle = (title: string) => {
-  return t(`menu.${title}`) || title
+  const translated = t(`menu.${title}`)
+  return translated === `menu.${title}` ? title : translated
 }
 
 const levelFilter = (value: number) => {
