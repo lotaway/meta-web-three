@@ -46,7 +46,6 @@ seed-data:
     end-id: 2042
 default-admin:
   username: admin
-  password: "123456"
   nickname: 超级管理员
 # 外部接口密钥（user-service）
 x:
@@ -60,6 +59,8 @@ spring:
     import:
       - optional:classpath:application-common.yml
       - optional:classpath:application-common-dev.yml
+default-admin:
+  password: "123456"
 ---
 spring:
   config:
@@ -68,3 +69,5 @@ spring:
     import:
       - optional:classpath:application-common.yml
       - optional:classpath:application-common-prod.yml
+default-admin:
+  password: ${DEFAULT_ADMIN_PASSWORD:}
