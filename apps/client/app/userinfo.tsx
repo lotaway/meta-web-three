@@ -97,12 +97,12 @@ interface UserInfoViewProps extends UserInfoState {
 function UserInfoHeader({ colors, handleBack, handleSave, saving, showSave }: Pick<UserInfoViewProps, 'colors' | 'handleBack' | 'handleSave'> & { saving: boolean; showSave: boolean }) {
   return (
     <View style={showSave ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel="返回">
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>编辑资料</Text>
       {showSave ? (
-        <TouchableOpacity onPress={handleSave} disabled={saving} accessibilityRole="button" accessibilityLabel="保存" accessibilityState={{ disabled: saving, busy: saving }}>
+        <TouchableOpacity onPress={handleSave} disabled={saving} accessibilityRole="button" accessibilityLabel={t('common.save')} accessibilityState={{ disabled: saving, busy: saving }}>
           <Text style={[styles.saveBtn, { color: colors.primary }]}>{saving ? '保存中...' : '保存'}</Text>
         </TouchableOpacity>
       ) : (
@@ -128,9 +128,7 @@ function AvatarSection({ avatar, colors }: Pick<UserInfoViewProps, 'colors'> & {
   return (
     <View style={[styles.avatarSection, { backgroundColor: colors.card }]}>
       <Image source={{ uri: avatar || 'https://via.placeholder.com/80' }} style={styles.avatar} />
-      <TouchableOpacity style={styles.avatarEdit}>
-        <IconSymbol name="camera.fill" size={18} color="#fff" />
-      </TouchableOpacity>
+      
     </View>
   );
 }
