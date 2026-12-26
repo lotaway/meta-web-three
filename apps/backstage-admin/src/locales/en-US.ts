@@ -2651,6 +2651,40 @@ export default {
   },
 
   // BI (Business Intelligence)
+  assetDepreciation: {
+    statistics: {
+      totalAmount: 'Total depreciation amount',
+      accumulatedAmount: 'Total accumulated depreciation',
+    },
+    methods: {
+      straightLine: 'Straight line',
+      doubleDeclining: 'Double declining balance',
+      sumOfYears: 'Sum of years digits',
+    },
+    statuses: {
+      pending: 'Pending',
+      posted: 'Posted',
+      cancelled: 'Cancelled',
+    },
+    period: 'Period',
+    selectPeriod: 'Select period',
+    generate: 'Generate depreciation',
+    assetCode: 'Asset code',
+    assetName: 'Asset name',
+    method: 'Method',
+    originalValue: 'Original value',
+    depreciation: 'Depreciation',
+    accumulated: 'Accumulated depreciation',
+    netBookValue: 'Net book value',
+    status: 'Status',
+    depreciationDate: 'Depreciation date',
+    generateTitle: 'Generate depreciation',
+    selectMethod: 'Select method',
+    loadStatisticsFailed: 'Failed to load depreciation statistics',
+    loadListFailed: 'Failed to load depreciation list',
+    generateSuccess: 'Depreciation generated successfully',
+    generateFailed: 'Failed to generate depreciation',
+  },
   assetCard: {
     statistics: {
       totalAssets: 'Total assets',
