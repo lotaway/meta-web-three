@@ -260,6 +260,7 @@
 - 已修复（client/profile）：个人中心头部此前接收但未渲染头像，现显示用户头像并为昵称设置标题语义；订单区标题增加 header 语义，移除 ProfileHeader 未使用的颜色依赖。
 - 已补齐（client/a11y）：SKU 选项、退款原因/类型、支付方式使用 radio 语义和 selected 状态；地址选择、商品信息跳转、相关商品、优惠券选择/清除、凭证图片增删、Passkey 重试和退款记录关闭按钮增加可访问标签，装饰性图片/遮罩不再重复进入读屏焦点。
 - 已修复（client/home）：首页广告位根据后端 `link` 字段跳转站内路由或打开外部链接；无链接广告保持静态展示；无交互行为的分类图标改为普通 View，并移除从未传入回调的“查看更多”死按钮。
+- 已完成（client/wallet）：钱包页标题、积分/成长值/佣金余额、快捷项、资产明细和加载失败提示改为中英文 i18n；返回按钮增加无障碍语义，快捷项明确保持静态展示（当前没有充值/提现/交易记录路由），避免呈现为无响应按钮。
 - 遗留（HIGH，client）：其他 TSX 文件的 a11y 标注仍稀疏；尚无溢出/横竖屏视口测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
