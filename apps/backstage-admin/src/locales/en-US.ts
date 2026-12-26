@@ -2868,6 +2868,7 @@ export default {
     batchOperation: 'Batch operation',
     brandNameSearch: 'Search brand name',
     related: 'Related',
+    productNameSearch: 'Search product name',
   },
   crm: {
     title: 'Customer Relationship Management',
