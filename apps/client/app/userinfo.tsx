@@ -95,6 +95,7 @@ interface UserInfoViewProps extends UserInfoState {
 }
 
 function UserInfoHeader({ colors, handleBack, handleSave, saving, showSave }: Pick<UserInfoViewProps, 'colors' | 'handleBack' | 'handleSave'> & { saving: boolean; showSave: boolean }) {
+  const { t } = useTranslation()
   return (
     <View style={showSave ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
       <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
