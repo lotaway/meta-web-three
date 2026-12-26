@@ -1,399 +1,304 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { TagType } from '@/types/ui'
 import { Refresh } from '@element-plus/icons-vue'
-import {
-  listSubjectsAPI, createSubjectAPI, disableSubjectAPI, enableSubjectAPI,
-  type AccountSubject,
-  listAccountsAPI, createAccountAPI, freezeAccountAPI, unfreezeAccountAPI, closeAccountAPI,
-  type Account,
-  listVouchersAPI, createVoucherAPI, submitVoucherAPI, approveVoucherAPI, postVoucherAPI,
-  type Voucher,
-  listArAPI, createArAPI, getOverdueArAPI, listApAPI, createApAPI, getOverdueApAPI,
-  type ArApRecord, type CostCenter,
-  listCostCentersAPI, listStandardCostsAPI, listActualCostsAPI, listCostVariancesAPI,
-  getRatioDashboardAPI, listRatiosAPI,
-} from '@/apis/finance'
-import { getCashSummaryAPI, listCashPlansAPI, listBankAccountsAPI, listCashTransfersAPI } from '@/apis/cash'
-import { listBudgetsAPI } from '@/apis/budget'
-import { listAssets } from '@/apis/asset'
 import { useI18n } from 'vue-i18n'
+import { useFinanceDashboard } from './useFinanceDashboard'
 
 const { t } = useI18n()
 
-const activeTab = ref('dashboard')
-const loading = ref(false)
-
-const dashData = ref<any>({})
-const loadDashboard = async () => {
-  try {
-    const [s, c, b, a, v] = await Promise.allSettled([
-      getCashSummaryAPI(), listCashPlansAPI({}),
-      listBudgetsAPI({}), listAccountsAPI({}),
-      listVouchersAPI({})
-    ])
-    if (s.status === 'fulfilled') dashData.value.cashSummary = s.value.data
-    if (c.status === 'fulfilled') dashData.value.cashPlans = (c.value.data as any)?.length || 0
-    if (b.status === 'fulfilled') dashData.value.budgets = (b.value.data as any)?.length || 0
-    if (a.status === 'fulfilled') dashData.value.accounts = (a.value.data as any)?.length || 0
-    if (v.status === 'fulfilled') dashData.value.vouchers = (v.value.data as any)?.length || 0
-  } catch (e: any) { console.error('[loadDashboard]', e); ElMessage.error(t('common.loadFailed')) }
-}
-
-const subjects = ref<AccountSubject[]>([])
-const loadSubjects = async () => {
-  try { const res = await listSubjectsAPI({}); subjects.value = (res.data as any) || [] } catch (e: any) { console.error('[loadSubjects]', e); ElMessage.error(t('common.loadFailed')) }
-}
-const subjectDialog = ref(false)
-const subjectForm = ref({ subjectCode: '', subjectName: '', subjectType: 'ASSET', level: 1, balanceDirection: 'DEBIT' })
-const createSubject = async () => {
-  try { await createSubjectAPI(subjectForm.value); ElMessage.success('Created'); subjectDialog.value = false; loadSubjects() } catch (_) { ElMessage.error('Failed') }
-}
-const toggleSubject = async (id: number, enable: boolean) => {
-  try { enable ? await enableSubjectAPI(id) : await disableSubjectAPI(id); ElMessage.success('Updated'); loadSubjects() } catch (_) { ElMessage.error('Failed') }
-}
-
-const accounts = ref<Account[]>([])
-const loadFinanceAccounts = async () => {
-  try { const res = await listAccountsAPI({}); accounts.value = (res.data as any) || [] } catch (e: any) { console.error('[loadFinanceAccounts]', e); ElMessage.error(t('common.loadFailed')) }
-}
-const accountDialog = ref(false)
-const accountForm = ref({ accountCode: '', accountName: '', accountType: 'CASH', currency: 'CNY', description: '' })
-const createFinanceAccount = async () => {
-  try { await createAccountAPI(accountForm.value); ElMessage.success('Created'); accountDialog.value = false; loadFinanceAccounts() } catch (_) { ElMessage.error('Failed') }
-}
-
-const vouchers = ref<Voucher[]>([])
-const loadVouchers = async () => {
-  try { const res = await listVouchersAPI({}); vouchers.value = (res.data as any) || [] } catch (e: any) { console.error('[loadVouchers]', e); ElMessage.error(t('common.loadFailed')) }
-}
-const voucherDialog = ref(false)
-const voucherForm = ref({ voucherNo: '', voucherType: 'GENERAL', remark: '' })
-const createVoucher = async () => {
-  try { await createVoucherAPI(voucherForm.value); ElMessage.success('Created'); voucherDialog.value = false; loadVouchers() } catch (_) { ElMessage.error('Failed') }
-}
-const approveV = async (id: number) => {
-  try { await ElMessageBox.prompt('Approver name:', 'Approve').then(async ({ value }) => { if (value) { await approveVoucherAPI(id, value); ElMessage.success('Approved'); loadVouchers() } }) } catch (e: any) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
-const submitV = async (id: number) => {
-  try { await submitVoucherAPI(id); ElMessage.success('Submitted'); loadVouchers() } catch (_) { ElMessage.error('Failed') }
-}
-const postV = async (id: number) => {
-  try { await postVoucherAPI(id); ElMessage.success('Posted'); loadVouchers() } catch (_) { ElMessage.error('Failed') }
-}
-
-const arRecords = ref<ArApRecord[]>([])
-const apRecords = ref<ArApRecord[]>([])
-const loadArAp = async () => {
-  try {
-    const [ar, ap, oar, oap] = await Promise.allSettled([
-      listArAPI(), listApAPI(), getOverdueArAPI(), getOverdueApAPI()
-    ])
-    if (ar.status === 'fulfilled') arRecords.value = (ar.value.data as any) || []
-    if (ap.status === 'fulfilled') apRecords.value = (ap.value.data as any) || []
-    if (oar.status === 'fulfilled') dashData.value.overdueAr = (oar.value.data as any)?.length || 0
-    if (oap.status === 'fulfilled') dashData.value.overdueAp = (oap.value.data as any)?.length || 0
-  } catch (e: any) { console.error('[loadArAp]', e); ElMessage.error(t('common.loadFailed')) }
-}
-const arDialog = ref(false)
-const arForm = ref({ customerOrSupplierName: '', amount: 0, dueDate: '' })
-const createAr = async () => {
-  try { await createArAPI(arForm.value); ElMessage.success('AR created'); arDialog.value = false; loadArAp() } catch (_) { ElMessage.error('Failed') }
-}
-const apDialog = ref(false)
-const apForm = ref({ customerOrSupplierName: '', amount: 0, dueDate: '' })
-const createAp = async () => {
-  try { await createApAPI(apForm.value); ElMessage.success('AP created'); apDialog.value = false; loadArAp() } catch (_) { ElMessage.error('Failed') }
-}
-
-const costCenters = ref<CostCenter[]>([])
-const standardCosts = ref<any[]>([])
-const actualCosts = ref<any[]>([])
-const costVariances = ref<any[]>([])
-const loadCost = async () => {
-  try {
-    const [cc, sc, ac, cv] = await Promise.allSettled([
-      listCostCentersAPI(), listStandardCostsAPI(), listActualCostsAPI(), listCostVariancesAPI()
-    ])
-    if (cc.status === 'fulfilled') costCenters.value = (cc.value.data as any) || []
-    if (sc.status === 'fulfilled') standardCosts.value = (sc.value.data as any) || []
-    if (ac.status === 'fulfilled') actualCosts.value = (ac.value.data as any) || []
-    if (cv.status === 'fulfilled') costVariances.value = (cv.value.data as any) || []
-  } catch (e: any) { console.error('[loadCost]', e); ElMessage.error(t('common.loadFailed')) }
-}
-
-const ratios = ref<any[]>([])
-const ratioDashboard = ref<any>({})
-const loadRatios = async () => {
-  try {
-    const [r, rd] = await Promise.allSettled([listRatiosAPI(), getRatioDashboardAPI()])
-    if (r.status === 'fulfilled') ratios.value = (r.value.data as any) || []
-    if (rd.status === 'fulfilled') ratioDashboard.value = (rd.value.data as any) || {}
-  } catch (e: any) { console.error('[loadRatios]', e); ElMessage.error(t('common.loadFailed')) }
-}
-
-const refreshAll = () => {
-  loadDashboard(); loadSubjects(); loadFinanceAccounts(); loadVouchers(); loadArAp(); loadCost(); loadRatios()
-}
-
-const statusTag = (s?: string): TagType => {
-  const m: Record<string, TagType> = { ACTIVE: 'success', INACTIVE: 'info', PENDING: 'info', SUBMITTED: 'warning', APPROVED: 'success', REJECTED: 'danger', POSTED: 'success', CLOSED: 'info', DRAFT: 'info', OVERDUE: 'danger' }
-  return m[s || ''] || 'info'
-}
-
-onMounted(refreshAll)
+const {
+  activeTab,
+  loading,
+  dashData,
+  subjects,
+  accounts,
+  vouchers,
+  arRecords,
+  apRecords,
+  costCenters,
+  standardCosts,
+  costVariances,
+  ratios,
+  subjectDialog,
+  subjectForm,
+  createSubject,
+  toggleSubject,
+  accountDialog,
+  accountForm,
+  createFinanceAccount,
+  freezeAccount,
+  unfreezeAccount,
+  closeAccount,
+  voucherDialog,
+  voucherForm,
+  createVoucher,
+  approveV,
+  submitV,
+  postV,
+  arDialog,
+  arForm,
+  createAr,
+  apDialog,
+  apForm,
+  createAp,
+  statusTag,
+  getStatusText,
+  getSubjectTypeText,
+  getDirectionText,
+  getAccountTypeText,
+  getVoucherTypeText,
+  refreshAll
+} = useFinanceDashboard()
 </script>
 
 <template>
   <div class="fi-container">
     <div class="toolbar">
-      <el-button :icon="Refresh" @click="refreshAll">Refresh</el-button>
+      <el-button :icon="Refresh" @click="refreshAll">{{ t('finance.refresh') }}</el-button>
     </div>
 
     <el-tabs v-model="activeTab" type="border-card">
 
-      <el-tab-pane label="Dashboard" name="dashboard">
+      <el-tab-pane :label="t('finance.dashboard')"  name="dashboard">
         <el-row :gutter="16">
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.accounts || 0 }}</div><div class="stat-label">Accounts</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.vouchers || 0 }}</div><div class="stat-label">Vouchers</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.cashPlans || 0 }}</div><div class="stat-label">Cash Plans</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.budgets || 0 }}</div><div class="stat-label">Budgets</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.accounts || 0 }}</div><div class="stat-label">{{ t('finance.accounts') }}</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.vouchers || 0 }}</div><div class="stat-label">{{ t('finance.vouchers') }}</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.cashPlans || 0 }}</div><div class="stat-label">{{ t('finance.cashPlans') }}</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.budgets || 0 }}</div><div class="stat-label">{{ t('finance.budgets') }}</div></el-card></el-col>
         </el-row>
         <el-row :gutter="16" style="margin-top:12px">
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAr || 0 }}</div><div class="stat-label" style="color:#e6a23c">Overdue AR</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAp || 0 }}</div><div class="stat-label" style="color:#e6a23c">Overdue AP</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAr || 0 }}</div><div class="stat-label" style="color:#e6a23c">{{ t('finance.overdueAr') }}</div></el-card></el-col>
+          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAp || 0 }}</div><div class="stat-label" style="color:#e6a23c">{{ t('finance.overdueAp') }}</div></el-card></el-col>
         </el-row>
       </el-tab-pane>
 
-      <el-tab-pane label="Account Subjects" name="subjects">
+      <el-tab-pane :label="t('finance.accountSubjects')"  name="subjects">
         <div class="section-toolbar">
-          <el-button type="primary" @click="subjectDialog = true">Create Subject</el-button>
+          <el-button type="primary" @click="subjectDialog = true">{{ t('finance.createSubject') }}</el-button>
         </div>
         <el-table :data="subjects" border stripe v-loading="loading">
-          <el-table-column prop="subjectCode" label="Code" width="110" />
-          <el-table-column prop="subjectName" label="Name" min-width="160" />
-          <el-table-column prop="subjectType" label="Type" width="100" />
-          <el-table-column prop="level" label="Level" width="60" />
-          <el-table-column prop="balanceDirection" label="Direction" width="80" />
-          <el-table-column prop="status" label="Status" width="80">
-            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template>
+          <el-table-column prop="subjectCode" :label="t('finance.code')"  width="110" />
+          <el-table-column prop="subjectName" :label="t('finance.name')"  min-width="160" />
+          <el-table-column prop="subjectType" :label="t('finance.type')"  width="100" />
+          <el-table-column prop="level" :label="t('finance.level')"  width="60" />
+          <el-table-column prop="balanceDirection" :label="t('finance.direction')"  width="80" />
+          <el-table-column prop="status" :label="t('finance.status')"  width="80">
+            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template>
           </el-table-column>
-          <el-table-column label="Actions" width="120">
+          <el-table-column :label="t('finance.actions')"  width="120">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="toggleSubject(row.id, false)">Disable</el-button>
-              <el-button v-else link type="success" size="small" @click="toggleSubject(row.id, true)">Enable</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="toggleSubject(row.id, false)">{{ t('finance.disable') }}</el-button>
+              <el-button v-else link type="success" size="small" @click="toggleSubject(row.id, true)">{{ t('finance.enable') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="Accounts" name="accounts">
+      <el-tab-pane :label="t('finance.accounts')"  name="accounts">
         <div class="section-toolbar">
-          <el-button type="primary" @click="accountDialog = true">Create Account</el-button>
+          <el-button type="primary" @click="accountDialog = true">{{ t('finance.createAccount') }}</el-button>
         </div>
         <el-table :data="accounts" border stripe>
-          <el-table-column prop="accountCode" label="Code" width="110" />
-          <el-table-column prop="accountName" label="Name" min-width="160" />
-          <el-table-column prop="accountType" label="Type" width="90" />
-          <el-table-column prop="currency" label="Currency" width="70" />
-          <el-table-column prop="balance" label="Balance" width="110">
+          <el-table-column prop="accountCode" :label="t('finance.code')"  width="110" />
+          <el-table-column prop="accountName" :label="t('finance.name')"  min-width="160" />
+          <el-table-column prop="accountType" :label="t('finance.type')"  width="90" />
+          <el-table-column prop="currency" :label="t('finance.currency')"  width="70" />
+          <el-table-column prop="balance" :label="t('finance.balance')"  width="110">
             <template #default="{ row }">{{ row.balance?.toLocaleString() }}</template>
           </el-table-column>
-          <el-table-column prop="status" label="Status" width="80">
-            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template>
+          <el-table-column prop="status" :label="t('finance.status')"  width="80">
+            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template>
           </el-table-column>
-          <el-table-column label="Actions" width="160">
+          <el-table-column :label="t('finance.actions')"  width="160">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="freezeAccountAPI(row.id).then(loadFinanceAccounts)">Freeze</el-button>
-              <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="unfreezeAccountAPI(row.id).then(loadFinanceAccounts)">Unfreeze</el-button>
-              <el-button v-if="row.status !== 'CLOSED'" link type="danger" size="small" @click="closeAccountAPI(row.id).then(loadFinanceAccounts)">Close</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="freezeAccount(row.id)">{{ t('finance.freeze') }}</el-button>
+              <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="unfreezeAccount(row.id)">{{ t('finance.unfreeze') }}</el-button>
+              <el-button v-if="row.status !== 'CLOSED'" link type="danger" size="small" @click="closeAccount(row.id)">{{ t('finance.close') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="Vouchers" name="vouchers">
+      <el-tab-pane :label="t('finance.vouchers')"  name="vouchers">
         <div class="section-toolbar">
-          <el-button type="primary" @click="voucherDialog = true">Create Voucher</el-button>
+          <el-button type="primary" @click="voucherDialog = true">{{ t('finance.createVoucher') }}</el-button>
         </div>
         <el-table :data="vouchers" border stripe>
-          <el-table-column prop="voucherNo" label="No." width="130" />
-          <el-table-column prop="voucherType" label="Type" width="90" />
-          <el-table-column prop="totalDebit" label="Total Debit" width="110">
+          <el-table-column prop="voucherNo" :label="t('finance.number')"  width="130" />
+          <el-table-column prop="voucherType" :label="t('finance.type')"  width="90" />
+          <el-table-column prop="totalDebit" :label="t('finance.totalDebit')"  width="110">
             <template #default="{ row }">{{ row.totalDebit?.toLocaleString() }}</template>
           </el-table-column>
-          <el-table-column prop="totalCredit" label="Total Credit" width="110">
+          <el-table-column prop="totalCredit" :label="t('finance.totalCredit')"  width="110">
             <template #default="{ row }">{{ row.totalCredit?.toLocaleString() }}</template>
           </el-table-column>
-          <el-table-column prop="status" label="Status" width="100">
-            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template>
+          <el-table-column prop="status" :label="t('finance.status')"  width="100">
+            <template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template>
           </el-table-column>
-          <el-table-column label="Actions" width="280">
+          <el-table-column :label="t('finance.actions')"  width="280">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="submitV(row.id)">Submit</el-button>
-              <el-button v-if="row.status === 'SUBMITTED'" link type="success" size="small" @click="approveV(row.id)">Approve</el-button>
-              <el-button v-if="row.status === 'APPROVED'" link type="primary" size="small" @click="postV(row.id)">Post</el-button>
+              <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="submitV(row.id)">{{ t('finance.submit') }}</el-button>
+              <el-button v-if="row.status === 'SUBMITTED'" link type="success" size="small" @click="approveV(row.id)">{{ t('finance.approve') }}</el-button>
+              <el-button v-if="row.status === 'APPROVED'" link type="primary" size="small" @click="postV(row.id)">{{ t('finance.post') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="AR/AP" name="arap">
+      <el-tab-pane :label="t('finance.arAp')"  name="arap">
         <el-tabs>
-          <el-tab-pane label="Accounts Receivable" name="ar">
-            <div class="section-toolbar"><el-button type="primary" @click="arDialog = true">Create AR</el-button></div>
+          <el-tab-pane :label="t('finance.accountsReceivable')"  name="ar">
+            <div class="section-toolbar"><el-button type="primary" @click="arDialog = true">{{ t('finance.createAr') }}</el-button></div>
             <el-table :data="arRecords" border stripe>
-              <el-table-column prop="documentCode" label="Doc Code" width="130" />
-              <el-table-column prop="customerOrSupplierName" label="Customer" min-width="150" />
-              <el-table-column prop="amount" label="Amount" width="110" />
-              <el-table-column prop="balance" label="Balance" width="110" />
-              <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
-              <el-table-column prop="dueDate" label="Due Date" width="110" />
+              <el-table-column prop="documentCode" :label="t('finance.documentCode')"  width="130" />
+              <el-table-column prop="customerOrSupplierName" :label="t('finance.customer')"  min-width="150" />
+              <el-table-column prop="amount" :label="t('finance.amount')"  width="110" />
+              <el-table-column prop="balance" :label="t('finance.balance')"  width="110" />
+              <el-table-column prop="status" :label="t('finance.status')"  width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template></el-table-column>
+              <el-table-column prop="dueDate" :label="t('finance.dueDate')"  width="110" />
             </el-table>
           </el-tab-pane>
-          <el-tab-pane label="Accounts Payable" name="ap">
-            <div class="section-toolbar"><el-button type="primary" @click="apDialog = true">Create AP</el-button></div>
+          <el-tab-pane :label="t('finance.accountsPayable')"  name="ap">
+            <div class="section-toolbar"><el-button type="primary" @click="apDialog = true">{{ t('finance.createAp') }}</el-button></div>
             <el-table :data="apRecords" border stripe>
-              <el-table-column prop="documentCode" label="Doc Code" width="130" />
-              <el-table-column prop="customerOrSupplierName" label="Supplier" min-width="150" />
-              <el-table-column prop="amount" label="Amount" width="110" />
-              <el-table-column prop="balance" label="Balance" width="110" />
-              <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
-              <el-table-column prop="dueDate" label="Due Date" width="110" />
+              <el-table-column prop="documentCode" :label="t('finance.documentCode')"  width="130" />
+              <el-table-column prop="customerOrSupplierName" :label="t('finance.supplier')"  min-width="150" />
+              <el-table-column prop="amount" :label="t('finance.amount')"  width="110" />
+              <el-table-column prop="balance" :label="t('finance.balance')"  width="110" />
+              <el-table-column prop="status" :label="t('finance.status')"  width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template></el-table-column>
+              <el-table-column prop="dueDate" :label="t('finance.dueDate')"  width="110" />
             </el-table>
           </el-tab-pane>
         </el-tabs>
       </el-tab-pane>
 
-      <el-tab-pane label="Cost Accounting" name="cost">
+      <el-tab-pane :label="t('finance.costAccounting')"  name="cost">
         <el-tabs>
-          <el-tab-pane label="Cost Centers" name="cc">
+          <el-tab-pane :label="t('finance.costCenters')"  name="cc">
             <el-table :data="costCenters" border stripe>
-              <el-table-column prop="code" label="Code" width="110" />
-              <el-table-column prop="name" label="Name" min-width="180" />
-              <el-table-column prop="type" label="Type" width="100" />
-              <el-table-column prop="status" label="Status" width="80"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
+              <el-table-column prop="code" :label="t('finance.code')"  width="110" />
+              <el-table-column prop="name" :label="t('finance.name')"  min-width="180" />
+              <el-table-column prop="type" :label="t('finance.type')"  width="100" />
+              <el-table-column prop="status" :label="t('finance.status')"  width="80"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag></template></el-table-column>
             </el-table>
           </el-tab-pane>
-          <el-tab-pane label="Standard Costs" name="sc">
+          <el-tab-pane :label="t('finance.standardCosts')"  name="sc">
             <el-table :data="standardCosts" border stripe>
-              <el-table-column prop="id" label="ID" width="60" />
-              <el-table-column prop="productCode" label="Product" width="120" />
-              <el-table-column prop="materialCost" label="Material" width="110" />
-              <el-table-column prop="laborCost" label="Labor" width="110" />
-              <el-table-column prop="overheadCost" label="Overhead" width="110" />
-              <el-table-column prop="totalCost" label="Total" width="110" />
+              <el-table-column prop="id" :label="t('finance.id')"  width="60" />
+              <el-table-column prop="productCode" :label="t('finance.product')"  width="120" />
+              <el-table-column prop="materialCost" :label="t('finance.material')"  width="110" />
+              <el-table-column prop="laborCost" :label="t('finance.labor')"  width="110" />
+              <el-table-column prop="overheadCost" :label="t('finance.overhead')"  width="110" />
+              <el-table-column prop="totalCost" :label="t('finance.total')"  width="110" />
             </el-table>
           </el-tab-pane>
-          <el-tab-pane label="Cost Variances" name="cv">
+          <el-tab-pane :label="t('finance.costVariances')"  name="cv">
             <el-table :data="costVariances" border stripe>
-              <el-table-column prop="id" label="ID" width="60" />
-              <el-table-column prop="productCode" label="Product" width="120" />
-              <el-table-column prop="varianceType" label="Type" width="120" />
-              <el-table-column prop="varianceAmount" label="Amount" width="110" />
-              <el-table-column prop="variancePercentage" label="%" width="80" />
+              <el-table-column prop="id" :label="t('finance.id')"  width="60" />
+              <el-table-column prop="productCode" :label="t('finance.product')"  width="120" />
+              <el-table-column prop="varianceType" :label="t('finance.type')"  width="120" />
+              <el-table-column prop="varianceAmount" :label="t('finance.amount')"  width="110" />
+              <el-table-column prop="variancePercentage" :label="t('finance.percentage')"  width="80" />
             </el-table>
           </el-tab-pane>
         </el-tabs>
       </el-tab-pane>
 
-      <el-tab-pane label="Financial Ratios" name="ratios">
+      <el-tab-pane :label="t('finance.financialRatios')"  name="ratios">
         <el-table :data="ratios" border stripe>
-          <el-table-column prop="ratioCode" label="Code" width="120" />
-          <el-table-column prop="ratioName" label="Name" min-width="200" />
-          <el-table-column prop="value" label="Value" width="120" />
-          <el-table-column prop="period" label="Period" width="100" />
-          <el-table-column prop="benchmark" label="Benchmark" width="120" />
+          <el-table-column prop="ratioCode" :label="t('finance.code')"  width="120" />
+          <el-table-column prop="ratioName" :label="t('finance.name')"  min-width="200" />
+          <el-table-column prop="value" :label="t('finance.value')"  width="120" />
+          <el-table-column prop="period" :label="t('finance.period')"  width="100" />
+          <el-table-column prop="benchmark" :label="t('finance.benchmark')"  width="120" />
         </el-table>
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="subjectDialog" title="Create Subject" width="450px">
+    <el-dialog v-model="subjectDialog" :title="t('finance.createSubject')"  width="450px">
       <el-form :model="subjectForm" label-width="120px">
-        <el-form-item label="Code"><el-input v-model="subjectForm.subjectCode" /></el-form-item>
-        <el-form-item label="Name"><el-input v-model="subjectForm.subjectName" /></el-form-item>
-        <el-form-item label="Type">
+        <el-form-item :label="t('finance.code')" ><el-input v-model="subjectForm.subjectCode" /></el-form-item>
+        <el-form-item :label="t('finance.name')" ><el-input v-model="subjectForm.subjectName" /></el-form-item>
+        <el-form-item :label="t('finance.type')" >
           <el-select v-model="subjectForm.subjectType" style="width:100%">
-            <el-option label="Asset" value="ASSET" /><el-option label="Liability" value="LIABILITY" />
-            <el-option label="Equity" value="EQUITY" /><el-option label="Revenue" value="REVENUE" />
-            <el-option label="Expense" value="EXPENSE" />
+            <el-option :label="t('finance.asset')"  value="ASSET" /><el-option :label="t('finance.liability')"  value="LIABILITY" />
+            <el-option :label="t('finance.equity')"  value="EQUITY" /><el-option :label="t('finance.revenue')"  value="REVENUE" />
+            <el-option :label="t('finance.expense')"  value="EXPENSE" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Direction">
+        <el-form-item :label="t('finance.direction')" >
           <el-select v-model="subjectForm.balanceDirection" style="width:100%">
-            <el-option label="Debit" value="DEBIT" /><el-option label="Credit" value="CREDIT" />
+            <el-option :label="t('finance.debit')"  value="DEBIT" /><el-option :label="t('finance.credit')"  value="CREDIT" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="subjectDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createSubject">Create</el-button>
+        <el-button @click="subjectDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createSubject">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="accountDialog" title="Create Account" width="450px">
+    <el-dialog v-model="accountDialog" :title="t('finance.createAccount')"  width="450px">
       <el-form :model="accountForm" label-width="120px">
-        <el-form-item label="Code"><el-input v-model="accountForm.accountCode" /></el-form-item>
-        <el-form-item label="Name"><el-input v-model="accountForm.accountName" /></el-form-item>
-        <el-form-item label="Type">
+        <el-form-item :label="t('finance.code')" ><el-input v-model="accountForm.accountCode" /></el-form-item>
+        <el-form-item :label="t('finance.name')" ><el-input v-model="accountForm.accountName" /></el-form-item>
+        <el-form-item :label="t('finance.type')" >
           <el-select v-model="accountForm.accountType" style="width:100%">
-            <el-option label="Cash" value="CASH" /><el-option label="Bank" value="BANK" />
-            <el-option label="Receivable" value="RECEIVABLE" /><el-option label="Payable" value="PAYABLE" />
-            <el-option label="Fixed Asset" value="FIXED_ASSET" />
+            <el-option :label="t('finance.cash')"  value="CASH" /><el-option :label="t('finance.bank')"  value="BANK" />
+            <el-option :label="t('finance.receivable')"  value="RECEIVABLE" /><el-option :label="t('finance.payable')"  value="PAYABLE" />
+            <el-option :label="t('finance.fixedAsset')"  value="FIXED_ASSET" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Currency">
+        <el-form-item :label="t('finance.currency')" >
           <el-select v-model="accountForm.currency" style="width:100%">
-            <el-option label="CNY" value="CNY" /><el-option label="USD" value="USD" /><el-option label="EUR" value="EUR" />
+            <el-option :label="t('finance.cny')"  value="CNY" /><el-option :label="t('finance.usd')"  value="USD" /><el-option :label="t('finance.eur')"  value="EUR" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Description"><el-input v-model="accountForm.description" type="textarea" :rows="2" /></el-form-item>
+        <el-form-item :label="t('finance.description')" ><el-input v-model="accountForm.description" type="textarea" :rows="2" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="accountDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createFinanceAccount">Create</el-button>
+        <el-button @click="accountDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createFinanceAccount">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="voucherDialog" title="Create Voucher" width="450px">
+    <el-dialog v-model="voucherDialog" :title="t('finance.createVoucher')"  width="450px">
       <el-form :model="voucherForm" label-width="120px">
-        <el-form-item label="Voucher No"><el-input v-model="voucherForm.voucherNo" /></el-form-item>
-        <el-form-item label="Type">
+        <el-form-item :label="t('finance.voucherNumber')" ><el-input v-model="voucherForm.voucherNo" /></el-form-item>
+        <el-form-item :label="t('finance.type')" >
           <el-select v-model="voucherForm.voucherType" style="width:100%">
-            <el-option label="General" value="GENERAL" /><el-option label="Payment" value="PAYMENT" />
-            <el-option label="Receipt" value="RECEIPT" /><el-option label="Transfer" value="TRANSFER" />
+            <el-option :label="t('finance.general')"  value="GENERAL" /><el-option :label="t('finance.payment')"  value="PAYMENT" />
+            <el-option :label="t('finance.receipt')"  value="RECEIPT" /><el-option :label="t('finance.transfer')"  value="TRANSFER" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Remark"><el-input v-model="voucherForm.remark" type="textarea" :rows="2" /></el-form-item>
+        <el-form-item :label="t('finance.remark')" ><el-input v-model="voucherForm.remark" type="textarea" :rows="2" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="voucherDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createVoucher">Create</el-button>
+        <el-button @click="voucherDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createVoucher">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="arDialog" title="Create AR" width="400px">
+    <el-dialog v-model="arDialog" :title="t('finance.createAr')"  width="400px">
       <el-form :model="arForm" label-width="130px">
-        <el-form-item label="Customer"><el-input v-model="arForm.customerOrSupplierName" /></el-form-item>
-        <el-form-item label="Amount"><el-input-number v-model="arForm.amount" :min="0" style="width:100%" /></el-form-item>
-        <el-form-item label="Due Date"><el-input v-model="arForm.dueDate" placeholder="YYYY-MM-DD" /></el-form-item>
+        <el-form-item :label="t('finance.customer')" ><el-input v-model="arForm.customerOrSupplierName" /></el-form-item>
+        <el-form-item :label="t('finance.amount')" ><el-input-number v-model="arForm.amount" :min="0" style="width:100%" /></el-form-item>
+        <el-form-item :label="t('finance.dueDate')" ><el-input v-model="arForm.dueDate" :placeholder="t('finance.datePlaceholder')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="arDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createAr">Create</el-button>
+        <el-button @click="arDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createAr">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="apDialog" title="Create AP" width="400px">
+    <el-dialog v-model="apDialog" :title="t('finance.createAp')"  width="400px">
       <el-form :model="apForm" label-width="130px">
-        <el-form-item label="Supplier"><el-input v-model="apForm.customerOrSupplierName" /></el-form-item>
-        <el-form-item label="Amount"><el-input-number v-model="apForm.amount" :min="0" style="width:100%" /></el-form-item>
-        <el-form-item label="Due Date"><el-input v-model="apForm.dueDate" placeholder="YYYY-MM-DD" /></el-form-item>
+        <el-form-item :label="t('finance.supplier')" ><el-input v-model="apForm.customerOrSupplierName" /></el-form-item>
+        <el-form-item :label="t('finance.amount')" ><el-input-number v-model="apForm.amount" :min="0" style="width:100%" /></el-form-item>
+        <el-form-item :label="t('finance.dueDate')" ><el-input v-model="apForm.dueDate" :placeholder="t('finance.datePlaceholder')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="apDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createAp">Create</el-button>
+        <el-button @click="apDialog = false">{{ t('finance.cancel') }}</el-button>
+        <el-button type="primary" @click="createAp">{{ t('finance.create') }}</el-button>
       </template>
     </el-dialog>
   </div>
