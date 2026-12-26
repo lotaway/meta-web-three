@@ -147,7 +147,7 @@ const accountForm = ref({ accountCode: '', accountName: '', accountType: 'CASH',
 const createFinanceAccount = async () => {
   try {
     await createAccountAPI(accountForm.value)
-    ElMessage.success('Created')
+    ElMessage.success(t('finance.created'))
     accountDialog.value = false
     await loadFinanceAccounts()
   } catch {
@@ -183,7 +183,7 @@ const voucherForm = ref({ voucherNo: '', voucherType: 'GENERAL', remark: '' })
 const createVoucher = async () => {
   try {
     await createVoucherAPI(voucherForm.value)
-    ElMessage.success('Created')
+    ElMessage.success(t('finance.created'))
     voucherDialog.value = false
     await loadVouchers()
   } catch {
