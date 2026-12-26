@@ -46,7 +46,7 @@
 
     <el-tabs v-model="activeTab">
       <el-tab-pane :label="t('mes.scheduling.orders')" name="orders">
-        <el-table v-loading="listLoading" :data="orderList" border style="width: 100%">
+        <el-table v-loading="listLoading" :data="pagedOrderList" border style="width: 100%">
           <el-table-column type="expand">
             <template #default="{ row }">
               <div v-if="row.operations && row.operations.length > 0" style="padding: 12px;">
@@ -139,7 +139,7 @@
         <el-pagination v-model:current-page="listQuery.page" v-model:page-size="listQuery.pageSize"
           :total="total" :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
-          @size-change="getList" @current-change="getList" />
+           />
       </el-tab-pane>
 
       <el-tab-pane :label="t('mes.scheduling.resources')" name="resources">
@@ -236,24 +236,29 @@
       </template>
     </el-dialog>
 
-    <el-dialog :title="t('mes.scheduling.createResource')" v-model="resourceDialogVisible" width="500px">
+    <el-dialog :title="resourceForm.id ? t('common.edit') : t('mes.scheduling.createResource')" v-model="resourceDialogVisible" width="500px">
       <el-form :model="resourceForm" label-width="120px">
         <el-form-item :label="t('mes.scheduling.resourceCode')" :required="true">
-          <el-input v-model="resourceForm.resourceCode" />
+          <el-input v-model="resourceForm.resourceCode" :disabled="!!resourceForm.id" />
         </el-form-item>
         <el-form-item :label="t('mes.scheduling.resourceName')" :required="true">
           <el-input v-model="resourceForm.resourceName" />
         </el-form-item>
         <el-form-item :label="t('mes.scheduling.resourceType')" :required="true">
-          <el-select v-model="resourceForm.resourceType" style="width: 100%">
+          <el-select v-model="resourceForm.resourceType" :disabled="!!resourceForm.id" style="width: 100%">
             <el-option v-for="rt in resourceTypeOptions" :key="rt.value" :label="rt.label" :value="rt.value" />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('mes.scheduling.workshop')" :required="true">
-          <el-input v-model="resourceForm.workshopId" />
+          <el-input v-model="resourceForm.workshopId" :disabled="!!resourceForm.id" />
         </el-form-item>
         <el-form-item :label="t('mes.scheduling.capacityPerShift')">
           <el-input-number v-model="resourceForm.capacityPerShift" :min="0" style="width: 100%" />
+        </el-form-item>
+        <el-form-item v-if="resourceForm.id" :label="t('mes.scheduling.resourceStatus')">
+          <el-select v-model="resourceForm.status" style="width: 100%">
+            <el-option v-for="item in resourceStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('mes.scheduling.description')">
           <el-input v-model="resourceForm.description" type="textarea" :rows="2" />
@@ -271,346 +276,57 @@
 
 <script setup lang="ts">
 import { Search, Plus, Top, Bottom } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import {
-  getScheduleOrderListAPI,
-  getOverdueOrdersAPI,
-  deleteScheduleOrderAPI,
-  runForwardScheduleAPI,
-  runBackwardScheduleAPI,
-  rescheduleOrderAPI,
-  startOrderAPI,
-  completeOrderAPI,
-  cancelOrderAPI,
-  addOperationsAPI,
-  getResourceListAPI,
-  createResourceAPI,
-  deleteResourceAPI,
-  type ScheduleOrder,
-  type ScheduleResult,
-  type ScheduleResource,
-  type OperationRequest,
-  type ResourceType,
-} from '@/apis/scheduling'
+import type { ScheduleOrder, ScheduleResource } from '@/apis/scheduling'
+import { useScheduling } from './useScheduling'
 
 const { t } = useI18n()
-const router = useRouter()
 
-const activeTab = ref('orders')
-const listLoading = ref(false)
-const resourceLoading = ref(false)
-const total = ref(0)
-
-const listQuery = ref({
-  scheduleNo: '',
-  status: '',
-  workshopId: '',
-  page: 1,
-  pageSize: 10,
-})
-
-const orderList = ref<ScheduleOrder[]>([])
-const overdueOrders = ref<ScheduleOrder[]>([])
-const resourceList = ref<ScheduleResource[]>([])
-const lastResult = ref<ScheduleResult | null>(null)
-const schedulingForward = ref(false)
-const schedulingBackward = ref(false)
-
-const statusOptions = [
-  { value: 'PENDING', label: 'mes.scheduling.statusPENDING' },
-  { value: 'SCHEDULED', label: 'mes.scheduling.statusSCHEDULED' },
-  { value: 'IN_PROGRESS', label: 'mes.scheduling.statusIN_PROGRESS' },
-  { value: 'COMPLETED', label: 'mes.scheduling.statusCOMPLETED' },
-  { value: 'DELAYED', label: 'mes.scheduling.statusDELAYED' },
-  { value: 'CANCELLED', label: 'mes.scheduling.statusCANCELLED' },
-]
-
-const resourceTypeOptions = [
-  { value: 'EQUIPMENT', label: t('mes.scheduling.resourceTypeEQUIPMENT') },
-  { value: 'WORK_CENTER', label: t('mes.scheduling.resourceTypeWORK_CENTER') },
-  { value: 'LABOR', label: t('mes.scheduling.resourceTypeLABOR') },
-  { value: 'TOOL', label: t('mes.scheduling.resourceTypeTOOL') },
-]
-
-const resultTitle = ref('')
-const resultType = ref<'success' | 'warning' | 'error'>('success')
-
-const opsDialogVisible = ref(false)
-const opsForm = ref<{ operations: OperationRequest[]; orderId: number | null }>({
-  operations: [],
-  orderId: null,
-})
-const opsSubmitting = ref(false)
-
-const resourceDialogVisible = ref(false)
-const resourceForm = ref<{
-  resourceCode: string
-  resourceName: string
-  resourceType: ResourceType
-  workshopId: string
-  capacityPerShift: number
-  description: string
-}>({
-  resourceCode: '',
-  resourceName: '',
-  resourceType: 'EQUIPMENT',
-  workshopId: 'Workshop-001',
-  capacityPerShift: 0,
-  description: '',
-})
-const resourceSubmitting = ref(false)
-
-function getStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    PENDING: 'info', SCHEDULED: 'primary', IN_PROGRESS: 'warning',
-    COMPLETED: 'success', DELAYED: 'danger', CANCELLED: 'info',
-  }
-  return map[status] || 'info'
-}
-
-function getPriorityType(p: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    LOW: 'info', NORMAL: 'primary', HIGH: 'warning', URGENT: 'danger',
-  }
-  return map[p] || 'info'
-}
-
-function getOpStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    PENDING: 'info', SCHEDULED: 'primary', IN_PROGRESS: 'warning',
-    COMPLETED: 'success', BLOCKED: 'danger',
-  }
-  return map[s] || 'info'
-}
-
-function getResourceStatusType(s: string): 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
-    AVAILABLE: 'success', OCCUPIED: 'warning', MAINTENANCE: 'info', OFFLINE: 'danger',
-  }
-  return map[s] || 'info'
-}
-
-function formatDateTime(dateStr: string) {
-  if (!dateStr) return '-'
-  const d = new Date(dateStr)
-  return d.toLocaleString()
-}
-
-function formatDate(dateStr: string) {
-  if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString()
-}
-
-async function getList() {
-  listLoading.value = true
-  try {
-    const params: Record<string, unknown> = {}
-    if (listQuery.value.scheduleNo) params.scheduleNo = listQuery.value.scheduleNo
-    if (listQuery.value.status) params.status = listQuery.value.status
-    if (listQuery.value.workshopId) params.workshopId = listQuery.value.workshopId
-    const res = await getScheduleOrderListAPI(params)
-    orderList.value = res.data || []
-    total.value = orderList.value.length
-  } catch {
-    ElMessage.error(t('mes.scheduling.loadFailed'))
-  } finally {
-    listLoading.value = false
-  }
-}
-
-async function loadOverdue() {
-  try {
-    const res = await getOverdueOrdersAPI()
-    overdueOrders.value = res.data || []
-  } catch {
-    // silent
-  }
-}
-
-async function loadResources() {
-  resourceLoading.value = true
-  try {
-    const res = await getResourceListAPI()
-    resourceList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.scheduling.loadFailed'))
-  } finally {
-    resourceLoading.value = false
-  }
-}
-
-function handleFilter() {
-  listQuery.value.page = 1
-  getList()
-}
-
-function handleCreate() {
-  router.push({ name: 'schedulingForm' })
-}
-
-function handleView(row: ScheduleOrder) {
-  router.push({ name: 'schedulingDetail', query: { id: row.id } })
-}
-
-function handleAddOps(row: ScheduleOrder) {
-  opsForm.value = { operations: [], orderId: row.id! }
-  opsDialogVisible.value = true
-}
-
-function addOperation() {
-  opsForm.value.operations.push({
-    operationCode: '',
-    operationName: '',
-    resourceCode: '',
-    resourceName: '',
-    setupTimeMinutes: 0,
-    processingTimeMinutes: 10,
-    teardownTimeMinutes: 0,
-  })
-}
-
-function removeOperation(idx: number) {
-  opsForm.value.operations.splice(idx, 1)
-}
-
-async function submitOperations() {
-  if (!opsForm.value.orderId || opsForm.value.operations.length === 0) {
-    ElMessage.warning(t('mes.scheduling.noOperationsWarning'))
-    return
-  }
-  opsSubmitting.value = true
-  try {
-    await addOperationsAPI(opsForm.value.orderId, opsForm.value.operations)
-    ElMessage.success(t('mes.scheduling.opsAdded'))
-    opsDialogVisible.value = false
-    getList()
-  } catch {
-    ElMessage.error(t('mes.scheduling.opsAddFailed'))
-  } finally {
-    opsSubmitting.value = false
-  }
-}
-
-async function runForwardSchedule() {
-  const workshopId = listQuery.value.workshopId || 'Workshop-001'
-  schedulingForward.value = true
-  try {
-    const res = await runForwardScheduleAPI(workshopId)
-    lastResult.value = res.data
-    resultTitle.value = res.data.status === 'SUCCESS'
-      ? t('mes.scheduling.scheduleSuccess') : res.data.status === 'PARTIAL'
-        ? t('mes.scheduling.schedulePartial') : t('mes.scheduling.scheduleFailed')
-    resultType.value = res.data.status === 'SUCCESS' ? 'success'
-      : res.data.status === 'PARTIAL' ? 'warning' : 'error'
-    getList()
-    loadResources()
-  } catch {
-    ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
-  } finally {
-    schedulingForward.value = false
-  }
-}
-
-async function runBackwardSchedule() {
-  const workshopId = listQuery.value.workshopId || 'Workshop-001'
-  schedulingBackward.value = true
-  try {
-    const res = await runBackwardScheduleAPI(workshopId)
-    lastResult.value = res.data
-    resultTitle.value = res.data.status === 'SUCCESS'
-      ? t('mes.scheduling.scheduleSuccess') : res.data.status === 'PARTIAL'
-        ? t('mes.scheduling.schedulePartial') : t('mes.scheduling.scheduleFailed')
-    resultType.value = res.data.status === 'SUCCESS' ? 'success'
-      : res.data.status === 'PARTIAL' ? 'warning' : 'error'
-    getList()
-    loadResources()
-  } catch {
-    ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
-  } finally {
-    schedulingBackward.value = false
-  }
-}
-
-async function handleStart(row: ScheduleOrder) {
-  try {
-    await ElMessageBox.confirm(t('mes.scheduling.confirmStart'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await startOrderAPI(row.id!)
-    ElMessage.success(t('mes.scheduling.startSuccess'))
-    getList()
-  } catch { /* cancel */ }
-}
-
-async function handleComplete(row: ScheduleOrder) {
-  try {
-    await ElMessageBox.confirm(t('mes.scheduling.confirmComplete'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await completeOrderAPI(row.id!)
-    ElMessage.success(t('mes.scheduling.completeSuccess'))
-    getList()
-  } catch { /* cancel */ }
-}
-
-async function handleCancel(row: ScheduleOrder) {
-  try {
-    await ElMessageBox.confirm(t('mes.scheduling.confirmCancel'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await cancelOrderAPI(row.id!)
-    ElMessage.success(t('mes.scheduling.cancelSuccess'))
-    getList()
-  } catch { /* cancel */ }
-}
-
-function handleCreateResource() {
-  resourceForm.value = {
-    resourceCode: '',
-    resourceName: '',
-    resourceType: 'EQUIPMENT',
-    workshopId: 'Workshop-001',
-    capacityPerShift: 0,
-    description: '',
-  }
-  resourceDialogVisible.value = true
-}
-
-function handleEditResource(row: ScheduleResource) {
-  ElMessage.info('Edit resource: feature coming soon')
-}
-
-async function handleDeleteResource(row: ScheduleResource) {
-  try {
-    await ElMessageBox.confirm(t('mes.scheduling.confirmDeleteResource'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await deleteResourceAPI(row.id!)
-    ElMessage.success(t('common.deleteSuccess'))
-    loadResources()
-  } catch { /* cancel */ }
-}
-
-async function submitResource() {
-  if (!resourceForm.value.resourceCode || !resourceForm.value.resourceName) {
-    ElMessage.warning(t('mes.scheduling.resourceRequired'))
-    return
-  }
-  resourceSubmitting.value = true
-  try {
-    await createResourceAPI(resourceForm.value)
-    ElMessage.success(t('mes.scheduling.createResourceSuccess'))
-    resourceDialogVisible.value = false
-    loadResources()
-  } catch {
-    ElMessage.error(t('common.submitFailed'))
-  } finally {
-    resourceSubmitting.value = false
-  }
-}
-
-onMounted(() => {
-  getList()
-  loadOverdue()
-  loadResources()
-})
+const {
+  activeTab,
+  listLoading,
+  resourceLoading,
+  total,
+  listQuery,
+  pagedOrderList,
+  overdueOrders,
+  resourceList,
+  lastResult,
+  schedulingForward,
+  schedulingBackward,
+  statusOptions,
+  resourceTypeOptions,
+  resourceStatusOptions,
+  resultTitle,
+  resultType,
+  opsDialogVisible,
+  opsForm,
+  opsSubmitting,
+  resourceDialogVisible,
+  resourceForm,
+  resourceSubmitting,
+  getStatusType,
+  getPriorityType,
+  getOpStatusType,
+  getResourceStatusType,
+  formatDateTime,
+  formatDate,
+  getList,
+  handleFilter,
+  handleCreate,
+  handleView,
+  handleAddOps,
+  addOperation,
+  removeOperation,
+  submitOperations,
+  runForwardSchedule,
+  runBackwardSchedule,
+  handleStart,
+  handleComplete,
+  handleCancel,
+  handleCreateResource,
+  handleEditResource,
+  handleDeleteResource,
+  submitResource
+} = useScheduling()
 </script>
