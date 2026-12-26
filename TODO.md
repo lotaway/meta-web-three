@@ -248,6 +248,7 @@
 - 已修复（client/chat）：WebSocket 事件数据由 `any` 改为 `unknown` 并做运行时结构校验，连接组件卸载或 session 切换时清除重连/心跳定时器、关闭旧 socket，忽略过期回调，避免离开聊天页后后台持续重连。
 - 已修复（client）：个人资料保存改用带认证拦截器和 gateway 服务前缀的 `apiClient`，移除直接 fetch 路径；资料页与钱包页返回/保存控件补充无障碍角色、标签和状态，钱包未实现的快捷操作改为非交互展示，避免无响应按钮。
 - 已修复（client）：首页品牌与商品网格接入 `useResponsive`，窄屏保持两列，宽屏扩展为四列并按可用宽度计算卡片尺寸；首页搜索、扫码、通知、品牌、限时购和商品入口补充无障碍角色与标签，中英文 locale 增加扫码/通知文案。
+- 已补齐（client/a11y）：闪购结算提交按钮声明 button 角色及 disabled/busy 状态；个人资料页移除没有事件处理的头像编辑按钮，返回/保存标签改用本地化文案。
 - 遗留（HIGH，client）：其他 TSX 文件的 a11y 标注仍稀疏；尚无溢出/横竖屏视口测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
