@@ -378,9 +378,9 @@ onMounted(refreshAll)
           </el-table-column>
           <el-table-column label="Actions" width="160">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="freezeAccountAPI(row.id).then(loadFinanceAccounts)">Freeze</el-button>
-              <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="unfreezeAccountAPI(row.id).then(loadFinanceAccounts)">Unfreeze</el-button>
-              <el-button v-if="row.status !== 'CLOSED'" link type="danger" size="small" @click="closeAccountAPI(row.id).then(loadFinanceAccounts)">Close</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="freezeAccount(row.id)">Freeze</el-button>
+              <el-button v-if="row.status === 'FROZEN'" link type="success" size="small" @click="unfreezeAccount(row.id)">Unfreeze</el-button>
+              <el-button v-if="row.status !== 'CLOSED'" link type="danger" size="small" @click="closeAccount(row.id)">Close</el-button>
             </template>
           </el-table-column>
         </el-table>
