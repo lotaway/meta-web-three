@@ -1,5 +1,6 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
+import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { View, Text, TouchableOpacity, Modal, FlatList } from 'react-native'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
@@ -71,7 +72,7 @@ function SelectedCouponBadge({
         -¥{coupon.amount}
       </Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('checkout.clearCoupon')} onPress={event => { event.stopPropagation(); onClearCoupon() }} style={styles.clearCouponBtn}>
-        <IconSymbol name="xmark.circle.fill" size={18} color={colors.fontColorDisabled} />
+        <MaterialIcons name="cancel" size={18} color={colors.fontColorDisabled} />
       </TouchableOpacity>
     </View>
   )
@@ -229,7 +230,7 @@ function CouponModalHeader({
         {t('checkout.selectCouponTitle')}
       </Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onCloseModal}>
-        <IconSymbol name="xmark" size={24} color={colors.fontColorBase} />
+        <MaterialIcons name="close" size={24} color={colors.fontColorBase} />
       </TouchableOpacity>
     </View>
   )
