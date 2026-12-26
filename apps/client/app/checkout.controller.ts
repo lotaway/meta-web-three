@@ -405,7 +405,7 @@ export function useCheckoutController() {
 
   useFocusEffect(useCallback(() => {
     if (initialLoadCompleted.current && !authLoading && userId && !existingOrderId) {
-      void loadDefaultAddress(userId).then(state.setSelectedAddress)
+      void loadDefaultAddress(userId, t).then(state.setSelectedAddress)
     }
   }, [authLoading, userId, existingOrderId, state.setSelectedAddress, t]))
 
