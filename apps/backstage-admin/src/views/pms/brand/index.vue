@@ -150,7 +150,7 @@ const handleBatchOperate = async () => {
     await brandUpdateShowStatusAPI({ ids, showStatus })
     getList()
     ElMessage.success(t('message.modifySuccess'))
-  } catch (error) {
+  } catch {
     ElMessage.error(t('message.operationFailed'))
   }
 }
