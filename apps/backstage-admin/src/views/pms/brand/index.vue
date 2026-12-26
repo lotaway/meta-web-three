@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox, type Action } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { getBrandListAPI, brandUpdateShowStatusAPI, brandUpdateFactoryStatusAPI, brandDeleteByIdAPI } from '@/apis/brand'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import type { PmsBrand } from '@/types/brand'
@@ -10,90 +10,74 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route object
 const router = useRouter()
 
-// Brand list query params
 const listQuery = ref<PageParam>({
   keyword: '',
   pageNum: 1,
   pageSize: 10
 })
-// Brand list data
 const list = ref<PmsBrand[]>([])
-// Selected rows in the table
 const multipleSelection = ref<PmsBrand[]>([])
-// Table data loading progress bar
 const listLoading = ref(true)
-// Pagination component params
 const total = ref(0)
-// Get brand list data
 const getList = async () => {
   listLoading.value = true
   try {
     const res = await getBrandListAPI(listQuery.value)
-    listLoading.value = false
     list.value = res.data.list
     total.value = res.data.total
-  } catch (error) {
+  } catch {
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
     listLoading.value = false
-    console.error('Failed to load brand list:', error)
   }
 }
 
-// Initialize list info after mount
 onMounted(() => {
   getList()
 })
 
-// Handle brand search
 const handleSearchBrand = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Handle add brand
 const handleAddBrand = () => {
   router.push({ path: '/pms/addBrand' })
 }
 
-// Handle edit brand operation
 const handleUpdateBrand = (index: number, row: PmsBrand) => {
   router.push({ path: '/pms/updateBrand', query: { id: row.id } })
 }
 
-// Handle delete brand operation
-const handleDeleteBrand = async (index: number, row: PmsBrand) => {
-  ElMessageBox.confirm(t('dialog.confirmDeleteBrand'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning',
-    callback: async (action: Action) => {
-      if (action === 'confirm') {
-        await brandDeleteByIdAPI(row.id!)
-        ElMessage.success(t('common.deleteSuccess'))
-        getList()
-      }
-    },
-  })
+const handleDeleteBrand = async (row: PmsBrand) => {
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmDeleteBrand'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+  try {
+    await brandDeleteByIdAPI(row.id!)
+    ElMessage.success(t('common.deleteSuccess'))
+    await getList()
+  } catch {
+    ElMessage.error(t('common.deleteFailed'))
+  }
 }
 
-// Handle table selection state change
 const handleSelectionChange = (val: PmsBrand[]) => {
   multipleSelection.value = val
 }
 
-// Get product list
-const getProductList = (index: number, row: PmsBrand) => {
-  console.log(index, row)
+const getProductList = (row: PmsBrand) => {
+  router.push({ path: '/pms/product', query: { brandId: row.id } })
 }
 
-// Get product review list
-const getProductCommentList = (index: number, row: PmsBrand) => {
-  console.log(index, row)
-}
-
-// Handle manufacturer status change
 const handleFactoryStatusChange = async (index: number, row: PmsBrand) => {
 
   try {
@@ -102,14 +86,12 @@ const handleFactoryStatusChange = async (index: number, row: PmsBrand) => {
       factoryStatus: row.factoryStatus
     })
     ElMessage.success(t('message.modifySuccess'))
-  } catch (error) {
-    // Roll back state if the update fails
+  } catch {
     row.factoryStatus = row.factoryStatus === 0 ? 1 : 0
-    console.error('Failed to update manufacturer status:', error)
+    ElMessage.error(t('message.modifyFailed'))
   }
 }
 
-// Handle display status change
 const handleShowStatusChange = async (index: number, row: PmsBrand) => {
   try {
     await brandUpdateShowStatusAPI({
@@ -117,42 +99,36 @@ const handleShowStatusChange = async (index: number, row: PmsBrand) => {
       showStatus: row.showStatus
     })
     ElMessage.success(t('message.modifySuccess'))
-  } catch (error) {
-    // Roll back state if the update fails
+  } catch {
     row.showStatus = row.showStatus === 0 ? 1 : 0
-    console.error('Failed to update display status:', error)
+    ElMessage.error(t('message.modifyFailed'))
   }
 }
 
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Batch operation type
 const operates = ref([
   {
-    label: "显示品牌",
+    label: t('product.showBrand'),
     value: "showBrand"
   },
   {
-    label: "隐藏品牌",
+    label: t('product.hideBrand'),
     value: "hideBrand"
   }
 ])
 
-// Bottom multi-select batch operation type
 const operateType = ref<string | null>()
 
-// Handle batch operations
 const resolveShowStatus = () => {
   if (operateType.value === 'showBrand') return 1
   if (operateType.value === 'hideBrand') return 0
@@ -175,7 +151,7 @@ const handleBatchOperate = async () => {
     getList()
     ElMessage.success(t('message.modifySuccess'))
   } catch (error) {
-    console.error('Failed to perform batch operation:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 </script>
@@ -216,40 +192,35 @@ const handleBatchOperate = async () => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="品牌名称" align="center">
+        <el-table-column :label="t('product.brandName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="品牌首字母" width="100" align="center">
+        <el-table-column :label="t('product.brandInitial')" width="100" align="center">
           <template #default="scope">{{ scope.row.firstLetter }}</template>
         </el-table-column>
-        <el-table-column label="排序" width="100" align="center">
+        <el-table-column :label="t('product.sort')" width="100" align="center">
           <template #default="scope">{{ scope.row.sort }}</template>
         </el-table-column>
-        <el-table-column label="品牌制造商" width="100" align="center">
+        <el-table-column :label="t('product.brandManufacturer')" width="100" align="center">
           <template #default="scope">
             <el-switch @change="handleFactoryStatusChange(scope.$index, scope.row as PmsBrand)" :active-value="1"
               :inactive-value="0" v-model="scope.row.factoryStatus">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="是否显示" width="100" align="center">
+        <el-table-column :label="t('product.isDisplay')" width="100" align="center">
           <template #default="scope">
             <el-switch @change="handleShowStatusChange(scope.$index, scope.row as PmsBrand)" :active-value="1" :inactive-value="0"
               v-model="scope.row.showStatus">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="相关" width="220" align="center">
+        <el-table-column :label="t('product.related')" width="220" align="center">
           <template #default="scope">
-            <span>{{ t('product.product') }}</span>
-            <el-button size="small" type="primary" link @click="getProductList(scope.$index, scope.row as PmsBrand)">100
-            </el-button>
-            <span>{{ t('product.review') }}</span>
-            <el-button size="small" type="primary" link @click="getProductCommentList(scope.$index, scope.row as PmsBrand)">1000
-            </el-button>
+            <el-button size="small" type="primary" link @click="getProductList(scope.row as PmsBrand)">{{ t('product.view') }}</el-button>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" align="center">
+        <el-table-column :label="t('product.operation')" width="200" align="center">
           <template #default="scope">
             <el-button size="small" @click="handleUpdateBrand(scope.$index, scope.row as PmsBrand)">{{ t('common.edit') }}
             </el-button>
@@ -260,12 +231,12 @@ const handleBatchOperate = async () => {
       </el-table>
     </div>
     <div class="batch-operate-container">
-      <el-select v-model="operateType" placeholder="批量操作">
+      <el-select v-model="operateType"  :placeholder="t('product.batchOperate')">
         <el-option v-for="item in operates" :key="item.value" :label="item.label" :value="item.value">
         </el-option>
       </el-select>
       <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate()" type="primary">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </div>
     <div class="pagination-container">
