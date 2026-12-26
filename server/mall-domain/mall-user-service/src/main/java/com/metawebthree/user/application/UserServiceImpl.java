@@ -429,7 +429,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     @Override
     public UserDTO validateUserByPhone(String telephone, String authCode) {
-        UserDO user = userMapper.selectByTelephone(telephone);
+        UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), telephone);
         if (user == null) {
             log.warn("用户不存在 - 手机号: {}", telephone);
             return null;
