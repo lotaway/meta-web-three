@@ -64,7 +64,6 @@
           </el-descriptions-item>
         </el-descriptions>
 
-        <!-- Action buttons -->
         <div class="action-buttons">
           <el-button
             v-if="canRelease"
@@ -124,7 +123,6 @@
           </el-button>
         </div>
 
-        <!-- Child work order list -->
         <div v-if="childOrders.length > 0" class="child-orders">
           <h3>{{ t('mes.workOrder.childOrders') }}</h3>
           <el-table :data="childOrders" border style="width: 100%">
@@ -143,7 +141,6 @@
       </div>
     </el-card>
 
-    <!-- Split dialog -->
     <el-dialog v-model="splitDialogVisible" :title="t('mes.workOrder.split')" width="400px">
       <el-form :model="splitForm" label-width="100px">
         <el-form-item :label="t('mes.workOrder.splitType')">
@@ -163,7 +160,6 @@
       </template>
     </el-dialog>
 
-    <!-- Cancel reason dialog -->
     <el-dialog v-model="cancelDialogVisible" :title="t('mes.workOrder.cancelAction')" width="400px">
       <el-form :model="cancelForm" label-width="100px">
         <el-form-item :label="t('mes.workOrder.cancelReason')">
@@ -209,7 +205,6 @@ const loading = ref(false)
 const workOrder = ref<WorkOrder | null>(null)
 const childOrders = ref<WorkOrder[]>([])
 
-// Dialog
 const splitDialogVisible = ref(false)
 const splitForm = ref({
   splitType: 'BY_BOM' as SplitType,
@@ -220,7 +215,6 @@ const cancelForm = ref({
   reason: '',
 })
 
-// Operation permissions
 const canRelease = computed(() => workOrder.value?.status === 'DRAFT')
 const canStart = computed(() => workOrder.value?.status === 'RELEASED')
 const canPause = computed(() => workOrder.value?.status === 'IN_PROGRESS')
