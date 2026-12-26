@@ -173,7 +173,6 @@ const loadData = async () => {
     const params = {
       ...(searchParams.status && { status: searchParams.status }),
       ...(searchParams.category && { category: searchParams.category }),
-      ...(searchParams.departmentId && { departmentId: searchParams.departmentId })
     }
     const response = await listAssets(params)
     assetList.value = response.data || []
@@ -193,7 +192,6 @@ const handleSearch = () => {
 const handleReset = () => {
   searchParams.status = ''
   searchParams.category = ''
-  searchParams.departmentId = null
   currentPage.value = 1
   loadData()
 }
