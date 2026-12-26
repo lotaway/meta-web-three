@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react'
+import React, { useCallback, useEffect, useRef } from 'react'
 import React, { useState, useCallback, useRef } from 'react'
 import {
   View,
@@ -189,12 +189,14 @@ function useOrdersController() {
   const { userId } = useAuth()
   const params = useLocalSearchParams()
   const state = useListState((params.status as OrderStatus) || 'all')
+  const stateRef = useRef(state)
+  stateRef.current = state
   const loadOrders = useCallback(
-    (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[state.activeTab], isRefresh, state, t)),
-    [userId, state.activeTab, state.loading, state.loadingMore, state.hasMore, t]
+    (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[stateRef.current.activeTab], isRefresh, stateRef.current, t)),
+    [userId, t]
   )
-  useEffect(() => { loadOrders(true) }, [loadOrders, state.activeTab])
-  useFocusEffect(useCallback(() => { loadOrders() }, [loadOrders]))
+  useEffect(() => { void loadOrders(true) }, [loadOrders, state.activeTab])
+  useFocusEffect(useCallback(() => { void loadOrders() }, [loadOrders]))
   return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders, t) }
 }
 
