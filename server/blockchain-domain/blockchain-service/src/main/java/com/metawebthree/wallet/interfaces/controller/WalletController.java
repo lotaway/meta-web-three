@@ -1,6 +1,7 @@
 package com.metawebthree.wallet.interfaces.controller;
 
 import com.metawebthree.common.annotations.RequirePermission;
+import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.wallet.application.command.WalletCommandService;
 import com.metawebthree.wallet.application.dto.WalletDTO;
 import com.metawebthree.wallet.application.query.WalletQueryService;
@@ -26,8 +27,8 @@ public class WalletController {
 
     @PostMapping
     @RequirePermission(WalletPermission.WALLET_CREATE)
-    public ResponseEntity<WalletDTO> createWallet(@RequestBody Map<String, String> request) {
-        String userId = request.get("userId");
+    public ResponseEntity<WalletDTO> createWallet(@RequestBody Map<String, String> request,
+                                                 @RequestHeader(HeaderConstants.USER_ID) String userId) {
         String chainType = request.get("chainType");
         String address = request.get("address");
         WalletDTO wallet = commandService.createWallet(userId, chainType, address);
@@ -36,7 +37,8 @@ public class WalletController {
 
     @GetMapping("/{id}")
     @RequirePermission(WalletPermission.WALLET_READ)
-    public ResponseEntity<WalletDTO> getWallet(@PathVariable Long id, @RequestParam(required = false) String userId) {
+    public ResponseEntity<WalletDTO> getWallet(@PathVariable Long id,
+                                               @RequestHeader(HeaderConstants.USER_ID) String userId) {
         WalletDTO wallet = queryService.getById(id, userId);
         if (wallet == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
@@ -47,7 +49,7 @@ public class WalletController {
     @PostMapping("/{id}/deposit")
     @RequirePermission(WalletPermission.WALLET_DEPOSIT)
     public ResponseEntity<WalletDTO> deposit(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request,
-                                           @RequestParam(required = false) String userId) {
+                                           @RequestHeader(HeaderConstants.USER_ID) String userId) {
         BigDecimal amount = request.get("amount");
         WalletDTO wallet = commandService.deposit(id, amount, userId);
         return ResponseEntity.ok(wallet);
