@@ -1,4 +1,5 @@
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { View, Text, TouchableOpacity, Modal, FlatList } from 'react-native'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
@@ -63,12 +64,13 @@ function SelectedCouponBadge({
   colors,
   onClearCoupon,
 }: CouponBadgeProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponSelected}>
       <Text style={[styles.couponSelectedText, { color: colors.primary }]}>
         -¥{coupon.amount}
       </Text>
-      <TouchableOpacity onPress={onClearCoupon} style={styles.clearCouponBtn}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('checkout.clearCoupon')} onPress={event => { event.stopPropagation(); onClearCoupon() }} style={styles.clearCouponBtn}>
         <IconSymbol name="xmark.circle.fill" size={18} color={colors.fontColorDisabled} />
       </TouchableOpacity>
     </View>
@@ -76,10 +78,11 @@ function SelectedCouponBadge({
 }
 
 function CouponPlaceholder({ colors }: { colors: CouponColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponPlaceholder}>
       <Text style={[styles.couponPlaceholderText, { color: colors.fontColorDisabled }]}>
-        选择优惠券
+        {t('checkout.selectCoupon')}
       </Text>
       <IconSymbol name="chevron.right" size={16} color={colors.fontColorDisabled} />
     </View>
@@ -89,11 +92,12 @@ function CouponPlaceholder({ colors }: { colors: CouponColors }) {
 type CouponRowProps = Pick<CouponSectionProps, 'selectedCoupon' | 'colors' | 'onClearCoupon'>
 
 function CouponRowContent({ selectedCoupon, colors, onClearCoupon }: CouponRowProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponRow}>
       <IconSymbol name="ticket" size={20} color={colors.primary} />
       <Text style={[styles.sectionTitle, { color: colors.fontColorDark, flex: 1 }]}>
-        优惠券
+        {t('checkout.coupon')}
       </Text>
       {selectedCoupon ? (
         <SelectedCouponBadge
@@ -113,8 +117,12 @@ function CouponSummaryRow({
   onOpenCouponSelector,
   ...rowProps
 }: Pick<CouponSectionProps, 'selectedCoupon' | 'colors' | 'onOpenCouponSelector' | 'onClearCoupon'>) {
+  const { t } = useTranslation()
+  const label = rowProps.selectedCoupon ? t('checkout.selectedCoupon', { name: rowProps.selectedCoupon.name }) : t('checkout.selectCoupon')
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={[styles.section, { backgroundColor: colors.background }]}
       onPress={onOpenCouponSelector}
     >
@@ -124,37 +132,42 @@ function CouponSummaryRow({
 }
 
 function CouponAmount({ coupon, colors }: CouponAmountProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponItemLeft}>
       <Text style={[styles.couponItemAmount, { color: colors.primary }]}>
         ¥{coupon.amount}
       </Text>
       <Text style={[styles.couponItemCondition, { color: colors.fontColorDisabled }]}>
-        满¥{coupon.minPoint}可用
+        {t('checkout.couponMinimumSpend', { amount: coupon.minPoint })}
       </Text>
     </View>
   )
 }
 
 function CouponDetails({ coupon, colors }: CouponDetailsProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponItemRight}>
       <Text style={[styles.couponItemName, { color: colors.fontColorDark }]} numberOfLines={1}>
         {coupon.name}
       </Text>
       <Text style={[styles.couponItemTime, { color: colors.fontColorLight }]}>
-        有效期至 {coupon.endTime}
+        {t('checkout.validUntil', { date: coupon.endTime })}
       </Text>
       <Text style={[styles.couponItemUseType, { color: colors.fontColorLight }]}>
-        {coupon.useType === 0 ? '全场通用' : coupon.useType === 1 ? '指定分类可用' : '指定商品可用'}
+        {coupon.useType === 0 ? t('checkout.couponUseTypeAll') : coupon.useType === 1 ? t('checkout.couponUseTypeCategory') : t('checkout.couponUseTypeProduct')}
       </Text>
     </View>
   )
 }
 
 function CouponItem({ coupon, colors, onSelectCoupon }: CouponItemProps) {
+  const { t } = useTranslation()
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={t('checkout.couponOption', { name: coupon.name, amount: coupon.amount, minPoint: coupon.minPoint })}
       style={[styles.couponItem, { borderColor: colors.border }]}
       onPress={() => onSelectCoupon(coupon)}
     >
@@ -166,17 +179,19 @@ function CouponItem({ coupon, colors, onSelectCoupon }: CouponItemProps) {
 }
 
 function CouponLoadingMessage({ colors }: { colors: CouponColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.modalLoading}>
-      <Text style={{ color: colors.fontColorBase }}>加载中...</Text>
+      <Text style={{ color: colors.fontColorBase }}>{t('common.loading')}</Text>
     </View>
   )
 }
 
 function CouponEmptyMessage({ colors }: { colors: CouponColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.modalLoading}>
-      <Text style={{ color: colors.fontColorDisabled }}>暂无可用优惠券</Text>
+      <Text style={{ color: colors.fontColorDisabled }}>{t('checkout.noAvailableCoupons')}</Text>
     </View>
   )
 }
@@ -207,12 +222,13 @@ function CouponModalHeader({
   colors: CouponColors
   onCloseModal: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
       <Text style={[styles.modalTitle, { color: colors.fontColorDark }]}>
-        选择优惠券
+        {t('checkout.selectCouponTitle')}
       </Text>
-      <TouchableOpacity onPress={onCloseModal}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={onCloseModal}>
         <IconSymbol name="xmark" size={24} color={colors.fontColorBase} />
       </TouchableOpacity>
     </View>
@@ -252,7 +268,7 @@ function CouponSelectorModal({
       animationType="slide"
       onRequestClose={onCloseModal}
     >
-      <View style={styles.modalOverlay}>
+      <View accessibilityViewIsModal style={styles.modalOverlay}>
         <CouponModalContent {...contentProps} colors={colors} onCloseModal={onCloseModal} />
       </View>
     </Modal>
