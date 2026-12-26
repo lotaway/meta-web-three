@@ -220,6 +220,7 @@
   - 已重构（admin）：将 1,492 行 `src/router/index.ts` 的 47 条动态路由按业务域拆分为 6 个模块，主入口仅保留静态路由、动态路由聚合与 Router 实例，保持原路由顺序。
   - 已重构（admin）：拆分 payment、cash/plan、warehouse、asset/card、reporting、settlement、recommendation、blockchain/wallet 与 Pms ProductAttrDetail 页面状态逻辑至独立 composables，页面和 composable 均控制在 500 行以内；移除仅显示提示的 KYC 查看占位操作，报表导出文件名改为中英文 i18n，数字格式使用当前 locale。
 - 已修复（admin/project）：项目列表的“查看”操作改为调用现有 `getProjectById` 并展示完整只读详情，不再弹出提示占位；项目列表/删除/提交失败均提供错误反馈，确认取消不误报失败；项目页面表格、表单、校验、状态及详情文案全部接入中英文 i18n。
+- 已重构（admin/finance）：将财务总览状态与 API 操作抽取至 `useFinanceDashboard.ts`，页面从 582 行降至 314 行；移除 `any` 状态与响应断言，补齐标准成本/成本差异/财务比率响应类型；并行加载改为逐项保留成功结果、对失败项统一提示，账户冻结/解冻/关闭不再裸 `.then()`；财务总览表格、表单、枚举状态和操作反馈接入中英文 i18n。
 - 已清理（client/admin）：移除一批 API、工具、客户端基础设施和 30 余个管理端 Vue 页面中的解释性注释；保留 ESLint/TypeScript 等功能性指令。MES 人员工时与排程详情页不再静默吞掉加载/操作异常，确认取消与实际失败分开处理，并移除状态映射中的 `any`。该项仍需继续扫描未覆盖源文件和硬编码文案。
 
   - 已完成（cash admin）：银行账户、资金调拨、银行对账、现金流预测均已实现新增流程；资金计划已实现新增、草稿头字段编辑和详情查看。
