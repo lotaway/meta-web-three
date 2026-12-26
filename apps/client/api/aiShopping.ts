@@ -77,7 +77,6 @@ export const aiShoppingApi = {
     return envelope.data
   },
 
-  
   async smartMatch(query: string, topK?: number): Promise<AiProductMatch[]> {
     const envelope = await requestEnvelope<AiProductMatch[]>(
       `${AI_SHOPPING_BASE}/smart-match`,
@@ -90,7 +89,6 @@ export const aiShoppingApi = {
     return envelope.data
   },
 
-  
   async imageSearch(image: Blob, topK?: number): Promise<AiProductMatch[]> {
     const form = new FormData()
     form.append('image', image)
@@ -108,7 +106,6 @@ export const aiShoppingApi = {
     return envelope.data
   },
 
-  
   async search(
     query: string,
     topK?: number,
