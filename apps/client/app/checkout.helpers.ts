@@ -43,13 +43,22 @@ interface CheckoutOrderDetail {
   }>
 }
 
+function isCheckoutItemParam(value: unknown): value is CheckoutItemParam {
+  if (!value || typeof value !== 'object') return false
+  const item = value as Record<string, unknown>
+  return Number.isInteger(item.id)
+    && typeof item.productName === 'string'
+    && typeof item.productPic === 'string'
+    && Number.isFinite(Number(item.price))
+    && Number.isInteger(item.quantity)
+    && Number(item.quantity) > 0
+}
+
 export function parseCheckoutItems(itemsParam: string | string[] | undefined): CheckoutItemParam[] {
-  if (typeof itemsParam !== 'string' || itemsParam.length === 0) {
-    return []
-  }
+  if (typeof itemsParam !== 'string' || itemsParam.length === 0) return []
   try {
-    const parsed = JSON.parse(itemsParam)
-    return Array.isArray(parsed) ? parsed : []
+    const parsed: unknown = JSON.parse(itemsParam)
+    return Array.isArray(parsed) ? parsed.filter(isCheckoutItemParam) : []
   } catch {
     return []
   }
