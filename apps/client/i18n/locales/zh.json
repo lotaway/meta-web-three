@@ -1,5 +1,6 @@
 {
   "common": {
+    "ok": "确定",
     "back": "返回",
     "loading": "加载中...",
     "search_placeholder": "请输入商品 如：手机",
