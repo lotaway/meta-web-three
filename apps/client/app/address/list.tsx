@@ -141,7 +141,7 @@ function useListActions(router: AppRouter, t: Translate, reload: () => void) {
 function AddressHeader({ colors, t, onBack }: ListViewProps & { onBack: () => void }) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('address.title')}</Text>
