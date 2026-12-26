@@ -111,6 +111,7 @@
     - 已修复（security）：`mall-user-service` 默认管理员密码从公共配置和 Java 属性默认值中移除，仅 dev profile 保留开发密码；prod profile 从 `DEFAULT_ADMIN_PASSWORD` 注入，初始化默认管理员时若密码未配置则 fail-fast。digital-twin compose 将该变量设为必填，`.env.example` 已登记。
     - 已修复（security/config）：移除 Twitter OAuth API key/secret 的源码占位符，统一由 `TWITTER_API_KEY`/`TWITTER_API_SECRET` 注入并修正 `x.secretkey` 属性名；未配置时 OAuth 检查端点明确返回 503。两份 Compose 与 `.env.example` 已补齐可选变量转发。
     - 已修复（Actuator/profile）：原 `application-common.yml` 将 `management` 错误嵌套在 `spring` 下，配置实际未按预期生效；现将默认暴露收敛为 `health,info`，详细健康信息默认隐藏，扩展端点仅在 dev profile 暴露，prod 明确保持最小暴露。
+    - 已修复（deployment/discovery）：数字孪生 Compose 中 gateway/factory/mall-user 使用 prod profile，原 Dubbo registry group 仍继承 common 的 `/dev/metawebthree/dubbo`；现 prod profile 独立切换到 `/prod/metawebthree/dubbo`，与 Spring Cloud Zookeeper `/prod/metawebthree` namespace 对齐，并在自动配置文档记录部署边界。
     - 遗留：继续逐服务核对 profile/deployment 覆盖、common 功能类实际注入点与配置开关，确认没有遗漏或误启用。
     - 权限切面核对发现：目前只有 mall-user 的 `AdminPermissionChecker`、factory 的 `MesPermissionChecker`/`DigitalTwinPermissionChecker` 实现 `PermissionChecker`。实际使用 `@RequirePermission` 的服务包括 mall-user、factory、finance、blockchain、scm-inventory、scm-logistics；finance、blockchain、scm-inventory、scm-logistics 均缺少 checker，`PermissionAutoConfiguration` 会对这些服务带注解的请求 fail-closed 返回 403。此前“blockchain 仅有常量/Javadoc、scm-inventory 无实际使用”的记录不准确：`WalletController`、`InventoryController`、`WarehouseController`、`SupplierController`、DOM controllers 均有真实注解。仍需按四个服务各自的角色/权限模型补充 checker，或移除/调整无效注解，不能猜测权限映射。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
