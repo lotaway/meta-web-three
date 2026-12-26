@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class DefaultAdminProperties {
 
     private String username = "admin";
-    private String password = "123456";
+    private String password;
     private String nickname = "超级管理员";
 
     public String getUsername() { return username; }

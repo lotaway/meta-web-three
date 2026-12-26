@@ -105,6 +105,7 @@ services:
   mall-user-service:
     environment:
       - SPRING_PROFILES_ACTIVE=prod
+      - DEFAULT_ADMIN_PASSWORD=${DEFAULT_ADMIN_PASSWORD:?Set DEFAULT_ADMIN_PASSWORD in .env}
       - DATASOURCE_URL=${DATASOURCE_URL:-jdbc:postgresql://postgres:5432/metawebthree}
       - DATASOURCE_USERNAME=${POSTGRES_USER:?Set POSTGRES_USER in .env}
       - DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}

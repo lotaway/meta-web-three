@@ -40,6 +40,9 @@ public class AdminService extends ServiceImpl<AdminMapper, AdminDO> {
         long defaultAdminId = seedDataProperties.getDefaultAdminId();
         AdminDO admin = adminMapper.selectById(defaultAdminId);
         if (admin == null) {
+            if (defaultAdminProperties.getPassword() == null || defaultAdminProperties.getPassword().isBlank()) {
+                throw new IllegalStateException("DEFAULT_ADMIN_PASSWORD must be configured before initializing the default admin");
+            }
             admin = new AdminDO();
             admin.setId(defaultAdminId);
             admin.setUsername(defaultAdminProperties.getUsername());
