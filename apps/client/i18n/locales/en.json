@@ -406,5 +406,8 @@
     "selectAll": "Select all",
     "total": "Total",
     "checkout": "Checkout"
+  },
+  "review": {
+    "content_placeholder": "Write an honest review of this product..."
   }
 }
