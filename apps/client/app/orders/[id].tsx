@@ -18,6 +18,7 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { apiClient } from '@/src/lib/api'
 import { normalizeOrderDetail, unwrapApiData, type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
 import { useAuth } from '@/contexts/AuthContext'
+import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
 import { OrderInfo } from '@/components/order/OrderInfo'
 import { ProductList } from '@/components/order/ProductList'
 import { AddressInfo } from '@/components/order/AddressInfo'
@@ -68,26 +69,6 @@ async function loadOrderDetail(
   }
 }
 
-async function cancelOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
-  try {
-    unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/cancel/${orderId}`))
-    Alert.alert(t('common.success'), t('orders.cancel_success'))
-    reload()
-  } catch (error) {
-    Alert.alert(t('common.error'), t('orders.cancel_failed'))
-  }
-}
-
-async function receiveOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
-  try {
-    unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/confirm-receive/${orderId}`))
-    Alert.alert(t('common.success'), t('orders.confirm_receive_success'))
-    reload()
-  } catch (error) {
-    Alert.alert(t('common.error'), t('orders.confirm_receive_failed'))
-  }
-}
-
 function contactDelivery(order: OrderDetailViewModel | null) {
   if (order?.deliveryCompanyPhone) {
     Linking.openURL(`tel:${order.deliveryCompanyPhone}`)
@@ -104,28 +85,6 @@ async function createOrderConversation(orderId: number, router: AppRouter): Prom
   } catch {
     Alert.alert('提示', '创建会话失败')
   }
-}
-
-function showCancelConfirm(orderId: number, reload: () => void, t: Translate) {
-  Alert.alert(
-    t('orders.cancel_confirm_title'),
-    t('orders.cancel_confirm_message'),
-    [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('orders.confirm'), style: 'destructive', onPress: () => cancelOrder(orderId, reload, t) },
-    ]
-  )
-}
-
-function showReceiveConfirm(orderId: number, reload: () => void, t: Translate) {
-  Alert.alert(
-    t('orders.confirm_receive_title'),
-    t('orders.confirm_receive_message'),
-    [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('orders.confirm'), onPress: () => receiveOrder(orderId, reload, t) },
-    ]
-  )
 }
 
 function navigateToReview(orderId: number, router: AppRouter, item: OrderItemViewModel) {
