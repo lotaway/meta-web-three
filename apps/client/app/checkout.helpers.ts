@@ -30,7 +30,7 @@ export interface AvailableCoupon {
   useType: number
 }
 
-interface CheckoutOrderDetail {
+export interface CheckoutOrderDetail {
   order?: {
     orderAmount?: number | string | null
   }
