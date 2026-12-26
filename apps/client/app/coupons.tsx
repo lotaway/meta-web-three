@@ -130,7 +130,7 @@ interface CouponViewProps extends ReturnType<typeof useCouponController> {}
 function CouponHeader({ colors, handleBack }: Pick<CouponViewProps, 'colors' | 'handleBack'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>优惠券</Text>
