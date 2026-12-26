@@ -3236,7 +3236,7 @@ export default {
       previousStep: '上一步，填写商品促销',
       nextStep: '下一步，选择商品关联',
       valueRequired: '属性值不能为空',
-            valueDuplicate: '属性值不能重复',
+      valueDuplicate: '属性值不能重复',
     },
   },
   home: {
