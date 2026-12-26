@@ -264,6 +264,7 @@
 - 已完成（client/profile）：个人资料编辑页标题、头像替代文本、昵称/邮箱字段、保存状态和加载/保存提示改为中英文 i18n；昵称输入框和返回/保存操作具备可访问标签与状态。
 - 已完成（client/flash）：闪购确认页标题、订单摘要、数量/单价/应付金额、登录提醒、下单失败提示和提交按钮改为中英文 i18n；提交按钮增加可访问名称及 submitting 状态。
 - 已完成（client/auth）：找回密码页的密码不一致校验、重置成功/失败提示和确认按钮改为中英文 i18n；移除硬编码中文及英文 OK 文案。
+- 已修复（client/auth）：登录页尚未接入处理器的微信/Apple 图标不再伪装成可点击按钮，改为带中英文不可用说明的静态标识；注册入口增加 link 语义和可访问名称。
 - 遗留（HIGH，client）：其他 TSX 文件的 a11y 标注仍稀疏；尚无溢出/横竖屏视口测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
