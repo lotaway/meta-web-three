@@ -117,6 +117,7 @@
     - 已完成静态组件扫描审计：14 个服务启动类的扫描根均限定在服务自身 package，没有扫描 `com.metawebthree.common` 或使用宽泛 common `@ComponentScan`；common 组件通过 `AutoConfiguration.imports` 装配，`spring.factories` 仅保留 LocalConfig 与可选自动配置过滤器，结果已写入 `AUTOCONFIGURATION.md`。
     - 遗留：继续逐服务核对 common 功能类实际注入点与配置开关，确认没有遗漏或误启用。
     - 权限切面核对发现：目前只有 mall-user 的 `AdminPermissionChecker`、factory 的 `MesPermissionChecker`/`DigitalTwinPermissionChecker` 实现 `PermissionChecker`。实际使用 `@RequirePermission` 的服务包括 mall-user、factory、finance、blockchain、scm-inventory、scm-logistics；finance、blockchain、scm-inventory、scm-logistics 均缺少 checker，`PermissionAutoConfiguration` 会对这些服务带注解的请求 fail-closed 返回 403。此前“blockchain 仅有常量/Javadoc、scm-inventory 无实际使用”的记录不准确：`WalletController`、`InventoryController`、`WarehouseController`、`SupplierController`、DOM controllers 均有真实注解。仍需按四个服务各自的角色/权限模型补充 checker，或移除/调整无效注解，不能猜测权限映射。
+    - 已补齐权限 checker：finance 的已声明 ERP 权限仅授予可信 `ADMIN`；blockchain 的 `USER` 仅可执行自有钱包创建/查询/存取款，`ADMIN` 获得钱包管理权限；WalletController 的 owner ID 统一来自 gateway 注入的 `X-User-Id`，不再接受客户端伪造的 userId。scm-inventory/scm-logistics 为所有已声明服务权限提供 `ADMIN` checker；由于当前没有可验证的供应商/仓库/物流业务角色与数据范围映射，其他角色继续 fail-closed，不臆造授权。Checker 均放在各服务启动类扫描根内。权限策略已同步至 `AUTOCONFIGURATION.md`；自动化验证留待最终测试阶段。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
     - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
