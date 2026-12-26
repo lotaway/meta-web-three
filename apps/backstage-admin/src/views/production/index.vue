@@ -280,7 +280,7 @@ onMounted(refreshAll)
           <el-table-column prop="status" :label="t('production.status')" width="110">
             <template #default="{ row }"><el-tag :type="statusTag(row.status)">{{ getStatusLabel(row.status) }}</el-tag></template>
           </el-table-column>
-          <el-table-column :label="t('production.actions')" width="360" fixed="right">
+          <el-table-column :label="t('production.operationColumn')" width="360" fixed="right">
             <template #default="{ row }">
               <el-button v-if="row.status === 'PENDING'" link type="primary" size="small" @click="openSchedule(row as ProductionOrder)">{{ t('production.actions.schedule') }}</el-button>
               <el-button v-if="row.status === 'SCHEDULED'" link type="success" size="small" @click="lifecycleAction(row.id, 'production.actions.start', startProductionAPI)">{{ t('production.actions.start') }}</el-button>
@@ -309,7 +309,7 @@ onMounted(refreshAll)
           <el-table-column prop="status" :label="t('production.status')" width="110">
             <template #default="{ row }"><el-tag :type="statusTag(row.status)">{{ getStatusLabel(row.status) }}</el-tag></template>
           </el-table-column>
-          <el-table-column :label="t('production.actions')" width="120">
+          <el-table-column :label="t('production.operationColumn')" width="120">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="loadBindings(row.stationCode); activeTab = 'bindings'">{{ t('production.bindings') }}</el-button>
             </template>
@@ -337,7 +337,7 @@ onMounted(refreshAll)
           <el-table-column prop="status" :label="t('production.status')" width="80">
             <template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small">{{ getStatusLabel(row.status) }}</el-tag></template>
           </el-table-column>
-          <el-table-column :label="t('production.actions')" width="100">
+          <el-table-column :label="t('production.operationColumn')" width="100">
             <template #default="{ row }">
               <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="unbind(row.id)">{{ t('production.unbind') }}</el-button>
             </template>
