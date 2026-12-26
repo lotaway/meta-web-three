@@ -90,7 +90,7 @@ function CategorySection({ colors }: { colors: AppColors }) {
   const { t } = useTranslation();
   return (
     <View style={styles.cateSection}>
-      {CATE_ITEMS.map((item, index) => (
+      {CATE_ITEMS.map(item => (
         <View key={item.nameKey} style={styles.cateItem}>
           <View style={[styles.cateIconBox, { backgroundColor: colors.primary + '20' }]}>
             <IconSymbol name={item.icon as any} size={32} color={colors.primary} />
