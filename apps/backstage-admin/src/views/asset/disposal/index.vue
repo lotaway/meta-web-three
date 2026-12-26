@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, onMounted, reactive, computed } from 'vue'
+import { ElMessage } from 'element-plus'
 import {
   listDisposal,
   createDisposal,
@@ -13,25 +13,29 @@ import {
   type FixedAsset
 } from '@/apis/asset'
 import { MESSAGE_DURATION_SHORT } from '@/constants'
-import { t } from '@/locales'
+import { useI18n } from 'vue-i18n'
+
+const { t, locale } = useI18n()
 
 const loading = ref(false)
 const dialogVisible = ref(false)
 const approveDialogVisible = ref(false)
 const rejectDialogVisible = ref(false)
-const dialogTitle = ref('Add Disposal')
-const isEdit = ref(false)
 const currentId = ref<number | null>(null)
 
 const disposalList = ref<FixedAssetDisposal[]>([])
 const assetList = ref<FixedAsset[]>([])
-const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
-
-const searchParams = reactive({
-  status: ''
+const total = computed(() => disposalList.value.length)
+const paginatedDisposalList = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return disposalList.value.slice(start, start + pageSize.value)
 })
+
+const dialogTitle = computed(() => t('assetDisposal.addTitle'))
+
+const searchParams = reactive({ status: '' })
 
 const formData = reactive<AssetDisposalCreateParams>({
   disposalCode: '',
@@ -55,89 +59,75 @@ const approvalForm = reactive({
 const formRef = ref()
 const approvalFormRef = ref()
 
-const statusOptions = [
-  { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
-  { value: 'APPROVED', label: 'Approved' },
-  { value: 'REJECTED', label: 'Rejected' },
-  { value: 'COMPLETED', label: 'Completed' }
-]
+const statusOptions = computed(() => [
+  { value: 'PENDING_APPROVAL', label: t('assetDisposal.statuses.pendingApproval') },
+  { value: 'APPROVED', label: t('assetDisposal.statuses.approved') },
+  { value: 'REJECTED', label: t('assetDisposal.statuses.rejected') },
+  { value: 'COMPLETED', label: t('assetDisposal.statuses.completed') }
+])
 
-const disposalTypeOptions = [
-  { value: 'SCRAP', label: 'Scrap' },
-  { value: 'SALE', label: 'Sale' },
-  { value: 'TRANSFER', label: 'Transfer' },
-  { value: 'DAMAGE', label: 'Damage' }
-]
+const disposalTypeOptions = computed(() => [
+  { value: 'SCRAP', label: t('assetDisposal.types.scrap') },
+  { value: 'SALE', label: t('assetDisposal.types.sale') },
+  { value: 'TRANSFER', label: t('assetDisposal.types.transfer') },
+  { value: 'DAMAGE', label: t('assetDisposal.types.damage') }
+])
 
-const disposalMethodOptions = [
-  { value: 'DISASSEMBLY', label: 'Disassembly' },
-  { value: 'SCRAP', label: 'Scrap Sale' },
-  { value: 'AUCTION', label: 'Auction' },
-  { value: 'DONATION', label: 'Donation' },
-  { value: 'TRANSFER', label: 'Transfer' }
-]
+const disposalMethodOptions = computed(() => [
+  { value: 'DISASSEMBLY', label: t('assetDisposal.methods.disassembly') },
+  { value: 'SCRAP', label: t('assetDisposal.methods.scrapSale') },
+  { value: 'AUCTION', label: t('assetDisposal.methods.auction') },
+  { value: 'DONATION', label: t('assetDisposal.methods.donation') },
+  { value: 'TRANSFER', label: t('assetDisposal.methods.transfer') }
+])
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  const formatLocale = locale.value === 'zh-CN' ? 'zh-CN' : 'en-US'
+  return new Intl.NumberFormat(formatLocale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(value)
 }
 
-const formatDate = (date: string) => {
-  if (!date) return '-'
-  return date.split('T')[0]
-}
+const formatDate = (date: string) => date ? date.split('T')[0] : '-'
 
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    PENDING_APPROVAL: 'Pending Approval',
-    APPROVED: 'Approved',
-    REJECTED: 'Rejected',
-    COMPLETED: 'Completed'
-  }
-  return map[status] || status
-}
+const getStatusLabel = (status: string) =>
+  statusOptions.value.find(option => option.value === status)?.label || status
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+  const types: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     PENDING_APPROVAL: 'warning',
     APPROVED: 'success',
     REJECTED: 'danger',
     COMPLETED: 'info'
   }
-  return map[status] || 'info'
+  return types[status] || 'info'
 }
 
-const getDisposalTypeLabel = (type: string) => {
-  const map: Record<string, string> = {
-    SCRAP: 'Scrap',
-    SALE: 'Sale',
-    TRANSFER: 'Transfer',
-    DAMAGE: 'Damage'
-  }
-  return map[type] || type
-}
+const getDisposalTypeLabel = (type: string) =>
+  disposalTypeOptions.value.find(option => option.value === type)?.label || type
 
 const loadAssets = async () => {
   try {
     const response = await listAssets({ status: 'IN_USE' })
     assetList.value = response.data || []
   } catch (error) {
-    console.error('Failed to load assets:', error)
+    console.error('Failed to load assets', error)
+    ElMessage.error(t('assetDisposal.loadAssetsFailed'))
   }
 }
 
 const loadData = async () => {
   loading.value = true
   try {
-    const params = {
-      ...(searchParams.status && { status: searchParams.status })
-    }
+    const params = searchParams.status ? { status: searchParams.status } : {}
     const response = await listDisposal(params)
     disposalList.value = response.data || []
-    total.value = (response.data || []).length
+    currentPage.value = Math.min(currentPage.value, Math.max(1, Math.ceil(total.value / pageSize.value)))
   } catch (error) {
-    console.error('Failed to load disposal list:', error)
-    ElMessage.error('Failed to load disposal list')
+    console.error('Failed to load disposal list', error)
+    ElMessage.error(t('assetDisposal.loadListFailed'))
   } finally {
     loading.value = false
   }
@@ -145,39 +135,33 @@ const loadData = async () => {
 
 const handleSearch = () => {
   currentPage.value = 1
-  loadData()
+  void loadData()
 }
 
 const handleReset = () => {
   searchParams.status = ''
   currentPage.value = 1
-  loadData()
+  void loadData()
 }
 
 const handlePageChange = (page: number) => {
   currentPage.value = page
-  loadData()
 }
 
 const handleSizeChange = (size: number) => {
   pageSize.value = size
   currentPage.value = 1
-  loadData()
 }
 
 const handleAdd = () => {
-  dialogTitle.value = 'Add Disposal'
-  isEdit.value = false
   currentId.value = null
   resetForm()
   dialogVisible.value = true
 }
 
 const handleAssetSelect = (assetId: number) => {
-  const asset = assetList.value.find(a => a.id === assetId)
-  if (asset) {
-    formData.disposalAmount = asset.netValue || 0
-  }
+  const asset = assetList.value.find(item => item.id === assetId)
+  if (asset) formData.disposalAmount = asset.netValue || 0
 }
 
 const handleApprove = (row: FixedAssetDisposal) => {
@@ -198,30 +182,29 @@ const handleReject = (row: FixedAssetDisposal) => {
 
 const submitForm = async () => {
   if (!formRef.value) return
-  await formRef.value.validate(async (valid: boolean) => {
-    if (!valid) return
-    try {
-      await createDisposal(formData)
-      ElMessage.success('Disposal created successfully')
-      dialogVisible.value = false
-      loadData()
-    } catch (error) {
-      console.error('Failed to create disposal:', error)
-      ElMessage.error('Failed to create disposal')
-    }
-  })
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  try {
+    await createDisposal(formData)
+    ElMessage.success(t('assetDisposal.createSuccess'))
+    dialogVisible.value = false
+    await loadData()
+  } catch (error) {
+    console.error('Failed to create disposal', error)
+    ElMessage.error(t('assetDisposal.createFailed'))
+  }
 }
 
 const submitApprove = async () => {
   if (!currentId.value) return
   try {
     await approveDisposal(currentId.value, approvalForm as ApproveDisposalParams)
-    ElMessage.success('Disposal approved successfully')
+    ElMessage.success(t('assetDisposal.approveSuccess'))
     approveDialogVisible.value = false
-    loadData()
+    await loadData()
   } catch (error) {
-    console.error('Failed to approve disposal:', error)
-    ElMessage.error('Failed to approve disposal')
+    console.error('Failed to approve disposal', error)
+    ElMessage.error(t('assetDisposal.approveFailed'))
   }
 }
 
@@ -229,12 +212,12 @@ const submitReject = async () => {
   if (!currentId.value) return
   try {
     await rejectDisposal(currentId.value, approvalForm as ApproveDisposalParams)
-    ElMessage.success('Disposal rejected')
+    ElMessage.success(t('assetDisposal.rejectSuccess'))
     rejectDialogVisible.value = false
-    loadData()
+    await loadData()
   } catch (error) {
-    console.error('Failed to reject disposal:', error)
-    ElMessage.error('Failed to reject disposal')
+    console.error('Failed to reject disposal', error)
+    ElMessage.error(t('assetDisposal.rejectFailed'))
   }
 }
 
@@ -257,8 +240,8 @@ const cancelDialog = () => {
 }
 
 onMounted(() => {
-  loadData()
-  loadAssets()
+  void loadData()
+  void loadAssets()
 })
 </script>
 
