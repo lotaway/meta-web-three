@@ -128,6 +128,8 @@ export default {
     'deleteSuccess': '删除成功',
     'confirmDeleteMenu': '是否要删除该菜单',
     'deleteFailed': '删除菜单失败',
+    'updateFailed': '修改菜单失败',
+    'deleteFailed': '删除菜单失败',
   },
   resource: {
     'view-product-list': '查看商品列表',
