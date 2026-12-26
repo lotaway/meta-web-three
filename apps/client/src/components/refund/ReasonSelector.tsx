@@ -28,6 +28,9 @@ function ReasonButton({ reason, selected, colors, onPress }: { reason: { value: 
         backgroundColor: selected ? colors.primary + '10' : 'transparent',
       }]}
       onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityLabel={reason.label}
+      accessibilityState={{ selected }}
     >
       <Text style={[styles.reasonBtnText, { color: selected ? colors.primary : colors.text }]}>
         {reason.label}

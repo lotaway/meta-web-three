@@ -14,11 +14,11 @@ interface ProofImageUploaderProps {
   onPickImage: () => void
 }
 
-function ProofImage({ uri, colors, onRemove }: { uri: string; colors: AppColors; onRemove: () => void }) {
+function ProofImage({ uri, colors, removeLabel, onRemove }: { uri: string; colors: AppColors; removeLabel: string; onRemove: () => void }) {
   return (
     <View style={styles.proofImageContainer}>
-      <Image source={{ uri }} style={styles.proofImage} />
-      <TouchableOpacity style={styles.removeImageBtn} onPress={onRemove}>
+      <Image source={{ uri }} style={styles.proofImage} accessible={false} />
+      <TouchableOpacity style={styles.removeImageBtn} onPress={onRemove} accessibilityRole="button" accessibilityLabel={removeLabel}>
         <IconSymbol name="xmark.circle.fill" size={24} color="#FF3B30" />
       </TouchableOpacity>
     </View>
@@ -27,7 +27,7 @@ function ProofImage({ uri, colors, onRemove }: { uri: string; colors: AppColors;
 
 function AddProofImageButton({ colors, t, onPress }: { colors: AppColors; t: Translate; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.addImageBtn, { borderColor: colors.border }]} onPress={onPress}>
+    <TouchableOpacity style={[styles.addImageBtn, { borderColor: colors.border }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={t('refund.add_image')}>
       <IconSymbol name="plus" size={32} color={colors.textSecondary} />
       <Text style={[styles.addImageText, { color: colors.textSecondary }]}>{t('refund.add_image')}</Text>
     </TouchableOpacity>
@@ -44,7 +44,7 @@ export function ProofImageUploader({ proofImages, onRemoveImage, onPickImage }: 
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('refund.proof_title')}</Text>
       <View style={styles.proofGrid}>
         {proofImages.map((uri, index) => (
-          <ProofImage key={index} uri={uri} colors={colors} onRemove={() => onRemoveImage(index)} />
+          <ProofImage key={index} uri={uri} colors={colors} removeLabel={t('refund.remove_image')} onRemove={() => onRemoveImage(index)} />
         ))}
         {proofImages.length < 5 && <AddProofImageButton colors={colors} t={t} onPress={onPickImage} />}
       </View>

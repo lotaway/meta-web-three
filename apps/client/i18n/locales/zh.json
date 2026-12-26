@@ -200,8 +200,8 @@
     "contact_service": "联系客服",
     "open_order": "打开订单 {{orderNo}}",
     "create_conversation_failed": "创建客服会话失败",
-    "payment_processing": "支付中..."
-    "review": "评价",
+    "payment_processing": "支付中...",
+    "review": "评价"
   },
   "logistics": {
     "title": "物流信息",
@@ -230,7 +230,9 @@
     "description_placeholder": "请详细描述退款原因（选填）",
     "submit": "提交申请",
     "submit_success": "退款申请已提交",
-    "submit_failed": "提交失败，请稍后重试"
+    "submit_failed": "提交失败，请稍后重试",
+    "add_image": "添加凭证图片",
+    "remove_image": "删除凭证图片"
   },
   "favorites": {
     "title": "我的收藏",
@@ -406,6 +408,8 @@
     "removeItem": "移除{{productName}}",
     "selectAll": "全选",
     "total": "合计",
-    "checkout": "结算"
+    "checkout": "结算",
+    "selectCoupon": "选择优惠券",
+    "clearCoupon": "清除已选优惠券"
   }
 }

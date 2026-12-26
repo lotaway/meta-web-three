@@ -70,7 +70,7 @@ function ModalHeader({ colors, t, onClose }: { colors: AppColors; t: Translate; 
   return (
     <View style={styles.modalHeader}>
       <Text style={[styles.modalTitle, { color: colors.text }]}>{t('refund.history_title')}</Text>
-      <TouchableOpacity onPress={onClose}>
+      <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
         <IconSymbol name="xmark" size={24} color={colors.textSecondary} />
       </TouchableOpacity>
     </View>
@@ -83,7 +83,7 @@ export function RefundHistoryList({ visible, onClose, refundHistory }: RefundHis
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
-        <TouchableOpacity style={styles.modalBg} onPress={onClose} />
+        <TouchableOpacity style={styles.modalBg} onPress={onClose} accessible={false} />
         <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
           <ModalHeader colors={colors} t={t} onClose={onClose} />
           <HistoryContent colors={colors} t={t} refundHistory={refundHistory} />

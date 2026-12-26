@@ -46,6 +46,9 @@ function SpecOptionButton({ option, selected, colors, onSelect }: {
     <TouchableOpacity
       style={[styles.option, selected && { backgroundColor: colors.primary }]}
       onPress={onSelect}
+      accessibilityRole="radio"
+      accessibilityLabel={option.name}
+      accessibilityState={{ selected }}
     >
       <Text style={[
         styles.optionText,
@@ -88,6 +91,7 @@ function ProductHeader({ productImage, productPrice, productName, colors, onClos
   colors: any;
   onClose: () => void;
 }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.header}>
       {productImage && (
@@ -99,7 +103,7 @@ function ProductHeader({ productImage, productPrice, productName, colors, onClos
         <Text style={[styles.price, { color: colors.primary }]}>¥{productPrice}</Text>
         <Text style={[styles.name, { color: colors.fontColorDark }]} numberOfLines={2}>{productName}</Text>
       </View>
-      <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+      <TouchableOpacity onPress={onClose} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel={t('common.close')}>
         <IconSymbol name="xmark" size={20} color={colors.fontColorBase} />
       </TouchableOpacity>
     </View>
@@ -117,6 +121,8 @@ function ConfirmFooter({ actionType, colors, onConfirm }: {
       <TouchableOpacity
         style={[styles.confirmBtn, { backgroundColor: actionType === 'buy' ? colors.primary : '#ff9500' }]}
         onPress={onConfirm}
+        accessibilityRole="button"
+        accessibilityLabel={t(actionType === 'buy' ? 'home.product.buy_now' : 'home.product.add_to_cart')}
       >
         <Text style={styles.confirmText}>
           {t(actionType === 'buy' ? 'home.product.buy_now' : 'home.product.add_to_cart')}
