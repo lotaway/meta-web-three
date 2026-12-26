@@ -229,7 +229,7 @@ const getStatusType = (status: string): StatusTagType => {
               size="small"
               @click="handleStart(row as RoutePlan)"
             >
-              {{ t('ai.routeOptimizer.start) }}
+              {{ t('ai.routeOptimizer.start') }}
             </el-button>
             <el-button
               v-if="row.status === 'IN_PROGRESS'"
@@ -237,7 +237,7 @@ const getStatusType = (status: string): StatusTagType => {
               size="small"
               @click="handleComplete(row as RoutePlan)"
             >
-              {{ t('ai.routeOptimizer.complete) }}
+              {{ t('ai.routeOptimizer.complete') }}
             </el-button>
           </template>
         </el-table-column>
@@ -272,7 +272,7 @@ const getStatusType = (status: string): StatusTagType => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('ai.routeOptimizer.cancel') }}</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">{{ t('ai.routeOptimizer.create) }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">{{ t('ai.routeOptimizer.create') }}</el-button>
       </template>
     </el-dialog>
   </div>
