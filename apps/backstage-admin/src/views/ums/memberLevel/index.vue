@@ -56,7 +56,6 @@
       </el-table>
     </el-card>
 
-    <!-- Add/edit dialog -->
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑会员等级' : '添加会员等级'" width="600px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-form-item label="等级名称" prop="name">
@@ -122,7 +121,6 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// List query params
 const listQuery = ref<{
   name: string
   defaultStatus: number | undefined
@@ -131,16 +129,13 @@ const listQuery = ref<{
   defaultStatus: undefined,
 })
 
-// List data
 const list = ref<UmsMemberLevel[]>([])
 const listLoading = ref(false)
 
-// Dialog
 const dialogVisible = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 
-// Form data
 const form = reactive<UmsMemberLevel>({
   name: '',
   growthPoint: 0,
@@ -156,13 +151,11 @@ const form = reactive<UmsMemberLevel>({
   note: '',
 })
 
-// Form validation rules
 const rules = {
   name: [{ required: true, message: '请输入等级名称', trigger: 'blur' }],
   growthPoint: [{ required: true, message: '请输入成长值要求', trigger: 'blur' }],
 }
 
-// Get list
 const getList = async () => {
   listLoading.value = true
   try {
@@ -170,7 +163,7 @@ const getList = async () => {
       defaultStatus: listQuery.value.defaultStatus,
     })
     let data = res.data || []
-    // Filter by name
+
     if (listQuery.value.name) {
       data = data.filter((item) => item.name.includes(listQuery.value.name))
     }
@@ -182,12 +175,10 @@ const getList = async () => {
   }
 }
 
-// Search
 const handleSearch = () => {
   getList()
 }
 
-// Reset
 const handleReset = () => {
   listQuery.value = {
     name: '',
@@ -196,7 +187,6 @@ const handleReset = () => {
   getList()
 }
 
-// Add
 const handleAdd = () => {
   isEdit.value = false
   Object.assign(form, {
@@ -217,14 +207,12 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-// Edit
 const handleEdit = (row: UmsMemberLevel) => {
   isEdit.value = true
   Object.assign(form, row)
   dialogVisible.value = true
 }
 
-// Submit form
 const handleSubmit = async () => {
   await formRef.value?.validate()
   try {
@@ -243,7 +231,6 @@ const handleSubmit = async () => {
   }
 }
 
-// Delete
 const handleDelete = (row: UmsMemberLevel) => {
   ElMessageBox.confirm(t('dialog.confirmDeleteMemberLevel'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
