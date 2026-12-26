@@ -1,4 +1,23 @@
-import React, { useState, useCallback } from 'react'
+function handleClearHistory(setProducts: SetProducts, t: Translate) {
+  Alert.alert(t('common.tip'), t('browse_history.clear_confirm'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    {
+      text: t('browse_history.clear'),
+      style: 'destructive',
+      onPress: async () => {
+        try {
+          await apiClient.delete('/mall-user-service/member/readHistory/clear', {
+            headers: { 'X-User-Id': String(DEFAULT_USER_ID) }
+          })
+          setProducts([])
+          Alert.alert(t('common.success'), t('browse_history.clear_success'))
+        } catch {
+          Alert.alert(t('common.error'), t('browse_history.clear_failed'))
+        }
+      }
+    }
+  ])
+}import React, { useState, useCallback } from 'react'
 import {
   View,
   Text,
