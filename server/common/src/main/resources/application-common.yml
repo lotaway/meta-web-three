@@ -5,16 +5,27 @@ spring:
       connect-string: localhost:2181
       discovery:
         enabled: ${meta.common.discovery.zookeeper.enabled:false}
+        # Register this instance by IP rather than the OS hostname. On Windows dev
+        # machines the hostname resolves to an FQDN (e.g. HOST.mshome.net) that DNS
+        # cannot resolve (NXDOMAIN), which breaks consumers that build a URI from the
+        # registration (e.g. the gateway's api-docs cache).
         prefer-ip-address: true
         metadata:
           version: 1.0.0
+        # root: /meta-web-three
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
+      # dev 环境同时启动 40+ 服务，每个实例独占过多连接会打爆共享开发库 max_connections
       maximum-pool-size: 2
       minimum-idle: 0
       connection-timeout: 5000
       idle-timeout: 60000
+    # quartz:
+    # #如果需要quartz 第一次运行时自动生成 quartz 所需的表那么 quartzJob? 后面的配置为 ：allowMultiQueries=true&useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
+    #   url: jdbc:postgresql://localhost:5432/quartzJob
+    #   username: admin
+    #   password: 123123
   data:
     redis:
       host: redis
@@ -26,6 +37,8 @@ spring:
           max-idle: 10
           min-idle: 0
           max-wait: 3000ms
+      # NOTE: 不要声明空的 cluster/nodes 块——它会触发 Redis 集群自动装配，
+      # 空 URI 列表直接抛 "RedisURIs must not be empty"，服务将启动失败。
   quartz:
     job-store-type: JDBC
     auto-startup: true
@@ -52,6 +65,7 @@ aws:
   s3:
     buckets:
       name: metawebthree
+# mybatis-plus
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
@@ -64,7 +78,7 @@ mybatis-plus:
       logic-not-delete-value: 0
 rocketmq:
   client:
-    namesrv: ${ROCKETMQ_NAMESRV:rocketmq-namesrv:9876}
+    namesrv: rocketmq-namesrv:9876
     appliaction-topic: "MetaWebThree"
 jwt:
   tokenHead: "Bearer "
@@ -77,7 +91,7 @@ dubbo:
     protocol: zookeeper
     timeout: 120000
     address: ${meta.common.discovery.dubbo.registry-address:N/A}
-    group: /dev/metawebthree/dubbo
+    group: /dev/metawebthree/dubbo # Separated from Spring Cloud to avoid JSON parsing conflict
     parameters:
       blockUntilConnectedWait: 30
   config-center:
@@ -85,19 +99,22 @@ dubbo:
   metadata-report:
     check: false
   provider:
-    timeout: 10000
+    timeout: 10000 # service call timeout
   protocol:
     port: -1
     name: tri
     serialization: protobuf
 logging:
   rocksdb-log-path: logs/rocksdb-logs/${spring.application.name}
-  expire-time: 2592000000
+  expire-time: 2592000000 # 30 days
   data-path: logs/rocksdb-data/${spring.application.name}
 elasticsearch:
   hosts: ${ELASTICSEARCH_HOST:elasticsearch:9200}
+
+# Storage type: local / minio / s3
 storage:
   type: local
+
 digital-twin:
   cors:
     allowed-origins:
@@ -105,6 +122,7 @@ digital-twin:
       - http://127.0.0.1:5173
   websocket:
     allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+
 management:
   endpoints:
     web:
