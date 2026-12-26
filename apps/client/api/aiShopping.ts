@@ -1,13 +1,6 @@
 import { getToken } from '@/lib/api/interceptors'
 import { getApiBaseUrl } from '@/lib/api/baseUrl'
 
-// ============================================================
-// AI shopping client (hand-written, styled after src/generated/api)
-// Routing: gateway discovery locator + ZK dispatch, URL starts with the service id
-//   {gateway}/mall-catalog-service/api/ai-shopping/...
-// Responses use ApiResponse { code, message, data }
-// ============================================================
-
 const API_BASE_URL = getApiBaseUrl()
 
 export type CorrectionSource = 'LLM' | 'LOCAL' | 'NONE'
@@ -71,7 +64,7 @@ async function requestEnvelope<T>(
 }
 
 export const aiShoppingApi = {
-  /** Text correction */
+  
   async correctText(text: string): Promise<TextCorrection> {
     const envelope = await requestEnvelope<TextCorrection>(
       `${AI_SHOPPING_BASE}/text-correct`,
@@ -84,7 +77,7 @@ export const aiShoppingApi = {
     return envelope.data
   },
 
-  /** Smart match */
+  
   async smartMatch(query: string, topK?: number): Promise<AiProductMatch[]> {
     const envelope = await requestEnvelope<AiProductMatch[]>(
       `${AI_SHOPPING_BASE}/smart-match`,
@@ -97,7 +90,7 @@ export const aiShoppingApi = {
     return envelope.data
   },
 
-  /** Image search (multipart image upload) */
+  
   async imageSearch(image: Blob, topK?: number): Promise<AiProductMatch[]> {
     const form = new FormData()
     form.append('image', image)
@@ -115,7 +108,7 @@ export const aiShoppingApi = {
     return envelope.data
   },
 
-  /** One-stop search: correction then smart match */
+  
   async search(
     query: string,
     topK?: number,
