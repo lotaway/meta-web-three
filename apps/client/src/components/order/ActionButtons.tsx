@@ -33,7 +33,7 @@ interface StatusButtonsProps {
 
 function BorderButton({ label, colors, onPress }: { label: string; colors: AppColors; onPress?: () => void }) {
   return (
-    <TouchableOpacity style={[styles.bottomBtn, { borderColor: colors.border }]} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} style={[styles.bottomBtn, { borderColor: colors.border }]} onPress={onPress}>
       <Text style={[styles.bottomBtnText, { color: colors.text }]}>{label}</Text>
     </TouchableOpacity>
   )
@@ -41,7 +41,7 @@ function BorderButton({ label, colors, onPress }: { label: string; colors: AppCo
 
 function PayButton({ label, colors, onPress }: { label: string; colors: AppColors; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.bottomBtn, styles.payBottomBtn, { backgroundColor: colors.primary }]} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} style={[styles.bottomBtn, styles.payBottomBtn, { backgroundColor: colors.primary }]} onPress={onPress}>
       <Text style={styles.payBottomBtnText}>{label}</Text>
     </TouchableOpacity>
   )
@@ -49,7 +49,7 @@ function PayButton({ label, colors, onPress }: { label: string; colors: AppColor
 
 function ConfirmButton({ label, colors, onPress }: { label: string; colors: AppColors; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.bottomBtn, styles.confirmBottomBtn, { backgroundColor: colors.primary }]} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} style={[styles.bottomBtn, styles.confirmBottomBtn, { backgroundColor: colors.primary }]} onPress={onPress}>
       <Text style={styles.confirmBottomBtnText}>{label}</Text>
     </TouchableOpacity>
   )
@@ -65,7 +65,7 @@ function StatusButtons({ status, colors, t, onPay, onCancel, onConfirmReceive, o
     case 2:
       return <>{refund}<ConfirmButton label={t('orders.confirm_receive')} colors={colors} onPress={onConfirmReceive} /></>
     case 3:
-      return <>{refund}<ConfirmButton label="评价商品" colors={colors} onPress={onReview} /></>
+      return <>{refund}<ConfirmButton label={t('orders.review_product')} colors={colors} onPress={onReview} /></>
     default:
       return null
   }
@@ -76,7 +76,7 @@ export function ActionButtons({ status, onPay, onCancel, onConfirmReceive, onRef
   const colors = Colors[useColorScheme() ?? 'light']
   return (
     <View style={[styles.bottomBar, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
-      <BorderButton label="客服" colors={colors} onPress={onContactService} />
+      {onContactService && <BorderButton label={t('orders.contact_service')} colors={colors} onPress={onContactService} />}
       <StatusButtons status={status} colors={colors} t={t} onPay={onPay} onCancel={onCancel} onConfirmReceive={onConfirmReceive} onRefund={onRefund} onContactDelivery={onContactDelivery} onReview={onReview} />
     </View>
   )
