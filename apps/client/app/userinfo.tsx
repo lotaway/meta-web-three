@@ -23,8 +23,9 @@ import { apiClient } from '@/src/lib/api';
 type AppColors = typeof Colors.light;
 type AppRouter = ReturnType<typeof useRouter>;
 type AuthUserId = ReturnType<typeof useAuth>['userId'];
+type Translate = ReturnType<typeof useTranslation>['t'];
 
-async function loadUserInfoData(userId: number, state: UserInfoState) {
+async function loadUserInfoData(userId: number, state: UserInfoState, t: Translate) {
   state.setLoading(true);
   try {
     const response = await userApi.info({ xUserId: userId });
@@ -36,7 +37,7 @@ async function loadUserInfoData(userId: number, state: UserInfoState) {
     }
   } catch (error) {
     console.error('Failed to load user info:', error);
-    Alert.alert('Error', 'Failed to load the user info.');
+    Alert.alert(t('common.error'), t('userInfo.loadFailed'));
   } finally {
     state.setLoading(false);
   }
@@ -46,18 +47,18 @@ async function requestSaveNickname(nickname: string): Promise<void> {
   await apiClient.put('/mall-user-service/user/info', { nickname: nickname.trim() })
 }
 
-async function saveUserInfo(nickname: string, router: AppRouter, state: UserInfoState) {
+async function saveUserInfo(nickname: string, router: AppRouter, state: UserInfoState, t: Translate) {
   if (!nickname.trim()) {
-    Alert.alert('提示', '昵称不能为空');
+    Alert.alert(t('common.error'), t('userInfo.nicknameRequired'));
     return;
   }
   state.setSaving(true);
   try {
     await requestSaveNickname(nickname)
-    Alert.alert('成功', '个人信息已更新')
+    Alert.alert(t('common.success'), t('userInfo.saveSuccess'))
     router.back()
   } catch (error) {
-    Alert.alert('错误', '网络请求失败');
+    Alert.alert(t('common.error'), t('userInfo.saveFailed'));
   } finally {
     state.setSaving(false);
   }
@@ -82,29 +83,29 @@ function useUserInfoController() {
   const { isAuthenticated, userId } = useAuth();
   const state = useUserInfoState();
   useEffect(() => {
-    if (isAuthenticated && userId) loadUserInfoData(userId, state);
+    if (isAuthenticated && userId) loadUserInfoData(userId, state, t);
   }, [isAuthenticated, userId]);
-  return { t, router, colors, ...state, handleBack: () => router.back(), handleSave: () => saveUserInfo(state.nickname, router, state) };
+  return { t, router, colors, ...state, handleBack: () => router.back(), handleSave: () => saveUserInfo(state.nickname, router, state, t) };
 }
 
 interface UserInfoViewProps extends UserInfoState {
+  t: Translate;
   router: AppRouter;
   colors: AppColors;
   handleBack: () => void;
   handleSave: () => void;
 }
 
-function UserInfoHeader({ colors, handleBack, handleSave, saving, showSave }: Pick<UserInfoViewProps, 'colors' | 'handleBack' | 'handleSave'> & { saving: boolean; showSave: boolean }) {
-  const { t } = useTranslation()
+function UserInfoHeader({ colors, handleBack, handleSave, saving, showSave, t }: Pick<UserInfoViewProps, 'colors' | 'handleBack' | 'handleSave' | 't'> & { saving: boolean; showSave: boolean }) {
   return (
     <View style={showSave ? [styles.header, { borderBottomColor: colors.border }] : styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('common.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: colors.text }]}>编辑资料</Text>
+      <Text style={[styles.headerTitle, { color: colors.text }]}>{t('userInfo.title')}</Text>
       {showSave ? (
         <TouchableOpacity onPress={handleSave} disabled={saving} accessibilityRole="button" accessibilityLabel={t('common.save')} accessibilityState={{ disabled: saving, busy: saving }}>
-          <Text style={[styles.saveBtn, { color: colors.primary }]}>{saving ? '保存中...' : '保存'}</Text>
+          <Text style={[styles.saveBtn, { color: colors.primary }]}>{saving ? t('userInfo.saving') : t('common.save')}</Text>
         </TouchableOpacity>
       ) : (
         <View style={styles.headerRight} />
@@ -125,24 +126,24 @@ function LoadingView(props: UserInfoViewProps) {
   );
 }
 
-function AvatarSection({ avatar, colors }: Pick<UserInfoViewProps, 'colors'> & { avatar: string }) {
+function AvatarSection({ avatar, colors, t }: Pick<UserInfoViewProps, 'colors' | 't'> & { avatar: string }) {
   return (
     <View style={[styles.avatarSection, { backgroundColor: colors.card }]}>
-      <Image source={{ uri: avatar || 'https://via.placeholder.com/80' }} style={styles.avatar} />
+      <Image source={{ uri: avatar || 'https://via.placeholder.com/80' }} style={styles.avatar} accessibilityLabel={t('userInfo.avatar')} />
       
     </View>
   );
 }
 
-function FormSection({ nickname, setNickname, email, colors }: Pick<UserInfoViewProps, 'colors' | 'nickname' | 'setNickname' | 'email'>) {
+function FormSection({ nickname, setNickname, email, colors, t }: Pick<UserInfoViewProps, 'colors' | 'nickname' | 'setNickname' | 'email' | 't'>) {
   return (
     <View style={[styles.formSection, { backgroundColor: colors.card }]}>
       <View style={[styles.formRow, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.formLabel, { color: colors.text }]}>昵称</Text>
-        <TextInput style={[styles.formInput, { color: colors.text }]} value={nickname} onChangeText={setNickname} accessibilityLabel="昵称" placeholder="请输入昵称" placeholderTextColor={colors.textSecondary} />
+        <Text style={[styles.formLabel, { color: colors.text }]}>{t('userInfo.nickname')}</Text>
+        <TextInput style={[styles.formInput, { color: colors.text }]} value={nickname} onChangeText={setNickname} accessibilityLabel={t('userInfo.nickname')} placeholder={t('userInfo.nicknamePlaceholder')} placeholderTextColor={colors.textSecondary} />
       </View>
       <View style={styles.formRow}>
-        <Text style={[styles.formLabel, { color: colors.text }]}>邮箱</Text>
+        <Text style={[styles.formLabel, { color: colors.text }]}>{t('userInfo.email')}</Text>
         <Text style={[styles.formValue, { color: colors.textSecondary }]}>{email}</Text>
       </View>
     </View>
@@ -150,13 +151,13 @@ function FormSection({ nickname, setNickname, email, colors }: Pick<UserInfoView
 }
 
 function UserInfoView(props: UserInfoViewProps) {
-  const { colors, nickname, setNickname, email, avatar, saving } = props;
+  const { colors, nickname, setNickname, email, avatar, saving, t } = props;
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <UserInfoHeader {...props} saving={saving} showSave />
       <ScrollView showsVerticalScrollIndicator={false}>
-        <AvatarSection avatar={avatar} colors={colors} />
-        <FormSection nickname={nickname} setNickname={setNickname} email={email} colors={colors} />
+        <AvatarSection avatar={avatar} colors={colors} t={t} />
+        <FormSection nickname={nickname} setNickname={setNickname} email={email} colors={colors} t={t} />
         <View style={styles.bottomSpacer} />
       </ScrollView>
     </SafeAreaView>
