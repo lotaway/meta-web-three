@@ -29,7 +29,6 @@ const listLoading = ref(true)
 const total = ref(0)
 const statistics = ref<AfterSaleStatistic | null>(null)
 
-// Status options matching AfterSaleStatus enum
 const statusOptions = [
   { label: 'Pending', value: 1, type: 'warning' },
   { label: 'Processing', value: 2, type: 'primary' },
@@ -39,7 +38,6 @@ const statusOptions = [
   { label: 'Cancelled', value: 6, type: 'info' }
 ]
 
-// Type options matching AfterSaleType enum
 const typeOptions = [
   { label: 'Return & Refund', value: 1 },
   { label: 'Exchange', value: 2 },
@@ -48,7 +46,6 @@ const typeOptions = [
 
 const multipleSelection = ref<AfterSale[]>([])
 
-// Dialog state
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const detailMode = ref(false)
@@ -231,7 +228,7 @@ const formatAmount = (amount: number | undefined): string => {
 
 <template>
   <div class="after-sale-container">
-    <!-- Statistics Cards -->
+
     <el-row :gutter="20" class="statistics-row">
       <el-col :span="6">
         <el-card class="stat-card">
@@ -267,7 +264,6 @@ const formatAmount = (amount: number | undefined): string => {
       </el-col>
     </el-row>
 
-    <!-- Search Card -->
     <el-card class="search-card">
       <el-form :inline="true" :model="listQuery" class="search-form">
         <el-form-item label="Status">
@@ -290,7 +286,6 @@ const formatAmount = (amount: number | undefined): string => {
       </el-form>
     </el-card>
 
-    <!-- Table Card -->
     <el-card class="table-card">
       <div class="toolbar">
         <el-button type="success" :icon="Check" @click="handleBatchApprove" :disabled="multipleSelection.length === 0">
@@ -332,7 +327,7 @@ const formatAmount = (amount: number | undefined): string => {
         <el-table-column :label="t('common.actions')" width="180" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" :icon="View" @click="handleView(row as AfterSale)">View</el-button>
-            <el-button v-if="row.afterSaleStatus === 1 || row.afterSaleStatus === 2" 
+            <el-button v-if="row.afterSaleStatus === 1 || row.afterSaleStatus === 2"
               link type="success" size="small" :icon="Check" @click="handleProcess(row as AfterSale)">Process</el-button>
           </template>
         </el-table-column>
@@ -350,7 +345,6 @@ const formatAmount = (amount: number | undefined): string => {
       />
     </el-card>
 
-    <!-- Detail/Process Dialog -->
     <el-dialog
       v-model="dialogVisible"
       :title="detailMode ? 'After-Sale Detail' : 'Process After-Sale'"
@@ -389,7 +383,6 @@ const formatAmount = (amount: number | undefined): string => {
           </el-descriptions-item>
         </el-descriptions>
 
-        <!-- Process Form -->
         <el-form v-if="!detailMode" :model="processForm" label-width="120px" style="margin-top: 20px">
           <el-form-item label="Process Action">
             <el-radio-group v-model="processForm.status">
