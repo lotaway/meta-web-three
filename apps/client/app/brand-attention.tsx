@@ -54,7 +54,8 @@ async function loadBrandsData(setBrands: React.Dispatch<React.SetStateAction<Bra
   }
 }
 
-async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>, t: Translate) {
+async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>, t: Translate, userId: number | null) {
+  if (!userId) return
   try {
     const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/attention', {
       params: { brandId }
@@ -103,7 +104,7 @@ function useBrandAttentionController() {
       {
         text: t('brandAttention.remove'),
         style: 'destructive',
-        onPress: () => void deleteBrand(brandId, state.setBrands, t)
+        onPress: () => void deleteBrand(brandId, state.setBrands, t, userId)
       }
     ])
   }, [state.setBrands, t, userId])
@@ -167,7 +168,7 @@ function BrandItemRow({ item, colors, handleDelete, t }: Pick<AttentionControlle
         style={styles.deleteBtn}
         onPress={() => handleDelete(item.brandId)}
         accessibilityRole="button"
-        accessibilityLabel={t('brandAttention.removeBrand', { name: item.name })}
+        accessibilityLabel={t('brandAttention.removeBrand', { name: item.brandName })}
       >
         <IconSymbol name="heart.fill" size={20} color="#FF3B30" />
       </TouchableOpacity>
