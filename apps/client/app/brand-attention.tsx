@@ -1,4 +1,24 @@
-import React, { useState, useCallback } from 'react'
+function handleDeleteBrand(brandId: number, setBrands: SetBrands, t: Translate) {
+  Alert.alert(t('common.tip'), t('brand_attention.remove_confirm'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    {
+      text: t('brand_attention.remove'),
+      style: 'destructive',
+      onPress: async () => {
+        try {
+          await apiClient.delete('/mall-user-service/member/attention', {
+            params: { brandId },
+            headers: { 'X-User-Id': String(DEFAULT_USER_ID) }
+          })
+          setBrands(prev => prev.filter(item => item.id !== brandId))
+          Alert.alert(t('common.success'), t('brand_attention.remove_success'))
+        } catch {
+          Alert.alert(t('common.error'), t('brand_attention.remove_failed'))
+        }
+      }
+    }
+  ])
+}import React, { useState, useCallback } from 'react'
 import {
   View,
   Text,
