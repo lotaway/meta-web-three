@@ -59,6 +59,7 @@ function CardContent({ item, productIdNum, colors }: { item: any; productIdNum: 
 
 function RecommendationCard({ item, colors }: { item: any; colors: any }) {
   const { width } = useWindowDimensions();
+  const { t } = useTranslation();
   const cardWidth = (width - 50) / 2;
   const productIdNum = Number(item?.productId ?? 0);
   const handlePress = () => {
@@ -69,6 +70,8 @@ function RecommendationCard({ item, colors }: { item: any; colors: any }) {
     <TouchableOpacity
       style={[styles.card, { width: cardWidth, backgroundColor: colors.background }]}
       onPress={handlePress}
+      accessibilityRole="button"
+      accessibilityLabel={item?.productName ?? item?.name ?? t('home.product.related.title')}
     >
       <CardContent item={item} productIdNum={productIdNum} colors={colors} />
     </TouchableOpacity>
