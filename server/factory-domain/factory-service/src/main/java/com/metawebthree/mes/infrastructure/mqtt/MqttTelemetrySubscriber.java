@@ -2,7 +2,6 @@ package com.metawebthree.mes.infrastructure.mqtt;
 
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.*;
-import org.eclipse.paho.client.mqttv3.MqttCallbackExtended;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.eclipse.paho.client.mqttv3.persist.MqttDefaultFilePersistence;
 
@@ -58,7 +57,7 @@ public class MqttTelemetrySubscriber {
             MqttClientPersistence persistence = cleanSession
                 ? new MemoryPersistence()
                 : new MqttDefaultFilePersistence(persistenceDirectory);
-            if (client != null && client.isConnected()) return;
+            if (client != null) return;
             client = new MqttClient(brokerUrl, clientId, persistence);
             client.setManualAcks(true);
             client.setCallback(new MqttCallbackExtended() {
