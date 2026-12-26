@@ -29,7 +29,7 @@ function VipCard({ t }: { t: (key: string) => string }) {
           <IconSymbol name="crown.fill" size={16} color="#f7d680" />
           <Text style={styles.vipTitle}>{t('profile.vip_gold')}</Text>
         </View>
-        <TouchableOpacity style={styles.vipBtn}>
+        <TouchableOpacity style={[styles.vipBtn, styles.vipBtnDisabled]} disabled accessibilityRole="button" accessibilityLabel={t('profile.vip_open_now')} accessibilityState={{ disabled: true }}>
           <Text style={styles.vipBtnText}>{t('profile.vip_open_now')}</Text>
         </TouchableOpacity>
       </View>
@@ -117,6 +117,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
+  },
+  vipBtnDisabled: {
+    opacity: 0.6,
   },
   vipBtnText: {
     color: '#303133',

@@ -37,7 +37,7 @@ function OrderLinksHeader({ colors, t, onSeeAll }: { colors: any; t: (key: strin
   return (
     <View style={styles.orderHeader}>
       <Text style={[styles.orderTitle, { color: colors.fontColorDark }]}>{t('profile.orders.title')}</Text>
-      <TouchableOpacity style={styles.seeAll} onPress={onSeeAll}>
+      <TouchableOpacity style={styles.seeAll} onPress={onSeeAll} accessibilityRole="button" accessibilityLabel={t('profile.orders.see_all')}>
         <Text style={{ color: colors.fontColorLight }}>{t('profile.orders.see_all')}</Text>
         <IconSymbol name="chevron.right" size={12} color={colors.fontColorLight} />
       </TouchableOpacity>
@@ -47,7 +47,7 @@ function OrderLinksHeader({ colors, t, onSeeAll }: { colors: any; t: (key: strin
 
 function OrderStatusLinkItem({ item, colors }: { item: { label: string; icon: string; action: () => void }; colors: any }) {
   return (
-    <TouchableOpacity style={styles.orderItem} onPress={item.action}>
+    <TouchableOpacity style={styles.orderItem} onPress={item.action} accessibilityRole="button" accessibilityLabel={item.label}>
       <IconSymbol name={item.icon as any} size={28} color={colors.primary} />
       <Text style={[styles.orderLabel, { color: colors.fontColorDark }]}>{item.label}</Text>
     </TouchableOpacity>
