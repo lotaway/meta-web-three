@@ -346,8 +346,9 @@
   - 建议：将不可解析消息与下游消费失败分流到显式失败通道；明确是否重试及 DLT 语义，并清理解释性注释。
 
 - [ ] InfluxDB 安全与可测。
-  - 已修复：`InfluxTelemetryStore.queryRange()` 将 start/stop 时间改为 Flux 参数 `params.start/params.stop` 并通过 `time(v: ...)` 转换，不再拼接时间文本；明确拒绝空范围、相等或反向范围，以及空设备编码。时间仍按现有 UTC 约定解释。
-  - 建议：评估 Influx Flux `range(start, stop)` 的参数化能力并采用安全参数绑定；补充时区转换、起止相等、反向范围和边界值测试。
+  - 已修复：`InfluxTelemetryStore.queryRange()` 对空范围、相等或反向范围，以及空设备编码进行拒绝；时间按现有 UTC 约定转换。
+  - 已修复：Docker Compose 实际使用 InfluxDB OSS 2.7，而 InfluxDB Java 客户端的 Flux `params` 参数化查询目前仅支持 InfluxDB Cloud。已移除不兼容的 `Query.params` 调用，改用 Flux 字符串字面量转义处理 bucket、设备编码和时间值；同时转义反斜杠、双引号、换行、回车、制表符及 Flux 字符串插值起始符，避免将外部输入拼成可执行 Flux 语句。
+  - 遗留：补充特殊字符/注入字符串、UTC 时区和时间边界测试，并在 InfluxDB OSS 2.7 环境执行真实查询验证。
 
 - [ ] 数字影子状态与死代码。
   - 已修复：新增 `mes_scada_device_command` 建表定义及增量 SQL，字段与 `ScadaDeviceCommandDO` 对齐，增加 commandCode 唯一约束及设备/状态查询索引；此前 DO 已引用该表，但仓库 schema 与迁移目录均缺少建表语句。
