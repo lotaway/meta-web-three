@@ -321,5 +321,29 @@
     "close": "结束",
     "rate_service": "评价服务",
     "rate_title": "请为本次服务评分"
+  },
+  "notifications": {
+    "title": "消息通知",
+    "back": "返回",
+    "mark_all_read": "全部已读",
+    "all": "全部",
+    "system": "系统",
+    "orders": "订单",
+    "promotions": "活动",
+    "just_now": "刚刚",
+    "minutes_ago": "{{count}}分钟前",
+    "hours_ago": "{{count}}小时前",
+    "days_ago": "{{count}}天前",
+    "empty": "暂无通知",
+    "delete_confirm_title": "确认删除",
+    "delete_confirm_message": "确定要删除这条通知吗？",
+    "delete": "删除",
+    "load_failed": "加载通知失败",
+    "unread_count_failed": "加载未读数量失败",
+    "mark_read_failed": "标记通知已读失败",
+    "mark_all_success": "已全部标记为已读",
+    "mark_all_failed": "全部标记已读失败",
+    "delete_failed": "删除通知失败",
+    "item_accessibility": "{{title}}。{{content}}"
   }
 }
