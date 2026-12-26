@@ -11,8 +11,6 @@ const {
   dialogVisible,
   transferDialogVisible,
   dialogTitle,
-  isEdit,
-  currentId,
   statistics,
   paginatedAssetList,
   total,
