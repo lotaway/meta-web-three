@@ -220,14 +220,17 @@ function OrderTabBar({ activeTab, colors, t, onSelectTab }: Pick<OrdersViewProps
     <View style={[styles.tabBar, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
       {STATUS_TABS.map(tab => (
         <TouchableOpacity
-          key={tab.key}
-          style={[styles.tab, activeTab === tab.key && styles.tabActive]}
-          onPress={() => onSelectTab(tab.key)}
+          key={tab}
+          accessibilityRole="tab"
+          accessibilityLabel={t(`orders.tab_${tab}`)}
+          accessibilityState={{ selected: activeTab === tab }}
+          style={[styles.tab, activeTab === tab && styles.tabActive]}
+          onPress={() => onSelectTab(tab)}
         >
-          <Text style={[styles.tabText, { color: activeTab === tab.key ? colors.primary : colors.textSecondary }]}>
-            {t(`orders.tab_${tab.key}`)}
+          <Text style={[styles.tabText, { color: activeTab === tab ? colors.primary : colors.textSecondary }]}>
+            {t(`orders.tab_${tab}`)}
           </Text>
-          {activeTab === tab.key && <View style={[styles.tabIndicator, { backgroundColor: colors.primary }]} />}
+          {activeTab === tab && <View style={[styles.tabIndicator, { backgroundColor: colors.primary }]} />}
         </TouchableOpacity>
       ))}
     </View>
@@ -254,52 +257,85 @@ function EmptyState({ colors, t, onGoShopping }: Pick<OrdersViewProps, 'colors' 
   )
 }
 
-function BorderActionButton({ label, colors }: { label: string; colors: AppColors }) {
+function BorderActionButton({ label, colors, onPress, accessibilityLabel }: {
+  label: string
+  colors: AppColors
+  onPress: () => void
+  accessibilityLabel: string
+}) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, { borderColor: colors.border }]}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={[styles.actionBtn, { borderColor: colors.border }]}
+      onPress={event => {
+        event.stopPropagation()
+        onPress()
+      }}
+    >
       <Text style={[styles.actionBtnText, { color: colors.text }]}>{label}</Text>
     </TouchableOpacity>
   )
 }
 
-function PayActionButton({ label, colors }: { label: string; colors: AppColors }) {
+function PayActionButton({ label, colors, onPress }: { label: string; colors: AppColors; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, styles.payBtn, { backgroundColor: colors.primary }]}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.actionBtn, styles.payBtn, { backgroundColor: colors.primary }]}
+      onPress={event => {
+        event.stopPropagation()
+        onPress()
+      }}
+    >
       <Text style={styles.payBtnText}>{label}</Text>
     </TouchableOpacity>
   )
 }
 
-function ConfirmActionButton({ label, colors }: { label: string; colors: AppColors }) {
+function ConfirmActionButton({ label, colors, onPress }: { label: string; colors: AppColors; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.actionBtn, styles.confirmBtn, { backgroundColor: colors.primary }]}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.actionBtn, styles.confirmBtn, { backgroundColor: colors.primary }]}
+      onPress={event => {
+        event.stopPropagation()
+        onPress()
+      }}
+    >
       <Text style={styles.confirmBtnText}>{label}</Text>
     </TouchableOpacity>
   )
 }
 
-function OrderFooterActions({ status, colors, t }: { status: number; colors: AppColors; t: Translate }) {
+function OrderFooterActions({ item, colors, t, onCancel, onPay, onConfirmReceive, onRefund }: Pick<OrdersViewProps, 'colors' | 't' | 'onCancel' | 'onPay' | 'onConfirmReceive' | 'onRefund'> & { item: OrderDetailViewModel }) {
   return (
     <View style={styles.orderActions}>
-      {status === 0 && (
+      {item.status === 0 && (
         <>
-          <BorderActionButton label={t('orders.cancel')} colors={colors} />
-          <PayActionButton label={t('orders.pay')} colors={colors} />
+          <BorderActionButton label={t('orders.cancel')} accessibilityLabel={t('orders.cancel')} colors={colors} onPress={() => onCancel(item.id)} />
+          <PayActionButton label={t('orders.pay')} colors={colors} onPress={() => onPay(item.id)} />
         </>
       )}
-      {status === 2 && <ConfirmActionButton label={t('orders.confirm_receive')} colors={colors} />}
-      {(status === 1 || status === 2) && <BorderActionButton label={t('orders.refund')} colors={colors} />}
+      {item.status === 2 && (
+        <ConfirmActionButton label={t('orders.confirm_receive')} colors={colors} onPress={() => onConfirmReceive(item.id)} />
+      )}
+      {(item.status === 1 || item.status === 2) && (
+        <BorderActionButton label={t('orders.refund')} accessibilityLabel={t('orders.refund')} colors={colors} onPress={() => onRefund(item.id)} />
+      )}
     </View>
   )
 }
 
-function OrderCardFooter({ item, colors, t }: { item: OrderDetailViewModel; colors: AppColors; t: Translate }) {
+function OrderCardFooter({ item, colors, t, onCancel, onPay, onConfirmReceive, onRefund }: Pick<OrdersViewProps, 'colors' | 't' | 'onCancel' | 'onPay' | 'onConfirmReceive' | 'onRefund'> & { item: OrderDetailViewModel }) {
   return (
     <View style={[styles.orderFooter, { borderTopColor: colors.border }]}>
       <Text style={[styles.totalText, { color: colors.text }]}>
         {t('orders.total')}: <Text style={[styles.totalPrice, { color: colors.primary }]}>¥{item.payAmount || item.totalAmount}</Text>
       </Text>
-      <OrderFooterActions status={item.status} colors={colors} t={t} />
+      <OrderFooterActions item={item} colors={colors} t={t} onCancel={onCancel} onPay={onPay} onConfirmReceive={onConfirmReceive} onRefund={onRefund} />
     </View>
   )
 }
