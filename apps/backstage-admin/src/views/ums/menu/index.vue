@@ -62,13 +62,14 @@ const handleCurrentChange = (val: number) => {
   getList()
 }
 
-const handleHiddenChange = async (index: number, row: UmsMenu) => {
-  await menuUpdateHiddenByIdAPI(row.id!, { hidden: row.hidden })
-  ElMessage({
-    message: i18n('updateSuccess'),
-    type: 'success',
-    duration: 1000
-  })
+const handleHiddenChange = async (_value: number, row: UmsMenu) => {
+  try {
+    await menuUpdateHiddenByIdAPI(row.id!, { hidden: row.hidden })
+    ElMessage.success(i18n('updateSuccess'))
+  } catch {
+    ElMessage.error(t('menu.updateFailed'))
+    await getList()
+  }
 }
 
 const handleShowNextLevel = (index: number, row: UmsMenu) => {
@@ -79,21 +80,18 @@ const handleUpdate = (index: number, row: UmsMenu) => {
   router.push({ path: '/ums/updateMenu', query: { id: row.id } })
 }
 
-const handleDelete = async (index: number, row: UmsMenu) => {
-  await ElMessageBox.confirm(i18n('confirmDeleteMenu'), i18n('prompt'), {
-    confirmButtonText: i18n('confirm'),
-    cancelButtonText: i18n('cancel'),
-    type: 'warning',
-  })
+const handleDelete = async (_index: number, row: UmsMenu) => {
   try {
-    await deleteMenuByIdAPI(row.id!)
-    ElMessage({
-      message: i18n('deleteSuccess'),
-      type: 'success',
-      duration: 1000
+    await ElMessageBox.confirm(i18n('confirmDeleteMenu'), i18n('prompt'), {
+      confirmButtonText: i18n('confirm'),
+      cancelButtonText: i18n('cancel'),
+      type: 'warning'
     })
-    getList()
+    await deleteMenuByIdAPI(row.id!)
+    ElMessage.success(i18n('deleteSuccess'))
+    await getList()
   } catch (error) {
+    if (error === 'cancel' || error === 'close') return
     ElMessage.error(t('menu.deleteFailed'))
   }
 }
@@ -104,7 +102,8 @@ watch(() => route, () => {
 }, { deep: true })
 
 const getMenuTitle = (title: string) => {
-  return t(`menu.${title}`) || title
+  const translated = t(`menu.${title}`)
+  return translated === `menu.${title}` ? title : translated
 }
 
 const levelFilter = (value: number) => {
@@ -138,39 +137,39 @@ const disableNextLevel = (value: number) => {
     </el-card>
     <div class="table-container">
       <el-table ref="menuTable" style="width: 100%" :data="list" v-loading="listLoading" border>
-        <el-table-column label="{{ i18n('id') }}" width="100" align="center">
+        <el-table-column :label="i18n('id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="{{ i18n('menuName') }}" align="center">
+        <el-table-column :label="i18n('menuName')" align="center">
           <template #default="scope">{{ getMenuTitle(scope.row.title) }}</template>
         </el-table-column>
-        <el-table-column label="{{ i18n('menuLevel') }}" width="100" align="center">
+        <el-table-column :label="i18n('menuLevel')" width="100" align="center">
           <template #default="scope">{{ levelFilter(scope.row.level) }}</template>
         </el-table-column>
-        <el-table-column label="{{ i18n('frontName') }}" align="center">
+        <el-table-column :label="i18n('frontName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="{{ i18n('frontIcon') }}" width="100" align="center">
+        <el-table-column :label="i18n('frontIcon')" width="100" align="center">
           <template #default="scope"><svg-icon :icon-class="scope.row.icon"></svg-icon></template>
         </el-table-column>
-        <el-table-column label="{{ i18n('isShow') }}" width="100" align="center">
+        <el-table-column :label="i18n('isShow')" width="100" align="center">
           <template #default="scope">
             <el-switch @change="handleHiddenChange(scope.$index, scope.row as UmsMenu)" :active-value="0" :inactive-value="1"
               v-model="scope.row.hidden">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="{{ i18n('sort') }}" width="100" align="center">
+        <el-table-column :label="i18n('sort')" width="100" align="center">
           <template #default="scope">{{ scope.row.sort }}</template>
         </el-table-column>
-        <el-table-column label="{{ i18n('setting') }}" width="120" align="center">
+        <el-table-column :label="i18n('setting')" width="120" align="center">
           <template #default="scope">
             <el-button type="primary" size="small" link :disabled="disableNextLevel(scope.row.level)"
               @click="handleShowNextLevel(scope.$index, scope.row as UmsMenu)">{{ i18n('viewSubLevel') }}
             </el-button>
           </template>
         </el-table-column>
-        <el-table-column label="{{ i18n('operation') }}" width="200" align="center">
+        <el-table-column :label="i18n('operation')" width="200" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleUpdate(scope.$index, scope.row as UmsMenu)">{{ i18n('edit') }}
             </el-button>

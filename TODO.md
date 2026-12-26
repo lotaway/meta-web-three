@@ -220,7 +220,8 @@
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及非 i18n 用户文案，违反 DEVELOPMENT.md:102；已拆分一批超限页面，仍需继续扫描全量 TS/Vue 源文件并清理剩余注释和硬编码文案。
 - 已清理（admin）：移除 API 模块、stores、utils 及部分首页/商品/SMS 视图中的纯说明性单行注释；保留 ESLint/TypeScript 指令和样式中解释无障碍/对比度约束的必要注释。剩余 Vue/TS 源文件继续扫描。
 - 已完成（admin/i18n）：首页品牌推荐和新品/热销商品管理页面的用户可见中文文案改为 `vue-i18n`，补齐中英文翻译；同时补充列表加载、添加、排序、推荐状态更新、删除失败提示，并修复热销商品列表 loading 状态未在请求失败时复位的问题。
-- 已完成（admin/i18n）：BI 销售分析、财务分析和总览页面的表格列标题、空数据提示改用 `vue-i18n`，补齐中英文 `date`、`metric`、`noData` 文案。 同步将库存分析和生产分析页面的空数据提示接入 `bi.noData`。
+- 已完成（admin/i18n）：BI 销售分析、财务分析和总览页面的表格列标题、空数据提示改用 `vue-i18n`，补齐中英文 `date`、`metric`、`noData` 文案。
+- 已修复（admin/ums）：菜单列表表格列此前错误使用 `label="{{ ... }}"`，改为 Vue 动态 `:label` 绑定；菜单显隐更新失败会刷新列表并提示，删除确认取消不再误报失败，补齐中英文错误文案及未翻译菜单标题回退。 同步将库存分析和生产分析页面的空数据提示接入 `bi.noData`。
   - 已重构（admin）：将 1,492 行 `src/router/index.ts` 的 47 条动态路由按业务域拆分为 6 个模块，主入口仅保留静态路由、动态路由聚合与 Router 实例，保持原路由顺序。
   - 已重构（admin）：拆分 payment、cash/plan、warehouse、asset/card、reporting、settlement、recommendation、blockchain/wallet 与 Pms ProductAttrDetail 页面状态逻辑至独立 composables，页面和 composable 均控制在 500 行以内；移除仅显示提示的 KYC 查看占位操作，报表导出文件名改为中英文 i18n，数字格式使用当前 locale。
 - 已修复（admin/project）：项目列表的“查看”操作改为调用现有 `getProjectById` 并展示完整只读详情，不再弹出提示占位；项目列表/删除/提交失败均提供错误反馈，确认取消不误报失败；项目页面表格、表单、校验、状态及详情文案全部接入中英文 i18n。
