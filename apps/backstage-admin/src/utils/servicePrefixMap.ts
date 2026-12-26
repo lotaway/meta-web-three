@@ -84,6 +84,10 @@ export const SERVICE_PREFIX_MAP: Record<string, string> = {
 const prefixLengths = Object.keys(SERVICE_PREFIX_MAP).sort((a, b) => b.length - a.length)
 
 export function resolveServicePrefix(url: string): string | undefined {
-  const found = prefixLengths.find(prefix => url.startsWith(prefix) || url.startsWith('/' + prefix))
+  const path = url.split(/[?#]/, 1)[0]
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  const found = prefixLengths.find(prefix =>
+    normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`)
+  )
   return found ? SERVICE_PREFIX_MAP[found] : undefined
 }
