@@ -131,6 +131,18 @@
     "postcode_label": "邮政编码",
     "postcode_placeholder": "请输入邮政编码（选填）"
   },
+  "cart": {
+    "loading": "正在加载购物车...",
+    "empty": "购物车是空的",
+    "goShopping": "去逛逛",
+    "decreaseQuantity": "减少{{productName}}数量",
+    "increaseQuantity": "增加{{productName}}数量",
+    "selectItem": "选择{{productName}}",
+    "removeItem": "移除{{productName}}",
+    "selectAll": "全选",
+    "total": "合计",
+    "checkout": "结算",
+  },
   "orders": {
     "open_order": "打开订单 {{orderNo}}",
     "title": "我的订单",
