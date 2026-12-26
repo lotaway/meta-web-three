@@ -17,7 +17,8 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { productApi, categoryApi } from '@/api/generated';
-import type { ProductDTO } from '@/src/generated/api/models';
+import type { ProductDTO } from '@/src/generated/api/models'
+import type { CategoryVM } from '@/containers/category/CategoryContainer';
 
 type SortType = 'comprehensive' | 'sales' | 'price-asc' | 'price-desc';
 type RouteId = string | string[] | undefined;
@@ -25,7 +26,7 @@ type AppColors = typeof Colors.light;
 type AppRouter = typeof router;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type SetProducts = React.Dispatch<React.SetStateAction<ProductDTO[]>>;
-type SetCateList = React.Dispatch<React.SetStateAction<any[]>>;
+type SetCateList = React.Dispatch<React.SetStateAction<CategoryVM[]>>;
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
 type SetSortType = React.Dispatch<React.SetStateAction<SortType>>;
 type SetNumberOrNull = React.Dispatch<React.SetStateAction<number | null>>;
@@ -46,7 +47,12 @@ async function loadCategoryListData(id: RouteId, setCateList: SetCateList) {
   try {
     const parentId = id ? Math.floor(Number(id) / 100) * 100 : 0;
     const response = await categoryApi.viewChildren({ parentId });
-    if (response.data) setCateList(response.data as any[]);
+    if (response.data) setCateList(response.data.map(item => ({
+      id: item.id ?? 0,
+      name: item.name ?? '',
+      icon: item.icon ?? undefined,
+      parentId: item.parentId ?? 0
+    })));
   } catch (error) {
     console.error('Load category list failed:', error);
     Alert.alert('Error', 'Failed to load the category list.');
@@ -114,7 +120,7 @@ function openProduct(productId: number, appRouter: AppRouter) {
 function useCategoryListState() {
   const { id } = useLocalSearchParams();
   const [products, setProducts] = useState<ProductDTO[]>([]);
-  const [cateList, setCateList] = useState<any[]>([]);
+  const [cateList, setCateList] = useState<CategoryVM[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -256,7 +262,7 @@ function SortBar({ colors, sortType, t, handleSortChange, setCateMaskVisible }: 
   );
 }
 
-function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<CategoryListViewProps, 'selectedCateId' | 'colors' | 'handleCateChange'> & { item: any }) {
+function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<CategoryListViewProps, 'selectedCateId' | 'colors' | 'handleCateChange'> & { item: CategoryVM }) {
   return (
     <TouchableOpacity
       style={[styles.cateItem, selectedCateId === item.id && styles.cateItemSelected]}
