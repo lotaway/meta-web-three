@@ -10,18 +10,13 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// List query params
 const listQuery = ref<HomeBrandQueryParam>({
   pageNum: 1,
   pageSize: 10,
 })
-// Home brand list data
 const list = ref<SmsHomeBrand[]>([])
-// Total count
 const total = ref<number>(0)
-// Loading state
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -35,12 +30,10 @@ const getList = async () => {
   }
 }
 
-// Fetch data after the page loads
 onMounted(() => {
   getList()
 })
 
-// Selected rows in the table
 const multipleSelection = ref<SmsHomeBrand[]>([])
 
 const recommendOptions = ref([
@@ -70,9 +63,7 @@ const operates = ref([
 ])
 const operateType = ref<number>()
 
-// Select-brand dialog visibility
 const selectDialogVisible = ref(false)
-// Data in the select-brand dialog
 const dialogData = ref({
   list: [] as PmsBrand[],
   total: 0,
@@ -84,7 +75,6 @@ const dialogData = ref({
     pageSize: 5
   }
 })
-// Get select-brand dialog list
 const getDialogList = async () => {
   try {
     const res = await getBrandListAPI(dialogData.value.listQuery)
@@ -95,12 +85,9 @@ const getDialogList = async () => {
   }
 }
 
-// Set sort dialog visibility
 const sortDialogVisible = ref(false)
-// Set data in the sort dialog
 const sortDialogData = ref({ sort: 0, id: 0 })
 
-// Reset search
 const handleResetSearch = () => {
   listQuery.value = {
     pageNum: 1,
@@ -108,36 +95,30 @@ const handleResetSearch = () => {
   }
 }
 
-// Search list
 const handleSearchList = async () => {
   listQuery.value.pageNum = 1
   await getList()
 }
 
-// Handle table selection change
 const handleSelectionChange = (val: SmsHomeBrand[]) => {
   multipleSelection.value = val
 }
 
-// Page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Handle recommendation status change
 const handleRecommendStatusStatusChange = async (index: number, row: SmsHomeBrand) => {
   await updateRecommendStatusStatus([row.id!], row.recommendStatus!)
 }
 
-// Handle delete
 const handleDelete = async (index: number, row: SmsHomeBrand) => {
   await deleteBrand([row.id!])
 }
@@ -148,7 +129,6 @@ const batchOperateHandlers: Record<number, (ids: number[]) => Promise<void>> = {
   2: ids => deleteBrand(ids)
 }
 
-// Handle batch operations
 const handleBatchOperate = async () => {
   if (multipleSelection.value.length < 1) {
     ElMessage.warning({
@@ -168,37 +148,31 @@ const handleBatchOperate = async () => {
   await handler(multipleSelection.value.map(item => item.id!))
 }
 
-// Handle brand selection
 const handleSelectBrand = () => {
   selectDialogVisible.value = true
   dialogData.value.listQuery.keyword = ''
   getDialogList()
 }
 
-// Handle dialog search
 const handleSelectSearch = () => {
   getDialogList()
 }
 
-// Dialog page size change
 const handleDialogSizeChange = (val: number) => {
   dialogData.value.listQuery.pageNum = 1
   dialogData.value.listQuery.pageSize = val
   getDialogList()
 }
 
-// Dialog current page change
 const handleDialogCurrentChange = (val: number) => {
   dialogData.value.listQuery.pageNum = val
   getDialogList()
 }
 
-// Dialog selection change
 const handleDialogSelectionChange = (val: PmsBrand[]) => {
   dialogData.value.multipleSelection = val
 }
 
-// Confirm selection dialog
 const buildHomeBrandList = (): SmsHomeBrand[] => dialogData.value.multipleSelection.map(item => ({
   brandId: item.id!,
   brandName: item.name
@@ -229,7 +203,6 @@ const handleSelectDialogConfirm = async () => {
   }
 }
 
-// Edit sort
 const handleEditSort = (index: number, row: SmsHomeBrand) => {
   sortDialogVisible.value = true
   sortDialogData.value.sort = row.sort!
@@ -242,7 +215,6 @@ const confirmChangeSort = () => ElMessageBox.confirm(t('dialog.confirmChangeSort
   type: 'warning'
 })
 
-// Update sort
 const handleUpdateSort = async () => {
   if (!sortDialogData.value.id) return
   try {
@@ -267,7 +239,6 @@ const confirmChangeRecommend = () => ElMessageBox.confirm(t('dialog.confirmChang
   type: 'warning'
 })
 
-// Update recommendation status
 const updateRecommendStatusStatus = async (ids: number[], status: number) => {
   try {
     await confirmChangeRecommend()
@@ -286,7 +257,6 @@ const updateRecommendStatusStatus = async (ids: number[], status: number) => {
   }
 }
 
-// Delete brand
 const deleteBrand = async (ids: number[]) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteRecommend'), t('dialog.title'), {
@@ -307,7 +277,6 @@ const deleteBrand = async (ids: number[]) => {
   }
 }
 
-// Recommendation status filter
 const formatRecommendStatus = (status: number) => {
   if (status === 1) {
     return '推荐中'
