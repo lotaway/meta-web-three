@@ -233,7 +233,7 @@ function PriceSortOption({ colors, sortType, handleSortChange, t }: Pick<Categor
       accessibilityState={{ selected: priceActive }}
     >
       <Text style={[styles.sortText, priceActive && styles.sortTextActive]}>
-        {t('search.sort.price')}
+        {t('category.sort_price')}
       </Text>
       <View style={styles.priceOrderIcons}>
         <IconSymbol name="chevron.up" size={12} color={sortType === 'price-asc' ? colors.tint : colors.textSecondary} />
@@ -246,8 +246,8 @@ function PriceSortOption({ colors, sortType, handleSortChange, t }: Pick<Categor
 function SortBar({ colors, sortType, t, handleSortChange, setCateMaskVisible }: Pick<CategoryListViewProps, 'colors' | 'sortType' | 't' | 'handleSortChange' | 'setCateMaskVisible'>) {
   return (
     <View style={[styles.sortBar, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <SortOption label={t('search.sort.comprehensive')} active={sortType === 'comprehensive'} onPress={() => handleSortChange('comprehensive')} />
-      <SortOption label={t('search.sort.sales')} active={sortType === 'sales'} onPress={() => handleSortChange('sales')} />
+      <SortOption label={t('category.sort_default')} active={sortType === 'comprehensive'} onPress={() => handleSortChange('comprehensive')} />
+      <SortOption label={t('category.sort_sales')} active={sortType === 'sales'} onPress={() => handleSortChange('sales')} />
       <PriceSortOption colors={colors} sortType={sortType} handleSortChange={handleSortChange} t={t} />
       <TouchableOpacity style={styles.cateButton} onPress={() => setCateMaskVisible(true)} accessibilityRole="button" accessibilityLabel={t('category.filter')}>
         <IconSymbol name="line.3.horizontal.decrease.circle" size={20} color={colors.text} />
