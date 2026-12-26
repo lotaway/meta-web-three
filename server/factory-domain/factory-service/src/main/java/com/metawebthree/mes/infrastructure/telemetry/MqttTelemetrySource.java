@@ -1,7 +1,7 @@
 package com.metawebthree.mes.infrastructure.telemetry;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.metawebthree.mes.application.telemetry.TelemetryFailureService;
+import com.metawebthree.mes.application.telemetry.port.TelemetryFailureRecorder;
 import com.metawebthree.mes.domain.telemetry.TelemetryNormalizer;
 import com.metawebthree.mes.domain.telemetry.TelemetryPoint;
 import com.metawebthree.mes.domain.telemetry.TelemetrySource;
@@ -20,7 +20,7 @@ public class MqttTelemetrySource implements TelemetrySource {
     private final TelemetryNormalizer normalizer;
     private final String sourceName;
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final TelemetryFailureService failureService;
+    private final TelemetryFailureRecorder failureService;
     private Consumer<TelemetryPoint> consumer;
 
     public MqttTelemetrySource(MqttTelemetrySubscriber subscriber,
@@ -32,7 +32,7 @@ public class MqttTelemetrySource implements TelemetrySource {
     public MqttTelemetrySource(MqttTelemetrySubscriber subscriber,
                                TelemetryNormalizer normalizer,
                                String sourceName,
-                               TelemetryFailureService failureService) {
+                               TelemetryFailureRecorder failureService) {
         this.subscriber = subscriber;
         this.normalizer = normalizer;
         this.sourceName = sourceName;
