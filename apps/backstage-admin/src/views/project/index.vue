@@ -36,14 +36,14 @@
           <el-progress :percentage="row.progress" :stroke-width="10" />
         </template>
       </el-table-column>
-      <el-table-column prop="status" label="状态" width="100">
+      <el-table-column prop="status" :label="t('project.status')" width="100">
         <template #default="{ row }">
           <el-tag :type="getStatusType(row.status)">{{ getStatusText(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="startDate" label="开始日期" width="120" />
-      <el-table-column prop="endDate" label="结束日期" width="120" />
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column prop="startDate" :label="t('project.startDate')" width="120" />
+      <el-table-column prop="endDate" :label="t('project.endDate')" width="120" />
+      <el-table-column :label="t('project.actions')" width="200" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="handleView(row as Project)">{{ t('product.view') }}</el-button>
           <el-button link type="primary" @click="handleEdit(row as Project)">{{ t('common.edit') }}</el-button>
@@ -64,31 +64,31 @@
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
-        <el-form-item label="项目编码" prop="projectCode">
+        <el-form-item :label="t('project.code')" prop="projectCode">
           <el-input v-model="form.projectCode" :disabled="isEdit" />
         </el-form-item>
-        <el-form-item label="项目名称" prop="projectName">
+        <el-form-item :label="t('project.name')" prop="projectName">
           <el-input v-model="form.projectName" />
         </el-form-item>
-        <el-form-item label="所属部门" prop="departmentName">
+        <el-form-item :label="t('project.department')" prop="departmentName">
           <el-input v-model="form.departmentName" />
         </el-form-item>
-        <el-form-item label="项目经理" prop="managerName">
+        <el-form-item :label="t('project.manager')" prop="managerName">
           <el-input v-model="form.managerName" />
         </el-form-item>
-        <el-form-item label="预算金额" prop="budgetAmount">
+        <el-form-item :label="t('project.budget')" prop="budgetAmount">
           <el-input-number v-model="form.budgetAmount" :min="0" :precision="2" />
         </el-form-item>
-        <el-form-item label="开始日期" prop="startDate">
+        <el-form-item :label="t('project.startDate')" prop="startDate">
           <el-date-picker v-model="form.startDate" type="date" value-format="YYYY-MM-DD" />
         </el-form-item>
-        <el-form-item label="结束日期" prop="endDate">
+        <el-form-item :label="t('project.endDate')" prop="endDate">
           <el-date-picker v-model="form.endDate" type="date" value-format="YYYY-MM-DD" />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
+        <el-form-item :label="t('project.description')" prop="description">
           <el-input v-model="form.description" type="textarea" :rows="3" />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item :label="t('project.remark')" prop="remark">
           <el-input v-model="form.remark" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
@@ -97,14 +97,38 @@
         <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="viewDialogVisible" :title="t('project.detail')" width="680px">
+      <el-descriptions v-if="viewProject" :column="2" border>
+        <el-descriptions-item :label="t('project.code')">{{ viewProject.projectCode }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.name')">{{ viewProject.projectName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.status')">{{ getStatusText(viewProject.status) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.department')">{{ viewProject.departmentName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.manager')">{{ viewProject.managerName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.budget')">{{ viewProject.budgetAmount }} {{ viewProject.currency }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.used')">{{ viewProject.usedAmount }} {{ viewProject.currency }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.progress')">{{ viewProject.progress }}%</el-descriptions-item>
+        <el-descriptions-item :label="t('project.startDate')">{{ viewProject.startDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.endDate')">{{ viewProject.endDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.creator')">{{ viewProject.creatorName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.createdAt')">{{ viewProject.createdAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.updatedAt')">{{ viewProject.updatedAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.description')" :span="2">{{ viewProject.description }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.remark')" :span="2">{{ viewProject.remark }}</el-descriptions-item>
+      </el-descriptions>
+      <el-empty v-else :description="t('project.loadingDetail')" />
+      <template #footer>
+        <el-button @click="viewDialogVisible = false">{{ t('common.close') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
-import { getProjectList, createProject, updateProject, deleteProject } from '@/apis/project'
+import { getProjectList, getProjectById, createProject, updateProject, deleteProject } from '@/apis/project'
 import type { Project, ProjectCreateCommand, ProjectUpdateCommand } from '@/apis/project'
 import { useI18n } from 'vue-i18n'
 
@@ -114,6 +138,8 @@ const loading = ref(false)
 const projectList = ref<Project[]>([])
 const total = ref(0)
 const dialogVisible = ref(false)
+const viewDialogVisible = ref(false)
+const viewProject = ref<Project>()
 const dialogTitle = ref('')
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
@@ -140,12 +166,12 @@ const form = reactive<ProjectCreateCommand & { id?: number }>({
   remark: ''
 })
 
-const rules = {
-  projectCode: [{ required: true, message: '请输入项目编码', trigger: 'blur' }],
-  projectName: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
-  departmentName: [{ required: true, message: '请输入所属部门', trigger: 'blur' }],
-  managerName: [{ required: true, message: '请输入项目经理', trigger: 'blur' }]
-}
+const rules = computed(() => ({
+  projectCode: [{ required: true, message: t('project.codeRequired'), trigger: 'blur' }],
+  projectName: [{ required: true, message: t('project.nameRequired'), trigger: 'blur' }],
+  departmentName: [{ required: true, message: t('project.departmentRequired'), trigger: 'blur' }],
+  managerName: [{ required: true, message: t('project.managerRequired'), trigger: 'blur' }]
+}))
 
 const getStatusType = (status: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
@@ -160,11 +186,11 @@ const getStatusType = (status: string): 'success' | 'warning' | 'danger' | 'info
 
 const getStatusText = (status: string) => {
   const map: Record<string, string> = {
-    DRAFT: '草稿',
-    ACTIVE: '进行中',
-    SUSPENDED: '已暂停',
-    COMPLETED: '已完成',
-    CANCELLED: '已取消'
+    DRAFT: t('project.statusDraft'),
+    ACTIVE: t('project.statusActive'),
+    SUSPENDED: t('project.statusSuspended'),
+    COMPLETED: t('project.statusCompleted'),
+    CANCELLED: t('project.statusCancelled')
   }
   return map[status] || status
 }
@@ -176,7 +202,11 @@ const getList = async () => {
     if (res.data.code === 200) {
       projectList.value = res.data.data.list
       total.value = res.data.data.total
+    } else {
+      ElMessage.error(t('project.loadFailed'))
     }
+  } catch {
+    ElMessage.error(t('project.loadFailed'))
   } finally {
     loading.value = false
   }
@@ -194,7 +224,7 @@ const handleReset = () => {
 }
 
 const handleCreate = () => {
-  dialogTitle.value = '新建项目'
+  dialogTitle.value = t('project.create')
   isEdit.value = false
   Object.assign(form, {
     projectCode: '',
@@ -214,7 +244,7 @@ const handleCreate = () => {
 }
 
 const handleEdit = (row: Project) => {
-  dialogTitle.value = '编辑项目'
+  dialogTitle.value = t('project.edit')
   isEdit.value = true
   Object.assign(form, {
     id: row.id,
@@ -233,9 +263,21 @@ const handleEdit = (row: Project) => {
   dialogVisible.value = true
 }
 
-const handleView = (row: Project) => {
-  // TODO: Navigate to detail page
-  ElMessage.info(t('project.viewDetail') + row.projectName)
+const handleView = async (row: Project) => {
+  viewProject.value = undefined
+  viewDialogVisible.value = true
+  try {
+    const res = await getProjectById(row.id)
+    if (res.data.code !== 200 || !res.data.data) {
+      viewDialogVisible.value = false
+      ElMessage.error(t('project.loadDetailFailed'))
+      return
+    }
+    viewProject.value = res.data.data
+  } catch {
+    viewDialogVisible.value = false
+    ElMessage.error(t('project.loadDetailFailed'))
+  }
 }
 
 const handleDelete = async (row: Project) => {
@@ -245,14 +287,19 @@ const handleDelete = async (row: Project) => {
     if (res.data.code === 200) {
       ElMessage.success(t('common.deleteSuccess'))
       getList()
+    } else {
+      ElMessage.error(t('project.deleteFailed'))
     }
-  } catch {
-    // cancel
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('project.deleteFailed'))
   }
 }
 
 const applySubmitResult = (code: string | number, successKey: string) => {
-  if (code !== 200) return
+  if (code !== 200) {
+    ElMessage.error(t('project.submitFailed'))
+    return
+  }
   ElMessage.success(t(successKey))
   dialogVisible.value = false
   getList()
@@ -260,7 +307,11 @@ const applySubmitResult = (code: string | number, successKey: string) => {
 
 const submitForm = async () => {
   if (!formRef.value) return
-  await formRef.value.validate()
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
   try {
     if (isEdit.value) {
       const res = await updateProject(form as ProjectUpdateCommand)
@@ -270,7 +321,7 @@ const submitForm = async () => {
     const res = await createProject(form)
     applySubmitResult(res.data.code, 'common.createSuccess')
   } catch {
-    // error
+    ElMessage.error(t('project.submitFailed'))
   }
 }
 
