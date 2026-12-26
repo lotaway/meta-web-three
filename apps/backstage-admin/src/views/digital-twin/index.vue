@@ -21,13 +21,11 @@ const { t } = useI18n()
 const activeTab = ref('dashboard')
 const loading = ref(false)
 
-// Dashboard
 const stats = ref<StatsSummary>({ onlineDeviceCount: 0, activeAlertCount: 0, averageEfficiency: 0 })
 const loadStats = async () => {
   try { const res = await getStatsSummaryAPI(); stats.value = res.data } catch (e: any) { console.error('[loadStats]', e); ElMessage.error(t('common.loadFailed')) }
 }
 
-// Devices
 const devices = ref<DigitalTwinDevice[]>([])
 const loadDevices = async () => {
   try { const res = await getDevicesAPI(); devices.value = res.data as any || [] } catch (e: any) { console.error('[loadDevices]', e); ElMessage.error(t('common.loadFailed')) }
@@ -52,7 +50,6 @@ const updateStatus = async (code: string, status: string) => {
   } catch (_) { ElMessage.error('Failed to update status') }
 }
 
-// Workshops
 const workshops = ref<Workshop[]>([])
 const loadWorkshops = async () => {
   try { const res = await getWorkshopsAPI(); workshops.value = res.data as any || [] } catch (e: any) { console.error('[loadWorkshops]', e); ElMessage.error(t('common.loadFailed')) }
@@ -68,7 +65,6 @@ const createWs = async () => {
   } catch (_) { ElMessage.error('Failed to create workshop') }
 }
 
-// Production Lines
 const lines = ref<ProductionLine[]>([])
 const loadLines = async () => {
   try { const res = await getProductionLinesAPI(); lines.value = res.data as any || [] } catch (e: any) { console.error('[loadLines]', e); ElMessage.error(t('common.loadFailed')) }
@@ -84,7 +80,6 @@ const createPl = async () => {
   } catch (_) { ElMessage.error('Failed to create production line') }
 }
 
-// Active Alerts
 const alerts = ref<Alert[]>([])
 const loadAlerts = async () => {
   try { const res = await getActiveAlertsAPI(); alerts.value = res.data as any || [] } catch (e: any) { console.error('[loadAlerts]', e); ElMessage.error(t('common.loadFailed')) }
@@ -124,7 +119,6 @@ const resolveAlert = async (id: number) => {
   } catch (e: any) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
 
-// Alert Rules
 const rules = ref<AlertRule[]>([])
 const loadRules = async () => {
   try { const res = await getAlertRulesAPI(); rules.value = res.data || [] } catch (e: any) { console.error('[loadRules]', e); ElMessage.error(t('common.loadFailed')) }
@@ -200,7 +194,6 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </span>
     </div>
 
-    <!-- Dashboard -->
     <el-row :gutter="20" class="stat-row" v-if="activeTab === 'dashboard'">
       <el-col :span="8"><el-card shadow="hover"><div class="stat-value">{{ stats.onlineDeviceCount }}</div><div class="stat-label">Online Devices</div></el-card></el-col>
       <el-col :span="8"><el-card shadow="hover"><div class="stat-value">{{ stats.activeAlertCount }}</div><div class="stat-label">Active Alerts</div></el-card></el-col>
@@ -317,7 +310,6 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </el-tab-pane>
     </el-tabs>
 
-    <!-- Dialogs -->
     <el-dialog v-model="deviceDialog" title="Register Device" width="450px">
       <el-form :model="deviceForm" label-width="140px">
         <el-form-item label="Device Code"><el-input v-model="deviceForm.deviceCode" /></el-form-item>
