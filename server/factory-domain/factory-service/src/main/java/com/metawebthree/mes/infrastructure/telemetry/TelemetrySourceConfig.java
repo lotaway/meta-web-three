@@ -1,5 +1,6 @@
 package com.metawebthree.mes.infrastructure.telemetry;
 
+import com.metawebthree.mes.application.telemetry.TelemetryFailureService;
 import com.metawebthree.mes.application.telemetry.TelemetrySourceIngestService;
 import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
 import com.metawebthree.mes.domain.telemetry.TelemetryMappingProperties;
@@ -33,9 +34,10 @@ public class TelemetrySourceConfig {
     @ConditionalOnProperty(prefix = "mqtt", name = "enabled", havingValue = "true")
     public TelemetrySource mqttTelemetrySource(MqttTelemetrySubscriber subscriber,
                                                TelemetryNormalizer normalizer,
-                                               TelemetryMappingProperties properties) {
+                                               TelemetryMappingProperties properties,
+                                               TelemetryFailureService failureService) {
         subscriber.setTopicFilters(properties.getTopicPatterns());
-        return new MqttTelemetrySource(subscriber, normalizer, properties.getSourceName());
+        return new MqttTelemetrySource(subscriber, normalizer, properties.getSourceName(), failureService);
     }
 
     // Simulated PLC source: demo/test only, never enabled by default. Produces
