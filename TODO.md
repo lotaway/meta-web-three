@@ -146,7 +146,7 @@
     - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
   - 当前状态：已修复 common POM 的 XML 格式错误，并继续清理会绕过 opt-in 的旧配置与组件注册入口；新增方法日志/控制器日志、JWT、PageConfig、InternalToken 独立开关，并将 Service Governance 改为默认关闭。Maven 验证、最终依赖树检查及完整组件扫描审计尚未完成，整体任务保持未结案。
 
-- [ ] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
+- [x] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。
   - 网关信任边界审查发现外部请求可预置 `X-User-Id`/`X-User-Role`/`X-Tenant-Id`/`X-Internal-Token`/`X-Original-Token`，且 `ClientIpHeaderFilter` 通过追加方式写入 `X-Client-IP`；已在 UserAuthFilter 入口清除不可信身份/token headers，校验后用 set 写入 JWT claims，只对已验证请求传递 Original-Token；ClientIpHeaderFilter 清除并重写客户端 IP。
   - GraphQL Federation 原先只给 subgraph 注入 internal token，没有透传 UserAuthFilter 已验证的 user/role/tenant/client-ip/original-token，导致子图权限与租户上下文丢失；现由 GraphQLHandler 将当前请求 headers 传给 FederationRouter，Router 只复制 allowlist 中的可信上下文并重新生成 internal token，不转发 Authorization 或客户端自带 internal token。 同时修复 root-field 代理遗漏 `operationName` 的问题，避免多 operation 文档在子图端无法选择 operation。 对 `_entities` 二阶段解析也通过 GraphQLContext 传递同一组可信 headers，避免只有 root-field 直代理路径保留租户上下文。
@@ -161,6 +161,7 @@
 - 已修复：`InventoryAlertNotificationListener` 的 IN_APP 通知改为调用 platform `MessageService` Dubbo RPC，按 `notifyUsers` 中的用户 ID 分别发送，不再通过 `/notification/send` HTTP 接口或生成 internal token。EMAIL/SMS/DingTalk 仍使用部署配置的外部服务 URL/Webhook。
 - 已修复（trade）：对账 IN_APP 通知改为调用 platform `MessageService` Dubbo RPC，按 `payment.reconciliation.notification-recipient-ids` 中配置的用户 ID 分别发送；移除内部 `/notification/send` HTTP 依赖。同时修复对账平台 API 与 DingTalk Webhook 的 `@Value` 前缀错误，使其与 `application.yml` 的 `payment.reconciliation.*` 层级一致。
 - 已完成静态 HTTP 调用审计：生产服务间业务调用使用 Dubbo；其余 HTTP 客户端为外部钱包/银行/支付/通知/LLM/向量库/链 RPC，或 gateway 明确豁免的 GraphQL Federation 与 OpenAPI 文档读取。移除 catalog/trade 未使用的 WebClient Bean 和 WebFlux starter，catalog 未使用的 RestTemplate 配置，finance/DOM 重复的 RestTemplate Bean；trade 外部支付 API 继续使用 common 提供的 RestTemplate。AI capability provider 原先将 `DEMAND_FORECASTING*` 回调 `localhost:8082`，实际对应本服务内的 ForecastingController；现改为直接调用 ForecastingCommandService/ForecastingQueryService，不再 HTTP 自调用。其他 AI runtime URL 取消 localhost 默认值，只有显式配置 `AI_*_URL` 时才启用外部 HTTP endpoint。
+  - 已完成迁移验收静态核对：生产环境没有发现未迁移的跨服务业务 HTTP 调用；保留项均为外部集成或 gateway Federation/OpenAPI 特例。仓库距离占位依赖坐标与地理编码数据模型，通知 URL/收件人属于部署配置，不属于内部服务调用迁移范围，分别保留在对应任务中。
 - 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；库存预警与对账通知的收件人 ID 需配置有效用户 ID。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
