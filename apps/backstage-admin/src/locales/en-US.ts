@@ -2697,6 +2697,9 @@ export default {
     defectCount: 'Defects',
     value: 'Value',
     growthRate: 'Growth rate',
+    date: 'Date',
+    metric: 'Metric',
+    noData: 'No data',
   },
   rma: {
     title: 'RMA Management',
