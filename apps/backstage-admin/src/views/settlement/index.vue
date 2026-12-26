@@ -49,7 +49,6 @@ const {
         </div>
       </template>
 
-      <!-- Search Form -->
       <el-form :inline="true" :model="listQuery" class="search-form">
         <el-form-item :label="t('settlement.status')">
           <el-select v-model="listQuery.status" :placeholder="t('common.select')" clearable>
@@ -80,7 +79,6 @@ const {
         </el-form-item>
       </el-form>
 
-      <!-- Table -->
       <el-table v-loading="listLoading" :data="list" border stripe>
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="settlementNo" :label="t('settlement.settlementNo')" width="180" />
@@ -135,7 +133,6 @@ const {
         </el-table-column>
       </el-table>
 
-      <!-- Pagination -->
       <div class="pagination-container">
         <el-pagination
           v-model:current-page="listQuery.pageNum"
@@ -149,7 +146,6 @@ const {
       </div>
     </el-card>
 
-    <!-- Detail Card -->
     <el-card v-if="activeTab === 'detail'" class="detail-card">
       <template #header>
         <div class="card-header">
@@ -205,7 +201,6 @@ const {
         </el-descriptions-item>
       </el-descriptions>
 
-      <!-- Actions -->
       <div class="detail-actions">
         <el-button v-if="currentSettlement?.status === 'PENDING'" type="primary" :icon="Check" @click="handleConfirm(currentSettlement)">
           {{ t('settlement.confirm') }}
@@ -228,7 +223,6 @@ const {
       </div>
     </el-card>
 
-    <!-- Create Dialog -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px">
       <el-form :model="formData" label-width="120px">
         <el-form-item :label="t('settlement.settlementNo')">
