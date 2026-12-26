@@ -281,7 +281,7 @@ function ReferrerField({ colors, referrerId, setReferrerId, t }: RegisterViewPro
 
 function RegisterSubmitButton({ colors, loading, onRegister, t }: RegisterViewProps) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={[styles.registerBtn, { backgroundColor: colors.primary }]}
       onPress={onRegister}
       disabled={loading}
@@ -302,7 +302,7 @@ function RegisterFooter({ colors, t }: RegisterViewProps) {
         {t('auth.has_account')}
       </Text>
       <Link href="/auth/login" asChild>
-        <TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button">
           <Text style={[styles.loginLink, { color: colors.primary }]}>
             {t('auth.login_now')}
           </Text>
