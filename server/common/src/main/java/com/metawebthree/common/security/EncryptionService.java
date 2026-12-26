@@ -136,13 +136,6 @@ public class EncryptionService {
         return encrypt(value);
     }
 
-    public String decryptIfEncrypted(String value) {
-        if (value == null || value.isEmpty()) {
-            return value;
-        }
-        return isCiphertext(value) ? decrypt(value) : value;
-    }
-
     private boolean isPlainPhone(String value) {
         if (!value.matches("[+()0-9\\s-]+")) {
             return false;
