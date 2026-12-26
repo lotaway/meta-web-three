@@ -173,6 +173,7 @@
   - 已完成：删除 8 个无引用文件（死组件 `components/product/SKUSelector.tsx` 旧版 + 5 个 Expo 模板残留 Collapsible/ExternalLink/HelloWave/ParallaxScrollView + 2 个 OrderSignature Demo/Beta + 引用旧组件的 `[id].tsx.backup`）；client tsc 0 错误、Jest 14 suites/125 tests 全通过。（e49a6beb）
   - 已完成（client）：端口与阈值配置化——`baseUrl.ts` 的端口改由 `EXPO_PUBLIC_API_PORT` 覆盖（非法值回退 10081）、`client.ts` 的 timeout/retryTimes/retryDelay 改由 `EXPO_PUBLIC_*` 覆盖，均登记到 `.env.example`，补 2 个端口回退测试；tsc 0 错误、Jest 14 suites/127 tests 通过。（d6a15e45）
   - 已修复（client）：API 拦截器不再在 `interceptors.ts` 模块导入时修改全局 `apiClient`；改为 `initializeApiInterceptors()` 内幂等注册，并由 Expo 根布局显式初始化。
+- 已清理（client）：移除 API 拦截器逐请求的 request/response `console.log` 调试输出，保留错误和业务异常日志，避免生产环境每次请求都产生无效控制台噪声。
 - 已修复（client）：`ApiClient` 统一通过 `Headers` 规范化 RequestInit headers，避免 `Headers` 实例/tuple headers 被对象展开丢失；错误响应体先读取文本再尝试 JSON 解析，避免 JSON 解析失败后重复读取已消费 body；POST/PUT/PATCH 对 `false`、`0`、空字符串和 `null` 等 falsy payload 仍正常 JSON 序列化。
 - 已修复（client）：`AuthContext` 原先从 tokenStorage 导入的 `setToken` 被同名 React state setter 遮蔽，登录流程只更新内存状态、未持久化 token；现将存储函数显式别名为 `persistToken`，状态 setter 改为 `setAuthToken`，并删除未使用的 `DEFAULT_USER_ID` 导入。
 - 已重构（client）：通知页拆分为 controller hook 与独立 view；API 请求从 `AuthContext.userId` 读取当前用户 ID，不再使用 `DEFAULT_USER_ID`；通知分类、时间描述、确认弹窗和错误反馈统一接入中英文 i18n，并为返回、全部已读、分类切换及通知卡片补充无障碍语义。自动化验证留待最终测试阶段。
@@ -324,7 +325,7 @@
   - 已修复：遥测入库入口统一校验设备编码与 topic；JSON payload 解析只将明确的 `IllegalArgumentException` 映射为 400，不再把解析器意外运行时异常伪装成客户端参数错误；JSON null/非对象 payload 明确拒绝。设备自动注册失败使用独立 `DeviceRegistrationException`，SCADA 控制器将其映射为 503，避免把数据库/注册基础设施故障错误映射为 409。
   - 已修复：设备自动注册仅在数据库唯一键冲突时重新查询并将并发创建视为幂等成功；其他持久化异常不再通过“重新查询到设备已存在”而被吞掉，保留原始 cause。`devices.device_code` 已有数据库唯一约束。
   - 已实现：设备注册对 Spring `TransientDataAccessException` 增加最多 3 次尝试，间隔 100ms/200ms；仅重试明确的瞬时数据访问异常，唯一键并发冲突仍通过按设备编码重新查询实现幂等成功，其他异常立即失败；若等待期间线程被中断则恢复中断标记并终止注册。
-  - 遗留：补充 `DigitalTwinDeviceRegistrationAdapter` 的新设备注册、已有 DEMO 设备不覆盖、并发重复注册测试；确定注册失败的重试策略。
+  - 已实现：`DigitalTwinDeviceRegistrationAdapter` 对 `TransientDataAccessException` 最多重试 3 次，退避 100ms/200ms；仅重试瞬时数据库异常，唯一键并发冲突通过重新查询实现幂等成功，其他异常立即失败并保留 cause。遗留：补充新设备注册、已有 DEMO/REAL 设备处理、并发重复注册及瞬时异常重试测试。
 
 - [ ] 修吞异常。
   - 已修复（gateway）：API Key 验证 Dubbo RPC 不可用时不再返回 null 并伪装成 401 凭据错误，改为 HTTP 503；明确区分服务不可用与 API Key/Secret 无效。
@@ -332,7 +333,7 @@
   - 已修复（common/data-pipeline）：LogQueryService 在 RocksDB 打开、查询或统计失败时不再返回空列表/零统计，启用功能后初始化失败会直接终止启动；LineageRepository 的节点/边/列血缘读写和 JSON 序列化/反序列化失败不再吞异常或返回空数据，统一保留原始 cause 并向调用方抛出。
   - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
 - 已补齐：demo 种子初始化为车间、产线、设备、告警四个步骤记录开始/完成/失败日志和耗时；失败日志保留完整堆栈，且仍 fail-fast 终止启动。
-  - 遗留：评估按错误类型区分可恢复与不可恢复策略；当前所有种子写入失败均按不可恢复处理并终止启动。
+  - 已完成设计评估：demo seed 只应对明确的瞬时数据库异常重试；命令服务步骤可能包含多次持久化和事件发布，整步盲目重试可能重复发布事件或覆盖已存在数据。当前保留非瞬时异常 fail-fast 并终止 demo 启动，避免在部分初始化后继续提供不完整演示环境；待把各步骤改成可重复执行且明确区分 DEMO/REAL 数据后，再在持久化边界增加有界瞬时重试。遗留：现有 `DigitalTwinDevDataInitializerTest` 仍断言异常被吞掉并继续启动，与当前 fail-fast 实现相反；在最终测试阶段修正测试契约并补充瞬时/非瞬时异常分类测试。
 
 - [x] 领域层去框架依赖。
   - 已完成：`ScadaDomainServiceImpl` 已迁移至 application 层，使用 `Optional<TelemetryStore>`/`Optional<CommandPublisher>` 与 `DeviceRegistrationPort`/`TelemetryPayloadParser`；Jackson 和 DeviceRepository 仅留在 infrastructure adapter，应用服务不再直接依赖 Spring `ObjectProvider` 或 Jackson。
