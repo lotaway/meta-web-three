@@ -55,6 +55,8 @@ export default function AddressSection({ selectedAddress, colors, onPress }: Add
     <TouchableOpacity
       style={[styles.addressSection, { backgroundColor: colors.background }]}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={selectedAddress ? `${selectedAddress.name}, ${selectedAddress.phoneNumber}, ${selectedAddress.province} ${selectedAddress.city} ${selectedAddress.region} ${selectedAddress.detailAddress}` : '请选择收货地址'}
     >
       {selectedAddress ? (
         <SelectedAddressContent address={selectedAddress} colors={colors} />
