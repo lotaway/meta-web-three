@@ -282,7 +282,7 @@ onMounted(refreshAll)
           </el-table-column>
           <el-table-column :label="t('production.actions')" width="360" fixed="right">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'PENDING'" link type="primary" size="small" @click="openSchedule(row as ProductionOrder)">{{ t('production.actionsSchedule') }}</el-button>
+              <el-button v-if="row.status === 'PENDING'" link type="primary" size="small" @click="openSchedule(row as ProductionOrder)">{{ t('production.actions.schedule') }}</el-button>
               <el-button v-if="row.status === 'SCHEDULED'" link type="success" size="small" @click="lifecycleAction(row.id, 'production.actions.start', startProductionAPI)">{{ t('production.actions.start') }}</el-button>
               <el-button v-if="row.status === 'IN_PROGRESS'" link type="warning" size="small" @click="lifecycleAction(row.id, 'production.actions.pause', pauseProductionAPI)">{{ t('production.actions.pause') }}</el-button>
               <el-button v-if="row.status === 'PAUSED'" link type="success" size="small" @click="lifecycleAction(row.id, 'production.actions.resume', resumeProductionAPI)">{{ t('production.actions.resume') }}</el-button>
@@ -301,13 +301,13 @@ onMounted(refreshAll)
         <el-table :data="stations" border stripe v-loading="stationsLoading">
           <el-table-column prop="stationCode" :label="t('production.code')" width="110" />
           <el-table-column prop="stationName" :label="t('production.name')" min-width="140" />
-          <el-table-column prop="stationType" :label="t('production.type')" width="100" />
+          <el-table-column prop="stationType" :label="t('production.type')" width="100"><template #default="{ row }">{{ getStationTypeLabel(row.stationType) }}</template></el-table-column>
           <el-table-column prop="workshopCode" :label="t('production.workshop')" width="100" />
           <el-table-column prop="capacity" :label="t('production.capacity')" width="70" />
           <el-table-column prop="currentLoad" :label="t('production.load')" width="60" />
           <el-table-column prop="currentOrderCode" :label="t('production.currentOrder')" min-width="130" />
           <el-table-column prop="status" :label="t('production.status')" width="110">
-            <template #default="{ row }"><el-tag :type="statusTag(row.status)">{{ row.status }}</el-tag></template>
+            <template #default="{ row }"><el-tag :type="statusTag(row.status)">{{ getStatusLabel(row.status) }}</el-tag></template>
           </el-table-column>
           <el-table-column :label="t('production.actions')" width="120">
             <template #default="{ row }">
@@ -324,7 +324,7 @@ onMounted(refreshAll)
           </el-select>
           <el-button v-if="selectedStationForBindings" type="primary" :icon="Plus" @click="bindForm.workstationCode = selectedStationForBindings; bindDialog = true">{{ t('production.bind') }}</el-button>
         </div>
-        <el-table :data="bindings" border stripe>
+        <el-table :data="bindings" border stripe v-loading="bindingsLoading">
           <el-table-column prop="bindingType" :label="t('production.type')" width="100">
             <template #default="{ row }"><el-tag>{{ getBindingTypeLabel(row.bindingType) }}</el-tag></template>
           </el-table-column>
@@ -335,7 +335,7 @@ onMounted(refreshAll)
             <template #default="{ row }"><el-tag :type="row.isPrimary ? 'success' : 'info'" size="small">{{ row.isPrimary ? t('production.yes') : t('production.no') }}</el-tag></template>
           </el-table-column>
           <el-table-column prop="status" :label="t('production.status')" width="80">
-            <template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small">{{ row.status }}</el-tag></template>
+            <template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small">{{ getStatusLabel(row.status) }}</el-tag></template>
           </el-table-column>
           <el-table-column :label="t('production.actions')" width="100">
             <template #default="{ row }">
