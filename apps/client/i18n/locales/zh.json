@@ -195,6 +195,7 @@
     "product_amount": "商品金额",
     "freight": "运费",
     "coupon": "优惠金额",
+    "payment_processing": "支付中...",
     "pay_amount": "实付金额"
   },
   "logistics": {
