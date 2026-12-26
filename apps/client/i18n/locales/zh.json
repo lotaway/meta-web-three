@@ -256,7 +256,7 @@
     "loadFailed": "加载个人资料失败",
     "nicknameRequired": "昵称不能为空",
     "saveSuccess": "个人信息已更新",
-    "saveFailed": "更新个人信息失败",
+    "saveFailed": "更新个人信息失败"
   },
   "wallet": {
     "title": "我的钱包",
