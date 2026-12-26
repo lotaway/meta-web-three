@@ -179,6 +179,7 @@
     "confirm_receive_success": "Receipt confirmed",
     "confirm_receive_failed": "Confirmation failed",
     "load_failed": "Load failed",
+    "create_conversation_failed": "Failed to start customer support conversation",
     "not_found": "Order not found",
     "address_title": "Shipping Address",
     "products_title": "Products",
