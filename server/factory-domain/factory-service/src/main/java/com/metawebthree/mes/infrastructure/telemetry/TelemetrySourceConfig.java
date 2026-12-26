@@ -1,6 +1,6 @@
 package com.metawebthree.mes.infrastructure.telemetry;
 
-import com.metawebthree.mes.application.telemetry.TelemetryFailureService;
+import com.metawebthree.mes.application.telemetry.port.TelemetryFailureRecorder;
 import com.metawebthree.mes.application.telemetry.TelemetrySourceIngestService;
 import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
 import com.metawebthree.mes.domain.telemetry.TelemetryMappingProperties;
@@ -36,7 +36,7 @@ public class TelemetrySourceConfig {
     public TelemetrySource mqttTelemetrySource(MqttTelemetrySubscriber subscriber,
                                                TelemetryNormalizer normalizer,
                                                TelemetryMappingProperties properties,
-                                               ObjectProvider<TelemetryFailureService> failureServiceProvider) {
+                                               ObjectProvider<TelemetryFailureRecorder> failureServiceProvider) {
         subscriber.setTopicFilters(properties.getTopicPatterns());
         return new MqttTelemetrySource(
             subscriber, normalizer, properties.getSourceName(), failureServiceProvider.getIfAvailable());
