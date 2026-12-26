@@ -163,7 +163,7 @@ const confirmAddNewProduct = () => ElMessageBox.confirm(t('dialog.confirmAdd'), 
 const handleSelectDialogConfirm = async () => {
   if (dialogData.value.multipleSelection.length < 1) {
     ElMessage.warning({
-      message: '请选择一条记录',
+      message: t('promotion.selectRecord'),
       duration: 1000
     })
     return
@@ -215,7 +215,7 @@ const updateRecommendStatusStatus = async (ids: number[], status: number) => {
     getList()
     ElMessage.success({
       type: 'success',
-      message: '修改成功!'
+      message: t('promotion.updateSuccess')
     })
   } catch {
     getList()
@@ -309,7 +309,7 @@ const formatRecommendStatus = (status: number) => {
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column :label="t('product.sort')" width="160" align="center">
+        <el-table-column :label="t('promotion.sort')" width="160" align="center">
           <template #default="scope">{{ scope.row.sort }}</template>
         </el-table-column>
         <el-table-column :label="t('promotion.status')" width="160" align="center">
@@ -348,7 +348,7 @@ const formatRecommendStatus = (status: number) => {
       </el-input>
       <el-table :data="dialogData.list" @selection-change="handleDialogSelectionChange" border>
         <el-table-column type="selection" width="60" align="center"></el-table-column>
-        <el-table-column label="商品名称" align="center">
+        <el-table-column :label="t('product.productName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
         <el-table-column :label="t('product.productSn')" width="160" align="center">
