@@ -364,8 +364,7 @@ AI 辅助购物能力已随 `recommendation-service` 并入 `mall-catalog-servic
 | mall-trade-service | `payment.reconciliation.notification-recipient-ids` | 空字符串 | 对账 IN_APP 通知接收人用户 ID，逗号分隔（环境变量 `RECONCILIATION_NOTIFICATION_RECIPIENT_IDS`）；配置后通过 platform MessageService Dubbo RPC 发送 |
 | mall-trade-service | `payment.reconciliation.dingtalk-webhook-url` | 空字符串 | 钉钉告警 Webhook 为空；若启用对账告警需配置 |
 | blockchain-service | `blockchain.evm.rpc-url` | `https://mainnet.infura.io/v3/YOUR_PROJECT_ID` | Infura Project ID `YOUR_PROJECT_ID` 为占位符 |
-| mall-user-service | `x.apikey` | `your-api-key` | `mall-user-service/src/main/resources/application.yml` 中的占位符 |
-| mall-user-service | `x.secret` | `your-secret-key` | 同上 |
+| mall-user-service | `x.apikey` / `x.secretkey` | 空字符串 | 环境变量 `TWITTER_API_KEY` / `TWITTER_API_SECRET`；未配置时 `/user/checkOAuth1` 返回 503 |
 | mall-catalog-service | `ai-shopping.embedding.base-url` / `api-key` / `model` | 空字符串 | AI 智能匹配文本向量化端点；未配置则智能匹配不可用 |
 | mall-catalog-service | `ai-shopping.image-embedding.base-url` / `api-key` / `model` | 空字符串 | AI 以图搜图图像向量化端点；未配置则以图搜图不可用 |
 | mall-catalog-service | `ai-shopping.llm.base-url` / `api-key` / `model` | 空字符串 | 文本纠错 LLM 端点；未配置时自动降级为本地词典纠错 |

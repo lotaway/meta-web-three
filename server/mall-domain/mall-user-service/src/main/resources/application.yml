@@ -49,8 +49,8 @@ default-admin:
   nickname: 超级管理员
 # 外部接口密钥（user-service）
 x:
-  apikey: "your-api-key"
-  secret: "your-secret-key"
+  apikey: ${TWITTER_API_KEY:}
+  secretkey: ${TWITTER_API_SECRET:}
 ---
 spring:
   config:
