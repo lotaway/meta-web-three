@@ -5,6 +5,7 @@ import {
   StyleSheet,
 } from 'react-native'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import AddressSection from '@/components/checkout/AddressSection'
 import ProductListSection from '@/components/checkout/ProductListSection'
@@ -32,13 +33,15 @@ function CouponArea(props: CheckoutViewProps) {
 function CheckoutContent(props: CheckoutViewProps) {
   return (
     <ScrollView style={styles.content}>
-      <AddressSection
-        selectedAddress={props.selectedAddress}
-        colors={props.colors}
-        onPress={props.onSelectAddress}
-      />
+      {!props.isExistingOrder && (
+        <AddressSection
+          selectedAddress={props.selectedAddress}
+          colors={props.colors}
+          onPress={props.onSelectAddress}
+        />
+      )}
       <ProductListSection orderInfo={props.orderInfo} colors={props.colors} />
-      <CouponArea {...props} />
+      {!props.isExistingOrder && <CouponArea {...props} />}
       <PaymentSection
         selectedMethod={props.selectedMethod}
         colors={props.colors}
@@ -74,12 +77,13 @@ function CheckoutMessage({ colors, message }: { colors: CheckoutColors; message:
 }
 
 export default function CheckoutScreen() {
-  const { colors, checkoutItems, state, actions } = useCheckoutController()
+  const { t } = useTranslation()
+  const { colors, checkoutItems, state, actions, isExistingOrder } = useCheckoutController()
   if (state.loading) {
-    return <CheckoutMessage colors={colors} message="加载中..." />
+    return <CheckoutMessage colors={colors} message={t('common.loading')} />
   }
   if (!state.orderInfo) {
-    return <CheckoutMessage colors={colors} message="订单不存在" />
+    return <CheckoutMessage colors={colors} message={t('orders.order_not_found')} />
   }
   return (
     <CheckoutView
@@ -87,6 +91,7 @@ export default function CheckoutScreen() {
       {...actions}
       colors={colors}
       checkoutItems={checkoutItems}
+      isExistingOrder={isExistingOrder}
       orderInfo={state.orderInfo}
       onSelectAddress={() => router.push('/address/list?source=checkout')}
     />
