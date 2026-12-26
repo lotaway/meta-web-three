@@ -46,7 +46,7 @@ const getList = async () => {
 const brandOptions = ref<ElSelectDataVo[]>([])
 const getBrandList = async () => {
   const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
-  brandOptions.value = res.data.list.map(item => ({ label: item.name, value: item.id!.toString() }))
+  brandOptions.value = res.data.list.map(item => ({ label: item.name, value: item.id! }))
 }
 const productCateOptions = ref<ElCascaderDataVo[]>([])
 const selectProductCateValue = ref([])
