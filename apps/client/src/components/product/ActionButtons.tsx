@@ -116,9 +116,10 @@ function BottomIconButton({ name, label, color, onPress }: {
   label: string;
   color: string;
   onPress: () => void;
+  accessibilityState?: { selected?: boolean; disabled?: boolean };
 }) {
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.bottomIconBtn}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} accessibilityState={accessibilityState} onPress={onPress} style={styles.bottomIconBtn}>
       <IconSymbol name={name} size={24} color={color} />
       <Text style={[styles.bottomIconText, { color }]}>{label}</Text>
     </TouchableOpacity>
@@ -139,7 +140,7 @@ function BottomLeftBar({ themeColors, t, isFavorite, onToggleFavorite, onService
       <BottomIconButton name="house" label={t('common.tabs.home')} color={baseColor} onPress={() => router.replace('/(tabs)')} />
       <BottomIconButton name="cart" label={t('common.tabs.cart')} color={baseColor} onPress={() => router.replace('/(tabs)/cart')} />
       <BottomIconButton name="message" label={t('home.product.service_title')} color={baseColor} onPress={onServicePress} />
-      <BottomIconButton name={isFavorite ? 'heart.fill' : 'heart'} label={t('profile.menu.favorite')} color={favoriteColor} onPress={onToggleFavorite} />
+      <BottomIconButton name={isFavorite ? 'heart.fill' : 'heart'} label={t('profile.menu.favorite')} color={favoriteColor} onPress={onToggleFavorite} accessibilityState={{ selected: isFavorite }} />
     </View>
   );
 }
@@ -166,6 +167,7 @@ function NormalActionButtons({ themeColors, t, onOpenSKU }: {
     <>
       <TouchableOpacity
         accessibilityRole="button"
+        accessibilityLabel={t('home.product.add_to_cart')}
         style={[styles.actionBtn, styles.cartBtn]}
         onPress={() => onOpenSKU('cart')}
       >
@@ -173,6 +175,7 @@ function NormalActionButtons({ themeColors, t, onOpenSKU }: {
       </TouchableOpacity>
       <TouchableOpacity
         accessibilityRole="button"
+        accessibilityLabel={t('home.product.buy_now')}
         style={[styles.actionBtn, styles.buyBtn, { backgroundColor: themeColors.primary }]}
         onPress={() => onOpenSKU('buy')}
       >
