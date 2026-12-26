@@ -4,9 +4,8 @@ const dotenv = require("dotenv")
 dotenv.config({path: path.resolve(__dirname, '../.env.development')});
 dotenv.config({path: path.resolve(__dirname, '../.env.local')});
 
-// Java DIR
 const javaEnumsRootDir = path.resolve(__dirname, process.env.BACKEND_API_ROOT_DIR || '../../backend-api')
-// TypeScript output DIR
+
 const tsEnumsRootDir = path.resolve(__dirname, '../src/generated/')
 
 function processJavaEnumFiles(dir) {
