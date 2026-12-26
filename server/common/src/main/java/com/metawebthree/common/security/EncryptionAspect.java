@@ -1,6 +1,5 @@
 package com.metawebthree.common.security;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.metawebthree.common.dto.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +8,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 
 import java.lang.reflect.Field;
+import java.util.function.Consumer;
 
 @Slf4j
 @Aspect
@@ -47,6 +47,40 @@ public class EncryptionAspect {
         return result;
     }
 
+    private boolean isMybatisPage(Object value) {
+        for (Class<?> type = value.getClass(); type != null; type = type.getSuperclass()) {
+            for (Class<?> contract : type.getInterfaces()) {
+                if (isMybatisPageContract(contract)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isMybatisPageContract(Class<?> contract) {
+        if ("com.baomidou.mybatisplus.core.metadata.IPage".equals(contract.getName())) {
+            return true;
+        }
+        for (Class<?> parent : contract.getInterfaces()) {
+            if (isMybatisPageContract(parent)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void processPageRecords(Object page, Consumer<Object> processor) {
+        try {
+            Object records = page.getClass().getMethod("getRecords").invoke(page);
+            if (records instanceof Iterable<?> values) {
+                values.forEach(processor);
+            }
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Failed to process paginated encryption result", exception);
+        }
+    }
+
     private void encryptFields(Object value) {
         if (value == null) {
             return;
@@ -55,10 +89,8 @@ public class EncryptionAspect {
             encryptFields(response.getData());
             return;
         }
-        if (value instanceof IPage<?> page) {
-            if (page.getRecords() != null) {
-                page.getRecords().forEach(this::encryptFields);
-            }
+        if (isMybatisPage(value)) {
+            processPageRecords(value, this::encryptFields);
             return;
         }
         if (value instanceof Iterable<?> values) {
@@ -99,10 +131,8 @@ public class EncryptionAspect {
             decryptFields(response.getData());
             return;
         }
-        if (value instanceof IPage<?> page) {
-            if (page.getRecords() != null) {
-                page.getRecords().forEach(this::decryptFields);
-            }
+        if (isMybatisPage(value)) {
+            processPageRecords(value, this::decryptFields);
             return;
         }
         if (value instanceof Iterable<?> values) {
