@@ -24,16 +24,17 @@ interface WalletData {
   commissionBalance: number;
 }
 
-const QUICK_ACTIONS: { label: string; icon: React.ComponentProps<typeof IconSymbol>['name']; color: string }[] = [
-  { label: '积分充值', icon: 'arrow.up.circle.fill', color: '#FF6B35' },
-  { label: '积分提现', icon: 'arrow.down.circle.fill', color: '#4CAF50' },
-  { label: '交易记录', icon: 'clock.arrow.circlepath', color: '#2196F3' },
+const QUICK_ACTIONS: { labelKey: string; icon: React.ComponentProps<typeof IconSymbol>['name']; color: string }[] = [
+  { labelKey: 'wallet.actions.topUp', icon: 'arrow.up.circle.fill', color: '#FF6B35' },
+  { labelKey: 'wallet.actions.withdraw', icon: 'arrow.down.circle.fill', color: '#4CAF50' },
+  { labelKey: 'wallet.actions.transactions', icon: 'clock.arrow.circlepath', color: '#2196F3' },
 ];
 
 type AppColors = typeof Colors.light;
 type AppRouter = ReturnType<typeof useRouter>;
 type AuthUserId = ReturnType<typeof useAuth>['userId'];
 type AuthFields = { isAuthenticated: boolean; userId: AuthUserId };
+type Translate = ReturnType<typeof useTranslation>['t'];
 
 function getAvailableBalance(data: unknown): number {
   if (typeof data !== 'object' || data === null || !('availableBalance' in data)) return 0
@@ -57,7 +58,7 @@ async function fetchWalletData(isAuthenticated: boolean, userId: AuthUserId): Pr
   };
 }
 
-async function loadWalletDataFlow(isRefresh: boolean, state: WalletState & AuthFields) {
+async function loadWalletDataFlow(isRefresh: boolean, state: WalletState & AuthFields, t: Translate) {
   if (isRefresh) state.setRefreshing(true);
   else state.setLoading(true);
   try {
@@ -65,7 +66,7 @@ async function loadWalletDataFlow(isRefresh: boolean, state: WalletState & AuthF
     if (data) state.setWalletData(data);
   } catch (error) {
     console.error('Failed to load wallet data:', error);
-    Alert.alert('Error', 'Failed to load the wallet data.');
+    Alert.alert(t('common.error'), t('wallet.loadFailed'));
   } finally {
     state.setLoading(false);
     state.setRefreshing(false);
@@ -88,7 +89,7 @@ function useWalletController() {
   const colors = Colors[colorScheme];
   const { isAuthenticated, userId } = useAuth();
   const state = useWalletState();
-  const loadWalletData = (isRefresh = false) => loadWalletDataFlow(isRefresh, { ...state, isAuthenticated, userId });
+  const loadWalletData = (isRefresh = false) => loadWalletDataFlow(isRefresh, { ...state, isAuthenticated, userId }, t);
   useEffect(() => {
     loadWalletData();
   }, [isAuthenticated, userId]);
@@ -96,6 +97,7 @@ function useWalletController() {
 }
 
 interface WalletViewProps extends WalletState {
+  t: Translate;
   router: AppRouter;
   colors: AppColors;
   isAuthenticated: boolean;
@@ -103,22 +105,22 @@ interface WalletViewProps extends WalletState {
   loadWalletData: (isRefresh?: boolean) => Promise<void>;
 }
 
-function WalletHeader({ colors, handleBack }: { colors: AppColors; handleBack: () => void }) {
+function WalletHeader({ colors, handleBack, t }: { colors: AppColors; handleBack: () => void; t: Translate }) {
   return (
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel="返回">
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('common.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: colors.text }]}>我的钱包</Text>
+      <Text style={[styles.headerTitle, { color: colors.text }]}>{t('wallet.title')}</Text>
       <View style={styles.headerRight} />
     </View>
   );
 }
 
-function LoadingView({ colors, handleBack }: { colors: AppColors; handleBack: () => void }) {
+function LoadingView({ colors, handleBack, t }: { colors: AppColors; handleBack: () => void; t: Translate }) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <WalletHeader colors={colors} handleBack={handleBack} />
+      <WalletHeader colors={colors} handleBack={handleBack} t={t} />
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.tint} />
       </View>
@@ -126,29 +128,29 @@ function LoadingView({ colors, handleBack }: { colors: AppColors; handleBack: ()
   );
 }
 
-function BalanceCard({ integration, colors }: { integration: number; colors: AppColors }) {
+function BalanceCard({ integration, colors, t }: { integration: number; colors: AppColors; t: Translate }) {
   return (
     <View style={[styles.balanceCard, { backgroundColor: colors.primary }]}>
-      <Text style={styles.balanceLabel}>可用积分</Text>
+      <Text style={styles.balanceLabel}>{t('wallet.availablePoints')}</Text>
       <Text style={styles.balanceAmount}>{integration}</Text>
-      <Text style={styles.balanceUnit}>分</Text>
+      <Text style={styles.balanceUnit}>{t('wallet.pointsUnit')}</Text>
     </View>
   );
 }
 
-function QuickActionItem({ action, colors }: { action: typeof QUICK_ACTIONS[number]; colors: AppColors }) {
+function QuickActionItem({ action, colors, label }: { action: typeof QUICK_ACTIONS[number]; colors: AppColors; label: string }) {
   return (
-    <View accessible accessibilityLabel={action.label} style={[styles.actionItem, { backgroundColor: colors.card }]}>
+    <View accessible accessibilityLabel={label} style={[styles.actionItem, { backgroundColor: colors.card }]}>
       <IconSymbol name={action.icon} size={28} color={action.color} />
-      <Text style={[styles.actionText, { color: colors.text }]}>{action.label}</Text>
+      <Text style={[styles.actionText, { color: colors.text }]}>{label}</Text>
     </View>
   );
 }
 
-function QuickActions({ colors }: { colors: AppColors }) {
+function QuickActions({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={styles.quickActions}>
-      {QUICK_ACTIONS.map((action) => <QuickActionItem key={action.label} action={action} colors={colors} />)}
+      {QUICK_ACTIONS.map(action => <QuickActionItem key={action.labelKey} action={action} colors={colors} label={t(action.labelKey)} />)}
     </View>
   );
 }
@@ -162,27 +164,27 @@ function DetailRow({ label, value, colors }: { label: string; value: string; col
   );
 }
 
-function AssetDetails({ walletData, colors }: { walletData: WalletData; colors: AppColors }) {
+function AssetDetails({ walletData, colors, t }: { walletData: WalletData; colors: AppColors; t: Translate }) {
   return (
     <View style={[styles.detailSection, { backgroundColor: colors.card }]}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>资产明细</Text>
-      <DetailRow label="积分" value={String(walletData.integration)} colors={colors} />
-      <DetailRow label="成长值" value={String(walletData.growth)} colors={colors} />
-      {walletData.commissionBalance > 0 && <DetailRow label="佣金余额" value={`¥${walletData.commissionBalance.toFixed(2)}`} colors={colors} />}
+      <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">{t('wallet.assetDetails')}</Text>
+      <DetailRow label={t('wallet.points')} value={String(walletData.integration)} colors={colors} />
+      <DetailRow label={t('wallet.growth')} value={String(walletData.growth)} colors={colors} />
+      {walletData.commissionBalance > 0 && <DetailRow label={t('wallet.commissionBalance')} value={`¥${walletData.commissionBalance.toFixed(2)}`} colors={colors} />}
     </View>
   );
 }
 
 function WalletView(props: WalletViewProps) {
-  const { colors, router, refreshing, walletData, loadWalletData } = props;
+  const { colors, router, refreshing, walletData, loadWalletData, t } = props;
   const handleBack = () => router.back();
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <WalletHeader colors={colors} handleBack={handleBack} />
+      <WalletHeader colors={colors} handleBack={handleBack} t={t} />
       <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadWalletData(true)} />}>
-        <BalanceCard integration={walletData.integration} colors={colors} />
-        <QuickActions colors={colors} />
-        <AssetDetails walletData={walletData} colors={colors} />
+        <BalanceCard integration={walletData.integration} colors={colors} t={t} />
+        <QuickActions colors={colors} t={t} />
+        <AssetDetails walletData={walletData} colors={colors} t={t} />
         <View style={styles.bottomSpacer} />
       </ScrollView>
     </SafeAreaView>
@@ -192,7 +194,7 @@ function WalletView(props: WalletViewProps) {
 export default function WalletScreen() {
   const controller = useWalletController();
   if (controller.loading) {
-    return <LoadingView colors={controller.colors} handleBack={() => controller.router.back()} />;
+    return <LoadingView colors={controller.colors} handleBack={() => controller.router.back()} t={controller.t} />;
   }
   return <WalletView {...controller} />;
 }
