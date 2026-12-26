@@ -97,6 +97,30 @@
         <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="viewDialogVisible" :title="t('project.detail')" width="680px">
+      <el-descriptions v-if="viewProject" :column="2" border>
+        <el-descriptions-item :label="t('project.code')">{{ viewProject.projectCode }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.name')">{{ viewProject.projectName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.status')">{{ getStatusText(viewProject.status) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.department')">{{ viewProject.departmentName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.manager')">{{ viewProject.managerName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.budget')">{{ viewProject.budgetAmount }} {{ viewProject.currency }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.used')">{{ viewProject.usedAmount }} {{ viewProject.currency }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.progress')">{{ viewProject.progress }}%</el-descriptions-item>
+        <el-descriptions-item :label="t('project.startDate')">{{ viewProject.startDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.endDate')">{{ viewProject.endDate }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.creator')">{{ viewProject.creatorName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.createdAt')">{{ viewProject.createdAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.updatedAt')">{{ viewProject.updatedAt }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.description')" :span="2">{{ viewProject.description }}</el-descriptions-item>
+        <el-descriptions-item :label="t('project.remark')" :span="2">{{ viewProject.remark }}</el-descriptions-item>
+      </el-descriptions>
+      <el-empty v-else :description="t('project.loadingDetail')" />
+      <template #footer>
+        <el-button @click="viewDialogVisible = false">{{ t('common.close') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
