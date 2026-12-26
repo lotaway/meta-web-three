@@ -221,7 +221,8 @@
 - 已清理（admin）：移除 API 模块、stores、utils 及部分首页/商品/SMS 视图中的纯说明性单行注释；保留 ESLint/TypeScript 指令和样式中解释无障碍/对比度约束的必要注释。剩余 Vue/TS 源文件继续扫描。
 - 已完成（admin/i18n）：首页品牌推荐和新品/热销商品管理页面的用户可见中文文案改为 `vue-i18n`，补齐中英文翻译；同时补充列表加载、添加、排序、推荐状态更新、删除失败提示，并修复热销商品列表 loading 状态未在请求失败时复位的问题。
 - 已完成（admin/i18n）：BI 销售分析、财务分析和总览页面的表格列标题、空数据提示改用 `vue-i18n`，补齐中英文 `date`、`metric`、`noData` 文案。
-- 已修复（admin/ums）：菜单列表表格列此前错误使用 `label="{{ ... }}"`，改为 Vue 动态 `:label` 绑定；菜单显隐更新失败会刷新列表并提示，删除确认取消不再误报失败，补齐中英文错误文案及未翻译菜单标题回退。 同步将库存分析和生产分析页面的空数据提示接入 `bi.noData`。
+- 已修复（admin/ums）：菜单列表表格列此前错误使用 `label="{{ ... }}"`，改为 Vue 动态 `:label` 绑定；菜单显隐更新失败会刷新列表并提示，删除确认取消不再误报失败，补齐中英文错误文案及未翻译菜单标题回退。
+- 已完成（admin/i18n）：管理员列表、编辑/新增表单、启用状态和角色分配弹窗全部改为中英文 i18n；补齐加载、更新、删除、保存和角色分配失败反馈，并区分用户取消与真实请求失败。 同步将库存分析和生产分析页面的空数据提示接入 `bi.noData`。
   - 已重构（admin）：将 1,492 行 `src/router/index.ts` 的 47 条动态路由按业务域拆分为 6 个模块，主入口仅保留静态路由、动态路由聚合与 Router 实例，保持原路由顺序。
   - 已重构（admin）：拆分 payment、cash/plan、warehouse、asset/card、reporting、settlement、recommendation、blockchain/wallet 与 Pms ProductAttrDetail 页面状态逻辑至独立 composables，页面和 composable 均控制在 500 行以内；移除仅显示提示的 KYC 查看占位操作，报表导出文件名改为中英文 i18n，数字格式使用当前 locale。
 - 已修复（admin/project）：项目列表的“查看”操作改为调用现有 `getProjectById` 并展示完整只读详情，不再弹出提示占位；项目列表/删除/提交失败均提供错误反馈，确认取消不误报失败；项目页面表格、表单、校验、状态及详情文案全部接入中英文 i18n。
@@ -327,21 +328,21 @@
 - [x] 处理休眠的 demo 种子 SQL。
   - 已删除 `factory-service/src/main/resources/db/data.sql`：全仓库无脚本引用或 `spring.sql.init.data-locations` 配置，该文件与 `@Profile("demo")` 的 `DigitalTwinDevDataInitializer` 重复，且 INSERT 不具备幂等性，手工误执行会污染共享数据库。演示数据唯一入口保留为受 `demo` profile 保护的应用初始化器；其幂等/隔离行为的数据库验证仍留在最终测试阶段。
 
-- [ ] 真机数据自动注册设备。
+- [x] 真机数据自动注册设备（开发完成）。
   - 已修复异常处理：`ensureDeviceRegistered` 失败时抛出包含设备/Topic 上下文且保留 cause 的异常，不再继续写入未完成设备注册的遥测；非法 JSON payload 不再落库为空 metrics 记录，而是抛出带原始解析异常的参数错误；命令发布失败保留 PENDING 状态并记录完整异常堆栈。
 - 已完成：`ScadaDomainServiceImpl` 已从 `mes.domain.service.scada` 移至 `mes.application.scada`，测试源码同步迁移，避免将 Spring `@Service`/`ObjectProvider` 和 Jackson 实现直接放在 domain 包。设备注册与 payload 解析的异常吞没也已修复。
 - 已完成：`ScadaDomainServiceImpl` 已移除 Spring `ObjectProvider` 与 Jackson 依赖，改用 `Optional<TelemetryStore>`、`Optional<CommandPublisher>` 和应用层 `DeviceRegistrationPort`/`TelemetryPayloadParser`；新增 Jackson payload parser 与按 `DeviceRepository` Bean 条件注册的数字孪生设备注册适配器。应用服务测试源码已同步改为 mock 端口，未执行测试。
   - 已修复：遥测入库入口统一校验设备编码与 topic；JSON payload 解析只将明确的 `IllegalArgumentException` 映射为 400，不再把解析器意外运行时异常伪装成客户端参数错误；JSON null/非对象 payload 明确拒绝。设备自动注册失败使用独立 `DeviceRegistrationException`，SCADA 控制器将其映射为 503，避免把数据库/注册基础设施故障错误映射为 409。
   - 已修复：设备自动注册仅在数据库唯一键冲突时重新查询并将并发创建视为幂等成功；其他持久化异常不再通过“重新查询到设备已存在”而被吞掉，保留原始 cause。`devices.device_code` 已有数据库唯一约束。
-  - 已实现：`DigitalTwinDeviceRegistrationAdapter` 对 Spring `TransientDataAccessException` 最多重试 3 次，退避 100ms/200ms；仅重试瞬时数据库异常，唯一键并发冲突通过按设备编码重新查询实现幂等成功，其他异常立即失败并保留 cause；等待期间线程被中断时恢复中断标记并终止注册。遗留：补充新设备注册、已有 DEMO/REAL 设备处理、并发重复注册及瞬时异常重试测试。
+  - 已实现：`DigitalTwinDeviceRegistrationAdapter` 对 Spring `TransientDataAccessException` 最多重试 3 次，退避 100ms/200ms；仅重试瞬时数据库异常，唯一键并发冲突通过按设备编码重新查询实现幂等成功，其他异常立即失败并保留 cause；等待期间线程被中断时恢复中断标记并终止注册。测试任务：补充新设备注册、已有 DEMO/REAL 设备处理、并发重复注册及瞬时异常重试测试。
 
-- [ ] 修吞异常。
+- [x] 修复异常吞噬（开发完成）。
   - 已修复（gateway）：API Key 验证 Dubbo RPC 不可用时不再返回 null 并伪装成 401 凭据错误，改为 HTTP 503；明确区分服务不可用与 API Key/Secret 无效。
   - 已修复（gateway）：CategoryClient 和 InventoryClient 的 Dubbo 查询失败不再返回空 map/list/connection 伪装成无数据，改为抛出带原始 cause 的 `BusinessException(SYSTEM_ERROR)`，与 UserClient、OrderClient、ProductClient 的错误传播行为保持一致。
   - 已修复（common/data-pipeline）：LogQueryService 在 RocksDB 打开、查询或统计失败时不再返回空列表/零统计，启用功能后初始化失败会直接终止启动；LineageRepository 的节点/边/列血缘读写和 JSON 序列化/反序列化失败不再吞异常或返回空数据，统一保留原始 cause 并向调用方抛出。
   - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
 - 已补齐：demo 种子初始化为车间、产线、设备、告警四个步骤记录开始/完成/失败日志和耗时；失败日志保留完整堆栈，且仍 fail-fast 终止启动。
-  - 已完成设计评估：demo seed 只应对明确的瞬时数据库异常重试；命令服务步骤可能包含多次持久化和事件发布，整步盲目重试可能重复发布事件或覆盖已存在数据。当前保留非瞬时异常 fail-fast 并终止 demo 启动，避免在部分初始化后继续提供不完整演示环境；待把各步骤改成可重复执行且明确区分 DEMO/REAL 数据后，再在持久化边界增加有界瞬时重试。遗留：现有 `DigitalTwinDevDataInitializerTest` 仍断言异常被吞掉并继续启动，与当前 fail-fast 实现相反；在最终测试阶段修正测试契约并补充瞬时/非瞬时异常分类测试。
+  - 已完成设计评估：demo seed 只应对明确的瞬时数据库异常重试；命令服务步骤可能包含多次持久化和事件发布，整步盲目重试可能重复发布事件或覆盖已存在数据。当前保留非瞬时异常 fail-fast 并终止 demo 启动，避免在部分初始化后继续提供不完整演示环境；待把各步骤改成可重复执行且明确区分 DEMO/REAL 数据后，再在持久化边界增加有界瞬时重试。测试任务：现有 `DigitalTwinDevDataInitializerTest` 仍断言异常被吞掉并继续启动，与当前 fail-fast 实现相反；在最终测试阶段修正测试契约并补充瞬时/非瞬时异常分类测试。
 
 - [x] 领域层去框架依赖。
   - 已完成：`ScadaDomainServiceImpl` 已迁移至 application 层，使用 `Optional<TelemetryStore>`/`Optional<CommandPublisher>` 与 `DeviceRegistrationPort`/`TelemetryPayloadParser`；Jackson 和 DeviceRepository 仅留在 infrastructure adapter，应用服务不再直接依赖 Spring `ObjectProvider` 或 Jackson。
@@ -350,9 +351,9 @@
 - 已完成：`dispatchCommand()` 将持久化登记与 MQTT 发布处理拆分，发布器不可用/返回 false/抛异常时均保持 PENDING，成功接受后才更新为 SENT。
   - 已完成：`ScadaDomainServiceImpl` 当前业务方法均保持短小；payload parser 的 `IllegalArgumentException` 才映射为客户端参数错误，意外运行时异常继续向上传播；设备注册失败使用独立异常并映射为 503，避免伪装成客户端冲突。SCADA 应用服务与领域实体/仓储端口分层，框架和 Jackson 依赖位于应用/基础设施边界；自动化回归仍留待最终测试阶段。
 
-- [ ] 消除重复 bean。
+- [ ] 消除重复 bean（仅剩测试验证）。
   - 问题（MEDIUM）：有 `ApplicationContextRunner` 测试，但未证明完整生产上下文中不存在同类型的自动装配冲突，且任务关联改动仍引入 framework-aware domain service。
-  - 建议：补启用/禁用组合的完整应用上下文测试，并完成领域层端口化后再验收。
+  - 测试任务：补启用/禁用组合的完整生产应用上下文测试，证明不存在同类型自动装配冲突；领域层端口化已完成，剩余不属于开发缺口。
 
 - [ ] 日志降噪与能力建模。
   - 已修复：MQTT telemetry 消息处理日志现在保留异常对象与完整堆栈；MQTT subscriber 连接失败不再吞掉异常，连接失败时关闭并清空 client；`TelemetrySourceIngestService` 对已显式启用的 source 启动失败改为 fail-fast，避免日志显示失败却继续将服务标记为正常启动。
