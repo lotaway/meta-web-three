@@ -2,6 +2,7 @@ package com.metawebthree.mes.infrastructure.mqtt;
 
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.*;
+import org.eclipse.paho.client.mqttv3.MqttCallbackExtended;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.eclipse.paho.client.mqttv3.persist.MqttDefaultFilePersistence;
 
@@ -57,21 +58,51 @@ public class MqttTelemetrySubscriber {
             MqttClientPersistence persistence = cleanSession
                 ? new MemoryPersistence()
                 : new MqttDefaultFilePersistence(persistenceDirectory);
+            if (client != null && client.isConnected()) return;
             client = new MqttClient(brokerUrl, clientId, persistence);
             client.setManualAcks(true);
+            client.setCallback(new MqttCallbackExtended() {
+                @Override
+                public void connectComplete(boolean reconnect, String serverURI) {
+                    if (!reconnect) return;
+                    try {
+                        subscribeToTopics();
+                        log.info("MQTT subscriber reconnected to {} and restored subscriptions {}", serverURI, topicFilters);
+                    } catch (MqttException e) {
+                        log.error("Failed to restore MQTT subscriptions after reconnect", e);
+                    }
+                }
+
+                @Override
+                public void connectionLost(Throwable cause) {
+                    log.warn("MQTT subscriber connection lost for {}", brokerUrl, cause);
+                }
+
+                @Override
+                public void messageArrived(String topic, MqttMessage message) {
+                }
+
+                @Override
+                public void deliveryComplete(IMqttDeliveryToken token) {
+                }
+            });
             MqttConnectOptions opts = new MqttConnectOptions();
             opts.setCleanSession(cleanSession);
             opts.setAutomaticReconnect(true);
             opts.setConnectionTimeout(30);
             opts.setKeepAliveInterval(60);
             client.connect(opts);
-            for (String topicFilter : topicFilters) {
-                client.subscribe(topicFilter, this::handleMessage);
-            }
+            subscribeToTopics();
             log.info("MQTT subscriber connected to {} subscribed to {}", brokerUrl, topicFilters);
         } catch (MqttException e) {
             closeAfterConnectionFailure(e);
             throw new IllegalStateException("MQTT subscriber connection failed for " + brokerUrl, e);
+        }
+    }
+
+    private void subscribeToTopics() throws MqttException {
+        for (String topicFilter : topicFilters) {
+            client.subscribe(topicFilter, this::handleMessage);
         }
     }
 
