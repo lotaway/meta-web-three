@@ -23,7 +23,7 @@ const dashboardData = ref<RealTimeDashboardDTO>({
 })
 
 let refreshTimer: ReturnType<typeof setInterval> | null = null
-const REFRESH_INTERVAL = 30000 // 30 seconds
+const REFRESH_INTERVAL = 30000
 
 const getDashboardData = async () => {
   loading.value = true
@@ -74,7 +74,7 @@ const handleFullScreen = () => {
 
 onMounted(() => {
   getDashboardData()
-  // Auto refresh every 30 seconds
+
   refreshTimer = setInterval(() => {
     getDashboardData()
   }, REFRESH_INTERVAL)
@@ -101,7 +101,6 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- Key Metrics Row -->
     <el-row :gutter="20" class="metrics-row">
       <el-col :span="6">
         <div class="metric-card">
@@ -135,7 +134,6 @@ onUnmounted(() => {
       </el-col>
     </el-row>
 
-    <!-- Alerts Row -->
     <el-row :gutter="20" class="alerts-row">
       <el-col :span="8">
         <div class="alert-card pending-orders">
@@ -166,7 +164,6 @@ onUnmounted(() => {
       </el-col>
     </el-row>
 
-    <!-- Charts Row -->
     <el-row :gutter="20" class="charts-row">
       <el-col :span="12">
         <div class="chart-card">
@@ -211,7 +208,6 @@ onUnmounted(() => {
       </el-col>
     </el-row>
 
-    <!-- Bottom Row -->
     <el-row :gutter="20" class="bottom-row">
       <el-col :span="12">
         <div class="chart-card">
