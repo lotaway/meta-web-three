@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Linking,
+  Share,
 } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,17 +16,17 @@ import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import { API_BASE_URL } from '@/api/generated'
+import { apiClient } from '@/src/lib/api'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
 type AppRouter = ReturnType<typeof useRouter>
 type OrderId = ReturnType<typeof useLocalSearchParams>['id']
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
-type SetTraces = React.Dispatch<React.SetStateAction<any[]>>
+type SetTraces = React.Dispatch<React.SetStateAction<LogisticsTrace[]>>
 
 interface LogisticsTrace {
-  id: number
+  id: string
   time: string
   content: string
   status?: number
@@ -38,46 +40,125 @@ interface LogisticsInfo {
 
 type SetLogisticsInfo = React.Dispatch<React.SetStateAction<LogisticsInfo>>
 
-function mapLogisticsInfo(data: any): LogisticsInfo {
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null
+}
+
+function toText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return ''
+}
+
+function mapLogisticsResponse(value: unknown): { available: boolean; logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
+  const envelope = asRecord(value)
+  if (envelope && envelope.code !== undefined && String(envelope.code) !== '0000') {
+    throw new Error(toText(envelope.message) || 'Logistics request failed')
+  }
+  const data = asRecord(envelope?.data ?? value)
+  const available = data?.available === true
+  if (!available) {
+    return {
+      available: false,
+      logisticsInfo: { company: '', trackingNo: '', phone: '' },
+      traces: []
+    }
+  }
+  const traces = Array.isArray(data?.traces)
+    ? data.traces.flatMap((item): LogisticsTrace[] => {
+        const trace = asRecord(item)
+        if (!trace) return []
+        const id = toText(trace.id)
+        const time = toText(trace.time)
+        const content = toText(trace.content)
+        if (!id || !time || !content) return []
+        return [{
+          id,
+          time,
+          content,
+          status: typeof trace.status === 'number' ? trace.status : undefined
+        }]
+      })
+    : []
   return {
-    company: data.company || '',
-    trackingNo: data.trackingNo || '',
-    phone: data.phone || '',
+    available: true,
+    logisticsInfo: {
+      company: toText(data?.company),
+      trackingNo: toText(data?.trackingNo),
+      phone: toText(data?.phone)
+    },
+    traces
   }
 }
 
-async function loadLogisticsData(orderId: OrderId, setTraces: SetTraces, setLogisticsInfo: SetLogisticsInfo, setLoading: SetBoolean): Promise<void> {
-  if (!orderId) return
+function normalizeOrderId(orderId: OrderId): string | undefined {
+  const value = Array.isArray(orderId) ? orderId[0] : orderId
+  return typeof value === 'string' && value.trim() ? value : undefined
+}
+
+async function loadLogisticsData(
+  orderId: OrderId,
+  setTraces: SetTraces,
+  setLogisticsInfo: SetLogisticsInfo,
+  setAvailable: SetBoolean,
+  setLoading: SetBoolean,
+  t: Translate
+): Promise<void> {
+  const id = normalizeOrderId(orderId)
+  if (!id) {
+    setLoading(false)
+    return
+  }
+  setAvailable(false)
+  setLogisticsInfo({ company: '', trackingNo: '', phone: '' })
+  setTraces([])
   setLoading(true)
   try {
-    const response = await fetch(`${API_BASE_URL}/mall-trade-service/order/${orderId}/logistics`)
-    const result = await response.json()
-    if (result.data) {
-      setLogisticsInfo(mapLogisticsInfo(result.data))
-      setTraces(result.data.traces || [])
-    }
-  } catch (error) {
-    console.error('Failed to load logistics:', error)
-    Alert.alert('Error', 'Failed to load the logistics.')
+    const response = await apiClient.get<unknown>(`/mall-trade-service/order/${encodeURIComponent(id)}/logistics`)
+    const data = mapLogisticsResponse(response)
+    setLogisticsInfo(data.logisticsInfo)
+    setAvailable(data.available)
+    setTraces(data.traces)
+  } catch {
+    Alert.alert(t('common.error'), t('logistics.load_failed'))
   } finally {
     setLoading(false)
   }
 }
 
 function useLogisticsState() {
-  const [traces, setTraces] = useState<any[]>([])
+  const [traces, setTraces] = useState<LogisticsTrace[]>([])
   const [loading, setLoading] = useState(true)
+  const [available, setAvailable] = useState(false)
   const [logisticsInfo, setLogisticsInfo] = useState<LogisticsInfo>({ company: '', trackingNo: '', phone: '' })
-  return { traces, setTraces, loading, setLoading, logisticsInfo, setLogisticsInfo }
+  return { traces, setTraces, loading, setLoading, available, setAvailable, logisticsInfo, setLogisticsInfo }
 }
 
 type LogisticsState = ReturnType<typeof useLogisticsState>
 
-function createLogisticsActions(router: AppRouter, state: LogisticsState) {
+function createLogisticsActions(router: AppRouter, state: LogisticsState, t: Translate) {
   return {
     onBack: () => router.back(),
-    onCopyTrackingNo: () => console.log('Copy:', state.logisticsInfo.trackingNo),
-    onCallDelivery: () => console.log('Call:', state.logisticsInfo.phone),
+    onShareTrackingNo: async () => {
+      const trackingNo = state.logisticsInfo.trackingNo
+      if (!trackingNo) return
+      try {
+        await Share.share({ message: trackingNo })
+      } catch {
+        Alert.alert(t('common.error'), t('logistics.share_failed'))
+      }
+    },
+    onCallDelivery: async () => {
+      const phone = state.logisticsInfo.phone
+      if (!phone) return
+      try {
+        await Linking.openURL(`tel:${phone}`)
+      } catch {
+        Alert.alert(t('common.error'), t('logistics.call_failed'))
+      }
+    },
   }
 }
 
@@ -91,23 +172,24 @@ function useLogisticsController() {
   const params = useLocalSearchParams()
   const orderId = params.id
   const state = useLogisticsState()
-  const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setLoading)
+  const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setAvailable, state.setLoading, t)
   useEffect(() => { loadLogistics() }, [orderId])
-  return { t, colors, ...state, ...createLogisticsActions(router, state) }
+  return { t, colors, ...state, ...createLogisticsActions(router, state, t) }
 }
 
 interface LogisticsViewProps extends LogisticsActions {
   colors: AppColors
   t: Translate
-  traces: any[]
+  traces: LogisticsTrace[]
   loading: boolean
+  available: boolean
   logisticsInfo: LogisticsInfo
 }
 
 function LogisticsHeader({ colors, t, onBack }: Pick<LogisticsViewProps, 'colors' | 't' | 'onBack'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('logistics.title')}</Text>
@@ -126,13 +208,14 @@ interface LogisticsInfoRowProps {
 }
 
 function LogisticsInfoRow({ icon, label, value, actionLabel, onAction, colors }: LogisticsInfoRowProps) {
+  if (!value) return null
   return (
     <View style={styles.logisticsRow}>
       <IconSymbol name={icon} size={20} color={colors.primary} />
       <Text style={[styles.logisticsLabel, { color: colors.textSecondary }]}>{label}</Text>
       <Text style={[styles.logisticsValue, { color: colors.text }]}>{value}</Text>
       {!!actionLabel && (
-        <TouchableOpacity style={styles.copyBtn} onPress={onAction}>
+        <TouchableOpacity style={styles.copyBtn} onPress={onAction} accessibilityRole="button" accessibilityLabel={actionLabel}>
           <Text style={[styles.copyBtnText, { color: colors.primary }]}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
@@ -140,11 +223,11 @@ function LogisticsInfoRow({ icon, label, value, actionLabel, onAction, colors }:
   )
 }
 
-function LogisticsInfoCard({ colors, t, logisticsInfo, onCopyTrackingNo, onCallDelivery }: LogisticsViewProps) {
+function LogisticsInfoCard({ colors, t, logisticsInfo, onShareTrackingNo, onCallDelivery }: LogisticsViewProps) {
   return (
     <View style={[styles.logisticsInfo, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
       <LogisticsInfoRow icon="shippingbox" label={t('logistics.company')} value={logisticsInfo.company} colors={colors} />
-      <LogisticsInfoRow icon="doc" label={t('logistics.tracking_no')} value={logisticsInfo.trackingNo} actionLabel={t('logistics.copy')} onAction={onCopyTrackingNo} colors={colors} />
+      <LogisticsInfoRow icon="doc" label={t('logistics.tracking_no')} value={logisticsInfo.trackingNo} actionLabel={t('logistics.share')} onAction={onShareTrackingNo} colors={colors} />
       <LogisticsInfoRow icon="phone" label={t('logistics.phone')} value={logisticsInfo.phone} actionLabel={t('logistics.call')} onAction={onCallDelivery} colors={colors} />
     </View>
   )
@@ -158,11 +241,11 @@ function LoadingState({ colors }: { colors: AppColors }) {
   )
 }
 
-function EmptyTraces({ colors, t }: { colors: AppColors; t: Translate }) {
+function EmptyTraces({ colors, message }: { colors: AppColors; message: string }) {
   return (
     <View style={styles.emptyContainer}>
       <IconSymbol name="shippingbox" size={60} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('logistics.no_traces')}</Text>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{message}</Text>
     </View>
   )
 }
@@ -198,7 +281,7 @@ function TraceItem({ item, index, total, colors }: { item: LogisticsTrace; index
   )
 }
 
-function TraceList({ traces, colors }: { traces: any[]; colors: AppColors }) {
+function TraceList({ traces, colors }: { traces: LogisticsTrace[]; colors: AppColors }) {
   return (
     <FlatList
       data={traces}
@@ -212,15 +295,17 @@ function TraceList({ traces, colors }: { traces: any[]; colors: AppColors }) {
 }
 
 function LogisticsView(props: LogisticsViewProps) {
-  const { colors, traces, loading } = props
+  const { colors, traces, loading, available, logisticsInfo, t } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <LogisticsHeader {...props} />
-      <LogisticsInfoCard {...props} />
+      {available && (logisticsInfo.company || logisticsInfo.trackingNo || logisticsInfo.phone) && <LogisticsInfoCard {...props} />}
       {loading ? (
         <LoadingState colors={colors} />
+      ) : !available ? (
+        <EmptyTraces colors={colors} message={t('logistics.unavailable')} />
       ) : traces.length === 0 ? (
-        <EmptyTraces colors={colors} t={props.t} />
+        <EmptyTraces colors={colors} message={t('logistics.no_traces')} />
       ) : (
         <TraceList traces={traces} colors={colors} />
       )}

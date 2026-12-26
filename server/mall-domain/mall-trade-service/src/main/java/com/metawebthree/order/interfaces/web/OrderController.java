@@ -20,9 +20,7 @@ import com.metawebthree.order.domain.model.AdminOrderDO;
 import com.metawebthree.order.domain.model.OrderReturnApply;
 import com.metawebthree.order.infrastructure.persistence.mapper.AdminOrderMapper;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -113,33 +111,14 @@ public class OrderController {
         return ApiResponse.error(ResponseStatus.ORDER_STATUS_INVALID);
     }
 
-    @Operation(summary = "Query order logistics", description = "Get logistics company and tracking number")
+    @Operation(summary = "Query order logistics", description = "Get persisted logistics information for an order")
     @GetMapping("/{id}/logistics")
-    public ApiResponse<?> getLogistics(@PathVariable("id") Long id) {
-        Map<String, Object> logistics = new HashMap<>();
-        logistics.put("company", "顺丰速运");
-        logistics.put("trackingNo", "SF1234567890");
-        logistics.put("phone", "95338");
-        
-        List<Map<String, Object>> traces = new ArrayList<>();
-        traces.add(createTrace("1", "2024-01-15 14:30:00", "已签收，签收人：本人，感谢使用顺丰速运", 3));
-        traces.add(createTrace("2", "2024-01-15 08:20:00", "快件已到达成都高新站，正在派送中，快递员：张三，电话：13800138000", 2));
-        traces.add(createTrace("3", "2024-01-14 22:15:00", "快件已到达成都转运中心，准备发往成都高新站", 1));
-        traces.add(createTrace("4", "2024-01-14 10:00:00", "快件已从深圳宝安站发出，发往成都转运中心", 1));
-        traces.add(createTrace("5", "2024-01-13 18:30:00", "快件已到达深圳宝安站", 1));
-        traces.add(createTrace("6", "2024-01-13 15:00:00", "卖家已发货，快递公司：顺丰速运，运单号：SF1234567890", 1));
-        logistics.put("traces", traces);
-        
-        return ApiResponse.success(logistics);
-    }
-    
-    private Map<String, Object> createTrace(String id, String time, String content, int status) {
-        Map<String, Object> trace = new HashMap<>();
-        trace.put("id", id);
-        trace.put("time", time);
-        trace.put("content", content);
-        trace.put("status", status);
-        return trace;
+    public ApiResponse<Map<String, Object>> getLogistics(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @PathVariable("id") Long id) {
+        return orderService.getOrderDetail(id, userId)
+                .map(order -> ApiResponse.success(Map.<String, Object>of("available", false)))
+                .orElseGet(() -> ApiResponse.error(ResponseStatus.ORDER_NOT_FOUND));
     }
 
     @PostMapping("/delete/{id}")
