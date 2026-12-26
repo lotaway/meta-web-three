@@ -5,9 +5,9 @@ import com.metawebthree.common.annotations.RequirePermission;
 import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.mes.application.telemetry.TelemetryFailureService;
 import com.metawebthree.mes.domain.entity.scada.DeviceCommand;
+import com.metawebthree.mes.domain.entity.scada.TelemetryFailure;
 import com.metawebthree.mes.domain.entity.scada.DeviceCommand.CommandType;
 import com.metawebthree.mes.domain.entity.scada.TelemetryRecord;
-import com.metawebthree.mes.infrastructure.persistence.dataobject.ScadaTelemetryFailureDO;
 import com.metawebthree.mes.domain.repository.scada.DeviceCommandRepository;
 import com.metawebthree.mes.domain.repository.scada.TelemetryRecordRepository;
 import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
@@ -63,7 +63,7 @@ public class ScadaController {
 
     @GetMapping("/telemetry/failures")
     @RequirePermission(MesPermissions.SCADA_TELEMETRY_READ)
-    public ResponseEntity<List<ScadaTelemetryFailureDO>> getTelemetryFailures(
+    public ResponseEntity<List<TelemetryFailure>> getTelemetryFailures(
             @RequestParam(defaultValue = "100") int limit) {
         return ResponseEntity.ok(telemetryFailureService.findOpen(limit));
     }
