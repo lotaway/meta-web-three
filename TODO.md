@@ -294,7 +294,10 @@
   - 已修复：`ALERT_CREATED` Kafka payload 复用完整领域告警字段（alertId/code/device/workshop/level/type/title/description/status/occurredAt/createdAt）；`PRODUCTION_OUTPUT_UPDATED` Kafka payload 与 WebSocket 共用完整 lineCode/output/stats 数据，前端可直接消费而无需回查。
   - 已修复（admin WebSocket）：`useDigitalTwinEvents` 在手动断开或组件卸载后不再自动重连；连接中/已连接时阻止重复建连，并忽略旧 socket 的生命周期回调，避免重复连接与卸载后后台重连。代码已合并，自动化验证留待最终测试阶段。
   - 已修复（Kafka 消费重试）：`DigitalTwinKafkaConsumer` 不再吞掉处理异常；事件 payload 统一校验为 JSON object，库存异常检测和预测处理失败会向 Spring Kafka 传播；将 DLT handler 移入包含 `@RetryableTopic` 的 listener 类，确保失败消息在 3 次尝试后进入对应 DLT topic，并记录原 topic、错误和 payload。
-- 遗留（MEDIUM）：65 种事件仍只有 5 个 payload 类；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者；
+- 已修复（event-sdk）：`BaseEvent` 增加 Jackson any-setter/any-getter，将未定义为专用 DTO 的事件字段保存在 `additionalProperties`，避免反序列化时因 `ignoreUnknown` 丢失业务 payload；保留原七参数构造器并修复 SuperBuilder 默认 eventId/timestamp/version。
+- 已修复（event-sdk）：`KafkaEventConsumer` 不再通过线程池异步执行 handler；改为在 Kafka listener 线程同步调用，使 handler 异常能够传播到 Kafka container 的错误处理链，而不是提交 offset 后在 Future 中丢失。
+- 已实现（event-sdk）：通用 `KafkaEventConsumer` 增加 3 次有界消费尝试、指数退避和同类 listener 的 DLT handler；DLT 日志仅记录 topic、错误和 payload hash，避免将事件正文中的用户数据写入日志。
+- 遗留（MEDIUM）：65 种事件仍只有 5 个专用 payload 类；其余事件通过 `BaseEvent.additionalProperties` 保留动态字段，尚未获得编译期 schema 校验；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者。后续按事件契约逐类补 DTO，并为客户端确定实际需要订阅的事件范围；Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
 
 
 ### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
