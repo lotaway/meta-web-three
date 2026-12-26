@@ -35,7 +35,6 @@ const getList = async () => {
   listLoading.value = true
   try {
     const response = await getProductListAPI(listQuery.value)
-    listLoading.value = false
     list.value = response.data.list
     total.value = response.data.total
   } catch {
@@ -397,8 +396,6 @@ const verifyStatusFilter = (value: number) => {
         <el-table-column :label="t('product.verifyStatus')" width="100" align="center">
           <template #default="scope">
             <p>{{ verifyStatusFilter(scope.row.verifyStatus) }}</p>
-            <p>
-            </p>
           </template>
         </el-table-column>
         <el-table-column :label="t('product.operation')" width="160" align="center">
