@@ -1,6 +1,7 @@
 import React from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
 import { Colors } from '@/constants/Colors'
+import { useTranslation } from 'react-i18next'
 
 interface AvailableCoupon {
   id: number
@@ -28,8 +29,8 @@ interface SummarySectionProps {
   onSubmit: () => void
 }
 
-function OrderTotal({ orderInfo, selectedCoupon, colors }: {
-  orderInfo: OrderInfo; selectedCoupon: AvailableCoupon | null; colors: typeof Colors.light
+function OrderTotal({ orderInfo, selectedCoupon, colors, t }: {
+  orderInfo: OrderInfo; selectedCoupon: AvailableCoupon | null; colors: typeof Colors.light; t: ReturnType<typeof useTranslation>['t']
 }) {
   return (
     <View style={styles.footerTotal}>
@@ -37,7 +38,7 @@ function OrderTotal({ orderInfo, selectedCoupon, colors }: {
         <Text style={[styles.footerDiscount, { color: colors.fontColorDisabled }]}>¥{orderInfo.amount.toFixed(2)} - ¥{selectedCoupon.amount.toFixed(2)}</Text>
       )}
       <Text style={[styles.footerLabel, { color: colors.fontColorDark }]}>
-        实付:
+        {t('orders.pay_amount')}:
       </Text>
       <Text style={[styles.footerAmount, { color: colors.primary }]}>
         ¥{(orderInfo.amount - (selectedCoupon?.amount ?? 0)).toFixed(2)}
@@ -46,27 +47,31 @@ function OrderTotal({ orderInfo, selectedCoupon, colors }: {
   )
 }
 
-function PayButton({ paying, colors, onSubmit }: {
-  paying: boolean; colors: typeof Colors.light; onSubmit: () => void
+function PayButton({ paying, colors, onSubmit, t }: {
+  paying: boolean; colors: typeof Colors.light; onSubmit: () => void; t: ReturnType<typeof useTranslation>['t']
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={paying ? t('orders.payment_processing') : t('orders.pay')}
+      accessibilityState={{ disabled: paying }}
       style={[styles.payButton, { backgroundColor: paying ? colors.fontColorDisabled : colors.primary }]}
       onPress={onSubmit}
       disabled={paying}
     >
       <Text style={styles.payButtonText}>
-        {paying ? '支付中...' : `立即支付`}
+        {paying ? t('orders.payment_processing') : t('orders.pay')}
       </Text>
     </TouchableOpacity>
   )
 }
 
 export default function SummarySection({ orderInfo, selectedCoupon, paying, colors, onSubmit }: SummarySectionProps) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.footer, { backgroundColor: colors.background }]}>
-      <OrderTotal orderInfo={orderInfo} selectedCoupon={selectedCoupon} colors={colors} />
-      <PayButton paying={paying} colors={colors} onSubmit={onSubmit} />
+      <OrderTotal orderInfo={orderInfo} selectedCoupon={selectedCoupon} colors={colors} t={t} />
+      <PayButton paying={paying} colors={colors} onSubmit={onSubmit} t={t} />
     </View>
   )
 }
