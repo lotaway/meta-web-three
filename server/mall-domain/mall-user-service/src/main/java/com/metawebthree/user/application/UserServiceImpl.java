@@ -358,7 +358,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     @Override
     public String generateAuthCode(String telephone) {
         String authCode = String.valueOf((int) (Math.random() * 900000) + 100000);
-        log.info("生成验证码 - 手机号: {}, 验证码: {}", telephone, authCode);
+        log.info("Authentication code generated");
         // 集成 Redis 存储验证码，设置 5 分钟过期
         String key = AUTH_CODE_PREFIX + telephone;
         redisTemplate.opsForValue().set(key, authCode, AUTH_CODE_EXPIRE_SECONDS, TimeUnit.SECONDS);
@@ -369,16 +369,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         String key = AUTH_CODE_PREFIX + telephone;
         String storedCode = redisTemplate.opsForValue().get(key);
         if (storedCode == null) {
-            log.warn("验证码已过期或不存在 - 手机号: {}", telephone);
+            log.warn("Authentication code is missing or expired");
             return false;
         }
         boolean valid = storedCode.equals(authCode);
         if (valid) {
             // 验证成功后删除验证码，防止重复使用
             redisTemplate.delete(key);
-            log.info("验证码验证成功 - 手机号: {}", telephone);
+            log.info("Authentication code verified");
         } else {
-            log.warn("验证码错误 - 手机号: {}, 输入: {}", telephone, authCode);
+            log.warn("Authentication code validation failed");
         }
         return valid;
     }
@@ -397,7 +397,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             }
             user.setPassword(md5Encrypt(password));
             userMapper.updateById(user);
-            log.info("密码修改成功 - 手机号: {}", telephone);
+            log.info("Password updated");
         } catch (Exception e) {
             log.error("修改密码失败: {}", e.getMessage());
             throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Password change failed", e);
@@ -431,7 +431,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     public UserDTO validateUserByPhone(String telephone, String authCode) {
         UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), telephone);
         if (user == null) {
-            log.warn("用户不存在 - 手机号: {}", telephone);
+            log.warn("Phone authentication user lookup failed");
             return null;
         }
         
