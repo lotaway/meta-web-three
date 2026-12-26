@@ -246,6 +246,21 @@
     "load_failed_title": "错误",
     "load_failed": "加载收藏状态失败。"
   },
+  "wallet": {
+    "title": "我的钱包",
+    "availablePoints": "可用积分",
+    "pointsUnit": "分",
+    "assetDetails": "资产明细",
+    "points": "积分",
+    "growth": "成长值",
+    "commissionBalance": "佣金余额",
+    "loadFailed": "加载钱包数据失败",
+    "actions": {
+      "topUp": "积分充值",
+      "withdraw": "积分提现",
+      "transactions": "交易记录",
+    },
+  },
   "home": {
     "categories": {
       "topic": "专题",
