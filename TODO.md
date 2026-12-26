@@ -222,7 +222,8 @@
 - 已完成（admin/i18n）：首页品牌推荐和新品/热销商品管理页面的用户可见中文文案改为 `vue-i18n`，补齐中英文翻译；同时补充列表加载、添加、排序、推荐状态更新、删除失败提示，并修复热销商品列表 loading 状态未在请求失败时复位的问题。
 - 已完成（admin/i18n）：BI 销售分析、财务分析和总览页面的表格列标题、空数据提示改用 `vue-i18n`，补齐中英文 `date`、`metric`、`noData` 文案。
 - 已修复（admin/ums）：菜单列表表格列此前错误使用 `label="{{ ... }}"`，改为 Vue 动态 `:label` 绑定；菜单显隐更新失败会刷新列表并提示，删除确认取消不再误报失败，补齐中英文错误文案及未翻译菜单标题回退。
-- 已完成（admin/i18n）：管理员列表、编辑/新增表单、启用状态和角色分配弹窗全部改为中英文 i18n；补齐加载、更新、删除、保存和角色分配失败反馈，并区分用户取消与真实请求失败。 同步将库存分析和生产分析页面的空数据提示接入 `bi.noData`。
+- 已完成（admin/i18n）：管理员列表、编辑/新增表单、启用状态和角色分配弹窗全部改为中英文 i18n；补齐加载、更新、删除、保存和角色分配失败反馈，并区分用户取消与真实请求失败。
+- 已完成（admin/i18n）：AI 路线优化页面的状态、优化类型、筛选项、表格、创建弹窗及所有成功/失败提示改为中英文 i18n；状态和优化类型选项使用 computed，支持运行时切换语言。 同步将库存分析和生产分析页面的空数据提示接入 `bi.noData`。
   - 已重构（admin）：将 1,492 行 `src/router/index.ts` 的 47 条动态路由按业务域拆分为 6 个模块，主入口仅保留静态路由、动态路由聚合与 Router 实例，保持原路由顺序。
   - 已重构（admin）：拆分 payment、cash/plan、warehouse、asset/card、reporting、settlement、recommendation、blockchain/wallet 与 Pms ProductAttrDetail 页面状态逻辑至独立 composables，页面和 composable 均控制在 500 行以内；移除仅显示提示的 KYC 查看占位操作，报表导出文件名改为中英文 i18n，数字格式使用当前 locale。
 - 已修复（admin/project）：项目列表的“查看”操作改为调用现有 `getProjectById` 并展示完整只读详情，不再弹出提示占位；项目列表/删除/提交失败均提供错误反馈，确认取消不误报失败；项目页面表格、表单、校验、状态及详情文案全部接入中英文 i18n。
@@ -249,7 +250,6 @@
 - 已修复（client/chat）：WebSocket 事件数据由 `any` 改为 `unknown` 并做运行时结构校验，连接组件卸载或 session 切换时清除重连/心跳定时器、关闭旧 socket，忽略过期回调，避免离开聊天页后后台持续重连。
 - 已修复（client）：个人资料保存改用带认证拦截器和 gateway 服务前缀的 `apiClient`，移除直接 fetch 路径；资料页与钱包页返回/保存控件补充无障碍角色、标签和状态，钱包未实现的快捷操作改为非交互展示，避免无响应按钮。
 - 已修复（client）：首页品牌与商品网格接入 `useResponsive`，窄屏保持两列，宽屏扩展为四列并按可用宽度计算卡片尺寸；首页搜索、扫码、通知、品牌、限时购和商品入口补充无障碍角色与标签，中英文 locale 增加扫码/通知文案。
-- 已补齐（client/a11y）：闪购结算提交按钮声明 button 角色及 disabled/busy 状态；个人资料页移除没有事件处理的头像编辑按钮，返回/保存标签改用本地化文案。
 - 遗留（HIGH，client）：其他 TSX 文件的 a11y 标注仍稀疏；尚无溢出/横竖屏视口测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
