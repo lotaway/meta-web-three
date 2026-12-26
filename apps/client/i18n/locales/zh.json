@@ -246,6 +246,18 @@
     "load_failed_title": "错误",
     "load_failed": "加载收藏状态失败。"
   },
+  "flashCheckout": {
+    "loginRequired": "请先登录",
+    "orderFailed": "闪购下单失败",
+    "retry": "请重试",
+    "summary": "订单摘要",
+    "quantity": "商品数量",
+    "quantityUnit": "件",
+    "unitPrice": "闪购单价",
+    "totalAmount": "应付总额",
+    "submitOrder": "提交闪购订单",
+    "title": "闪购订单确认",
+  },
   "userInfo": {
     "title": "编辑资料",
     "saving": "保存中...",
