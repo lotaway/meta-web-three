@@ -230,7 +230,9 @@
     "description_placeholder": "请详细描述退款原因（选填）",
     "submit": "提交申请",
     "submit_success": "退款申请已提交",
-    "submit_failed": "提交失败，请稍后重试"
+    "submit_failed": "提交失败，请稍后重试",
+    "add_image": "添加凭证图片",
+    "remove_image": "删除凭证图片"
   },
   "favorites": {
     "title": "我的收藏",
