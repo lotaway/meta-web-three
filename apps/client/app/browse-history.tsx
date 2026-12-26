@@ -55,7 +55,7 @@ async function loadHistoryData(setProducts: React.Dispatch<React.SetStateAction<
 }
 
 async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, t: Translate, userId: number | null) {
-  if (!userId) return {
+  if (!userId) return
   try {
     const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory', {
       params: { productId }
@@ -68,7 +68,7 @@ async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<
 }
 
 function useBrowseHistoryState() {
-  const [products, setProducts] = useState<ProductDTO[]>([])
+  const [products, setProducts] = useState<ReadHistoryItem[]>([])
   const [loading, setLoading] = useState(true)
   return { products, setProducts, loading, setLoading }
 }
@@ -183,7 +183,7 @@ function EmptyHistory({ colors, t }: Pick<HistoryController, 'colors' | 't'>) {
   )
 }
 
-function ProductItem({ item, colors, handleProductPress, handleDelete, t }: Pick<HistoryController, 'colors' | 'handleProductPress' | 'handleDelete' | 't'> & { item: ProductDTO }) {
+function ProductItem({ item, colors, handleProductPress, handleDelete, t }: Pick<HistoryController, 'colors' | 'handleProductPress' | 'handleDelete' | 't'> & { item: ReadHistoryItem }) {
   return (
     <View style={[styles.productItem, { backgroundColor: colors.card }]}>
       <TouchableOpacity
@@ -290,15 +290,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 4
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8
-  },
-  price: {
-    fontSize: 18,
-    fontWeight: 'bold'
   },
   deleteBtn: { padding: 8 }
 })
