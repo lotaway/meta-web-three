@@ -10,7 +10,6 @@ import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
@@ -31,9 +30,6 @@ public class DigitalTwinKafkaConsumer {
     private final DigitalTwinWebSocketHandler webSocketHandler;
     private final WarehouseAIService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    @Value("${digital-twin.kafka.topic-prefix:digital-twin}")
-    private String topicPrefix;
 
     public DigitalTwinKafkaConsumer(
             DigitalTwinWebSocketHandler webSocketHandler,
@@ -164,16 +160,11 @@ public class DigitalTwinKafkaConsumer {
     }
 
     private void processMessage(String topic, String message) {
-        parseJson(message);
-        String logicalTopic = stripTopicPrefix(topic);
-        String messageId = extractMessageId(message);
+        JsonNode payload = parseJson(message);
+        String logicalTopic = topic;
+        String messageId = extractMessageId(payload, message);
         logger.info("Received digital twin event: topic={}, eventId={}", logicalTopic, messageId);
         dispatchToHandler(logicalTopic, message);
-    }
-
-    private String stripTopicPrefix(String topic) {
-        String prefix = topicPrefix + ".";
-        return topic != null && topic.startsWith(prefix) ? topic.substring(prefix.length()) : topic;
     }
 
     /**
@@ -181,8 +172,9 @@ public class DigitalTwinKafkaConsumer {
      * instead of receiving an opaque JSON string it must parse and enrich.
      */
     private void broadcast(String eventType, String message) {
-        Map<String, Object> data = objectMapper.convertValue(parseJson(message), Map.class);
-        data.putIfAbsent("eventId", extractMessageId(message));
+        JsonNode payload = parseJson(message);
+        Map<String, Object> data = objectMapper.convertValue(payload, Map.class);
+        data.putIfAbsent("eventId", extractMessageId(payload, message));
         data.putIfAbsent("eventType", eventType);
         data.putIfAbsent("timestamp", System.currentTimeMillis());
         webSocketHandler.broadcast(Map.of("type", eventType, "data", data));
@@ -304,8 +296,7 @@ public class DigitalTwinKafkaConsumer {
         broadcast("SHELF_STATUS_CHANGED", message);
     }
 
-    private String extractMessageId(String message) {
-        JsonNode node = parseJson(message);
+    private String extractMessageId(JsonNode node, String message) {
         for (String field : new String[]{"messageId", "id", "eventId"}) {
             String value = node.path(field).asText();
             if (!value.isBlank()) return value;
