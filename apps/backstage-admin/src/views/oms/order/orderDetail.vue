@@ -1,370 +1,49 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useI18n } from 'vue-i18n'
-import { ElMessage, ElMessageBox, type CascaderOption } from 'element-plus'
 import { Warning } from '@element-plus/icons-vue'
-import { getOrderDetailByIdAPI, orderUpdateReceiverInfoAPI, orderUpdateMoneyInfoAPI, orderUpdateCloseAPI, orderUpdateNoteAPI, orderDeleteByIdsAPI } from '@/apis/order'
+import { useI18n } from 'vue-i18n'
+import type { CascaderOption } from 'element-plus'
 import LogisticsDialog from '@/views/oms/order/components/logisticsDialog.vue'
-import type { OmsOrder, OmsOrderDetail, OmsReceiverInfoParam } from '@/types/order'
 import { formatDateTime } from '@/utils/datetime'
 import { pcaTextArr } from 'element-china-area-data'
+import { useOrderDetail } from './useOrderDetail'
 
 const { t } = useI18n()
 
-// Get route object
-const router = useRouter()
-const route = useRoute()
-
-// Order ID
-const id = ref<number>()
-// Order detail data
-const order = ref<OmsOrderDetail>({} as OmsOrderDetail)
-
-// Get order details after mount
-onMounted(async () => {
-  id.value = Number(route.query.id)
-  const res = await getOrderDetailByIdAPI(id.value!)
-  order.value = res.data
-})
-
-// Edit-recipient dialog visibility
-const receiverDialogVisible = ref(false)
-// Recipient information
-const receiverInfo = ref<OmsReceiverInfoParam>({} as OmsReceiverInfoParam)
-// Currently selected province/city/district cascade
-const selectedRegions = ref<string[]>([])
-
-// Edit-fee dialog visibility
-const moneyDialogVisible = ref(false)
-// Fee information
-const moneyInfo = ref({ orderId: 0, freightAmount: 0, discountAmount: 0, status: 0 })
-
-// Send-internal-message dialog visibility
-const messageDialogVisible = ref(false)
-// Internal message content
-const message = ref({ title: '', content: '' })
-
-// Close-order dialog visibility
-const closeDialogVisible = ref(false)
-// Close-order information
-const closeInfo = ref({ note: '', id: 0 })
-
-// Order-remark dialog visibility
-const markOrderDialogVisible = ref(false)
-// Order-remark information
-const markInfo = ref({ id: 0, note: '' })
-
-// Logistics dialog visibility
-const logisticsDialogVisible = ref(false)
-
-// Format empty values
-const formatNull = (value: string | undefined) => {
-  if (!value) {
-    return t('oms.order.detail.cellNoData')
-  } else {
-    return value
-  }
-}
-
-// Format long text
-const formatLongText = (value: string | undefined) => {
-  if (!value) {
-    return t('oms.order.detail.cellNoData')
-  } else if (value.length > 8) {
-    return value.substring(0, 8) + '...'
-  } else {
-    return value
-  }
-}
-
-// Format payment method
-const formatPayType = (value: number) => {
-  if (value === 1) {
-    return t('oms.order.detail.payTypeAlipay')
-  } else if (value === 2) {
-    return t('oms.order.detail.payTypeWechat')
-  } else {
-    return t('oms.order.detail.payTypeUnpaid')
-  }
-}
-
-// Format order source
-const formatSourceType = (value: number) => {
-  if (value === 1) {
-    return t('oms.order.detail.sourceTypeAPP')
-  } else {
-    return t('oms.order.detail.sourceTypePC')
-  }
-}
-
-// Format order type
-const formatOrderType = (value: number) => {
-  if (value === 1) {
-    return t('oms.order.detail.orderTypeFlash')
-  } else {
-    return t('oms.order.detail.orderTypeNormal')
-  }
-}
-
-// Format address
-const formatAddress = (order: OmsOrder) => {
-  let str = order.receiverProvince || ''
-  if (order.receiverCity != null) {
-    str += "  " + order.receiverCity
-  }
-  str += "  " + (order.receiverRegion || '')
-  str += "  " + (order.receiverDetailAddress || '')
-  return str
-}
-
-// Format order status
-const formatStatus = (value: number) => {
-  if (value === 1) {
-    return t('oms.order.detail.statusPendingDeliver')
-  } else if (value === 2) {
-    return t('oms.order.detail.statusDelivered')
-  } else if (value === 3) {
-    return t('oms.order.detail.statusCompleted')
-  } else if (value === 4) {
-    return t('oms.order.detail.statusClosed')
-  } else if (value === 5) {
-    return t('oms.order.detail.statusInvalid')
-  } else {
-    return t('oms.order.detail.statusPendingPay')
-  }
-}
-
-// Format payment status
-const formatPayStatus = (value: number) => {
-  if (value === 0) {
-    return t('oms.order.detail.payStatusUnpaid')
-  } else if (value === 4) {
-    return t('oms.order.detail.payStatusRefunded')
-  } else {
-    return t('oms.order.detail.payStatusPaid')
-  }
-}
-
-// Format shipment status
-const formatDeliverStatus = (value: number) => {
-  if (value === 0 || value === 1) {
-    return t('oms.order.detail.deliverStatusNotDelivered')
-  } else {
-    return t('oms.order.detail.deliverStatusDelivered')
-  }
-}
-
-// Format product attributes
-const formatProductAttr = (value: string) => {
-  if (value == null) {
-    return ''
-  } else {
-    const attr = JSON.parse(value)
-    let result = ''
-    for (let i = 0; i < attr.length; i++) {
-      result += attr[i].key
-      result += ":"
-      result += attr[i].value
-      result += ";"
-    }
-    return result
-  }
-}
-
-// Format step status
-const formatStepStatus = (value: number) => {
-  if (value === 1) {
-    // Pending shipment
-    return 2
-  } else if (value === 2) {
-    // Shipped
-    return 3
-  } else if (value === 3) {
-    // Completed
-    return 4
-  } else {
-    // Pending payment, closed, invalid orders
-    return 1
-  }
-}
-
-// Select region
-const onSelectRegionChange = () => {
-  receiverInfo.value.receiverProvince = selectedRegions.value[0]
-  receiverInfo.value.receiverCity = selectedRegions.value[1]
-  receiverInfo.value.receiverRegion = selectedRegions.value[2]
-}
-
-// Show the edit-recipient dialog
-const showUpdateReceiverDialog = () => {
-  receiverDialogVisible.value = true
-  receiverInfo.value = {
-    orderId: order.value.id,
-    receiverName: order.value.receiverName,
-    receiverPhone: order.value.receiverPhone,
-    receiverPostCode: order.value.receiverPostCode,
-    receiverDetailAddress: order.value.receiverDetailAddress,
-    receiverProvince: order.value.receiverProvince,
-    receiverCity: order.value.receiverCity,
-    receiverRegion: order.value.receiverRegion,
-    status: order.value.status
-  }
-  // Initialize data in the address picker
-  selectedRegions.value = []
-  selectedRegions.value[0] = receiverInfo.value.receiverProvince!
-  selectedRegions.value[1] = receiverInfo.value.receiverCity!
-  selectedRegions.value[2] = receiverInfo.value.receiverRegion!
-}
-
-// Handle update recipient information
-const handleUpdateReceiverInfo = async () => {
-  await ElMessageBox.confirm(t('oms.order.detail.msgModifyReceiverConfirm'), t('oms.order.detail.confirmTitle'), {
-    confirmButtonText: t('common.confirmText'),
-    cancelButtonText: t('common.cancelText'),
-    type: 'warning'
-  })
-  await orderUpdateReceiverInfoAPI(receiverInfo.value)
-  receiverDialogVisible.value = false
-  ElMessage({
-    type: 'success',
-    message: t('oms.order.detail.msgModifySuccess')
-  })
-  const response = await getOrderDetailByIdAPI(id.value!)
-  order.value = response.data
-}
-
-// Show the edit-fee dialog
-const showUpdateMoneyDialog = () => {
-  moneyDialogVisible.value = true
-  moneyInfo.value.orderId = order.value.id
-  moneyInfo.value.freightAmount = order.value.freightAmount
-  moneyInfo.value.discountAmount = order.value.discountAmount
-  moneyInfo.value.status = order.value.status
-}
-
-// Handle update fee information
-const handleUpdateMoneyInfo = async () => {
-  await ElMessageBox.confirm(t('oms.order.detail.msgModifyMoneyConfirm'), t('oms.order.detail.confirmTitle'), {
-    confirmButtonText: t('common.confirmText'),
-    cancelButtonText: t('common.cancelText'),
-    type: 'warning'
-  })
-  await orderUpdateMoneyInfoAPI(moneyInfo.value)
-  moneyDialogVisible.value = false
-  ElMessage({
-    type: 'success',
-    message: t('oms.order.detail.msgModifySuccess')
-  })
-  const response = await getOrderDetailByIdAPI(id.value!)
-  order.value = response.data
-}
-
-// Show the internal-message dialog
-const showMessageDialog = () => {
-  messageDialogVisible.value = true
-  message.value.title = ''
-  message.value.content = ''
-}
-
-// Handle send internal message
-const handleSendMessage = async () => {
-  await ElMessageBox.confirm(t('oms.order.detail.msgSendMessageConfirm'), t('oms.order.detail.confirmTitle'), {
-    confirmButtonText: t('common.confirmText'),
-    cancelButtonText: t('common.cancelText'),
-    type: 'warning'
-  })
-  console.log(t('oms.order.detail.msgFeatureNotImpl'))
-  messageDialogVisible.value = false
-  ElMessage({
-    type: 'success',
-    message: t('oms.order.detail.msgSendSuccess')
-  })
-}
-
-// Show the close-order dialog
-const showCloseOrderDialog = () => {
-  closeDialogVisible.value = true
-  closeInfo.value.note = ''
-  closeInfo.value.id = id.value!
-}
-
-const confirmCloseOrder = () => ElMessageBox.confirm(t('oms.order.detail.msgCloseOrderConfirm'), t('oms.order.detail.confirmTitle'), {
-  confirmButtonText: t('common.confirmText'),
-  cancelButtonText: t('common.cancelText'),
-  type: 'warning'
-})
-
-// Handle close order
-const handleCloseOrder = async () => {
-  try {
-    await confirmCloseOrder()
-    await orderUpdateCloseAPI({ ids: closeInfo.value.id.toString(), note: closeInfo.value.note })
-    closeDialogVisible.value = false
-    ElMessage({
-      type: 'success',
-      message: t('oms.order.detail.msgCloseSuccess')
-    })
-    const response = await getOrderDetailByIdAPI(id.value!)
-    order.value = response.data
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to close order:', error)
-    }
-  }
-}
-
-// Show the order-remark dialog
-const showMarkOrderDialog = () => {
-  markOrderDialogVisible.value = true
-  markInfo.value.id = id.value!
-  markInfo.value.note = ''
-}
-
-// Handle order remark
-const handleMarkOrder = async () => {
-  await ElMessageBox.confirm(t('oms.order.detail.msgMarkOrderConfirm'), t('oms.order.detail.confirmTitle'), {
-    confirmButtonText: t('common.confirmText'),
-    cancelButtonText: t('common.cancelText'),
-    type: 'warning'
-  })
-  await orderUpdateNoteAPI({ id: markInfo.value.id, note: markInfo.value.note, status: order.value.status })
-  markOrderDialogVisible.value = false
-  ElMessage({
-    type: 'success',
-    message: t('oms.order.detail.msgMarkSuccess')
-  })
-  const response = await getOrderDetailByIdAPI(id.value!)
-  order.value = response.data
-}
-
-// Handle delete order
-const handleDeleteOrder = async () => {
-  try {
-    await ElMessageBox.confirm(t('oms.order.detail.msgDeleteOrderConfirm'), t('oms.order.detail.confirmTitle'), {
-      confirmButtonText: t('common.confirmText'),
-      cancelButtonText: t('common.cancelText'),
-      type: 'warning'
-    })
-    await orderDeleteByIdsAPI({ ids: id.value!.toString() })
-    ElMessage({
-      message: t('oms.order.detail.msgDeleteSuccess'),
-      type: 'success',
-      duration: 1000
-    })
-    router.back()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete order:', error)
-    }
-  }
-}
-
-// Show the logistics dialog
-const showLogisticsDialog = () => {
-  logisticsDialogVisible.value = true
-}
-
+const {
+  order,
+  receiverDialogVisible,
+  receiverInfo,
+  selectedRegions,
+  moneyDialogVisible,
+  moneyInfo,
+  closeDialogVisible,
+  closeInfo,
+  markOrderDialogVisible,
+  markInfo,
+  logisticsDialogVisible,
+  formatNull,
+  formatLongText,
+  formatPayType,
+  formatSourceType,
+  formatOrderType,
+  formatAddress,
+  formatStatus,
+  formatPayStatus,
+  formatDeliverStatus,
+  formatProductAttr,
+  formatStepStatus,
+  onSelectRegionChange,
+  showUpdateReceiverDialog,
+  handleUpdateReceiverInfo,
+  showUpdateMoneyDialog,
+  handleUpdateMoneyInfo,
+  showCloseOrderDialog,
+  handleCloseOrder,
+  showMarkOrderDialog,
+  handleMarkOrder,
+  handleDeleteOrder,
+  showLogisticsDialog
+} = useOrderDetail()
 </script>
 
 <template>
@@ -387,19 +66,15 @@ const showLogisticsDialog = () => {
         <div class="operate-button-container" v-show="order.status === 0">
           <el-button size="small" @click="showUpdateReceiverDialog">{{ t('oms.order.detail.btnModifyReceiver') }}</el-button>
           <el-button size="small" @click="showUpdateMoneyDialog">{{ t('oms.order.detail.btnModifyMoney') }}</el-button>
-          <el-button size="small" @click="showMessageDialog">{{ t('oms.order.detail.btnSendMessage') }}</el-button>
           <el-button size="small" @click="showCloseOrderDialog">{{ t('oms.order.detail.btnCloseOrder') }}</el-button>
           <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
         </div>
         <div class="operate-button-container" v-show="order.status === 1">
           <el-button size="small" @click="showUpdateReceiverDialog">{{ t('oms.order.detail.btnModifyReceiver') }}</el-button>
-          <el-button size="small" @click="showMessageDialog">{{ t('oms.order.detail.btnSendMessage') }}</el-button>
-          <el-button size="small">{{ t('oms.order.detail.btnCancelOrder') }}</el-button>
           <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
         </div>
         <div class="operate-button-container" v-show="order.status === 2 || order.status === 3">
           <el-button size="small" @click="showLogisticsDialog">{{ t('oms.order.detail.btnOrderTrack') }}</el-button>
-          <el-button size="small" @click="showMessageDialog">{{ t('oms.order.detail.btnSendMessage') }}</el-button>
           <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
         </div>
         <div class="operate-button-container" v-show="order.status === 4">
@@ -407,8 +82,6 @@ const showLogisticsDialog = () => {
           <el-button size="small" @click="showMarkOrderDialog">{{ t('oms.order.detail.btnMarkOrder') }}</el-button>
         </div>
       </div>
-      <!-- The rest of the template is unchanged; most template code is omitted for brevity -->
-      <!-- Refer to the original file for the complete template -->
       <div style="margin-top: 20px">
         <svg-icon icon-class="marker" style="color: #606266"></svg-icon>
         <span class="font-small">{{ t('oms.detail.basicInfo') }}</span>
@@ -657,24 +330,7 @@ const showLogisticsDialog = () => {
         </span>
       </template>
     </el-dialog>
-    <el-dialog title="发送站内信" v-model="messageDialogVisible" width="40%">
-      <el-form :model="message" ref="receiverInfoForm" label-width="150px">
-        <el-form-item label="标题：">
-          <el-input v-model="message.title" style="width: 200px"></el-input>
-        </el-form-item>
-        <el-form-item label="内容：">
-          <el-input v-model="message.content" type="textarea" :rows="3">
-          </el-input>
-        </el-form-item>
-      </el-form>
-      <template v-slot:footer>
-        <span class="dialog-footer">
-          <el-button @click="messageDialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleSendMessage">{{ t('common.confirm') }}</el-button>
-        </span>
-      </template>
-    </el-dialog>
-    <el-dialog title="关闭订单" v-model:visible="closeDialogVisible" width="40%">
+    <el-dialog title="关闭订单" v-model="closeDialogVisible" width="40%">
       <el-form :model="closeInfo" label-width="150px">
         <el-form-item label="操作备注：">
           <el-input v-model="closeInfo.note" type="textarea" :rows="3">
