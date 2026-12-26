@@ -201,6 +201,7 @@
     "open_order": "打开订单 {{orderNo}}",
     "create_conversation_failed": "创建客服会话失败",
     "payment_processing": "支付中..."
+    "review": "评价",
   },
   "logistics": {
     "title": "物流信息",
