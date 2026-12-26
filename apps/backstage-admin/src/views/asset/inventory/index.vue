@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   listInventory,
@@ -12,15 +12,15 @@ import {
   type InventoryStatistics,
   type FixedAsset
 } from '@/apis/asset'
-import { MESSAGE_DURATION_SHORT } from '@/constants'
-import { t } from '@/locales'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const loading = ref(false)
 const statsLoading = ref(false)
 const dialogVisible = ref(false)
-const dialogTitle = ref('Add Inventory')
-const isEdit = ref(false)
-const currentId = ref<number | null>(null)
+const currentPage = ref(1)
+const pageSize = ref(10)
 
 const statistics = ref<InventoryStatistics>({
   totalCount: 0,
@@ -32,13 +32,14 @@ const statistics = ref<InventoryStatistics>({
 
 const inventoryList = ref<FixedAssetInventory[]>([])
 const assetList = ref<FixedAsset[]>([])
-const total = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(10)
-
-const searchParams = reactive({
-  status: ''
+const total = computed(() => inventoryList.value.length)
+const paginatedInventoryList = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return inventoryList.value.slice(start, start + pageSize.value)
 })
+
+const dialogTitle = computed(() => t('assetInventory.addTitle'))
+const searchParams = reactive({ status: '' })
 
 const initialFormData = (): Required<AssetInventoryCreateParams> => ({
   inventoryCode: '',
@@ -60,61 +61,37 @@ const initialFormData = (): Required<AssetInventoryCreateParams> => ({
 })
 
 const formData = reactive(initialFormData())
-
 const formRef = ref()
 
-const statusOptions = [
-  { value: 'PENDING', label: 'Pending' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'DISCREPANCY', label: 'Discrepancy' }
-]
+const statusOptions = computed(() => [
+  { value: 'PENDING', label: t('assetInventory.statuses.pending') },
+  { value: 'COMPLETED', label: t('assetInventory.statuses.completed') },
+  { value: 'DISCREPANCY', label: t('assetInventory.statuses.discrepancy') }
+])
 
-const resultOptions = [
-  { value: 'MATCH', label: 'Match' },
-  { value: 'MISSING', label: 'Missing' },
-  { value: 'DAMAGED', label: 'Damaged' },
-  { value: 'EXTRA', label: 'Extra' }
-]
+const resultOptions = computed(() => [
+  { value: 'MATCH', label: t('assetInventory.results.match') },
+  { value: 'MISSING', label: t('assetInventory.results.missing') },
+  { value: 'DAMAGED', label: t('assetInventory.results.damaged') },
+  { value: 'EXTRA', label: t('assetInventory.results.extra') }
+])
 
-const handleMethodOptions = [
-  { value: 'REPLENISH', label: 'Replenish' },
-  { value: 'WRITE_OFF', label: 'Write Off' },
-  { value: 'ADJUST', label: 'Adjust' },
-  { value: 'FOLLOW_UP', label: 'Follow Up' }
-]
+const formatDate = (date: string) => date ? date.split('T')[0] : '-'
 
-const formatDate = (date: string) => {
-  if (!date) return '-'
-  return date.split('T')[0]
-}
-
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    PENDING: 'Pending',
-    COMPLETED: 'Completed',
-    DISCREPANCY: 'Discrepancy'
-  }
-  return map[status] || status
-}
+const getStatusLabel = (status: string) =>
+  statusOptions.value.find(option => option.value === status)?.label || status
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+  const types: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     PENDING: 'warning',
     COMPLETED: 'success',
     DISCREPANCY: 'danger'
   }
-  return map[status] || 'info'
+  return types[status] || 'info'
 }
 
-const getResultLabel = (result: string) => {
-  const map: Record<string, string> = {
-    MATCH: 'Match',
-    MISSING: 'Missing',
-    DAMAGED: 'Damaged',
-    EXTRA: 'Extra'
-  }
-  return map[result] || result
-}
+const getResultLabel = (result: string) =>
+  resultOptions.value.find(option => option.value === result)?.label || result
 
 const loadStatistics = async () => {
   statsLoading.value = true
@@ -122,7 +99,8 @@ const loadStatistics = async () => {
     const response = await getInventoryStatistics()
     statistics.value = response.data || statistics.value
   } catch (error) {
-    console.error('Failed to load statistics:', error)
+    console.error('Failed to load inventory statistics', error)
+    ElMessage.error(t('assetInventory.loadStatisticsFailed'))
   } finally {
     statsLoading.value = false
   }
@@ -133,22 +111,21 @@ const loadAssets = async () => {
     const response = await listAssets()
     assetList.value = response.data || []
   } catch (error) {
-    console.error('Failed to load assets:', error)
+    console.error('Failed to load assets', error)
+    ElMessage.error(t('assetInventory.loadAssetsFailed'))
   }
 }
 
 const loadData = async () => {
   loading.value = true
   try {
-    const params = {
-      ...(searchParams.status && { status: searchParams.status })
-    }
+    const params = searchParams.status ? { status: searchParams.status } : {}
     const response = await listInventory(params)
     inventoryList.value = response.data || []
-    total.value = (response.data || []).length
+    currentPage.value = Math.min(currentPage.value, Math.max(1, Math.ceil(total.value / pageSize.value)))
   } catch (error) {
-    console.error('Failed to load inventory list:', error)
-    ElMessage.error('Failed to load inventory list')
+    console.error('Failed to load inventory list', error)
+    ElMessage.error(t('assetInventory.loadListFailed'))
   } finally {
     loading.value = false
   }
@@ -156,50 +133,44 @@ const loadData = async () => {
 
 const handleSearch = () => {
   currentPage.value = 1
-  loadData()
+  void loadData()
 }
 
 const handleReset = () => {
   searchParams.status = ''
   currentPage.value = 1
-  loadData()
+  void loadData()
 }
 
 const handlePageChange = (page: number) => {
   currentPage.value = page
-  loadData()
 }
 
 const handleSizeChange = (size: number) => {
   pageSize.value = size
   currentPage.value = 1
-  loadData()
 }
 
 const handleAdd = () => {
-  dialogTitle.value = 'Add Inventory'
-  isEdit.value = false
-  currentId.value = null
   resetForm()
   dialogVisible.value = true
 }
 
 const handleAssetSelect = (assetId: number) => {
-  const asset = assetList.value.find(a => a.id === assetId)
-  if (asset) {
-    formData.assetCode = asset.assetCode || ''
-    formData.bookLocation = asset.location || ''
-  }
+  const asset = assetList.value.find(item => item.id === assetId)
+  if (!asset) return
+  formData.assetCode = asset.assetCode || ''
+  formData.bookLocation = asset.location || ''
 }
 
 const confirmInventoryResult = () => ElMessageBox.prompt(
-  'Please enter handle result',
-  'Confirm Inventory',
+  t('assetInventory.enterHandleResult'),
+  t('assetInventory.confirmTitle'),
   {
-    confirmButtonText: 'Confirm',
-    cancelButtonText: 'Cancel',
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
     inputPattern: /.+/,
-    inputErrorMessage: 'Handle result is required'
+    inputErrorMessage: t('assetInventory.handleResultRequired')
   }
 )
 
@@ -207,37 +178,32 @@ const handleConfirm = async (row: FixedAssetInventory) => {
   try {
     const { value: handleResult } = await confirmInventoryResult()
     await confirmInventory(row.id, { handleResult })
-    ElMessage.success('Inventory confirmed successfully')
-    loadData()
-    loadStatistics()
-  } catch (error: any) {
-    if (error !== 'cancel') {
-      console.error('Failed to confirm inventory:', error)
-      ElMessage.error('Failed to confirm inventory')
-    }
+    ElMessage.success(t('assetInventory.confirmSuccess'))
+    await Promise.all([loadData(), loadStatistics()])
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm inventory', error)
+    ElMessage.error(t('assetInventory.confirmFailed'))
   }
 }
 
 const submitForm = async () => {
   if (!formRef.value) return
-  await formRef.value.validate(async (valid: boolean) => {
-    if (!valid) return
-    try {
-      await createInventory({ ...formData })
-      ElMessage.success('Inventory created successfully')
-      dialogVisible.value = false
-      loadData()
-      loadStatistics()
-    } catch (error) {
-      console.error('Failed to create inventory:', error)
-      ElMessage.error('Failed to create inventory')
-    }
-  })
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  try {
+    await createInventory({ ...formData })
+    ElMessage.success(t('assetInventory.createSuccess'))
+    dialogVisible.value = false
+    await Promise.all([loadData(), loadStatistics()])
+  } catch (error) {
+    console.error('Failed to create inventory', error)
+    ElMessage.error(t('assetInventory.createFailed'))
+  }
 }
 
 const resetForm = () => {
-  const data = initialFormData()
-  Object.assign(formData, data)
+  Object.assign(formData, initialFormData())
 }
 
 const cancelDialog = () => {
@@ -246,9 +212,7 @@ const cancelDialog = () => {
 }
 
 onMounted(() => {
-  loadData()
-  loadStatistics()
-  loadAssets()
+  void Promise.all([loadData(), loadStatistics(), loadAssets()])
 })
 </script>
 
@@ -259,7 +223,7 @@ onMounted(() => {
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-label">Total</div>
+            <div class="stat-label">{{ t('assetInventory.statistics.total') }}</div>
             <div class="stat-value">{{ statistics.totalCount }}</div>
           </div>
         </el-card>
@@ -267,7 +231,7 @@ onMounted(() => {
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-label">Pending</div>
+            <div class="stat-label">{{ t('assetInventory.statistics.pending') }}</div>
             <div class="stat-value" style="color: #E6A23C">{{ statistics.pendingCount }}</div>
           </div>
         </el-card>
@@ -275,7 +239,7 @@ onMounted(() => {
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-label">Completed</div>
+            <div class="stat-label">{{ t('assetInventory.statistics.completed') }}</div>
             <div class="stat-value" style="color: #67C23A">{{ statistics.completedCount }}</div>
           </div>
         </el-card>
@@ -283,7 +247,7 @@ onMounted(() => {
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-label">Discrepancy</div>
+            <div class="stat-label">{{ t('assetInventory.statistics.discrepancy') }}</div>
             <div class="stat-value" style="color: #F56C6C">{{ statistics.discrepancyCount }}</div>
           </div>
         </el-card>
@@ -292,37 +256,37 @@ onMounted(() => {
 
     <el-card class="search-card">
       <el-form :model="searchParams" inline>
-        <el-form-item label="Status">
-          <el-select v-model="searchParams.status" placeholder="Select Status" clearable>
+        <el-form-item :label="t('assetInventory.status')">
+          <el-select v-model="searchParams.status" :placeholder="t('assetInventory.selectStatus')" clearable>
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
+          <el-button type="primary" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <div class="table-header">
-        <el-button type="primary" @click="handleAdd">Add Inventory</el-button>
+        <el-button type="primary" @click="handleAdd">{{ t('assetInventory.addTitle') }}</el-button>
       </div>
 
-      <el-table :data="inventoryList" v-loading="loading" stripe>
-        <el-table-column prop="inventoryCode" label="Inventory Code" width="140" />
-        <el-table-column prop="inventoryName" label="Inventory Name" min-width="150" />
-        <el-table-column prop="inventoryDate" label="Date" width="100">
+      <el-table :data="paginatedInventoryList" v-loading="loading" stripe>
+        <el-table-column prop="inventoryCode" :label="t('assetInventory.inventoryCode')" width="140" />
+        <el-table-column prop="inventoryName" :label="t('assetInventory.inventoryName')" min-width="150" />
+        <el-table-column prop="inventoryDate" :label="t('assetInventory.date')" width="100">
           <template #default="{ row }">
             {{ formatDate(row.inventoryDate) }}
           </template>
         </el-table-column>
-        <el-table-column prop="departmentName" label="Department" width="120" />
-        <el-table-column prop="inventoryPerson" label="Person" width="100" />
-        <el-table-column prop="assetCode" label="Asset Code" width="120" />
-        <el-table-column prop="bookLocation" label="Book Location" width="120" />
-        <el-table-column prop="actualLocation" label="Actual Location" width="120" />
-        <el-table-column prop="inventoryResult" label="Result" width="100">
+        <el-table-column prop="departmentName" :label="t('assetInventory.department')" width="120" />
+        <el-table-column prop="inventoryPerson" :label="t('assetInventory.person')" width="100" />
+        <el-table-column prop="assetCode" :label="t('assetInventory.assetCode')" width="120" />
+        <el-table-column prop="bookLocation" :label="t('assetInventory.bookLocation')" width="120" />
+        <el-table-column prop="actualLocation" :label="t('assetInventory.actualLocation')" width="120" />
+        <el-table-column prop="inventoryResult" :label="t('assetInventory.result')" width="100">
           <template #default="{ row }">
             <el-tag v-if="row.inventoryResult" :type="row.inventoryResult === 'MATCH' ? 'success' : 'danger'">
               {{ getResultLabel(row.inventoryResult) }}
@@ -330,15 +294,15 @@ onMounted(() => {
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="Status" width="100">
+        <el-table-column prop="status" :label="t('assetInventory.status')" width="100">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">{{ getStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="120" fixed="right">
+        <el-table-column :label="t('assetInventory.actions')" width="120" fixed="right">
           <template #default="{ row }">
             <el-button type="success" link @click="handleConfirm(row as FixedAssetInventory)" :disabled="row.status === 'COMPLETED'">
-              Confirm
+              {{ t('assetInventory.confirm') }}
             </el-button>
           </template>
         </el-table-column>
@@ -360,37 +324,37 @@ onMounted(() => {
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Inventory Code">
-              <el-input v-model="formData.inventoryCode" placeholder="Enter code" />
+            <el-form-item :label="t('assetInventory.inventoryCode')">
+              <el-input v-model="formData.inventoryCode" :placeholder="t('assetInventory.enterCode')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Inventory Name">
-              <el-input v-model="formData.inventoryName" placeholder="Enter name" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="Inventory Date">
-              <el-date-picker v-model="formData.inventoryDate" type="date" placeholder="Select date" value-format="YYYY-MM-DD" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="Department Name">
-              <el-input v-model="formData.departmentName" placeholder="Enter department" />
+            <el-form-item :label="t('assetInventory.inventoryName')">
+              <el-input v-model="formData.inventoryName" :placeholder="t('assetInventory.enterName')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Inventory Person">
-              <el-input v-model="formData.inventoryPerson" placeholder="Enter person" />
+            <el-form-item :label="t('assetInventory.inventoryDate')">
+              <el-date-picker v-model="formData.inventoryDate" type="date" :placeholder="t('assetInventory.selectDate')" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Asset">
-              <el-select v-model="formData.assetId" placeholder="Select asset" style="width: 100%" @change="handleAssetSelect">
+            <el-form-item :label="t('assetInventory.department')">
+              <el-input v-model="formData.departmentName" :placeholder="t('assetInventory.enterDepartment')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('assetInventory.person')">
+              <el-input v-model="formData.inventoryPerson" :placeholder="t('assetInventory.enterPerson')" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('assetInventory.asset')">
+              <el-select v-model="formData.assetId" :placeholder="t('assetInventory.selectAsset')" style="width: 100%" @change="handleAssetSelect">
                 <el-option v-for="asset in assetList" :key="asset.id" :label="`${asset.assetCode} - ${asset.assetName}`" :value="asset.id" />
               </el-select>
             </el-form-item>
@@ -398,27 +362,27 @@ onMounted(() => {
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Book Location">
-              <el-input v-model="formData.bookLocation" placeholder="Book location" />
+            <el-form-item :label="t('assetInventory.bookLocation')">
+              <el-input v-model="formData.bookLocation" :placeholder="t('assetInventory.enterBookLocation')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Actual Location">
-              <el-input v-model="formData.actualLocation" placeholder="Actual location" />
+            <el-form-item :label="t('assetInventory.actualLocation')">
+              <el-input v-model="formData.actualLocation" :placeholder="t('assetInventory.enterActualLocation')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item label="Remark">
-              <el-input v-model="formData.remark" type="textarea" :rows="2" placeholder="Enter remark" />
+            <el-form-item :label="t('assetInventory.remark')">
+              <el-input v-model="formData.remark" type="textarea" :rows="2" :placeholder="t('assetInventory.enterRemark')" />
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
-        <el-button @click="cancelDialog">Cancel</el-button>
-        <el-button type="primary" @click="submitForm">Confirm</el-button>
+        <el-button @click="cancelDialog">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
   </div>
