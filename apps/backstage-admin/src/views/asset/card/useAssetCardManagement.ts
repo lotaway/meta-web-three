@@ -1,4 +1,4 @@
-import { ref, onMounted, reactive, computed } from 'vue'
+import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   listAssets,
@@ -12,8 +12,6 @@ import {
   type FixedAssetCreateParams,
   type AssetStatistics
 } from '@/apis/asset'
-import { MESSAGE_DURATION_SHORT } from '@/constants'
-import { t } from '@/locales'
 
 export const useAssetCardManagement = () => {
 const loading = ref(false)
