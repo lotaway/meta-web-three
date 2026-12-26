@@ -23,6 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -47,10 +49,10 @@ public class UserController {
 
     private final UserService userService;
 
-    @Value("${x.apikey:未配置}")
+    @Value("${x.apikey:}")
     private String twitterApiKey;
 
-    @Value("${x.secretkey:未配置}")
+    @Value("${x.secretkey:}")
     private String twitterSecretKey;
 
     @DubboReference(check = false, lazy = true)
@@ -247,6 +249,9 @@ public class UserController {
 
     @GetMapping("/checkOAuth1")
     public String checkOAuth1() throws GeneralSecurityException, UnsupportedEncodingException {
+        if (twitterApiKey.isBlank() || twitterSecretKey.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Twitter OAuth is not configured");
+        }
         String method = "POST";
         String url = "https://api.twitter.com/oauth/request_token";
         String callback = "http://tsp.nat300.top/airdrop/bindAccount";
