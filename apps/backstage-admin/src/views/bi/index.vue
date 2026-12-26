@@ -92,9 +92,6 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
-
-const { t } = useI18n()
 import { ref, onMounted, computed } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
