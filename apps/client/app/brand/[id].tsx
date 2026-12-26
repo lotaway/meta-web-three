@@ -101,7 +101,7 @@ function LoadingView({ colors, handleBack }: { colors: AppColors; handleBack: ()
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+        <TouchableOpacity accessibilityRole="button" style={styles.backBtn} onPress={handleBack}>
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>品牌详情</Text>
@@ -118,7 +118,7 @@ function BrandNotFound({ colors, handleBack }: { colors: AppColors; handleBack: 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+        <TouchableOpacity accessibilityRole="button" style={styles.backBtn} onPress={handleBack}>
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>品牌详情</Text>
@@ -172,7 +172,7 @@ function BrandProductCard({ product, colors, navigateToProduct }: { product: Pro
   const { width } = useWindowDimensions();
   const cardWidth = (width - 36) / 2;
   return (
-    <TouchableOpacity style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id!)} activeOpacity={0.7}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id!)} activeOpacity={0.7}>
       <Image source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
       <Text style={[styles.productName, { color: colors.text }]} numberOfLines={2}>{product.name}</Text>
       <Text style={styles.productPrice}>¥{product.price}</Text>
