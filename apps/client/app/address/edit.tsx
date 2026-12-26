@@ -247,6 +247,7 @@ function NameField({ colors, name, setName, t }: EditViewProps) {
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('address.name_placeholder')}
+        accessibilityLabel={t('address.name_label')}
         placeholderTextColor={colors.textSecondary}
         value={name}
         onChangeText={setName}
@@ -262,6 +263,7 @@ function PhoneField({ colors, phone, setPhone, t }: EditViewProps) {
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('address.phone_placeholder')}
+        accessibilityLabel={t('address.phone_label')}
         placeholderTextColor={colors.textSecondary}
         value={phone}
         onChangeText={setPhone}
@@ -279,6 +281,7 @@ function RegionInput({ colors, placeholder, value, onChangeText }: {
     <TextInput
       style={[styles.regionInput, { color: colors.text, borderColor: colors.border }]}
       placeholder={placeholder}
+      accessibilityLabel={placeholder}
       placeholderTextColor={colors.textSecondary}
       value={value}
       onChangeText={onChangeText}
@@ -306,6 +309,7 @@ function DetailField({ colors, detailAddress, setDetailAddress, t }: EditViewPro
       <TextInput
         style={[styles.input, styles.textArea, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('address.detail_placeholder')}
+        accessibilityLabel={t('address.detail_label')}
         placeholderTextColor={colors.textSecondary}
         value={detailAddress}
         onChangeText={setDetailAddress}
@@ -324,6 +328,7 @@ function PostCodeField({ colors, postCode, setPostCode, t }: EditViewProps) {
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('address.postcode_placeholder')}
+        accessibilityLabel={t('address.postcode_label')}
         placeholderTextColor={colors.textSecondary}
         value={postCode}
         onChangeText={setPostCode}

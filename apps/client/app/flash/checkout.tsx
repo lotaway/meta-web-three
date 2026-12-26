@@ -76,6 +76,8 @@ function SubmitButton({ submitting, onPress }: { submitting: boolean; onPress: (
       style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
       onPress={onPress}
       disabled={submitting}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: submitting, busy: submitting }}
     >
       {submitting ? (
         <ActivityIndicator color="#fff" />

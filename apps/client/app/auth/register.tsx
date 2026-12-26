@@ -203,6 +203,7 @@ function EmailField({ colors, email, setEmail, t }: RegisterViewProps) {
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('auth.email_placeholder')}
+        accessibilityLabel={t('auth.email')}
         placeholderTextColor={colors.textSecondary}
         value={email}
         onChangeText={setEmail}
@@ -231,6 +232,7 @@ function PasswordField(props: RegisterViewProps) {
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('auth.password_placeholder')}
+        accessibilityLabel={t('auth.password')}
         placeholderTextColor={colors.textSecondary}
         value={password}
         onChangeText={setPassword}
@@ -251,6 +253,7 @@ function ConfirmPasswordField({ colors, confirmPassword, setConfirmPassword, t }
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('auth.confirm_password_placeholder')}
+        accessibilityLabel={t('auth.confirm_password')}
         placeholderTextColor={colors.textSecondary}
         value={confirmPassword}
         onChangeText={setConfirmPassword}
@@ -270,6 +273,7 @@ function ReferrerField({ colors, referrerId, setReferrerId, t }: RegisterViewPro
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('auth.referrer_id_placeholder')}
+        accessibilityLabel={t('auth.referrer_id')}
         placeholderTextColor={colors.textSecondary}
         value={referrerId}
         onChangeText={setReferrerId}

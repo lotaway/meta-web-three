@@ -296,6 +296,7 @@ function AmountInputRow({ colors, refundAmount, onSetRefundAmount }: Pick<Refund
         onChangeText={onSetRefundAmount}
         keyboardType="decimal-pad"
         placeholder="0.00"
+        accessibilityLabel={t('refund.amount_title')}
         placeholderTextColor={colors.textSecondary}
       />
     </View>
@@ -323,6 +324,7 @@ function DescriptionSection({ colors, t, description, onSetDescription }: Pick<R
         value={description}
         onChangeText={onSetDescription}
         placeholder={t('refund.description_placeholder')}
+        accessibilityLabel={t('refund.description_title')}
         placeholderTextColor={colors.textSecondary}
         multiline
         numberOfLines={4}
