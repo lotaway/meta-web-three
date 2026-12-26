@@ -141,7 +141,7 @@
     "removeItem": "移除{{productName}}",
     "selectAll": "全选",
     "total": "合计",
-    "checkout": "结算",
+    "checkout": "结算"
   },
   "orders": {
     "open_order": "打开订单 {{orderNo}}",
