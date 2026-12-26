@@ -39,6 +39,8 @@ const getList = async () => {
     list.value = response.data.list
     total.value = response.data.total
   } catch {
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
     listLoading.value = false
   }
 }
@@ -229,7 +231,8 @@ const handleResetSearch = () => {
 }
 
 const handleDelete = async (index: number, row: PmsProduct) => {
-  updateDeleteStatus(1, [row.id!])
+  await updateDeleteStatus(1, [row.id!])
+  await getList()
 }
 
 const handleUpdateProduct = (index: number, row: PmsProduct) => {
@@ -270,7 +273,6 @@ const updateDeleteStatus = async (deleteStatus: number, ids: number[]) => {
     type: 'success',
     duration: MESSAGE_DURATION_SHORT
   })
-  getList()
 }
 
 const verifyStatusFilter = (value: number) => {
