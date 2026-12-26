@@ -1,8 +1,9 @@
 import { Alert } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { apiClient } from '@/src/lib/api'
 import { unwrapApiData } from '@/adapters/orderAdapter'
 
-type Translate = (key: string) => string
+type Translate = ReturnType<typeof useTranslation>['t']
 
 export async function cancelOrder(orderId: number, reload: () => void, t: Translate): Promise<void> {
   try {
