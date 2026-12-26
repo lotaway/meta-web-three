@@ -184,7 +184,7 @@ function useRegisterActions(
 function RegisterHeader({ colors, t, onBack }: RegisterViewProps) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity style={styles.backBtn} onPress={onBack}>
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.title, { color: colors.text }]}>
