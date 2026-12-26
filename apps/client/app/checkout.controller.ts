@@ -146,8 +146,7 @@ async function loadOrderDetail(
   orderId: number,
   checkoutItems: CheckoutItemParam[],
   setOrderInfo: React.Dispatch<React.SetStateAction<OrderInfo | null>>,
-  userId: number,
-  t: Translate
+  userId: number
 ): Promise<void> {
   const detailResponse = await orderApi.detail1({ xUserId: userId, id: orderId })
   if (!isSuccessCode(detailResponse.code) || !detailResponse.data) {
