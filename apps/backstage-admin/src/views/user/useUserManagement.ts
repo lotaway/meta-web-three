@@ -222,7 +222,7 @@ const confirmBatchDelete = () => ElMessageBox.confirm(
   t('ums.userManagement.warning'),
   {
     confirmButtonText: t('ums.userManagement.delete'),
-    cancelButtonText: 'Cancel',
+    cancelButtonText: t('ums.userManagement.cancel'),
     type: 'warning'
   }
 )
