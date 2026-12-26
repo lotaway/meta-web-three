@@ -46,12 +46,15 @@ interface CheckoutOrderDetail {
 function isCheckoutItemParam(value: unknown): value is CheckoutItemParam {
   if (!value || typeof value !== 'object') return false
   const item = value as Record<string, unknown>
-  return Number.isInteger(item.id)
+  return typeof item.id === 'number'
+    && Number.isInteger(item.id)
     && typeof item.productName === 'string'
     && typeof item.productPic === 'string'
-    && Number.isFinite(Number(item.price))
+    && typeof item.price === 'number'
+    && Number.isFinite(item.price)
+    && typeof item.quantity === 'number'
     && Number.isInteger(item.quantity)
-    && Number(item.quantity) > 0
+    && item.quantity > 0
 }
 
 export function parseCheckoutItems(itemsParam: string | string[] | undefined): CheckoutItemParam[] {
