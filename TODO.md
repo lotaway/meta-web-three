@@ -349,7 +349,7 @@
 - 已修复：`MqttTelemetrySource.handleMessage()` 将 JSON/归一化错误与下游 consumer 错误分开记录，保留完整异常堆栈；无 consumer 时明确告警；单个 point 的 consumer 异常不再阻断同一消息中的后续 point。`TelemetryNormalizer` 修复命名 topic segment 提取逻辑，并将格式错误的 timestamp 从静默回退当前时间改为明确拒绝。
 - 已重构：`MqttTelemetrySource` 将消息解析、分发和单点消费拆分为独立短方法，移除无必要的解释性注释；`MqttTelemetrySubscriber` 明确使用 UTF-8 解码 MQTT payload，避免依赖运行环境默认字符集。
 - 已实现：新增 `mes_scada_telemetry_failure` 持久化失败事件表；MQTT JSON/归一化失败、无有效 telemetry point、无 consumer、单点下游入库失败均保存原始 payload、失败阶段、错误信息，单点消费失败额外保存规范化 point。新增管理端查询 OPEN 失败记录及管理员标记已处理的接口，限制查询最多 200 条；失败记录写入失败时向 MQTT 回调抛出异常，不再静默丢弃。
-- 遗留（HIGH）：当前采用持久化人工处理，不自动重放；需先为 telemetry point 引入稳定事件 ID/唯一键和跨 SQL/Influx 写入幂等策略，再实现有界自动重试与人工重放。另外，MQTT subscriber 仍使用随机 clientId、cleanSession=true 和自动 ACK；失败记录数据库不可用时，跨进程重启的 broker redelivery 语义尚未保证，后续需明确稳定实例身份、持久 session 与手动 ACK 策略。
+- 遗留（HIGH）：当前采用持久化人工处理，不自动重放；需先为 telemetry point 引入稳定事件 ID/唯一键和跨 SQL/Influx 写入幂等策略，再实现有界自动重试与人工重放。已实现：Paho MQTT subscriber 启用 manual ACK，只有消息解析/入库或失败事件持久化处理成功后才调用 `messageArrivedComplete`；回调失败时不确认消息。新增 `mqtt.clean-session`、`mqtt.client.id`、`mqtt.persistence-dir` 配置；选择 `clean-session=false` 时必须显式配置稳定 client ID，并使用文件持久化。遗留：默认仍为 clean session 以兼容现有部署；跨进程重启的可靠 redelivery 需在部署中设置稳定 client ID、关闭 clean session，并将 persistence directory 挂载到持久卷；QoS 0 消息不具备 broker ACK 语义。
   - 建议：将不可解析消息与下游消费失败分流到显式失败通道；明确是否重试及 DLT 语义，并清理解释性注释。
 
 - [ ] InfluxDB 安全与可测。
