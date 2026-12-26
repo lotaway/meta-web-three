@@ -162,7 +162,6 @@ async function handleBurn(token: SolanaToken) {
       </el-button>
     </div>
 
-    <!-- Search -->
     <el-card class="search-card" shadow="never">
       <el-form :inline="true">
         <el-form-item :label="t('solana.token.mintAddress')">
@@ -176,7 +175,6 @@ async function handleBurn(token: SolanaToken) {
       </el-form>
     </el-card>
 
-    <!-- Token List -->
     <el-card shadow="never">
       <el-table :data="tokenList" v-loading="listLoading" stripe style="width: 100%">
         <el-table-column prop="mintAddress" :label="t('solana.token.mintAddress')" min-width="180" show-overflow-tooltip />
@@ -208,7 +206,6 @@ async function handleBurn(token: SolanaToken) {
       </el-table>
     </el-card>
 
-    <!-- Create Dialog -->
     <el-dialog v-model="createDialogVisible" :title="t('solana.token.create')" width="560px" :close-on-click-modal="false">
       <el-form :model="formData" label-width="120px">
         <el-form-item :label="t('solana.token.name')" required>
@@ -240,7 +237,6 @@ async function handleBurn(token: SolanaToken) {
       </template>
     </el-dialog>
 
-    <!-- Detail Dialog -->
     <el-dialog v-model="detailDialogVisible" :title="t('common.detail')" width="500px">
       <el-descriptions :column="1" border v-if="selectedToken">
         <el-descriptions-item :label="t('solana.token.mintAddress')">{{ selectedToken.mintAddress }}</el-descriptions-item>
@@ -260,7 +256,6 @@ async function handleBurn(token: SolanaToken) {
       </el-descriptions>
     </el-dialog>
 
-    <!-- Mint Dialog -->
     <el-dialog v-model="mintDialogVisible" :title="t('solana.token.mint')" width="500px">
       <el-form :model="mintForm" label-width="120px">
         <el-form-item :label="t('solana.token.mintAddress')">
