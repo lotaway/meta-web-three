@@ -1,5 +1,6 @@
 {
   "common": {
+    "back": "Back",
     "loading": "Loading...",
     "search_placeholder": "Search products like: phone",
     "save": "Save",
@@ -131,6 +132,7 @@
     "postcode_placeholder": "Enter post code (optional)"
   },
   "orders": {
+    "open_order": "Open order {{orderNo}}",
     "title": "My Orders",
     "detail_title": "Order Details",
     "tab_all": "All",
