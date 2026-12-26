@@ -263,11 +263,11 @@ const recordStatusOptions = [
 ]
 
 function getOpStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { ACTIVE: 'success', INACTIVE: 'info', ON_LEAVE: 'warning', TERMINATED: 'danger' }
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { ACTIVE: 'success', INACTIVE: 'info', ON_LEAVE: 'warning', TERMINATED: 'danger' }
   return map[s] || 'info'
 }
 function getSkillLevelType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { TRAINEE: 'info', JUNIOR: 'primary', MIDDLE: 'warning', SENIOR: 'danger', MASTER: 'success' }
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { TRAINEE: 'info', JUNIOR: 'primary', MIDDLE: 'warning', SENIOR: 'danger', MASTER: 'success' }
   return map[s] || 'info'
 }
 function getAttStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
