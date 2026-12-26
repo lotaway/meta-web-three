@@ -34,7 +34,6 @@ export interface InvoiceRequest {
   taxRate: string
 }
 
-// Invoice List APIs
 export function getInvoiceListAPI(params: {
   pageNum?: number
   pageSize?: number
