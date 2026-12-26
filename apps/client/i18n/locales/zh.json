@@ -406,6 +406,8 @@
     "removeItem": "移除{{productName}}",
     "selectAll": "全选",
     "total": "合计",
-    "checkout": "结算"
+    "checkout": "结算",
+    "selectCoupon": "选择优惠券",
+    "clearCoupon": "清除已选优惠券",
   }
 }
