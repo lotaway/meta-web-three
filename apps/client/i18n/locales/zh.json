@@ -406,5 +406,8 @@
     "selectAll": "全选",
     "total": "合计",
     "checkout": "结算"
+  },
+  "review": {
+    "content_placeholder": "分享你对商品的真实感受..."
   }
 }
