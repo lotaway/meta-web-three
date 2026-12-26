@@ -165,8 +165,9 @@ function ChatInputBar({ colors, t, inputText, setInputText, handleSend }: Pick<C
         style={[styles.input, { backgroundColor: colors.card || '#fff', color: colors.text, borderColor: colors.border || '#ddd' }]}
         value={inputText} onChangeText={setInputText}
         placeholder={t('cs.input_placeholder') || '输入消息...'} multiline
+        accessibilityLabel={t('cs.input_placeholder') || '输入消息...'}
       />
-      <TouchableOpacity style={[styles.sendBtn, { backgroundColor: colors.tint }]} onPress={handleSend}>
+      <TouchableOpacity style={[styles.sendBtn, { backgroundColor: colors.tint }]} onPress={handleSend} accessibilityRole="button" accessibilityLabel={t('common.send')}>
         <Text style={styles.sendText}>{t('common.send') || '发送'}</Text>
       </TouchableOpacity>
     </View>
@@ -180,7 +181,7 @@ function ChatView(props: ChatViewProps) {
       <Stack.Screen options={{
         title: agentName || (t('cs.customer_service') || '客服'),
         headerRight: () => (
-          <TouchableOpacity onPress={handleClose}>
+          <TouchableOpacity onPress={handleClose} accessibilityRole="button" accessibilityLabel={t('cs.close') || '结束'}>
             <Text style={{ color: colors.tint, marginRight: 12 }}>{t('cs.close') || '结束'}</Text>
           </TouchableOpacity>
         ),
