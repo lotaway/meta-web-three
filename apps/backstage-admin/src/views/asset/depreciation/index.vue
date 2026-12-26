@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, onMounted, reactive, computed } from 'vue'
+import { ElMessage } from 'element-plus'
 import {
   generateDepreciation,
   listDepreciationByPeriod,
   getDepreciationStatistics,
-  listAssets,
   type FixedAssetDepreciation,
   type DepreciationStatistics
 } from '@/apis/asset'
-import { MESSAGE_DURATION_SHORT } from '@/constants'
-import { t } from '@/locales'
+import { useI18n } from 'vue-i18n'
+
+const { t, locale } = useI18n()
 
 const loading = ref(false)
 const statsLoading = ref(false)
@@ -23,52 +23,48 @@ const statistics = ref<DepreciationStatistics>({
 })
 
 const depreciationList = ref<FixedAssetDepreciation[]>([])
-const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
-
-const searchParams = reactive({
-  period: ''
+const total = computed(() => depreciationList.value.length)
+const paginatedDepreciationList = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return depreciationList.value.slice(start, start + pageSize.value)
 })
+
+const searchParams = reactive({ period: '' })
 
 const generateForm = reactive({
   depreciationMethod: 'STRAIGHT_LINE',
   depreciationPeriod: ''
 })
 
-const depreciationMethodOptions = [
-  { value: 'STRAIGHT_LINE', label: 'Straight Line' },
-  { value: 'DOUBLE_DECLINING', label: 'Double Declining Balance' },
-  { value: 'SUM_OF_YEARS', label: 'Sum of Years Digits' }
-]
+const depreciationMethodOptions = computed(() => [
+  { value: 'STRAIGHT_LINE', label: t('assetDepreciation.methods.straightLine') },
+  { value: 'DOUBLE_DECLINING', label: t('assetDepreciation.methods.doubleDeclining') },
+  { value: 'SUM_OF_YEARS', label: t('assetDepreciation.methods.sumOfYears') }
+])
 
 const formatMoney = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  const formatLocale = locale.value === 'zh-CN' ? 'zh-CN' : 'en-US'
+  return new Intl.NumberFormat(formatLocale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(value)
 }
 
-const formatDate = (date: string) => {
-  if (!date) return '-'
-  return date.split('T')[0]
-}
+const formatDate = (date: string) => date ? date.split('T')[0] : '-'
 
-const getMethodLabel = (method: string) => {
-  const map: Record<string, string> = {
-    STRAIGHT_LINE: 'Straight Line',
-    DOUBLE_DECLINING: 'Double Declining',
-    SUM_OF_YEARS: 'Sum of Years'
-  }
-  return map[method] || method
-}
+const getMethodLabel = (method: string) =>
+  depreciationMethodOptions.value.find(option => option.value === method)?.label || method
 
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    PENDING: 'Pending',
-    POSTED: 'Posted',
-    CANCELLED: 'Cancelled'
-  }
-  return map[status] || status
-}
+const statusLabels = computed<Record<string, string>>(() => ({
+  PENDING: t('assetDepreciation.statuses.pending'),
+  POSTED: t('assetDepreciation.statuses.posted'),
+  CANCELLED: t('assetDepreciation.statuses.cancelled')
+}))
+
+const getStatusLabel = (status: string) => statusLabels.value[status] || status
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
   const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
@@ -86,7 +82,8 @@ const loadStatistics = async () => {
     const response = await getDepreciationStatistics(period)
     statistics.value = response.data || statistics.value
   } catch (error) {
-    console.error('Failed to load statistics:', error)
+    console.error('Failed to load depreciation statistics', error)
+    ElMessage.error(t('assetDepreciation.loadStatisticsFailed'))
   } finally {
     statsLoading.value = false
   }
@@ -98,10 +95,10 @@ const loadData = async () => {
     const period = searchParams.period || new Date().toISOString().slice(0, 7)
     const response = await listDepreciationByPeriod(period)
     depreciationList.value = response.data || []
-    total.value = (response.data || []).length
+    currentPage.value = Math.min(currentPage.value, Math.max(1, Math.ceil(total.value / pageSize.value)))
   } catch (error) {
-    console.error('Failed to load depreciation list:', error)
-    ElMessage.error('Failed to load depreciation list')
+    console.error('Failed to load depreciation list', error)
+    ElMessage.error(t('assetDepreciation.loadListFailed'))
   } finally {
     loading.value = false
   }
@@ -109,26 +106,22 @@ const loadData = async () => {
 
 const handleSearch = () => {
   currentPage.value = 1
-  loadData()
-  loadStatistics()
+  void Promise.all([loadData(), loadStatistics()])
 }
 
 const handleReset = () => {
   searchParams.period = ''
   currentPage.value = 1
-  loadData()
-  loadStatistics()
+  void Promise.all([loadData(), loadStatistics()])
 }
 
 const handlePageChange = (page: number) => {
   currentPage.value = page
-  loadData()
 }
 
 const handleSizeChange = (size: number) => {
   pageSize.value = size
   currentPage.value = 1
-  loadData()
 }
 
 const handleGenerate = () => {
@@ -139,20 +132,18 @@ const handleGenerate = () => {
 const submitGenerate = async () => {
   try {
     await generateDepreciation(generateForm)
-    ElMessage.success('Depreciation generated successfully')
+    ElMessage.success(t('assetDepreciation.generateSuccess'))
     generateDialogVisible.value = false
-    loadData()
-    loadStatistics()
+    await Promise.all([loadData(), loadStatistics()])
   } catch (error) {
-    console.error('Failed to generate depreciation:', error)
-    ElMessage.error('Failed to generate depreciation')
+    console.error('Failed to generate depreciation', error)
+    ElMessage.error(t('assetDepreciation.generateFailed'))
   }
 }
 
 onMounted(() => {
   searchParams.period = new Date().toISOString().slice(0, 7)
-  loadData()
-  loadStatistics()
+  void Promise.all([loadData(), loadStatistics()])
 })
 </script>
 
