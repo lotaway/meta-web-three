@@ -67,6 +67,9 @@ function PayMethodItem({ method, selectedMethod, colors, onSelectMethod }: {
     <TouchableOpacity
       style={[styles.methodItem, isSelected && { borderColor: colors.primary, borderWidth: 2 }]}
       onPress={() => onSelectMethod(method.id)}
+      accessibilityRole="radio"
+      accessibilityLabel={method.name}
+      accessibilityState={{ selected: isSelected }}
     >
       <MethodLabel method={method} isSelected={isSelected} colors={colors} />
       <SelectionIcon isSelected={isSelected} colors={colors} />
