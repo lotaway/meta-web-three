@@ -20,6 +20,10 @@ meta:
         enabled: true
       page-config:
         enabled: true
+      internal-token:
+        enabled: true
+internal-token:
+  enabled: true
 spring:
   application:
     name: mall-user-service
