@@ -510,17 +510,19 @@ payment:
 
 | 接口 | 路径 | 说明 |
 |------|------|------|
-| 微信支付参数 | `POST /api/pay/wechat/params` | 返回调起微信支付所需参数 |
-| 支付宝参数 | `POST /api/pay/alipay/params` | 返回支付宝 orderString |
-| Stripe参数 | `POST /api/pay/stripe/params` | 返回 Stripe clientSecret |
-| 支付验证 | `POST /api/pay/verify` | 验证支付结果 |
+| 微信支付参数 | `POST /mall-trade-service/pay/wechat/params` | 当前未启用可用的微信统一下单集成 |
+| 支付宝参数 | `POST /mall-trade-service/pay/alipay/params` | 返回支付宝 orderString |
+| Stripe参数 | `POST /mall-trade-service/pay/stripe/params` | 返回 Stripe clientSecret |
+| 支付验证 | `POST /mall-trade-service/pay/verify` | 验证支付结果 |
 
 ### 回调配置
 
-需要在支付平台配置回调地址：
+支付回调必须通过 Gateway 的服务发现路由访问，不能直接请求服务端口：
 
 | 支付方式 | 回调地址 |
 |---------|---------|
-| 微信支付 | `https://your-domain.com/api/pay/wechat/callback` |
-| 支付宝 | `https://your-domain.com/api/pay/alipay/callback` |
+| 支付宝 | `https://your-domain.com/mall-trade-service/pay/alipay/callback` |
+| 兑换支付 | `https://your-domain.com/mall-trade-service/exchange/payment/callback` |
+
+支付宝回调由服务端执行 RSA2 签名校验和重复通知幂等处理；兑换支付回调校验 `X-Payment-Signature`。微信支付回调尚未实现。
 
