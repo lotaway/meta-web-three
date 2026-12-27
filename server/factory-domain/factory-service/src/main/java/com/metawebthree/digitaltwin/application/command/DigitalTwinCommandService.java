@@ -61,17 +61,13 @@ public class DigitalTwinCommandService {
     }
 
     public void updateProductionLineOutput(String lineCode, Integer output) {
-        domainService.updateProductionLineOutput(lineCode, output);
+        var line = domainService.updateProductionLineOutput(lineCode, output);
         Map<String, Object> stats = Map.of(
             "onlineDeviceCount", queryService.getOnlineDeviceCount(),
             "activeAlertCount", queryService.getActiveAlertCount(),
             "averageEfficiency", queryService.getAverageEfficiency()
         );
-        eventPublisher.publishProductionOutputUpdated(Map.of(
-            "lineCode", lineCode,
-            "output", output,
-            "stats", stats
-        ));
+        eventPublisher.publishProductionOutputUpdated(line, stats);
     }
 
     public Long createAlert(String deviceCode, String workshopId, Alert.AlertLevel level,
