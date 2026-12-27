@@ -259,6 +259,7 @@ function OrderPayment({ order }: { order: OrderDetailViewModel }) {
       totalAmount={order.totalAmount}
       freightAmount={order.freightAmount}
       couponAmount={order.couponAmount}
+      integrationAmount={order.integrationAmount ?? 0}
       payAmount={order.payAmount}
     />
   )
