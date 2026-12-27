@@ -407,7 +407,7 @@ public class PaymentServiceImpl implements PaymentService {
     public String handleAlipayCallback(Map<String, String> params) {
         requireAlipayPublicKey();
         try {
-            log.info("Alipay callback received: {}", params);
+            log.info("Alipay callback received");
 
             boolean signVerified = AlipaySignature.rsaCheckV1(params, alipayPublicKey, "UTF-8", "RSA2");
             if (!signVerified) {
