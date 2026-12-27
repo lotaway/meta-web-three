@@ -118,6 +118,7 @@
     - 遗留：继续逐服务核对 common 功能类实际注入点与配置开关，确认没有遗漏或误启用。
     - 已完成本轮 internal-token 服务配置复核：HMAC utility 在 gateway、data-pipeline、factory、platform、scm-inventory 启用；Servlet filter 仅在 factory、platform、scm-inventory 启用。修正 `AUTOCONFIGURATION.md` 中旧的 gateway/factory-only 描述；其余 common 能力仍需继续逐服务核对。
     - 已为 mall-trade 启用 internal-token utility 与 Servlet filter；Gateway 将 `/mall-trade-service/pay/alipay/callback` 从 JWT/RBAC 排除，但仍签发 HMAC 内部令牌，支付宝回调在 PaymentService 中继续执行 RSA2 签名校验及幂等处理。`docker-compose.server.yml` 向 mall-trade 注入与 gateway 相同的必填 `INTERNAL_TOKEN_SECRET`。
+    - 已为 ai-service 启用 internal-token utility 与 Servlet filter；其 forecasting/route-optimizer HTTP API 均经 Gateway 访问，无发现外部 webhook/callback 控制器。Compose 注入与 Gateway 相同的必填 `INTERNAL_TOKEN_SECRET`。
     - 已补充逐服务 internal-token utility / Servlet filter / 专用 WebSocket 校验矩阵。确认 ai、finance、mall-user、mall-trade、mall-social、catalog、erp-management、blockchain、scm-logistics 当前未启用 Servlet Filter；不得直接批量开启，需先审计各服务的外部回调、公开入口及健康/文档路径。未启用服务的直连 HTTP 入口必须由网络边界限制；该路由安全审计与按服务启用仍是开发任务。
     - 已核对 Resilience4j 注解与 common service-governance 开关的边界：`mall-catalog-service`、`platform-service` 显式声明 `resilience4j-spring-boot3` 并使用注解；common starter 为 optional，`service-governance.enabled` 只控制 common 的 `@DubboService` 治理切面/Controller，不控制服务自行引入的注解切面。已更新 `AUTOCONFIGURATION.md`。
     - 修复 common `Resilience4jExceptionHandlerAutoConfiguration` 仅按 classpath/Servlet 自动注册的问题：新增默认关闭的 `resilience4j-exception-handler.enabled`，并在 mall-catalog/platform 显式启用；同时给被宽组件扫描的 Advice 类本身添加同一条件，避免绕过自动配置开关。补充默认关闭/显式启用测试，执行验证留待最终测试阶段。

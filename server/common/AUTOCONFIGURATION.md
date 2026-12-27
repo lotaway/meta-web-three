@@ -239,7 +239,7 @@ The table records the explicit switches currently declared in each service's mai
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | gateway | on | on | — | on | — | — | — | — | on | — | Validates user JWT and signs downstream requests |
 | data-pipeline | on | — | off | — | — | — | on | — | on | — | Dashboard WebSocket validates HMAC token and ADMIN identity |
-| ai-service | on | on | on | — | — | — | on | — | — | — | No common internal-token verification |
+| ai-service | on | on | on | — | — | — | on | — | on | on | Authenticated AI API requests require gateway token |
 | finance-service | on | — | on | — | — | — | on | — | — | — | No common internal-token verification |
 | mall-user-service | on | on | on | on | — | — | — | — | — | — | No common internal-token verification |
 | factory-service | on | on | on | — | — | — | on | — | on | on | Servlet requests require gateway token |
@@ -254,7 +254,7 @@ The table records the explicit switches currently declared in each service's mai
 
 `—` means no explicit opt-in is present in the main service configuration. A capability can still be configured by a profile or deployment environment; those overrides must be included in the final configuration audit. RocketMQ producer/consumer child switches are shown separately from the parent integration switch.
 
-The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. Data Pipeline validates its dashboard WebSocket handshake directly and does not register the Servlet filter. Factory, platform, scm-inventory and mall-trade currently enforce the HMAC token for all Servlet request paths. The remaining Servlet services do not yet have this enforcement; their direct HTTP access must remain network-restricted until their inbound routes, public callbacks and health/documentation exceptions are audited and the filter is enabled where appropriate. Do not enable the filter indiscriminately before checking those route contracts.
+The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. Data Pipeline validates its dashboard WebSocket handshake directly and does not register the Servlet filter. Factory, platform, scm-inventory, mall-trade and ai-service currently enforce the HMAC token for all Servlet request paths. The remaining Servlet services do not yet have this enforcement; their direct HTTP access must remain network-restricted until their inbound routes, public callbacks and health/documentation exceptions are audited and the filter is enabled where appropriate. Do not enable the filter indiscriminately before checking those route contracts.
 
 ## Service configuration examples
 
