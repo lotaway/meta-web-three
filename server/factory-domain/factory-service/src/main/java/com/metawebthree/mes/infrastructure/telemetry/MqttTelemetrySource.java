@@ -114,9 +114,9 @@ public class MqttTelemetrySource implements TelemetrySource {
     }
 
     private void deliverPoint(Consumer<TelemetryPoint> target, String topic, String payload, TelemetryPoint point) {
-        int maxAttempts = Math.max(1, retry.getMaxAttempts());
-        long delay = Math.max(0, retry.getInitialDelayMs());
-        long maxDelay = Math.max(delay, retry.getMaxDelayMs());
+        int maxAttempts = Math.max(1, Math.min(retry.getMaxAttempts(), 5));
+        long delay = Math.max(0, Math.min(retry.getInitialDelayMs(), 2000));
+        long maxDelay = Math.max(delay, Math.min(retry.getMaxDelayMs(), 10000));
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 target.accept(point);
@@ -128,8 +128,8 @@ public class MqttTelemetrySource implements TelemetrySource {
                     log.error("Persisted failed MQTT telemetry point from {} after {} attempt(s)", topic, attempt, e);
                     return;
                 }
-                log.warn("Transient MQTT telemetry ingestion failure from {}; retrying attempt {}/{}",
-                    topic, attempt + 1, maxAttempts, e);
+                log.warn("Transient MQTT telemetry ingestion failure from {}; retrying attempt {}/{}: {}",
+                    topic, attempt + 1, maxAttempts, e.getMessage());
                 try {
                     Thread.sleep(delay);
                 } catch (InterruptedException interrupted) {
