@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
-import { API_BASE_URL, DEFAULT_USER_ID } from '@/api/generated'
+import { useAuth } from '@/contexts/AuthContext'
+import { apiClient } from '@/lib/api'
+import { assertSuccess } from '@/lib/api/errors'
 
 export interface Conversation {
   id: string
@@ -26,88 +28,124 @@ export interface CsMessage {
   readStatus: boolean
 }
 
-export function useConversation() {
-  const [conversations, setConversations] = useState<Conversation[]>([])
-  const [loading, setLoading] = useState(false)
+interface ApiResponse<T> {
+  code: string
+  message?: string
+  data: T
+}
 
-  const userId = DEFAULT_USER_ID
+export function useConversation() {
+  const { userId, isLoading: authLoading } = useAuth()
+  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [loading, setLoading] = useState(true)
 
   const fetchMyConversations = useCallback(async () => {
+    if (authLoading) return
+    if (!userId) {
+      setConversations([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
-      const res = await fetch(`${API_BASE_URL}/cs/conversation/my`, {
-        headers: { 'X-User-Id': String(userId) },
-      })
-      const json = await res.json()
-      if (json.data) setConversations(json.data)
-    } catch { }
-    setLoading(false)
-  }, [userId])
+      const response = await apiClient.get<ApiResponse<Conversation[]>>('/cs/conversation/my')
+      assertSuccess(response)
+      setConversations(response.data ?? [])
+    } catch {
+      setConversations([])
+    } finally {
+      setLoading(false)
+    }
+  }, [authLoading, userId])
 
   const createConversation = useCallback(async (
-    channel: string, productId?: number, orderId?: number,
+    channel: string,
+    productId?: number,
+    orderId?: number
   ): Promise<Conversation | null> => {
+    if (!userId) return null
     try {
-      const res = await fetch(`${API_BASE_URL}/cs/conversation/create`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-User-Id': String(userId) },
-        body: JSON.stringify({ channel, productId, orderId }),
+      const response = await apiClient.post<ApiResponse<Conversation>>('/cs/conversation/create', {
+        channel,
+        productId,
+        orderId
       })
-      const json = await res.json()
-      if (json.data) {
-        setConversations((prev) => [json.data, ...prev])
-        return json.data
+      assertSuccess(response)
+      if (response.data) {
+        setConversations(previous => [response.data, ...previous])
+        return response.data
       }
       return null
-    } catch { return null }
+    } catch {
+      return null
+    }
   }, [userId])
 
   const fetchMessages = useCallback(async (sessionId: string): Promise<CsMessage[]> => {
+    if (!userId) return []
     try {
-      const res = await fetch(`${API_BASE_URL}/cs/message/list?sessionId=${sessionId}`)
-      const json = await res.json()
-      return json.data || []
-    } catch { return [] }
-  }, [])
+      const response = await apiClient.get<ApiResponse<CsMessage[]>>('/cs/message/list?sessionId=' + encodeURIComponent(sessionId))
+      assertSuccess(response)
+      return response.data ?? []
+    } catch {
+      return []
+    }
+  }, [userId])
 
   const sendMessage = useCallback(async (
-    sessionId: string, msgType: string, content: string,
+    sessionId: string,
+    msgType: string,
+    content: string
   ): Promise<CsMessage | null> => {
+    if (!userId) return null
     try {
-      const res = await fetch(`${API_BASE_URL}/cs/message/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId, senderType: 'CUSTOMER', senderId: userId,
-          msgType, content,
-        }),
+      const response = await apiClient.post<ApiResponse<CsMessage>>('/cs/message/send', {
+        sessionId,
+        senderType: 'CUSTOMER',
+        senderId: userId,
+        msgType,
+        content
       })
-      const json = await res.json()
-      return json.data || null
-    } catch { return null }
+      assertSuccess(response)
+      return response.data ?? null
+    } catch {
+      return null
+    }
   }, [userId])
 
   const closeConversation = useCallback(async (sessionId: string) => {
+    if (!userId) return
     try {
-      await fetch(`${API_BASE_URL}/cs/conversation/close?sessionId=${sessionId}`, {
-        method: 'POST',
-      })
-      setConversations((prev) => prev.filter((c) => c.sessionId !== sessionId))
-    } catch { }
-  }, [])
+      const response = await apiClient.post<ApiResponse<void>>('/cs/conversation/close?sessionId=' + encodeURIComponent(sessionId), {})
+      assertSuccess(response)
+      setConversations(previous => previous.filter(conversation => conversation.sessionId !== sessionId))
+    } catch {
+      return
+    }
+  }, [userId])
 
   const rateConversation = useCallback(async (sessionId: string, score: number) => {
+    if (!userId) return
     try {
-      await fetch(`${API_BASE_URL}/cs/conversation/rate?sessionId=${sessionId}&score=${score}`, {
-        method: 'POST',
-      })
-    } catch { }
-  }, [])
+      const response = await apiClient.post<ApiResponse<void>>('/cs/conversation/rate?sessionId=' + encodeURIComponent(sessionId) + '&score=' + score, {})
+      assertSuccess(response)
+    } catch {
+      return
+    }
+  }, [userId])
 
-  useEffect(() => { fetchMyConversations() }, [fetchMyConversations])
+  useEffect(() => {
+    void fetchMyConversations()
+  }, [fetchMyConversations])
 
   return {
-    conversations, loading, fetchMyConversations, createConversation,
-    fetchMessages, sendMessage, closeConversation, rateConversation,
+    conversations,
+    loading,
+    fetchMyConversations,
+    createConversation,
+    fetchMessages,
+    sendMessage,
+    closeConversation,
+    rateConversation
   }
 }
