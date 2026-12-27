@@ -1,7 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { ssoApi } from '@/api/generated';
 import type { UserDTO, LoginResponseDTO } from '@/src/generated/api/models';
-import { assertSuccess } from '@/lib/api/errors';
 import type { AuthSession } from './auth/authSession';
 import {
   clearStoredAuthSession,
@@ -13,6 +11,8 @@ import {
   requestCredentialLogin,
   requestPhoneLogin,
   requestSsoLogin,
+  requestAuthCode,
+  requestPasswordReset,
   restoreAuthSession,
 } from './auth/authSession';
 
@@ -156,24 +156,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function getAuthCode(telephone: string) {
-    try {
-      assertSuccess(await ssoApi.getAuthCode({ telephone }), '验证码发送失败');
-    } catch (error) {
-      console.error('Failed to get auth code:', error);
-      throw error;
-    }
-  }
-
-  async function forgotPassword(telephone: string, password: string, authCode: string) {
-    try {
-      assertSuccess(await ssoApi.updatePassword({ telephone, password, authCode }), '密码修改失败');
-    } catch (error) {
-      console.error('Failed to update password:', error);
-      throw error;
-    }
-  }
-
   return (
     <AuthContext.Provider
       value={{
@@ -186,8 +168,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginWithCredentials,
         loginWithSso,
         loginWithPhone,
-        getAuthCode,
-        forgotPassword,
+        getAuthCode: requestAuthCode,
+        forgotPassword: requestPasswordReset,
         register,
         registerWithSso,
         logout,
