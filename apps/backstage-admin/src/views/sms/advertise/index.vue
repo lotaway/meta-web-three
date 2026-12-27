@@ -10,15 +10,12 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route
 const router = useRouter()
 
-// List query params
 const listQuery = ref<HomeAdvertiseQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-// Carousel position options
 const typeOptions = ref([
   {
     label: 'PC首页轮播',
@@ -29,13 +26,9 @@ const typeOptions = ref([
     value: 1
   }
 ])
-// List data
 const list = ref<SmsHomeAdvertise[]>([])
-// Total count
 const total = ref(0)
-// Loading state
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   const res = await getHomeAdvertiseListAPI(listQuery.value)
@@ -44,53 +37,43 @@ const getList = async () => {
   total.value = res.data.total
 }
 
-// Run after component mounts
 onMounted(() => {
   getList()
 })
 
-// Selected items
 const multipleSelection = ref<SmsHomeAdvertise[]>([])
-// Batch operation type
 const operates = ref([
   {
     label: "删除",
     value: 0
   }
 ])
-// Session batch operation type
 const operateType = ref()
 
-// Reset search
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
 }
 
-// Search list
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Handle table selection change
 const handleSelectionChange = (val: SmsHomeAdvertise[]) => {
   multipleSelection.value = val
 }
 
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Handle status update
 const handleUpdateStatus = async (index: number, row: SmsHomeAdvertise) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeOnlineStatus'), t('dialog.title'), {
@@ -109,7 +92,6 @@ const handleUpdateStatus = async (index: number, row: SmsHomeAdvertise) => {
   }
 }
 
-// Delete ad
 const deleteHomeAdvertise = async (ids: number[]) => {
   await ElMessageBox.confirm(t('dialog.confirmDeleteAd'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
@@ -124,12 +106,10 @@ const deleteHomeAdvertise = async (ids: number[]) => {
   })
 }
 
-// Handle delete
 const handleDelete = async (index: number, row: SmsHomeAdvertise) => {
   await deleteHomeAdvertise([row.id!])
 }
 
-// Handle batch operations
 const handleBatchOperate = async () => {
   if (multipleSelection.value.length < 1) {
     ElMessage.warning({
@@ -139,7 +119,6 @@ const handleBatchOperate = async () => {
     return
   }
   if (operateType.value === 0) {
-    // Delete
     await deleteHomeAdvertise(multipleSelection.value.map(item => item.id!))
   } else {
     ElMessage.warning({
@@ -149,17 +128,14 @@ const handleBatchOperate = async () => {
   }
 }
 
-// Handle add
 const handleAdd = () => {
   router.push({ path: '/sms/addAdvertise' })
 }
 
-// Handle update
 const handleUpdate = (index: number, row: SmsHomeAdvertise) => {
   router.push({ path: '/sms/updateAdvertise', query: { id: row.id } })
 }
 
-// Format type
 const formatType = (type: number) => {
   if (type === 1) {
     return 'APP首页轮播'
