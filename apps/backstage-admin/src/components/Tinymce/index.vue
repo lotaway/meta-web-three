@@ -9,19 +9,15 @@
 import { ref, watch } from 'vue'
 import Editor from '@tinymce/tinymce-vue'
 
-// Bundle TinyMCE and its required components through Vite instead of loading a
-// prebuilt script from the public directory.
 import 'tinymce'
 import 'tinymce/icons/default'
 import 'tinymce/themes/silver'
 import 'tinymce/models/dom'
 
-// Register the bundled skins as TinyMCE resources so no runtime CSS request is made.
 import 'tinymce/skins/ui/oxide/skin.js'
 import 'tinymce/skins/ui/oxide/content.js'
 import 'tinymce/skins/content/default/content.js'
 
-// Plugins enabled by default in this editor.
 import 'tinymce/plugins/link'
 import 'tinymce/plugins/image'
 import 'tinymce/plugins/table'
@@ -29,7 +25,6 @@ import 'tinymce/plugins/lists'
 import 'tinymce/plugins/code'
 import 'tinymce/plugins/fullscreen'
 
-// Simplified Chinese translations, registered into the global TinyMCE instance.
 import 'tinymce-i18n/langs7/zh_CN.js'
 
 import { createImageUploadHandler } from './upload'
@@ -70,7 +65,6 @@ const emit = defineEmits<Emits>()
 
 const contentValue = ref(props.modelValue)
 
-// Sync external value changes into the editor.
 watch(
   () => props.modelValue,
   (newValue) => {
@@ -80,7 +74,6 @@ watch(
   }
 )
 
-// Sync editor changes back to the parent component.
 watch(contentValue, (newValue) => {
   emit('update:modelValue', newValue)
 })
