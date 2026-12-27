@@ -229,7 +229,8 @@
   - 已继续清理 `passkey-demo.tsx`：流程图标名改为 `IconSymbol` 类型，页面颜色 props 使用 `Colors.light` 推导类型，移除该页面剩余 `any`/`as never`。
 - 已修复（client/API contract）：新增 `adapters/orderAdapter.ts`，将后端订单详情 `{ order: OrderDO, items: OrderItemDO[] }` 运行时校验并映射为客户端详情 ViewModel，明确映射订单状态、订单号、商品图片/单价/数量、金额和时间；详情、取消、确认收货、客服会话、退款历史及退款提交改走带 SecureStore Bearer token 拦截器的 `apiClient`，移除订单详情/退款页硬编码 `DEFAULT_USER_ID` 和无认证 `fetch`；评价页改用 AuthContext 当前用户 ID，底部评价入口携带真实商品信息。未运行构建或测试，按约定留待最后验证。
 - 已修复（trade/client）：用户订单列表改为返回 `{ order, items }`，一次分页查询订单后按订单 ID 批量查询商品明细并分组，避免逐订单 N+1 查询；按 `CREATED/PENDING_PAYMENT`、`PAID`、`SHIPPED`、`DELIVERED/COMPLETED`、`REFUNDING` 实际状态集合执行筛选，过滤软删除订单并限制分页大小；client 通过带认证的 `apiClient` 请求并复用订单 ViewModel adapter。API envelope 的非成功业务码现在会抛错，避免 HTTP 200 下业务失败仍显示成功。
-- 遗留（HIGH，client/API contract）：订单模型尚未持久化收货地址快照、配送公司/电话及运费/优惠拆分；需定义后端订单快照 DTO 和创建订单时持久化策略后再展示，不能用空值或静态假数据填充。列表/详情和退款/评价页面本轮未执行构建或测试，按约定留待最终验证。
+- 已实现（trade/client order snapshots）：统一 `OrderDO` 与 `tb_order` 的真实列映射，新增 `order_status`、`order_type_code`、`delivery_phone` 并提供幂等 schema 迁移；REST、RPC、GraphQL 创建订单统一使用 `OrderApplicationService`，必须传入当前用户拥有且收件人姓名/电话完整的地址 ID；订单持久化收件人地址快照、配送字段及商品总额、运费、优惠券、积分、总折扣和实付金额；管理员发货可保存物流联系电话并同步新旧状态字段；client adapter 和详情页展示运费、优惠券、积分抵扣、收件地址及物流公司/电话。
+  - 测试任务（最终阶段）：覆盖 REST/RPC/GraphQL 地址归属校验、创建时快照持久化、修改用户地址后订单快照不变、金额拆分与实付金额一致、legacy/new status 双向同步、物流联系电话保存，以及客户端订单详情 adapter 映射。
   - 已修复（admin）：`views/normal/login/index.vue` 的密码 placeholder、登录按钮、开发者注册按钮及用户名/密码校验文案全部改为 i18n，补齐中英文 locale；移除未使用背景图导入与解释性注释，并确保 loading 状态通过 finally 复位。
 - 已修复（admin）：`router/guard.ts` 的区块链功能禁用提示改为中英文 i18n，并移除该文件的解释性注释。
 - 已修复（admin）：`views/ai-shopping/index.vue` 的配置、索引重建、Provider 测试、搜索日志标签及状态文案改为中英文 i18n；移除该页面的分区解释性注释。
