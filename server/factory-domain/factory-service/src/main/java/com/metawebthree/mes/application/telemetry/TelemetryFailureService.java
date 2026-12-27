@@ -5,7 +5,7 @@ import com.metawebthree.mes.domain.entity.scada.TelemetryFailure;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.mes.domain.entity.scada.TelemetryMetric;
-import com.metawebthree.mes.domain.entity.scada.TelemetryPoint;
+import com.metawebthree.mes.domain.telemetry.TelemetryPoint;
 import com.metawebthree.mes.domain.repository.scada.TelemetryFailureRepository;
 import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
 import com.metawebthree.mes.domain.telemetry.TelemetryNormalizer;
