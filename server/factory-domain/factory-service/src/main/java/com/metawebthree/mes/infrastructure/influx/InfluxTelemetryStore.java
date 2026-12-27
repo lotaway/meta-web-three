@@ -36,7 +36,7 @@ public class InfluxTelemetryStore implements TelemetryStore {
     public void write(TelemetryRecord record) {
         Point point = Point.measurement(MEASUREMENT)
             .addTag(TAG_EQUIPMENT, record.getEquipmentCode())
-            .time(toInstant(record.getCollectTime()), WritePrecision.MS);
+            .time(toInstant(record.getCollectTime()), WritePrecision.US);
         for (TelemetryMetric metric : record.getMetrics()) {
             if (metric.getValue() != null) {
                 point.addField(metric.getMetricCode(), metric.getValue());
