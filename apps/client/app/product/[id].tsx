@@ -54,8 +54,12 @@ async function loadFlashInfo(id: RouteId, setFlashInfo: SetFlashInfo) {
 }
 
 function addSelectedSkuToCart(args: SkuConfirmArgs) {
+  if (!args.userId) {
+    router.push('/auth/login');
+    return;
+  }
   args.addItem({ productId: Number(args.id), quantity: args.quantity, productSkuId: Number(args.sku?.skuId ?? args.id) } as any);
-  if (args.userId) recommendationHooks.recordBehavior(args.userId, String(args.id), 'CART').catch(() => {});
+  recommendationHooks.recordBehavior(args.userId, String(args.id), 'CART').catch(() => {});
   Alert.alert(args.t('common.success'), args.t('home.product.added_to_cart'));
 }
 
