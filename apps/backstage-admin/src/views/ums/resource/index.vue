@@ -10,21 +10,15 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route info
 const router = useRouter()
 
-// List query params
 const listQuery = ref<ResourceQueryParam>({
   pageNum: 1,
   pageSize: 10,
 })
-// Resource list data
 const list = ref<UmsResource[]>([])
-// Pagination total
 const total = ref<number>(0)
-// Loading state
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -38,11 +32,8 @@ const getList = async () => {
   }
 }
 
-// Category filter options
 const categoryOptions = ref<{ label: string; value: number }[]>([])
-// Default selected category ID
 const defaultCategoryId = ref<number>()
-// Get category list
 const getCateList = async () => {
   try {
     const res = await resourceCategoryListAllAPI()
@@ -58,27 +49,21 @@ const getCateList = async () => {
   }
 }
 
-// Fetch data on mount
 onMounted(() => {
   getList()
   getCateList()
 })
 
-// Default resource object
 const defaultResource: UmsResource = {
   name: '',
   url: '',
   description: '',
   categoryId: 0
 }
-// Current resource
 const resource = ref(Object.assign({}, defaultResource))
-// Whether the edit dialog is visible
 const dialogVisible = ref(false)
-// Whether in edit state
 const isEdit = ref(false)
 
-// Reset search conditions
 const handleResetSearch = () => {
   listQuery.value = {
     pageNum: 1,
@@ -86,26 +71,22 @@ const handleResetSearch = () => {
   }
 }
 
-// Search list
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Add resource
 const handleAdd = () => {
   dialogVisible.value = true
   isEdit.value = false
@@ -115,7 +96,6 @@ const handleAdd = () => {
   }
 }
 
-// Delete resource
 const handleDelete = async (index: number, row: UmsResource) => {
   await ElMessageBox.confirm(t('dialog.confirmDeleteResource'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
@@ -131,14 +111,12 @@ const handleDelete = async (index: number, row: UmsResource) => {
   }
 }
 
-// Update resource
 const handleUpdate = (index: number, row: UmsResource) => {
   dialogVisible.value = true
   isEdit.value = true
   resource.value = Object.assign({}, row)
 }
 
-// Handle dialog confirmation
 const confirmResourceSave = () => ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
   confirmButtonText: t('common.confirm'),
   cancelButtonText: t('common.cancel'),
@@ -166,12 +144,10 @@ const handleDialogConfirm = async () => {
   }
 }
 
-// Show resource categories
 const handleShowCategory = () => {
   router.push({ path: '/ums/resourceCategory' })
 }
 
-// Date format filter function
 const formatDateTime = (time: string) => {
   if (!time) {
     return 'N/A'
