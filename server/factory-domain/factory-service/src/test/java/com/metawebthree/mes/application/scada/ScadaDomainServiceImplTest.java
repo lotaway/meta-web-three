@@ -75,27 +75,27 @@ class ScadaDomainServiceImplTest {
         DeviceCommand result = service.dispatchCommand("AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
 
         assertThat(result.getStatus()).isEqualTo(DeviceCommand.CommandStatus.PENDING);
-        verify(commandPublisher, never()).publish(any(), any());
+        verify(commandPublisher, never()).publish(any());
         verify(deviceCommandRepository, never()).update(any());
     }
 
     @Test
     void commandMarkedSentOnlyAfterSuccessfulPublish() {
         when(commandPublisher.enabled()).thenReturn(true);
-        when(commandPublisher.publish("AGV-001", "{}")).thenReturn(true);
+        when(commandPublisher.publish(any())).thenReturn(true);
         when(deviceCommandRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         DeviceCommand result = service.dispatchCommand("AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
 
         assertThat(result.getStatus()).isEqualTo(DeviceCommand.CommandStatus.SENT);
-        verify(commandPublisher).publish("AGV-001", "{}");
+        verify(commandPublisher).publish(any());
         verify(deviceCommandRepository).update(result);
     }
 
     @Test
     void failedPublishKeepsCommandPending() {
         when(commandPublisher.enabled()).thenReturn(true);
-        when(commandPublisher.publish("AGV-001", "{}")).thenReturn(false);
+        when(commandPublisher.publish(any())).thenReturn(false);
         when(deviceCommandRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         DeviceCommand result = service.dispatchCommand("AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
