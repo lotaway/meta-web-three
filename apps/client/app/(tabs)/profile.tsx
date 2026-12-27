@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
+import type { Href } from 'expo-router'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { useAuth } from '@/contexts/AuthContext'
@@ -93,7 +94,10 @@ interface ProfileLoaderSetters {
 
 async function loadAuthenticatedProfile(userId: number, t: Translate, setters: ProfileLoaderSetters) {
   const response = await userApi.info({ xUserId: userId })
-  if (!response.data) return
+  if (!response.data) {
+    setters.setCurrentUser(buildGuestUser(t))
+    return
+  }
   const [unreadNotifications, couponCount] = await Promise.all([
     loadUnreadCount(userId),
     loadCouponCount()
@@ -168,7 +172,7 @@ function createPasskeyLoginSuccessHandler(
   }
 }
 
-function createAuthNavigation(authenticated: boolean, router: AppRouter, path: string) {
+function createAuthNavigation(authenticated: boolean, router: AppRouter, path: Href) {
   return () => requireAuth(authenticated, router, () => router.push(path))
 }
 
