@@ -243,7 +243,7 @@ The table records the explicit switches currently declared in each service's mai
 | finance-service | on | — | on | — | — | — | on | — | — | — | No common internal-token verification |
 | mall-user-service | on | on | on | on | — | — | — | — | on | on | Public login/registration paths remain JWT-exempt at gateway; all requests still carry HMAC token |
 | factory-service | on | on | on | — | — | — | on | — | on | on | Servlet requests require gateway token |
-| mall-trade-service | on | on | on | — | — | — | on | — | on | on | Alipay callback is JWT/RBAC-exempt at gateway; downstream still requires HMAC token and verifies RSA2 signature |
+| mall-trade-service | on | on | on | — | — | — | on | — | on | on | Alipay and exchange payment callbacks are JWT/RBAC-exempt at gateway; downstream still requires HMAC token and verifies provider signatures |
 | mall-social-service | on | on | on | — | — | — | — | — | — | — | No common internal-token verification |
 | platform-service | on | on | on | on | — | producer | — | on | on | on | Servlet requests require gateway token |
 | mall-catalog-service | on | on | on | — | on | producer | on | — | on | on | Product, recommendation and GraphQL APIs require gateway authentication |
