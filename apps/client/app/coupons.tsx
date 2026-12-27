@@ -96,29 +96,23 @@ function useCouponState() {
 
 type CouponState = ReturnType<typeof useCouponState>
 
-function useCouponController() {
-  const { t } = useTranslation()
-  const router = useRouter()
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
-  const state = useCouponState()
-
+function useCouponLoader(state: CouponState, t: Translate) {
   const loadCoupons = useCallback(
     () => loadCouponsData(state.selectedTab, state.setLoading, state.setCoupons, t),
     [state.selectedTab, state.setLoading, state.setCoupons, t]
   )
-
   useEffect(() => {
     void loadCoupons()
   }, [loadCoupons])
+}
 
-  return {
-    t,
-    router,
-    colors,
-    ...state,
-    handleBack: () => router.back()
-  }
+function useCouponController() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const colors = Colors[useColorScheme() ?? 'light']
+  const state = useCouponState()
+  useCouponLoader(state, t)
+  return { t, router, colors, ...state, handleBack: () => router.back() }
 }
 
 interface CouponViewProps extends CouponState {

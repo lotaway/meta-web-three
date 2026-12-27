@@ -35,6 +35,7 @@ interface ApiResponse<T> {
 
 type AppColors = typeof Colors.light
 type Translate = ReturnType<typeof useTranslation>['t']
+type AppRouter = ReturnType<typeof useRouter>
 
 async function fetchHistoryData(t: Translate): Promise<ReadHistoryItem[]> {
   const response = await apiClient.get<ApiResponse<ReadHistoryItem[]>>('/mall-user-service/member/readHistory/list')
@@ -72,14 +73,20 @@ function useBrowseHistoryState() {
   return { products, setProducts, loading, setLoading }
 }
 
-function useBrowseHistoryController() {
-  const { t } = useTranslation()
-  const { userId, isLoading: authLoading } = useAuth()
-  const router = useRouter()
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
-  const state = useBrowseHistoryState()
+type BrowseHistoryState = ReturnType<typeof useBrowseHistoryState>
 
+async function clearBrowseHistoryData(setProducts: BrowseHistoryState['setProducts'], t: Translate) {
+  try {
+    const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory/clear')
+    assertSuccess(response, t('browseHistory.clearFailed'))
+    setProducts([])
+    Alert.alert(t('browseHistory.title'), t('browseHistory.clearSuccess'))
+  } catch {
+    Alert.alert(t('common.error'), t('browseHistory.clearFailed'))
+  }
+}
+
+function useBrowseHistoryLoader(authLoading: boolean, userId: number | null, state: BrowseHistoryState, t: Translate) {
   const loadHistory = useCallback(async () => {
     if (authLoading) return
     if (!userId) {
@@ -89,47 +96,37 @@ function useBrowseHistoryController() {
     }
     await loadHistoryData(state.setProducts, state.setLoading, t)
   }, [authLoading, state.setProducts, state.setLoading, t, userId])
+  useFocusEffect(useCallback(() => void loadHistory(), [loadHistory]))
+}
 
-  useFocusEffect(
-    useCallback(() => {
-      void loadHistory()
-    }, [loadHistory])
-  )
-
+function useBrowseHistoryActions(state: BrowseHistoryState, userId: number | null, t: Translate, router: AppRouter) {
   const handleDelete = useCallback((productId: number) => {
     void deleteHistoryItem(productId, state.setProducts, t, userId)
   }, [state.setProducts, t, userId])
-
   const handleClear = useCallback(() => {
     if (!userId) return
     Alert.alert(t('browseHistory.clearConfirmTitle'), t('browseHistory.clearConfirmMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('browseHistory.clear'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory/clear')
-            assertSuccess(response, t('browseHistory.clearFailed'))
-            state.setProducts([])
-            Alert.alert(t('browseHistory.title'), t('browseHistory.clearSuccess'))
-          } catch {
-            Alert.alert(t('common.error'), t('browseHistory.clearFailed'))
-          }
-        }
-      }
+      { text: t('browseHistory.clear'), style: 'destructive', onPress: () => void clearBrowseHistoryData(state.setProducts, t) }
     ])
   }, [state.setProducts, t, userId])
-
   return {
-    t,
-    colors,
-    ...state,
     handleDelete,
     handleClear,
     handleProductPress: (productId: number) => router.push({ pathname: '/product/[id]', params: { id: productId } }),
     handleBack: () => router.back()
   }
+}
+
+function useBrowseHistoryController() {
+  const { t } = useTranslation()
+  const { userId, isLoading: authLoading } = useAuth()
+  const router = useRouter()
+  const colors = Colors[useColorScheme() ?? 'light']
+  const state = useBrowseHistoryState()
+  useBrowseHistoryLoader(authLoading, userId, state, t)
+  const actions = useBrowseHistoryActions(state, userId, t, router)
+  return { t, colors, ...state, ...actions }
 }
 
 type HistoryController = ReturnType<typeof useBrowseHistoryController>

@@ -71,30 +71,34 @@ function useScannerState() {
 
 type ScannerState = ReturnType<typeof useScannerState>
 
-function useScannerHandlers(
-  router: AppRouter,
-  setScanning: SetBoolean,
-  setLastResult: SetString,
-  setError: SetString,
-  t: Translate
-) {
-  const handleScanResult = useCallback((data: string) => {
+function useScanResultHandler(router: AppRouter, setScanning: SetBoolean, setLastResult: SetString, t: Translate) {
+  return useCallback((data: string) => {
     setScanning(false)
     setLastResult(data)
     showScanResult(data, router, t)
   }, [router, setLastResult, setScanning, t])
+}
 
-  const handleScanSuccess = useCallback((event: { nativeEvent: { data: string } }) => {
+function useScanSuccessHandler(handleScanResult: (data: string) => void) {
+  return useCallback((event: { nativeEvent: { data: string } }) => {
     handleScanResult(event.nativeEvent.data)
   }, [handleScanResult])
+}
 
-  const handleError = useCallback((event: { nativeEvent: { message: string } }) => {
+function useScanErrorHandler(setScanning: SetBoolean, setError: SetString, t: Translate) {
+  return useCallback((event: { nativeEvent: { message: string } }) => {
     setError(event.nativeEvent.message)
     setScanning(false)
     Alert.alert(t('scanner.error_title'), event.nativeEvent.message)
   }, [setError, setScanning, t])
+}
 
-  return { handleScanSuccess, handleError }
+function useScannerHandlers(router: AppRouter, setScanning: SetBoolean, setLastResult: SetString, setError: SetString, t: Translate) {
+  const handleScanResult = useScanResultHandler(router, setScanning, setLastResult, t)
+  return {
+    handleScanSuccess: useScanSuccessHandler(handleScanResult),
+    handleError: useScanErrorHandler(setScanning, setError, t)
+  }
 }
 
 function useScannerController() {
