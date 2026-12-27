@@ -1,6 +1,6 @@
 export default {
   mes: {
-title: 'Manufacturing Execution',
+    title: 'Manufacturing Execution',
     processRoute: {
       title: 'Process Route',
       form: 'Process Route Form',
