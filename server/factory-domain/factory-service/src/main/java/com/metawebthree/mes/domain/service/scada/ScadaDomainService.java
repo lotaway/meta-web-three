@@ -9,7 +9,11 @@ import java.util.Map;
 
 public interface ScadaDomainService {
     TelemetryRecord ingestTelemetry(String equipmentCode, String topic, String payload, LocalDateTime collectTime);
-    TelemetryRecord ingestMetrics(String equipmentCode, String topic, List<TelemetryMetric> metrics, LocalDateTime collectTime);
+    default TelemetryRecord ingestMetrics(String equipmentCode, String topic, List<TelemetryMetric> metrics, LocalDateTime collectTime) {
+        return ingestMetrics(equipmentCode, topic, metrics, collectTime, null);
+    }
+    TelemetryRecord ingestMetrics(String equipmentCode, String topic, List<TelemetryMetric> metrics,
+                                  LocalDateTime collectTime, String eventId);
     DeviceCommand dispatchCommand(String equipmentCode, DeviceCommand.CommandType commandType, String payload, String createdBy);
     void processCommandResponse(String commandCode, boolean success, String message);
     List<TelemetryRecord> getLatestTelemetry(String equipmentCode, int limit);
