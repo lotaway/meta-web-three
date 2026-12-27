@@ -24,6 +24,14 @@ export interface Workshop {
   workshopCode: string
   workshopName: string
   description: string
+  status?: string
+  area?: number
+  location?: string
+  centerX?: number
+  centerY?: number
+  width?: number
+  length?: number
+  updatedAt?: string
   createdAt: string
 }
 
@@ -32,7 +40,12 @@ export interface ProductionLine {
   lineCode: string
   lineName: string
   workshopId: string
+  status?: string
   capacity: number
+  currentOutput?: number
+  efficiency?: number
+  productTypes?: string
+  updatedAt?: string
   createdAt: string
 }
 
