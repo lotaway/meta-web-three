@@ -68,6 +68,16 @@ public class ScadaController {
         return ResponseEntity.ok(telemetryFailureService.findOpen(limit));
     }
 
+    @PostMapping("/telemetry/failures/{id}/replay")
+    @RequirePermission(MesPermissions.SCADA_TELEMETRY_FAILURE_MANAGE)
+    public ResponseEntity<TelemetryFailureService.ReplayResult> replayTelemetryFailure(
+            @PathVariable Long id,
+            @RequestHeader(HeaderConstants.USER_ID) String replayedBy) {
+        var result = telemetryFailureService.replay(id, replayedBy);
+        if (result.isEmpty()) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(result.get());
+    }
+
     @PostMapping("/telemetry/failures/{id}/resolve")
     @RequirePermission(MesPermissions.SCADA_TELEMETRY_FAILURE_MANAGE)
     public ResponseEntity<Void> resolveTelemetryFailure(
