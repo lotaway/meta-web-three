@@ -31,8 +31,8 @@ public interface DigitalTwinDomainService {
     // Alert operations
     Alert createAlert(String deviceCode, String workshopId, Alert.AlertLevel level,
                      Alert.AlertType type, String title, String description);
-    void acknowledgeAlert(Long alertId, String acknowledgedBy);
-    void resolveAlert(Long alertId, String solution, String resolvedBy);
+    Alert acknowledgeAlert(Long alertId, String acknowledgedBy);
+    Alert resolveAlert(Long alertId, String solution, String resolvedBy);
     List<Alert> getActiveAlerts();
     List<Alert> getDeviceAlerts(String deviceCode);
     
