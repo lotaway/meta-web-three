@@ -41,6 +41,17 @@ public class MqttConfig {
             brokerUrl, resolveClientId() + "-cmd", topicPrefix, enabled, objectMapper);
     }
 
+    @Bean
+    public MqttCommandAckSubscriber mqttCommandAckSubscriber() {
+        return new MqttCommandAckSubscriber(
+            brokerUrl,
+            resolveClientId() + "-ack",
+            topicPrefix + "+/command/ack",
+            enabled,
+            cleanSession,
+            persistenceDirectory + "/command-ack");
+    }
+
     private String resolveClientId() {
         if (configuredClientId != null && !configuredClientId.isBlank()) return configuredClientId;
         if (enabled && !cleanSession) {
