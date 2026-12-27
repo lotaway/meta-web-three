@@ -11,22 +11,16 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route
 const router = useRouter()
 
-// List query params
 const listQuery = ref<PageParam>({
   pageNum: 1,
   pageSize: 10,
   keyword: ''
 })
-// List data
 const list = ref<SmsFlashPromotion[]>([])
-// Total count
 const total = ref<number>(0)
-// Load images
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -40,60 +34,48 @@ const getList = async () => {
   }
 }
 
-// Fetch data on mount
 onMounted(() => {
   getList()
 })
 
-// Default flash sale activity object
 const defaultSmsFlashPromotion: SmsFlashPromotion = {
   title: '',
   status: 0
 }
-// Current flash sale activity object
 const flashPromotion = ref(Object.assign({}, defaultSmsFlashPromotion))
-// Whether the edit dialog is visible
 const dialogVisible = ref(false)
-// Whether in edit state
 const isEdit = ref(false)
 
-// Reset search conditions
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 0, pageSize: 10 }
 }
 
-// Search list
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Add activity
 const handleAdd = () => {
   dialogVisible.value = true
   isEdit.value = false
   flashPromotion.value = Object.assign({}, defaultSmsFlashPromotion)
 }
 
-// Show time slot list
 const handleShowSessionList = () => {
   router.push({ path: '/sms/flashSession' })
 }
 
-// Status change
 const handleStatusChange = async (index: number, row: SmsFlashPromotion) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
@@ -112,7 +94,6 @@ const handleStatusChange = async (index: number, row: SmsFlashPromotion) => {
   }
 }
 
-// Delete activity
 const handleDelete = async (index: number, row: SmsFlashPromotion) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteActivity'), t('dialog.title'), {
@@ -130,7 +111,6 @@ const handleDelete = async (index: number, row: SmsFlashPromotion) => {
   }
 }
 
-// Update activity
 const handleUpdate = (index: number, row: SmsFlashPromotion) => {
   dialogVisible.value = true
   isEdit.value = true
@@ -146,7 +126,6 @@ const saveFlashPromotion = async () => {
   return t('message.operationSuccess')
 }
 
-// Handle dialog confirmation
 const handleDialogConfirm = async () => {
   await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
@@ -164,12 +143,10 @@ const handleDialogConfirm = async () => {
   }
 }
 
-// Select time slot
 const handleSelectSession = (index: number, row: SmsFlashPromotion) => {
   router.push({ path: '/sms/selectSession', query: { flashPromotionId: row.id } })
 }
 
-// Format activity status
 const formatActiveStatus = (row: SmsFlashPromotion) => {
   const nowDate = new Date()
   const startDate = new Date(row.startDate!)
