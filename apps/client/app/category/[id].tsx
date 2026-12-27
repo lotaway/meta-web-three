@@ -217,7 +217,7 @@ function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListView
 function SortOption({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <TouchableOpacity
-      style={[styles.sortItem, active && styles.sortItemActive]}
+      style={styles.sortItem}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -232,7 +232,7 @@ function PriceSortOption({ colors, sortType, handleSortChange, t }: Pick<Categor
   const priceActive = sortType === 'price-asc' || sortType === 'price-desc';
   return (
     <TouchableOpacity
-      style={[styles.sortItem, priceActive && styles.sortItemActive]}
+      style={styles.sortItem}
       onPress={() => handleSortChange('price-asc')}
       accessibilityRole="button"
       accessibilityLabel={t('category.sort_price')}
@@ -354,9 +354,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: '100%',
-  },
-  sortItemActive: {
-    // 激活状态样式
   },
   sortText: {
     fontSize: 14,
