@@ -16,8 +16,6 @@ export interface WechatPayModuleType {
   emitFinalConfirmEvent(message: string): void;
 }
 
-// This will load the native module on iOS and Android.
-// On web, it will throw an error since the module is not available.
 export const WechatPayModule = requireNativeModule<WechatPayModuleType>('WechatPayModule');
 
 export default WechatPayModule;
