@@ -101,7 +101,7 @@
     - 依赖边界复查发现 `DefaultS3Service` 使用 Dubbo 的 `HttpStatus` 判断 S3 404，但 Dubbo 已是 optional，S3 客户端不应依赖 Dubbo；现改为直接判断 HTTP 404，解除 S3 provider 对 Dubbo runtime 的隐式依赖。
     - MinIO 配置原先将 `minioadmin/minioadmin` 作为默认凭据；改为显式要求服务提供 `minio.accessKey` 和 `minio.secretKey`，避免启用远端存储后意外使用公开默认账号，并补充缺失凭据失败与显式凭据启用测试。
     - S3 provider 移除对容器根目录/项目相对路径的 AWS credentials 文件硬编码，改用 AWS SDK 默认凭据链（环境变量、标准 profile、工作负载/实例角色），并要求显式配置 `aws.region`；补充 region 缺失失败与启用态客户端装配测试。 进一步发现 `application-common.yml` 仍提供 `aws.region=ap-southeast-1`，会掩盖服务缺失配置；已移除公共默认 region，启用 S3 的服务必须在自身配置中指定。
-  - [ ] 7. 明确微服务启用清单并迁移配置。
+  - [x] 7. 明确微服务启用清单并迁移配置（静态审计完成）。
     - 已迁移已确认的使用方：Redis（gateway/mall-user/platform）、Elasticsearch（mall-catalog）、RocketMQ（mall-catalog/platform）、对象存储（platform）、Quartz（mall-trade）、字段加密（mall-user）、方法日志（mall-trade）；Kafka 已在 mall-catalog、mall-trade、ai、finance、scm-inventory、scm-logistics、factory、data-pipeline 显式开启。
     - 已补齐服务发现配置：13 个 `@EnableDiscoveryClient` 服务显式启用 Zookeeper；已识别 Dubbo provider/consumer 服务显式配置 registry address；data-pipeline 等不使用发现的服务保持默认关闭。
     - mall-trade/mall-catalog 因使用 `MultiTenantMybatisConfig` 已显式启用 `tenant.enabled`；gateway 将 JWT tenantId 写入 `X-Tenant-Id`，由 TenantContextFilter 设置 ThreadLocal。遗留：验证匿名/公共路由无 tenant header 时的行为，以及绕过网关直连服务的租户上下文策略。 代码审查确认：缺少 header 时 Filter 会继续请求且 TenantContext 保持 null；两服务的 TenantLineHandler 对 tenant 表返回 `NullValue`，catalog 的 `tb_product/tb_sku_stock/review` 因此无法按租户查询。匿名商品浏览需要从域名/店铺路由解析 tenantId 或显式定义共享数据策略；不能默认放行空租户。tenant 表写入时缺少 tenantId 的行为也需明确，避免写入 NULL 或约束失败。
@@ -132,6 +132,7 @@
     - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
     - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
     - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
+    - 已逐项复核 14 个服务的主配置与现存 profile 配置，并按 common feature 类/接口/注解搜索实际使用点：JWT 仅 gateway/mall-user；PageConfig、字段加密仅 mall-user；tenant 仅 mall-trade/mall-catalog；Quartz scheduler 与 `@LogMethod` 仅 mall-trade；Resilience4j 异常转换仅 mall-catalog/platform；Internal Token utility 覆盖全部 14 个服务，Servlet filter 覆盖全部 13 个 Servlet 服务。trace、audit、metrics、alert、AI test、legacy audit、RocksDB 日志/查询/管理、controller logging、common service governance 与 no-op domain event 当前无服务级显式启用，不擅自开启。结果已写入 `server/common/AUTOCONFIGURATION.md` 的跨横切能力矩阵；profile 配置未发现额外 common feature 覆盖。
   - [x] 8. 建立自动配置行为测试矩阵。
     - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭、MyBatis 默认分页/填充 Bean 和服务覆盖、缺少可选 jsqlparser 时保留非分页默认 Bean、common database 开关不屏蔽服务自有 JDBC/MyBatis 自动配置；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖并验证 MinIO/S3 客户端不创建；MinIO 缺少显式账号密码失败、S3 缺少 region 失败及启用态客户端装配；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定、服务自定义 ConnectionFactory/RedisTemplate/StringRedisTemplate/CacheManager/TokenBlacklistChecker/DistributedCacheService；Redis/MinIO/S3 配置缺少对应可选类时跳过、Reactive 上下文不注册 RestTemplate、ExceptionAdvice 或 Trace/Audit/Metrics/Alert/AiTest/LegacyAudit 控制器；缺少 Resilience4j 时不扫描其异常 advice）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；RocketMQ producer/consumer 独立开关、producer 懒启动/销毁、consumer 显式启动/销毁及 nameserver 必填测试；Swagger 类缺失时自动配置与宽组件扫描均跳过测试；Audit/Legacy Audit mapper scan 默认关闭和启用测试；AiTest 依赖条件和 RocksDB manager opt-in 测试；AutoConfiguration.imports 注册清单测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。Zookeeper Reactive wrapper 已移除，后续如需容错必须实现真正替换原 client 的集成方案。
     - 遗留：在 Maven 环境实际运行测试并根据结果修复。
