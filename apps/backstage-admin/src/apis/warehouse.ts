@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// Warehouse DTO
 export interface WarehouseDTO {
   id?: number
   warehouseCode: string
@@ -18,20 +17,17 @@ export interface WarehouseDTO {
   status?: string
   createdAt?: string
   updatedAt?: string
-  // Extended fields for admin UI
   contactName?: string
   contactPhone?: string
   managerName?: string
   capacity?: number
 }
 
-// Page response wrapper
 interface PageResponse<T> {
   list: T[]
   total: number
 }
 
-// Inbound Order DTO
 export interface InboundOrderDTO {
   id?: number
   orderNo?: string
@@ -64,7 +60,6 @@ export interface InboundOrderItemDTO {
   status?: string
 }
 
-// Outbound Order DTO
 export interface OutboundOrderDTO {
   id?: number
   orderNo?: string
@@ -99,7 +94,6 @@ export interface OutboundOrderItemDTO {
   status?: string
 }
 
-// Inventory DTO
 export interface InventoryDTO {
   id?: number
   skuCode?: string
@@ -119,7 +113,6 @@ export interface InventoryDTO {
   updatedAt?: string
 }
 
-// Warehouse APIs
 export function getWarehouseListAPI(params?: { pageNum?: number; pageSize?: number; status?: string }) {
   return http<PageResponse<WarehouseDTO>>({
     url: '/api/warehouse/warehouses',
@@ -158,7 +151,6 @@ export function deleteWarehouseAPI(id: number) {
   })
 }
 
-// Inbound Order APIs
 export function getInboundOrderListAPI(params?: { pageNum?: number; pageSize?: number; warehouseId?: number; status?: string }) {
   return http<PageResponse<InboundOrderDTO>>({
     url: '/api/warehouse/inbound',
@@ -197,7 +189,6 @@ export function completeInboundOrderAPI(orderNo: string, data: Partial<InboundOr
   })
 }
 
-// Inventory APIs
 export function getInventoryListAPI(params?: { pageNum?: number; pageSize?: number; skuCode?: string; warehouseId?: number }) {
   return http<PageResponse<InventoryDTO>>({
     url: '/api/inventory',
@@ -237,7 +228,6 @@ export function decreaseInventoryAPI(skuCode: string, warehouseId: number, quant
   })
 }
 
-// Outbound Order APIs (if available in future)
 export function getOutboundOrderListAPI(params?: { pageNum?: number; pageSize?: number; warehouseId?: number; status?: string }) {
   return http<PageResponse<OutboundOrderDTO>>({
     url: '/api/warehouse/outbound',

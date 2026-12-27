@@ -3,8 +3,6 @@ import { shallowRef } from 'vue'
 import { asyncRouterMap, constantRouterMap } from '@/router/index'
 import type { UmsMenu } from '@/types/menu'
 import type { RouteRecordExt } from '@/types/router'
-// Use the plain helper here: vue-i18n's `Composer.t` pulls the full message
-// schema into its generic signature and makes this module hit TS2589.
 import { t } from '@/locales'
 import { BLOCKCHAIN_ENABLED } from '@/utils/env'
 
@@ -32,7 +30,6 @@ function hasPermission(menus: UmsMenu[], route: RouteRecordExt) {
   return route.hidden === true
 }
 
-// Get menu by route name
 function getMenu(name: string, menus: UmsMenu[]) {
   return menus.find(menu => name === menu.name) || null
 }
@@ -53,7 +50,6 @@ function filterBlockchainRoutes(routes: RouteRecordExt[]): RouteRecordExt[] {
   })
 }
 
-// Sort menus
 function sortRouters(accessedRouters: RouteRecordExt[]) {
   accessedRouters.forEach(router => {
     if (router.children && router.children.length > 0) {
@@ -63,7 +59,6 @@ function sortRouters(accessedRouters: RouteRecordExt[]) {
   accessedRouters.sort((a, b) => compare(a, b))
 }
 
-// Descending comparison function
 function compare(a: RouteRecordExt, b: RouteRecordExt) {
   if (a.sort && b.sort) {
     return b.sort - a.sort
@@ -73,11 +68,8 @@ function compare(a: RouteRecordExt, b: RouteRecordExt) {
 }
 
 export const usePermissionStore = defineStore('permission', () => {
-  // All routes: static + dynamic
   const routers = shallowRef(constantRouterMap)
-  // Dynamic routes accessible with permission
   const addRouters = shallowRef<RouteRecordExt[]>([])
-  // Whether test mode is on (enabled during development, returns all dynamic routes)
   const testMode = true
 
   const filterRouteByMenu = (route: RouteRecordExt, menus: UmsMenu[], username: string) => {
@@ -89,13 +81,9 @@ export const usePermissionStore = defineStore('permission', () => {
     return true
   }
 
-  // Generate the accessible route table
   const generateRoutes = (data: { menus: UmsMenu[]; username: string }) => {
     const { menus, username } = data
     let accessedRouters = asyncRouterMap.filter(v => filterRouteByMenu(v, menus, username))
-    // filterBlockchainRoutes returns a NEW array (it drops top-level /blockchain
-    // and /solana routes); the old code discarded it, leaving dead menu entries
-    // when the feature is off. Reassign so the sidebar has no crypto entries.
     if (!isBlockchainEnabled) accessedRouters = filterBlockchainRoutes(accessedRouters)
     sortRouters(accessedRouters)
     addRouters.value = accessedRouters
@@ -109,5 +97,4 @@ export const usePermissionStore = defineStore('permission', () => {
   }
 })
 
-// Default export for backward compatibility
 export default usePermissionStore

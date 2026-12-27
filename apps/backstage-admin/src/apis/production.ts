@@ -52,7 +52,6 @@ export interface WorkStationBinding {
   createdAt: string
 }
 
-// Production Orders
 export function listOrdersAPI() {
   return http<ProductionOrder[]>({ url: '/api/v1/production/orders', method: 'get' })
 }
@@ -89,7 +88,6 @@ export function cancelOrderAPI(id: number) {
   return http<ProductionOrder>({ url: `/api/v1/production/orders/${id}/cancel`, method: 'post' })
 }
 
-// Work Stations
 export function listStationsAPI() {
   return http<WorkStation[]>({ url: '/api/v1/production/stations', method: 'get' })
 }
@@ -110,7 +108,6 @@ export function assignOrderToStationAPI(code: string, orderCode: string) {
   return http<WorkStation>({ url: `/api/v1/production/stations/${code}/assign`, method: 'post', data: { orderCode } })
 }
 
-// Station Bindings
 export function getStationBindingsAPI(stationCode: string) {
   return http<WorkStationBinding[]>({ url: `/api/v1/production/station-bindings/workstation/${stationCode}`, method: 'get' })
 }

@@ -47,7 +47,6 @@ export interface RouteQueryParam {
   vehicleCode?: string
 }
 
-// Route Plan APIs
 export function getRoutePlansAPI(params?: RouteQueryParam) {
   return http<RoutePlan[]>({ url: '/api/v1/route-optimizer/routes', method: 'get', params })
 }
@@ -80,7 +79,6 @@ export function completeRouteAPI(id: number) {
   return http<RoutePlan>({ url: `/api/v1/route-optimizer/routes/${id}/complete`, method: 'post' })
 }
 
-// Vehicle APIs
 export function getVehiclesAPI() {
   return http<Vehicle[]>({ url: '/api/v1/route-optimizer/vehicles', method: 'get' })
 }
@@ -116,7 +114,6 @@ export function updateVehicleLocationAPI(vehicleCode: string, latitude: number, 
   })
 }
 
-// Dashboard APIs
 export function getPendingRoutesAPI() {
   return http<RoutePlan[]>({ url: '/api/v1/route-optimizer/dashboard/pending-routes', method: 'get' })
 }

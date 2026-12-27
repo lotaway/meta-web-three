@@ -1,5 +1,3 @@
-// Web platform implementation for WechatPayModule
-// This is a stub implementation that throws errors for unsupported operations
 
 import { WechatPayModuleType, WechatPayParams } from './WechatPayModule';
 

@@ -4,9 +4,7 @@ const dotenv = require("dotenv")
 dotenv.config({ path: path.resolve(__dirname, '../.env.development') });
 dotenv.config({path: path.resolve(__dirname, '../.env.local')});
 
-// Contract DIR
 const CONTRACT_PROJECT_PATH = path.resolve(__dirname, process.env.CONTRACT_ROOT_DIR ?? '../contract')
-// TypeScript output DIR
 const TARGET_PATH = path.resolve(__dirname, '../src/generated/contract')
 
 const typeSrcDir = path.join(__dirname, CONTRACT_PROJECT_PATH, "target/types")

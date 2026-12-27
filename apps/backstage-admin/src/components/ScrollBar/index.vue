@@ -1,14 +1,12 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
 
-// Define component name
 defineOptions({
   name: 'ScrollBar'
 })
 
 const delta = 15
 
-// Reactive data
 const top = ref(0)
 const scrollContainer = ref<HTMLDivElement>()
 const scrollWrapper = ref<HTMLDivElement>()
@@ -23,7 +21,6 @@ const scrollUp = (eventDelta: number, containerHeight: number, wrapperHeight: nu
   top.value = Math.max(top.value + eventDelta, containerHeight - wrapperHeight - delta)
 }
 
-// Handle scroll events
 const handleScroll = (e: WheelEvent) => {
   const eventDelta = -e.deltaY * 3
   const $container = scrollContainer.value

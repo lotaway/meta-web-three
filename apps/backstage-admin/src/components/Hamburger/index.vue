@@ -2,12 +2,10 @@
 import type { PropType } from 'vue';
 import { t } from '@/locales';
 
-// Define component name
 defineOptions({
   name: 'Hamburger'
 })
 
-// Define props
 const props = defineProps({
   isActive: {
     type: Boolean,

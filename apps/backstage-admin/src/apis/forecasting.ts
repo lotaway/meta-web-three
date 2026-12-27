@@ -38,7 +38,6 @@ export interface ForecastQueryParam {
   endDate?: string
 }
 
-// Forecast APIs
 export function createForecastAPI(data: {
   skuCode: string
   skuName: string
@@ -97,7 +96,6 @@ export function recordActualSalesAPI(id: number, actualQuantity: number) {
   })
 }
 
-// Model APIs
 export function createModelAPI(data: {
   modelName: string
   modelType: string
@@ -124,7 +122,6 @@ export function deployModelAPI(id: number) {
   return http<void>({ url: `/api/forecasting/model/${id}/deploy`, method: 'post' })
 }
 
-// Sample Data Generation
 export function generateSampleSalesHistoryAPI(data: {
   skuCode: string
   warehouseId: number

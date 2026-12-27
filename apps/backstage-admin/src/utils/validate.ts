@@ -8,19 +8,16 @@ export function validateURL(textval: string) {
   return urlregex.test(textval)
 }
 
-/* Lowercase letters */
 export function validateLowerCase(str: string) {
   const reg = /^[a-z]+$/
   return reg.test(str)
 }
 
-/* Uppercase letters */
 export function validateUpperCase(str: string) {
   const reg = /^[A-Z]+$/
   return reg.test(str)
 }
 
-/* Mixed-case letters */
 export function validatAlphabets(str: string) {
   const reg = /^[A-Za-z]+$/
   return reg.test(str)

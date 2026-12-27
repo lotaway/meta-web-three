@@ -10,27 +10,20 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route params
 const router = useRouter()
 const route = useRoute()
 
-// Current role ID
 const roleId = ref<number>()
-// All menu tree list
 const menuTreeList = ref<UmsMenuNode[]>([])
-// Create a ref to the tree component
 const treeRef = ref<InstanceType<typeof ElTree>>()
-// Define tree component properties
 const defaultProps = {
   children: 'children',
   label: 'title'
 }
-// Get menu tree list
 const treeList = async () => {
   const res = await getMenuTreeListAPI()
   menuTreeList.value = res.data
 }
-// Get menus for a role
 const getRoleMenu = async () => {
   const res = await roleListMenuByRoleIdAPI(roleId.value!)
   const menuList = res.data
@@ -38,14 +31,12 @@ const getRoleMenu = async () => {
   treeRef.value!.setCheckedKeys(checkedMenuIds)
 }
 
-// Run on page creation
 onMounted(() => {
   roleId.value = Number(route.query.roleId)
   treeList()
   getRoleMenu()
 })
 
-// Save menu assignment
 const collectMenuIds = () => {
   const checkedNodes = treeRef.value!.getCheckedNodes() as TreeNodeData[]
   const checkedMenuIds = new Set<number>()
@@ -74,7 +65,6 @@ const handleSave = async () => {
   router.back()
 }
 
-// Clear selected items
 const handleClear = () => {
   treeRef.value!.setCheckedKeys([])
 }

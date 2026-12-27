@@ -13,7 +13,6 @@ export const locales = {
   'en-US': enUS,
 }
 
-// Element Plus locale mapping
 export const elementLocales: Record<LocaleType, Language> = {
   'zh-CN': zhCn,
   'en-US': en,
@@ -23,7 +22,6 @@ const currentLocale = reactive<{ value: LocaleType }>({
   value: (localStorage.getItem('locale') as LocaleType) || 'zh-CN'
 })
 
-// Computed property for element-plus locale
 export const currentElementLocale = computed(() => elementLocales[currentLocale.value])
 
 export function getLocale(): LocaleType {
@@ -35,8 +33,6 @@ export function setLocale(locale: LocaleType): void {
   localStorage.setItem('locale', locale)
 }
 
-// Direct helper kept for non-component modules (stores, http interceptors).
-// Components should use `useI18n()` instead, which also handles interpolation.
 export function t(key: string, locale?: LocaleType): string {
   let value: unknown = locales[locale || currentLocale.value]
 
@@ -51,10 +47,6 @@ export function t(key: string, locale?: LocaleType): string {
   return typeof value === 'string' ? value : key
 }
 
-// vue-i18n v11 requires a real, installed Composition API instance. Without
-// one, the `useI18n()` calls in the views throw at runtime. `globalInjection`
-// keeps the `$t` template helper working until the last legacy template is
-// migrated, and `escapeParameter` hardens named interpolation.
 export const i18n = createI18n({
   legacy: false,
   globalInjection: true,
@@ -66,8 +58,6 @@ export const i18n = createI18n({
   fallbackWarn: false,
 })
 
-// Keep the composer locale in sync with the reactive state used by the
-// Element Plus config provider and the direct `t()` helper.
 watch(
   () => currentLocale.value,
   (locale) => {

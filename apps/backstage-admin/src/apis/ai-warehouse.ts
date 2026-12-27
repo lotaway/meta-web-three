@@ -29,7 +29,6 @@ export interface WarehouseQueryParam {
   status?: string
 }
 
-// Request APIs
 export function listAIWarehouseRequestsAPI(params: WarehouseQueryParam) {
   return http<{ list: AIWarehouseRequest[]; total: number }>({
     url: '/api/ai-warehouse/requests',
@@ -68,7 +67,6 @@ export function deleteAIWarehouseRequestAPI(id: number) {
   })
 }
 
-// Capability APIs
 export function listAICapabilitiesAPI() {
   return http<AICapability[]>({
     url: '/api/ai-warehouse/capabilities',
@@ -92,7 +90,6 @@ export function enableAICapabilityAPI(id: number, enabled: boolean) {
   })
 }
 
-// AI Feature APIs
 export function getLocationRecommendationAPI(warehouseId: number, params: Record<string, any>) {
   return http<{ recommendations: Array<{ locationId: number; score: number; reason: string }> }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/location-recommendation`,

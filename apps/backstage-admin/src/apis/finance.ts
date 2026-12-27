@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// Account Subject (/api/finance/subjects)
 export interface AccountSubject {
   id: number; subjectCode: string; subjectName: string; subjectType: string;
   level: number; parentId: number; status: string; balanceDirection: string;
@@ -13,7 +12,6 @@ export function getSubjectByCodeAPI(code: string) { return http<AccountSubject>(
 export function disableSubjectAPI(id: number) { return http<void>({ url: `/api/finance/subjects/${id}/disable`, method: 'post' }) }
 export function enableSubjectAPI(id: number) { return http<void>({ url: `/api/finance/subjects/${id}/enable`, method: 'post' }) }
 
-// Account (/api/finance/accounts)
 export interface Account {
   id: number; accountCode: string; accountName: string; accountType: string;
   currency: string; balance: number; status: string; description: string;
@@ -26,7 +24,6 @@ export function freezeAccountAPI(id: number) { return http<void>({ url: `/api/fi
 export function unfreezeAccountAPI(id: number) { return http<void>({ url: `/api/finance/accounts/${id}/unfreeze`, method: 'post' }) }
 export function closeAccountAPI(id: number) { return http<void>({ url: `/api/finance/accounts/${id}/close`, method: 'post' }) }
 
-// Voucher (/api/finance/vouchers)
 export interface Voucher {
   id: number; voucherNo: string; voucherDate: string; voucherType: string;
   status: string; totalDebit: number; totalCredit: number; remark: string;
@@ -40,7 +37,6 @@ export function approveVoucherAPI(id: number, approver: string) { return http<vo
 export function rejectVoucherAPI(id: number, approver: string, reason: string) { return http<void>({ url: `/api/finance/vouchers/${id}/reject`, method: 'post', params: { approver, reason } }) }
 export function postVoucherAPI(id: number) { return http<void>({ url: `/api/finance/vouchers/${id}/post`, method: 'post' }) }
 
-// Ledger (/api/finance/ledger)
 export interface Ledger {
   id: number; ledgerNo: string; periodYear: number; periodMonth: number;
   status: string; totalDebit: number; totalCredit: number; createdAt: string
@@ -53,7 +49,6 @@ export function getLedgerByPeriodAPI(year: number, month: number) { return http<
 export function listLedgersByStatusAPI(status: string) { return http<Ledger[]>({ url: `/api/finance/ledger/status/${status}`, method: 'get' }) }
 export function getSubjectBalanceAPI(subjectCode: string, year: number, month: number) { return http<Record<string, unknown>>({ url: `/api/finance/ledger/subject/${subjectCode}/balance`, method: 'get', params: { year, month } }) }
 
-// AR/AP (/api/finance/arap)
 export interface ArApRecord {
   id: number; documentCode: string; documentType: string; amount: number;
   balance: number; status: string; customerOrSupplierId: number;
@@ -70,13 +65,11 @@ export function getApAPI(id: number) { return http<ArApRecord>({ url: `/api/fina
 export function listApAPI() { return http<ArApRecord[]>({ url: '/api/finance/arap/ap/list', method: 'get' }) }
 export function getOverdueApAPI() { return http<ArApRecord[]>({ url: '/api/finance/arap/ap/overdue', method: 'get' }) }
 
-// Financial Ratio (/api/finance/financial-ratio)
 export function getRatioDashboardAPI(period?: string) { return http<Record<string, unknown>>({ url: '/api/finance/financial-ratio/dashboard', method: 'get', params: { period } }) }
 export function getRatioDetailsAPI(ratioType: string, period: string) { return http<Record<string, unknown>>({ url: '/api/finance/financial-ratio/details', method: 'get', params: { ratioType, period } }) }
 export function listRatiosAPI() { return http<FinancialRatio[]>({ url: '/api/finance/financial-ratio/list', method: 'get' }) }
 export function getCurrentRatiosAPI(period?: string) { return http<Record<string, unknown>>({ url: '/api/finance/financial-ratio/current', method: 'get', params: { period } }) }
 
-// Cost Accounting (/api/finance/cost)
 export interface StandardCost {
   id: number
   productCode: string
