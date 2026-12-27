@@ -14,6 +14,7 @@ public class TelemetryMappingProperties {
 
     private String sourceName = "FIELD";
     private String timestampField = "timestamp";
+    private String eventIdField = "eventId";
     private String qualityField = "quality";
     private String unitField = "unit";
     private String deviceCodeSegment = "device";
@@ -41,6 +42,8 @@ public class TelemetryMappingProperties {
     public void setSourceName(String sourceName) { this.sourceName = sourceName; }
     public String getTimestampField() { return timestampField; }
     public void setTimestampField(String timestampField) { this.timestampField = timestampField; }
+    public String getEventIdField() { return eventIdField; }
+    public void setEventIdField(String eventIdField) { this.eventIdField = eventIdField; }
     public String getQualityField() { return qualityField; }
     public void setQualityField(String qualityField) { this.qualityField = qualityField; }
     public String getUnitField() { return unitField; }
