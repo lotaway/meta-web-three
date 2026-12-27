@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ComponentProps } from 'react'
 import {
   Alert,
   ScrollView,
@@ -16,7 +17,10 @@ import { useColorScheme } from '@/hooks/useColorScheme'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTranslation } from 'react-i18next'
 
-const PASSKEY_FLOW_STEPS = [
+type IconName = ComponentProps<typeof IconSymbol>['name']
+type AppColors = typeof Colors.light
+
+const PASSKEY_FLOW_STEPS: { step: string; icon: IconName; color: string; description: string }[] = [
   {
     step: '注册',
     icon: 'plus.circle.fill',
@@ -61,7 +65,7 @@ function PasskeyDisabledState({
 
 function PasskeyFlowStep({ step, icon, color, description, titleColor, descriptionColor }: {
   step: string
-  icon: string
+  icon: IconName
   color: string
   description: string
   titleColor: string
@@ -70,7 +74,7 @@ function PasskeyFlowStep({ step, icon, color, description, titleColor, descripti
   return (
     <View style={styles.stepRow}>
       <View style={[styles.stepIcon, { backgroundColor: color }]}>
-        <IconSymbol name={icon as never} size={14} color="#fff" />
+        <IconSymbol name={icon} size={14} color="#fff" />
       </View>
       <View style={styles.stepContent}>
         <Text style={[styles.stepTitle, { color: titleColor }]}>{step}</Text>
@@ -140,7 +144,7 @@ function TokenCard({ token }: { token: string }) {
 }
 
 function FullExampleSection({ colors, lastToken, onLoginSuccess, userId, userName }: {
-  colors: any
+  colors: AppColors
   lastToken: string | null
   onLoginSuccess: (token: string) => void
   userId?: number
@@ -159,7 +163,7 @@ function FullExampleSection({ colors, lastToken, onLoginSuccess, userId, userNam
   )
 }
 
-function PaymentAmount({ colors }: { colors: any }) {
+function PaymentAmount({ colors }: { colors: AppColors }) {
   return (
     <View style={styles.payInfo}>
       <Text style={[styles.payTitle, { color: colors.fontColorDark }]}>订单金额</Text>
@@ -183,7 +187,7 @@ function PaymentAuthActions({ t }: { t: ReturnType<typeof useTranslation>['t'] }
 }
 
 function PaymentAuthCard({ colors, cardBackgroundColor, t }: {
-  colors: any
+  colors: AppColors
   cardBackgroundColor: string
   t: ReturnType<typeof useTranslation>['t']
 }) {
@@ -204,7 +208,7 @@ function PaymentAuthCard({ colors, cardBackgroundColor, t }: {
 }
 
 type PasskeyEnabledViewProps = {
-  colors: any
+  colors: AppColors
   cardBackgroundColor: string
   lastToken: string | null
   onLoginSuccess: (token: string) => void
@@ -267,7 +271,7 @@ function createLoginSuccessHandler(setLastToken: (token: string) => void) {
   }
 }
 
-function PasskeyDisabledView({ colors }: { colors: any }) {
+function PasskeyDisabledView({ colors }: { colors: AppColors }) {
   return (
     <PasskeyDisabledState
       backgroundColor={colors.background}
