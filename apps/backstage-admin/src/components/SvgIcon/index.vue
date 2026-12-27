@@ -1,12 +1,10 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 
-// Define component name
 defineOptions({
   name: 'svg-icon'
 })
 
-// Define props
 const props = defineProps({
   iconClass: {
     type: String,
