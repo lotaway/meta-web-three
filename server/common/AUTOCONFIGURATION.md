@@ -240,21 +240,21 @@ The table records the explicit switches currently declared in each service's mai
 | gateway | on | on | — | on | — | — | — | — | on | — | Validates user JWT and signs downstream requests |
 | data-pipeline | on | — | off | — | — | — | on | — | on | — | Dashboard WebSocket validates HMAC token and ADMIN identity |
 | ai-service | on | on | on | — | — | — | on | — | on | on | Authenticated AI API requests require gateway token |
-| finance-service | on | — | on | — | — | — | on | — | — | — | No common internal-token verification |
+| finance-service | on | — | on | — | — | — | on | — | on | on | Finance and reporting APIs require gateway authentication |
 | mall-user-service | on | on | on | on | — | — | — | — | on | on | Public login/registration paths remain JWT-exempt at gateway; all requests still carry HMAC token |
 | factory-service | on | on | on | — | — | — | on | — | on | on | Servlet requests require gateway token |
 | mall-trade-service | on | on | on | — | — | — | on | — | on | on | Alipay and exchange payment callbacks are JWT/RBAC-exempt at gateway; downstream still requires HMAC token and verifies provider signatures |
-| mall-social-service | on | on | on | — | — | — | — | — | — | — | No common internal-token verification |
+| mall-social-service | on | on | on | — | — | — | — | — | on | on | Live room and group-buying APIs require gateway authentication |
 | platform-service | on | on | on | on | — | producer | — | on | on | on | Servlet requests require gateway token |
 | mall-catalog-service | on | on | on | — | on | producer | on | — | on | on | Product, recommendation and GraphQL APIs require gateway authentication |
-| erp-management-service | on | on | on | — | — | — | — | — | — | — | No common internal-token verification |
-| blockchain-service | on | — | on | — | — | — | — | — | — | — | No common internal-token verification |
+| erp-management-service | on | on | on | — | — | — | — | — | on | on | CRM, HRM and project APIs require gateway authentication |
+| blockchain-service | on | — | on | — | — | — | — | — | on | on | Wallet and traceability APIs require gateway authentication |
 | scm-inventory-service | on | on | on | — | — | — | on | — | on | on | Servlet requests require gateway token |
-| scm-logistics-service | on | on | on | — | — | — | on | — | — | — | No common internal-token verification |
+| scm-logistics-service | on | on | on | — | — | — | on | — | on | on | Procurement, logistics and RMA APIs require gateway authentication |
 
 `—` means no explicit opt-in is present in the main service configuration. A capability can still be configured by a profile or deployment environment; those overrides must be included in the final configuration audit. RocketMQ producer/consumer child switches are shown separately from the parent integration switch.
 
-The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. Data Pipeline validates its dashboard WebSocket handshake directly and does not register the Servlet filter. Factory, platform, scm-inventory, mall-trade, ai-service, mall-user and mall-catalog currently enforce the HMAC token for all Servlet request paths. The remaining Servlet services do not yet have this enforcement; their direct HTTP access must remain network-restricted until their inbound routes, public callbacks and health/documentation exceptions are audited and the filter is enabled where appropriate. Do not enable the filter indiscriminately before checking those route contracts.
+The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. Data Pipeline validates its dashboard WebSocket handshake directly and does not register the Servlet filter. Factory, platform, scm-inventory, mall-trade, ai-service, mall-user, mall-catalog, mall-social, finance, erp-management, blockchain and scm-logistics currently enforce the HMAC token for all Servlet request paths. The remaining Servlet services do not yet have this enforcement; their direct HTTP access must remain network-restricted until their inbound routes, public callbacks and health/documentation exceptions are audited and the filter is enabled where appropriate. Do not enable the filter indiscriminately before checking those route contracts.
 
 ## Service configuration examples
 
