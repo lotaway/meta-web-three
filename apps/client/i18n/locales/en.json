@@ -253,6 +253,12 @@
     "open_product": "Open {{name}}",
     "remove_product": "Remove {{name}} from favorites"
   },
+  "passkeyDemo": {
+    "paymentAuth": "Confirm payment with Face ID",
+    "authorization_success": "Demo authorization successful",
+    "authorization_demo_message": "Passkey verification completed. This demo does not create a real order.",
+    "authorization_failed": "Authorization failed"
+  },
   "coupons": {
     "title": "My coupons",
     "all": "All",
