@@ -207,7 +207,8 @@
     "create_conversation_failed": "创建客服会话失败",
     "payment_processing": "支付中...",
     "review": "评价",
-    "points_discount": "积分抵扣"
+    "points_discount": "积分抵扣",
+    "status_cancelled": "已取消"
   },
   "logistics": {
     "title": "物流信息",
