@@ -244,7 +244,7 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 - **失败遥测处理**：管理员可通过 `POST /api/mes/scada/telemetry/failures/{id}/replay` 重放 OPEN 失败记录；重放成功后自动标记 RESOLVED。重放复用 eventId，SQL/Influx 写入具备幂等性；失败时记录保持 OPEN，可修复设备映射或依赖后再次重放。
 - **自动重试**：MQTT 下游写入仅对数据库/网络类瞬时异常进行有界指数退避重试，默认最多 3 次，间隔从 250ms 增长至 2s；数据校验、事件 ID 冲突等非瞬时错误不重试，最终失败会持久化为 OPEN 记录。
 - **MQTT 持久会话**：数字孪生 Compose overlay 在启用 MQTT 时默认关闭 clean session，使用固定 client ID，并将 Paho 文件持久化目录放在 `factory_service_data` 命名卷中；Mosquitto broker 数据位于 `mqtt_data` 命名卷。每个 broker 上的消费实例必须使用唯一 client ID，多副本不得共用同一 ID。
-- **命令端点**：`POST /api/mes/scada/commands` 仅登记人工触发的设备命令；启用 MQTT 后，服务向 `mes/equipment/{equipmentCode}/command` 发布 protocolVersion=1 envelope，包含稳定 `commandCode`、设备编码、命令类型、业务 payload 和创建时间。服务监听 `mes/equipment/{equipmentCode}/command/ack`，按 `commandCode + equipmentCode` 接收 `EXECUTED`/`FAILED` 结果，重复相同 ACK 不重复变更状态，冲突 ACK 拒绝覆盖终态。
+- **命令端点**：`POST /api/mes/scada/commands` 仅登记人工触发的设备命令；启用 MQTT 后，服务向 `mes/equipment/{equipmentCode}/command` 发布 protocolVersion=1 envelope，包含稳定 `commandCode`、设备编码、命令类型、业务 payload 和创建时间；只有收到 broker QoS 1 PUBACK 后才标记 SENT。服务监听 `mes/equipment/{equipmentCode}/command/ack`，按 `commandCode + equipmentCode` 接收 `EXECUTED`/`FAILED` 结果，重复相同 ACK 不重复变更状态，冲突 ACK 拒绝覆盖终态。
 - **设备端幂等协议要求**：设备必须先将 `commandCode` 写入持久化命令日志，再执行物理动作；相同 commandCode 再次到达时不得重复执行，已完成命令应重发已持久化的同一 ACK。设备应先持久化终态结果，再以 QoS 1 发布 ACK。设备断电后若无法确认物理动作是否已发生，必须进入人工/状态对账流程，不得盲目重执行。此协议不宣称跨物理设备故障的 exactly-once。命令自动重试仍保持关闭，直到设备固件实现并通过该协议验收。
 
 命令 ACK payload 示例：
