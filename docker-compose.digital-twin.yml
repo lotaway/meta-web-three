@@ -51,6 +51,9 @@ services:
       - MQTT_ENABLED=${MQTT_ENABLED:-false}
       - MQTT_BROKER_URL=${MQTT_BROKER_URL:-tcp://default-mqtt:1883}
       - MQTT_TOPIC_PREFIX=${MQTT_TOPIC_PREFIX:-mes/equipment/}
+      - MQTT_CLEAN_SESSION=${MQTT_CLEAN_SESSION:-false}
+      - MQTT_CLIENT_ID=${MQTT_CLIENT_ID:-factory-service-telemetry}
+      - MQTT_PERSISTENCE_DIR=${MQTT_PERSISTENCE_DIR:-/server/factory/mqtt}
       - JAVA_OPTS=-Xms512m -Xmx1024m
     volumes:
       - factory_service_data:/server/factory
