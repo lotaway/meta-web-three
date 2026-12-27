@@ -153,6 +153,7 @@
   - [ ] 10. 清理旧装配入口并验收。
     - 已移除 Redis/Quartz/RocketMQ/对象存储等部分服务类的 stereotype；legacy audit、RocksDBManager、log-query 等组件增加条件，LogQueryService 改为自动配置注册，避免宽扫描时绕过 opt-in；Alert/Trace/Metrics/OperationLog 的控制器同时存在组件扫描和自动配置导入路径，现加 `@ConditionalOnMissingBean` 避免服务宽扫描时重复注册；AiTestService/AiTestController 与 RocksDBManager 也补充自定义 Bean 回退条件及覆盖测试；新增 AiTestAutoConfiguration（要求 trace/metrics/alert 同时可用）和 RocksDBManagerAutoConfiguration，避免窄扫描服务启用开关后仍无法注册这些组件；ServiceGovernanceController 增加自身的 classpath/property 条件，避免宽扫描时绕过 governance 开关。
     - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
+    - 已继续移除 `AuditAspect`、`AuditLogService`、`AiTestService` 上的 `@Component`/`@Service` stereotype；这些类仅由对应显式 opt-in AutoConfiguration `@Import` 注册，避免依赖组件扫描产生第二条装配路径。复核 `spring.factories` 仅保留 `LocalConfig` initializer 与 optional auto-configuration import filter；AutoConfiguration.imports 清单仅包含正式自动配置入口。
     - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
     - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
   - 当前状态：已修复 common POM 的 XML 格式错误，并继续清理会绕过 opt-in 的旧配置与组件注册入口；新增方法日志/控制器日志、JWT、PageConfig、InternalToken 独立开关，并将 Service Governance 改为默认关闭。Maven 验证、最终依赖树检查及完整组件扫描审计尚未完成，整体任务保持未结案。
