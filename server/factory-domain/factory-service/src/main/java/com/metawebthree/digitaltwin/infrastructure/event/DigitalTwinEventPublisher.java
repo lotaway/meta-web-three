@@ -164,6 +164,8 @@ public class DigitalTwinEventPublisher {
             });
         } catch (JsonProcessingException e) {
             log.error("Failed to serialize digital twin event for topic {}", topic, e);
+        } catch (RuntimeException e) {
+            log.error("Failed to send digital twin event to topic {}", topic, e);
         }
     }
 }
