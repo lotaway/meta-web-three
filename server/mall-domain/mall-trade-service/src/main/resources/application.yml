@@ -20,6 +20,10 @@ meta:
         enabled: true
       tenant:
         enabled: true
+      internal-token:
+        enabled: true
+internal-token:
+  enabled: true
 spring:
   application:
     name: mall-trade-service

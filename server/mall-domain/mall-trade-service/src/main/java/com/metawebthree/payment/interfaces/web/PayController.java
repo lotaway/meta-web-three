@@ -132,7 +132,7 @@ public class PayController {
             params.put(name, request.getParameter(name));
         }
         
-        log.info("Alipay callback received: {}", params);
+        log.info("Alipay callback received");
         
         try {
             String result = paymentService.handleAlipayCallback(params);

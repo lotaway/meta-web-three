@@ -95,9 +95,13 @@ gateway:
       # Admin — login + refresh
       - /mall-user-service/admin/login
       - /mall-user-service/admin/refreshToken
+      # Alipay server-to-server notification; PaymentService verifies the RSA2 signature.
+      - /mall-trade-service/pay/alipay/callback
       # Flash Sale — consumer-facing
       - /mall-trade-service/flash/current/**
       - /mall-trade-service/flash/product/**
+      # Alipay server-to-server notification; the downstream service verifies its signature.
+      - /mall-trade-service/pay/alipay/callback
       # Tenant — public registration & verification
       - /platform-service/tenant/captcha/**
       - /platform-service/tenant/email/**
