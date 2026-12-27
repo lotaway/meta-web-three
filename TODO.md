@@ -254,6 +254,7 @@
   - 已完成（client）：登录与重置密码页所有按钮/输入框补 `accessibilityRole`/`accessibilityLabel`/`accessibilityState`，并把剩余硬编码中文改为 i18n；浅色主题 primary/secondary/textSecondary/fontColorLight 调至 WCAG AA（≥4.5:1），新增对比度回归测试；client jest 14 suites/126 tests、`tsc` 通过。（c64cc720）
   - 已修复（client）：搜索页的返回、输入框、清空关键词、图片搜索、搜索提交、纠错操作、历史清理、AI 匹配卡片、历史/热门词条和商品卡片均补充语义化 accessibilityRole/Label/State；新增中英文搜索无障碍文案。
 - 已补齐（client/a11y）：优惠券、收藏、地址列表/编辑、订单评价/退款、注册、设置、扫码、品牌列表/详情等页面的返回按钮补充按钮角色和本地化标签；分类页商品卡片、排序/价格排序、分类筛选及选项补充语义标签与选中状态；客户服务会话列表及聊天输入/发送/关闭控件补充无障碍标签。订单列表/详情与空购物车入口已由后续订单页面重构同步补齐。
+- 已修复（client/settings）：设置页用户可见文案和退出确认全部接入中英文 i18n；菜单入口补充可访问标签，非交互信息不再显示误导性箭头；移除仅修改本地状态的假消息推送开关及只弹成功提示、实际不清理缓存的占位操作。
 - 已修复（client/scanner/a11y）：扫码页停止扫描、开始扫描和相册选择控件补齐本地化 accessibilityLabel；扫描状态提示、结果弹窗、相机权限提示及页面文案全部接入中英文 i18n。未运行构建或测试，留待最终验证。
 - 已补齐（client/a11y）：地址编辑、注册和退款表单的输入框补充本地化 accessibilityLabel；闪购结算提交按钮声明 button 角色及 disabled/busy 状态；个人资料页移除没有事件处理的头像编辑按钮，返回/保存标签改用本地化文案。
 - 已修复（client/chat）：WebSocket 事件数据由 `any` 改为 `unknown` 并做运行时结构校验，连接组件卸载或 session 切换时清除重连/心跳定时器、关闭旧 socket，忽略过期回调，避免离开聊天页后后台持续重连。
