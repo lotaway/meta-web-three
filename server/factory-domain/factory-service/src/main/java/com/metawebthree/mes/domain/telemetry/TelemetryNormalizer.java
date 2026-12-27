@@ -60,7 +60,8 @@ public final class TelemetryNormalizer {
                 throw new IllegalArgumentException("Invalid telemetry timestamp: " + raw, e);
             }
         }
-        return Instant.now();
+        if (raw == null) return Instant.now();
+        throw new IllegalArgumentException("Unsupported telemetry timestamp value: " + raw);
     }
 
     private String extractEventId(Map<String, Object> payload) {
