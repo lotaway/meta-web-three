@@ -226,9 +226,7 @@ function PasswordField(props: RegisterViewProps) {
   const { colors, password, setPassword, t } = props
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
-        {t('auth.password')}
-      </Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>{t('auth.password')}</Text>
       <TextInput
         style={[styles.input, { color: colors.text, borderColor: colors.border }]}
         placeholder={t('auth.password_placeholder')}
