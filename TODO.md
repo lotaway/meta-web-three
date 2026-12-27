@@ -181,6 +181,7 @@
   - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
 
 - [ ] 清理两个客户端里的代码原则违规项。
+  - 已重构（client）：品牌关注页 controller 拆分为加载 Hook 与动作 Hook，函数长度限制通过静态扫描。
   - 已重构（client）：拆分物流分享/拨号动作、Passkey 页面 controller、扫码事件 handlers、优惠券加载 Hook、浏览历史加载/清理/动作 Hook、收藏加载/动作 Hook；注册密码字段组件压缩到 20 行以内。以上 7 个文件静态扫描均无超过 20 行的函数，且小于 500 行。
   - 已重构（client）：拆分 checkout action/context 构建与初始化/聚焦刷新 Hook，缩短 checkout screen 和 review payload builder；扫描 `checkout.controller.ts`、`checkout.tsx`、`orders/[id]/review.tsx` 后，函数均不超过 20 行，文件均小于 500 行。
   - 已重构（admin）：按单函数不超过 20 行拆分商品批量操作、银行对账保存/编辑、现金流预测版本/保存、资金划转保存流程；验证这 4 个页面文件均小于 500 行，扫描到的函数均不超过 20 行。
