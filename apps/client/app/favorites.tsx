@@ -81,14 +81,9 @@ function useFavoritesState() {
   return { favorites, setFavorites, loading, setLoading }
 }
 
-function useFavoritesController() {
-  const { t } = useTranslation()
-  const { userId, isLoading: authLoading } = useAuth()
-  const router = useRouter()
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
-  const state = useFavoritesState()
+type FavoritesState = ReturnType<typeof useFavoritesState>
 
+function useFavoritesLoader(authLoading: boolean, userId: number | null, state: FavoritesState, t: Translate) {
   const loadFavorites = useCallback(async () => {
     if (authLoading) return
     if (!userId) {
@@ -98,28 +93,31 @@ function useFavoritesController() {
     }
     await loadFavoritesData(state.setFavorites, state.setLoading, t)
   }, [authLoading, state.setFavorites, state.setLoading, t, userId])
+  useFocusEffect(useCallback(() => void loadFavorites(), [loadFavorites]))
+}
 
-  useFocusEffect(
-    useCallback(() => {
-      void loadFavorites()
-    }, [loadFavorites])
-  )
-
+function useFavoritesActions(state: FavoritesState, userId: number | null, t: Translate, router: AppRouter) {
   const handleRemove = useCallback((productId: number) => {
     if (!userId) return
     void removeFavorite(productId, state.setFavorites, t)
   }, [state.setFavorites, t, userId])
-
   return {
-    t,
-    router,
-    colors,
-    ...state,
     handleRemove,
     handleProductPress: (productId: number) => router.push({ pathname: '/product/[id]', params: { id: productId } }),
     handleBack: () => router.back(),
     handleGoShopping: () => router.replace('/(tabs)')
   }
+}
+
+function useFavoritesController() {
+  const { t } = useTranslation()
+  const { userId, isLoading: authLoading } = useAuth()
+  const router = useRouter()
+  const colors = Colors[useColorScheme() ?? 'light']
+  const state = useFavoritesState()
+  useFavoritesLoader(authLoading, userId, state, t)
+  const actions = useFavoritesActions(state, userId, t, router)
+  return { t, router, colors, ...state, ...actions }
 }
 
 type FavoritesController = ReturnType<typeof useFavoritesController>
