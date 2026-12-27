@@ -106,16 +106,7 @@ public class OrderApplicationService {
             throw new BusinessException(ResponseStatus.PARAM_MISSING_ERROR, "Missing userId");
         }
 
-        // The delivery address must belong to the buyer. Fail closed when the user
-        // service is unreachable so an order is never shipped to a foreign address.
-        if (memberReceiveAddressId != null) {
-            boolean owned = userClient.listMemberAddresses(userId).stream()
-                    .anyMatch(address -> address.getId() == memberReceiveAddressId);
-            if (!owned) {
-                throw new BusinessException(ResponseStatus.NOT_FOUND,
-                        "Delivery address does not belong to the current user");
-            }
-        }
+        MemberAddressProto deliveryAddress = resolveDeliveryAddress(userId, memberReceiveAddressId);
 
         List<PricedItem> pricedItems = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -127,6 +118,7 @@ public class OrderApplicationService {
 
         Discounts discounts = applyDiscounts(userId, subtotal, couponId, useIntegration);
         BigDecimal payable = discounts.payAmount;
+        BigDecimal totalDiscount = discounts.couponDiscount.add(discounts.pointsDiscount);
 
         List<OrderItemDO> orderItems = pricedItems.stream()
                 .map(priced -> OrderItemDO.builder()
@@ -149,11 +141,26 @@ public class OrderApplicationService {
                 .orderNo(orderNo)
                 .orderStatus("CREATED")
                 .orderType("NORMAL")
+                .legacyStatus(OrderDO.toLegacyStatus("CREATED"))
+                .legacyOrderType(OrderDO.toLegacyOrderType("NORMAL"))
                 .orderAmount(payable)
+                .totalAmount(subtotal)
+                .freightAmount(BigDecimal.ZERO)
+                .promotionAmount(totalDiscount)
+                .integrationAmount(discounts.pointsDiscount)
+                .couponAmount(discounts.couponDiscount)
+                .discountAmount(totalDiscount)
                 .orderRemark(remark)
                 .memberReceiveAddressId(memberReceiveAddressId)
                 .couponId(couponId)
                 .useIntegration(useIntegration)
+                .receiverName(deliveryAddress.getName())
+                .receiverPhone(deliveryAddress.getPhoneNumber())
+                .receiverPostCode(deliveryAddress.getPostCode())
+                .receiverProvince(deliveryAddress.getProvince())
+                .receiverCity(deliveryAddress.getCity())
+                .receiverRegion(deliveryAddress.getRegion())
+                .receiverDetailAddress(deliveryAddress.getDetailAddress())
                 .build();
         List<Long> skuIds = items.stream().map(OrderItemCreate::getSkuId).collect(Collectors.toList());
         List<Integer> quantities = items.stream().map(OrderItemCreate::getQuantity).collect(Collectors.toList());
@@ -184,6 +191,17 @@ public class OrderApplicationService {
             }
             throw e;
         }
+    }
+
+    private MemberAddressProto resolveDeliveryAddress(Long userId, Long addressId) {
+        if (addressId == null) {
+            throw new BusinessException(ResponseStatus.PARAM_MISSING_ERROR, "Delivery address is required");
+        }
+        return userClient.listMemberAddresses(userId).stream()
+                .filter(address -> Objects.equals(address.getId(), addressId))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ResponseStatus.NOT_FOUND,
+                        "Delivery address does not belong to the current user"));
     }
 
     private void releaseInventoryQuietly(Long orderId, String reason) {
@@ -671,7 +689,8 @@ public class OrderApplicationService {
         int claimed = orderMapper.update(null, new LambdaUpdateWrapper<OrderDO>()
                 .eq(OrderDO::getId, orderId)
                 .in(OrderDO::getOrderStatus, "PAID", "COMPLETED")
-                .set(OrderDO::getOrderStatus, "REFUNDING"));
+                .set(OrderDO::getOrderStatus, "REFUNDING")
+                .set(OrderDO::getLegacyStatus, OrderDO.toLegacyStatus("REFUNDING")));
         if (claimed == 0) {
             OrderDO latest = orderMapper.selectById(orderId);
             return latest != null && "REFUNDED".equals(latest.getOrderStatus());
@@ -695,7 +714,8 @@ public class OrderApplicationService {
         int updated = orderMapper.update(null, new LambdaUpdateWrapper<OrderDO>()
                 .eq(OrderDO::getId, orderId)
                 .eq(OrderDO::getOrderStatus, "REFUNDING")
-                .set(OrderDO::getOrderStatus, "REFUNDED"));
+                .set(OrderDO::getOrderStatus, "REFUNDED")
+                .set(OrderDO::getLegacyStatus, OrderDO.toLegacyStatus("REFUNDED")));
         if (updated > 0) {
             try {
                 commissionSettlementPort.cancel(orderId);
@@ -712,7 +732,8 @@ public class OrderApplicationService {
         orderMapper.update(null, new LambdaUpdateWrapper<OrderDO>()
                 .eq(OrderDO::getId, orderId)
                 .eq(OrderDO::getOrderStatus, "REFUNDING")
-                .set(OrderDO::getOrderStatus, previousStatus));
+                .set(OrderDO::getOrderStatus, previousStatus)
+                .set(OrderDO::getLegacyStatus, OrderDO.toLegacyStatus(previousStatus)));
     }
 
     /**
