@@ -10,20 +10,14 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// List query params
 const listQuery = ref<PageParam>({
   pageNum: 1,
   pageSize: 10
 })
-// List data
 const list = ref<OmsOrderReturnReason[]>([])
-// List total count
 const total = ref(0)
-// Selected rows in the table
 const multipleSelection = ref<OmsOrderReturnReason[]>([])
-// Table data loading progress bar
 const listLoading = ref(true)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   const res = await getReturnReasonListAPI(listQuery.value)
@@ -32,27 +26,20 @@ const getList = async () => {
   total.value = res.data.total
 }
 
-// Load data after mount
 onMounted(() => {
   getList()
 })
 
-// Default value of the reason object
 const defaultReturnReason: OmsOrderReturnReason = {
   name: '',
   sort: 0,
   status: 1,
 }
-// Whether the edit dialog is visible
 const dialogVisible = ref(false)
-// Current reason object
 const returnReason = ref(Object.assign({}, defaultReturnReason))
-// Current reason ID; null means create
 const operateReasonId = ref<number>()
 
-// Batch operation type
 const operateType = ref()
-// All batch operations
 const operateOptions = ref([
   {
     label: "删除",
