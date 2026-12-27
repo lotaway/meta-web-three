@@ -22,7 +22,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -90,6 +92,7 @@ class ScadaDomainServiceImplTest {
         assertThat(result.getStatus()).isEqualTo(DeviceCommand.CommandStatus.SENT);
         verify(commandPublisher).publish(any());
         verify(deviceCommandRepository).update(result);
+        verify(deviceCommandRepository).updateIfPending(result);
     }
 
     @Test
@@ -101,6 +104,67 @@ class ScadaDomainServiceImplTest {
         DeviceCommand result = service.dispatchCommand("AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
 
         assertThat(result.getStatus()).isEqualTo(DeviceCommand.CommandStatus.PENDING);
-        verify(deviceCommandRepository, never()).update(any());
+        assertThat(result.getPublishAttempts()).isEqualTo(1);
+        assertThat(result.getLastPublishError()).isNotBlank();
+        verify(deviceCommandRepository).update(result);
+        verify(deviceCommandRepository).updateIfPending(result);
+    }
+
+    @Test
+    void fastDeviceAcknowledgementIsNotOverwrittenByPublishCompletion() {
+        when(commandPublisher.enabled()).thenReturn(true);
+        when(commandPublisher.publish(any())).thenReturn(true);
+        when(deviceCommandRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        DeviceCommand acknowledged = new DeviceCommand();
+        acknowledged.create("CMD-FAST-ACK", "AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
+        acknowledged.setId(1L);
+        acknowledged.markExecuted("done");
+        when(deviceCommandRepository.findByCommandCode(anyString())).thenReturn(Optional.of(acknowledged));
+
+        DeviceCommand result = service.dispatchCommand("AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
+
+        assertThat(result.getStatus()).isEqualTo(DeviceCommand.CommandStatus.EXECUTED);
+        verify(deviceCommandRepository).updateIfPending(any());
+    }
+
+    @Test
+    void duplicateCommandAcknowledgementDoesNotUpdateTerminalStateAgain() {
+        DeviceCommand command = new DeviceCommand();
+        command.create("CMD-DUPLICATE", "AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
+        command.setId(1L);
+        command.markExecuted("done");
+        when(deviceCommandRepository.findByCommandCode("CMD-DUPLICATE")).thenReturn(Optional.of(command));
+
+        boolean updated = service.processCommandResponse("CMD-DUPLICATE", "AGV-001", true, "done");
+
+        assertThat(updated).isFalse();
+        verify(deviceCommandRepository, never()).updateResponseIfAwaitingAcknowledgement(any());
+    }
+
+    @Test
+    void commandAcknowledgementMustMatchEquipmentIdentity() {
+        DeviceCommand command = new DeviceCommand();
+        command.create("CMD-EQUIPMENT", "AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
+        command.setId(1L);
+        when(deviceCommandRepository.findByCommandCode("CMD-EQUIPMENT")).thenReturn(Optional.of(command));
+
+        assertThatThrownBy(() -> service.processCommandResponse(
+            "CMD-EQUIPMENT", "AGV-002", true, "done"))
+            .isInstanceOf(SecurityException.class);
+    }
+
+    @Test
+    void commandAcknowledgementUpdatesPendingCommand() {
+        DeviceCommand command = new DeviceCommand();
+        command.create("CMD-PENDING", "AGV-001", DeviceCommand.CommandType.START, "{}", "tester");
+        command.setId(1L);
+        when(deviceCommandRepository.findByCommandCode("CMD-PENDING")).thenReturn(Optional.of(command));
+        when(deviceCommandRepository.updateResponseIfAwaitingAcknowledgement(any())).thenReturn(true);
+
+        boolean updated = service.processCommandResponse("CMD-PENDING", "AGV-001", true, "done");
+
+        assertThat(updated).isTrue();
+        assertThat(command.getStatus()).isEqualTo(DeviceCommand.CommandStatus.EXECUTED);
+        verify(deviceCommandRepository).updateResponseIfAwaitingAcknowledgement(command);
     }
 }
