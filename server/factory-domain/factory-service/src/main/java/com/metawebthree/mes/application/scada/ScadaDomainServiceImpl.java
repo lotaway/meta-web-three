@@ -138,14 +138,16 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         command.create(commandCode, equipmentCode, commandType, payload, createdBy);
         DeviceCommand saved = deviceCommandRepository.save(command);
         publishCommand(saved);
-        log.info("Registered command {} for {} (status={}): {}", commandCode, equipmentCode, saved.getStatus(), commandType);
-        return saved;
+        DeviceCommand current = deviceCommandRepository.findByCommandCode(commandCode).orElse(saved);
+        log.info("Registered command {} for {} (status={}): {}", commandCode, equipmentCode, current.getStatus(), commandType);
+        return current;
     }
 
     private void publishCommand(DeviceCommand command) {
         CommandPublisher publisher = commandPublisher.orElse(null);
         if (publisher == null || !publisher.enabled()) return;
         command.markPublishAttempted();
+        deviceCommandRepository.update(command);
         try {
             if (publisher.publish(command)) {
                 command.markSent();
@@ -157,7 +159,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
             command.markPublishFailed(e.getClass().getSimpleName() + ": " + e.getMessage());
             log.warn("Failed to publish command {}; status remains PENDING", command.getCommandCode(), e);
         }
-        deviceCommandRepository.update(command);
+        deviceCommandRepository.updateIfPending(command);
     }
 
     @Override
@@ -190,7 +192,11 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         }
         if (success) command.markExecuted(message);
         else command.markFailed(message);
-        deviceCommandRepository.update(command);
+        if (deviceCommandRepository.updateResponseIfAwaitingAcknowledgement(command)) return;
+        DeviceCommand latest = deviceCommandRepository.findByCommandCode(commandCode).orElse(null);
+        if (latest != null && latest.getStatus() == targetStatus
+            && Objects.equals(latest.getResultMessage(), message)) return;
+        throw new IllegalStateException("Conflicting concurrent acknowledgement for command " + commandCode);
     }
 
     @Override
