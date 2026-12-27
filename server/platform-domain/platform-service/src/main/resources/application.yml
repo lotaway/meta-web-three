@@ -11,6 +11,8 @@ meta:
     features:
       internal-token:
         enabled: true
+      resilience4j-exception-handler:
+        enabled: true
     storage:
       database:
         enabled: true
