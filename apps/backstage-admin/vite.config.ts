@@ -10,13 +10,11 @@ import ElementPlus from 'unplugin-element-plus/vite'
 import { createSvgIconsPlugin } from 'vite-plugin-svg-icons'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// https://vite.dev/config/
 export default defineConfig({
   base: './',
   plugins: [
     vue(),
     vueDevTools(),
-    // PWA configuration for mobile access
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png', 'mask-icon.svg'],
@@ -98,23 +96,15 @@ export default defineConfig({
         ]
       }
     }),
-    // 配置element-plus组件自动导入
     AutoImport({
       resolvers: [ElementPlusResolver()],
     }),
     Components({
-      // 配置element-plus采用sass样式配色系统
       resolvers: [ElementPlusResolver({ importStyle: 'sass' })],
     }),
-    // 覆盖element-plus默认主题色
-    // The style plugin injects raw .scss/.css imports that Vitest's node
-    // environment cannot parse. Tests mock element-plus directly, so skip it.
     ...(process.env.VITEST ? [] : [ElementPlus({ useSource: true })]),
-    // 创建SVG图标创建插件
     createSvgIconsPlugin({
-      // 指定存放SVG图标的目录
       iconDirs: [path.resolve(process.cwd(), 'src/icons/svg')],
-      // 定义图标 ID 的生成规则
       symbolId: 'icon-[dir]-[name]',
     }),
   ],
@@ -126,12 +116,10 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        // 指定覆盖主题色的scss文件
         additionalData: `
           @use "@/styles/element/index.scss" as *;
           @use "@/styles/var.scss" as *;
         `,
-        // 屏蔽在使用el-col时出现的控制台警告信息
         silenceDeprecations: ['legacy-js-api', 'if-function'],
       },
     },
@@ -140,11 +128,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          // Vue 核心
           'vue-vendor': ['vue', 'vue-router', 'pinia'],
-          // Element Plus
           'element-plus': ['element-plus'],
-          // 其他大型第三方库
           'echarts': ['echarts'],
         },
       },
