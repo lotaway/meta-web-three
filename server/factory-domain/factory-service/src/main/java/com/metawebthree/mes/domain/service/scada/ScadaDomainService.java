@@ -15,7 +15,7 @@ public interface ScadaDomainService {
     TelemetryRecord ingestMetrics(String equipmentCode, String topic, List<TelemetryMetric> metrics,
                                   LocalDateTime collectTime, String eventId);
     DeviceCommand dispatchCommand(String equipmentCode, DeviceCommand.CommandType commandType, String payload, String createdBy);
-    void processCommandResponse(String commandCode, String equipmentCode, boolean success, String message);
+    boolean processCommandResponse(String commandCode, String equipmentCode, boolean success, String message);
     List<TelemetryRecord> getLatestTelemetry(String equipmentCode, int limit);
     List<TelemetryRecord> getTelemetryByRange(String equipmentCode, LocalDateTime start, LocalDateTime end);
     TelemetryRecord getLatestTelemetryByMetric(String equipmentCode, String metricCode);
