@@ -249,7 +249,9 @@
     "remove_success": "Removed from favorites",
     "toggle_failed": "Operation failed",
     "load_failed_title": "Error",
-    "load_failed": "Failed to load the favorite status."
+    "load_failed": "Failed to load favorites.",
+    "open_product": "Open {{name}}",
+    "remove_product": "Remove {{name}} from favorites"
   },
   "flashCheckout": {
     "loginRequired": "Please sign in first",

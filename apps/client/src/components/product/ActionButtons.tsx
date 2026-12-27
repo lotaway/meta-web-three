@@ -5,8 +5,10 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useCart } from '@/hooks/useCart';
-import { productCollectionApi, DEFAULT_USER_ID, API_BASE_URL } from '@/api/generated';
 import { router } from 'expo-router';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiClient } from '@/lib/api';
+import { assertSuccess } from '@/lib/api/errors';
 
 interface ActionButtonsProps {
   colors: any;
@@ -17,40 +19,50 @@ interface ActionButtonsProps {
 
 type Translate = (key: string) => string;
 
+interface ProductCollectionItem {
+  id: number
+  productId: number
+  productName: string
+  productPic: string
+}
+
+interface ApiResponse<T> {
+  code: string
+  message?: string
+  data: T
+}
+
 async function fetchFavoriteState(productId: number | undefined, t: Translate) {
+  if (!productId) return { isFav: false, failed: false }
   try {
-    const response = await productCollectionApi.listCollection1({
-      xUserId: DEFAULT_USER_ID,
-    });
-    const isFav = response.data?.some((item: any) => item.id === productId);
-    return { isFav: !!isFav, failed: false };
-  } catch (error) {
-    console.error('Failed to load favorite status:', error);
-    Alert.alert(t('favorites.load_failed_title'), t('favorites.load_failed'));
-    return { isFav: false, failed: true };
+    const response = await apiClient.get<ApiResponse<ProductCollectionItem[]>>('/mall-user-service/action/productCollection/list')
+    assertSuccess(response, t('favorites.load_failed'))
+    const isFav = response.data?.some(item => item.productId === productId)
+    return { isFav: !!isFav, failed: false }
+  } catch {
+    Alert.alert(t('favorites.load_failed_title'), t('favorites.load_failed'))
+    return { isFav: false, failed: true }
   }
 }
 
 async function removeFavoriteRequest(productDetails: any, t: Translate, setIsFavorite: (value: boolean) => void) {
-  await productCollectionApi.deleteCollection2({
-    xUserId: DEFAULT_USER_ID,
-    productId: productDetails.id,
-  });
-  setIsFavorite(false);
-  Alert.alert(t('common.success'), t('favorites.remove_success'));
+  const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/action/productCollection/delete', {
+    params: { productId: productDetails.id },
+  })
+  assertSuccess(response, t('favorites.remove_failed'))
+  setIsFavorite(false)
+  Alert.alert(t('common.success'), t('favorites.remove_success'))
 }
 
 async function addFavoriteRequest(productDetails: any, t: Translate, setIsFavorite: (value: boolean) => void) {
-  await productCollectionApi.addCollection1({
-    xUserId: DEFAULT_USER_ID,
-    collectionParam: {
-      productId: productDetails.id,
-      productName: productDetails.name,
-      productPic: productDetails.pic,
-    },
-  });
-  setIsFavorite(true);
-  Alert.alert(t('common.success'), t('favorites.add_success'));
+  const response = await apiClient.post<ApiResponse<void>>('/mall-user-service/action/productCollection/add', {
+    productId: productDetails.id,
+    productName: productDetails.name,
+    productPic: productDetails.pic || productDetails.imageUrl || '',
+  })
+  assertSuccess(response, t('favorites.toggle_failed'))
+  setIsFavorite(true)
+  Alert.alert(t('common.success'), t('favorites.add_success'))
 }
 
 async function toggleFavoriteRequest(
@@ -70,17 +82,36 @@ async function toggleFavoriteRequest(
   }
 }
 
-function useProductFavorite(productDetails: any, t: Translate) {
-  const [isFavorite, setIsFavorite] = useState(false);
+function useProductFavorite(productDetails: any, t: Translate, userId: number | null, authLoading: boolean) {
+  const [isFavorite, setIsFavorite] = useState(false)
 
   useEffect(() => {
-    fetchFavoriteState(productDetails?.id, t).then((result) => {
-      if (!result.failed) setIsFavorite(result.isFav);
-    });
-  }, [productDetails?.id]);
+    let active = true
+    if (authLoading) return () => {
+      active = false
+    }
+    if (!userId) {
+      setIsFavorite(false)
+      return () => {
+        active = false
+      }
+    }
+    fetchFavoriteState(productDetails?.id, t).then(result => {
+      if (active && !result.failed) setIsFavorite(result.isFav)
+    })
+    return () => {
+      active = false
+    }
+  }, [authLoading, productDetails?.id, t, userId])
 
-  const handleToggleFavorite = () => toggleFavoriteRequest(isFavorite, productDetails, t, setIsFavorite);
-  return { isFavorite, handleToggleFavorite };
+  const handleToggleFavorite = () => {
+    if (!userId) {
+      router.push('/auth/login')
+      return
+    }
+    return toggleFavoriteRequest(isFavorite, productDetails, t, setIsFavorite)
+  }
+  return { isFavorite, handleToggleFavorite }
 }
 
 async function addToCart(productDetails: any, addItem: (item: any) => Promise<unknown>, t: Translate) {
@@ -95,16 +126,20 @@ async function addToCart(productDetails: any, addItem: (item: any) => Promise<un
   }
 }
 
-function createServiceHandler(productId: number | undefined, t: Translate) {
+function createServiceHandler(productId: number | undefined, t: Translate, userId: number | null) {
   return async () => {
+    if (!userId) {
+      router.push('/auth/login')
+      return
+    }
     try {
-      const res = await fetch(`${API_BASE_URL}/cs/conversation/create`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-User-Id': String(DEFAULT_USER_ID) },
-        body: JSON.stringify({ channel: 'PRODUCT', productId, orderId: null }),
+      const response = await apiClient.post<ApiResponse<{ sessionId?: string }>>('/cs/conversation/create', {
+        channel: 'PRODUCT',
+        productId,
+        orderId: null,
       })
-      const json = await res.json()
-      if (json.data?.sessionId) router.push(`/cs/${json.data.sessionId}`)
+      assertSuccess(response, t('home.product.chat_failed'))
+      if (response.data?.sessionId) router.push(`/cs/${response.data.sessionId}`)
     } catch {
       Alert.alert(t('common.tip'), t('home.product.chat_failed'))
     }
@@ -214,13 +249,14 @@ function ActionButtonsView({ themeColors, t, isFavorite, flashInfo, onToggleFavo
 }
 
 export function ActionButtons({ colors, productDetails, flashInfo, onOpenSKU }: ActionButtonsProps) {
-  const { t } = useTranslation();
-  const { addItem } = useCart();
-  const { isFavorite, handleToggleFavorite } = useProductFavorite(productDetails, t);
-  const colorScheme = useColorScheme() ?? 'light';
-  const themeColors = Colors[colorScheme];
-  const handleAddToCart = useCallback(() => addToCart(productDetails, addItem, t), [addItem, productDetails, t]);
-  const handleServicePress = createServiceHandler(productDetails?.id, t);
+  const { t } = useTranslation()
+  const { userId, isLoading: authLoading } = useAuth()
+  const { addItem } = useCart()
+  const { isFavorite, handleToggleFavorite } = useProductFavorite(productDetails, t, userId, authLoading)
+  const colorScheme = useColorScheme() ?? 'light'
+  const themeColors = Colors[colorScheme]
+  const handleAddToCart = useCallback(() => addToCart(productDetails, addItem, t), [addItem, productDetails, t])
+  const handleServicePress = createServiceHandler(productDetails?.id, t, userId)
   return (
     <ActionButtonsView
       themeColors={themeColors}
