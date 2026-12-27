@@ -100,7 +100,6 @@ public class TelemetryRecordRepositoryImpl implements TelemetryRecordRepository 
         boolean sameEvent = Objects.equals(incoming.getEventId(), existing.getEventId())
             && Objects.equals(incoming.getEquipmentCode(), existing.getEquipmentCode())
             && Objects.equals(incoming.getTopic(), existing.getTopic())
-            && Objects.equals(incoming.getCollectTime(), existing.getCollectTime())
             && Objects.equals(incoming.getPayload(), existing.getPayload());
         if (!sameEvent) {
             throw new IllegalStateException("Telemetry event ID was reused with different content: "
