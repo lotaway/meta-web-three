@@ -67,6 +67,7 @@ services:
       - SECURITY_ENCRYPTION_SALT=${SECURITY_ENCRYPTION_SALT:?Set SECURITY_ENCRYPTION_SALT in .env}
       - TWITTER_API_KEY=${TWITTER_API_KEY:-}
       - TWITTER_API_SECRET=${TWITTER_API_SECRET:-}
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
