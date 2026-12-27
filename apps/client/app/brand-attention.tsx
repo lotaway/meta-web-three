@@ -36,6 +36,7 @@ interface ApiResponse<T> {
 
 type AppColors = typeof Colors.light
 type Translate = ReturnType<typeof useTranslation>['t']
+type AppRouter = ReturnType<typeof useRouter>
 
 async function fetchAttentionBrands(t: Translate): Promise<BrandItem[]> {
   const response = await apiClient.get<ApiResponse<BrandItem[]>>('/mall-user-service/member/attention/list')
@@ -73,14 +74,9 @@ function useAttentionState() {
   return { brands, setBrands, loading, setLoading }
 }
 
-function useBrandAttentionController() {
-  const { t } = useTranslation()
-  const { userId, isLoading: authLoading } = useAuth()
-  const router = useRouter()
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
-  const state = useAttentionState()
+type AttentionState = ReturnType<typeof useAttentionState>
 
+function useBrandAttentionLoader(authLoading: boolean, userId: number | null, state: AttentionState, t: Translate) {
   const loadBrands = useCallback(async () => {
     if (authLoading) return
     if (!userId) {
@@ -90,32 +86,29 @@ function useBrandAttentionController() {
     }
     await loadBrandsData(state.setBrands, state.setLoading, t)
   }, [authLoading, state.setBrands, state.setLoading, t, userId])
+  useFocusEffect(useCallback(() => void loadBrands(), [loadBrands]))
+}
 
-  useFocusEffect(
-    useCallback(() => {
-      void loadBrands()
-    }, [loadBrands])
-  )
-
+function useBrandAttentionActions(state: AttentionState, userId: number | null, t: Translate, router: AppRouter) {
   const handleDelete = useCallback((brandId: number) => {
     if (!userId) return
     Alert.alert(t('brandAttention.removeTitle'), t('brandAttention.removeConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('brandAttention.remove'),
-        style: 'destructive',
-        onPress: () => void deleteBrand(brandId, state.setBrands, t, userId)
-      }
+      { text: t('brandAttention.remove'), style: 'destructive', onPress: () => void deleteBrand(brandId, state.setBrands, t, userId) }
     ])
   }, [state.setBrands, t, userId])
+  return { handleDelete, handleBack: () => router.back() }
+}
 
-  return {
-    t,
-    colors,
-    ...state,
-    handleDelete,
-    handleBack: () => router.back()
-  }
+function useBrandAttentionController() {
+  const { t } = useTranslation()
+  const { userId, isLoading: authLoading } = useAuth()
+  const router = useRouter()
+  const colors = Colors[useColorScheme() ?? 'light']
+  const state = useAttentionState()
+  useBrandAttentionLoader(authLoading, userId, state, t)
+  const actions = useBrandAttentionActions(state, userId, t, router)
+  return { t, colors, ...state, ...actions }
 }
 
 type AttentionController = ReturnType<typeof useBrandAttentionController>
