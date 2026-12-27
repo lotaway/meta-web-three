@@ -282,30 +282,26 @@ function PasskeyDisabledView({ colors }: { colors: AppColors }) {
   )
 }
 
-export default function PasskeyDemoScreen() {
+function usePasskeyDemoController() {
   const { t } = useTranslation()
   const { userId, user } = useAuth()
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
+  const colors = Colors[useColorScheme() ?? 'light']
   const [lastToken, setLastToken] = useState<string | null>(null)
-  const cardBackgroundColor = colors.background === '#f8f8f8' ? '#fff' : '#1e2030'
-  const handleLoginSuccess = createLoginSuccessHandler(setLastToken)
-
-  if (!FEATURE_PASSKEY_ENABLED) {
-    return <PasskeyDisabledView colors={colors} />
+  return {
+    t,
+    colors,
+    cardBackgroundColor: colors.background === '#f8f8f8' ? '#fff' : '#1e2030',
+    lastToken,
+    onLoginSuccess: createLoginSuccessHandler(setLastToken),
+    userId: userId ?? undefined,
+    userName: user?.nickname ?? undefined
   }
+}
 
-  return (
-    <PasskeyDemoEnabledView
-      colors={colors}
-      cardBackgroundColor={cardBackgroundColor}
-      lastToken={lastToken}
-      onLoginSuccess={handleLoginSuccess}
-      userId={userId ?? undefined}
-      userName={user?.nickname ?? undefined}
-      t={t}
-    />
-  )
+export default function PasskeyDemoScreen() {
+  const controller = usePasskeyDemoController()
+  if (!FEATURE_PASSKEY_ENABLED) return <PasskeyDisabledView colors={controller.colors} />
+  return <PasskeyDemoEnabledView {...controller} />
 }
 
 const styles = StyleSheet.create({
