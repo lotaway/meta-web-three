@@ -65,8 +65,8 @@ function toOrderStatus(value: unknown): number {
     case 'CANCELED':
     case 'CANCELLED':
     case 'CLOSED':
-    case 'REFUNDING':
       return 4
+    case 'REFUNDING':
     case 'REFUNDED':
     case 'FAILED':
       return 5
