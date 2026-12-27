@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
@@ -116,11 +117,14 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
 
     @Override
     public TelemetryRecord ingestMetrics(String equipmentCode, String topic,
-                                          List<TelemetryMetric> metrics, LocalDateTime collectTime) {
+                                          List<TelemetryMetric> metrics, LocalDateTime collectTime,
+                                          String eventId) {
         validateTelemetryIdentity(equipmentCode, topic);
         ensureDeviceRegistered(equipmentCode, topic);
         TelemetryRecord record = new TelemetryRecord();
-        record.create(equipmentCode, topic, collectTime != null ? collectTime : LocalDateTime.now());
+        record.create(equipmentCode, topic,
+            (collectTime != null ? collectTime : LocalDateTime.now()).truncatedTo(ChronoUnit.MICROS));
+        record.setEventId(eventId);
         if (metrics != null) record.setMetrics(metrics);
         TelemetryRecord saved = telemetryRecordRepository.save(record);
         writeToInflux(saved);
