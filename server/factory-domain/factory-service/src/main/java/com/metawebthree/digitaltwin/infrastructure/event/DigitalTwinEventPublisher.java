@@ -1,196 +1,164 @@
 package com.metawebthree.digitaltwin.infrastructure.event;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import com.metawebthree.digitaltwin.domain.entity.Alert;
+import com.metawebthree.digitaltwin.domain.entity.Device;
+import com.metawebthree.digitaltwin.domain.entity.ProductionLine;
+import com.metawebthree.digitaltwin.domain.entity.Workshop;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 
+@Slf4j
 @Component
 public class DigitalTwinEventPublisher {
 
-    private static final Logger logger = LoggerFactory.getLogger(DigitalTwinEventPublisher.class);
-    
     private final KafkaTemplate<String, String> kafkaTemplate;
-    private final ObjectMapper objectMapper;
-    
-    @Value("${digital-twin.kafka.topic-prefix:digital-twin}")
-    private String topicPrefix = "digital-twin";
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DigitalTwinEventPublisher(KafkaTemplate<String, String> kafkaTemplate) {
         this.kafkaTemplate = kafkaTemplate;
-        this.objectMapper = new ObjectMapper();
     }
 
-    private void publishToKafka(String topic, Map<String, Object> event) {
-        try {
-            // Enrich every outbound event through the shared payload factory so
-            // consumers always receive eventId + eventType + timestamp.
-            String eventType = String.valueOf(event.get("eventType"));
-            Map<String, Object> enriched;
-            try {
-                enriched = DigitalTwinEventPayload.of(DigitalTwinEventType.valueOf(eventType), event);
-            } catch (IllegalArgumentException ex) {
-                logger.warn("Unknown digital twin event type {}, publishing raw payload", eventType);
-                enriched = new HashMap<>(event);
-                enriched.put("eventId", java.util.UUID.randomUUID().toString());
-            }
-            String json = objectMapper.writeValueAsString(enriched);
-            CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, json);
-             
-            future.whenComplete((result, ex) -> {
-                if (ex != null) {
-                    logger.error("Failed to send event to Kafka. topic={}, event={}", topic, event, ex);
-                } else {
-                    logger.info("Event sent to Kafka. topic={}, partition={}, offset={}", 
-                        topic, result.getRecordMetadata().partition(), 
-                        result.getRecordMetadata().offset());
-                }
-            });
-        } catch (Exception e) {
-            logger.error("Failed to publish event. topic={}, event={}", topic, event, e);
-        }
-    }
-
-    public void publishDeviceRegistered(String deviceCode) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.DEVICE_REGISTERED.name());
-        event.put("deviceCode", deviceCode);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing DEVICE_REGISTERED: {}", deviceCode);
-        publishToKafka(topicPrefix + ".device.registered", event);
+    public void publishDeviceRegistered(Device device) {
+        publishToKafka("device.registered", DigitalTwinEventType.DEVICE_REGISTERED, deviceFields(device));
     }
 
     public void publishDeviceStatusChanged(String deviceCode, String status) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.DEVICE_STATUS_CHANGED.name());
-        event.put("deviceCode", deviceCode);
-        event.put("status", status);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing DEVICE_STATUS_CHANGED: {} -> {}", deviceCode, status);
-        publishToKafka(topicPrefix + ".device.status.changed", event);
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("deviceCode", deviceCode);
+        fields.put("status", status);
+        publishToKafka("device.status.changed", DigitalTwinEventType.DEVICE_STATUS_CHANGED, fields);
     }
 
-    public void publishDevicePositionUpdated(String deviceCode, Double x, Double y, Double z) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.DEVICE_POSITION_UPDATED.name());
-        event.put("deviceCode", deviceCode);
-        event.put("position", Map.of("x", x, "y", y, "z", z));
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing DEVICE_POSITION_UPDATED: {} at ({},{},{})", deviceCode, x, y, z);
-        publishToKafka(topicPrefix + ".device.position.updated", event);
+    public void publishDevicePositionUpdated(String deviceCode, Double x, Double y, Double z, Double rotation) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("deviceCode", deviceCode);
+        fields.put("positionX", x);
+        fields.put("positionY", y);
+        fields.put("positionZ", z);
+        fields.put("rotation", rotation);
+        publishToKafka("device.position.updated", DigitalTwinEventType.DEVICE_POSITION_UPDATED, fields);
     }
 
-    public void publishWorkshopCreated(String workshopCode) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.WORKSHOP_CREATED.name());
-        event.put("workshopCode", workshopCode);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing WORKSHOP_CREATED: {}", workshopCode);
-        publishToKafka(topicPrefix + ".workshop.created", event);
+    public void publishWorkshopCreated(Workshop workshop) {
+        publishToKafka("workshop.created", DigitalTwinEventType.WORKSHOP_CREATED, workshopFields(workshop));
     }
 
-    public void publishProductionLineCreated(String lineCode) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.PRODUCTION_LINE_CREATED.name());
-        event.put("lineCode", lineCode);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing PRODUCTION_LINE_CREATED: {}", lineCode);
-        publishToKafka(topicPrefix + ".production.line.created", event);
+    public void publishProductionLineCreated(ProductionLine line) {
+        publishToKafka("production.line.created", DigitalTwinEventType.PRODUCTION_LINE_CREATED, productionLineFields(line));
     }
 
     public void publishProductionOutputUpdated(Map<String, Object> fields) {
-        Map<String, Object> event = new HashMap<>(fields);
-        event.put("eventType", DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED.name());
-        logger.info("Publishing PRODUCTION_OUTPUT_UPDATED: line={}, output={}", fields.get("lineCode"), fields.get("output"));
-        publishToKafka(topicPrefix + ".production.output.updated", event);
+        publishToKafka("production.output.updated", DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, fields);
     }
 
-    public void publishAlertCreated(Map<String, Object> fields) {
-        Map<String, Object> event = new HashMap<>(fields);
-        event.put("eventType", DigitalTwinEventType.ALERT_CREATED.name());
-        logger.info("Publishing ALERT_CREATED: {} [{}]", fields.get("alertCode"), fields.get("level"));
-        publishToKafka(topicPrefix + ".alert.created", event);
+    public void publishAlertCreated(Alert alert) {
+        publishToKafka("alert.created", DigitalTwinEventType.ALERT_CREATED, alertFields(alert));
     }
 
-    public void publishAlertAcknowledged(Long alertId) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.ALERT_ACKNOWLEDGED.name());
-        event.put("alertId", alertId);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing ALERT_ACKNOWLEDGED: id={}", alertId);
-        publishToKafka(topicPrefix + ".alert.acknowledged", event);
+    public void publishAlertAcknowledged(Alert alert) {
+        publishToKafka("alert.acknowledged", DigitalTwinEventType.ALERT_ACKNOWLEDGED, alertFields(alert));
     }
 
-    public void publishAlertResolved(Long alertId) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.ALERT_RESOLVED.name());
-        event.put("alertId", alertId);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing ALERT_RESOLVED: id={}", alertId);
-        publishToKafka(topicPrefix + ".alert.resolved", event);
+    public void publishAlertResolved(Alert alert) {
+        publishToKafka("alert.resolved", DigitalTwinEventType.ALERT_RESOLVED, alertFields(alert));
     }
 
-    public void publishWarehouseStatusChanged(String warehouseCode, String status) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.WAREHOUSE_STATUS_CHANGED.name());
-        event.put("warehouseCode", warehouseCode);
-        event.put("status", status);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing WAREHOUSE_STATUS_CHANGED: {} -> {}", warehouseCode, status);
-        publishToKafka(topicPrefix + ".warehouse.status.changed", event);
+    private Map<String, Object> deviceFields(Device device) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("id", device.getId());
+        fields.put("deviceCode", device.getDeviceCode());
+        fields.put("deviceName", device.getDeviceName());
+        fields.put("deviceType", device.getDeviceType());
+        fields.put("workshopId", device.getWorkshopId());
+        fields.put("productionLineId", device.getProductionLineId());
+        fields.put("status", device.getStatus() != null ? device.getStatus().name() : null);
+        fields.put("positionX", device.getPositionX());
+        fields.put("positionY", device.getPositionY());
+        fields.put("positionZ", device.getPositionZ());
+        fields.put("rotation", device.getRotationY());
+        fields.put("lastHeartbeat", DigitalTwinEventPayload.format(device.getLastHeartbeat()));
+        fields.put("source", device.getSource() != null ? device.getSource().name() : null);
+        fields.put("createdAt", DigitalTwinEventPayload.format(device.getCreatedAt()));
+        fields.put("updatedAt", DigitalTwinEventPayload.format(device.getUpdatedAt()));
+        return fields;
     }
 
-    public void publishInventoryLevelChanged(String warehouseCode, String sku, Integer quantity, String status) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.INVENTORY_LEVEL_CHANGED.name());
-        event.put("warehouseCode", warehouseCode);
-        event.put("sku", sku);
-        event.put("quantity", quantity);
-        event.put("status", status);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing INVENTORY_LEVEL_CHANGED: {} SKU={} qty={}", warehouseCode, sku, quantity);
-        publishToKafka(topicPrefix + ".inventory.level.changed", event);
+    private Map<String, Object> workshopFields(Workshop workshop) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("id", workshop.getId());
+        fields.put("workshopCode", workshop.getWorkshopCode());
+        fields.put("workshopName", workshop.getWorkshopName());
+        fields.put("description", workshop.getDescription());
+        fields.put("status", workshop.getStatus() != null ? workshop.getStatus().name() : null);
+        fields.put("area", workshop.getArea());
+        fields.put("location", workshop.getLocation());
+        fields.put("centerX", workshop.getCenterX());
+        fields.put("centerY", workshop.getCenterY());
+        fields.put("width", workshop.getWidth());
+        fields.put("length", workshop.getLength());
+        fields.put("createdAt", DigitalTwinEventPayload.format(workshop.getCreatedAt()));
+        fields.put("updatedAt", DigitalTwinEventPayload.format(workshop.getUpdatedAt()));
+        return fields;
     }
 
-    public void publishInventoryAlertCreated(String warehouseCode, String alertCode, String level, String message) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.INVENTORY_ALERT_CREATED.name());
-        event.put("warehouseCode", warehouseCode);
-        event.put("alertCode", alertCode);
-        event.put("level", level);
-        event.put("message", message);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing INVENTORY_ALERT_CREATED: {} [{}]", alertCode, level);
-        publishToKafka(topicPrefix + ".inventory.alert.created", event);
+    private Map<String, Object> productionLineFields(ProductionLine line) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("id", line.getId());
+        fields.put("lineCode", line.getLineCode());
+        fields.put("lineName", line.getLineName());
+        fields.put("workshopId", line.getWorkshopId());
+        fields.put("status", line.getStatus() != null ? line.getStatus().name() : null);
+        fields.put("capacity", line.getCapacity());
+        fields.put("currentOutput", line.getCurrentOutput());
+        fields.put("efficiency", line.getEfficiency());
+        fields.put("productTypes", line.getProductTypes());
+        fields.put("createdAt", DigitalTwinEventPayload.format(line.getCreatedAt()));
+        fields.put("updatedAt", DigitalTwinEventPayload.format(line.getUpdatedAt()));
+        return fields;
     }
 
-    public void publishRestockSuggestionCreated(String warehouseCode, String sku, Integer suggestedQty, String reason) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.RESTOCK_SUGGESTION_CREATED.name());
-        event.put("warehouseCode", warehouseCode);
-        event.put("sku", sku);
-        event.put("suggestedQty", suggestedQty);
-        event.put("reason", reason);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing RESTOCK_SUGGESTION_CREATED: SKU={} qty={}", sku, suggestedQty);
-        publishToKafka(topicPrefix + ".restock.suggestion.created", event);
+    private Map<String, Object> alertFields(Alert alert) {
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("id", alert.getId());
+        fields.put("alertId", alert.getId());
+        fields.put("alertCode", alert.getAlertCode());
+        fields.put("deviceCode", alert.getDeviceCode());
+        fields.put("workshopId", alert.getWorkshopId());
+        fields.put("level", alert.getLevel() != null ? alert.getLevel().name() : null);
+        fields.put("type", alert.getType() != null ? alert.getType().name() : null);
+        fields.put("status", alert.getStatus() != null ? alert.getStatus().name() : null);
+        fields.put("title", alert.getTitle());
+        fields.put("description", alert.getDescription());
+        fields.put("solution", alert.getSolution());
+        fields.put("occurredAt", DigitalTwinEventPayload.format(alert.getOccurredAt()));
+        fields.put("acknowledgedAt", DigitalTwinEventPayload.format(alert.getAcknowledgedAt()));
+        fields.put("resolvedAt", DigitalTwinEventPayload.format(alert.getResolvedAt()));
+        fields.put("acknowledgedBy", alert.getAcknowledgedBy());
+        fields.put("resolvedBy", alert.getResolvedBy());
+        fields.put("createdAt", DigitalTwinEventPayload.format(alert.getCreatedAt()));
+        fields.put("updatedAt", DigitalTwinEventPayload.format(alert.getUpdatedAt()));
+        return fields;
     }
 
-    public void publishShelfStatusChanged(String warehouseCode, String shelfCode, String status) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.SHELF_STATUS_CHANGED.name());
-        event.put("warehouseCode", warehouseCode);
-        event.put("shelfCode", shelfCode);
-        event.put("status", status);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing SHELF_STATUS_CHANGED: {} shelf={}", warehouseCode, shelfCode);
-        publishToKafka(topicPrefix + ".shelf.status.changed", event);
+    private void publishToKafka(String topic, DigitalTwinEventType eventType, Map<String, Object> fields) {
+        try {
+            Map<String, Object> payload = DigitalTwinEventPayload.of(eventType, fields);
+            String message = objectMapper.writeValueAsString(payload);
+            kafkaTemplate.send(topic, message).whenComplete((result, ex) -> {
+                if (ex != null) {
+                    log.error("Failed to publish digital twin event to {}", topic, ex);
+                } else {
+                    log.debug("Published digital twin event {} to {}", eventType, topic);
+                }
+            });
+        } catch (JsonProcessingException e) {
+            log.error("Failed to serialize digital twin event for topic {}", topic, e);
+        }
     }
 }
