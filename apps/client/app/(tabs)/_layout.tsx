@@ -17,7 +17,6 @@ function createTabScreenOptions(colorScheme: 'light' | 'dark') {
     tabBarBackground: TabBarBackground,
     tabBarStyle: Platform.select({
       ios: {
-        // Use a transparent background on iOS to show the blur effect
         position: 'absolute' as const,
       },
       default: {},
