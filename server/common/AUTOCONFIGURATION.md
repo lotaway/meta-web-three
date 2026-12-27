@@ -252,9 +252,27 @@ The table records the explicit switches currently declared in each service's mai
 | scm-inventory-service | on | on | on | — | — | — | on | — | on | on | Servlet requests require gateway token |
 | scm-logistics-service | on | on | on | — | — | — | on | — | on | on | Procurement, logistics and RMA APIs require gateway authentication |
 
-`—` means no explicit opt-in is present in the main service configuration. A capability can still be configured by a profile or deployment environment; those overrides must be included in the final configuration audit. RocketMQ producer/consumer child switches are shown separately from the parent integration switch.
+`—` means no explicit opt-in is present in the main service configuration. The current profile-specific `application-*.yml` files were also checked; no additional common feature switches override this inventory. Environment variables may still override deployment values. RocketMQ producer/consumer child switches are shown separately from the parent integration switch.
 
 The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. All 13 Servlet services, including Data Pipeline, enforce the HMAC token on every request path except the filter's explicit health, error and API-documentation exclusions. Data Pipeline additionally validates its dashboard WebSocket handshake and restricts its REST analytics, lineage and OLAP APIs to ADMIN at the gateway. Public login/registration and payment callback routes remain exposed only through the gateway: the gateway skips user JWT/RBAC where required but still strips client-supplied internal-token headers and signs a fresh HMAC token. Third-party payment callbacks additionally verify their provider signatures in the downstream service.
+
+## Cross-cutting feature enablement matrix
+
+This matrix records the current explicit feature opt-ins and the services that consume them. Features without an enabled service remain available as opt-in capabilities; do not enable them globally just because the dependency is present.
+
+| Common feature | Enabled services | Confirmed service-side use |
+| --- | --- | --- |
+| `jwt` | gateway, mall-user-service | Gateway authentication and mall-user token validation/session operations |
+| `page-config` | mall-user-service | `PageConfigVO` pagination defaults |
+| `encryption` | mall-user-service | `EncryptionService` for user email/telephone persistence and response handling |
+| `tenant` | mall-trade-service, mall-catalog-service | `TenantContextFilter` and service-owned MyBatis tenant handlers |
+| `scheduler` | mall-trade-service | `QuartzManager` for settlement and reconciliation jobs; job registration is separately gated by `payment.quartz.enabled` |
+| `method-logging` | mall-trade-service | `@LogMethod` on settlement, exchange, reconciliation, risk and wallet application services |
+| `resilience4j-exception-handler` | mall-catalog-service, platform-service | Shared exception translation for service-owned Resilience4j rate-limit annotations |
+| `internal-token` | all 14 services | HMAC utility; the Servlet filter is separately enabled in all 13 Servlet services |
+| `trace`, `audit`, `metrics`, `alert`, `ai-test`, `legacy-audit`, `log-storage`, `log-query`, `rocksdb-manager`, `controller-logging`, `service-governance`, `domain-event.no-op` | none currently | No service-level opt-in or confirmed service consumer found in the current source/configuration scan |
+
+The feature-use scan also confirmed that the optional common features above are not implicitly required by unrelated services. The storage capability matrix remains separate because storage integrations are controlled by `meta.common.storage.*` rather than `meta.common.features.*`.
 
 ## Service configuration examples
 
