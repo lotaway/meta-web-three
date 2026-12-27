@@ -1,6 +1,7 @@
 package com.metawebthree.mes.infrastructure.telemetry;
 
 import com.metawebthree.mes.application.telemetry.TelemetrySourceIngestService;
+import com.metawebthree.mes.application.telemetry.port.TelemetryFailureRecorder;
 import com.metawebthree.mes.domain.service.scada.ScadaDomainService;
 import com.metawebthree.mes.domain.telemetry.TelemetryMappingProperties;
 import com.metawebthree.mes.infrastructure.mqtt.MqttTelemetrySubscriber;
@@ -56,6 +57,11 @@ class TelemetrySourceConfigTest {
         @Bean
         ScadaDomainService scadaDomainService() {
             return mock(ScadaDomainService.class);
+        }
+
+        @Bean
+        TelemetryFailureRecorder telemetryFailureRecorder() {
+            return mock(TelemetryFailureRecorder.class);
         }
     }
 }
