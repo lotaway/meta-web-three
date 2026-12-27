@@ -45,6 +45,7 @@ public class OrderDO {
     private Timestamp createdAt;
     private Timestamp updatedAt;
     private Long tenantId;
+    @TableField("status")
     private Integer legacyStatus;
     @TableField("order_type")
     private Integer legacyOrderType;
