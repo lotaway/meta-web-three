@@ -402,6 +402,7 @@
   - 已修复：MQTT telemetry 消息处理日志现在保留异常对象与完整堆栈；MQTT subscriber 连接失败不再吞掉异常，连接失败时关闭并清空 client；`TelemetrySourceIngestService` 对已显式启用的 source 启动失败改为 fail-fast，避免日志显示失败却继续将服务标记为正常启动。
 - 已修复：MQTT command publisher 连接失败现在清理半初始化 client 并向上抛出异常；`MqttTelemetryService` 仅在底层 client 确认已连接后才缓存 connected 状态，发布失败日志保留完整堆栈，断开时即使 client 已离线也会执行 close。
 - 已修复：`MqttTelemetrySource.handleMessage()` 将 JSON/归一化错误与下游 consumer 错误分开记录，保留完整异常堆栈；无 consumer 时明确告警；单个 point 的 consumer 异常不再阻断同一消息中的后续 point。`TelemetryNormalizer` 修复命名 topic segment 提取逻辑，并将格式错误的 timestamp 从静默回退当前时间改为明确拒绝。
+- 已修复：`TelemetryRecordRepositoryImpl` 读取损坏的 telemetry metrics JSON 时不再返回空列表，写入序列化失败时也不再持久化 `[]` 伪装成功；两条路径均抛出包含记录/设备上下文且保留原始 cause 的 `IllegalStateException`，避免静默丢失遥测数据。
 - 已重构：`MqttTelemetrySource` 将消息解析、分发和单点消费拆分为独立短方法，移除无必要的解释性注释；`MqttTelemetrySubscriber` 明确使用 UTF-8 解码 MQTT payload，避免依赖运行环境默认字符集。
 - 已修复（MQTT reconnect）：subscriber 增加连接丢失日志，并在 Paho 自动重连完成后重新订阅全部 topic filter，兼容 clean session 导致的订阅丢失；connect 被重复调用时复用现有 client，避免重复创建连接。
 - 已实现：新增 `mes_scada_telemetry_failure` 持久化失败事件表；MQTT JSON/归一化失败、无有效 telemetry point、无 consumer、单点下游入库失败均保存原始 payload、失败阶段、错误信息，单点消费失败额外保存规范化 point。新增管理端查询 OPEN 失败记录及管理员标记已处理的接口，限制查询最多 200 条；失败记录写入失败时向 MQTT 回调抛出异常，不再静默丢弃。
