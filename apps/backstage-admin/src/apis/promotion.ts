@@ -6,7 +6,6 @@ import type { SmsHomeRecommendSubject } from '@/types/homeSubject'
 import type { SmsHomeNewProduct } from '@/types/newProduct'
 import http from '@/utils/http'
 
-// Coupon APIs
 export function getCouponListAPI(params: CouponQueryParam) {
   return http<CommonPage<SmsCoupon>>({
     url: '/coupon/list',
@@ -53,7 +52,6 @@ export function getCouponHistoryListAPI(params: CouponHistoryQueryParam) {
   })
 }
 
-// Flash Promotion APIs
 export function getFlashPromotionListAPI(params: { pageNum: number; pageSize: number; keyword?: string }) {
   return http<CommonPage<SmsFlashPromotion>>({
     url: '/flash/list',
@@ -93,7 +91,6 @@ export function flashPromotionDeleteAPI(id: number) {
   })
 }
 
-// Flash Session APIs
 export function getFlashSessionListAPI(params: { pageNum: number; pageSize: number }) {
   return http<CommonPage<SmsFlashPromotionSession>>({
     url: '/flashSession/list',
@@ -125,7 +122,6 @@ export function flashSessionDeleteAPI(id: number) {
   })
 }
 
-// Flash Product Relation APIs
 export function getFlashProductRelationListAPI(params: FlashProductQueryParam) {
   return http<CommonPage<SmsFlashPromotionProductRelation>>({
     url: '/flashProductRelation/list',
@@ -157,7 +153,6 @@ export function flashProductRelationDeleteAPI(id: number) {
   })
 }
 
-// Home Brand APIs
 export function getHomeBrandListAPI(params: { pageNum: number; pageSize: number; brandName?: string; recommendStatus?: number }) {
   return http<CommonPage<SmsHomeBrand>>({
     url: '/home/brand/list',
@@ -197,7 +192,6 @@ export function homeBrandDeleteAPI(id: number) {
   })
 }
 
-// Home Subject APIs
 export function getHomeSubjectListAPI(params: { pageNum: number; pageSize: number; subjectName?: string; recommendStatus?: number }) {
   return http<CommonPage<SmsHomeRecommendSubject>>({
     url: '/home/subject/list',
@@ -237,7 +231,6 @@ export function homeSubjectDeleteAPI(id: number) {
   })
 }
 
-// Home New Product APIs
 export function getHomeNewProductListAPI(params: { pageNum: number; pageSize: number; productName?: string; recommendStatus?: number }) {
   return http<CommonPage<SmsHomeNewProduct>>({
     url: '/home/newProduct/list',
