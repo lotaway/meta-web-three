@@ -19,7 +19,7 @@ public class MqttTelemetrySource implements TelemetrySource {
     private final MqttTelemetrySubscriber subscriber;
     private final TelemetryNormalizer normalizer;
     private final String sourceName;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private final TelemetryFailureRecorder failureService;
     private Consumer<TelemetryPoint> consumer;
 
@@ -117,7 +117,9 @@ public class MqttTelemetrySource implements TelemetrySource {
 
     private void recordFailure(String topic, String payload, String pointPayload,
                                String stage, Throwable error) {
-        if (failureService == null) return;
+        if (failureService == null) {
+            throw new IllegalStateException("Telemetry failure recorder is not configured", error);
+        }
         try {
             failureService.record(sourceName, topic, payload, pointPayload, stage, error);
         } catch (RuntimeException persistenceError) {
