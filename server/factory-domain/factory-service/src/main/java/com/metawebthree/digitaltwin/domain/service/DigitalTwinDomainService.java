@@ -25,7 +25,7 @@ public interface DigitalTwinDomainService {
     ProductionLine createProductionLine(String lineCode, String lineName, 
                                         String workshopId, Integer capacity);
     void updateProductionLineStatus(String lineCode, ProductionLine.ProductionLineStatus status);
-    void updateProductionLineOutput(String lineCode, Integer output);
+    ProductionLine updateProductionLineOutput(String lineCode, Integer output);
     List<ProductionLine> getWorkshopProductionLines(String workshopId);
     
     // Alert operations
