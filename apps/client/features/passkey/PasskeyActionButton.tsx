@@ -1,9 +1,10 @@
 import { ActivityIndicator, Text, TouchableOpacity } from 'react-native'
+import type { ComponentProps } from 'react'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import type { PasskeyStatus } from '@/features/passkey/passkey.types'
 
-type IconName = React.ComponentProps<typeof IconSymbol>['name']
+type IconName = ComponentProps<typeof IconSymbol>['name']
 
 type PasskeyActionButtonProps = {
   label: string
