@@ -54,6 +54,6 @@ public class TelemetrySourceIngestService {
         metric.setUnit(point.unit());
         metric.setQuality(point.quality());
         LocalDateTime collectTime = LocalDateTime.ofInstant(point.timestamp(), ZoneOffset.UTC);
-        scadaDomainService.ingestMetrics(point.equipmentCode(), sourceName, List.of(metric), collectTime);
+        scadaDomainService.ingestMetrics(point.equipmentCode(), sourceName, List.of(metric), collectTime, point.eventId());
     }
 }
