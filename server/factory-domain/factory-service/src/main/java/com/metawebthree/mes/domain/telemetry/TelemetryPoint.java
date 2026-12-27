@@ -21,27 +21,24 @@ public record TelemetryPoint(
     public TelemetryPoint(String equipmentCode, String pointKey, Double value,
                           String unit, String quality, Instant timestamp) {
         this(equipmentCode, pointKey, value, unit, quality, timestamp,
-            fromIdentity(String.join("\u0000",
-                String.valueOf(equipmentCode),
-                String.valueOf(pointKey),
-                String.valueOf(value),
-                String.valueOf(unit),
-                String.valueOf(quality),
-                String.valueOf(timestamp))));
+            fromParts(equipmentCode, pointKey, value, unit, quality, timestamp));
     }
 
     public TelemetryPoint {
         quality = quality == null ? QUALITY_GOOD : quality;
         timestamp = timestamp == null ? Instant.now() : timestamp;
         eventId = eventId == null || eventId.isBlank()
-            ? fromIdentity(String.join("\u0000",
-                String.valueOf(equipmentCode),
-                String.valueOf(pointKey),
-                String.valueOf(value),
-                String.valueOf(unit),
-                quality,
-                timestamp.toString()))
+            ? fromParts(equipmentCode, pointKey, value, unit, quality, timestamp)
             : eventId;
+    }
+
+    public static String fromParts(Object... parts) {
+        StringBuilder identity = new StringBuilder();
+        for (Object part : parts) {
+            String value = String.valueOf(part);
+            identity.append(value.length()).append(':').append(value);
+        }
+        return fromIdentity(identity.toString());
     }
 
     public static String fromIdentity(String identity) {
