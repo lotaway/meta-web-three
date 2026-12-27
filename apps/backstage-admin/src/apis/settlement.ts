@@ -1,6 +1,5 @@
 import http from '@/utils/http'
 
-// Settlement Types
 export interface SettlementOrder {
   id: number
   settlementNo: string
@@ -37,7 +36,6 @@ export interface SettlementRequest {
   commissionRate: number
 }
 
-// Settlement Status Enum
 export const SettlementStatus = {
   PENDING: 'PENDING',
   CONFIRMED: 'CONFIRMED',
@@ -49,7 +47,6 @@ export const SettlementStatus = {
 
 export type SettlementStatusType = typeof SettlementStatus[keyof typeof SettlementStatus]
 
-// Status Text Mapping
 export const SettlementStatusText: Record<string, string> = {
   PENDING: 'settlement.status.pending',
   CONFIRMED: 'settlement.status.confirmed',
@@ -59,7 +56,6 @@ export const SettlementStatusText: Record<string, string> = {
   CANCELLED: 'settlement.status.cancelled'
 }
 
-// API Functions
 export function getSettlementListAPI(params: SettlementQueryParam) {
   return http<{ list: SettlementOrder[]; total: number }>({
     url: '/api/settlement',
@@ -127,7 +123,6 @@ export function refundSettlementAPI(id: number, amount: number) {
   })
 }
 
-// Settlement Statistics
 export interface SettlementStatistics {
   totalCount: number
   pendingCount: number
