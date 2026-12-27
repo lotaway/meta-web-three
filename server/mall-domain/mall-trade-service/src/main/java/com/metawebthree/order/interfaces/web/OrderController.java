@@ -213,12 +213,14 @@ public class OrderController {
             Long orderId = Long.valueOf(String.valueOf(item.get("orderId")));
             String company = (String) item.get("deliveryCompany");
             String sn = (String) item.get("deliverySn");
-            adminOrderMapper.update(null, new UpdateWrapper<AdminOrderDO>()
+            UpdateWrapper<AdminOrderDO> wrapper = new UpdateWrapper<AdminOrderDO>()
                     .eq("id", orderId)
                     .set("delivery_company", company)
                     .set("delivery_sn", sn)
                     .set("status", 2)
-                    .set("order_status", "SHIPPED"));
+                    .set("order_status", "SHIPPED");
+            if (item.containsKey("deliveryPhone")) wrapper.set("delivery_phone", item.get("deliveryPhone"));
+            adminOrderMapper.update(null, wrapper);
         }
         return ApiResponse.success();
     }
