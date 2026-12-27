@@ -141,3 +141,11 @@ export async function registerUser(email: string, password: string, referrerId?:
 export async function registerWithSso(username: string, password: string): Promise<void> {
   assertSuccess(await ssoApi.register({ username, password }), 'SSO 注册失败');
 }
+
+export async function requestAuthCode(telephone: string): Promise<void> {
+  assertSuccess(await ssoApi.getAuthCode({ telephone }), '验证码发送失败');
+}
+
+export async function requestPasswordReset(telephone: string, password: string, authCode: string): Promise<void> {
+  assertSuccess(await ssoApi.updatePassword({ telephone, password, authCode }), '密码修改失败');
+}
