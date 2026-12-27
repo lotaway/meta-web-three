@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Repository
@@ -41,6 +42,14 @@ public class TelemetryFailureRepositoryImpl implements TelemetryFailureRepositor
             .orderByAsc(ScadaTelemetryFailureDO::getReceivedAt)
             .last("LIMIT " + boundedLimit);
         return mapper.selectList(query).stream().map(this::toEntity).collect(Collectors.toList());
+    }
+
+    @Override
+    public Optional<TelemetryFailure> findOpenById(Long id) {
+        LambdaQueryWrapper<ScadaTelemetryFailureDO> query = new LambdaQueryWrapper<>();
+        query.eq(ScadaTelemetryFailureDO::getId, id)
+            .eq(ScadaTelemetryFailureDO::getStatus, STATUS_OPEN);
+        return Optional.ofNullable(mapper.selectOne(query)).map(this::toEntity);
     }
 
     @Override
