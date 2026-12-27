@@ -11,23 +11,15 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route
 const router = useRouter()
 
-// List query params
 const listQuery = ref<CouponQueryParam>({ pageNum: 1, pageSize: 10 })
-// Type options
 const typeOptions = ref(couponTypes)
-// List data
 const list = ref<SmsCoupon[]>([])
-// Total
 const total = ref<number>(0)
-// Loading state
 const listLoading = ref<boolean>(false)
-// Multi-select data
 const multipleSelection = ref<SmsCoupon[]>([])
 
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -41,51 +33,42 @@ const getList = async () => {
   }
 }
 
-// Fetch data on mount
 onMounted(() => {
   getList()
 })
 
-// Reset search conditions
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
 }
 
-// Search list
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Handle multi-select change
 const handleSelectionChange = (val: SmsCoupon[]) => {
   multipleSelection.value = val
 }
 
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Add coupon
 const handleAdd = () => {
   router.push({ path: '/sms/addCoupon' })
 }
 
-// View coupon
 const handleView = (index: number, row: SmsCoupon) => {
   router.push({ path: '/sms/couponHistory', query: { id: row.id } })
 }
 
-// Update coupon
 const handleUpdate = (index: number, row: SmsCoupon) => {
   router.push({ path: '/sms/updateCoupon', query: { id: row.id } })
 }
@@ -98,7 +81,6 @@ const confirmCouponDelete = async () => {
   })
 }
 
-// Delete coupon
 const handleDelete = async (index: number, row: SmsCoupon) => {
   try {
     await confirmCouponDelete()
@@ -115,13 +97,11 @@ const handleDelete = async (index: number, row: SmsCoupon) => {
   }
 }
 
-// Format type
 const formatType = (type: number) => {
   const findItem = typeOptions.value.find(item => item.value === type)
   return findItem?.label
 }
 
-// Format usage type
 const formatUseType = (useType: number) => {
   if (useType === 0) {
     return '全场通用'
@@ -132,13 +112,11 @@ const formatUseType = (useType: number) => {
   }
 }
 
-// Format platform
 const formatPlatform = (platform: number) => {
   const findItem = couponPlatforms.find(item => item.value === platform)
   return findItem?.label
 }
 
-// Format status
 const formatStatus = (endTime: string) => {
   const now = new Date().getTime()
   const endDate = new Date(endTime)
