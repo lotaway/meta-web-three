@@ -21,9 +21,17 @@ class Resilience4jExceptionHandlerAutoConfigurationTest {
     }
 
     @Test
-    void servletServicesWithResilience4jReceiveItsExceptionHandler() {
+    void exceptionHandlerIsDisabledByDefault() {
         new WebApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(Resilience4jExceptionHandlerAutoConfiguration.class))
+                .run(context -> assertThat(context).doesNotHaveBean(Resilience4jExceptionHandler.class));
+    }
+
+    @Test
+    void exceptionHandlerCanBeEnabledExplicitly() {
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(Resilience4jExceptionHandlerAutoConfiguration.class))
+                .withPropertyValues("meta.common.features.resilience4j-exception-handler.enabled=true")
                 .run(context -> assertThat(context).hasSingleBean(Resilience4jExceptionHandler.class));
     }
 }
