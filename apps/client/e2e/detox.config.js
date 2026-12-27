@@ -1,7 +1,3 @@
-// Detox 20 configuration. The Detox 19 `composition` / `session` shape and the
-// non-ASCII `launchApp.delete` key are gone; apps, devices and configurations
-// are now declared separately. Android is the default because this workspace
-// builds with `yarn android` on Windows.
 const gradle = process.platform === 'win32' ? 'gradlew.bat' : './gradlew'
 
 module.exports = {
