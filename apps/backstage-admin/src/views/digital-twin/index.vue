@@ -84,7 +84,7 @@ const alerts = ref<Alert[]>([])
 const loadAlerts = async () => {
   try { const res = await getActiveAlertsAPI(); alerts.value = res.data as any || [] } catch (e: any) { console.error('[loadAlerts]', e); ElMessage.error(t('common.loadFailed')) }
 }
-const { connected: wsConnected } = useDigitalTwinEvents(alerts, stats)
+const { connected: wsConnected } = useDigitalTwinEvents(alerts, stats, devices, workshops, lines)
 const alertDialog = ref(false)
 const alertForm = ref({ deviceCode: '', workshopId: '', level: 'WARNING', type: 'PRODUCTION', title: '', description: '' })
 const createAlert = async () => {
