@@ -1054,6 +1054,7 @@ CREATE INDEX IF NOT EXISTS idx_dt_alert_rules_enabled ON alert_rules(enabled);
 CREATE TABLE IF NOT EXISTS mes_scada_telemetry (
     id BIGSERIAL PRIMARY KEY,
     equipment_code VARCHAR(100) NOT NULL,
+    event_id VARCHAR(128),
     topic VARCHAR(255),
     payload TEXT,
     collect_time TIMESTAMP,
@@ -1061,6 +1062,8 @@ CREATE TABLE IF NOT EXISTS mes_scada_telemetry (
 );
 CREATE INDEX IF NOT EXISTS idx_scada_telemetry_equipment_time
     ON mes_scada_telemetry (equipment_code, collect_time DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_scada_telemetry_event_id
+    ON mes_scada_telemetry (event_id) WHERE event_id IS NOT NULL;
 
 -- SCADA telemetry failures
 CREATE TABLE IF NOT EXISTS mes_scada_telemetry_failure (

@@ -239,6 +239,8 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 本仓库的数字孪生能力定位为**数字影子（digital shadow）/ 可视化监控**：现场数据单向流入展示层，系统不自动向产线写回、不形成闭环控制。
 
 - **数据流**：现场来源（MQTT / 后续 PLC/OPC UA 适配器）→ `TelemetrySource` → `ScadaDomainService` → 关系库 / InfluxDB → WebSocket / REST → 前端展示。方向单一。
+- **MQTT 遥测消息**：topic 使用 `mes/equipment/{equipmentCode}/telemetry`；payload 必须包含 `timestamp`（Unix 毫秒或 ISO-8601）或设备生成的稳定 `eventId`。建议同时提供两者。设备重发同一消息时必须复用原 `eventId`，不得用同一 ID 表示不同内容；未提供 eventId 时，服务按 topic、设备、timestamp 和 point 内容生成稳定 ID。
+- **幂等写入**：每个 metric point 独立生成 eventId，关系库通过部分唯一索引去重；重复事件复用原始 SQL 记录和采集时间，再次写入 InfluxDB。没有 timestamp 和 eventId 的消息会进入遥测失败记录，不会被当作有效数据写入。
 - **命令端点**：`POST /api/mes/scada/commands` 仅做人工触发的指令登记（`DeviceCommand` 持久化），**不接通 MQTT 写回、不控制 PLC**。控制逻辑与安全联锁始终留在 PLC / 现场侧。
 - **演示数据**：仅 `demo` profile 下的一次性初始化，带 `source=DEMO` 标识；prod 不注入演示数据、模拟器也不在 prod 改写运行时状态。前端以标签区分 REAL / DEMO。
 - **命名**：产品与文档统一使用「数字影子 / 可视化监控」；`digital-twin` 仅作为代码包与 compose 文件名保留（兼容性），不代表闭环数字孪生。

@@ -46,7 +46,7 @@ class TelemetryNormalizerTest {
         TelemetryNormalizer custom = new TelemetryNormalizer(props);
 
         List<TelemetryPoint> points = custom.normalize(
-            "mes/equipment/DEV/telemetry", Map.of("t", 42.0));
+            "mes/equipment/DEV/telemetry", Map.of("t", 42.0, "timestamp", 1700000000000L));
 
         assertEquals("temperature", points.get(0).pointKey());
     }
@@ -58,7 +58,7 @@ class TelemetryNormalizerTest {
         props.setDeviceCodeSegment("Cell");
         List<TelemetryPoint> points = new TelemetryNormalizer(props).normalize(
             "Enterprise/Site/Area/Line/Cell/ROBOT-02/Tag/temperature",
-            Map.of("value", 7.0));
+            Map.of("eventId", "event-7", "value", 7.0));
 
         assertEquals("ROBOT-02", points.get(0).equipmentCode());
     }
@@ -69,15 +69,32 @@ class TelemetryNormalizerTest {
     }
 
     @Test
-    void fallsBackToNowForMalformedIsoTimestamp() {
-        Instant before = Instant.now();
-        List<TelemetryPoint> points = normalizer.normalize(
-            "mes/equipment/DEV/telemetry",
-            Map.of("v", 1.0, "timestamp", "not-a-timestamp"));
+    void rejectsMalformedIsoTimestamp() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () ->
+            normalizer.normalize(
+                "mes/equipment/DEV/telemetry",
+                Map.of("v", 1.0, "timestamp", "not-a-timestamp")));
+    }
 
-        assertEquals(1, points.size());
-        Instant result = points.get(0).timestamp();
-        assertTrue(!result.isBefore(before) && !result.isAfter(Instant.now()),
-            "timestamp should fall back to wall clock when ISO parsing fails");
+    @Test
+    void derivesStableEventIdFromTimestampAndPointContent() {
+        Map<String, Object> payload = Map.of(
+            "temperature", 23.5,
+            "timestamp", 1700000000000L);
+
+        TelemetryPoint first = normalizer.normalize("mes/equipment/DEV/telemetry", payload).get(0);
+        TelemetryPoint second = normalizer.normalize("mes/equipment/DEV/telemetry", payload).get(0);
+
+        assertEquals(first.eventId(), second.eventId());
+    }
+
+    @Test
+    void usesDeviceEventIdWhenTimestampIsAbsent() {
+        Map<String, Object> payload = Map.of("eventId", "device-event-1", "temperature", 23.5);
+
+        TelemetryPoint first = normalizer.normalize("mes/equipment/DEV/telemetry", payload).get(0);
+        TelemetryPoint second = normalizer.normalize("mes/equipment/DEV/telemetry", payload).get(0);
+
+        assertEquals(first.eventId(), second.eventId());
     }
 }

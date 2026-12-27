@@ -17,26 +17,33 @@ public final class TelemetryNormalizer {
     public List<TelemetryPoint> normalize(String topic, Map<String, Object> payload) {
         String equipmentCode = extractEquipmentCode(topic);
         if (equipmentCode == null) return List.of();
+        String sourceEventId = extractEventId(payload);
+        if (sourceEventId == null && payload.get(properties.getTimestampField()) == null) {
+            throw new IllegalArgumentException("Telemetry payload must include an event ID or timestamp");
+        }
         Instant timestamp = extractTimestamp(payload);
         String quality = extractQuality(payload);
         List<TelemetryPoint> points = new ArrayList<>();
         for (Map.Entry<String, Object> entry : payload.entrySet()) {
             if (isMetaField(entry.getKey())) continue;
             if (!(entry.getValue() instanceof Number)) continue;
+            String pointKey = aliasOf(entry.getKey());
+            Double value = ((Number) entry.getValue()).doubleValue();
+            String unit = extractUnit(payload, entry.getKey());
+            String eventId = sourceEventId != null
+                ? TelemetryPoint.fromParts(topic, equipmentCode, sourceEventId, pointKey)
+                : TelemetryPoint.fromParts(topic, equipmentCode, timestamp, pointKey, value, unit, quality);
             points.add(new TelemetryPoint(
-                equipmentCode,
-                aliasOf(entry.getKey()),
-                ((Number) entry.getValue()).doubleValue(),
-                extractUnit(payload, entry.getKey()),
-                quality,
-                timestamp));
+                equipmentCode, pointKey, value, unit, quality, timestamp,
+                eventId));
         }
         return points;
     }
 
     private boolean isMetaField(String key) {
         return key.equals(properties.getTimestampField())
-            || key.equals(properties.getQualityField());
+            || key.equals(properties.getQualityField())
+            || key.equals(properties.getEventIdField());
     }
 
     private String aliasOf(String key) {
@@ -53,7 +60,15 @@ public final class TelemetryNormalizer {
                 throw new IllegalArgumentException("Invalid telemetry timestamp: " + raw, e);
             }
         }
-        return Instant.now();
+        if (raw == null) return Instant.now();
+        throw new IllegalArgumentException("Unsupported telemetry timestamp value: " + raw);
+    }
+
+    private String extractEventId(Map<String, Object> payload) {
+        Object raw = payload.get(properties.getEventIdField());
+        if (raw == null) return null;
+        String eventId = String.valueOf(raw).trim();
+        return eventId.isEmpty() ? null : eventId;
     }
 
     private String extractQuality(Map<String, Object> payload) {
