@@ -1,6 +1,7 @@
 package com.metawebthree.mes.infrastructure.persistence.repository.scada;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.metawebthree.mes.domain.entity.scada.DeviceCommand;
 import com.metawebthree.mes.domain.entity.scada.DeviceCommand.CommandStatus;
 import com.metawebthree.mes.domain.entity.scada.DeviceCommand.CommandType;
@@ -74,6 +75,37 @@ public class DeviceCommandRepositoryImpl implements DeviceCommandRepository {
         if (entity.getId() != null) {
             mapper.updateById(toDO(entity));
         }
+    }
+
+    @Override
+    public boolean updateIfPending(DeviceCommand entity) {
+        if (entity.getId() == null) return false;
+        ScadaDeviceCommandDO data = toDO(entity);
+        LambdaUpdateWrapper<ScadaDeviceCommandDO> update = new LambdaUpdateWrapper<>();
+        update.eq(ScadaDeviceCommandDO::getId, entity.getId())
+            .eq(ScadaDeviceCommandDO::getStatus, CommandStatus.PENDING.name())
+            .set(ScadaDeviceCommandDO::getStatus, data.getStatus())
+            .set(ScadaDeviceCommandDO::getPublishAttempts, data.getPublishAttempts())
+            .set(ScadaDeviceCommandDO::getLastPublishAttemptAt, data.getLastPublishAttemptAt())
+            .set(ScadaDeviceCommandDO::getLastPublishError, data.getLastPublishError());
+        return mapper.update(null, update) > 0;
+    }
+
+    @Override
+    public boolean updateResponseIfAwaitingAcknowledgement(DeviceCommand entity) {
+        if (entity.getId() == null) return false;
+        ScadaDeviceCommandDO data = toDO(entity);
+        LambdaUpdateWrapper<ScadaDeviceCommandDO> update = new LambdaUpdateWrapper<>();
+        update.eq(ScadaDeviceCommandDO::getId, entity.getId())
+            .in(ScadaDeviceCommandDO::getStatus,
+                CommandStatus.PENDING.name(),
+                CommandStatus.SENT.name(),
+                CommandStatus.DELIVERED.name(),
+                CommandStatus.TIMEOUT.name())
+            .set(ScadaDeviceCommandDO::getStatus, data.getStatus())
+            .set(ScadaDeviceCommandDO::getExecutedAt, data.getExecutedAt())
+            .set(ScadaDeviceCommandDO::getResultMessage, data.getResultMessage());
+        return mapper.update(null, update) > 0;
     }
 
     @Override
