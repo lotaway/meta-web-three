@@ -1,14 +1,13 @@
 package com.metawebthree.order.domain.model;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
-
-import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.IdType;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,36 +21,75 @@ import lombok.NoArgsConstructor;
 @Schema(description = "订单")
 public class OrderDO {
     @TableId(type = IdType.INPUT)
-    @Schema(description = "订单ID")
     private Long id;
-    @Schema(description = "用户ID")
+    @TableField("member_id")
     private Long userId;
-    @Schema(description = "订单编号")
+    @TableField("order_sn")
     private String orderNo;
-    @Schema(description = "订单状态")
+    @TableField("order_status")
     private String orderStatus;
-    @Schema(description = "订单类型")
+    @TableField("order_type_code")
     private String orderType;
-    @Schema(description = "支付方式")
+    @TableField("pay_type")
     private Integer paymentType;
-    @Schema(description = "支付时间")
     private LocalDateTime paymentTime;
-    @Schema(description = "删除状态")
     private Integer deleteStatus;
-    @Schema(description = "订单金额")
+    @TableField("pay_amount")
     private BigDecimal orderAmount;
-    @Schema(description = "订单备注")
+    @TableField("note")
     private String orderRemark;
-    @Schema(description = "收货地址ID")
     private Long memberReceiveAddressId;
-    @Schema(description = "优惠券ID")
     private Long couponId;
-    @Schema(description = "使用积分数量")
     private Integer useIntegration;
-    @Schema(description = "创建时间")
+    @TableField("create_time")
     private Timestamp createdAt;
-    @Schema(description = "更新时间")
     private Timestamp updatedAt;
-    @Schema(description = "租户ID")
     private Long tenantId;
+    @TableField("status")
+    private Integer legacyStatus;
+    @TableField("order_type")
+    private Integer legacyOrderType;
+    private BigDecimal totalAmount;
+    private BigDecimal freightAmount;
+    private BigDecimal promotionAmount;
+    private BigDecimal integrationAmount;
+    private BigDecimal couponAmount;
+    private BigDecimal discountAmount;
+    private String deliveryCompany;
+    private String deliverySn;
+    private String deliveryPhone;
+    private String receiverName;
+    private String receiverPhone;
+    private String receiverPostCode;
+    private String receiverProvince;
+    private String receiverCity;
+    private String receiverRegion;
+    private String receiverDetailAddress;
+
+    public void setOrderStatus(String orderStatus) {
+        this.orderStatus = orderStatus;
+        this.legacyStatus = toLegacyStatus(orderStatus);
+    }
+
+    public static Integer toLegacyStatus(String orderStatus) {
+        if (orderStatus == null) return 0;
+        return switch (orderStatus) {
+            case "CREATED", "PENDING_PAYMENT" -> 0;
+            case "PAID" -> 1;
+            case "SHIPPED" -> 2;
+            case "DELIVERED", "COMPLETED" -> 3;
+            case "CANCELED", "CANCELLED", "CLOSED" -> 4;
+            case "FAILED", "REFUNDING", "REFUNDED" -> 5;
+            default -> 0;
+        };
+    }
+
+    public static Integer toLegacyOrderType(String orderType) {
+        if (orderType == null) return 0;
+        return switch (orderType) {
+            case "PREORDER" -> 1;
+            case "CUSTOM" -> 2;
+            default -> 0;
+        };
+    }
 }

@@ -9,43 +9,27 @@ import { useOrderStore } from '@/stores/order'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Get route object
 const router = useRouter()
-// Get order store
 const orderStore = useOrderStore()
-
-// Default shipping company option
 const defaultLogisticsCompanies = ["顺丰快递", "圆通快递", "中通快递", "韵达快递"]
-
-// Shipment order list data
 const list = ref<OmsOrder[]>([])
-// Shipping company options
 const companyOptions = ref<string[]>(defaultLogisticsCompanies)
-
-// Get detailed address from the order object
-const fortmatAddress = (order: OmsOrder) => {
+const formatAddress = (order: OmsOrder) => {
   return order.receiverProvince + order.receiverCity + order.receiverRegion + order.receiverDetailAddress
 }
-
-// Initialize data after mount
 onMounted(() => {
   list.value = orderStore.deliverOrderList
-  // Clear data in the store
   orderStore.setDeliverOrderList([])
 })
-
-// Cancel operation
 const cancel = () => {
   router.back()
 }
-
-// Confirm shipment operation
 const buildDeliveryParams = (): OmsOrderDeliveryParam[] =>
   list.value.map(item => ({
     orderId: item.id,
     deliverySn: item.orderSn,
-    deliveryCompany: item.deliveryCompany
+    deliveryCompany: item.deliveryCompany,
+    deliveryPhone: item.deliveryPhone
   }))
 
 const confirmDeliver = async () => {
@@ -56,7 +40,7 @@ const confirmDeliver = async () => {
   })
   await orderUpdateDeliveryAPI(buildDeliveryParams())
   router.back()
-  ElMessage({ type: 'success', message: '发货成功!' })
+  ElMessage({ type: 'success', message: t('oms.deliverySuccess') })
 }
 
 const confirm = async () => {
@@ -64,7 +48,7 @@ const confirm = async () => {
     await confirmDeliver()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage({ type: 'info', message: '已取消发货' })
+      ElMessage({ type: 'info', message: t('oms.deliveryCancelled') })
     }
   }
 }
@@ -83,19 +67,19 @@ const confirm = async () => {
         <el-table-column :label="t('oms.order.list.orderSn')" width="180" align="center">
           <template #default="scope">{{ scope.row.orderSn }}</template>
         </el-table-column>
-        <el-table-column label="收货人" width="150" align="center">
+        <el-table-column :label="t('oms.deliveryRecipient')" width="150" align="center">
           <template #default="scope">{{ scope.row.receiverName }}</template>
         </el-table-column>
-        <el-table-column label="手机号码" width="160" align="center">
+        <el-table-column :label="t('oms.deliveryPhone')" width="160" align="center">
           <template #default="scope">{{ scope.row.receiverPhone }}</template>
         </el-table-column>
-        <el-table-column label="邮政编码" width="160" align="center">
+        <el-table-column :label="t('oms.deliveryPostalCode')" width="160" align="center">
           <template #default="scope">{{ scope.row.receiverPostCode }}</template>
         </el-table-column>
-        <el-table-column label="收货地址" align="center">
-          <template #default="scope">{{ fortmatAddress(scope.row as OmsOrder) }}</template>
+        <el-table-column :label="t('oms.deliveryAddress')" align="center">
+          <template #default="scope">{{ formatAddress(scope.row as OmsOrder) }}</template>
         </el-table-column>
-        <el-table-column label="配送方式" width="200" align="center">
+        <el-table-column :label="t('oms.deliveryMethod')" width="200" align="center">
           <template #default="scope">
             <el-select :placeholder="t('oms.selectCarrier')" v-model="scope.row.deliveryCompany">
               <el-option v-for="item in companyOptions" :key="item" :label="item" :value="item">
@@ -103,15 +87,20 @@ const confirm = async () => {
             </el-select>
           </template>
         </el-table-column>
-        <el-table-column label="物流单号" width="180" align="center">
+        <el-table-column :label="t('oms.deliveryTrackingNumber')" width="180" align="center">
           <template #default="scope">
             <el-input v-model="scope.row.deliverySn"></el-input>
           </template>
         </el-table-column>
+        <el-table-column :label="t('oms.deliveryCarrierPhone')" width="180" align="center">
+          <template #default="scope">
+            <el-input v-model="scope.row.deliveryPhone"></el-input>
+          </template>
+        </el-table-column>
       </el-table>
       <div style="margin-top: 15px;text-align: center">
-        <el-button @click="cancel">取消</el-button>
-        <el-button @click="confirm" type="primary">确定</el-button>
+        <el-button @click="cancel">{{ t('common.cancel') }}</el-button>
+        <el-button @click="confirm" type="primary">{{ t('common.confirm') }}</el-button>
       </div>
     </div>
   </div>

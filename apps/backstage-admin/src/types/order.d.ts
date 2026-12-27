@@ -34,12 +34,15 @@ export type OmsOrder = {
   sourceType: number
   /** Order status: 0 -> pending payment; 1 -> pending shipment; 2 -> shipped; 3 -> completed; 4 -> closed; 5 -> invalid */
   status: number
+  /** Canonical business status */
+  orderStatus?: string
   /** Order type: 0 -> normal order; 1 -> flash sale order */
   orderType: number
   /** Shipping company (delivery method) */
   deliveryCompany?: string
   /** Tracking number */
   deliverySn?: string
+  deliveryPhone?: string
   /** Auto-confirm time (days) */
   autoConfirmDay?: number
   /** Points earned */
@@ -178,6 +181,7 @@ export type OmsOrderDeliveryParam = {
   deliveryCompany?: string
   /** Tracking number */
   deliverySn?: string
+  deliveryPhone?: string
 }
 
 /** Order detail info */

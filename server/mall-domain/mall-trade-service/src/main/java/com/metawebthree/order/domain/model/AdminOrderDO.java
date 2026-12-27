@@ -24,9 +24,11 @@ public class AdminOrderDO {
     private Integer payType;
     private Integer sourceType;
     private Integer status;
+    private String orderStatus;
     private Integer orderType;
     private String deliveryCompany;
     private String deliverySn;
+    private String deliveryPhone;
     private Integer autoConfirmDay;
     private Integer integration;
     private Integer growth;

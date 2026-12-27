@@ -41,6 +41,7 @@ import com.metawebthree.common.generated.rpc.google.type.Money;
 import com.metawebthree.common.constants.PaginationConstants;
 import com.metawebthree.common.utils.ValidationUtils;
 import com.metawebthree.order.domain.model.OrderDO;
+import com.metawebthree.order.application.OrderApplicationService.OrderItemCreate;
 import com.metawebthree.order.domain.model.OrderItemDO;
 import com.metawebthree.order.infrastructure.persistence.mapper.OrderItemMapper;
 import com.metawebthree.order.infrastructure.persistence.mapper.OrderMapper;
@@ -52,8 +53,6 @@ public class OrderServiceImpl implements OrderService {
 
     private static final String DEFAULT_CURRENCY = "USD";
     private static final long NANOS_PER_UNIT = 1_000_000_000L;
-    private static final String ORDER_STATUS_CREATED = "CREATED";
-    private static final String ORDER_TYPE_NORMAL = "NORMAL";
 
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
@@ -214,53 +213,30 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public CreateOrderResponse createOrder(CreateOrderRequest request) {
-        if (request == null) {
-            return CreateOrderResponse.newBuilder().setSuccess(false).setMessage("Request must not be null").build();
+        if (request == null || request.getItemsList().isEmpty()) {
+            return CreateOrderResponse.newBuilder().setSuccess(false).setMessage("Order request is incomplete").build();
         }
-        if (request.getItemsList().isEmpty()) {
-            return CreateOrderResponse.newBuilder().setSuccess(false).setMessage("Order must have at least one item").build();
-        }
-        Long orderId = com.baomidou.mybatisplus.core.toolkit.IdWorker.getId();
-        String orderNo = String.valueOf(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
-
-        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
-        for (OrderItemProto item : request.getItemsList()) {
-            total = total.add(fromMoney(item.getPrice())
-                    .multiply(java.math.BigDecimal.valueOf(item.getQuantity())));
-        }
-
-        OrderDO order = OrderDO.builder()
-                .id(orderId)
-                .userId(request.getUserId())
-                .orderNo(orderNo)
-                .orderStatus(ORDER_STATUS_CREATED)
-                .orderType(ORDER_TYPE_NORMAL)
-                .orderAmount(total)
-                .orderRemark(request.getOrderRemark())
-                .build();
-        orderMapper.insert(order);
-
-        for (OrderItemProto item : request.getItemsList()) {
-            java.math.BigDecimal itemTotal = fromMoney(item.getPrice())
-                    .multiply(java.math.BigDecimal.valueOf(item.getQuantity()));
-            OrderItemDO orderItem = OrderItemDO.builder()
-                    .id(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId())
-                    .orderId(orderId)
-                    .productId(item.getProductId())
-                    .productName(item.getProductName())
-                    .quantity(item.getQuantity())
-                    .unitPrice(fromMoney(item.getPrice()))
-                    .totalPrice(itemTotal)
+        try {
+            List<OrderItemCreate> items = request.getItemsList().stream().map(this::toOrderItemCreate).toList();
+            Long orderId = orderApplicationService.createOrder(
+                    request.getUserId(), request.getOrderRemark(), items, request.getShippingAddressId(), null, null);
+            OrderDO order = orderMapper.selectById(orderId);
+            return CreateOrderResponse.newBuilder()
+                    .setOrderId(orderId)
+                    .setOrderNo(order.getOrderNo())
+                    .setSuccess(true)
+                    .setMessage("Order created successfully")
                     .build();
-            orderItemMapper.insert(orderItem);
+        } catch (RuntimeException e) {
+            return CreateOrderResponse.newBuilder().setSuccess(false).setMessage(e.getMessage()).build();
         }
+    }
 
-        return CreateOrderResponse.newBuilder()
-                .setOrderId(orderId)
-                .setOrderNo(orderNo)
-                .setSuccess(true)
-                .setMessage("Order created successfully")
-                .build();
+    private OrderItemCreate toOrderItemCreate(OrderItemProto item) {
+        OrderItemCreate request = new OrderItemCreate();
+        request.setProductId(item.getProductId());
+        request.setQuantity(item.getQuantity());
+        return request;
     }
 
     @Override

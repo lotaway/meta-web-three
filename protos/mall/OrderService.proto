@@ -138,6 +138,7 @@ message CreateOrderRequest {
     string shippingAddress = 3;
     PaymentMethod paymentMethod = 4;
     string orderRemark = 5;
+    int64 shippingAddressId = 6;
 }
 
 message OrderItemProto {

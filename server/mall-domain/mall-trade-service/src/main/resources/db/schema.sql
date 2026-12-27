@@ -18,9 +18,12 @@ CREATE TABLE IF NOT EXISTS tb_order (
     pay_type INT,
     source_type INT,
     status INT,
+    order_status VARCHAR(32),
     order_type INT,
+    order_type_code VARCHAR(32),
     delivery_company VARCHAR(64),
     delivery_sn VARCHAR(64),
+    delivery_phone VARCHAR(32),
     auto_confirm_day INT,
     integration INT,
     growth INT,
@@ -50,6 +53,10 @@ CREATE TABLE IF NOT EXISTS tb_order (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     tenant_id BIGINT
 );
+
+ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS order_status VARCHAR(32);
+ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS order_type_code VARCHAR(32);
+ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS delivery_phone VARCHAR(32);
 
 CREATE INDEX IF NOT EXISTS idx_tb_order_tenant ON tb_order(tenant_id);
 

@@ -10,6 +10,7 @@ interface PaymentInfoProps {
   totalAmount: number
   freightAmount: number
   couponAmount: number
+  integrationAmount: number
   payAmount: number
 }
 
@@ -36,7 +37,7 @@ function TotalRow({ label, value, colors }: { label: string; value: string; colo
   )
 }
 
-export function PaymentInfo({ totalAmount, freightAmount, couponAmount, payAmount }: PaymentInfoProps) {
+export function PaymentInfo({ totalAmount, freightAmount, couponAmount, integrationAmount, payAmount }: PaymentInfoProps) {
   const { t } = useTranslation()
   const colors = Colors[useColorScheme() ?? 'light']
   return (
@@ -45,6 +46,7 @@ export function PaymentInfo({ totalAmount, freightAmount, couponAmount, payAmoun
       <AmountRow label={t('orders.product_amount')} value={`¥${totalAmount}`} colors={colors} />
       {freightAmount > 0 && <AmountRow label={t('orders.freight')} value={`¥${freightAmount}`} colors={colors} />}
       {couponAmount > 0 && <AmountRow label={t('orders.coupon')} value={`-¥${couponAmount}`} colors={colors} valueColor="#FF3B30" />}
+      {integrationAmount > 0 && <AmountRow label={t('orders.points_discount')} value={`-¥${integrationAmount}`} colors={colors} valueColor="#FF3B30" />}
       <TotalRow label={t('orders.pay_amount')} value={`¥${payAmount}`} colors={colors} />
     </View>
   )
