@@ -249,7 +249,9 @@
     "remove_success": "取消收藏成功",
     "toggle_failed": "操作失败",
     "load_failed_title": "错误",
-    "load_failed": "加载收藏状态失败。"
+    "load_failed": "加载收藏列表失败。",
+    "open_product": "打开商品：{{name}}",
+    "remove_product": "取消收藏：{{name}}"
   },
   "flashCheckout": {
     "loginRequired": "请先登录",
