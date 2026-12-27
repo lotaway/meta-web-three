@@ -9,9 +9,11 @@ import com.metawebthree.mes.domain.repository.scada.TelemetryRecordRepository;
 import com.metawebthree.mes.infrastructure.persistence.dataobject.ScadaTelemetryRecordDO;
 import com.metawebthree.mes.infrastructure.persistence.mapper.ScadaTelemetryRecordMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -67,13 +69,44 @@ public class TelemetryRecordRepositoryImpl implements TelemetryRecordRepository 
     @Override
     public TelemetryRecord save(TelemetryRecord entity) {
         ScadaTelemetryRecordDO doObj = toDO(entity);
+        if (entity.getEventId() != null && !entity.getEventId().isBlank()) {
+            ScadaTelemetryRecordDO existing = findByEventId(entity.getEventId());
+            if (existing != null) return reuseExisting(doObj, existing);
+        }
         if (doObj.getId() == null) {
-            mapper.insert(doObj);
+            try {
+                mapper.insert(doObj);
+            } catch (DuplicateKeyException e) {
+                if (entity.getEventId() != null && !entity.getEventId().isBlank()) {
+                    ScadaTelemetryRecordDO existing = findByEventId(entity.getEventId());
+                    if (existing != null) return reuseExisting(doObj, existing);
+                }
+                throw e;
+            }
             entity.setId(doObj.getId());
         } else {
             mapper.updateById(doObj);
         }
         return entity;
+    }
+
+    private ScadaTelemetryRecordDO findByEventId(String eventId) {
+        LambdaQueryWrapper<ScadaTelemetryRecordDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ScadaTelemetryRecordDO::getEventId, eventId);
+        return mapper.selectOne(wrapper);
+    }
+
+    private TelemetryRecord reuseExisting(ScadaTelemetryRecordDO incoming, ScadaTelemetryRecordDO existing) {
+        boolean sameEvent = Objects.equals(incoming.getEventId(), existing.getEventId())
+            && Objects.equals(incoming.getEquipmentCode(), existing.getEquipmentCode())
+            && Objects.equals(incoming.getTopic(), existing.getTopic())
+            && Objects.equals(incoming.getCollectTime(), existing.getCollectTime())
+            && Objects.equals(incoming.getPayload(), existing.getPayload());
+        if (!sameEvent) {
+            throw new IllegalStateException("Telemetry event ID was reused with different content: "
+                + incoming.getEventId());
+        }
+        return toEntity(existing);
     }
 
     @Override
@@ -85,6 +118,7 @@ public class TelemetryRecordRepositoryImpl implements TelemetryRecordRepository 
         TelemetryRecord entity = new TelemetryRecord();
         entity.setId(doObj.getId());
         entity.setEquipmentCode(doObj.getEquipmentCode());
+        entity.setEventId(doObj.getEventId());
         entity.setTopic(doObj.getTopic());
         entity.setCollectTime(doObj.getCollectTime());
         entity.setCreatedAt(doObj.getCreatedAt());
@@ -104,6 +138,7 @@ public class TelemetryRecordRepositoryImpl implements TelemetryRecordRepository 
         ScadaTelemetryRecordDO doObj = new ScadaTelemetryRecordDO();
         doObj.setId(entity.getId());
         doObj.setEquipmentCode(entity.getEquipmentCode());
+        doObj.setEventId(entity.getEventId());
         doObj.setTopic(entity.getTopic());
         doObj.setCollectTime(entity.getCollectTime());
         doObj.setCreatedAt(entity.getCreatedAt());
