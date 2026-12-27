@@ -72,6 +72,7 @@ public class MqttCommandPublisher {
         try {
             String topic = topicPrefix + equipmentCode + "/command";
             CommandEnvelope envelope = new CommandEnvelope(
+                1,
                 command.getCommandCode(),
                 equipmentCode,
                 command.getCommandType() != null ? command.getCommandType().name() : null,
@@ -90,6 +91,7 @@ public class MqttCommandPublisher {
     }
 
     private record CommandEnvelope(
+        int protocolVersion,
         String commandCode,
         String equipmentCode,
         String commandType,
