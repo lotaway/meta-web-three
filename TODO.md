@@ -398,7 +398,7 @@
   - 问题（MEDIUM）：有 `ApplicationContextRunner` 测试，但未证明完整生产上下文中不存在同类型的自动装配冲突，且任务关联改动仍引入 framework-aware domain service。
   - 测试任务：补启用/禁用组合的完整生产应用上下文测试，证明不存在同类型自动装配冲突；领域层端口化已完成，剩余不属于开发缺口。
 
-- [ ] 日志降噪与能力建模。
+- [x] 日志降噪与能力建模（开发完成，运行时验证归入最终测试阶段）。
   - 已修复：MQTT telemetry 消息处理日志现在保留异常对象与完整堆栈；MQTT subscriber 连接失败不再吞掉异常，连接失败时关闭并清空 client；`TelemetrySourceIngestService` 对已显式启用的 source 启动失败改为 fail-fast，避免日志显示失败却继续将服务标记为正常启动。
 - 已修复：MQTT command publisher 连接失败现在清理半初始化 client 并向上抛出异常；`MqttTelemetryService` 仅在底层 client 确认已连接后才缓存 connected 状态，发布失败日志保留完整堆栈，断开时即使 client 已离线也会执行 close。
 - 已修复：`MqttTelemetrySource.handleMessage()` 将 JSON/归一化错误与下游 consumer 错误分开记录，保留完整异常堆栈；无 consumer 时明确告警；单个 point 的 consumer 异常不再阻断同一消息中的后续 point。`TelemetryNormalizer` 修复命名 topic segment 提取逻辑，并将格式错误的 timestamp 从静默回退当前时间改为明确拒绝。
@@ -407,12 +407,12 @@
 - 已修复（MQTT reconnect）：subscriber 增加连接丢失日志，并在 Paho 自动重连完成后重新订阅全部 topic filter，兼容 clean session 导致的订阅丢失；connect 被重复调用时复用现有 client，避免重复创建连接。
 - 已实现：新增 `mes_scada_telemetry_failure` 持久化失败事件表；MQTT JSON/归一化失败、无有效 telemetry point、无 consumer、单点下游入库失败均保存原始 payload、失败阶段、错误信息，单点消费失败额外保存规范化 point。新增管理端查询 OPEN 失败记录及管理员标记已处理的接口，限制查询最多 200 条；失败记录写入失败时向 MQTT 回调抛出异常，不再静默丢弃。
 - 遗留（HIGH）：已为 telemetry point 增加稳定 eventId：优先由设备 payload 的 `eventId` 与 point key 生成；未提供 eventId 时使用设备时间戳、topic、设备编码和 point 内容生成。缺少 eventId 且缺少 timestamp 的 MQTT payload 被拒绝，避免无法区分重复投递。SQL 增加 event_id 部分唯一索引；重复事件返回原记录并校验内容一致，SQL 成功而 Influx 写入失败时可用同一 eventId 重放并写回原时间点。Influx 写入精度与 PostgreSQL timestamp 统一为微秒；启用 MQTT 时强制注入持久化 failure recorder，缺失时不允许消息被 ACK；pointPayload 序列化自动注册 Java Time 模块，确保失败点可供后续重放。已实现管理员手动重放 OPEN 失败记录，支持按规范化 point 或原始 MQTT payload 重放，成功后标记 RESOLVED；失败保持 OPEN，依赖 eventId 幂等保障可重复尝试。已实现有界指数退避自动重试：仅对数据库资源/瞬时访问、网络 I/O、SQL transient 和 timeout 异常重试，默认最多 3 次，间隔 250ms 起步、上限 2s；参数可由 `TELEMETRY_RETRY_MAX_ATTEMPTS`、`TELEMETRY_RETRY_INITIAL_DELAY_MS`、`TELEMETRY_RETRY_MAX_DELAY_MS` 覆盖。非瞬时异常直接持久化 OPEN 失败记录。Paho MQTT subscriber 已启用 manual ACK，只有消息处理或失败事件持久化成功后才调用 `messageArrivedComplete`；回调失败时不确认消息。新增 `mqtt.clean-session`、`mqtt.client.id`、`mqtt.persistence-dir` 配置；选择 `clean-session=false` 时必须显式配置稳定 client ID，并使用文件持久化。数字孪生 Compose overlay 已默认设置 `MQTT_CLEAN_SESSION=false`、稳定 `MQTT_CLIENT_ID` 和持久化目录 `/server/factory/mqtt`，该目录位于 `factory_service_data` 命名卷；Mosquitto broker 的持久化数据由 `mqtt_data` 命名卷保存。其他部署必须自行提供稳定且唯一的 client ID、持久化目录卷挂载和 broker 持久化配置；QoS 0 消息不具备 broker ACK 语义。
-  - 建议：将不可解析消息与下游消费失败分流到显式失败通道；明确是否重试及 DLT 语义，并清理解释性注释。
+  - 已完成：不可解析消息、无有效 point、无 consumer 和单点下游失败按 `NORMALIZATION`、`NO_CONSUMER`、`INGESTION` 阶段写入 `mes_scada_telemetry_failure`，由该表承担应用级持久失败队列与管理员重放，不另设 broker DLT。MQTT QoS 1 消息仅在正常处理成功或失败记录持久化成功后 ACK；失败记录无法写入时不 ACK，由 broker 重投。瞬时数据库/网络异常先执行有界指数退避，耗尽后写入 OPEN 失败记录；数据校验与事件 ID 冲突不重试。测试任务：验证各失败阶段分类、重试上限、OPEN 重放、失败表写入失败时不 ACK，以及重复 eventId 不产生重复 SQL/Influx 数据。
 
-- [ ] InfluxDB 安全与可测。
+- [ ] InfluxDB 安全与可测（实现已完成，仅剩测试验证）。
   - 已修复：`InfluxTelemetryStore.queryRange()` 对空范围、相等或反向范围，以及空设备编码进行拒绝；时间按现有 UTC 约定转换。
   - 已修复：Docker Compose 实际使用 InfluxDB OSS 2.7，而 InfluxDB Java 客户端的 Flux `params` 参数化查询目前仅支持 InfluxDB Cloud。已移除不兼容的 `Query.params` 调用，改用 Flux 字符串字面量转义处理 bucket、设备编码和时间值；同时转义反斜杠、双引号、换行、回车、制表符及 Flux 字符串插值起始符，避免将外部输入拼成可执行 Flux 语句。
-  - 遗留：补充特殊字符/注入字符串、UTC 时区和时间边界测试，并在 InfluxDB OSS 2.7 环境执行真实查询验证。
+  - 测试任务：补充特殊字符/注入字符串、UTC 时区和时间边界自动化测试，并在 InfluxDB OSS 2.7 环境执行真实查询验证；实现层不再有待开发项。
 
 - [ ] 数字影子状态与死代码。
   - 已修复：新增 `mes_scada_device_command` 建表定义及增量 SQL，字段与 `ScadaDeviceCommandDO` 对齐，增加 commandCode 唯一约束及设备/状态查询索引；此前 DO 已引用该表，但仓库 schema 与迁移目录均缺少建表语句。
