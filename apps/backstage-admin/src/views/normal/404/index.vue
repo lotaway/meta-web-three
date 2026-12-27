@@ -4,15 +4,12 @@ const { t } = useI18n()
 import { useRouter } from 'vue-router'
 import img_404 from '@/assets/images/gif_404.gif'
 
-// Define component name
 defineOptions({
   name: 'wrongPage'
 })
 
-// Use router
 const router = useRouter()
 
-// Method definitions
 const handleGoMain = () => {
   router.push({ path: '/' })
 }
