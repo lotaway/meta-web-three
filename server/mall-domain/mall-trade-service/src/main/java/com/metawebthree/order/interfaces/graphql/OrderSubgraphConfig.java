@@ -180,6 +180,20 @@ public class OrderSubgraphConfig {
         result.put("id", String.valueOf(order.getId()));
         result.put("orderNo", order.getOrderNo());
         result.put("userId", String.valueOf(order.getUserId()));
+        result.put("status", order.getOrderStatus());
+        result.put("shippingAddress", formatShippingAddress(order));
+        result.put("paymentMethod", order.getPaymentType() == null ? null : String.valueOf(order.getPaymentType()));
+        result.put("createdAt", order.getCreatedAt() == null ? null : order.getCreatedAt().toString());
+        result.put("updatedAt", order.getUpdatedAt() == null ? null : order.getUpdatedAt().toString());
+        addOrderAmounts(result, order);
+        addShippingSnapshot(result, order);
+        List<OrderItemDO> items = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItemDO>().eq(OrderItemDO::getOrderId, order.getId()));
+        result.put("items", items.stream().map(this::toOrderItemMap).toList());
+        return result;
+    }
+
+    private void addOrderAmounts(Map<String, Object> result, OrderDO order) {
         result.put("totalAmount", amountValue(order.getTotalAmount()));
         result.put("payAmount", amountValue(order.getOrderAmount()));
         result.put("freightAmount", amountValue(order.getFreightAmount()));
@@ -187,8 +201,9 @@ public class OrderSubgraphConfig {
         result.put("integrationAmount", amountValue(order.getIntegrationAmount()));
         result.put("couponAmount", amountValue(order.getCouponAmount()));
         result.put("discountAmount", amountValue(order.getDiscountAmount()));
-        result.put("status", order.getOrderStatus());
-        result.put("shippingAddress", formatShippingAddress(order));
+    }
+
+    private void addShippingSnapshot(Map<String, Object> result, OrderDO order) {
         result.put("receiverName", order.getReceiverName());
         result.put("receiverPhone", order.getReceiverPhone());
         result.put("receiverPostCode", order.getReceiverPostCode());
@@ -199,13 +214,6 @@ public class OrderSubgraphConfig {
         result.put("deliveryCompany", order.getDeliveryCompany());
         result.put("deliveryPhone", order.getDeliveryPhone());
         result.put("note", order.getOrderRemark());
-        result.put("paymentMethod", order.getPaymentType() == null ? null : String.valueOf(order.getPaymentType()));
-        result.put("createdAt", order.getCreatedAt() == null ? null : order.getCreatedAt().toString());
-        result.put("updatedAt", order.getUpdatedAt() == null ? null : order.getUpdatedAt().toString());
-        List<OrderItemDO> items = orderItemMapper.selectList(
-                new LambdaQueryWrapper<OrderItemDO>().eq(OrderItemDO::getOrderId, order.getId()));
-        result.put("items", items.stream().map(this::toOrderItemMap).toList());
-        return result;
     }
 
     private double amountValue(BigDecimal amount) {
