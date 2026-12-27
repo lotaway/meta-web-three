@@ -235,24 +235,26 @@ The 14 service application classes were statically reviewed. Their component-sca
 
 The table records the explicit switches currently declared in each service's main `application.yml`. It is a configuration inventory, not a substitute for checking every injection point or profile-specific override.
 
-| Service | Zookeeper | Dubbo registry | Database defaults | Redis | Elasticsearch | RocketMQ | Kafka | Object storage | Explicit common features |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| gateway | on | on | — | on | — | — | — | — | JWT, internal token |
-| data-pipeline | on | — | off | — | — | — | on | — | internal token |
-| ai-service | on | on | on | — | — | — | on | — | — |
-| finance-service | on | — | on | — | — | — | on | — | — |
-| mall-user-service | on | on | on | on | — | — | — | — | encryption, JWT, page config |
-| factory-service | on | on | on | — | — | — | on | — | internal token |
-| mall-trade-service | on | on | on | — | — | — | on | — | scheduler, method logging, tenant |
-| mall-social-service | on | on | on | — | — | — | — | — | — |
-| platform-service | on | on | on | on | — | producer | — | on | internal token |
-| mall-catalog-service | on | on | on | — | on | producer | on | — | tenant |
-| erp-management-service | on | on | on | — | — | — | — | — | — |
-| blockchain-service | on | — | on | — | — | — | — | — | — |
-| scm-inventory-service | on | on | on | — | — | — | on | — | internal token |
-| scm-logistics-service | on | on | on | — | — | — | on | — | — |
+| Service | Zookeeper | Dubbo registry | Database defaults | Redis | Elasticsearch | RocketMQ | Kafka | Object storage | Internal-token utility | Servlet filter | Other inbound verification |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gateway | on | on | — | on | — | — | — | — | on | — | Validates user JWT and signs downstream requests |
+| data-pipeline | on | — | off | — | — | — | on | — | on | — | Dashboard WebSocket validates HMAC token and ADMIN identity |
+| ai-service | on | on | on | — | — | — | on | — | — | — | No common internal-token verification |
+| finance-service | on | — | on | — | — | — | on | — | — | — | No common internal-token verification |
+| mall-user-service | on | on | on | on | — | — | — | — | — | — | No common internal-token verification |
+| factory-service | on | on | on | — | — | — | on | — | on | on | Servlet requests require gateway token |
+| mall-trade-service | on | on | on | — | — | — | on | — | — | — | No common internal-token verification |
+| mall-social-service | on | on | on | — | — | — | — | — | — | — | No common internal-token verification |
+| platform-service | on | on | on | on | — | producer | — | on | on | on | Servlet requests require gateway token |
+| mall-catalog-service | on | on | on | — | on | producer | on | — | — | — | No common internal-token verification |
+| erp-management-service | on | on | on | — | — | — | — | — | — | — | No common internal-token verification |
+| blockchain-service | on | — | on | — | — | — | — | — | — | — | No common internal-token verification |
+| scm-inventory-service | on | on | on | — | — | — | on | — | on | on | Servlet requests require gateway token |
+| scm-logistics-service | on | on | on | — | — | — | on | — | — | — | No common internal-token verification |
 
 `—` means no explicit opt-in is present in the main service configuration. A capability can still be configured by a profile or deployment environment; those overrides must be included in the final configuration audit. RocketMQ producer/consumer child switches are shown separately from the parent integration switch.
+
+The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. Data Pipeline validates its dashboard WebSocket handshake directly and does not register the Servlet filter. Only factory, platform and scm-inventory currently enforce the HMAC token for all Servlet request paths. The other Servlet services do not yet have this enforcement; their direct HTTP access must remain network-restricted until their inbound routes, public callbacks and health/documentation exceptions are audited and the filter is enabled where appropriate. Do not enable the filter indiscriminately before checking those route contracts.
 
 ## Service configuration examples
 
