@@ -86,7 +86,9 @@ public class TelemetryFailureService implements TelemetryFailureRecorder {
     private List<TelemetryPoint> readReplayPoints(TelemetryFailure failure) {
         try {
             if (failure.getPointPayload() != null && !failure.getPointPayload().isBlank()) {
-                return List.of(objectMapper.readValue(failure.getPointPayload(), TelemetryPoint.class));
+                TelemetryPoint point = objectMapper.readValue(failure.getPointPayload(), TelemetryPoint.class);
+                if (point == null) throw new IllegalStateException("Telemetry failure point payload is empty");
+                return List.of(point);
             }
             if (failure.getPayload() == null || failure.getPayload().isBlank()) {
                 throw new IllegalStateException("Telemetry failure has no source payload: " + failure.getId());
@@ -94,6 +96,7 @@ public class TelemetryFailureService implements TelemetryFailureRecorder {
             Map<String, Object> payload = objectMapper.readValue(
                 failure.getPayload(),
                 objectMapper.getTypeFactory().constructMapType(Map.class, String.class, Object.class));
+            if (payload == null) throw new IllegalStateException("Telemetry failure source payload is empty");
             return normalizer.normalize(failure.getTopic(), payload);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Failed to decode telemetry failure for replay: " + failure.getId(), e);
