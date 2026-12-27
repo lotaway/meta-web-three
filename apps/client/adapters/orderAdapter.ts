@@ -14,6 +14,9 @@ export interface OrderDetailViewModel {
   totalAmount: number
   freightAmount: number
   couponAmount: number
+  promotionAmount?: number
+  integrationAmount?: number
+  discountAmount?: number
   payAmount: number
   orderItems: OrderItemViewModel[]
   createTime?: string
@@ -22,6 +25,7 @@ export interface OrderDetailViewModel {
   note?: string
   receiverName?: string
   receiverPhone?: string
+  receiverPostCode?: string
   receiverProvince?: string
   receiverCity?: string
   receiverRegion?: string
@@ -58,9 +62,14 @@ function toOrderStatus(value: unknown): number {
     case 'DELIVERED':
     case 'COMPLETED':
       return 3
+    case 'CANCELED':
+    case 'CANCELLED':
+    case 'CLOSED':
     case 'REFUNDING':
-    case 'REFUNDED':
       return 4
+    case 'REFUNDED':
+    case 'FAILED':
+      return 5
     default:
       return -1
   }
@@ -110,8 +119,8 @@ export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | nul
       : []
   const orderItems = rawItems.map(mapOrderItem).filter((item): item is OrderItemViewModel => item !== null)
   const itemTotal = orderItems.reduce((sum, item) => sum + item.productPrice * item.productQuantity, 0)
-  const totalAmount = itemTotal || toNumber(order.orderAmount ?? data.totalPrice)
-  const payAmount = toNumber(order.orderAmount ?? data.payAmount, totalAmount)
+  const totalAmount = toNumber(order.totalAmount, itemTotal || toNumber(order.orderAmount ?? data.totalPrice))
+  const payAmount = toNumber(order.payAmount ?? order.orderAmount, totalAmount)
   return {
     id,
     orderSn: toText(order.orderNo) ?? toText(order.orderSn) ?? String(id),
@@ -119,6 +128,9 @@ export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | nul
     totalAmount,
     freightAmount: toNumber(order.freightAmount ?? data.freightAmount),
     couponAmount: toNumber(order.couponAmount ?? data.couponAmount),
+    promotionAmount: toNumber(order.promotionAmount),
+    integrationAmount: toNumber(order.integrationAmount),
+    discountAmount: toNumber(order.discountAmount),
     payAmount,
     orderItems,
     createTime: toText(order.createdAt) ?? toText(order.createTime),
@@ -127,12 +139,13 @@ export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | nul
     note: toText(order.orderRemark) ?? toText(order.note),
     receiverName: toText(order.receiverName),
     receiverPhone: toText(order.receiverPhone),
+    receiverPostCode: toText(order.receiverPostCode),
     receiverProvince: toText(order.receiverProvince),
     receiverCity: toText(order.receiverCity),
     receiverRegion: toText(order.receiverRegion),
     receiverDetailAddress: toText(order.receiverDetailAddress),
-    deliveryCompanyName: toText(order.deliveryCompanyName),
-    deliveryCompanyPhone: toText(order.deliveryCompanyPhone),
+    deliveryCompanyName: toText(order.deliveryCompany) ?? toText(order.deliveryCompanyName),
+    deliveryCompanyPhone: toText(order.deliveryPhone) ?? toText(order.deliveryCompanyPhone),
   }
 }
 
