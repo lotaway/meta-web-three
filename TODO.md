@@ -210,6 +210,7 @@
 - 已修复（client/passkey demo）：Passkey 注册不再使用固定 `DEMO_USER.id=1001`，改用 AuthContext 当前登录用户 ID/昵称；支付授权示例不再提示“订单已提交”，改为明确说明仅完成演示验证、不创建真实订单，并补充中英文文案。未运行构建或测试，留待最终验证。
 - 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
   - 已继续拆分：验证码发送和密码重置请求移入 `contexts/auth/authSession.ts`，`AuthContext` 直接委托调用；文件降至 189 行，移除重复 API 与错误处理导入。剩余全量 TSX/TS 注释扫描仍待完成。
+- 已清理（client comments）：移除分类页空激活样式和对应注释，以及 HomeContainer、i18n、HapticTab、useInfiniteScroll、TabBarBackground 和 tabs layout 中的解释性注释；保留原有行为。
 - 已清理（client/passkey）：Passkey 组件移除状态 `any`，动作按钮图标名改为 `IconSymbol` 类型；按钮补充 role/label/disabled 状态，注册输入框补充无障碍标签。
   - 已继续清理 `passkey-demo.tsx`：流程图标名改为 `IconSymbol` 类型，页面颜色 props 使用 `Colors.light` 推导类型，移除该页面剩余 `any`/`as never`。
 - 已修复（client/API contract）：新增 `adapters/orderAdapter.ts`，将后端订单详情 `{ order: OrderDO, items: OrderItemDO[] }` 运行时校验并映射为客户端详情 ViewModel，明确映射订单状态、订单号、商品图片/单价/数量、金额和时间；详情、取消、确认收货、客服会话、退款历史及退款提交改走带 SecureStore Bearer token 拦截器的 `apiClient`，移除订单详情/退款页硬编码 `DEFAULT_USER_ID` 和无认证 `fetch`；评价页改用 AuthContext 当前用户 ID，底部评价入口携带真实商品信息。未运行构建或测试，按约定留待最后验证。

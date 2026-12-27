@@ -111,7 +111,6 @@ export function HomeContainer({ children }: HomeContainerProps) {
             }
           }
         } catch {
-          // flash data unavailable, show nothing
         }
 
         setMallHomeData({

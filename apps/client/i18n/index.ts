@@ -25,7 +25,7 @@ const initI18n = async () => {
       lng: savedLanguage || 'zh',
       fallbackLng: 'zh',
       interpolation: {
-        escapeValue: false, // react already safes from xss
+        escapeValue: false,
       },
     });
 };
