@@ -152,19 +152,21 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
     }
 
     @Override
-    public void acknowledgeAlert(Long alertId, String acknowledgedBy) {
+    public Alert acknowledgeAlert(Long alertId, String acknowledgedBy) {
         Alert alert = alertRepository.findById(alertId)
             .orElseThrow(() -> new IllegalArgumentException("Alert not found"));
         alert.acknowledge(acknowledgedBy);
         alertRepository.update(alert);
+        return alert;
     }
 
     @Override
-    public void resolveAlert(Long alertId, String solution, String resolvedBy) {
+    public Alert resolveAlert(Long alertId, String solution, String resolvedBy) {
         Alert alert = alertRepository.findById(alertId)
             .orElseThrow(() -> new IllegalArgumentException("Alert not found"));
         alert.resolve(solution, resolvedBy);
         alertRepository.update(alert);
+        return alert;
     }
 
     @Override
