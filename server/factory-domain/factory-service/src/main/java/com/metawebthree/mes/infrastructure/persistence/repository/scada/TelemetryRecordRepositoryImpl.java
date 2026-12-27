@@ -94,8 +94,8 @@ public class TelemetryRecordRepositoryImpl implements TelemetryRecordRepository 
                 List<TelemetryMetric> metrics = objectMapper.readValue(doObj.getPayload(),
                     objectMapper.getTypeFactory().constructCollectionType(List.class, TelemetryMetric.class));
                 entity.setMetrics(metrics);
-            } catch (Exception e) {
-                entity.setMetrics(Collections.emptyList());
+            } catch (JsonProcessingException e) {
+                throw new IllegalStateException("Failed to deserialize telemetry metrics for record " + doObj.getId(), e);
             }
         }
         return entity;
@@ -112,7 +112,7 @@ public class TelemetryRecordRepositoryImpl implements TelemetryRecordRepository 
             try {
                 doObj.setPayload(objectMapper.writeValueAsString(entity.getMetrics()));
             } catch (JsonProcessingException e) {
-                doObj.setPayload("[]");
+                throw new IllegalStateException("Failed to serialize telemetry metrics for equipment " + entity.getEquipmentCode(), e);
             }
         }
         return doObj;
