@@ -8,9 +8,16 @@ import com.metawebthree.mes.domain.telemetry.TelemetrySource;
 import com.metawebthree.mes.domain.telemetry.TelemetrySourceException;
 import com.metawebthree.mes.infrastructure.mqtt.MqttTelemetrySubscriber;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.RecoverableDataAccessException;
+import org.springframework.dao.TransientDataAccessException;
+import org.springframework.web.client.ResourceAccessException;
 
+import java.io.IOException;
+import java.sql.SQLTransientException;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 @Slf4j
@@ -21,22 +28,32 @@ public class MqttTelemetrySource implements TelemetrySource {
     private final String sourceName;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
     private final TelemetryFailureRecorder failureService;
+    private final TelemetryMappingProperties.Retry retry;
     private Consumer<TelemetryPoint> consumer;
 
     public MqttTelemetrySource(MqttTelemetrySubscriber subscriber,
                                TelemetryNormalizer normalizer,
                                String sourceName) {
-        this(subscriber, normalizer, sourceName, null);
+        this(subscriber, normalizer, sourceName, null, new TelemetryMappingProperties.Retry());
     }
 
     public MqttTelemetrySource(MqttTelemetrySubscriber subscriber,
                                TelemetryNormalizer normalizer,
                                String sourceName,
                                TelemetryFailureRecorder failureService) {
+        this(subscriber, normalizer, sourceName, failureService, new TelemetryMappingProperties.Retry());
+    }
+
+    public MqttTelemetrySource(MqttTelemetrySubscriber subscriber,
+                               TelemetryNormalizer normalizer,
+                               String sourceName,
+                               TelemetryFailureRecorder failureService,
+                               TelemetryMappingProperties.Retry retry) {
         this.subscriber = subscriber;
         this.normalizer = normalizer;
         this.sourceName = sourceName;
         this.failureService = failureService;
+        this.retry = retry != null ? retry : new TelemetryMappingProperties.Retry();
     }
 
     @Override
@@ -97,13 +114,51 @@ public class MqttTelemetrySource implements TelemetrySource {
     }
 
     private void deliverPoint(Consumer<TelemetryPoint> target, String topic, String payload, TelemetryPoint point) {
-        try {
-            target.accept(point);
-        } catch (RuntimeException e) {
-            String pointPayload = serializePoint(point, e);
-            recordFailure(topic, payload, pointPayload, "INGESTION", e);
-            log.error("Persisted failed MQTT telemetry point from {}", topic, e);
+        int maxAttempts = Math.max(1, Math.min(retry.getMaxAttempts(), 5));
+        long delay = Math.max(0, Math.min(retry.getInitialDelayMs(), 2000));
+        long maxDelay = Math.max(delay, Math.min(retry.getMaxDelayMs(), 10000));
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                target.accept(point);
+                return;
+            } catch (RuntimeException e) {
+                if (!isRetryable(e) || attempt == maxAttempts) {
+                    String pointPayload = serializePoint(point, e);
+                    recordFailure(topic, payload, pointPayload, "INGESTION", e);
+                    log.error("Persisted failed MQTT telemetry point from {} after {} attempt(s)", topic, attempt, e);
+                    return;
+                }
+                log.warn("Transient MQTT telemetry ingestion failure from {}; retrying attempt {}/{}: {}",
+                    topic, attempt + 1, maxAttempts, e.getMessage());
+                try {
+                    Thread.sleep(delay);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    e.addSuppressed(interrupted);
+                    String pointPayload = serializePoint(point, e);
+                    recordFailure(topic, payload, pointPayload, "INGESTION", e);
+                    log.error("Persisted interrupted MQTT telemetry retry from {}", topic, e);
+                    return;
+                }
+                delay = Math.min(maxDelay, Math.max(delay + 1, delay * 2));
+            }
         }
+    }
+
+    private boolean isRetryable(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (current instanceof IllegalArgumentException) return false;
+            if (current instanceof TransientDataAccessException
+                || current instanceof RecoverableDataAccessException
+                || current instanceof DataAccessResourceFailureException
+                || current instanceof ResourceAccessException
+                || current instanceof IOException
+                || current instanceof SQLTransientException
+                || current instanceof TimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String serializePoint(TelemetryPoint point, RuntimeException cause) {

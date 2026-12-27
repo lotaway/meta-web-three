@@ -27,7 +27,12 @@ meta:
     # deployment; defaults follow common MQTT payloads and ISA-95 UNS levels.
     source-name: ${TELEMETRY_SOURCE_NAME:FIELD}
     timestamp-field: timestamp
+    event-id-field: eventId
     quality-field: quality
+    retry:
+      max-attempts: ${TELEMETRY_RETRY_MAX_ATTEMPTS:3}
+      initial-delay-ms: ${TELEMETRY_RETRY_INITIAL_DELAY_MS:250}
+      max-delay-ms: ${TELEMETRY_RETRY_MAX_DELAY_MS:2000}
     unit-field: unit
     device-code-segment: device
     # Derive the subscription topic from the single MQTT prefix source above.

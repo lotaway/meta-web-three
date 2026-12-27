@@ -38,7 +38,7 @@ public class TelemetrySourceConfig {
                                                TelemetryFailureRecorder failureService) {
         subscriber.setTopicFilters(properties.getTopicPatterns());
         return new MqttTelemetrySource(
-            subscriber, normalizer, properties.getSourceName(), failureService);
+            subscriber, normalizer, properties.getSourceName(), failureService, properties.getRetry());
     }
 
     // Simulated PLC source: demo/test only, never enabled by default. Produces
