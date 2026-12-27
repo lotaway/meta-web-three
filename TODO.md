@@ -116,7 +116,7 @@
     - 已完成（profile/deployment）：静态核对 14 个服务的 profile 导入与 Compose 覆盖；server 栈保持 dev，数字孪生覆盖层仅将 gateway/factory/mall-user 切换 prod，并为其提供必需的数据源、Redis、JWT、加密及 internal-token 凭据。其他服务不随数字孪生覆盖层隐式切换生产数据源。
     - 已完成静态组件扫描审计：14 个服务启动类的扫描根均限定在服务自身 package，没有扫描 `com.metawebthree.common` 或使用宽泛 common `@ComponentScan`；common 组件通过 `AutoConfiguration.imports` 装配，`spring.factories` 仅保留 LocalConfig 与可选自动配置过滤器，结果已写入 `AUTOCONFIGURATION.md`。
     - 遗留：继续逐服务核对 common 功能类实际注入点与配置开关，确认没有遗漏或误启用。
-    - 已完成本轮 internal-token 服务配置复核：HMAC utility 在 gateway、data-pipeline、factory、platform、scm-inventory 启用；Servlet filter 仅在 factory、platform、scm-inventory 启用。修正 `AUTOCONFIGURATION.md` 中旧的 gateway/factory-only 描述；其余 common 能力仍需继续逐服务核对。
+    - 已完成 internal-token 服务配置复核：HMAC utility 在 14 个服务全部启用；13 个 Servlet 服务全部启用 `internal-token.enabled` filter，Reactive gateway 不注册 Servlet Filter。Data Pipeline 同时保护 REST API 与 WebSocket；其余 common 能力仍需继续逐服务核对。
     - 已为 mall-trade 启用 internal-token utility 与 Servlet filter；Gateway 将 `/mall-trade-service/pay/alipay/callback` 和 `/mall-trade-service/exchange/payment/callback` 从 JWT/RBAC 排除，但仍签发 HMAC 内部令牌。支付宝回调执行 RSA2 签名校验及幂等处理，兑换支付回调执行 `PaymentCallbackSignature` 校验；`docker-compose.server.yml` 向 mall-trade 注入与 gateway 相同的必填 `INTERNAL_TOKEN_SECRET`。
     - 已为 ai-service 启用 internal-token utility 与 Servlet filter；其 forecasting/route-optimizer HTTP API 均经 Gateway 访问，无发现外部 webhook/callback 控制器。Compose 注入与 Gateway 相同的必填 `INTERNAL_TOKEN_SECRET`。
     - 已为 mall-user-service 启用 internal-token utility 与 Servlet filter；登录、注册、SSO、Passkey、钱包登录及 OAuth 检查等公开路径仍由 Gateway 按既有 JWT 豁免规则处理，但 Gateway 对这些请求仍签发 HMAC 内部令牌。`docker-compose.server.yml` 与数字孪生 prod overlay 均注入共享必填 `INTERNAL_TOKEN_SECRET`；用户服务的内部用户查询入口因此不再可被绕过 Gateway 直接访问。
@@ -166,6 +166,7 @@
 - 遗留（warehouse distance）：仓库模型没有经纬度字段，DOM 订单只提供区域字符串；当前 50/200/500/9999 距离值仍是估算占位，不能作为真实运输距离或运费依据。需先确定仓库/收货地址坐标模型与地理编码来源，再实现真实距离计算。
   - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（fffdaed3）
   - 已修复（data-pipeline）：`/ws/dashboard` 增加 HMAC `X-Internal-Token` + `X-User-Id` 握手校验；移除 `setAllowedOrigins("*")`，默认仅同源，允许通过 `DATA_PIPELINE_WS_ALLOWED_ORIGINS` 显式配置来源；服务显式启用 common internal-token、Zookeeper discovery，并通过 gateway `lb:ws://data-pipeline` 路由，Compose 向服务注入与 gateway 相同的 `INTERNAL_TOKEN_SECRET`。
+  - 已启用 Data Pipeline Servlet internal-token filter，覆盖 `/api/analytics/**`、`/api/lineage/**`、`/api/olap/**` REST 接口与 WebSocket 握手；Gateway 将 `/data-pipeline/api/**` 统一限制为 ADMIN，WebSocket 路径原有 ADMIN 限制保留。
 - 已修复（data-pipeline）：Dashboard WebSocket 只允许 `ADMIN` 角色；服务端握手拦截器和 gateway RBAC 双重限制，避免普通用户或租户管理员接收跨租户聚合指标。
 - 已完成：工厂数字孪生与 data-pipeline dashboard WebSocket 共用 `common.websocket.GatewayAuthenticatedHandshakeInterceptor`，统一验证 gateway HMAC internal token 与 userId，并向 session attributes 传递 userId/userRole/tenantId；common 对 `spring-websocket` 采用 optional 依赖，WebSocket 服务自行声明 starter。
 - 已修复：`InventoryAlertNotificationListener` 的 IN_APP 通知改为调用 platform `MessageService` Dubbo RPC，按 `notifyUsers` 中的用户 ID 分别发送，不再通过 `/notification/send` HTTP 接口或生成 internal token。EMAIL/SMS/DingTalk 仍使用部署配置的外部服务 URL/Webhook。

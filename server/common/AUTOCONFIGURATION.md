@@ -238,7 +238,7 @@ The table records the explicit switches currently declared in each service's mai
 | Service | Zookeeper | Dubbo registry | Database defaults | Redis | Elasticsearch | RocketMQ | Kafka | Object storage | Internal-token utility | Servlet filter | Other inbound verification |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | gateway | on | on | — | on | — | — | — | — | on | — | Validates user JWT and signs downstream requests |
-| data-pipeline | on | — | off | — | — | — | on | — | on | — | Dashboard WebSocket validates HMAC token and ADMIN identity |
+| data-pipeline | on | — | off | — | — | — | on | — | on | on | REST analytics/lineage/OLAP APIs are ADMIN-only; dashboard WebSocket also validates HMAC token and ADMIN identity |
 | ai-service | on | on | on | — | — | — | on | — | on | on | Authenticated AI API requests require gateway token |
 | finance-service | on | — | on | — | — | — | on | — | on | on | Finance and reporting APIs require gateway authentication |
 | mall-user-service | on | on | on | on | — | — | — | — | on | on | Public login/registration paths remain JWT-exempt at gateway; all requests still carry HMAC token |
@@ -254,7 +254,7 @@ The table records the explicit switches currently declared in each service's mai
 
 `—` means no explicit opt-in is present in the main service configuration. A capability can still be configured by a profile or deployment environment; those overrides must be included in the final configuration audit. RocketMQ producer/consumer child switches are shown separately from the parent integration switch.
 
-The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. Data Pipeline validates its dashboard WebSocket handshake directly and does not register the Servlet filter. All 12 ordinary Servlet services now enforce the HMAC token on every request path except the filter's explicit health, error and API-documentation exclusions. Public login/registration and payment callback routes remain exposed only through the gateway: the gateway skips user JWT/RBAC where required but still strips client-supplied internal-token headers and signs a fresh HMAC token. Third-party payment callbacks additionally verify their provider signatures in the downstream service.
+The internal-token utility and the Servlet enforcement filter are separate opt-ins. The gateway needs the utility to sign downstream calls but is Reactive and must not register the Servlet filter. All 13 Servlet services, including Data Pipeline, enforce the HMAC token on every request path except the filter's explicit health, error and API-documentation exclusions. Data Pipeline additionally validates its dashboard WebSocket handshake and restricts its REST analytics, lineage and OLAP APIs to ADMIN at the gateway. Public login/registration and payment callback routes remain exposed only through the gateway: the gateway skips user JWT/RBAC where required but still strips client-supplied internal-token headers and signs a fresh HMAC token. Third-party payment callbacks additionally verify their provider signatures in the downstream service.
 
 ## Service configuration examples
 
