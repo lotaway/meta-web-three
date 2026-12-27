@@ -13,6 +13,7 @@ public class ScadaTelemetryRecordDO {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
     private String equipmentCode;
+    private String eventId;
     private String topic;
     private String payload;
     private LocalDateTime collectTime;
