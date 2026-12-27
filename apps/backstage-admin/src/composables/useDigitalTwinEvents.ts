@@ -1,15 +1,28 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { useUserStore } from '@/stores/user'
-import type { Alert, StatsSummary } from '@/apis/digitalTwin'
+import type {
+  Alert,
+  DigitalTwinDevice,
+  ProductionLine,
+  StatsSummary,
+  Workshop,
+} from '@/apis/digitalTwin'
 import {
+  applyAgvPositionUpdated,
+  applyAlertAcknowledged,
   applyAlertCreated,
+  applyAlertResolved,
+  applyDevicePositionUpdated,
+  applyDeviceRegistered,
+  applyDeviceStatusChanged,
+  applyProductionLineCreated,
   applyProductionOutput,
+  applyWorkshopCreated,
+  createEventDedupState,
   DigitalTwinEventType,
   isStaleEvent,
   nextDedupState,
   type DigitalTwinEvent,
-  type EventDedupState,
-  type AlertCreatedData,
   type ProductionOutputData,
 } from '@/utils/digitalTwinEvents'
 
@@ -23,13 +36,16 @@ function buildWsUrl(token: string): string {
 export function useDigitalTwinEvents(
   alerts: Ref<Alert[]>,
   stats: Ref<StatsSummary>,
+  devices: Ref<DigitalTwinDevice[]>,
+  workshops: Ref<Workshop[]>,
+  lines: Ref<ProductionLine[]>,
 ) {
   const userStore = useUserStore()
   const connected = ref(false)
   let socket: WebSocket | null = null
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
   let active = true
-  let dedup: EventDedupState = { lastTimestamp: 0, seenIds: [] }
+  let dedup = createEventDedupState()
 
   function handleMessage(raw: string) {
     let event: DigitalTwinEvent
@@ -41,10 +57,40 @@ export function useDigitalTwinEvents(
     if (!event.data?.eventId || isStaleEvent(event, dedup)) return
     dedup = nextDedupState(event, dedup)
 
-    if (event.type === DigitalTwinEventType.ALERT_CREATED) {
-      alerts.value = applyAlertCreated(event as unknown as DigitalTwinEvent<AlertCreatedData>, alerts.value)
-    } else if (event.type === DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED) {
-      stats.value = applyProductionOutput(event as unknown as DigitalTwinEvent<ProductionOutputData>, stats.value)
+    switch (event.type) {
+      case DigitalTwinEventType.DEVICE_REGISTERED:
+        devices.value = applyDeviceRegistered(event, devices.value)
+        break
+      case DigitalTwinEventType.DEVICE_STATUS_CHANGED:
+        devices.value = applyDeviceStatusChanged(event, devices.value)
+        break
+      case DigitalTwinEventType.DEVICE_POSITION_UPDATED:
+        devices.value = applyDevicePositionUpdated(event, devices.value)
+        break
+      case DigitalTwinEventType.AGV_POSITION_UPDATED:
+        devices.value = applyAgvPositionUpdated(event, devices.value)
+        break
+      case DigitalTwinEventType.WORKSHOP_CREATED:
+        workshops.value = applyWorkshopCreated(event, workshops.value)
+        break
+      case DigitalTwinEventType.PRODUCTION_LINE_CREATED:
+        lines.value = applyProductionLineCreated(event, lines.value)
+        break
+      case DigitalTwinEventType.ALERT_CREATED:
+        alerts.value = applyAlertCreated(event, alerts.value)
+        break
+      case DigitalTwinEventType.ALERT_ACKNOWLEDGED:
+        alerts.value = applyAlertAcknowledged(event, alerts.value)
+        break
+      case DigitalTwinEventType.ALERT_RESOLVED:
+        alerts.value = applyAlertResolved(event, alerts.value)
+        break
+      case DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED:
+        stats.value = applyProductionOutput(
+          event as DigitalTwinEvent<ProductionOutputData>,
+          stats.value,
+        )
+        break
     }
   }
 
