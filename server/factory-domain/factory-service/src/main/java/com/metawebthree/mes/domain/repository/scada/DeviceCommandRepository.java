@@ -13,5 +13,7 @@ public interface DeviceCommandRepository {
     List<DeviceCommand> findByEquipmentCodeAndStatus(String equipmentCode, CommandStatus status);
     DeviceCommand save(DeviceCommand command);
     void update(DeviceCommand command);
+    boolean updateIfPending(DeviceCommand command);
+    boolean updateResponseIfAwaitingAcknowledgement(DeviceCommand command);
     void deleteById(Long id);
 }
