@@ -8,7 +8,6 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Default order settings data
 const defaultOrderSetting = {
   id: 1,
   flashOrderOvertime: 0,
@@ -17,22 +16,17 @@ const defaultOrderSetting = {
   finishOvertime: 0,
   commentOvertime: 0
 }
-// Order settings data
 const orderSetting = ref<OmsOrderSetting>(Object.assign({}, defaultOrderSetting))
-// Get details
 const getDetail = async () => {
   const response = await getOrderSettingByIdAPI(orderSetting.value.id)
   orderSetting.value = response.data
 }
 
-// Get details after mount
 onMounted(() => {
   getDetail()
 })
 
-// Order settings form ref
 const orderSettingForm = ref<FormInstance>()
-// Time validation rules
 const checkTime = (rule: unknown, value: string, callback: (error?: Error) => void) => {
   if (!value) {
     return callback(new Error(t('oms.orderSetting.timeRequired')))
@@ -43,7 +37,6 @@ const checkTime = (rule: unknown, value: string, callback: (error?: Error) => vo
   }
   callback()
 }
-// Form validation rules
 const rules = ref<FormRules>({
   flashOrderOvertime: { validator: checkTime, trigger: 'blur' },
   normalOrderOvertime: { validator: checkTime, trigger: 'blur' },
@@ -66,7 +59,6 @@ const submitOrderSetting = async () => {
   })
 }
 
-// Confirm and submit form
 const confirm = async () => {
   if (!orderSettingForm.value) return
   const valid = await orderSettingForm.value.validate()
