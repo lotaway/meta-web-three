@@ -29,6 +29,7 @@ public class TelemetryMappingProperties {
     private Map<String, String> qualityValues = new LinkedHashMap<>();
     private Map<String, String> pointAliases = new LinkedHashMap<>();
     private Simulated simulated = new Simulated();
+    private Retry retry = new Retry();
 
     public TelemetryMappingProperties() {
         topicPatterns.add("mes/equipment/+/telemetry");
@@ -72,6 +73,21 @@ public class TelemetryMappingProperties {
     public void setPointAliases(Map<String, String> pointAliases) { this.pointAliases = pointAliases; }
     public Simulated getSimulated() { return simulated; }
     public void setSimulated(Simulated simulated) { this.simulated = simulated; }
+    public Retry getRetry() { return retry; }
+    public void setRetry(Retry retry) { this.retry = retry; }
+
+    public static class Retry {
+        private int maxAttempts = 3;
+        private long initialDelayMs = 250;
+        private long maxDelayMs = 2000;
+
+        public int getMaxAttempts() { return maxAttempts; }
+        public void setMaxAttempts(int maxAttempts) { this.maxAttempts = maxAttempts; }
+        public long getInitialDelayMs() { return initialDelayMs; }
+        public void setInitialDelayMs(long initialDelayMs) { this.initialDelayMs = initialDelayMs; }
+        public long getMaxDelayMs() { return maxDelayMs; }
+        public void setMaxDelayMs(long maxDelayMs) { this.maxDelayMs = maxDelayMs; }
+    }
 
     public static class Simulated {
         private boolean enabled = false;
