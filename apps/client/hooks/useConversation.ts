@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { apiClient, assertSuccess } from '@/lib/api'
+import { apiClient } from '@/lib/api'
+import { assertSuccess } from '@/lib/api/errors'
 
 export interface Conversation {
   id: string
