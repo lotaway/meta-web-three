@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { useCart } from '@/hooks/useCart';
 import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiClient } from '@/lib/api';
@@ -112,18 +111,6 @@ function useProductFavorite(productDetails: any, t: Translate, userId: number | 
     return toggleFavoriteRequest(isFavorite, productDetails, t, setIsFavorite)
   }
   return { isFavorite, handleToggleFavorite }
-}
-
-async function addToCart(productDetails: any, addItem: (item: any) => Promise<unknown>, t: Translate) {
-  try {
-    await addItem({
-      productId: productDetails.id,
-      quantity: 1,
-    });
-    Alert.alert(t('common.success'), t('home.product.added_to_cart'));
-  } catch (error) {
-    Alert.alert(t('common.error'), t('home.product.add_to_cart_failed'));
-  }
 }
 
 function createServiceHandler(productId: number | undefined, t: Translate, userId: number | null) {
@@ -251,11 +238,9 @@ function ActionButtonsView({ themeColors, t, isFavorite, flashInfo, onToggleFavo
 export function ActionButtons({ colors, productDetails, flashInfo, onOpenSKU }: ActionButtonsProps) {
   const { t } = useTranslation()
   const { userId, isLoading: authLoading } = useAuth()
-  const { addItem } = useCart()
   const { isFavorite, handleToggleFavorite } = useProductFavorite(productDetails, t, userId, authLoading)
   const colorScheme = useColorScheme() ?? 'light'
   const themeColors = Colors[colorScheme]
-  const handleAddToCart = useCallback(() => addToCart(productDetails, addItem, t), [addItem, productDetails, t])
   const handleServicePress = createServiceHandler(productDetails?.id, t, userId)
   return (
     <ActionButtonsView
