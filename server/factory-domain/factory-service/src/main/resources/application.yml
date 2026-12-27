@@ -57,6 +57,10 @@ meta:
 # TelemetrySourceConfig bind the same properties). All values env-injected.
 mqtt:
   enabled: ${MQTT_ENABLED:false}
+  clean-session: ${MQTT_CLEAN_SESSION:true}
+  client:
+    id: ${MQTT_CLIENT_ID:}
+  persistence-dir: ${MQTT_PERSISTENCE_DIR:./data/mqtt}
   broker:
     url: ${MQTT_BROKER_URL:tcp://localhost:1883}
   topic:
