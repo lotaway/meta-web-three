@@ -5,8 +5,10 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useCart } from '@/hooks/useCart';
-import { productCollectionApi, DEFAULT_USER_ID, API_BASE_URL } from '@/api/generated';
 import { router } from 'expo-router';
+import { useAuth } from '@/contexts/AuthContext';
+import { apiClient } from '@/lib/api';
+import { assertSuccess } from '@/lib/api/errors';
 
 interface ActionButtonsProps {
   colors: any;
