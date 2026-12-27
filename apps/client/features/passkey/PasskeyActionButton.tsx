@@ -3,11 +3,13 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import type { PasskeyStatus } from '@/features/passkey/passkey.types'
 
+type IconName = React.ComponentProps<typeof IconSymbol>['name']
+
 type PasskeyActionButtonProps = {
   label: string
   onPress: () => void
   status: PasskeyStatus
-  idleIconName: string
+  idleIconName: IconName
   successLabel?: string
   errorLabel?: string
   idleBackgroundColor: string
@@ -35,7 +37,7 @@ function getButtonStyle(
 function getButtonContent(
   status: PasskeyStatus,
   label: string,
-  idleIconName: string,
+  idleIconName: IconName,
   successLabel: string,
   errorLabel: string,
 ) {
@@ -63,7 +65,7 @@ function getButtonContent(
 
   return (
     <>
-      <IconSymbol name={idleIconName as never} size={18} color="#fff" />
+      <IconSymbol name={idleIconName} size={18} color="#fff" />
       <Text style={passkeyStyles.buttonText}>{label}</Text>
     </>
   )
@@ -83,6 +85,9 @@ export function PasskeyActionButton({
       style={[passkeyStyles.button, getButtonStyle(status, idleBackgroundColor)]}
       onPress={onPress}
       disabled={status === 'loading'}
+      accessibilityRole="button"
+      accessibilityLabel={status === 'success' ? successLabel : status === 'error' ? errorLabel : label}
+      accessibilityState={{ disabled: status === 'loading' }}
       activeOpacity={0.82}>
       {getButtonContent(status, label, idleIconName, successLabel, errorLabel)}
     </TouchableOpacity>
