@@ -253,6 +253,25 @@
     "open_product": "Open {{name}}",
     "remove_product": "Remove {{name}} from favorites"
   },
+  "scanner": {
+    "title": "Scan",
+    "scan_success": "Scan successful",
+    "product_found": "Found product #{{id}}",
+    "view_product": "View product",
+    "result_title": "Scan result",
+    "scan_hint": "Place the QR code or barcode inside the frame",
+    "stop_scan": "Stop scanning",
+    "idle_title": "Scan to find products",
+    "idle_description": "Scan the barcode or QR code on the product package",
+    "start_scan": "Start scanning",
+    "choose_from_gallery": "Choose from photos",
+    "last_result": "Last scan result",
+    "web_image_unsupported": "Image recognition is not supported on web. Use the camera scanner.",
+    "image_recognition_unavailable": "Image recognition is not available yet.",
+    "permission_denied_title": "Permission denied",
+    "permission_denied": "Camera permission is required to scan.",
+    "error_title": "Scan error"
+  },
   "flashCheckout": {
     "loginRequired": "Please sign in first",
     "orderFailed": "Failed to place flash sale order",

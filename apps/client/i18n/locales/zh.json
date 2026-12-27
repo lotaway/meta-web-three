@@ -253,6 +253,25 @@
     "open_product": "打开商品：{{name}}",
     "remove_product": "取消收藏：{{name}}"
   },
+  "scanner": {
+    "title": "扫码",
+    "scan_success": "扫描成功",
+    "product_found": "找到商品 #{{id}}",
+    "view_product": "查看商品",
+    "result_title": "扫描结果",
+    "scan_hint": "将二维码或条形码放入框内",
+    "stop_scan": "停止扫描",
+    "idle_title": "扫码查找商品",
+    "idle_description": "扫描商品包装上的条形码或二维码",
+    "start_scan": "开始扫描",
+    "choose_from_gallery": "从相册选择",
+    "last_result": "上次扫描结果",
+    "web_image_unsupported": "Web 端暂不支持图片识别，请使用摄像头扫描。",
+    "image_recognition_unavailable": "暂不支持图片识别。",
+    "permission_denied_title": "权限不足",
+    "permission_denied": "需要相机权限才能使用扫码功能。",
+    "error_title": "扫描错误"
+  },
   "flashCheckout": {
     "loginRequired": "请先登录",
     "orderFailed": "闪购下单失败",
