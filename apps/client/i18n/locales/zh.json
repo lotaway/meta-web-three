@@ -253,6 +253,12 @@
     "open_product": "打开商品：{{name}}",
     "remove_product": "取消收藏：{{name}}"
   },
+  "passkeyDemo": {
+    "paymentAuth": "使用 Face ID 确认支付",
+    "authorization_success": "演示授权通过",
+    "authorization_demo_message": "Passkey 验证已完成，本演示不会创建真实订单。",
+    "authorization_failed": "授权失败"
+  },
   "coupons": {
     "title": "我的优惠券",
     "all": "全部",
