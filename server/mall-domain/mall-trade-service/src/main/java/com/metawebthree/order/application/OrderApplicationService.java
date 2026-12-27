@@ -197,11 +197,16 @@ public class OrderApplicationService {
         if (addressId == null) {
             throw new BusinessException(ResponseStatus.PARAM_MISSING_ERROR, "Delivery address is required");
         }
-        return userClient.listMemberAddresses(userId).stream()
-                .filter(address -> Objects.equals(address.getId(), addressId))
+        MemberAddressProto address = userClient.listMemberAddresses(userId).stream()
+                .filter(item -> Objects.equals(item.getId(), addressId))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(ResponseStatus.NOT_FOUND,
                         "Delivery address does not belong to the current user"));
+        if (address.getName() == null || address.getName().isBlank()
+                || address.getPhoneNumber() == null || address.getPhoneNumber().isBlank()) {
+            throw new BusinessException(ResponseStatus.PARAM_ERROR, "Delivery address recipient details are incomplete");
+        }
+        return address;
     }
 
     private void releaseInventoryQuietly(Long orderId, String reason) {
