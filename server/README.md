@@ -242,6 +242,7 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 - **MQTT 遥测消息**：topic 使用 `mes/equipment/{equipmentCode}/telemetry`；payload 必须包含 `timestamp`（Unix 毫秒或 ISO-8601）或设备生成的稳定 `eventId`。建议同时提供两者。设备重发同一消息时必须复用原 `eventId`，不得用同一 ID 表示不同内容；未提供 eventId 时，服务按 topic、设备、timestamp 和 point 内容生成稳定 ID。
 - **幂等写入**：每个 metric point 独立生成 eventId，关系库通过部分唯一索引去重；重复事件复用原始 SQL 记录和采集时间，再次写入 InfluxDB。没有 timestamp 和 eventId 的消息会进入遥测失败记录，不会被当作有效数据写入。
 - **失败遥测处理**：管理员可通过 `POST /api/mes/scada/telemetry/failures/{id}/replay` 重放 OPEN 失败记录；重放成功后自动标记 RESOLVED。重放复用 eventId，SQL/Influx 写入具备幂等性；失败时记录保持 OPEN，可修复设备映射或依赖后再次重放。
+- **失败队列与 ACK 语义**：`mes_scada_telemetry_failure` 是应用级持久失败队列，不使用独立 broker DLT。失败阶段分别记录为 `NORMALIZATION`、`NO_CONSUMER`、`INGESTION`；MQTT QoS 1 仅在正常处理成功或失败记录持久化成功后 ACK。失败记录本身无法写入时不 ACK，由 broker 按持久会话重新投递。
 - **自动重试**：MQTT 下游写入仅对数据库/网络类瞬时异常进行有界指数退避重试，默认最多 3 次，间隔从 250ms 增长至 2s；数据校验、事件 ID 冲突等非瞬时错误不重试，最终失败会持久化为 OPEN 记录。
 - **MQTT 持久会话**：数字孪生 Compose overlay 在启用 MQTT 时默认关闭 clean session，使用固定 client ID，并将 Paho 文件持久化目录放在 `factory_service_data` 命名卷中；Mosquitto broker 数据位于 `mqtt_data` 命名卷。每个 broker 上的消费实例必须使用唯一 client ID，多副本不得共用同一 ID。
 - **命令端点**：`POST /api/mes/scada/commands` 仅登记人工触发的设备命令；启用 MQTT 后，服务向 `mes/equipment/{equipmentCode}/command` 发布 protocolVersion=1 envelope，包含稳定 `commandCode`、设备编码、命令类型、业务 payload 和创建时间；只有收到 broker QoS 1 PUBACK 后才标记 SENT。服务监听 `mes/equipment/{equipmentCode}/command/ack`，按 `commandCode + equipmentCode` 接收 `EXECUTED`/`FAILED` 结果，重复相同 ACK 不重复变更状态，冲突 ACK 拒绝覆盖终态。
