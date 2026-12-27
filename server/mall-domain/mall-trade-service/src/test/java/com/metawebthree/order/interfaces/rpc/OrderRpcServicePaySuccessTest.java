@@ -7,6 +7,7 @@ import com.metawebthree.common.generated.rpc.PaySuccessResponse;
 import com.metawebthree.order.application.AdminOrderQueryService;
 import com.metawebthree.order.domain.model.OrderDO;
 import com.metawebthree.order.infrastructure.client.InventoryClient;
+import com.metawebthree.order.infrastructure.client.UserClient;
 import com.metawebthree.order.infrastructure.persistence.mapper.OrderItemMapper;
 import com.metawebthree.order.infrastructure.persistence.mapper.OrderMapper;
 import com.metawebthree.order.infrastructure.persistence.mapper.ReturnApplyMapper;
@@ -46,7 +47,8 @@ class OrderRpcServicePaySuccessTest {
                 orderMapper,
                 mock(OrderItemMapper.class),
                 mock(ReturnApplyMapper.class),
-                mock(InventoryClient.class));
+                mock(InventoryClient.class),
+                mock(UserClient.class));
     }
 
     private PaySuccessRequest payRequest(Long orderId, String transactionId, String channel, String amount) {
