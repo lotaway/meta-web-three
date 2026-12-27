@@ -61,6 +61,13 @@ public class DigitalTwinEventPublisher {
         publishToKafka("production.output.updated", DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, fields);
     }
 
+    public void publishProductionOutputUpdated(ProductionLine line, Map<String, Object> stats) {
+        Map<String, Object> fields = productionLineFields(line);
+        fields.put("output", line.getCurrentOutput());
+        fields.put("stats", stats);
+        publishToKafka("production.output.updated", DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, fields);
+    }
+
     public void publishAlertCreated(Alert alert) {
         publishToKafka("alert.created", DigitalTwinEventType.ALERT_CREATED, alertFields(alert));
     }
