@@ -13,11 +13,8 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
 import { FEATURE_PASSKEY_ENABLED } from '@/constants/Features'
 import { useColorScheme } from '@/hooks/useColorScheme'
-
-const DEMO_USER = {
-  id: 1001,
-  nickname: 'demo_user',
-}
+import { useAuth } from '@/contexts/AuthContext'
+import { useTranslation } from 'react-i18next'
 
 const PASSKEY_FLOW_STEPS = [
   {
@@ -142,17 +139,19 @@ function TokenCard({ token }: { token: string }) {
   )
 }
 
-function FullExampleSection({ colors, lastToken, onLoginSuccess }: {
+function FullExampleSection({ colors, lastToken, onLoginSuccess, userId, userName }: {
   colors: any
   lastToken: string | null
   onLoginSuccess: (token: string) => void
+  userId?: number
+  userName?: string
 }) {
   return (
     <>
       <Text style={[styles.sectionHeader, { color: colors.fontColorBase }]}>完整示例</Text>
       <PasskeyAuthDemo
-        userId={DEMO_USER.id}
-        userName={DEMO_USER.nickname}
+        userId={userId}
+        userName={userName}
         onLoginSuccess={onLoginSuccess}
       />
       {lastToken ? <TokenCard token={lastToken} /> : null}
@@ -169,23 +168,24 @@ function PaymentAmount({ colors }: { colors: any }) {
   )
 }
 
-function PaymentAuthActions() {
+function PaymentAuthActions({ t }: { t: ReturnType<typeof useTranslation>['t'] }) {
   return (
     <PasskeyAuthBeta
-      label="Face ID 确认支付"
+      label={t('passkeyDemo.paymentAuth')}
       onAuthorized={() => {
-        Alert.alert('支付授权通过', '订单已提交')
+        Alert.alert(t('passkeyDemo.authorization_success'), t('passkeyDemo.authorization_demo_message'))
       }}
       onError={(message) => {
-        Alert.alert('授权失败', message)
+        Alert.alert(t('passkeyDemo.authorization_failed'), message)
       }}
     />
   )
 }
 
-function PaymentAuthCard({ colors, cardBackgroundColor }: {
+function PaymentAuthCard({ colors, cardBackgroundColor, t }: {
   colors: any
   cardBackgroundColor: string
+  t: ReturnType<typeof useTranslation>['t']
 }) {
   return (
     <>
@@ -197,7 +197,7 @@ function PaymentAuthCard({ colors, cardBackgroundColor }: {
         <Text style={[styles.payHint, { color: colors.fontColorLight }]}>
           请通过生物识别确认支付
         </Text>
-        <PaymentAuthActions />
+        <PaymentAuthActions t={t} />
       </View>
     </>
   )
@@ -208,6 +208,9 @@ type PasskeyEnabledViewProps = {
   cardBackgroundColor: string
   lastToken: string | null
   onLoginSuccess: (token: string) => void
+  userId?: number
+  userName?: string
+  t: ReturnType<typeof useTranslation>['t']
 }
 
 function PasskeyIntroSections({ colors, cardBackgroundColor }: Pick<PasskeyEnabledViewProps, 'colors' | 'cardBackgroundColor'>) {
@@ -226,15 +229,17 @@ function PasskeyIntroSections({ colors, cardBackgroundColor }: Pick<PasskeyEnabl
   )
 }
 
-function PasskeyDemoSections({ colors, cardBackgroundColor, lastToken, onLoginSuccess }: Pick<PasskeyEnabledViewProps, 'colors' | 'cardBackgroundColor' | 'lastToken' | 'onLoginSuccess'>) {
+function PasskeyDemoSections({ colors, cardBackgroundColor, lastToken, onLoginSuccess, userId, userName, t }: Pick<PasskeyEnabledViewProps, 'colors' | 'cardBackgroundColor' | 'lastToken' | 'onLoginSuccess' | 'userId' | 'userName' | 't'>) {
   return (
     <>
       <FullExampleSection
         colors={colors}
         lastToken={lastToken}
         onLoginSuccess={onLoginSuccess}
+        userId={userId}
+        userName={userName}
       />
-      <PaymentAuthCard colors={colors} cardBackgroundColor={cardBackgroundColor} />
+      <PaymentAuthCard colors={colors} cardBackgroundColor={cardBackgroundColor} t={t} />
     </>
   )
 }
@@ -274,6 +279,8 @@ function PasskeyDisabledView({ colors }: { colors: any }) {
 }
 
 export default function PasskeyDemoScreen() {
+  const { t } = useTranslation()
+  const { userId, user } = useAuth()
   const colorScheme = useColorScheme() ?? 'light'
   const colors = Colors[colorScheme]
   const [lastToken, setLastToken] = useState<string | null>(null)
@@ -290,6 +297,9 @@ export default function PasskeyDemoScreen() {
       cardBackgroundColor={cardBackgroundColor}
       lastToken={lastToken}
       onLoginSuccess={handleLoginSuccess}
+      userId={userId ?? undefined}
+      userName={user?.nickname ?? undefined}
+      t={t}
     />
   )
 }
