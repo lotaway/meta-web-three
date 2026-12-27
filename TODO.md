@@ -150,12 +150,10 @@
     - 对每个服务启动 ApplicationContextRunner 或 Spring 上下文测试，核对启用清单与 Bean 清单。
     - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
     - 更新 common 配置文档和各服务配置示例，记录开关、默认值、覆盖方式及迁移说明。
-  - [ ] 10. 清理旧装配入口并验收。
-    - 已移除 Redis/Quartz/RocketMQ/对象存储等部分服务类的 stereotype；legacy audit、RocksDBManager、log-query 等组件增加条件，LogQueryService 改为自动配置注册，避免宽扫描时绕过 opt-in；Alert/Trace/Metrics/OperationLog 的控制器同时存在组件扫描和自动配置导入路径，现加 `@ConditionalOnMissingBean` 避免服务宽扫描时重复注册；AiTestService/AiTestController 与 RocksDBManager 也补充自定义 Bean 回退条件及覆盖测试；新增 AiTestAutoConfiguration（要求 trace/metrics/alert 同时可用）和 RocksDBManagerAutoConfiguration，避免窄扫描服务启用开关后仍无法注册这些组件；ServiceGovernanceController 增加自身的 classpath/property 条件，避免宽扫描时绕过 governance 开关。
-    - 删除/调整重复或失效的 `@ComponentScan`、`spring.factories`、旧配置类导入和 stereotype，避免同一 Bean 多路径注册。
-    - 已继续移除 `AuditAspect`、`AuditLogService`、`AiTestService` 上的 `@Component`/`@Service` stereotype；这些类仅由对应显式 opt-in AutoConfiguration `@Import` 注册，避免依赖组件扫描产生第二条装配路径。复核 `spring.factories` 仅保留 `LocalConfig` initializer 与 optional auto-configuration import filter；AutoConfiguration.imports 清单仅包含正式自动配置入口。
-    - 验证自动配置导入顺序、条件报告与 Bean 覆盖行为。
-    - 只有上述测试矩阵全部通过，且未启用能力无外部连接副作用，才将本任务标记完成。
+  - [ ] 10. 清理旧装配入口并验收（装配清理开发已完成，运行时验收归入第 9 项）。
+    - 已完成：移除 Redis/Quartz/RocketMQ/对象存储等不应由 common 组件扫描创建的 stereotype；legacy audit、RocksDBManager、log-query 等组件使用独立 opt-in 条件，LogQueryService 改由自动配置注册；Alert/Trace/Metrics/OperationLog 控制器保留必要的 Web stereotype，但增加应用类型、开关和缺失 Bean 条件；AiTestService/AiTestController 与 RocksDBManager 使用显式 AutoConfiguration 注册并支持自定义 Bean 覆盖；ServiceGovernanceController 增加自身 classpath/property 条件。
+    - 已完成：移除 `AuditAspect`、`AuditLogService`、`AiTestService` 上冗余的 `@Component`/`@Service`，仅保留对应 AutoConfiguration 的显式 `@Import` 注册；common 无 `@ComponentScan`，`spring.factories` 仅保留 `LocalConfig` initializer 与 optional auto-configuration import filter，`AutoConfiguration.imports` 只保留正式自动配置入口。
+    - 测试任务：验证 AutoConfiguration 导入顺序、条件报告、默认关闭、服务自定义 Bean 覆盖和 Servlet/Reactive 注册边界；确认未启用能力无外部连接副作用。与第 9 项统一执行，不单独提前启动外部服务。
   - 当前状态：已修复 common POM 的 XML 格式错误，并继续清理会绕过 opt-in 的旧配置与组件注册入口；新增方法日志/控制器日志、JWT、PageConfig、InternalToken 独立开关，并将 Service Governance 改为默认关闭。Maven 验证、最终依赖树检查及完整组件扫描审计尚未完成，整体任务保持未结案。
 
 - [x] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
