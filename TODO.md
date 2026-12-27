@@ -117,6 +117,7 @@
     - 已完成静态组件扫描审计：14 个服务启动类的扫描根均限定在服务自身 package，没有扫描 `com.metawebthree.common` 或使用宽泛 common `@ComponentScan`；common 组件通过 `AutoConfiguration.imports` 装配，`spring.factories` 仅保留 LocalConfig 与可选自动配置过滤器，结果已写入 `AUTOCONFIGURATION.md`。
     - 遗留：继续逐服务核对 common 功能类实际注入点与配置开关，确认没有遗漏或误启用。
     - 已完成本轮 internal-token 服务配置复核：HMAC utility 在 gateway、data-pipeline、factory、platform、scm-inventory 启用；Servlet filter 仅在 factory、platform、scm-inventory 启用。修正 `AUTOCONFIGURATION.md` 中旧的 gateway/factory-only 描述；其余 common 能力仍需继续逐服务核对。
+    - 已核对 `docker-compose.server.yml`：gateway、data-pipeline、factory-service、platform-service、scm-inventory-service 均注入同一个必填 `INTERNAL_TOKEN_SECRET`；更新 `.env.example`，避免部署人员误以为只需配置 gateway/factory。digital-twin overlay 继续复用 gateway/factory 的同一变量。
     - 权限切面核对已完成：所有使用 `@RequirePermission` 的服务均已有对应 checker——mall-user 使用数据库角色/资源关系；factory 使用 MES 与数字孪生角色映射；finance、scm-inventory、scm-logistics 对已声明权限仅授予可信 ADMIN；blockchain 按 USER/ADMIN 区分钱包权限。各 checker 位于服务组件扫描根内，未知角色和未声明权限均 fail-closed。剩余工作仅为最终阶段的 Spring 上下文与权限矩阵测试。
     - 已补齐权限 checker：finance 的已声明 ERP 权限仅授予可信 `ADMIN`；blockchain 的 `USER` 仅可执行自有钱包创建/查询/存取款，`ADMIN` 获得钱包管理权限；WalletController 的 owner ID 统一来自 gateway 注入的 `X-User-Id`，不再接受客户端伪造的 userId。scm-inventory/scm-logistics 为所有已声明服务权限提供 `ADMIN` checker；由于当前没有可验证的供应商/仓库/物流业务角色与数据范围映射，其他角色继续 fail-closed，不臆造授权。Checker 均放在各服务启动类扫描根内。权限策略已同步至 `AUTOCONFIGURATION.md`；自动化验证留待最终测试阶段。
     - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
