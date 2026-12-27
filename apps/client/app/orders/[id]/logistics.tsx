@@ -138,27 +138,35 @@ function useLogisticsState() {
 
 type LogisticsState = ReturnType<typeof useLogisticsState>
 
+function createShareTrackingAction(state: LogisticsState, t: Translate) {
+  return async () => {
+    const trackingNo = state.logisticsInfo.trackingNo
+    if (!trackingNo) return
+    try {
+      await Share.share({ message: trackingNo })
+    } catch {
+      Alert.alert(t('common.error'), t('logistics.share_failed'))
+    }
+  }
+}
+
+function createCallDeliveryAction(state: LogisticsState, t: Translate) {
+  return async () => {
+    const phone = state.logisticsInfo.phone
+    if (!phone) return
+    try {
+      await Linking.openURL(`tel:${phone}`)
+    } catch {
+      Alert.alert(t('common.error'), t('logistics.call_failed'))
+    }
+  }
+}
+
 function createLogisticsActions(router: AppRouter, state: LogisticsState, t: Translate) {
   return {
     onBack: () => router.back(),
-    onShareTrackingNo: async () => {
-      const trackingNo = state.logisticsInfo.trackingNo
-      if (!trackingNo) return
-      try {
-        await Share.share({ message: trackingNo })
-      } catch {
-        Alert.alert(t('common.error'), t('logistics.share_failed'))
-      }
-    },
-    onCallDelivery: async () => {
-      const phone = state.logisticsInfo.phone
-      if (!phone) return
-      try {
-        await Linking.openURL(`tel:${phone}`)
-      } catch {
-        Alert.alert(t('common.error'), t('logistics.call_failed'))
-      }
-    },
+    onShareTrackingNo: createShareTrackingAction(state, t),
+    onCallDelivery: createCallDeliveryAction(state, t)
   }
 }
 
