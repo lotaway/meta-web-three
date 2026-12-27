@@ -41,10 +41,10 @@ public class MqttCommandAckSubscriber {
         if (!enabled) return;
         if (client != null) return;
         try {
-            MqttClientPersistence persistence = cleanSession
-                ? new MemoryPersistence()
-                : new MqttDefaultFilePersistence(persistenceDirectory);
-            client = new MqttClient(brokerUrl, clientId, persistence);
+            client = new MqttClient(
+                brokerUrl,
+                clientId,
+                cleanSession ? new MemoryPersistence() : new MqttDefaultFilePersistence(persistenceDirectory));
             client.setManualAcks(true);
             client.setCallback(new MqttCallbackExtended() {
                 @Override
