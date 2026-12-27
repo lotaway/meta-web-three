@@ -242,6 +242,7 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 - **MQTT 遥测消息**：topic 使用 `mes/equipment/{equipmentCode}/telemetry`；payload 必须包含 `timestamp`（Unix 毫秒或 ISO-8601）或设备生成的稳定 `eventId`。建议同时提供两者。设备重发同一消息时必须复用原 `eventId`，不得用同一 ID 表示不同内容；未提供 eventId 时，服务按 topic、设备、timestamp 和 point 内容生成稳定 ID。
 - **幂等写入**：每个 metric point 独立生成 eventId，关系库通过部分唯一索引去重；重复事件复用原始 SQL 记录和采集时间，再次写入 InfluxDB。没有 timestamp 和 eventId 的消息会进入遥测失败记录，不会被当作有效数据写入。
 - **失败遥测处理**：管理员可通过 `POST /api/mes/scada/telemetry/failures/{id}/replay` 重放 OPEN 失败记录；重放成功后自动标记 RESOLVED。重放复用 eventId，SQL/Influx 写入具备幂等性；失败时记录保持 OPEN，可修复设备映射或依赖后再次重放。
+- **自动重试**：MQTT 下游写入仅对数据库/网络类瞬时异常进行有界指数退避重试，默认最多 3 次，间隔从 250ms 增长至 2s；数据校验、事件 ID 冲突等非瞬时错误不重试，最终失败会持久化为 OPEN 记录。
 - **命令端点**：`POST /api/mes/scada/commands` 仅做人工触发的指令登记（`DeviceCommand` 持久化），**不接通 MQTT 写回、不控制 PLC**。控制逻辑与安全联锁始终留在 PLC / 现场侧。
 - **演示数据**：仅 `demo` profile 下的一次性初始化，带 `source=DEMO` 标识；prod 不注入演示数据、模拟器也不在 prod 改写运行时状态。前端以标签区分 REAL / DEMO。
 - **命名**：产品与文档统一使用「数字影子 / 可视化监控」；`digital-twin` 仅作为代码包与 compose 文件名保留（兼容性），不代表闭环数字孪生。
