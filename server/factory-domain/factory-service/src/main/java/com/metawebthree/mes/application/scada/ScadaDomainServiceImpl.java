@@ -163,11 +163,11 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
     }
 
     @Override
-    public void processCommandResponse(String commandCode, String equipmentCode, boolean success, String message) {
+    public boolean processCommandResponse(String commandCode, String equipmentCode, boolean success, String message) {
         DeviceCommand command = deviceCommandRepository.findByCommandCode(commandCode).orElse(null);
         if (command == null) {
             log.warn("Ignoring acknowledgement for unknown command {}", commandCode);
-            return;
+            return false;
         }
         if (!Objects.equals(command.getEquipmentCode(), equipmentCode)) {
             throw new SecurityException("Command acknowledgement equipment does not match command " + commandCode);
@@ -176,7 +176,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
             ? DeviceCommand.CommandStatus.EXECUTED
             : DeviceCommand.CommandStatus.FAILED;
         if (command.getStatus() == targetStatus) {
-            if (Objects.equals(command.getResultMessage(), message)) return;
+            if (Objects.equals(command.getResultMessage(), message)) return false;
             throw new IllegalStateException("Conflicting duplicate acknowledgement for command " + commandCode);
         }
         if (command.getStatus() == DeviceCommand.CommandStatus.EXECUTED
@@ -192,10 +192,10 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         }
         if (success) command.markExecuted(message);
         else command.markFailed(message);
-        if (deviceCommandRepository.updateResponseIfAwaitingAcknowledgement(command)) return;
+        if (deviceCommandRepository.updateResponseIfAwaitingAcknowledgement(command)) return true;
         DeviceCommand latest = deviceCommandRepository.findByCommandCode(commandCode).orElse(null);
         if (latest != null && latest.getStatus() == targetStatus
-            && Objects.equals(latest.getResultMessage(), message)) return;
+            && Objects.equals(latest.getResultMessage(), message)) return false;
         throw new IllegalStateException("Conflicting concurrent acknowledgement for command " + commandCode);
     }
 
