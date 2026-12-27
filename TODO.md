@@ -302,9 +302,9 @@
   - 测试任务（LOW）：尚未加入使用真实 gateway 路由表的端到端集成测试，当前断言停在前端解析层。
   - 建议：如需进一步验收，增加 Testcontainers/compose 下经网关的路由冒烟；将可复现的完整测试日志作为证据。
 
-- [ ] 统一本地工厂单档部署的端口、环境变量与 compose 口径。
+- [x] 统一本地工厂单档部署的端口、环境变量与 compose 口径。
   - 已完成：`cs.ts` WS 默认端口改为 10081；`VITE_WS_HOST/VITE_WS_PORT` 登记到 admin `.env.example` 与 `env.d.ts`；删除 compose 重复 `restart`；InfluxDB healthcheck 改探 8086/health；`.env.example` 补 `KAFKA_PORT1/KAFKA_PORT2`。
-  - 遗留（需决策）：`docker-compose.server.yml:25-26` 仍硬编码 `10081:10081`，是否支持 `SERVER_PORT_OFFSET` 未定。
+  - 已决策并实现：Compose 不支持 `SERVER_PORT_OFFSET` 算术偏移，容器内 Gateway 端口固定为 10081，通过 `GATEWAY_HOST_PORT` 单独覆盖宿主机映射；脚本直接启动 Java 进程时继续使用 `SERVER_PORT_OFFSET`。两种部署口径在 README 与 `.env.example` 中明确区分。
 
 ### 2. 需环境 / 权限
 
