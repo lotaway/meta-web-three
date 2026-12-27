@@ -12,12 +12,13 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
+import type { Href } from 'expo-router'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { useAuth } from '@/contexts/AuthContext'
 import PasskeyAuthDemo from '@/components/PasskeyAuthDemo'
 import { FEATURE_PASSKEY_ENABLED } from '@/constants/Features'
-import { userApi, notificationApi, couponApi, DEFAULT_USER_ID } from '@/api/generated'
+import { userApi, notificationApi, couponApi } from '@/api/generated'
 import ProfileHeader from '@/components/profile/ProfileHeader'
 import UserStatsSection from '@/components/profile/UserStatsSection'
 import OrderQuickLinksSection from '@/components/profile/OrderQuickLinksSection'
@@ -32,7 +33,7 @@ interface MallUserAccount {
   couponCount: number
 }
 
-function requireAuth(authenticated: boolean, router: any, callback: () => void) {
+function requireAuth(authenticated: boolean, router: AppRouter, callback: () => void) {
   if (!authenticated) {
     router.push('/auth/login')
     return
@@ -41,6 +42,9 @@ function requireAuth(authenticated: boolean, router: any, callback: () => void) 
 }
 
 type Translate = (key: string) => string
+type AppRouter = ReturnType<typeof useRouter>
+type AppColors = typeof Colors.light
+type UserInfo = NonNullable<Awaited<ReturnType<typeof userApi.info>>['data']> & { integration?: number; growth?: number }
 
 function buildGuestUser(t: Translate): MallUserAccount {
   return {
@@ -51,38 +55,34 @@ function buildGuestUser(t: Translate): MallUserAccount {
   }
 }
 
-function buildAuthenticatedUser(user: any, t: Translate): MallUserAccount {
+function buildAuthenticatedUser(user: UserInfo, t: Translate, couponCount: number): MallUserAccount {
   return {
     id: user.id,
     nickname: user.nickname || user.username || t('profile.nickname_guest'),
-    avatar: user.avatar,
-    integration: (user as any).integration || 0,
-    growth: (user as any).growth || 0,
-    couponCount: 0,
-  } as any
-}
-
-async function loadUnreadCount(setUnreadNotifications: (count: number) => void) {
-  try {
-    const response = await notificationApi.getUnreadCount({ xUserId: DEFAULT_USER_ID })
-    if (response.data != null) {
-      setUnreadNotifications(response.data as number)
-    }
-  } catch (error) {
-    console.error('Failed to load unread count:', error)
-    Alert.alert('Error', 'Failed to load the unread count.')
+    avatar: user.avatar ?? undefined,
+    integration: user.integration ?? 0,
+    growth: user.growth ?? 0,
+    couponCount,
   }
 }
 
-async function loadCouponCount(setCouponCount: (count: number) => void) {
+async function loadUnreadCount(userId: number): Promise<number> {
+  try {
+    const response = await notificationApi.getUnreadCount({ xUserId: userId })
+    return response.data ?? 0
+  } catch (error) {
+    console.error('Failed to load unread count:', error)
+    return 0
+  }
+}
+
+async function loadCouponCount(): Promise<number> {
   try {
     const response = await couponApi.listCoupons({})
-    if (response.data) {
-      setCouponCount((response.data as any[]).length)
-    }
+    return response.data?.length ?? 0
   } catch (error) {
     console.error('Failed to load coupon count:', error)
-    Alert.alert('Error', 'Failed to load the coupon count.')
+    return 0
   }
 }
 
@@ -90,16 +90,20 @@ interface ProfileLoaderSetters {
   setCurrentUser: (user: MallUserAccount) => void
   setIsLoading: (loading: boolean) => void
   setUnreadNotifications: (count: number) => void
-  setCouponCount: (count: number) => void
 }
 
 async function loadAuthenticatedProfile(userId: number, t: Translate, setters: ProfileLoaderSetters) {
   const response = await userApi.info({ xUserId: userId })
-  if (response.data) {
-    setters.setCurrentUser(buildAuthenticatedUser(response.data, t))
+  if (!response.data) {
+    setters.setCurrentUser(buildGuestUser(t))
+    return
   }
-  loadUnreadCount(setters.setUnreadNotifications)
-  loadCouponCount(setters.setCouponCount)
+  const [unreadNotifications, couponCount] = await Promise.all([
+    loadUnreadCount(userId),
+    loadCouponCount()
+  ])
+  setters.setCurrentUser(buildAuthenticatedUser(response.data, t, couponCount))
+  setters.setUnreadNotifications(unreadNotifications)
 }
 
 async function loadProfileData(
@@ -127,14 +131,13 @@ function useProfileData(isAuthenticated: boolean, userId: number | null | undefi
   const [isLoading, setIsLoading] = useState(true)
   const [currentUser, setCurrentUser] = useState<MallUserAccount | null>(null)
   const [unreadNotifications, setUnreadNotifications] = useState(0)
-  const [couponCount, setCouponCount] = useState(0)
 
   useEffect(() => {
-    const setters = { setCurrentUser, setIsLoading, setUnreadNotifications, setCouponCount }
+    const setters = { setCurrentUser, setIsLoading, setUnreadNotifications }
     loadProfileData(isAuthenticated, userId, t, setters)
-  }, [isAuthenticated, userId])
+  }, [isAuthenticated, userId, t])
 
-  return { isLoading, currentUser, unreadNotifications, couponCount }
+  return { isLoading, currentUser, unreadNotifications }
 }
 
 function buildLanguageAction(i18n: { changeLanguage: (language: string) => Promise<unknown> }, language: string, label: string) {
@@ -169,7 +172,7 @@ function createPasskeyLoginSuccessHandler(
   }
 }
 
-function createAuthNavigation(authenticated: boolean, router: any, path: string) {
+function createAuthNavigation(authenticated: boolean, router: AppRouter, path: Href) {
   return () => requireAuth(authenticated, router, () => router.push(path))
 }
 
@@ -190,7 +193,7 @@ function PasskeyLoginSection({ userId, userName, onLoginSuccess }: {
 
 interface ProfileMenuSectionProps {
   isAuthenticated: boolean
-  router: any
+  router: AppRouter
   unreadNotifications: number
   onLanguagePress: () => void
   t: Translate
@@ -213,7 +216,7 @@ function MainMenuCells({ isAuthenticated, router, unreadNotifications, onLanguag
   )
 }
 
-function PasskeyAndSettingsCells({ router, t }: { router: any; t: Translate }) {
+function PasskeyAndSettingsCells({ router, t }: { router: AppRouter; t: Translate }) {
   return (
     <>
       {FEATURE_PASSKEY_ENABLED && (
@@ -221,7 +224,7 @@ function PasskeyAndSettingsCells({ router, t }: { router: any; t: Translate }) {
           icon="faceid"
           title="Passkey 安全认证"
           color="#fa436a"
-          onPress={() => router.push('/passkey-demo' as any)}
+          onPress={() => router.push('/passkey-demo')}
         />
       )}
       <ProfileMenuCell icon="gearshape.fill" title={t('profile.menu.settings')} color="#e07472" showBorder={false} onPress={() => router.push('/settings')} />
@@ -240,7 +243,7 @@ function ProfileMenuSection(props: ProfileMenuSectionProps) {
 
 interface ProfileLoadedContentProps extends ProfileMenuSectionProps {
   currentUser: MallUserAccount | null
-  colors: any
+  colors: AppColors
   userId: number | null | undefined
   onPasskeyLoginSuccess: (token: string) => Promise<void>
 }
@@ -295,7 +298,7 @@ function LoadingView({ color }: { color: string }) {
 }
 
 function ProfileScreenView({ colors, isLoading, ...contentProps }: {
-  colors: any;
+  colors: AppColors;
   isLoading: boolean;
 } & ProfileLoadedContentProps) {
   return (
@@ -318,7 +321,7 @@ export default function ProfileScreen() {
   const colors = Colors[colorScheme]
   const router = useRouter()
   const { isAuthenticated, userId, login, refreshUser } = useAuth()
-  const { isLoading, currentUser, unreadNotifications, couponCount } = useProfileData(isAuthenticated, userId, t)
+  const { isLoading, currentUser, unreadNotifications } = useProfileData(isAuthenticated, userId, t)
   const changeLanguage = () => {
     Alert.alert(t('settings.language_title'), '', buildLanguageActions(i18n, t))
   }
