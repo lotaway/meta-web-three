@@ -17,6 +17,22 @@ type Order @key(fields: "id") {
     status: String
     items: [OrderItem]
     shippingAddress: String
+    receiverName: String
+    receiverPhone: String
+    receiverPostCode: String
+    receiverProvince: String
+    receiverCity: String
+    receiverRegion: String
+    receiverDetailAddress: String
+    deliveryCompany: String
+    deliveryPhone: String
+    freightAmount: Float
+    promotionAmount: Float
+    integrationAmount: Float
+    couponAmount: Float
+    discountAmount: Float
+    payAmount: Float
+    note: String
     paymentMethod: String
     createdAt: String
     updatedAt: String
