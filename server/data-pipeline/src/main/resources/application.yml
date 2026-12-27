@@ -15,6 +15,9 @@ meta:
       kafka:
         enabled: true
 
+internal-token:
+  enabled: true
+
 spring:
   application:
     name: data-pipeline
