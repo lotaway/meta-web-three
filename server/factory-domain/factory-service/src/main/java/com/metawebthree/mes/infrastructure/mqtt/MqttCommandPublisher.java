@@ -82,8 +82,9 @@ public class MqttCommandPublisher {
             MqttMessage message = new MqttMessage(payload.getBytes(StandardCharsets.UTF_8));
             message.setQos(1);
             message.setRetained(false);
-            client.publish(topic, message);
-            log.info("MQTT published command {} to {}", command.getCommandCode(), topic);
+            IMqttDeliveryToken deliveryToken = client.publish(topic, message);
+            deliveryToken.waitForCompletion(5000);
+            log.info("MQTT broker acknowledged command {} on {}", command.getCommandCode(), topic);
             return true;
         } catch (MqttException | JsonProcessingException e) {
             throw new IllegalStateException("MQTT publish failed for command " + command.getCommandCode(), e);
