@@ -12,24 +12,17 @@ import { useOrderStore } from '@/stores/order'
 
 const { t } = useI18n()
 
-// Get route object
 const router = useRouter()
 
-// Get order store
 const orderStore = useOrderStore()
 
-// Order list query params
 const listQuery = ref<OrderQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-// Order list data
 const list = ref<OmsOrder[]>([])
-// Table data loading progress bar
 const listLoading = ref(true)
-// Pagination component params
 const total = ref(0)
-// Get order list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -43,27 +36,21 @@ const getList = async () => {
   }
 }
 
-// Initialize list info after mount
 onMounted(() => {
   getList()
 })
 
-// Selected rows in the table
 const multipleSelection = ref<OmsOrder[]>([])
-// Batch operation type
 const operateType = ref<number>()
 
-// Close-order dialog data
 const closeOrderData = ref({
   dialogVisible: false,
   content: '',
   orderIds: [] as number[]
 })
 
-// Logistics dialog visibility
 const logisticsDialogVisible = ref(false)
 
-// Order status options
 const statusOptions = [
   {
     label: t('oms.order.list.statusPendingPay'),
@@ -87,7 +74,6 @@ const statusOptions = [
   }
 ]
 
-// Order type options
 const orderTypeOptions = [
   {
     label: t('oms.order.list.typeNormal'),
@@ -99,7 +85,6 @@ const orderTypeOptions = [
   }
 ]
 
-// Order source options
 const sourceTypeOptions = [
   {
     label: t('oms.order.list.sourcePC'),
@@ -111,7 +96,6 @@ const sourceTypeOptions = [
   }
 ]
 
-// Batch operation options
 const operateOptions = [
   {
     label: t('oms.order.list.batchDeliver'),
@@ -127,7 +111,6 @@ const operateOptions = [
   }
 ]
 
-// Format payment method
 const formatPayType = (value: number) => {
   if (value === 1) {
     return t('oms.order.list.payAlipay')
@@ -138,7 +121,6 @@ const formatPayType = (value: number) => {
   }
 }
 
-// Format order source
 const formatSourceType = (value: number) => {
   if (value === 1) {
     return t('oms.order.list.sourceAPP')
@@ -147,7 +129,6 @@ const formatSourceType = (value: number) => {
   }
 }
 
-// Format order status
 const formatStatus = (value: number) => {
   if (value === 1) {
     return t('oms.order.list.statusPendingDeliver')
@@ -164,51 +145,42 @@ const formatStatus = (value: number) => {
   }
 }
 
-// Handle reset search
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
 }
 
-// Handle search list
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// Handle table selection state change
 const handleSelectionChange = (val: OmsOrder[]) => {
   multipleSelection.value = val
 }
 
-// Handle view order
 const handleViewOrder = (index: number, row: OmsOrder) => {
   router.push({ path: '/oms/orderDetail', query: { id: row.id } })
 }
 
-// Handle close order
 const handleCloseOrder = (index: number, row: OmsOrder) => {
   closeOrderData.value.dialogVisible = true
   closeOrderData.value.orderIds = [row.id!]
 }
 
-// Handle order shipment
 const handleDeliveryOrder = (index: number, row: OmsOrder) => {
   orderStore.setDeliverOrderList([row])
   router.push({ path: '/oms/deliverOrderList' })
 }
 
-// Handle view logistics
 const handleViewLogistics = (index: number, row: OmsOrder) => {
   logisticsDialogVisible.value = true
 }
 
-// Handle delete order
 const handleDeleteOrder = async (index: number, row: OmsOrder) => {
   const ids = [row.id!]
   await deleteOrderFn(ids)
 }
 
-// Handle batch operations
 const batchDeliver = () => {
   const listItems = multipleSelection.value.filter(item => item.status === 1)
   if (listItems.length < 1) {
@@ -244,20 +216,17 @@ const handleBatchOperate = async () => {
   await handler?.()
 }
 
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
 
-// Handle confirm close order
 const handleCloseOrderConfirm = async () => {
   if (!closeOrderData.value.content) {
     ElMessage({
@@ -279,7 +248,6 @@ const handleCloseOrderConfirm = async () => {
   })
 }
 
-// Delete order function
 const deleteOrderFn = async (ids: number[]) => {
   await ElMessageBox.confirm(t('oms.order.list.deleteConfirm'), t('common.warning'), {
     confirmButtonText: t('common.confirm'),
