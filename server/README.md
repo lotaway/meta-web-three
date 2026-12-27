@@ -246,6 +246,20 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 - **MQTT 持久会话**：数字孪生 Compose overlay 在启用 MQTT 时默认关闭 clean session，使用固定 client ID，并将 Paho 文件持久化目录放在 `factory_service_data` 命名卷中；Mosquitto broker 数据位于 `mqtt_data` 命名卷。每个 broker 上的消费实例必须使用唯一 client ID，多副本不得共用同一 ID。
 - **命令端点**：`POST /api/mes/scada/commands` 仅登记人工触发的设备命令；启用 MQTT 后，服务向 `mes/equipment/{equipmentCode}/command` 发布 protocolVersion=1 envelope，包含稳定 `commandCode`、设备编码、命令类型、业务 payload 和创建时间。服务监听 `mes/equipment/{equipmentCode}/command/ack`，按 `commandCode + equipmentCode` 接收 `EXECUTED`/`FAILED` 结果，重复相同 ACK 不重复变更状态，冲突 ACK 拒绝覆盖终态。
 - **设备端幂等协议要求**：设备必须先将 `commandCode` 写入持久化命令日志，再执行物理动作；相同 commandCode 再次到达时不得重复执行，已完成命令应重发已持久化的同一 ACK。设备应先持久化终态结果，再以 QoS 1 发布 ACK。设备断电后若无法确认物理动作是否已发生，必须进入人工/状态对账流程，不得盲目重执行。此协议不宣称跨物理设备故障的 exactly-once。命令自动重试仍保持关闭，直到设备固件实现并通过该协议验收。
+
+命令 ACK payload 示例：
+
+```json
+{
+  "protocolVersion": 1,
+  "commandCode": "CMD-...",
+  "equipmentCode": "AGV-001",
+  "status": "EXECUTED",
+  "resultMessage": "target position reached"
+}
+```
+
+生产 MQTT broker 应通过 ACL 限制设备只能发布自身的 `/command/ack` topic，服务端才可发布 `/command` 并订阅 ACK topic。
 - **演示数据**：仅 `demo` profile 下的一次性初始化，带 `source=DEMO` 标识；prod 不注入演示数据、模拟器也不在 prod 改写运行时状态。前端以标签区分 REAL / DEMO。
 - **命名**：产品与文档统一使用「数字影子 / 可视化监控」；`digital-twin` 仅作为代码包与 compose 文件名保留（兼容性），不代表闭环数字孪生。
 
