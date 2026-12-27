@@ -89,7 +89,7 @@ public class MqttCommandAckSubscriber {
         if (messageHandler == null) {
             throw new IllegalStateException("MQTT command acknowledgement handler is not registered");
         }
-        client.subscribe(topicFilter, this::handleMessage);
+        client.subscribe(topicFilter, 1, this::handleMessage);
     }
 
     private void handleMessage(String topic, MqttMessage message) throws Exception {
