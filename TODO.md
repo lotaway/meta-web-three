@@ -298,10 +298,10 @@
 
 ### 3. 需决策 + 环境
 
-- [ ] 修复 `apps/client` 的鉴权 token 存储。
-  - 已完成：`tokenStorage.ts` 改用 `expo-secure-store`（iOS Keychain / Android Keystore）；TTL 由 `EXPO_PUBLIC_TOKEN_TTL_MS` 配置（默认 24h）并登记到 `.env.example`；`getToken()` 改为纯读取，过期清理拆成显式 `purgeExpiredToken()`；client jest 13 suites/124 tests、`tsc` 通过。（43430812）
-  - 已修复：`api/generated.ts` 的 OpenAPI `Configuration` 增加异步 `pre` middleware，从 SecureStore 读取 token 并统一写入 `Authorization: Bearer ...`，覆盖所有生成 API；SSO/手机号登录先暂存新 token，再请求需要网关注入 `X-User-Id` 的 `/sso/info`，资料读取失败时清除暂存 token。
-  - 建议：为生成客户端加令牌中间件并显式初始化；web 端若要彻底消除 XSS 风险需改 httpOnly cookie（需网关侧配合）。
+- [x] 修复 `apps/client` 的鉴权 token 存储。
+  - 已完成：`tokenStorage.ts` 使用 `expo-secure-store`（iOS Keychain / Android Keystore）；TTL 由 `EXPO_PUBLIC_TOKEN_TTL_MS` 配置（默认 24h），`getToken()` 纯读取，过期清理使用显式 `purgeExpiredToken()`；client jest 13 suites/124 tests、`tsc` 通过。（43430812）
+  - 已完成：`api/generated.ts` 的 OpenAPI `Configuration` 通过异步 `pre` middleware 自动从 SecureStore 读取 token 并注入 `Authorization: Bearer ...`；SSO/手机号登录先暂存 token，再请求需要网关注入 `X-User-Id` 的 `/sso/info`，资料读取失败时清除暂存 token。自定义 `apiClient` 的拦截器在应用根布局显式初始化。
+  - 后续独立决策：若需要 Web 端避免 JavaScript 读取 token 的 XSS 风险，应单独设计 gateway 支持的 HttpOnly cookie 会话；这不阻塞当前移动端 SecureStore token 流程。
 
 - [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
   - 问题（HIGH）：`apps/client/test/quality-gate.test.ts` 只断言 `quality.config.ts` 中的常量值，不扫描文件/函数规模、不会执行 a11y、响应式、视觉或性能测试；因此 `yarn test:quality` 虽通过，不能构成五维质量门禁。现有视觉基线仍仅 home 单屏/单 Android 配置。
