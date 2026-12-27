@@ -253,6 +253,20 @@
     "open_product": "Open {{name}}",
     "remove_product": "Remove {{name}} from favorites"
   },
+  "coupons": {
+    "title": "My coupons",
+    "all": "All",
+    "unused": "Unused",
+    "used": "Used",
+    "expired": "Expired",
+    "minimum_order": "Available on orders over ¥{{amount}}",
+    "expires_at": "Valid until {{date}}",
+    "status_unused": "Unused",
+    "status_used": "Used",
+    "status_expired": "Expired",
+    "empty": "No coupons available",
+    "load_failed": "Failed to load coupons"
+  },
   "scanner": {
     "title": "Scan",
     "scan_success": "Scan successful",

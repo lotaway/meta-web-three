@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import {
   View,
   Text,
@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   FlatList,
   Alert,
-  ActivityIndicator,
+  ActivityIndicator
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -28,25 +28,20 @@ interface CouponItem {
   endTime: number | string
 }
 
-const USE_STATUS_TABS = [
-  { value: null, label: '全部' },
-  { value: 0, label: '未使用' },
-  { value: 1, label: '已使用' },
-  { value: 2, label: '已过期' },
-]
-
-const COUPON_STATUS_LABELS: Record<number, string> = {
-  0: '未使用',
-  1: '已使用',
-}
-
 type AppColors = typeof Colors.light
 type AppRouter = ReturnType<typeof useRouter>
 type Translate = ReturnType<typeof useTranslation>['t']
 type SetCoupons = React.Dispatch<React.SetStateAction<CouponItem[]>>
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
-type SetSelectedTab = React.Dispatch<React.SetStateAction<number | null>>
-type SetClaiming = React.Dispatch<React.SetStateAction<string | null>>
+
+function getUseStatusTabs(t: Translate) {
+  return [
+    { value: null, label: t('coupons.all') },
+    { value: 0, label: t('coupons.unused') },
+    { value: 1, label: t('coupons.used') },
+    { value: 2, label: t('coupons.expired') }
+  ]
+}
 
 function isCouponItem(value: unknown): value is CouponItem {
   if (typeof value !== 'object' || value === null) return false
@@ -65,8 +60,10 @@ function toCouponItems(data: unknown): CouponItem[] {
   return Array.isArray(data) ? data.filter(isCouponItem) : []
 }
 
-function getCouponStatusLabel(useStatus: number) {
-  return COUPON_STATUS_LABELS[useStatus] ?? '已过期'
+function getCouponStatusLabel(useStatus: number, t: Translate) {
+  if (useStatus === 0) return t('coupons.status_unused')
+  if (useStatus === 1) return t('coupons.status_used')
+  return t('coupons.status_expired')
 }
 
 async function fetchCoupons(selectedTab: number | null): Promise<CouponItem[]> {
@@ -74,27 +71,19 @@ async function fetchCoupons(selectedTab: number | null): Promise<CouponItem[]> {
   return toCouponItems(response.data)
 }
 
-async function loadCouponsData(selectedTab: number | null, setLoading: SetBoolean, setCoupons: SetCoupons, t: Translate) {
+async function loadCouponsData(
+  selectedTab: number | null,
+  setLoading: SetBoolean,
+  setCoupons: SetCoupons,
+  t: Translate
+) {
   setLoading(true)
   try {
     setCoupons(await fetchCoupons(selectedTab))
-  } catch (error) {
-    Alert.alert(t('common.error'), '加载优惠券失败')
+  } catch {
+    Alert.alert(t('common.error'), t('coupons.load_failed'))
   } finally {
     setLoading(false)
-  }
-}
-
-async function claimCoupon(couponTypeId: number, t: Translate, reload: () => Promise<void>, state: CouponState) {
-  state.setClaiming(couponTypeId.toString())
-  try {
-    await couponApi.claimCoupon({ couponClaimRequest: { couponTypeId } })
-    Alert.alert(t('common.success'), '领取成功')
-    reload()
-  } catch (error) {
-    Alert.alert(t('common.error'), '领取失败')
-  } finally {
-    state.setClaiming(null)
   }
 }
 
@@ -102,8 +91,7 @@ function useCouponState() {
   const [coupons, setCoupons] = useState<CouponItem[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedTab, setSelectedTab] = useState<number | null>(null)
-  const [claiming, setClaiming] = useState<string | null>(null)
-  return { coupons, setCoupons, loading, setLoading, selectedTab, setSelectedTab, claiming, setClaiming }
+  return { coupons, setCoupons, loading, setLoading, selectedTab, setSelectedTab }
 }
 
 type CouponState = ReturnType<typeof useCouponState>
@@ -114,38 +102,63 @@ function useCouponController() {
   const colorScheme = useColorScheme() ?? 'light'
   const colors = Colors[colorScheme]
   const state = useCouponState()
-  const loadCoupons = () => loadCouponsData(state.selectedTab, state.setLoading, state.setCoupons, t)
+
+  const loadCoupons = useCallback(
+    () => loadCouponsData(state.selectedTab, state.setLoading, state.setCoupons, t),
+    [state.selectedTab, state.setLoading, state.setCoupons, t]
+  )
+
   useEffect(() => {
-    loadCoupons()
-  }, [state.selectedTab])
+    void loadCoupons()
+  }, [loadCoupons])
+
   return {
-    t, router, colors, ...state, loadCoupons,
-    handleBack: () => router.back(),
-    handleClaimCoupon: (id: number) => claimCoupon(id, t, loadCoupons, state),
+    t,
+    router,
+    colors,
+    ...state,
+    handleBack: () => router.back()
   }
 }
 
-interface CouponViewProps extends ReturnType<typeof useCouponController> {}
+interface CouponViewProps extends CouponState {
+  t: Translate
+  router: AppRouter
+  colors: AppColors
+  handleBack: () => void
+}
 
-function CouponHeader({ colors, handleBack }: Pick<CouponViewProps, 'colors' | 'handleBack'>) {
+function CouponHeader({ colors, handleBack, t }: Pick<CouponViewProps, 'colors' | 'handleBack' | 't'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
+      <TouchableOpacity
+        style={styles.backBtn}
+        onPress={handleBack}
+        accessibilityRole="button"
+        accessibilityLabel={t('auth.back')}
+      >
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: colors.text }]}>优惠券</Text>
+      <Text style={[styles.headerTitle, { color: colors.text }]}>{t('coupons.title')}</Text>
       <View style={styles.headerRight} />
     </View>
   )
 }
 
-function StatusTabs({ selectedTab, setSelectedTab, colors }: Pick<CouponViewProps, 'selectedTab' | 'setSelectedTab' | 'colors'>) {
+function StatusTabs({ selectedTab, setSelectedTab, colors, t }: Pick<CouponViewProps, 'selectedTab' | 'setSelectedTab' | 'colors' | 't'>) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}>
-      {USE_STATUS_TABS.map(tab => (
-        <TouchableOpacity accessibilityRole="button"
+      {getUseStatusTabs(t).map(tab => (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={tab.label}
+          accessibilityState={{ selected: selectedTab === tab.value }}
           key={String(tab.value)}
-          style={[styles.tab, { borderColor: selectedTab === tab.value ? colors.primary : colors.border }, selectedTab === tab.value && { backgroundColor: colors.primary + '10' }]}
+          style={[
+            styles.tab,
+            { borderColor: selectedTab === tab.value ? colors.primary : colors.border },
+            selectedTab === tab.value && { backgroundColor: colors.primary + '10' }
+          ]}
           onPress={() => setSelectedTab(tab.value)}
         >
           <Text style={[styles.tabText, { color: selectedTab === tab.value ? colors.primary : colors.textSecondary }]}>
@@ -157,20 +170,24 @@ function StatusTabs({ selectedTab, setSelectedTab, colors }: Pick<CouponViewProp
   )
 }
 
-function CouponItemCard({ item, colors }: Pick<CouponViewProps, 'colors'> & { item: CouponItem }) {
+function CouponItemCard({ item, colors, t }: Pick<CouponViewProps, 'colors' | 't'> & { item: CouponItem }) {
   return (
     <View style={[styles.couponItem, { borderColor: colors.border }]}>
       <View style={styles.couponLeft}>
         <Text style={[styles.couponAmount, { color: colors.primary }]}>¥{item.discountAmount}</Text>
-        <Text style={[styles.couponCondition, { color: colors.textSecondary }]}>满¥{item.minimumOrderAmount}可用</Text>
+        <Text style={[styles.couponCondition, { color: colors.textSecondary }]}>
+          {t('coupons.minimum_order', { amount: item.minimumOrderAmount })}
+        </Text>
       </View>
       <View style={styles.couponDivider} />
       <View style={styles.couponRight}>
         <Text style={[styles.couponName, { color: colors.text }]} numberOfLines={1}>{item.couponTypeName}</Text>
-        <Text style={[styles.couponTime, { color: colors.textSecondary }]}>有效期至 {new Date(item.endTime).toLocaleDateString()}</Text>
+        <Text style={[styles.couponTime, { color: colors.textSecondary }]}>
+          {t('coupons.expires_at', { date: new Date(item.endTime).toLocaleDateString() })}
+        </Text>
         <View style={styles.couponFooter}>
           <Text style={[styles.couponStatus, { color: item.useStatus === 0 ? colors.primary : colors.textSecondary }]}>
-            {getCouponStatusLabel(item.useStatus)}
+            {getCouponStatusLabel(item.useStatus, t)}
           </Text>
         </View>
       </View>
@@ -183,29 +200,36 @@ function LoadingView({ colors }: { colors: AppColors }) {
     <View style={styles.loadingContainer}>
       <ActivityIndicator size="large" color={colors.primary} />
     </View>
-  );
+  )
 }
 
-function EmptyCoupons({ colors }: { colors: AppColors }) {
+function EmptyCoupons({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={styles.emptyContainer}>
       <IconSymbol name="ticket" size={48} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>暂无优惠券</Text>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('coupons.empty')}</Text>
     </View>
-  );
+  )
 }
 
 function CouponView(props: CouponViewProps) {
-  const { colors, loading, coupons, handleBack } = props;
+  const { colors, loading, coupons, handleBack, t } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <CouponHeader colors={colors} handleBack={handleBack} />
+      <CouponHeader colors={colors} handleBack={handleBack} t={t} />
       <StatusTabs {...props} />
-      {loading ? <LoadingView colors={colors} /> : coupons.length === 0 ? <EmptyCoupons colors={colors} /> : (
-        <FlatList data={coupons} keyExtractor={(item) => item.code} renderItem={({ item }) => <CouponItemCard item={item} colors={colors} />} contentContainerStyle={styles.listContent} />
+      {loading ? <LoadingView colors={colors} /> : coupons.length === 0 ? (
+        <EmptyCoupons colors={colors} t={t} />
+      ) : (
+        <FlatList
+          data={coupons}
+          keyExtractor={item => item.code}
+          renderItem={({ item }) => <CouponItemCard item={item} colors={colors} t={t} />}
+          contentContainerStyle={styles.listContent}
+        />
       )}
     </SafeAreaView>
-  );
+  )
 }
 
 export default function CouponListScreen() {
@@ -220,7 +244,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: 1
   },
   backBtn: { padding: 8 },
   headerTitle: {
@@ -228,25 +252,25 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     textAlign: 'center',
-    marginRight: 40,
+    marginRight: 40
   },
   headerRight: { width: 40 },
   tabContainer: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 16
   },
   tab: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    marginRight: 10,
+    marginRight: 10
   },
   tabText: {
-    fontSize: 14,
+    fontSize: 14
   },
   listContent: {
-    padding: 16,
+    padding: 16
   },
   couponItem: {
     flexDirection: 'row',
@@ -254,61 +278,61 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
     overflow: 'hidden',
-    backgroundColor: '#fff',
+    backgroundColor: '#fff'
   },
   couponLeft: {
     width: 100,
     padding: 16,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'center'
   },
   couponAmount: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: 'bold'
   },
   couponCondition: {
     fontSize: 12,
-    marginTop: 4,
+    marginTop: 4
   },
   couponDivider: {
     width: 1,
     backgroundColor: '#f0f0f0',
-    marginVertical: 8,
+    marginVertical: 8
   },
   couponRight: {
     flex: 1,
     padding: 12,
-    justifyContent: 'space-between',
+    justifyContent: 'space-between'
   },
   couponName: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '500'
   },
   couponTime: {
     fontSize: 12,
-    marginTop: 4,
+    marginTop: 4
   },
   couponFooter: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginTop: 8,
+    marginTop: 8
   },
   couponStatus: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '500'
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'center'
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'center'
   },
   emptyText: {
     fontSize: 14,
-    marginTop: 12,
-  },
+    marginTop: 12
+  }
 })
