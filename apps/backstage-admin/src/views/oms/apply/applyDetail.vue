@@ -11,7 +11,6 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Default status update params
 const defaultUpdateStatusParam = {
   id: 0,
   companyAddressId: 0,
@@ -23,23 +22,15 @@ const defaultUpdateStatusParam = {
   status: 0
 }
 
-// Router-related
 const route = useRoute()
 const router = useRouter()
 
-// Current return application ID
 const id = ref()
-// Current return application
 const orderReturnApply = ref({} as OmsOrderReturnApply)
-// Proof images
 const proofPics = ref<string[]>([])
-// Returned product list
 const productList = ref()
-// Company receiving addresses
 const companyAddressList = ref<OmsCompanyAddress[]>([])
-// Update return application status params
 const updateStatusParam = ref<OmsUpdateStatusParam>(Object.assign({}, defaultUpdateStatusParam))
-// Get details
 const getDetail = async () => {
   const res = await getReturnApplyByIdAPI(id.value)
   orderReturnApply.value = res.data
@@ -48,31 +39,26 @@ const getDetail = async () => {
   if (orderReturnApply.value.proofPics) {
     proofPics.value = orderReturnApply.value.proofPics.split(",")
   }
-  // Returning and completed
   if (orderReturnApply.value.status === 1 || orderReturnApply.value.status === 2) {
     updateStatusParam.value.returnAmount = orderReturnApply.value.returnAmount
     updateStatusParam.value.companyAddressId = orderReturnApply.value.companyAddressId
   }
 }
-// Get company address list
 const getCompanyAddressList = async () => {
   const res = await getCompanyAddressListAPI()
   companyAddressList.value = res.data
-  // Get default receiving address
   const defaultAddress = companyAddressList.value.find(item => item.receiveStatus === 1)
   if (defaultAddress) {
     updateStatusParam.value.companyAddressId = defaultAddress.id!
   }
 }
 
-// Component mount
 onMounted(() => {
   id.value = route.query.id
   getDetail()
   getCompanyAddressList()
 })
 
-// Computed properties
 const totalAmount = computed(() => {
   if (orderReturnApply.value != null) {
     return orderReturnApply.value.productRealPrice * orderReturnApply.value.productCount
@@ -81,14 +67,12 @@ const totalAmount = computed(() => {
   }
 })
 
-// Current receiving address
 const currentAddress = computed(() => {
   const idValue = updateStatusParam.value.companyAddressId
   if (!companyAddressList.value) return undefined
   return companyAddressList.value.find(item => item.id === idValue)
 })
 
-// Format status
 const formatStatus = (status: number) => {
   if (status === 0) {
     return "待处理"
@@ -101,7 +85,6 @@ const formatStatus = (status: number) => {
   }
 }
 
-// Format region
 const formatRegion = (address: OmsCompanyAddress | undefined) => {
   if (!address) return ''
   let str = address.province
@@ -112,12 +95,10 @@ const formatRegion = (address: OmsCompanyAddress | undefined) => {
   return str
 }
 
-// View order details
 const handleViewOrder = () => {
   router.push({ path: '/oms/orderDetail', query: { id: orderReturnApply.value.orderId } })
 }
 
-// Update status
 const handleUpdateStatus = async (status: number) => {
   updateStatusParam.value.status = status
   await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
@@ -133,7 +114,6 @@ const handleUpdateStatus = async (status: number) => {
   })
   router.back()
 }
-
 
 </script>
 
