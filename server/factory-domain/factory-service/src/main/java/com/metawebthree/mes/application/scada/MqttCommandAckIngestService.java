@@ -50,7 +50,7 @@ public class MqttCommandAckIngestService {
         } catch (JsonProcessingException e) {
             throw new IllegalArgumentException("Invalid MQTT command acknowledgement payload", e);
         }
-        if (acknowledgement == null
+        if (acknowledgement == null || acknowledgement.protocolVersion() != 1
             || acknowledgement.commandCode() == null || acknowledgement.commandCode().isBlank()
             || acknowledgement.equipmentCode() == null || acknowledgement.equipmentCode().isBlank()
             || acknowledgement.status() == null || acknowledgement.status().isBlank()) {
@@ -87,6 +87,7 @@ public class MqttCommandAckIngestService {
     }
 
     public record CommandAcknowledgement(
+        int protocolVersion,
         String commandCode,
         String equipmentCode,
         String status,
