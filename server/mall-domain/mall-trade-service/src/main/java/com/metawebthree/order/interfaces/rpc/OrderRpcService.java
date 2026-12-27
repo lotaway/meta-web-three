@@ -9,6 +9,7 @@ import com.metawebthree.common.utils.ValidationUtils;
 import com.metawebthree.order.application.AdminOrderQueryService;
 import com.metawebthree.order.domain.model.OrderDO;
 import com.metawebthree.order.infrastructure.client.InventoryClient;
+import com.metawebthree.order.infrastructure.client.UserClient;
 import com.metawebthree.order.domain.model.OrderItemDO;
 import com.metawebthree.order.domain.model.ReturnApplyDO;
 import com.metawebthree.order.infrastructure.persistence.mapper.OrderItemMapper;
@@ -24,6 +25,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -40,17 +42,20 @@ public class OrderRpcService implements OrderService {
     private final OrderItemMapper orderItemMapper;
     private final ReturnApplyMapper returnApplyMapper;
     private final InventoryClient inventoryClient;
+    private final UserClient userClient;
 
     public OrderRpcService(AdminOrderQueryService queryService,
                            OrderMapper orderMapper,
                            OrderItemMapper orderItemMapper,
                            ReturnApplyMapper returnApplyMapper,
-                           InventoryClient inventoryClient) {
+                           InventoryClient inventoryClient,
+                           UserClient userClient) {
         this.queryService = queryService;
         this.orderMapper = orderMapper;
         this.orderItemMapper = orderItemMapper;
         this.returnApplyMapper = returnApplyMapper;
         this.inventoryClient = inventoryClient;
+        this.userClient = userClient;
     }
 
     @Override
@@ -442,6 +447,7 @@ public class OrderRpcService implements OrderService {
             if (request.getItemsList().isEmpty()) {
                 return CreateOrderResponse.newBuilder().setSuccess(false).setMessage("Order must have at least one item").build();
             }
+            MemberAddressProto address = resolveShippingAddress(request);
             Long orderId = IdWorker.getId();
             String orderNo = String.valueOf(IdWorker.getId());
             BigDecimal total = BigDecimal.ZERO;
@@ -455,8 +461,24 @@ public class OrderRpcService implements OrderService {
                     .orderNo(orderNo)
                     .orderStatus("CREATED")
                     .orderType("NORMAL")
+                    .legacyStatus(OrderDO.toLegacyStatus("CREATED"))
+                    .legacyOrderType(OrderDO.toLegacyOrderType("NORMAL"))
                     .orderAmount(total)
+                    .totalAmount(total)
+                    .freightAmount(BigDecimal.ZERO)
+                    .promotionAmount(BigDecimal.ZERO)
+                    .integrationAmount(BigDecimal.ZERO)
+                    .couponAmount(BigDecimal.ZERO)
+                    .discountAmount(BigDecimal.ZERO)
                     .orderRemark(request.getOrderRemark())
+                    .memberReceiveAddressId(address.getId())
+                    .receiverName(address.getName())
+                    .receiverPhone(address.getPhoneNumber())
+                    .receiverPostCode(address.getPostCode())
+                    .receiverProvince(address.getProvince())
+                    .receiverCity(address.getCity())
+                    .receiverRegion(address.getRegion())
+                    .receiverDetailAddress(address.getDetailAddress())
                     .build();
             orderMapper.insert(order);
             for (OrderItemProto item : request.getItemsList()) {
@@ -486,6 +508,16 @@ public class OrderRpcService implements OrderService {
                     .setMessage("Failed to create order: " + e.getMessage())
                     .build();
         }
+    }
+
+    private MemberAddressProto resolveShippingAddress(CreateOrderRequest request) {
+        if (request.getShippingAddressId() <= 0) {
+            throw new IllegalArgumentException("A saved shipping address id is required");
+        }
+        return userClient.listMemberAddresses(request.getUserId()).stream()
+                .filter(address -> Objects.equals(address.getId(), request.getShippingAddressId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Shipping address does not belong to the user"));
     }
 
     @Override
