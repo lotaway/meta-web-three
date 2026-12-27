@@ -40,6 +40,7 @@ export type OmsOrder = {
   deliveryCompany?: string
   /** Tracking number */
   deliverySn?: string
+  deliveryPhone?: string
   /** Auto-confirm time (days) */
   autoConfirmDay?: number
   /** Points earned */
@@ -178,6 +179,7 @@ export type OmsOrderDeliveryParam = {
   deliveryCompany?: string
   /** Tracking number */
   deliverySn?: string
+  deliveryPhone?: string
 }
 
 /** Order detail info */
