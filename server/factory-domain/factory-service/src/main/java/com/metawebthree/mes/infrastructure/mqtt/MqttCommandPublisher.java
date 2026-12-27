@@ -91,7 +91,7 @@ public class MqttCommandPublisher {
         }
     }
 
-    private record CommandEnvelope(
+    public record CommandEnvelope(
         int protocolVersion,
         String commandCode,
         String equipmentCode,
