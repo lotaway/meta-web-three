@@ -102,95 +102,90 @@ public class OrderApplicationService {
         if (items == null || items.isEmpty()) {
             throw new BusinessException(ResponseStatus.PARAM_MISSING_ERROR, "Order must contain at least one item");
         }
-        if (userId == null) {
-            throw new BusinessException(ResponseStatus.PARAM_MISSING_ERROR, "Missing userId");
-        }
-
-        MemberAddressProto deliveryAddress = resolveDeliveryAddress(userId, memberReceiveAddressId);
-
-        List<PricedItem> pricedItems = new ArrayList<>();
-        BigDecimal subtotal = BigDecimal.ZERO;
-        for (OrderItemCreate request : items) {
-            PricedItem priced = priceLine(request);
-            pricedItems.add(priced);
-            subtotal = subtotal.add(priced.lineTotal);
-        }
-
+        if (userId == null) throw new BusinessException(ResponseStatus.PARAM_MISSING_ERROR, "Missing userId");
+        MemberAddressProto address = resolveDeliveryAddress(userId, memberReceiveAddressId);
+        List<PricedItem> pricedItems = priceItems(items);
+        BigDecimal subtotal = calculateSubtotal(pricedItems);
         Discounts discounts = applyDiscounts(userId, subtotal, couponId, useIntegration);
-        BigDecimal payable = discounts.payAmount;
-        BigDecimal totalDiscount = discounts.couponDiscount.add(discounts.pointsDiscount);
-
-        List<OrderItemDO> orderItems = pricedItems.stream()
-                .map(priced -> OrderItemDO.builder()
-                        .id(IdWorker.getId())
-                        .productId(priced.productId)
-                        .productName(priced.productName)
-                        .skuId(priced.skuId)
-                        .quantity(priced.quantity)
-                        .unitPrice(priced.unitPrice)
-                        .totalPrice(priced.lineTotal)
-                        .imageUrl(priced.imageUrl)
-                        .build())
-                .collect(Collectors.toList());
-
         Long orderId = IdWorker.getId();
         String orderNo = String.valueOf(IdWorker.getId());
-        OrderDO order = OrderDO.builder()
-                .id(orderId)
-                .userId(userId)
-                .orderNo(orderNo)
-                .orderStatus("CREATED")
-                .orderType("NORMAL")
-                .legacyStatus(OrderDO.toLegacyStatus("CREATED"))
-                .legacyOrderType(OrderDO.toLegacyOrderType("NORMAL"))
-                .orderAmount(payable)
-                .totalAmount(subtotal)
-                .freightAmount(BigDecimal.ZERO)
-                .promotionAmount(discounts.couponDiscount)
-                .integrationAmount(discounts.pointsDiscount)
-                .couponAmount(discounts.couponDiscount)
-                .discountAmount(totalDiscount)
-                .orderRemark(remark)
-                .memberReceiveAddressId(memberReceiveAddressId)
-                .couponId(couponId)
-                .useIntegration(useIntegration)
-                .receiverName(deliveryAddress.getName())
-                .receiverPhone(deliveryAddress.getPhoneNumber())
-                .receiverPostCode(deliveryAddress.getPostCode())
-                .receiverProvince(deliveryAddress.getProvince())
-                .receiverCity(deliveryAddress.getCity())
-                .receiverRegion(deliveryAddress.getRegion())
-                .receiverDetailAddress(deliveryAddress.getDetailAddress())
+        OrderDO order = buildOrder(orderId, orderNo, userId, remark, memberReceiveAddressId, couponId, useIntegration, address, subtotal, discounts);
+        persistOrder(orderId, orderNo, userId, items, buildOrderItems(pricedItems), order, discounts);
+        return orderId;
+    }
+
+    private List<PricedItem> priceItems(List<OrderItemCreate> items) {
+        return items.stream().map(this::priceLine).collect(Collectors.toList());
+    }
+
+    private BigDecimal calculateSubtotal(List<PricedItem> items) {
+        return items.stream().map(item -> item.lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private List<OrderItemDO> buildOrderItems(List<PricedItem> items) {
+        return items.stream().map(item -> OrderItemDO.builder()
+                .id(IdWorker.getId())
+                .productId(item.productId)
+                .productName(item.productName)
+                .skuId(item.skuId)
+                .quantity(item.quantity)
+                .unitPrice(item.unitPrice)
+                .totalPrice(item.lineTotal)
+                .imageUrl(item.imageUrl)
+                .build()).collect(Collectors.toList());
+    }
+
+    private OrderDO buildOrder(Long orderId, String orderNo, Long userId, String remark, Long addressId,
+            Long couponId, Integer useIntegration, MemberAddressProto address, BigDecimal subtotal, Discounts discounts) {
+        BigDecimal totalDiscount = discounts.couponDiscount.add(discounts.pointsDiscount);
+        return OrderDO.builder()
+                .id(orderId).userId(userId).orderNo(orderNo)
+                .orderStatus("CREATED").orderType("NORMAL")
+                .legacyStatus(OrderDO.toLegacyStatus("CREATED")).legacyOrderType(OrderDO.toLegacyOrderType("NORMAL"))
+                .orderAmount(discounts.payAmount).totalAmount(subtotal)
+                .freightAmount(BigDecimal.ZERO).promotionAmount(discounts.couponDiscount)
+                .integrationAmount(discounts.pointsDiscount).couponAmount(discounts.couponDiscount).discountAmount(totalDiscount)
+                .orderRemark(remark).memberReceiveAddressId(addressId).couponId(couponId).useIntegration(useIntegration)
+                .receiverName(address.getName()).receiverPhone(address.getPhoneNumber()).receiverPostCode(address.getPostCode())
+                .receiverProvince(address.getProvince()).receiverCity(address.getCity()).receiverRegion(address.getRegion())
+                .receiverDetailAddress(address.getDetailAddress())
                 .build();
-        List<Long> skuIds = items.stream().map(OrderItemCreate::getSkuId).collect(Collectors.toList());
-        List<Integer> quantities = items.stream().map(OrderItemCreate::getQuantity).collect(Collectors.toList());
+    }
+
+    private void persistOrder(Long orderId, String orderNo, Long userId, List<OrderItemCreate> requests,
+            List<OrderItemDO> orderItems, OrderDO order, Discounts discounts) {
+        List<Long> skuIds = requests.stream().map(OrderItemCreate::getSkuId).collect(Collectors.toList());
+        List<Integer> quantities = requests.stream().map(OrderItemCreate::getQuantity).collect(Collectors.toList());
         boolean reserved = false;
         try {
             reserved = inventoryClient.reserveInventory(orderId, skuIds, quantities, "Order creation");
-            if (!reserved) {
-                throw new BusinessException(ResponseStatus.ORDER_CREATE_FAILED, "Insufficient inventory for order");
-            }
+            if (!reserved) throw new BusinessException(ResponseStatus.ORDER_CREATE_FAILED, "Insufficient inventory for order");
             orderMapper.insert(order);
-            for (OrderItemDO item : orderItems) {
-                item.setOrderId(orderId);
-                orderItemMapper.insert(item);
-            }
-            if (discounts.coupon != null) {
-                // Consume the coupon in the same transaction so it cannot be reused
-                // for another order; cancellation returns it (compensation path).
-                couponCommandService.consume(discounts.coupon.getCode(), userId, orderNo, null, null);
-            }
-            List<OrderEventPublisher.OrderItemCreate> eventItems = orderItems.stream()
-                    .map(this::toEventItem)
-                    .collect(Collectors.toList());
-            eventPublisher.publishOrderCreated(orderId, orderNo, userId, payable, "USD", eventItems);
-            return orderId;
+            saveOrderItems(orderId, orderItems);
+            consumeOrderCoupon(discounts, userId, orderNo);
+            publishOrderCreated(orderId, orderNo, userId, discounts.payAmount, orderItems);
         } catch (RuntimeException e) {
-            if (reserved) {
-                releaseInventoryQuietly(orderId, "Order creation compensation");
-            }
+            if (reserved) releaseInventoryQuietly(orderId, "Order creation compensation");
             throw e;
         }
+    }
+
+    private void saveOrderItems(Long orderId, List<OrderItemDO> items) {
+        for (OrderItemDO item : items) {
+            item.setOrderId(orderId);
+            orderItemMapper.insert(item);
+        }
+    }
+
+    private void consumeOrderCoupon(Discounts discounts, Long userId, String orderNo) {
+        if (discounts.coupon != null) couponCommandService.consume(discounts.coupon.getCode(), userId, orderNo, null, null);
+    }
+
+    private void publishOrderCreated(Long orderId, String orderNo, Long userId, BigDecimal payable, List<OrderItemDO> items) {
+        List<OrderEventPublisher.OrderItemCreate> eventItems = items.stream()
+                .map(this::toEventItem)
+                .collect(Collectors.toList());
+        eventPublisher.publishOrderCreated(orderId, orderNo, userId, payable, "USD", eventItems);
     }
 
     private MemberAddressProto resolveDeliveryAddress(Long userId, Long addressId) {
