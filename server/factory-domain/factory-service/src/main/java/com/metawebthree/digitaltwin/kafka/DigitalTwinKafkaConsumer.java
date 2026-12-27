@@ -49,6 +49,36 @@ public class DigitalTwinKafkaConsumer {
         processMessage("device.status.changed", message);
     }
 
+    @RetryableTopic(attempts = "3", backoff = @Backoff(delay = 1000, multiplier = 2.0), dltStrategy = DltStrategy.FAIL_ON_ERROR)
+    @KafkaListener(topics = {"device.registered", "${digital-twin.kafka.topic-prefix:digital-twin}.device.registered"}, groupId = "digital-twin")
+    public void consumeDeviceRegistered(String message) {
+        processMessage("device.registered", message);
+    }
+
+    @RetryableTopic(attempts = "3", backoff = @Backoff(delay = 1000, multiplier = 2.0), dltStrategy = DltStrategy.FAIL_ON_ERROR)
+    @KafkaListener(topics = {"workshop.created", "${digital-twin.kafka.topic-prefix:digital-twin}.workshop.created"}, groupId = "digital-twin")
+    public void consumeWorkshopCreated(String message) {
+        processMessage("workshop.created", message);
+    }
+
+    @RetryableTopic(attempts = "3", backoff = @Backoff(delay = 1000, multiplier = 2.0), dltStrategy = DltStrategy.FAIL_ON_ERROR)
+    @KafkaListener(topics = {"production.line.created", "${digital-twin.kafka.topic-prefix:digital-twin}.production.line.created"}, groupId = "digital-twin")
+    public void consumeProductionLineCreated(String message) {
+        processMessage("production.line.created", message);
+    }
+
+    @RetryableTopic(attempts = "3", backoff = @Backoff(delay = 1000, multiplier = 2.0), dltStrategy = DltStrategy.FAIL_ON_ERROR)
+    @KafkaListener(topics = {"alert.acknowledged", "${digital-twin.kafka.topic-prefix:digital-twin}.alert.acknowledged"}, groupId = "digital-twin")
+    public void consumeAlertAcknowledged(String message) {
+        processMessage("alert.acknowledged", message);
+    }
+
+    @RetryableTopic(attempts = "3", backoff = @Backoff(delay = 1000, multiplier = 2.0), dltStrategy = DltStrategy.FAIL_ON_ERROR)
+    @KafkaListener(topics = {"alert.resolved", "${digital-twin.kafka.topic-prefix:digital-twin}.alert.resolved"}, groupId = "digital-twin")
+    public void consumeAlertResolved(String message) {
+        processMessage("alert.resolved", message);
+    }
+
     @RetryableTopic(
         attempts = "3",
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
@@ -163,7 +193,7 @@ public class DigitalTwinKafkaConsumer {
         JsonNode payload = parseJson(message);
         String logicalTopic = topic;
         String messageId = extractMessageId(payload, message);
-        logger.info("Received digital twin event: topic={}, eventId={}", logicalTopic, messageId);
+        logger.debug("Received digital twin event: topic={}, eventId={}", logicalTopic, messageId);
         dispatchToHandler(logicalTopic, message);
     }
 
@@ -181,10 +211,15 @@ public class DigitalTwinKafkaConsumer {
 
     private void dispatchToHandler(String topic, String message) {
         switch (topic) {
+            case "device.registered" -> handleDeviceRegistered(message);
             case "device.status.changed" -> handleDeviceStatusChanged(message);
+            case "workshop.created" -> handleWorkshopCreated(message);
+            case "production.line.created" -> handleProductionLineCreated(message);
             case "device.position.updated" -> handleDevicePositionUpdated(message);
             case "device.heartbeat" -> handleDeviceHeartbeat(message);
             case "alert.created" -> handleAlertCreated(message);
+            case "alert.acknowledged" -> handleAlertAcknowledged(message);
+            case "alert.resolved" -> handleAlertResolved(message);
             case "production.output.updated" -> handleProductionOutputUpdated(message);
             case "agv.position.updated" -> handleAgvPositionUpdated(message);
             case "warehouse.status.changed" -> handleWarehouseStatusChanged(message);
@@ -197,8 +232,20 @@ public class DigitalTwinKafkaConsumer {
         }
     }
 
+    private void handleDeviceRegistered(String message) {
+        broadcast("DEVICE_REGISTERED", message);
+    }
+
     private void handleDeviceStatusChanged(String message) {
         broadcast("DEVICE_STATUS_CHANGED", message);
+    }
+
+    private void handleWorkshopCreated(String message) {
+        broadcast("WORKSHOP_CREATED", message);
+    }
+
+    private void handleProductionLineCreated(String message) {
+        broadcast("PRODUCTION_LINE_CREATED", message);
     }
 
     private void handleDevicePositionUpdated(String message) {
@@ -211,6 +258,14 @@ public class DigitalTwinKafkaConsumer {
 
     private void handleAlertCreated(String message) {
         broadcast("ALERT_CREATED", message);
+    }
+
+    private void handleAlertAcknowledged(String message) {
+        broadcast("ALERT_ACKNOWLEDGED", message);
+    }
+
+    private void handleAlertResolved(String message) {
+        broadcast("ALERT_RESOLVED", message);
     }
 
     private void handleProductionOutputUpdated(String message) {
