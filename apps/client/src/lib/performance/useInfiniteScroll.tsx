@@ -29,8 +29,6 @@ async function runFetch(
   try {
     await fetchMore()
   } finally {
-    // A rejected fetchMore must not leave the list stuck in a loading state
-    // or permanently block future refresh/loadMore calls.
     setLoading(false)
     isLoadingRef.current = false
   }
