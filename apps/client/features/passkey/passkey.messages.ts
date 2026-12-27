@@ -3,6 +3,7 @@ export const PASSKEY_MESSAGES = {
   missingRegistrationOptions: '获取注册选项失败',
   missingAuthenticationChallenge: '获取认证 challenge 失败',
   registerPrompt: '请先输入用户名再注册 Passkey',
+  registerInputLabel: '用于标识该凭证的用户名',
   unsupported: '设备不支持 Passkey（需要 iOS 16+）',
   busy: '有其他 Passkey 请求进行中，请稍后再试',
   authFailed: '验证取消或失败，请重试',
