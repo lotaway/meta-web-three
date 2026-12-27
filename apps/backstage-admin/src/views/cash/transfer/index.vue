@@ -2,7 +2,7 @@
 import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCashTransferAPI, updateCashTransferAPI, getCashTransferAPI, listActiveBankAccountsAPI, listCashTransfersAPI, deleteCashTransferAPI, submitCashTransferAPI, approveCashTransferAPI, rejectCashTransferAPI, cancelCashTransferAPI } from '@/apis/cash'
-import type { BankAccount, CashTransfer } from '@/apis/cash'
+import type { BankAccount, CashTransfer, CashTransferPayload } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import { Search, Plus } from '@element-plus/icons-vue'
 
@@ -70,41 +70,41 @@ const handleAdd = async () => {
   }
 }
 
+const getTransferValidationError = (): string | null => {
+  if (!transferForm.fromAccountId || !transferForm.toAccountId || transferForm.amount <= 0 || !transferForm.purpose.trim()) return t('cash.transfer.requiredFields')
+  if (transferForm.fromAccountId === transferForm.toAccountId) return t('cash.transfer.differentAccountsRequired')
+  const accountIds = accounts.value.map(account => account.id)
+  return accountIds.includes(transferForm.fromAccountId) && accountIds.includes(transferForm.toAccountId) ? null : t('cash.transfer.accountUnavailable')
+}
+
+const buildTransferPayload = (): CashTransferPayload => ({
+  fromAccountId: transferForm.fromAccountId!,
+  toAccountId: transferForm.toAccountId!,
+  amount: transferForm.amount,
+  type: transferForm.type,
+  purpose: transferForm.purpose,
+  remark: transferForm.remark
+})
+
+const persistTransfer = async (payload: CashTransferPayload) => {
+  if (editingId.value === null) {
+    await createCashTransferAPI(payload)
+    ElMessage.success(t('cash.transfer.createSuccess'))
+  } else {
+    await updateCashTransferAPI(editingId.value, payload)
+    ElMessage.success(t('cash.transfer.updateSuccess'))
+  }
+  dialogVisible.value = false
+  editingId.value = null
+  await getList()
+}
+
 const handleSave = async () => {
-  if (!transferForm.fromAccountId || !transferForm.toAccountId || transferForm.amount <= 0 || !transferForm.purpose.trim()) {
-    ElMessage.warning(t('cash.transfer.requiredFields'))
-    return
-  }
-  if (transferForm.fromAccountId === transferForm.toAccountId) {
-    ElMessage.warning(t('cash.transfer.differentAccountsRequired'))
-    return
-  }
-  const fromAccount = accounts.value.find(account => account.id === transferForm.fromAccountId)
-  const toAccount = accounts.value.find(account => account.id === transferForm.toAccountId)
-  if (!fromAccount || !toAccount) {
-    ElMessage.warning(t('cash.transfer.accountUnavailable'))
-    return
-  }
+  const validationError = getTransferValidationError()
+  if (validationError) return ElMessage.warning(validationError)
   saveLoading.value = true
   try {
-    const payload = {
-      fromAccountId: fromAccount.id,
-      toAccountId: toAccount.id,
-      amount: transferForm.amount,
-      type: transferForm.type,
-      purpose: transferForm.purpose,
-      remark: transferForm.remark
-    }
-    if (editingId.value === null) {
-      await createCashTransferAPI(payload)
-      ElMessage.success(t('cash.transfer.createSuccess'))
-    } else {
-      await updateCashTransferAPI(editingId.value, payload)
-      ElMessage.success(t('cash.transfer.updateSuccess'))
-    }
-    dialogVisible.value = false
-    editingId.value = null
-    await getList()
+    await persistTransfer(buildTransferPayload())
   } catch (error) {
     console.error('Failed to save cash transfer:', error)
     ElMessage.error(editingId.value === null ? t('cash.transfer.createFailed') : t('cash.transfer.updateFailed'))
