@@ -14,7 +14,6 @@ import {
 
 const { t } = useI18n()
 
-// Types
 interface AIWarehouseRequest {
   id?: number
   warehouseId: number
@@ -34,7 +33,6 @@ interface AICapability {
   enabled: boolean
 }
 
-// Query state
 const listQuery = ref({
   pageNum: 1,
   pageSize: 10,
@@ -45,11 +43,9 @@ const list = ref<AIWarehouseRequest[]>([])
 const listLoading = ref(true)
 const total = ref(0)
 
-// Capability state
 const capabilityList = ref<AICapability[]>([])
 const capabilityLoading = ref(false)
 
-// Dialog state
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const currentRecord = ref<Partial<AIWarehouseRequest>>({
@@ -60,10 +56,8 @@ const currentRecord = ref<Partial<AIWarehouseRequest>>({
   status: 'PENDING'
 })
 
-// Tab state
 const activeTab = ref('requests')
 
-// Methods
 const handleQuery = async () => {
   listLoading.value = true
   try {
