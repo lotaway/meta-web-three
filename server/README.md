@@ -193,6 +193,9 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 - 支付通道集成（微信 / 支付宝 / Stripe）、支付回调与退款
 - 营销活动（优惠券、满减、限时折扣、拼团、秒杀）与营销规则计算
 - **注意**: 订单不直接操作库存，通过事件调用 scm-inventory-service
+- **收货快照**：订单创建必须提供当前用户拥有的 `memberReceiveAddressId`（RPC `shippingAddressId`、GraphQL `shippingAddressId`）；服务端校验地址归属与收件人姓名/电话后，将姓名、电话、省市区、详细地址、邮编复制到订单，不依赖后续用户地址变更。
+- **金额与配送快照**：`tb_order` 保存商品总额、运费、优惠券抵扣、积分抵扣、总折扣和实付金额；发货时保存物流公司、运单号和物流联系电话。
+- **状态兼容**：`order_status` / `order_type_code` 是交易域规范字段；旧管理端 `status` / `order_type` 保留并同步，避免新旧订单入口状态不一致。
 
 ### mall-user-service - 用户服务（mall 域）
 **职责**: 用户体系（合并原 user、user-action、risk-control 服务）
