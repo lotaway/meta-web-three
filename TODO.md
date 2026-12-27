@@ -181,6 +181,7 @@
   - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
 
 - [ ] 清理两个客户端里的代码原则违规项。
+  - 已重构（client）：拆分 checkout action/context 构建与初始化/聚焦刷新 Hook，缩短 checkout screen 和 review payload builder；扫描 `checkout.controller.ts`、`checkout.tsx`、`orders/[id]/review.tsx` 后，函数均不超过 20 行，文件均小于 500 行。
   - 已重构（admin）：按单函数不超过 20 行拆分商品批量操作、银行对账保存/编辑、现金流预测版本/保存、资金划转保存流程；验证这 4 个页面文件均小于 500 行，扫描到的函数均不超过 20 行。
   - 已重构（client/search）：将超过 20 行的 `SearchHistorySection` 拆分为独立 `SearchHistoryTag` 组件，保持历史项展示和点击行为不变。
   - 已重构（admin/i18n）：将 4,000 行级的 `en-US.ts`、`zh-CN.ts` 拆分为按业务域分组的 locale 模块，单个模块均控制在 500 行以内，入口文件只负责组合；同时删除两份 locale 中重复且内容完全相同的 `assetCard` 顶层键。

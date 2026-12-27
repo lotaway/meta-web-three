@@ -330,27 +330,32 @@ async function handlePay(
   }
 }
 
-function createCheckoutActions(state: CheckoutState, checkoutItems: CheckoutItemParam[], userId: number | null, t: Translate) {
-  const context: PaymentContext = {
+function createPaymentContext(state: CheckoutState, checkoutItems: CheckoutItemParam[]): PaymentContext {
+  return {
     checkoutItems,
     selectedAddress: state.selectedAddress,
     selectedCoupon: state.selectedCoupon,
     orderRemark: state.orderRemark,
     selectedMethod: state.selectedMethod
   }
+}
+
+function createPayAction(state: CheckoutState, context: PaymentContext, userId: number | null, t: Translate) {
+  return () => {
+    if (!userId) return Alert.alert(t('common.error'), t('orders.sign_in_to_pay'))
+    return handlePay(state.orderInfo, state.paying, state.setPaying, context, state.setOrderInfo, userId, t)
+  }
+}
+
+function createCheckoutActions(state: CheckoutState, checkoutItems: CheckoutItemParam[], userId: number | null, t: Translate) {
+  const context = createPaymentContext(state, checkoutItems)
   return {
     onSelectMethod: state.setSelectedMethod,
     onSelectCoupon: (coupon: AvailableCoupon) => selectCoupon(coupon, state.setSelectedCoupon, state.setCouponModalVisible),
     onClearCoupon: () => state.setSelectedCoupon(null),
     onOpenCouponSelector: () => openCouponSelector(state.setLoadingCoupons, state.setAvailableCoupons, state.setCouponModalVisible, t),
     onCloseCouponModal: () => state.setCouponModalVisible(false),
-    onPay: () => {
-      if (!userId) {
-        Alert.alert(t('common.error'), t('orders.sign_in_to_pay'))
-        return
-      }
-      return handlePay(state.orderInfo, state.paying, state.setPaying, context, state.setOrderInfo, userId, t)
-    }
+    onPay: createPayAction(state, context, userId, t)
   }
 }
 
@@ -373,16 +378,14 @@ function useCheckoutState(): CheckoutState {
   }
 }
 
-export function useCheckoutController() {
-  const { items: itemsParam, orderId: orderIdParam } = useLocalSearchParams<{ items?: string; orderId?: string | string[] }>()
-  const { userId, isLoading: authLoading } = useAuth()
-  const { t } = useTranslation()
-  const colors = Colors[useColorScheme() ?? 'light']
-  const checkoutItems = useMemo(() => parseCheckoutItems(itemsParam), [itemsParam])
-  const existingOrderId = parseOrderId(orderIdParam)
-  const state = useCheckoutState()
-  const initialLoadCompleted = useRef(false)
+async function loadNewCheckout(checkoutItems: CheckoutItemParam[], state: CheckoutState, userId: number, t: Translate, initialLoadCompleted: React.MutableRefObject<boolean>) {
+  const address = await loadDefaultAddress(userId, t)
+  state.setSelectedAddress(address)
+  await loadOrder(checkoutItems, address, state.setOrderInfo, state.setLoading, userId, t)
+  initialLoadCompleted.current = true
+}
 
+function useCheckoutInitialLoad(authLoading: boolean, userId: number | null, existingOrderId: number | null, checkoutItems: CheckoutItemParam[], state: CheckoutState, initialLoadCompleted: React.MutableRefObject<boolean>, t: Translate) {
   useEffect(() => {
     if (authLoading) return
     if (!userId) {
@@ -395,20 +398,28 @@ export function useCheckoutController() {
       void loadExistingOrder(existingOrderId, state.setOrderInfo, state.setLoading, userId, t)
       return
     }
-    void (async () => {
-      const address = await loadDefaultAddress(userId, t)
-      state.setSelectedAddress(address)
-      await loadOrder(checkoutItems, address, state.setOrderInfo, state.setLoading, userId, t)
-      initialLoadCompleted.current = true
-    })()
+    void loadNewCheckout(checkoutItems, state, userId, t, initialLoadCompleted)
   }, [authLoading, userId, existingOrderId, checkoutItems, state.setLoading, state.setOrderInfo, state.setSelectedAddress, t])
+}
 
+function useCheckoutFocusRefresh(authLoading: boolean, userId: number | null, existingOrderId: number | null, initialLoadCompleted: React.MutableRefObject<boolean>, setSelectedAddress: CheckoutState['setSelectedAddress'], t: Translate) {
   useFocusEffect(useCallback(() => {
-    if (initialLoadCompleted.current && !authLoading && userId && !existingOrderId) {
-      void loadDefaultAddress(userId, t).then(state.setSelectedAddress)
-    }
-  }, [authLoading, userId, existingOrderId, state.setSelectedAddress, t]))
+    if (!initialLoadCompleted.current || authLoading || !userId || existingOrderId) return
+    void loadDefaultAddress(userId, t).then(setSelectedAddress)
+  }, [authLoading, userId, existingOrderId, setSelectedAddress, t]))
+}
 
+export function useCheckoutController() {
+  const { items: itemsParam, orderId: orderIdParam } = useLocalSearchParams<{ items?: string; orderId?: string | string[] }>()
+  const { userId, isLoading: authLoading } = useAuth()
+  const { t } = useTranslation()
+  const colors = Colors[useColorScheme() ?? 'light']
+  const checkoutItems = useMemo(() => parseCheckoutItems(itemsParam), [itemsParam])
+  const existingOrderId = parseOrderId(orderIdParam)
+  const state = useCheckoutState()
+  const initialLoadCompleted = useRef(false)
+  useCheckoutInitialLoad(authLoading, userId, existingOrderId, checkoutItems, state, initialLoadCompleted, t)
+  useCheckoutFocusRefresh(authLoading, userId, existingOrderId, initialLoadCompleted, state.setSelectedAddress, t)
   const actions = createCheckoutActions(state, checkoutItems, userId, t)
   return { colors, checkoutItems, state, actions, isExistingOrder: existingOrderId !== null }
 }

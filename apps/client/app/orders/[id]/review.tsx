@@ -31,15 +31,7 @@ interface OrderItem {
   productPic: string
 }
 
-function buildCommentPayload(
-  userId: number,
-  productId: number,
-  productName: string,
-  rating: number,
-  content: string,
-  images: string[],
-  productAttr: string
-) {
+function buildCommentPayload(userId: number, productId: number, productName: string, rating: number, content: string, images: string[], productAttr: string) {
   return {
     xUserId: userId,
     commentParam: {

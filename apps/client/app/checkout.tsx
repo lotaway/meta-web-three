@@ -76,26 +76,19 @@ function CheckoutMessage({ colors, message }: { colors: CheckoutColors; message:
   )
 }
 
+function getCheckoutMessage(loading: boolean, hasOrder: boolean, colors: CheckoutColors, t: ReturnType<typeof useTranslation>['t']) {
+  if (loading) return <CheckoutMessage colors={colors} message={t('common.loading')} />
+  if (!hasOrder) return <CheckoutMessage colors={colors} message={t('orders.not_found')} />
+  return null
+}
+
 export default function CheckoutScreen() {
   const { t } = useTranslation()
-  const { colors, checkoutItems, state, actions, isExistingOrder } = useCheckoutController()
-  if (state.loading) {
-    return <CheckoutMessage colors={colors} message={t('common.loading')} />
-  }
-  if (!state.orderInfo) {
-    return <CheckoutMessage colors={colors} message={t('orders.not_found')} />
-  }
-  return (
-    <CheckoutView
-      {...state}
-      {...actions}
-      colors={colors}
-      checkoutItems={checkoutItems}
-      isExistingOrder={isExistingOrder}
-      orderInfo={state.orderInfo}
-      onSelectAddress={() => router.push('/address/list?source=checkout')}
-    />
-  )
+  const controller = useCheckoutController()
+  const { colors, checkoutItems, state, actions, isExistingOrder } = controller
+  const message = getCheckoutMessage(state.loading, Boolean(state.orderInfo), colors, t)
+  if (message) return message
+  return <CheckoutView {...state} {...actions} colors={colors} checkoutItems={checkoutItems} isExistingOrder={isExistingOrder} orderInfo={state.orderInfo!} onSelectAddress={() => router.push('/address/list?source=checkout')} />
 }
 
 const styles = StyleSheet.create({
