@@ -10,10 +10,8 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route object
 const router = useRouter()
 
-// Default processing status
 const defaultStatusOptions = [
   {
     label: '待处理',
@@ -33,22 +31,15 @@ const defaultStatusOptions = [
   }
 ]
 
-// List query params
 const listQuery = ref<ReturnApplyQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-// Status options
 const statusOptions = ref(Object.assign({}, defaultStatusOptions))
-// List data
 const list = ref<OmsOrderReturnApply[]>([])
-// Total
 const total = ref(0)
-// Loading state
 const listLoading = ref(false)
-// Multi-select data
 const multipleSelection = ref<OmsOrderReturnApply[]>([])
-// Get list
 const getList = async () => {
   listLoading.value = true
   const res = await getReturnApplyListAPI(listQuery.value)
@@ -57,14 +48,11 @@ const getList = async () => {
   total.value = res.data.total
 }
 
-// Get list after mount
 onMounted(() => {
   getList()
 })
 
-// Operation type
 const operateType = ref()
-// Operation options
 const operateOptions = ref([
   {
     label: "批量删除",
@@ -72,33 +60,27 @@ const operateOptions = ref([
   }
 ])
 
-// Format status
 const formatStatus = (status: number) => {
   return defaultStatusOptions.find(item => item.value === status)?.label
 }
 
-// Format refund amount
 const formatReturnAmount = (row: OmsOrderReturnApply) => {
   return row.productRealPrice * row.productCount
 }
 
-// Handle selection change
 const handleSelectionChange = (val: OmsOrderReturnApply[]) => {
   multipleSelection.value = val
 }
 
-// Reset search
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
 }
 
-// Search list
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
   getList()
 }
 
-// View details
 const handleViewDetail = (index: number, row: OmsOrderReturnApply) => {
   router.push({ path: '/oms/returnApplyDetail', query: { id: row.id } })
 }
@@ -117,7 +99,6 @@ const batchDeleteReturnApply = async () => {
   })
 }
 
-// Batch operations
 const handleBatchOperate = async () => {
   if (!multipleSelection.value || multipleSelection.value.length < 1) {
     ElMessage({
@@ -132,19 +113,16 @@ const handleBatchOperate = async () => {
   }
 }
 
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
 
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
-
 
 </script>
 
