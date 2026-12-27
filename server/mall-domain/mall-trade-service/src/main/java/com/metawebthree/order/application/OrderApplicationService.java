@@ -146,7 +146,7 @@ public class OrderApplicationService {
                 .orderAmount(payable)
                 .totalAmount(subtotal)
                 .freightAmount(BigDecimal.ZERO)
-                .promotionAmount(totalDiscount)
+                .promotionAmount(discounts.couponDiscount)
                 .integrationAmount(discounts.pointsDiscount)
                 .couponAmount(discounts.couponDiscount)
                 .discountAmount(totalDiscount)
