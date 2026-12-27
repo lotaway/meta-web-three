@@ -62,13 +62,17 @@ public class MqttCommandAckIngestService {
                 case "FAILED" -> false;
                 default -> throw new IllegalArgumentException("Unsupported command acknowledgement status");
             };
-            scadaDomainService.processCommandResponse(
+            boolean updated = scadaDomainService.processCommandResponse(
                 acknowledgement.commandCode(),
                 acknowledgement.equipmentCode(),
                 success,
                 acknowledgement.resultMessage());
-            log.info("Processed command acknowledgement {} for {} with status {}",
-                acknowledgement.commandCode(), acknowledgement.equipmentCode(), acknowledgement.status());
+            if (updated) {
+                log.info("Processed command acknowledgement {} for {} with status {}",
+                    acknowledgement.commandCode(), acknowledgement.equipmentCode(), acknowledgement.status());
+            } else {
+                log.debug("Ignored duplicate or unknown command acknowledgement {}", acknowledgement.commandCode());
+            }
         } catch (JsonProcessingException | IllegalArgumentException | SecurityException | IllegalStateException e) {
             log.error("Rejected MQTT command acknowledgement from {}", topic, e);
         }
