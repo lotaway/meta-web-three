@@ -418,5 +418,5 @@
   - 已修复：新增 `mes_scada_device_command` 建表定义及增量 SQL，字段与 `ScadaDeviceCommandDO` 对齐，增加 commandCode 唯一约束及设备/状态查询索引；此前 DO 已引用该表，但仓库 schema 与迁移目录均缺少建表语句。
   - 已实现：SCADA 命令增加 `publish_attempts`、`last_publish_attempt_at`、`last_publish_error` 持久化字段；MQTT 发布返回失败或抛出异常时，命令保持 PENDING 并保存尝试次数、时间和错误原因；MQTT publish 异常不再降级为无原因的 false。更新了增量迁移、初始化 schema、领域实体与持久化映射。
   - 设计约束：暂不自动重发。当前设备侧尚未证明会按 `commandCode` 去重；在设备端幂等协议落地前自动重试可能导致 START/STOP/SET_PARAMETER 等命令重复执行。
-- 遗留（HIGH）：已补齐服务端 protocolVersion=1 命令 envelope（含稳定 `commandCode`）与 `/command/ack` QoS 1 消费；ACK 按 commandCode + equipmentCode 校验，重复同结果 ACK 幂等，冲突 ACK 不覆盖终态，发布状态更新使用条件 SQL 避免迟到 ACK 被 SENT 覆盖。已记录设备端协议：持久化 commandCode、重复命令返回原 ACK、不重复执行、先持久化结果再发布 ACK。遗留：设备固件/边缘网关尚未实现或验证该协议；在真实设备完成幂等确认前不启用命令自动重试、DLQ 或人工重放。
+- 遗留（HIGH）：已补齐服务端 protocolVersion=1 命令 envelope（含稳定 `commandCode`）与 `/command/ack` QoS 1 消费；ACK 按 commandCode + equipmentCode 校验，重复同结果 ACK 幂等，冲突 ACK 不覆盖终态，发布端等待 broker QoS 1 PUBACK 后才标记 SENT，发布状态更新使用条件 SQL 避免迟到 ACK 被 SENT 覆盖。已记录设备端协议：持久化 commandCode、重复命令返回原 ACK、不重复执行、先持久化结果再发布 ACK。遗留：设备固件/边缘网关尚未实现或验证该协议；在真实设备完成幂等确认前不启用命令自动重试、DLQ 或人工重放。
   - 测试任务：模拟 ACK 在 publish 返回前到达、重复相同 ACK、冲突 ACK、设备编码不匹配、QoS 1 未确认重投，以及设备端持久化 commandCode 后重复收到命令不重复执行；真实设备/边缘网关联调通过前，不关闭本项。
