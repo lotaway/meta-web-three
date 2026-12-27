@@ -332,6 +332,7 @@ public class OrderRpcService implements OrderService {
                             .eq(OrderDO::getId, request.getOrderId())
                             .eq(OrderDO::getOrderStatus, "CREATED")
                             .set(OrderDO::getOrderStatus, "PAID")
+                            .set(OrderDO::getLegacyStatus, OrderDO.toLegacyStatus("PAID"))
                             .set(OrderDO::getPaymentTime, LocalDateTime.now())
                             .set(OrderDO::getPaymentType, request.getPayType()));
             if (updated > 0) {
