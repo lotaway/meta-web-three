@@ -12,6 +12,7 @@ import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import { PasskeyStatusNotice } from '@/features/passkey/PasskeyStatusNotice'
 import { usePasskey } from '@/hooks/usePasskey'
 import { FEATURE_PASSKEY_ENABLED } from '@/constants/Features'
+import type { PasskeyStatus } from '@/features/passkey/passkey.types'
 
 type Props = {
   userId?: number
@@ -46,7 +47,7 @@ function PasskeyDemoHeader() {
   )
 }
 
-function RegisterActionButton({ status, onRegister }: { status: any; onRegister: () => void }) {
+function RegisterActionButton({ status, onRegister }: { status: PasskeyStatus; onRegister: () => void }) {
   return (
     <PasskeyActionButton
       label={PASSKEY_MESSAGES.registerButton}
@@ -63,7 +64,7 @@ function RegisterActionButton({ status, onRegister }: { status: any; onRegister:
 function RegisterSection({ inputName, setInputName, status, onRegister }: {
   inputName: string;
   setInputName: (name: string) => void;
-  status: any;
+  status: PasskeyStatus;
   onRegister: () => void;
 }) {
   return (
@@ -73,7 +74,8 @@ function RegisterSection({ inputName, setInputName, status, onRegister }: {
         style={passkeyStyles.input}
         value={inputName}
         onChangeText={setInputName}
-        placeholder="用于标识该凭证的用户名"
+        placeholder={PASSKEY_MESSAGES.registerInputLabel}
+        accessibilityLabel={PASSKEY_MESSAGES.registerInputLabel}
         placeholderTextColor="#b0b3ba"
         editable={status !== 'loading'}
       />
@@ -82,7 +84,7 @@ function RegisterSection({ inputName, setInputName, status, onRegister }: {
   )
 }
 
-function LoginSection({ status, onLogin }: { status: any; onLogin: () => void }) {
+function LoginSection({ status, onLogin }: { status: PasskeyStatus; onLogin: () => void }) {
   return (
     <View style={passkeyStyles.section}>
       <Text style={passkeyStyles.sectionLabel}>{PASSKEY_MESSAGES.loginSection}</Text>
@@ -103,7 +105,7 @@ function RegisterArea({ userId, inputName, setInputName, status, onRegister }: {
   userId?: number;
   inputName: string;
   setInputName: (name: string) => void;
-  status: any;
+  status: PasskeyStatus;
   onRegister: () => void;
 }) {
   if (userId === undefined) return null
@@ -119,7 +121,7 @@ function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage
   userId?: number;
   inputName: string;
   setInputName: (name: string) => void;
-  status: any;
+  status: PasskeyStatus;
   errorMessage: string | null;
   token: string | null;
   onRegister: () => void;
