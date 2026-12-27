@@ -1,7 +1,6 @@
 import http from '@/utils/http'
 import type { CommonResult } from '@/types/common'
 
-// Report Types
 export interface BalanceSheetReport {
   asOfDate: string
   totalAssets: number
@@ -90,7 +89,6 @@ export interface TrialBalanceItem {
   debitCredit: string
 }
 
-// Balance Sheet APIs
 export const getBalanceSheet = (asOfDate: string) => {
   return http<CommonResult<BalanceSheetReport>>({
     url: '/api/finance/reports/balance-sheet',
@@ -99,7 +97,6 @@ export const getBalanceSheet = (asOfDate: string) => {
   })
 }
 
-// Income Statement APIs
 export const getIncomeStatement = (startDate: string, endDate: string) => {
   return http<CommonResult<IncomeStatementReport>>({
     url: '/api/finance/reports/income-statement',
@@ -108,7 +105,6 @@ export const getIncomeStatement = (startDate: string, endDate: string) => {
   })
 }
 
-// Trial Balance APIs
 export const getTrialBalance = (asOfDate: string) => {
   return http<CommonResult<TrialBalanceReport>>({
     url: '/api/finance/reports/trial-balance',
@@ -117,7 +113,6 @@ export const getTrialBalance = (asOfDate: string) => {
   })
 }
 
-// Export APIs
 export const exportBalanceSheet = (asOfDate: string) => {
   return http<Blob>({
     url: '/api/finance/reports/balance-sheet/export',
