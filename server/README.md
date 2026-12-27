@@ -46,6 +46,11 @@ SERVER_PORT_OFFSET=1000 ./run-server.sh               # 全量服务同样偏移
 网关与服务之间按 Zookeeper 服务名（`spring.application.name`）路由，与 HTTP 端口无关，
 因此偏移不会影响服务发现。
 
+Docker Compose 保持容器内 Gateway 端口固定为 `10081`，仅允许覆盖宿主机映射端口：
+在根目录 `.env` 设置 `GATEWAY_HOST_PORT=11081` 即可使用 `11081:10081`。
+`SERVER_PORT_OFFSET` 仅用于 `run-server.sh` / `run-mall-server.sh` 直接启动本机 Java 进程；
+Compose 不对容器内服务端口做算术偏移，避免破坏服务间的固定端口与健康检查。
+
 Docker / Compose 构建（上下文为**仓库根目录**）：
 
 ```bash
