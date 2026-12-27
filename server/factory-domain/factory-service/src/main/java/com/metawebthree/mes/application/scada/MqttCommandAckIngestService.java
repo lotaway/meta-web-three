@@ -44,34 +44,34 @@ public class MqttCommandAckIngestService {
     }
 
     private void handleMessage(String topic, String payload) {
-        CommandAcknowledgement acknowledgement;
         try {
-            acknowledgement = objectMapper.readValue(payload, CommandAcknowledgement.class);
-        } catch (JsonProcessingException e) {
-            throw new IllegalArgumentException("Invalid MQTT command acknowledgement payload", e);
+            CommandAcknowledgement acknowledgement =
+                objectMapper.readValue(payload, CommandAcknowledgement.class);
+            if (acknowledgement == null || acknowledgement.protocolVersion() != 1
+                || acknowledgement.commandCode() == null || acknowledgement.commandCode().isBlank()
+                || acknowledgement.equipmentCode() == null || acknowledgement.equipmentCode().isBlank()
+                || acknowledgement.status() == null || acknowledgement.status().isBlank()) {
+                throw new IllegalArgumentException("MQTT command acknowledgement is missing required identity fields");
+            }
+            String topicEquipmentCode = equipmentCodeFromTopic(topic);
+            if (!topicEquipmentCode.equals(acknowledgement.equipmentCode())) {
+                throw new SecurityException("MQTT acknowledgement equipment does not match its topic");
+            }
+            boolean success = switch (acknowledgement.status().toUpperCase(Locale.ROOT)) {
+                case "EXECUTED" -> true;
+                case "FAILED" -> false;
+                default -> throw new IllegalArgumentException("Unsupported command acknowledgement status");
+            };
+            scadaDomainService.processCommandResponse(
+                acknowledgement.commandCode(),
+                acknowledgement.equipmentCode(),
+                success,
+                acknowledgement.resultMessage());
+            log.info("Processed command acknowledgement {} for {} with status {}",
+                acknowledgement.commandCode(), acknowledgement.equipmentCode(), acknowledgement.status());
+        } catch (JsonProcessingException | IllegalArgumentException | SecurityException | IllegalStateException e) {
+            log.error("Rejected MQTT command acknowledgement from {}", topic, e);
         }
-        if (acknowledgement == null || acknowledgement.protocolVersion() != 1
-            || acknowledgement.commandCode() == null || acknowledgement.commandCode().isBlank()
-            || acknowledgement.equipmentCode() == null || acknowledgement.equipmentCode().isBlank()
-            || acknowledgement.status() == null || acknowledgement.status().isBlank()) {
-            throw new IllegalArgumentException("MQTT command acknowledgement is missing required identity fields");
-        }
-        String topicEquipmentCode = equipmentCodeFromTopic(topic);
-        if (!topicEquipmentCode.equals(acknowledgement.equipmentCode())) {
-            throw new SecurityException("MQTT acknowledgement equipment does not match its topic");
-        }
-        boolean success = switch (acknowledgement.status().toUpperCase(Locale.ROOT)) {
-            case "EXECUTED" -> true;
-            case "FAILED" -> false;
-            default -> throw new IllegalArgumentException("Unsupported command acknowledgement status");
-        };
-        scadaDomainService.processCommandResponse(
-            acknowledgement.commandCode(),
-            acknowledgement.equipmentCode(),
-            success,
-            acknowledgement.resultMessage());
-        log.info("Processed command acknowledgement {} for {} with status {}",
-            acknowledgement.commandCode(), acknowledgement.equipmentCode(), acknowledgement.status());
     }
 
     private String equipmentCodeFromTopic(String topic) {
