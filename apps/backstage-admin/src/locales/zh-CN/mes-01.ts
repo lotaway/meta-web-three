@@ -1,6 +1,6 @@
 export default {
   mes: {
-title: '制造执行',
+    title: '制造执行',
     processRoute: {
       title: '工艺路线',
       form: '工艺路线表单',
