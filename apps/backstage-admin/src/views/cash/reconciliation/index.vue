@@ -2,7 +2,7 @@
 import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createBankReconciliationAPI, updateBankReconciliationAPI, getBankReconciliationAPI, listActiveBankAccountsAPI, listBankReconciliationsAPI, deleteBankReconciliationAPI, submitBankReconciliationAPI, approveBankReconciliationAPI } from '@/apis/cash'
-import type { BankAccount, BankReconciliation } from '@/apis/cash'
+import type { BankAccount, BankReconciliation, BankReconciliationPayload } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import { Search, Plus } from '@element-plus/icons-vue'
 
@@ -60,51 +60,44 @@ const handleAdd = async () => {
   }
 }
 
+const getReconciliationValidationError = (): string | null => {
+  if (!reconciliationForm.bankAccountId || !reconciliationForm.statementDate || !reconciliationForm.statementEndDate || reconciliationForm.bankBalance < 0 || reconciliationForm.bookBalance < 0) return t('cash.reconciliation.requiredFields')
+  if (reconciliationForm.statementDate > reconciliationForm.statementEndDate) return t('cash.reconciliation.invalidDateRange')
+  const invalidItem = reconciliationForm.items.some(item => !item.itemType.trim() || !item.itemDate || item.bankAmount < 0 || item.bookAmount < 0 || item.itemDate < reconciliationForm.statementDate || item.itemDate > reconciliationForm.statementEndDate)
+  if (invalidItem) return t('cash.reconciliation.invalidItem')
+  if (!accounts.value.some(item => item.id === reconciliationForm.bankAccountId)) return t('cash.reconciliation.accountUnavailable')
+  return null
+}
+
+const buildReconciliationPayload = (): BankReconciliationPayload => ({
+  bankAccountId: reconciliationForm.bankAccountId!,
+  statementDate: reconciliationForm.statementDate,
+  statementEndDate: reconciliationForm.statementEndDate,
+  bankBalance: reconciliationForm.bankBalance,
+  bookBalance: reconciliationForm.bookBalance,
+  remark: reconciliationForm.remark,
+  items: reconciliationForm.items
+})
+
+const persistReconciliation = async (payload: BankReconciliationPayload) => {
+  if (editingId.value === null) {
+    await createBankReconciliationAPI(payload)
+    ElMessage.success(t('cash.reconciliation.createSuccess'))
+  } else {
+    await updateBankReconciliationAPI(editingId.value, payload)
+    ElMessage.success(t('cash.reconciliation.updateSuccess'))
+  }
+  dialogVisible.value = false
+  editingId.value = null
+  await getList()
+}
+
 const handleSave = async () => {
-  if (!reconciliationForm.bankAccountId || !reconciliationForm.statementDate
-      || !reconciliationForm.statementEndDate || reconciliationForm.bankBalance < 0
-      || reconciliationForm.bookBalance < 0) {
-    ElMessage.warning(t('cash.reconciliation.requiredFields'))
-    return
-  }
-  if (reconciliationForm.statementDate > reconciliationForm.statementEndDate) {
-    ElMessage.warning(t('cash.reconciliation.invalidDateRange'))
-    return
-  }
-  const invalidItem = reconciliationForm.items.some(item =>
-    !item.itemType.trim() || !item.itemDate || item.bankAmount < 0 || item.bookAmount < 0
-    || item.itemDate < reconciliationForm.statementDate || item.itemDate > reconciliationForm.statementEndDate
-  )
-  if (invalidItem) {
-    ElMessage.warning(t('cash.reconciliation.invalidItem'))
-    return
-  }
-  const account = accounts.value.find(item => item.id === reconciliationForm.bankAccountId)
-  if (!account) {
-    ElMessage.warning(t('cash.reconciliation.accountUnavailable'))
-    return
-  }
+  const validationError = getReconciliationValidationError()
+  if (validationError) return ElMessage.warning(validationError)
   saveLoading.value = true
   try {
-    const payload = {
-      bankAccountId: account.id,
-      statementDate: reconciliationForm.statementDate,
-      statementEndDate: reconciliationForm.statementEndDate,
-      bankBalance: reconciliationForm.bankBalance,
-      bookBalance: reconciliationForm.bookBalance,
-      remark: reconciliationForm.remark,
-      items: reconciliationForm.items
-    }
-    if (editingId.value === null) {
-      await createBankReconciliationAPI(payload)
-      ElMessage.success(t('cash.reconciliation.createSuccess'))
-    } else {
-      await updateBankReconciliationAPI(editingId.value, payload)
-      ElMessage.success(t('cash.reconciliation.updateSuccess'))
-    }
-    dialogVisible.value = false
-    editingId.value = null
-    await getList()
+    await persistReconciliation(buildReconciliationPayload())
   } catch (error) {
     console.error('Failed to save reconciliation:', error)
     ElMessage.error(editingId.value === null ? t('cash.reconciliation.createFailed') : t('cash.reconciliation.updateFailed'))
@@ -113,32 +106,32 @@ const handleSave = async () => {
   }
 }
 
+const populateReconciliationForm = (reconciliation: BankReconciliation) => {
+  Object.assign(reconciliationForm, {
+    bankAccountId: reconciliation.bankAccountId,
+    statementDate: reconciliation.statementDate,
+    statementEndDate: reconciliation.statementEndDate,
+    bankBalance: reconciliation.bankBalance,
+    bookBalance: reconciliation.bookBalance,
+    remark: reconciliation.remark || '',
+    items: (reconciliation.items || []).map(item => ({
+      itemType: item.itemType,
+      itemNo: item.itemNo || '',
+      itemDate: item.itemDate,
+      bankAmount: item.bankAmount,
+      bookAmount: item.bookAmount,
+      description: item.description || '',
+      remark: item.remark || ''
+    }))
+  })
+}
+
 const handleEdit = async (row: BankReconciliation) => {
   try {
-    const [accountResponse, reconciliationResponse] = await Promise.all([
-      listActiveBankAccountsAPI(),
-      getBankReconciliationAPI(row.id)
-    ])
+    const [accountResponse, reconciliationResponse] = await Promise.all([listActiveBankAccountsAPI(), getBankReconciliationAPI(row.id)])
     accounts.value = accountResponse.data || []
-    const reconciliation = reconciliationResponse.data
-    editingId.value = reconciliation.id
-    Object.assign(reconciliationForm, {
-      bankAccountId: reconciliation.bankAccountId,
-      statementDate: reconciliation.statementDate,
-      statementEndDate: reconciliation.statementEndDate,
-      bankBalance: reconciliation.bankBalance,
-      bookBalance: reconciliation.bookBalance,
-      remark: reconciliation.remark || '',
-      items: (reconciliation.items || []).map(item => ({
-        itemType: item.itemType,
-        itemNo: item.itemNo || '',
-        itemDate: item.itemDate,
-        bankAmount: item.bankAmount,
-        bookAmount: item.bookAmount,
-        description: item.description || '',
-        remark: item.remark || ''
-      }))
-    })
+    editingId.value = reconciliationResponse.data.id
+    populateReconciliationForm(reconciliationResponse.data)
     dialogVisible.value = true
   } catch (error) {
     console.error('Failed to load reconciliation for editing:', error)

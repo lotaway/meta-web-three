@@ -172,28 +172,28 @@ const batchOperationHandlers: Record<string, (ids: number[]) => Promise<void>> =
   [operates.value[6]!.value]: ids => updateDeleteStatus(1, ids)
 }
 
+const confirmBatchOperation = () => ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
+  type: 'warning'
+})
+
+const getSelectedProductIds = () => multipleSelection.value.map(item => item.id!)
+
+const executeBatchOperation = async (ids: number[]) => {
+  const handler = batchOperationHandlers[operateType.value]
+  if (handler) await handler(ids)
+}
+
 const handleBatchOperate = async () => {
-  if (!operateType.value) {
-    showOperationMessage(t('message.selectOperationType'), 'warning')
-    return
-  }
-  if (!multipleSelection.value || multipleSelection.value.length < 1) {
-    showOperationMessage(t('message.selectOperateProduct'), 'warning')
-    return
-  }
+  if (!operateType.value) return showOperationMessage(t('message.selectOperationType'), 'warning')
+  if (!multipleSelection.value.length) return showOperationMessage(t('message.selectOperateProduct'), 'warning')
   try {
-    await ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmBatchOperation()
   } catch {
     return
   }
-  const ids = multipleSelection.value.map(item => item.id!)
-  const handler = batchOperationHandlers[operateType.value]
-  if (!handler) return
-  await handler(ids)
+  await executeBatchOperation(getSelectedProductIds())
   await getList()
 }
 

@@ -2,7 +2,7 @@
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCashFlowForecastAPI, createCashFlowForecastVersionAPI, getCashFlowForecastAPI, getCashFlowForecastVersionsAPI, listCashFlowForecastsAPI, deleteCashFlowForecastAPI } from '@/apis/cash'
-import type { CashFlowForecast } from '@/apis/cash'
+import type { CashFlowForecast, CashFlowForecastPayload, ForecastItem, ForecastItemInput } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 import { Plus } from '@element-plus/icons-vue'
 
@@ -62,30 +62,35 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
+const toForecastItemInput = (item: ForecastItem): ForecastItemInput => ({
+  categoryCode: item.categoryCode,
+  categoryName: item.categoryName,
+  flowDirection: item.flowDirection as 'INFLOW' | 'OUTFLOW',
+  amount: item.amount,
+  predictedDate: item.predictedDate,
+  description: item.description || '',
+  confidenceLevel: item.confidenceLevel ?? 100,
+  remark: item.remark || ''
+})
+
+const populateForecastForm = (forecast: CashFlowForecast) => {
+  editingSourceId.value = forecast.id
+  Object.assign(forecastForm, {
+    forecastDate: forecast.forecastDate,
+    startDate: forecast.startDate,
+    endDate: forecast.endDate,
+    currency: forecast.currency,
+    openingBalance: forecast.openingBalance,
+    remark: forecast.remark || '',
+    items: (forecast.items || []).map(toForecastItemInput)
+  })
+}
+
 const handleCreateVersion = async (row: CashFlowForecast) => {
   detailLoading.value = true
   try {
     const response = await getCashFlowForecastAPI(row.id)
-    const forecast = response.data
-    editingSourceId.value = forecast.id
-    Object.assign(forecastForm, {
-      forecastDate: forecast.forecastDate,
-      startDate: forecast.startDate,
-      endDate: forecast.endDate,
-      currency: forecast.currency,
-      openingBalance: forecast.openingBalance,
-      remark: forecast.remark || '',
-      items: (forecast.items || []).map(item => ({
-        categoryCode: item.categoryCode,
-        categoryName: item.categoryName,
-        flowDirection: item.flowDirection as 'INFLOW' | 'OUTFLOW',
-        amount: item.amount,
-        predictedDate: item.predictedDate,
-        description: item.description || '',
-        confidenceLevel: item.confidenceLevel ?? 100,
-        remark: item.remark || ''
-      }))
-    })
+    populateForecastForm(response.data)
     dialogVisible.value = true
   } catch (error) {
     console.error('Failed to load forecast for versioning:', error)
@@ -119,40 +124,36 @@ const handleAddItem = () => {
   })
 }
 
+const getForecastValidationError = (): string | null => {
+  if (!forecastForm.forecastDate || !forecastForm.startDate || !forecastForm.endDate || forecastForm.startDate > forecastForm.endDate || forecastForm.openingBalance < 0) return t('cash.forecast.requiredFields')
+  const invalidItem = forecastForm.items.some(item => !item.categoryCode.trim() || !item.categoryName.trim() || !item.predictedDate || item.amount < 0 || item.predictedDate < forecastForm.startDate || item.predictedDate > forecastForm.endDate)
+  return invalidItem ? t('cash.forecast.invalidItem') : null
+}
+
+const buildForecastPayload = (): CashFlowForecastPayload => ({
+  forecastDate: forecastForm.forecastDate,
+  startDate: forecastForm.startDate,
+  endDate: forecastForm.endDate,
+  currency: forecastForm.currency || 'CNY',
+  openingBalance: forecastForm.openingBalance,
+  remark: forecastForm.remark,
+  items: forecastForm.items
+})
+
+const persistForecast = async (payload: CashFlowForecastPayload) => {
+  if (editingSourceId.value === null) await createCashFlowForecastAPI(payload)
+  else await createCashFlowForecastVersionAPI(editingSourceId.value, payload)
+  ElMessage.success(t('cash.forecast.createSuccess'))
+  dialogVisible.value = false
+  await getList()
+}
+
 const handleCreate = async () => {
-  if (!forecastForm.forecastDate || !forecastForm.startDate || !forecastForm.endDate
-      || forecastForm.startDate > forecastForm.endDate || forecastForm.openingBalance < 0) {
-    ElMessage.warning(t('cash.forecast.requiredFields'))
-    return
-  }
-  const invalidItem = forecastForm.items.some(item =>
-    !item.categoryCode.trim() || !item.categoryName.trim() || !item.predictedDate
-    || item.amount < 0 || item.predictedDate < forecastForm.startDate
-    || item.predictedDate > forecastForm.endDate
-  )
-  if (invalidItem) {
-    ElMessage.warning(t('cash.forecast.invalidItem'))
-    return
-  }
+  const validationError = getForecastValidationError()
+  if (validationError) return ElMessage.warning(validationError)
   saveLoading.value = true
   try {
-    const payload = {
-      forecastDate: forecastForm.forecastDate,
-      startDate: forecastForm.startDate,
-      endDate: forecastForm.endDate,
-      currency: forecastForm.currency || 'CNY',
-      openingBalance: forecastForm.openingBalance,
-      remark: forecastForm.remark,
-      items: forecastForm.items
-    }
-    if (editingSourceId.value === null) {
-      await createCashFlowForecastAPI(payload)
-    } else {
-      await createCashFlowForecastVersionAPI(editingSourceId.value, payload)
-    }
-    ElMessage.success(t('cash.forecast.createSuccess'))
-    dialogVisible.value = false
-    await getList()
+    await persistForecast(buildForecastPayload())
   } catch (error) {
     console.error('Failed to save forecast:', error)
     ElMessage.error(t('cash.forecast.createFailed'))
