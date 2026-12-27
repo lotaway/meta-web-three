@@ -346,6 +346,19 @@ function HistorySectionHeader({ colors, clearHistory, t }: SearchViewProps) {
   )
 }
 
+function SearchHistoryTag({ item, colors, handleSearch }: Pick<SearchViewProps, 'colors' | 'handleSearch'> & { item: string }) {
+  return (
+    <TouchableOpacity
+      style={[styles.historyTag, { backgroundColor: colors.card, borderColor: colors.border }]}
+      onPress={() => handleSearch(item)}
+      accessibilityRole="button"
+      accessibilityLabel={item}
+    >
+      <Text style={[styles.historyTagText, { color: colors.text }]}>{item}</Text>
+    </TouchableOpacity>
+  )
+}
+
 function SearchHistorySection(props: SearchViewProps) {
   const { searchHistory, colors, handleSearch } = props
   if (searchHistory.length === 0) return null
@@ -354,14 +367,7 @@ function SearchHistorySection(props: SearchViewProps) {
       <HistorySectionHeader {...props} />
       <View style={styles.historyList}>
         {searchHistory.map((item, index) => (
-          <TouchableOpacity
-            key={index} style={[styles.historyTag, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={() => handleSearch(item)}
-            accessibilityRole="button"
-            accessibilityLabel={item}
-          >
-            <Text style={[styles.historyTagText, { color: colors.text }]}>{item}</Text>
-          </TouchableOpacity>
+          <SearchHistoryTag key={index} item={item} colors={colors} handleSearch={handleSearch} />
         ))}
       </View>
     </View>
