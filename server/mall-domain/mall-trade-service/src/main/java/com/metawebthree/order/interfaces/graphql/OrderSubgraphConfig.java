@@ -4,6 +4,7 @@ import com.apollographql.federation.graphqljava.Federation;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.metawebthree.order.application.OrderApplicationService;
+import com.metawebthree.order.application.OrderApplicationService.OrderItemCreate;
 import com.metawebthree.order.domain.model.OrderDO;
 import com.metawebthree.order.domain.model.OrderItemDO;
 import com.metawebthree.order.infrastructure.persistence.mapper.OrderItemMapper;
@@ -146,26 +147,19 @@ public class OrderSubgraphConfig {
 
     private Map<String, Object> createOrderDataFetcher(DataFetchingEnvironment env) {
         Map<String, Object> input = env.getArgument("input");
-        Long orderId = IdWorker.getId();
-        String orderNo = String.valueOf(IdWorker.getId());
-        BigDecimal total = BigDecimal.ZERO;
+        Long userId = Long.valueOf(String.valueOf(input.get("userId")));
+        Long addressId = Long.valueOf(String.valueOf(input.get("shippingAddressId")));
         List<Map<String, Object>> items = (List<Map<String, Object>>) input.get("items");
-        if (items != null) {
-            for (Map<String, Object> item : items) {
-                total = total.add(BigDecimal.valueOf(((Number) item.get("price")).doubleValue())
-                        .multiply(BigDecimal.valueOf(((Number) item.get("quantity")).intValue())));
-            }
-        }
-        OrderDO order = OrderDO.builder()
-                .id(orderId).orderNo(orderNo).orderStatus("CREATED")
-                .orderType("NORMAL").orderAmount(total)
-                .orderRemark((String) input.get("orderRemark"))
-                .build();
-        orderMapper.insert(order);
-        Map<String, Object> result = toOrderMap(order);
-        result.put("id", String.valueOf(orderId));
-        result.put("orderNo", orderNo);
-        return result;
+        List<OrderItemCreate> requests = items.stream().map(item -> {
+            OrderItemCreate request = new OrderItemCreate();
+            request.setProductId(Long.valueOf(String.valueOf(item.get("productId"))));
+            request.setQuantity(((Number) item.get("quantity")).intValue());
+            return request;
+        }).toList();
+        Long orderId = orderApplicationService.createOrder(
+                userId, (String) input.get("orderRemark"), requests, addressId, null, null);
+        OrderDO order = orderMapper.selectById(orderId);
+        return order != null ? toOrderMap(order) : null;
     }
 
     private Map<String, Object> cancelOrderDataFetcher(DataFetchingEnvironment env) {
@@ -181,21 +175,50 @@ public class OrderSubgraphConfig {
         return result;
     }
 
-    private Map<String, Object> toOrderMap(OrderDO o) {
-        Map<String, Object> m = new ConcurrentHashMap<>();
-        m.put("id", String.valueOf(o.getId()));
-        m.put("orderNo", o.getOrderNo());
-        m.put("userId", String.valueOf(o.getUserId()));
-        m.put("totalAmount", o.getOrderAmount() != null ? o.getOrderAmount().doubleValue() : 0.0);
-        m.put("status", o.getOrderStatus());
-        m.put("shippingAddress", "");
-        m.put("paymentMethod", "");
-        m.put("createdAt", o.getCreatedAt() != null ? o.getCreatedAt().toString() : null);
-        m.put("updatedAt", o.getUpdatedAt() != null ? o.getUpdatedAt().toString() : null);
+    private Map<String, Object> toOrderMap(OrderDO order) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("id", String.valueOf(order.getId()));
+        result.put("orderNo", order.getOrderNo());
+        result.put("userId", String.valueOf(order.getUserId()));
+        result.put("totalAmount", amountValue(order.getTotalAmount()));
+        result.put("payAmount", amountValue(order.getOrderAmount()));
+        result.put("freightAmount", amountValue(order.getFreightAmount()));
+        result.put("promotionAmount", amountValue(order.getPromotionAmount()));
+        result.put("integrationAmount", amountValue(order.getIntegrationAmount()));
+        result.put("couponAmount", amountValue(order.getCouponAmount()));
+        result.put("discountAmount", amountValue(order.getDiscountAmount()));
+        result.put("status", order.getOrderStatus());
+        result.put("shippingAddress", formatShippingAddress(order));
+        result.put("receiverName", order.getReceiverName());
+        result.put("receiverPhone", order.getReceiverPhone());
+        result.put("receiverPostCode", order.getReceiverPostCode());
+        result.put("receiverProvince", order.getReceiverProvince());
+        result.put("receiverCity", order.getReceiverCity());
+        result.put("receiverRegion", order.getReceiverRegion());
+        result.put("receiverDetailAddress", order.getReceiverDetailAddress());
+        result.put("deliveryCompany", order.getDeliveryCompany());
+        result.put("deliveryPhone", order.getDeliveryPhone());
+        result.put("note", order.getOrderRemark());
+        result.put("paymentMethod", order.getPaymentType() == null ? null : String.valueOf(order.getPaymentType()));
+        result.put("createdAt", order.getCreatedAt() == null ? null : order.getCreatedAt().toString());
+        result.put("updatedAt", order.getUpdatedAt() == null ? null : order.getUpdatedAt().toString());
         List<OrderItemDO> items = orderItemMapper.selectList(
-                new LambdaQueryWrapper<OrderItemDO>().eq(OrderItemDO::getOrderId, o.getId()));
-        m.put("items", items.stream().map(this::toOrderItemMap).toList());
-        return m;
+                new LambdaQueryWrapper<OrderItemDO>().eq(OrderItemDO::getOrderId, order.getId()));
+        result.put("items", items.stream().map(this::toOrderItemMap).toList());
+        return result;
+    }
+
+    private double amountValue(BigDecimal amount) {
+        return amount == null ? 0.0 : amount.doubleValue();
+    }
+
+    private String formatShippingAddress(OrderDO order) {
+        List<String> parts = new ArrayList<>();
+        if (order.getReceiverProvince() != null) parts.add(order.getReceiverProvince());
+        if (order.getReceiverCity() != null) parts.add(order.getReceiverCity());
+        if (order.getReceiverRegion() != null) parts.add(order.getReceiverRegion());
+        if (order.getReceiverDetailAddress() != null) parts.add(order.getReceiverDetailAddress());
+        return String.join(" ", parts);
     }
 
     private Map<String, Object> toOrderItemMap(OrderItemDO item) {
