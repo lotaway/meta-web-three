@@ -1,5 +1,6 @@
 package com.metawebthree.mes.infrastructure.mqtt;
 
+import com.metawebthree.mes.domain.entity.scada.DeviceCommand;
 import com.metawebthree.mes.domain.service.scada.CommandPublisher;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -27,13 +28,15 @@ public class MqttTelemetryService implements CommandPublisher {
     }
 
     @Override
-    public boolean publish(String equipmentCode, String payload) {
+    public boolean publish(DeviceCommand command) {
         ensureConnected();
-        return publisher.publish(equipmentCode, payload);
+        return publisher.publish(command);
     }
 
     private synchronized void ensureConnected() {
-        if (connected) return;
+        if (connected && publisher.isConnected()) return;
+        connected = false;
+        publisher.disconnect();
         publisher.connect();
         if (!publisher.isConnected()) {
             throw new IllegalStateException("MQTT command publisher did not establish a connection");

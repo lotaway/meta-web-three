@@ -1,6 +1,7 @@
 package com.metawebthree.mes.infrastructure.mqtt;
 
 import lombok.extern.slf4j.Slf4j;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -35,8 +36,20 @@ public class MqttConfig {
     }
 
     @Bean
-    public MqttCommandPublisher mqttCommandPublisher() {
-        return new MqttCommandPublisher(brokerUrl, resolveClientId() + "-cmd", topicPrefix, enabled);
+    public MqttCommandPublisher mqttCommandPublisher(ObjectMapper objectMapper) {
+        return new MqttCommandPublisher(
+            brokerUrl, resolveClientId() + "-cmd", topicPrefix, enabled, objectMapper);
+    }
+
+    @Bean
+    public MqttCommandAckSubscriber mqttCommandAckSubscriber() {
+        return new MqttCommandAckSubscriber(
+            brokerUrl,
+            resolveClientId() + "-ack",
+            topicPrefix + "+/command/ack",
+            enabled,
+            cleanSession,
+            persistenceDirectory + "/command-ack");
     }
 
     private String resolveClientId() {

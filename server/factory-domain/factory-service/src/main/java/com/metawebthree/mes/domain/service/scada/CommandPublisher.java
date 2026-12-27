@@ -1,5 +1,7 @@
 package com.metawebthree.mes.domain.service.scada;
 
+import com.metawebthree.mes.domain.entity.scada.DeviceCommand;
+
 /**
  * Outbound port for dispatching a registered device command to the field.
  * Implementations live in the infrastructure layer; the domain only decides
@@ -11,5 +13,5 @@ public interface CommandPublisher {
     boolean enabled();
 
     /** Publishes the command. Returns true only when the transport accepted it. */
-    boolean publish(String equipmentCode, String payload);
+    boolean publish(DeviceCommand command);
 }

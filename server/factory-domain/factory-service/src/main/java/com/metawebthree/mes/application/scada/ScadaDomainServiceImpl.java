@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -137,16 +138,18 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         command.create(commandCode, equipmentCode, commandType, payload, createdBy);
         DeviceCommand saved = deviceCommandRepository.save(command);
         publishCommand(saved);
-        log.info("Registered command {} for {} (status={}): {}", commandCode, equipmentCode, saved.getStatus(), commandType);
-        return saved;
+        DeviceCommand current = deviceCommandRepository.findByCommandCode(commandCode).orElse(saved);
+        log.info("Registered command {} for {} (status={}): {}", commandCode, equipmentCode, current.getStatus(), commandType);
+        return current;
     }
 
     private void publishCommand(DeviceCommand command) {
         CommandPublisher publisher = commandPublisher.orElse(null);
         if (publisher == null || !publisher.enabled()) return;
         command.markPublishAttempted();
+        deviceCommandRepository.update(command);
         try {
-            if (publisher.publish(command.getEquipmentCode(), command.getPayload())) {
+            if (publisher.publish(command)) {
                 command.markSent();
             } else {
                 command.markPublishFailed("MQTT publisher returned false");
@@ -156,16 +159,44 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
             command.markPublishFailed(e.getClass().getSimpleName() + ": " + e.getMessage());
             log.warn("Failed to publish command {}; status remains PENDING", command.getCommandCode(), e);
         }
-        deviceCommandRepository.update(command);
+        deviceCommandRepository.updateIfPending(command);
     }
 
     @Override
-    public void processCommandResponse(String commandCode, boolean success, String message) {
-        deviceCommandRepository.findByCommandCode(commandCode).ifPresent(cmd -> {
-            if (success) cmd.markExecuted(message);
-            else cmd.markFailed(message);
-            deviceCommandRepository.update(cmd);
-        });
+    public boolean processCommandResponse(String commandCode, String equipmentCode, boolean success, String message) {
+        DeviceCommand command = deviceCommandRepository.findByCommandCode(commandCode).orElse(null);
+        if (command == null) {
+            log.warn("Ignoring acknowledgement for unknown command {}", commandCode);
+            return false;
+        }
+        if (!Objects.equals(command.getEquipmentCode(), equipmentCode)) {
+            throw new SecurityException("Command acknowledgement equipment does not match command " + commandCode);
+        }
+        DeviceCommand.CommandStatus targetStatus = success
+            ? DeviceCommand.CommandStatus.EXECUTED
+            : DeviceCommand.CommandStatus.FAILED;
+        if (command.getStatus() == targetStatus) {
+            if (Objects.equals(command.getResultMessage(), message)) return false;
+            throw new IllegalStateException("Conflicting duplicate acknowledgement for command " + commandCode);
+        }
+        if (command.getStatus() == DeviceCommand.CommandStatus.EXECUTED
+            || command.getStatus() == DeviceCommand.CommandStatus.FAILED) {
+            throw new IllegalStateException("Command already has a different terminal result: " + commandCode);
+        }
+        if (command.getStatus() != DeviceCommand.CommandStatus.PENDING
+            && command.getStatus() != DeviceCommand.CommandStatus.SENT
+            && command.getStatus() != DeviceCommand.CommandStatus.DELIVERED
+            && command.getStatus() != DeviceCommand.CommandStatus.TIMEOUT) {
+            throw new IllegalStateException("Command cannot accept an acknowledgement from status "
+                + command.getStatus() + ": " + commandCode);
+        }
+        if (success) command.markExecuted(message);
+        else command.markFailed(message);
+        if (deviceCommandRepository.updateResponseIfAwaitingAcknowledgement(command)) return true;
+        DeviceCommand latest = deviceCommandRepository.findByCommandCode(commandCode).orElse(null);
+        if (latest != null && latest.getStatus() == targetStatus
+            && Objects.equals(latest.getResultMessage(), message)) return false;
+        throw new IllegalStateException("Conflicting concurrent acknowledgement for command " + commandCode);
     }
 
     @Override
