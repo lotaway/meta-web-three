@@ -217,7 +217,8 @@ public class OrderController {
                     .eq("id", orderId)
                     .set("delivery_company", company)
                     .set("delivery_sn", sn)
-                    .set("status", 2));
+                    .set("status", 2)
+                    .set("order_status", "SHIPPED"));
         }
         return ApiResponse.success();
     }
@@ -228,7 +229,7 @@ public class OrderController {
         List<Long> idList = Arrays.stream(ids.split(","))
                 .map(String::trim).map(Long::parseLong).collect(Collectors.toList());
         adminOrderMapper.update(null, new UpdateWrapper<AdminOrderDO>()
-                .in("id", idList).set("status", 4).set("note", note));
+                .in("id", idList).set("status", 4).set("order_status", "CLOSED").set("note", note));
         return ApiResponse.success();
     }
 
@@ -244,7 +245,10 @@ public class OrderController {
         if (params.containsKey("receiverProvince")) wrapper.set("receiver_province", params.get("receiverProvince"));
         if (params.containsKey("receiverCity")) wrapper.set("receiver_city", params.get("receiverCity"));
         if (params.containsKey("receiverRegion")) wrapper.set("receiver_region", params.get("receiverRegion"));
-        if (params.containsKey("status")) wrapper.set("status", params.get("status"));
+        if (params.containsKey("status")) {
+            wrapper.set("status", params.get("status"));
+            wrapper.set("order_status", toOrderStatus(params.get("status")));
+        }
         adminOrderMapper.update(null, wrapper);
         return ApiResponse.success();
     }
@@ -256,7 +260,10 @@ public class OrderController {
         UpdateWrapper<AdminOrderDO> wrapper = new UpdateWrapper<AdminOrderDO>().eq("id", orderId);
         if (params.containsKey("freightAmount")) wrapper.set("freight_amount", params.get("freightAmount"));
         if (params.containsKey("discountAmount")) wrapper.set("discount_amount", params.get("discountAmount"));
-        if (params.containsKey("status")) wrapper.set("status", params.get("status"));
+        if (params.containsKey("status")) {
+            wrapper.set("status", params.get("status"));
+            wrapper.set("order_status", toOrderStatus(params.get("status")));
+        }
         adminOrderMapper.update(null, wrapper);
         return ApiResponse.success();
     }
@@ -266,7 +273,10 @@ public class OrderController {
     public ApiResponse<Void> updateNote(@RequestParam Long id, @RequestParam String note,
                                         @RequestParam(required = false) Integer status) {
         UpdateWrapper<AdminOrderDO> wrapper = new UpdateWrapper<AdminOrderDO>().eq("id", id).set("note", note);
-        if (status != null) wrapper.set("status", status);
+        if (status != null) {
+            wrapper.set("status", status);
+            wrapper.set("order_status", toOrderStatus(status));
+        }
         adminOrderMapper.update(null, wrapper);
         return ApiResponse.success();
     }
@@ -321,6 +331,18 @@ public class OrderController {
         return ApiResponse.success(statistics);
     }
     
+    private String toOrderStatus(Object statusValue) {
+        if (statusValue == null) return "CREATED";
+        return switch (Integer.parseInt(String.valueOf(statusValue))) {
+            case 1 -> "PAID";
+            case 2 -> "SHIPPED";
+            case 3 -> "COMPLETED";
+            case 4 -> "CLOSED";
+            case 5 -> "FAILED";
+            default -> "CREATED";
+        };
+    }
+
     private String getStatusName(int status) {
         switch (status) {
             case 0: return "PENDING";
