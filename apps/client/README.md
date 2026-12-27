@@ -37,7 +37,7 @@ After copying `.env.example` to `.env`, only **one variable matters** for local 
 All other variables can be left unset for local development:
 
 - `NEXT_PUBLIC_BACK_API_DOC_HOST` / `NEXT_PUBLIC_BACK_API_HOST`: used only by the web / code generation workflow.
-- `EXPO_PUBLIC_DEFAULT_USER_ID` (default 1), `EXPO_PUBLIC_PASSKEY_ENABLED` (default false), `EXPO_PUBLIC_PASSKEY_RP_ID` (default `localhost`): defaults are already provided in code.
+- `EXPO_PUBLIC_PASSKEY_ENABLED` (default false) and `EXPO_PUBLIC_PASSKEY_RP_ID` (default `localhost`): defaults are already provided in code.
 - `EXPO_PUBLIC_WECHAT_APP_ID` / `EXPO_PUBLIC_ALIPAY_APP_ID` / `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`: payment-related only, default to empty strings.
 - `BACKEND_API_ROOT_DIR` / `CONTRACT_ROOT_DIR`: needed only by the `generate:enum` / `generate:contract:abi` scripts.
 

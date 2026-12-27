@@ -206,6 +206,7 @@
 - 已修复（client/cart）：购物车 hook 移除 `DEFAULT_USER_ID`，所有读写请求使用 AuthContext 当前 userId；未登录时读取返回空列表、写操作 fail-closed；商品详情页未登录添加购物车时跳转登录页；删除 ActionButtons 中未接入界面的死 add-to-cart helper。未运行构建或测试，留待最终验证。
 - 已修复（client/profile）：未读通知数查询改用 AuthContext 当前 userId，不再使用 `DEFAULT_USER_ID`；资料页移除 `any` 和无效路由断言；优惠券数量并入用户统计 ViewModel，修复原先只更新未使用状态、资料卡始终显示 0 的问题。
 - 已修复（client/customer service）：`useConversation` 移除 `DEFAULT_USER_ID` 和无认证原生 fetch，改用 AuthContext 当前 userId 与带 Bearer token 的 `apiClient`；未登录时不读取或创建会话，发送消息使用当前用户 ID，关闭/评价请求也经过认证客户端。
+- 已清理（client config）：购物车、会话、资料和收藏流程均已改用 AuthContext 当前用户；移除不再使用的 `DEFAULT_USER_ID` 导出、`EXPO_PUBLIC_DEFAULT_USER_ID` 环境变量和 README 说明。
 - 已修复（client/passkey demo）：Passkey 注册不再使用固定 `DEMO_USER.id=1001`，改用 AuthContext 当前登录用户 ID/昵称；支付授权示例不再提示“订单已提交”，改为明确说明仅完成演示验证、不创建真实订单，并补充中英文文案。未运行构建或测试，留待最终验证。
 - 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
   - 已继续拆分：验证码发送和密码重置请求移入 `contexts/auth/authSession.ts`，`AuthContext` 直接委托调用；文件降至 189 行，移除重复 API 与错误处理导入。剩余全量 TSX/TS 注释扫描仍待完成。

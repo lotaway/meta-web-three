@@ -23,7 +23,6 @@ jest.mock('@/api/generated', () => ({
     info: jest.fn(),
     signIn: jest.fn(),
   },
-  DEFAULT_USER_ID: 0,
 }));
 
 let auth: ReturnType<typeof useAuth>;
