@@ -7,9 +7,10 @@ import com.metawebthree.common.generated.rpc.*;
 import com.metawebthree.common.generated.rpc.google.type.Money;
 import com.metawebthree.common.utils.ValidationUtils;
 import com.metawebthree.order.application.AdminOrderQueryService;
+import com.metawebthree.order.application.OrderApplicationService;
+import com.metawebthree.order.application.OrderApplicationService.OrderItemCreate;
 import com.metawebthree.order.domain.model.OrderDO;
 import com.metawebthree.order.infrastructure.client.InventoryClient;
-import com.metawebthree.order.infrastructure.client.UserClient;
 import com.metawebthree.order.domain.model.OrderItemDO;
 import com.metawebthree.order.domain.model.ReturnApplyDO;
 import com.metawebthree.order.infrastructure.persistence.mapper.OrderItemMapper;
@@ -25,7 +26,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -42,20 +42,20 @@ public class OrderRpcService implements OrderService {
     private final OrderItemMapper orderItemMapper;
     private final ReturnApplyMapper returnApplyMapper;
     private final InventoryClient inventoryClient;
-    private final UserClient userClient;
+    private final OrderApplicationService orderApplicationService;
 
     public OrderRpcService(AdminOrderQueryService queryService,
                            OrderMapper orderMapper,
                            OrderItemMapper orderItemMapper,
                            ReturnApplyMapper returnApplyMapper,
                            InventoryClient inventoryClient,
-                           UserClient userClient) {
+                           OrderApplicationService orderApplicationService) {
         this.queryService = queryService;
         this.orderMapper = orderMapper;
         this.orderItemMapper = orderItemMapper;
         this.returnApplyMapper = returnApplyMapper;
         this.inventoryClient = inventoryClient;
-        this.userClient = userClient;
+        this.orderApplicationService = orderApplicationService;
     }
 
     @Override
@@ -440,84 +440,31 @@ public class OrderRpcService implements OrderService {
 
     @Override
     public CreateOrderResponse createOrder(CreateOrderRequest request) {
+        if (request == null || request.getItemsList().isEmpty() || request.getShippingAddressId() <= 0) {
+            return CreateOrderResponse.newBuilder().setSuccess(false).setMessage("Order request is incomplete").build();
+        }
         try {
-            if (request == null) {
-                return CreateOrderResponse.newBuilder().setSuccess(false).setMessage("Request must not be null").build();
-            }
-            if (request.getItemsList().isEmpty()) {
-                return CreateOrderResponse.newBuilder().setSuccess(false).setMessage("Order must have at least one item").build();
-            }
-            MemberAddressProto address = resolveShippingAddress(request);
-            Long orderId = IdWorker.getId();
-            String orderNo = String.valueOf(IdWorker.getId());
-            BigDecimal total = BigDecimal.ZERO;
-            for (OrderItemProto item : request.getItemsList()) {
-                total = total.add(fromMoney(item.getPrice())
-                        .multiply(BigDecimal.valueOf(item.getQuantity())));
-            }
-            OrderDO order = OrderDO.builder()
-                    .id(orderId)
-                    .userId(request.getUserId())
-                    .orderNo(orderNo)
-                    .orderStatus("CREATED")
-                    .orderType("NORMAL")
-                    .legacyStatus(OrderDO.toLegacyStatus("CREATED"))
-                    .legacyOrderType(OrderDO.toLegacyOrderType("NORMAL"))
-                    .orderAmount(total)
-                    .totalAmount(total)
-                    .freightAmount(BigDecimal.ZERO)
-                    .promotionAmount(BigDecimal.ZERO)
-                    .integrationAmount(BigDecimal.ZERO)
-                    .couponAmount(BigDecimal.ZERO)
-                    .discountAmount(BigDecimal.ZERO)
-                    .orderRemark(request.getOrderRemark())
-                    .memberReceiveAddressId(address.getId())
-                    .receiverName(address.getName())
-                    .receiverPhone(address.getPhoneNumber())
-                    .receiverPostCode(address.getPostCode())
-                    .receiverProvince(address.getProvince())
-                    .receiverCity(address.getCity())
-                    .receiverRegion(address.getRegion())
-                    .receiverDetailAddress(address.getDetailAddress())
-                    .build();
-            orderMapper.insert(order);
-            for (OrderItemProto item : request.getItemsList()) {
-                BigDecimal itemTotal = fromMoney(item.getPrice())
-                        .multiply(BigDecimal.valueOf(item.getQuantity()));
-                OrderItemDO orderItem = OrderItemDO.builder()
-                        .id(IdWorker.getId())
-                        .orderId(orderId)
-                        .productId(item.getProductId())
-                        .productName(item.getProductName())
-                        .quantity(item.getQuantity())
-                        .unitPrice(fromMoney(item.getPrice()))
-                        .totalPrice(itemTotal)
-                        .build();
-                orderItemMapper.insert(orderItem);
-            }
+            List<OrderItemCreate> items = request.getItemsList().stream().map(this::toOrderItemCreate).toList();
+            Long orderId = orderApplicationService.createOrder(
+                    request.getUserId(), request.getOrderRemark(), items, request.getShippingAddressId(), null, null);
+            OrderDO order = orderMapper.selectById(orderId);
             return CreateOrderResponse.newBuilder()
                     .setOrderId(orderId)
-                    .setOrderNo(orderNo)
+                    .setOrderNo(order.getOrderNo())
                     .setSuccess(true)
                     .setMessage("Order created successfully")
                     .build();
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Failed to create order", e);
-            return CreateOrderResponse.newBuilder()
-                    .setSuccess(false)
-                    .setMessage("Failed to create order: " + e.getMessage())
-                    .build();
+            return CreateOrderResponse.newBuilder().setSuccess(false).setMessage(e.getMessage()).build();
         }
     }
 
-    private MemberAddressProto resolveShippingAddress(CreateOrderRequest request) {
-        if (request.getShippingAddressId() <= 0) {
-            throw new IllegalArgumentException("A saved shipping address id is required");
-        }
-        return userClient.listMemberAddresses(request.getUserId()).stream()
-                .filter(address -> Objects.equals(address.getId(), request.getShippingAddressId()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Shipping address does not belong to the user"));
+    private OrderItemCreate toOrderItemCreate(OrderItemProto item) {
+        OrderItemCreate request = new OrderItemCreate();
+        request.setProductId(item.getProductId());
+        request.setQuantity(item.getQuantity());
+        return request;
     }
 
     @Override
