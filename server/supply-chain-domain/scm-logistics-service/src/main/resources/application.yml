@@ -13,6 +13,11 @@ meta:
         enabled: true
       kafka:
         enabled: true
+    features:
+      internal-token:
+        enabled: true
+internal-token:
+  enabled: true
 spring:
   application:
     name: scm-logistics-service

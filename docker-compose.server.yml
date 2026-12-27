@@ -116,6 +116,10 @@ services:
       - ./.aws:/.aws:ro
   mall-social-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
@@ -180,6 +184,10 @@ services:
       - ./.aws:/.aws:ro
   scm-logistics-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
@@ -193,6 +201,10 @@ services:
       - ./.aws:/.aws:ro
   finance-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
@@ -206,6 +218,10 @@ services:
       - ./.aws:/.aws:ro
   erp-management-service:
     <<: *java-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
     build:
       context: .
       dockerfile: server/Dockerfile
@@ -237,6 +253,7 @@ services:
       - SOLANA_PROGRAM_ID=${SOLANA_PROGRAM_ID:-FiSvBZn8sSV3r8xC6PcEC59D8oBeDUj2sdS9Jdppq9oW}
       - SOLANA_PAYMENT_MINT=${SOLANA_PAYMENT_MINT:-So11111111111111111111111111111111111111112}
       - SOLANA_ACTIVITY_DEFAULT_REWARD_PERCENTAGES=${SOLANA_ACTIVITY_DEFAULT_REWARD_PERCENTAGES:-5000,3000,2000}
+      - INTERNAL_TOKEN_SECRET=${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env}
       - SOLANA_TOKEN_PROGRAM_ID=${SOLANA_TOKEN_PROGRAM_ID:-TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA}
       - SOLANA_ASSOCIATED_TOKEN_PROGRAM_ID=${SOLANA_ASSOCIATED_TOKEN_PROGRAM_ID:-ATokenGPvbdGVxr1b2hvZbsiqW5xr25ix9f2JtAbjv9w}
       - SOLANA_TOKEN_METADATA_PROGRAM_ID=${SOLANA_TOKEN_METADATA_PROGRAM_ID:-metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s}

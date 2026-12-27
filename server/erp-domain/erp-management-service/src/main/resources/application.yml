@@ -11,6 +11,11 @@ meta:
     storage:
       database:
         enabled: true
+    features:
+      internal-token:
+        enabled: true
+internal-token:
+  enabled: true
 spring:
   application:
     name: erp-management-service
