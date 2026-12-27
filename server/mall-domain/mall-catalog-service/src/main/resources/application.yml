@@ -13,6 +13,8 @@ meta:
         enabled: true
       resilience4j-exception-handler:
         enabled: true
+      internal-token:
+        enabled: true
     storage:
       database:
         enabled: true
@@ -24,6 +26,8 @@ meta:
         enabled: true
       kafka:
         enabled: true
+internal-token:
+  enabled: true
 spring:
   application:
     name: mall-catalog-service
