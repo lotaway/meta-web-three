@@ -50,7 +50,7 @@ payment:
       private-key: ${ALIPAY_PRIVATE_KEY:}
       public-key: ${ALIPAY_PUBLIC_KEY:}
       gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi.alipay.com/gateway.do}
-      # Exact async notify URL, e.g. https://api.example.com/pay/alipay/callback
+      # Exact gateway discovery-locator URL, e.g. https://api.example.com/mall-trade-service/pay/alipay/callback
       notify-url: ${ALIPAY_NOTIFY_URL:}
       return-url: ${ALIPAY_RETURN_URL:}
     # WeChat Pay has no working unified-order integration in this build. It stays
