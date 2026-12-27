@@ -30,13 +30,12 @@ public final class TelemetryNormalizer {
             String pointKey = aliasOf(entry.getKey());
             Double value = ((Number) entry.getValue()).doubleValue();
             String unit = extractUnit(payload, entry.getKey());
-            String identity = sourceEventId != null
-                ? String.join("\u0000", topic, equipmentCode, sourceEventId, pointKey)
-                : String.join("\u0000", topic, equipmentCode, timestamp.toString(),
-                    pointKey, String.valueOf(value), String.valueOf(unit), quality);
+            String eventId = sourceEventId != null
+                ? TelemetryPoint.fromParts(topic, equipmentCode, sourceEventId, pointKey)
+                : TelemetryPoint.fromParts(topic, equipmentCode, timestamp, pointKey, value, unit, quality);
             points.add(new TelemetryPoint(
                 equipmentCode, pointKey, value, unit, quality, timestamp,
-                TelemetryPoint.fromIdentity(identity)));
+                eventId));
         }
         return points;
     }
