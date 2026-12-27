@@ -7,6 +7,7 @@ import com.metawebthree.digitaltwin.domain.entity.Device;
 import com.metawebthree.digitaltwin.domain.entity.ProductionLine;
 import com.metawebthree.digitaltwin.domain.entity.Workshop;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,9 @@ public class DigitalTwinEventPublisher {
 
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${digital-twin.kafka.topic-prefix:digital-twin}")
+    private String topicPrefix = "digital-twin";
 
     public DigitalTwinEventPublisher(KafkaTemplate<String, String> kafkaTemplate) {
         this.kafkaTemplate = kafkaTemplate;
@@ -150,11 +154,12 @@ public class DigitalTwinEventPublisher {
         try {
             Map<String, Object> payload = DigitalTwinEventPayload.of(eventType, fields);
             String message = objectMapper.writeValueAsString(payload);
-            kafkaTemplate.send(topic, message).whenComplete((result, ex) -> {
+            String topicName = topicPrefix + "." + topic;
+            kafkaTemplate.send(topicName, message).whenComplete((result, ex) -> {
                 if (ex != null) {
-                    log.error("Failed to publish digital twin event to {}", topic, ex);
+                    log.error("Failed to publish digital twin event to {}", topicName, ex);
                 } else {
-                    log.debug("Published digital twin event {} to {}", eventType, topic);
+                    log.debug("Published digital twin event {} to {}", eventType, topicName);
                 }
             });
         } catch (JsonProcessingException e) {
