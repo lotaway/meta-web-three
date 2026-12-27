@@ -23,7 +23,7 @@ services:
     container_name: meta-web-three-gateway
     hostname: gateway
     ports:
-      - "10081:10081"
+      - "${GATEWAY_HOST_PORT:-10081}:10081"
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING=zookeeper:2181
