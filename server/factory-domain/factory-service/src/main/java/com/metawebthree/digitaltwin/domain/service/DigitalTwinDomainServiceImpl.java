@@ -130,11 +130,12 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
     }
 
     @Override
-    public void updateProductionLineOutput(String lineCode, Integer output) {
+    public ProductionLine updateProductionLineOutput(String lineCode, Integer output) {
         ProductionLine line = productionLineRepository.findByLineCode(lineCode)
             .orElseThrow(() -> new IllegalArgumentException("Production line not found"));
         line.updateOutput(output);
         productionLineRepository.update(line);
+        return line;
     }
 
     @Override
