@@ -35,7 +35,8 @@ function getStatusText(status: number, t: Translate): string {
     1: t('orders.status_undelivered'),
     2: t('orders.status_received'),
     3: t('orders.status_completed'),
-    4: t('orders.status_refund'),
+    4: t('orders.status_cancelled'),
+    5: t('orders.status_refund'),
   }
   return statusTexts[status] || ''
 }
@@ -46,7 +47,8 @@ function getStatusColor(status: number, colors: AppColors): string {
     1: '#4A90E2',
     2: '#5fcda2',
     3: '#8E8E93',
-    4: '#FF3B30',
+    4: '#8E8E93',
+    5: '#FF3B30',
   }
   return statusColors[status] || colors.textSecondary
 }
