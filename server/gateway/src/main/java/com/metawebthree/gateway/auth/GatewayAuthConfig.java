@@ -78,6 +78,7 @@ public class GatewayAuthConfig {
         routeRoles.put("/mall-catalog-service/admin/**", List.of("ADMIN", "MANAGER"));
         routeRoles.put("/mall-catalog-service/**", List.of("ADMIN", "MANAGER", "USER"));
         routeRoles.put("/scm-inventory-service/**", List.of("ADMIN", "MANAGER", "USER"));
+        routeRoles.put("/data-pipeline/api/**", List.of("ADMIN"));
         routeRoles.put("/data-pipeline/ws/**", List.of("ADMIN"));
         routeRoles.put("/factory-service/ws/**", List.of("ADMIN", "MANAGER"));
         routeRoles.put("/blockchain-service/**", List.of("ADMIN", "MANAGER", "USER"));
