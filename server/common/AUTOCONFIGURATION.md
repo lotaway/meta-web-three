@@ -108,7 +108,7 @@ The table lists the default bean types registered by each common auto-configurat
 | `LogQueryAutoConfiguration` | `LogQueryService`, `LogQueryController` | `log-storage.enabled=true`, `log-query.enabled=true`, RocksDB classes and Servlet application | Reuses the active `LogRocksDBAppender` database handle when the RocksDB Logback appender is selected; otherwise opens the configured local database. No network connection. |
 | `MethodLoggingAutoConfiguration` | `LogMethodAspect` | `method-logging.enabled=true` | Local method interception and logging only. |
 | `ControllerLoggingAutoConfiguration` | `LoggerAop` | `controller-logging.enabled=true` | Local controller invocation logging only. |
-| `Resilience4jExceptionHandlerAutoConfiguration` | `Resilience4jExceptionHandler` | Resilience4j rate-limiter classes and Servlet application | Registers local exception translation; no external connection. |
+| `Resilience4jExceptionHandlerAutoConfiguration` | `Resilience4jExceptionHandler` | `meta.common.features.resilience4j-exception-handler.enabled=true`, Resilience4j rate-limiter classes and Servlet application | Registers local exception translation; no external connection. |
 
 Service discovery is configured outside these common bean factories: enabling Zookeeper discovery creates a discovery client that connects to the configured ensemble, and configuring a real Dubbo registry address connects Dubbo to that registry. Those integrations must remain explicitly enabled only in services that use them.
 
@@ -164,6 +164,7 @@ All feature switches default to `false`.
 | `meta.common.features.internal-token.enabled` | Shared internal HMAC token utility; off by default. Servlet enforcement additionally requires `internal-token.enabled=true`. |
 | `meta.common.features.domain-event.no-op-enabled` | Explicit no-op domain event publisher for services intentionally running without Kafka; off by default |
 | `meta.common.features.service-governance.enabled` | Common governance for `@DubboService` RPC methods (common aspect, registries, health indicator and controller); off by default. Resilience4j annotation aspects are separately activated by a service's own starter dependency |
+| `meta.common.features.resilience4j-exception-handler.enabled` | Resilience4j `RequestNotPermitted` exception translation; off by default and enabled only by services using the annotation-based rate limiter |
 
 ## Web and security defaults
 
