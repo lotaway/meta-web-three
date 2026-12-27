@@ -203,6 +203,7 @@
 - 已清理（client）：`src/lib/api/baseUrl.ts` 与 `contexts/AuthContext.tsx` 的解释性注释已删除；`AuthContext` 登录会话持久化与用户资料加载已抽为共用函数。
 - 已修复（client/member actions）：品牌关注页和浏览历史页移除 `DEFAULT_USER_ID`，改用 AuthContext 登录态并通过带 Bearer token 的 `apiClient` 调用现有 `MemberActionController`；实现取消品牌关注、删除单条浏览记录和清空浏览历史，使用中英文 i18n 与无障碍标签。按后端 `BrandAttention`/`ReadHistory` 实际字段修正响应映射；后端列表接口返回完整列表，移除原本重复请求同一完整列表的伪分页。
 - 已修复（client/favorites）：收藏页与商品详情收藏操作移除 `DEFAULT_USER_ID`，改用 AuthContext 登录态和 Bearer token `apiClient`；按 `ProductCollection` 的 `productId/productName/productPic` 字段映射，修复商品跳转/删除 ID 错误，并移除全量列表接口上的伪分页；补充收藏商品打开/取消收藏的中英文无障碍标签。未运行构建或测试，留待最终验证。
+- 已修复（client/cart）：购物车 hook 移除 `DEFAULT_USER_ID`，所有读写请求使用 AuthContext 当前 userId；未登录时读取返回空列表、写操作 fail-closed；商品详情页未登录添加购物车时跳转登录页；删除 ActionButtons 中未接入界面的死 add-to-cart helper。未运行构建或测试，留待最终验证。
 - 已修复（client/passkey demo）：Passkey 注册不再使用固定 `DEMO_USER.id=1001`，改用 AuthContext 当前登录用户 ID/昵称；支付授权示例不再提示“订单已提交”，改为明确说明仅完成演示验证、不创建真实订单，并补充中英文文案。未运行构建或测试，留待最终验证。
 - 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
   - 已继续拆分：验证码发送和密码重置请求移入 `contexts/auth/authSession.ts`，`AuthContext` 直接委托调用；文件降至 189 行，移除重复 API 与错误处理导入。剩余全量 TSX/TS 注释扫描仍待完成。
