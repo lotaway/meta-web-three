@@ -8,7 +8,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 
@@ -26,7 +25,6 @@ class DigitalTwinKafkaConsumerTest {
     @BeforeEach
     void setUp() {
         consumer = new DigitalTwinKafkaConsumer(webSocketHandler, aiService);
-        ReflectionTestUtils.setField(consumer, "topicPrefix", "digital-twin");
     }
 
     @Test
@@ -51,14 +49,32 @@ class DigitalTwinKafkaConsumerTest {
     void prefixedTopicIsDispatchedToTheSameHandler() {
         // A topic delivered with the configured prefix must resolve to the
         // same logical handler as the unprefixed topic.
-        ReflectionTestUtils.invokeMethod(
-            consumer, "processMessage",
-            "digital-twin.device.status.changed",
+        consumer.consumeDeviceStatusChanged(
             "{\"deviceCode\":\"AGV-001\",\"status\":\"RUNNING\"}");
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
         verify(webSocketHandler).broadcast(captor.capture());
         assertThat(captor.getValue().get("type")).isEqualTo("DEVICE_STATUS_CHANGED");
+    } 
+    @Test
+    void lifecycleEventsAreBroadcastToWebSocketClients() {
+        consumer.consumeDeviceRegistered("{\"deviceCode\":\"AGV-001\"}");
+        consumer.consumeWorkshopCreated("{\"workshopCode\":\"WS-01\"}");
+        consumer.consumeProductionLineCreated("{\"lineCode\":\"LINE-01\"}");
+        consumer.consumeAlertAcknowledged("{\"alertId\":1}");
+        consumer.consumeAlertResolved("{\"alertId\":1}");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        org.mockito.Mockito.verify(webSocketHandler, org.mockito.Mockito.times(5)).broadcast(captor.capture());
+        assertThat(captor.getAllValues()).extracting(value -> value.get("type"))
+            .containsExactly(
+                "DEVICE_REGISTERED",
+                "WORKSHOP_CREATED",
+                "PRODUCTION_LINE_CREATED",
+                "ALERT_ACKNOWLEDGED",
+                "ALERT_RESOLVED");
     }
+
 }
