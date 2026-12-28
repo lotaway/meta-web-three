@@ -1,105 +1,60 @@
 package com.metawebthree.mes.infrastructure.event;
 
-import com.metawebthree.common.event.DomainEventPublisher;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.mes.domain.event.*;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
-import java.util.Map;
-
-@Slf4j
 @Component
 public class MesEventPublisher {
 
-    private final DomainEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper;
 
-    public MesEventPublisher(DomainEventPublisher eventPublisher) {
-        this.eventPublisher = eventPublisher;
+    public MesEventPublisher(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
-    public void publishWorkOrderCreated(Long workOrderId, String workOrderNo, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", workOrderId);
-        data.put("workOrderNo", workOrderNo);
-        data.put("eventType", MesEventType.WORK_ORDER_CREATED.name());
-        data.put("eventId", eventId); // Include eventId for consumer idempotency
-        eventPublisher.publish(MesEventType.WORK_ORDER_CREATED.name(), data);
-        log.info("Published WorkOrderCreatedEvent: id={}, workOrderNo={}, eventId={}", workOrderId, workOrderNo, eventId);
+    public String serializeWorkOrderCreated(Long workOrderId, String workOrderNo, String eventId) {
+        return serialize(new WorkOrderCreatedEvent(workOrderId, workOrderNo, eventId));
     }
 
-    public void publishWorkOrderReleased(Long workOrderId, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", workOrderId);
-        data.put("eventType", MesEventType.WORK_ORDER_RELEASED.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.WORK_ORDER_RELEASED.name(), data);
-        log.info("Published WorkOrderReleasedEvent: id={}, eventId={}", workOrderId, eventId);
+    public String serializeWorkOrderReleased(Long workOrderId, String eventId) {
+        return serialize(new WorkOrderReleasedEvent(workOrderId, eventId));
     }
 
-    public void publishWorkOrderStarted(Long workOrderId, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", workOrderId);
-        data.put("eventType", MesEventType.WORK_ORDER_STARTED.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.WORK_ORDER_STARTED.name(), data);
-        log.info("Published WorkOrderStartedEvent: id={}, eventId={}", workOrderId, eventId);
+    public String serializeWorkOrderStarted(Long workOrderId, String eventId) {
+        return serialize(new WorkOrderStartedEvent(workOrderId, eventId));
     }
 
-    public void publishWorkOrderCompleted(Long workOrderId, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", workOrderId);
-        data.put("eventType", MesEventType.WORK_ORDER_COMPLETED.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.WORK_ORDER_COMPLETED.name(), data);
-        log.info("Published WorkOrderCompletedEvent: id={}, eventId={}", workOrderId, eventId);
+    public String serializeWorkOrderCompleted(Long workOrderId, String eventId) {
+        return serialize(new WorkOrderCompletedEvent(workOrderId, eventId));
     }
 
-    public void publishTaskCreated(Long taskId, String taskNo, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", taskId);
-        data.put("taskNo", taskNo);
-        data.put("eventType", MesEventType.TASK_CREATED.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.TASK_CREATED.name(), data);
-        log.info("Published TaskCreatedEvent: id={}, taskNo={}, eventId={}", taskId, taskNo, eventId);
+    public String serializeTaskCreated(Long taskId, String taskNo, String eventId) {
+        return serialize(new TaskCreatedEvent(taskId, taskNo, eventId));
     }
 
-    public void publishTaskStarted(Long taskId, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", taskId);
-        data.put("eventType", MesEventType.TASK_STARTED.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.TASK_STARTED.name(), data);
-        log.info("Published TaskStartedEvent: id={}, eventId={}", taskId, eventId);
+    public String serializeTaskStarted(Long taskId, String eventId) {
+        return serialize(new TaskStartedEvent(taskId, eventId));
     }
 
-    public void publishTaskCompleted(Long taskId, Integer qualified, Integer defective, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", taskId);
-        data.put("qualified", qualified);
-        data.put("defective", defective);
-        data.put("eventType", MesEventType.TASK_COMPLETED.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.TASK_COMPLETED.name(), data);
-        log.info("Published TaskCompletedEvent: id={}, qualified={}, defective={}, eventId={}", taskId, qualified, defective, eventId);
+    public String serializeTaskCompleted(Long taskId, Integer qualified, Integer defective, String eventId) {
+        return serialize(new TaskCompletedEvent(taskId, qualified, defective, eventId));
     }
 
-    public void publishEquipmentBreakdown(Long equipmentId, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", equipmentId);
-        data.put("eventType", MesEventType.EQUIPMENT_BREAKDOWN.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.EQUIPMENT_BREAKDOWN.name(), data);
-        log.info("Published EquipmentBreakdownEvent: id={}, eventId={}", equipmentId, eventId);
+    public String serializeEquipmentBreakdown(Long equipmentId, String eventId) {
+        return serialize(new EquipmentBreakdownEvent(equipmentId, eventId));
     }
 
-    public void publishEquipmentRepaired(Long equipmentId, String eventId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", equipmentId);
-        data.put("eventType", MesEventType.EQUIPMENT_REPAIRED.name());
-        data.put("eventId", eventId);
-        eventPublisher.publish(MesEventType.EQUIPMENT_REPAIRED.name(), data);
-        log.info("Published EquipmentRepairedEvent: id={}, eventId={}", equipmentId, eventId);
+    public String serializeEquipmentRepaired(Long equipmentId, String eventId) {
+        return serialize(new EquipmentRepairedEvent(equipmentId, eventId));
+    }
+
+    private String serialize(MesEvent event) {
+        try {
+            return objectMapper.writeValueAsString(event);
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Failed to serialize MES event: " + event.getEventType(), error);
+        }
     }
 }
