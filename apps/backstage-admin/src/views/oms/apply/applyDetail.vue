@@ -168,7 +168,8 @@ const handleUpdateStatus = async (status: number) => {
 </script>
 
 <template>
-  <div class="detail-container" v-loading="loading">\n    <template v-if="orderReturnApply">
+  <div class="detail-container" v-loading="loading">
+    <template v-if="orderReturnApply">
     <el-card shadow="never">
       <span class="font-title-medium">{{ t('oms.returnProducts') }}</span>
       <el-table border class="standard-margin" :data="productList">
@@ -266,7 +267,7 @@ const handleUpdateStatus = async (status: number) => {
           <el-col class="form-border font-small" style="height:52px"  :xs="24" :sm="18" :span="18">
             ￥
             <el-input-number size="small" v-model="updateStatusParam.returnAmount" :disabled="orderReturnApply.status !== 0"
-              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.handleRemarkPlaceholder')"></el-input>
+              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.handleRemarkPlaceholder')"></el-input-number>
           </el-col>
         </el-row>
         <div v-show="orderReturnApply.status !== 3">
@@ -275,7 +276,8 @@ const handleUpdateStatus = async (status: number) => {
             </el-col>
             <el-col class="form-border font-small" style="height:52px"  :xs="24" :sm="18" :span="18">
               <el-select size="small" style="width:200px" :disabled="orderReturnApply.status !== 0"
-                v-model="updateStatusParam.companyAddressId">
+                v-model="updateStatusParam.companyAddressId"
+                :placeholder="t('returnApplyDetail.selectAddress')">
                 <el-option v-for="address in companyAddressList" :key="address.id" :value="address.id"
                   :label="address.addressName">
                 </el-option>
@@ -365,7 +367,8 @@ const handleUpdateStatus = async (status: number) => {
   position: relative;
   left: 0;
   right: 0;
-  width: calc(100% - 32px);\n  max-width: 1080px;
+  width: calc(100% - 32px);
+  max-width: 1080px;
   padding: 24px 0;
   margin: 20px auto;
 }
