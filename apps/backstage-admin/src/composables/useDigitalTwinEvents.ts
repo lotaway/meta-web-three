@@ -20,6 +20,38 @@ function buildWsUrl(token: string): string {
   return `${protocol}//${host}:${port}/factory-service/ws/digital-twin?token=${encodeURIComponent(token)}`
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isDigitalTwinEvent(value: unknown): value is DigitalTwinEvent<Record<string, unknown>> {
+  if (!isRecord(value) || !isRecord(value.data)) return false
+  return Object.values(DigitalTwinEventType).includes(String(value.type) as DigitalTwinEventTypeName)
+    && typeof value.data.eventId === 'string'
+    && typeof value.data.eventType === 'string'
+    && typeof value.data.timestamp === 'number'
+    && Number.isFinite(value.data.timestamp)
+}
+
+function isAlertCreatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<AlertCreatedData> {
+  const data = event.data
+  return event.type === DigitalTwinEventType.ALERT_CREATED
+    && typeof data.alertId === 'number'
+    && ['alertCode', 'deviceCode', 'workshopId', 'level', 'type', 'title', 'description', 'status', 'occurredAt', 'createdAt'].every(key => typeof data[key] === 'string')
+}
+
+function isProductionOutputEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<ProductionOutputData> {
+  const data = event.data
+  const summary = data.stats
+  return event.type === DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED
+    && typeof data.lineCode === 'string'
+    && typeof data.output === 'number'
+    && isRecord(summary)
+    && typeof summary.onlineDeviceCount === 'number'
+    && typeof summary.activeAlertCount === 'number'
+    && typeof summary.averageEfficiency === 'number'
+}
+
 export function useDigitalTwinEvents(
   alerts: Ref<Alert[]>,
   stats: Ref<StatsSummary>,
@@ -32,19 +64,19 @@ export function useDigitalTwinEvents(
   let dedup: EventDedupState = { lastTimestamp: 0, seenIds: [] }
 
   function handleMessage(raw: string) {
-    let event: DigitalTwinEvent
+    let parsed: unknown
     try {
-      event = JSON.parse(raw) as DigitalTwinEvent
+      parsed = JSON.parse(raw)
     } catch {
       return
     }
-    if (!event.data?.eventId || isStaleEvent(event, dedup)) return
-    dedup = nextDedupState(event, dedup)
+    if (!isDigitalTwinEvent(parsed) || isStaleEvent(parsed, dedup)) return
+    dedup = nextDedupState(parsed, dedup)
 
-    if (event.type === DigitalTwinEventType.ALERT_CREATED) {
-      alerts.value = applyAlertCreated(event as unknown as DigitalTwinEvent<AlertCreatedData>, alerts.value)
-    } else if (event.type === DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED) {
-      stats.value = applyProductionOutput(event as unknown as DigitalTwinEvent<ProductionOutputData>, stats.value)
+    if (isAlertCreatedEvent(parsed)) {
+      alerts.value = applyAlertCreated(parsed, alerts.value)
+    } else if (isProductionOutputEvent(parsed)) {
+      stats.value = applyProductionOutput(parsed, stats.value)
     }
   }
 
