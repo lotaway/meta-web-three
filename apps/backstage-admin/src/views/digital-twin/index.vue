@@ -36,18 +36,18 @@ const deviceForm = ref({ deviceCode: '', deviceName: '', deviceType: 'CNC', work
 const createDevice = async () => {
   try {
     await registerDeviceAPI(deviceForm.value)
-    ElMessage.success('Device registered')
+    ElMessage.success(t('digitalTwinMessages.registerDeviceSuccess'))
     deviceDialog.value = false
     if (!wsConnected.value) await loadDevices()
-  } catch (_) { ElMessage.error('Failed to register device') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.registerDeviceFailed')) }
 }
 
 const updateStatus = async (code: string, status: string) => {
   try {
     await updateDeviceStatusAPI(code, status)
-    ElMessage.success('Status updated')
+    ElMessage.success(t('digitalTwinMessages.statusUpdated'))
     if (!wsConnected.value) await Promise.all([loadDevices(), loadStats()])
-  } catch (_) { ElMessage.error('Failed to update status') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.updateStatusFailed')) }
 }
 
 const workshops = ref<Workshop[]>([])
@@ -59,10 +59,10 @@ const workshopForm = ref({ workshopCode: '', workshopName: '', description: '' }
 const createWs = async () => {
   try {
     await createWorkshopAPI(workshopForm.value)
-    ElMessage.success('Workshop created')
+    ElMessage.success(t('digitalTwinMessages.workshopCreated'))
     workshopDialog.value = false
     if (!wsConnected.value) loadWorkshops()
-  } catch (_) { ElMessage.error('Failed to create workshop') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.createWorkshopFailed')) }
 }
 
 const lines = ref<ProductionLine[]>([])
@@ -74,10 +74,10 @@ const lineForm = ref({ lineCode: '', lineName: '', workshopId: '', capacity: 10 
 const createPl = async () => {
   try {
     await createProductionLineAPI(lineForm.value)
-    ElMessage.success('Production line created')
+    ElMessage.success(t('digitalTwinMessages.productionLineCreated'))
     lineDialog.value = false
     if (!wsConnected.value) loadLines()
-  } catch (_) { ElMessage.error('Failed to create production line') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.createProductionLineFailed')) }
 }
 
 const alerts = ref<Alert[]>([])
@@ -90,29 +90,29 @@ const alertForm = ref({ deviceCode: '', workshopId: '', level: 'WARNING', type: 
 const createAlert = async () => {
   try {
     await createAlertAPI(alertForm.value)
-    ElMessage.success('Alert created')
+    ElMessage.success(t('digitalTwinMessages.alertCreated'))
     alertDialog.value = false
     if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
-  } catch (_) { ElMessage.error('Failed to create alert') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.createAlertFailed')) }
 }
 const ackAlert = async (id: number) => {
   try {
-    await ElMessageBox.prompt('Enter your name:', 'Acknowledge').then(async ({ value }) => {
+    await ElMessageBox.prompt(t('digitalTwinMessages.enterName'), t('digitalTwinMessages.acknowledgeTitle')).then(async ({ value }) => {
       if (!value) return
       await acknowledgeAlertAPI(id, value)
-      ElMessage.success('Alert acknowledged')
+      ElMessage.success(t('message.operationSuccess'))
       if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
     })
   } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
 const resolveAlert = async (id: number) => {
   try {
-    await ElMessageBox.prompt('Enter solution:', 'Resolve').then(async ({ value: solution }) => {
+    await ElMessageBox.prompt(t('digitalTwinMessages.enterSolution'), t('digitalTwinMessages.resolveTitle')).then(async ({ value: solution }) => {
       if (!solution) return
-      await ElMessageBox.prompt('Enter resolver name:', 'Resolve').then(async ({ value: resolvedBy }) => {
+      await ElMessageBox.prompt(t('digitalTwinMessages.enterResolverName'), t('digitalTwinMessages.resolveTitle')).then(async ({ value: resolvedBy }) => {
         if (!resolvedBy) return
         await resolveAlertAPI(id, solution, resolvedBy)
-        ElMessage.success('Alert resolved')
+        ElMessage.success(t('message.operationSuccess'))
         if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
       })
     })
@@ -150,26 +150,26 @@ const saveRule = async () => {
     } else {
       await createAlertRuleAPI(ruleForm.value)
     }
-    ElMessage.success('Rule saved')
+    ElMessage.success(t('digitalTwinMessages.ruleSaved'))
     ruleDialog.value = false
     loadRules()
-  } catch (_) { ElMessage.error('Failed to save rule') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.saveRuleFailed')) }
 }
 
 const toggleRule = async (id: number, enable: boolean) => {
   try {
     if (enable) await enableAlertRuleAPI(id)
     else await disableAlertRuleAPI(id)
-    ElMessage.success(enable ? 'Rule enabled' : 'Rule disabled')
+    ElMessage.success(t(enable ? 'digitalTwinMessages.ruleEnabled' : 'digitalTwinMessages.ruleDisabled'))
     loadRules()
-  } catch (_) { ElMessage.error('Failed to toggle rule') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.toggleRuleFailed')) }
 }
 
 const removeRule = async (id: number) => {
   try {
-    await ElMessageBox.confirm('Delete this rule?', 'Confirm', { type: 'warning' })
+    await ElMessageBox.confirm(t('digitalTwinMessages.deleteRuleConfirm'), t('common.confirm'), { type: 'warning' })
     await deleteAlertRuleAPI(id)
-    ElMessage.success('Rule deleted')
+    ElMessage.success(t('digitalTwinMessages.ruleDeleted'))
     loadRules()
   } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
