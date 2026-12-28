@@ -237,7 +237,7 @@ async function handleBurn(token: SolanaToken) {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailDialogVisible" :title="t('common.detail')" width="500px">
+    <el-dialog v-model="detailDialogVisible" :title="t('common.detail')" width="min(500px, calc(100vw - 32px))">
       <el-descriptions :column="1" border v-if="selectedToken">
         <el-descriptions-item :label="t('solana.token.mintAddress')">{{ selectedToken.mintAddress }}</el-descriptions-item>
         <el-descriptions-item :label="t('solana.token.name')">{{ selectedToken.name }}</el-descriptions-item>
@@ -256,7 +256,7 @@ async function handleBurn(token: SolanaToken) {
       </el-descriptions>
     </el-dialog>
 
-    <el-dialog v-model="mintDialogVisible" :title="t('solana.token.mint')" width="500px">
+    <el-dialog v-model="mintDialogVisible" :title="t('solana.token.mint')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="mintForm" label-width="120px">
         <el-form-item :label="t('solana.token.mintAddress')">
           <el-input v-model="mintForm.mintAddress" disabled />
