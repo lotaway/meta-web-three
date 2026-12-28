@@ -64,7 +64,7 @@ const fetchList = async () => {
     total.value = response.data?.length || 0
   } catch (error: unknown) {
     listLoading.value = false
-    ElMessage.error(getErrorMessage(error, 'Failed to fetch reviews'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   }
 }
 
@@ -90,40 +90,40 @@ const handleView = async (row: Review) => {
     currentReview.value = response.data || {}
   } catch (error: unknown) {
     viewLoading.value = false
-    ElMessage.error(getErrorMessage(error, 'Failed to fetch review details'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   }
 }
 
 const handleApprove = async (row: Review) => {
   try {
-    await ElMessageBox.confirm('Approve this review?', 'Confirm', {
+    await ElMessageBox.confirm(t('reviewMessages.approveConfirm'), t('common.confirm'), {
       confirmButtonText: 'Yes',
       cancelButtonText: 'Cancel',
       type: 'warning',
     })
     await approveReviewAPI(row.id!)
-    ElMessage.success('Review approved')
+    ElMessage.success(t('message.operationSuccess'))
     fetchList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
-      ElMessage.error(getErrorMessage(error, 'Failed to approve review'))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
 
 const handleReject = async (row: Review) => {
   try {
-    await ElMessageBox.confirm('Reject this review?', 'Confirm', {
+    await ElMessageBox.confirm(t('reviewMessages.rejectConfirm'), t('common.confirm'), {
       confirmButtonText: 'Yes',
       cancelButtonText: 'Cancel',
       type: 'warning',
     })
     await rejectReviewAPI(row.id!)
-    ElMessage.success('Review rejected')
+    ElMessage.success(t('message.operationSuccess'))
     fetchList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
-      ElMessage.error(getErrorMessage(error, 'Failed to reject review'))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
@@ -147,11 +147,11 @@ const submitReply = async () => {
       reviewId: currentReview.value.id!,
       content: replyContent.value,
     })
-    ElMessage.success('Reply submitted')
+    ElMessage.success(t('message.operationSuccess'))
     replyDialogVisible.value = false
     fetchList()
   } catch (error: unknown) {
-    ElMessage.error(getErrorMessage(error, 'Failed to submit reply'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
     replyLoading.value = false
   }
