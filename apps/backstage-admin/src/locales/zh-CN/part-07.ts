@@ -1080,7 +1080,7 @@ export default {
     capabilityName: '能力名称',
     type: '类型',
     endpoint: '服务端点',
-    status: '状态',
+    statusColumn: '状态',
     enabled: '已启用',
     disabled: '已停用',
     actions: '操作',
@@ -1127,7 +1127,8 @@ export default {
     urgency: {
       low: '低',
       medium: '中',
-      high: '高'
+      high: '高',
+      normal: '正常'
     },
     recommendedZone: '推荐库区',
     category: '商品类别',
