@@ -20,6 +20,15 @@ public class LiveRoomController {
         this.liveApplicationService = liveApplicationService;
     }
 
+    @GetMapping
+    public Map<String, Object> getLiveRooms(
+            @RequestParam(required = false) Integer pageNum,
+            @RequestParam(required = false) Integer pageSize,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String roomName) {
+        return liveApplicationService.getLiveRooms(pageNum, pageSize, status, roomName);
+    }
+
     @PostMapping("/start")
     public LiveRoom startLiveRoom(@RequestBody Map<String, String> request) {
         return liveApplicationService.startLiveRoom(
