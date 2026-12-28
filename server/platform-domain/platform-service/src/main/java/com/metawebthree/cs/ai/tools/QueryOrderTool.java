@@ -1,7 +1,7 @@
 package com.metawebthree.cs.ai.tools;
 
-import com.metawebthree.common.generated.rpc.GetOrderByUserIdRequest;
-import com.metawebthree.common.generated.rpc.GetOrderByUserIdResponse;
+import com.metawebthree.common.generated.rpc.GetOrderByIdRequest;
+import com.metawebthree.common.generated.rpc.GetOrderByIdResponse;
 import com.metawebthree.common.generated.rpc.OrderService;
 import com.metawebthree.cs.dto.AiToolRequest;
 import com.metawebthree.cs.dto.AiToolResult;
@@ -27,13 +27,13 @@ public class QueryOrderTool extends AiTool {
         }
         try {
             Long orderId = Long.parseLong(orderIdObj.toString());
-            GetOrderByUserIdRequest grpcRequest = GetOrderByUserIdRequest.newBuilder()
-                    .setUserId(orderId)
+            GetOrderByIdRequest grpcRequest = GetOrderByIdRequest.newBuilder()
+                    .setOrderId(orderId)
                     .build();
-            GetOrderByUserIdResponse response = orderService.getOrderByUserId(grpcRequest);
-            
-            if (response != null && response.getOrdersCount() > 0) {
-                var order = response.getOrders(0);
+            GetOrderByIdResponse response = orderService.getOrderById(grpcRequest);
+
+            if (response.hasOrder()) {
+                var order = response.getOrder();
                 String json = String.format(
                     "{\"id\":%d,\"userId\":%d,\"orderNo\":\"%s\",\"orderStatus\":\"%s\",\"orderType\":\"%s\"}",
                     order.getId(),
