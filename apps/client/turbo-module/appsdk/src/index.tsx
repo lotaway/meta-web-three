@@ -1,7 +1,5 @@
 import Appsdk from './NativeAppsdk'
 
-export type { Spec as AppsdkSpec } from './NativeAppsdk'
-
 export default Appsdk
 
 export const generateChallenge = (): string => {
