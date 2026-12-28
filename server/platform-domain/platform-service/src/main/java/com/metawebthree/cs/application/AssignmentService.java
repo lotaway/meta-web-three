@@ -84,12 +84,12 @@ public class AssignmentService {
 
         if (orderId != null) {
             try {
-                GetOrderByUserIdRequest request = GetOrderByUserIdRequest.newBuilder()
-                        .setUserId(orderId)
+                GetOrderByIdRequest request = GetOrderByIdRequest.newBuilder()
+                        .setOrderId(orderId)
                         .build();
-                GetOrderByUserIdResponse response = orderService.getOrderByUserId(request);
-                if (response != null && response.getOrdersCount() > 0) {
-                    String orderType = response.getOrders(0).getOrderType().name();
+                GetOrderByIdResponse response = orderService.getOrderById(request);
+                if (response.hasOrder()) {
+                    String orderType = response.getOrder().getOrderType().name();
                     if (isAfterSaleRelated(orderType)) {
                         return GROUP_ID_AFTER_SALE;
                     }
