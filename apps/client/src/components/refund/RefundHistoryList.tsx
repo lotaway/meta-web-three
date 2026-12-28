@@ -16,7 +16,7 @@ const REFUND_STATUS_MAP: Record<number, { text: string; color: string }> = {
   4: { text: '已取消', color: '#8E8E93' },
 }
 
-interface RefundHistoryItem {
+export interface RefundHistoryItem {
   id: number | string
   status: number
   createTime: string
