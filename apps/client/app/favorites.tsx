@@ -67,17 +67,18 @@ async function loadFavoritesData(
 async function removeFavorite(
   productId: number,
   setFavorites: React.Dispatch<React.SetStateAction<ProductCollectionItem[]>>,
-  t: Translate
+  t: Translate,
+  isCurrent: () => boolean
 ) {
   try {
     const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/action/productCollection/delete', {
       params: { productId }
     })
     assertSuccess(response, t('favorites.remove_failed'))
-    setFavorites(previous => previous.filter(item => item.productId !== productId))
+    if (isCurrent()) setFavorites(previous => previous.filter(item => item.productId !== productId))
   } catch (error: unknown) {
     console.error('Failed to remove favorite:', error)
-    Alert.alert(t('common.error'), t('favorites.remove_failed'))
+    if (isCurrent()) Alert.alert(t('common.error'), t('favorites.remove_failed'))
   }
 }
 
@@ -122,7 +123,7 @@ function useFavoritesLoader(authLoading: boolean, userId: number | null, state: 
 function useFavoritesActions(state: FavoritesState, userId: number | null, t: Translate, router: AppRouter) {
   const handleRemove = useCallback((productId: number) => {
     if (!userId) return
-    void removeFavorite(productId, state.setFavorites, t)
+    void removeFavorite(productId, state.setFavorites, t, () => state.activeUserIdRef.current === userId)
   }, [state.setFavorites, t, userId])
   return {
     handleRemove,
