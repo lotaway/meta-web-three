@@ -216,6 +216,7 @@
 - 已修复（admin/solana/activity）：活动地址 query 参数按 string/string[] 安全收窄，缺失或非法地址显示本地化提示；详情、参与和领奖失败统一使用共享错误信息；参与/领奖成功后等待详情刷新；排名和序号改为中英文 i18n。
 - 已修复（admin/live i18n）：直播间、主播、直播商品、直播评论和直播订单五个页面的加载失败、操作成功/失败及确认提示全部改为中英文 locale，清理用户可见硬编码英文反馈。
 - 已修复（admin/BI）：销售、生产、库存和财务分析页的加载异常改为 `unknown` 并复用共享 `getErrorMessage`，优先展示后端响应错误；ABC 库存分类加载失败不再静默回退。
+- 已修复（admin/i18n）：佣金管理、AI 预测和钱包管理的操作反馈改用共享中英文成功/失败文案；数字孪生设备、车间、产线、告警和规则操作提示/确认框补齐中英文 locale，异常捕获改为 `unknown`。
 - 已修复（client/address-edit）：地址 ID 按 string/string[] 严格解析正整数，非法参数使用独立无效标记，不再被误判为新增地址；地址记录不存在或用户身份缺失时正确结束初始 loading，保存时阻止对无效 ID 发起新增/更新请求。
 - 已重构（client/order-detail）：订单详情 controller 中的加载闭包与 effect 生命周期拆为 `createOrderLoader`/`useOrderLoadEffect`，将原 27 行 hook 收敛到 14 行；本轮复核的订单详情、退款、物流、地址编辑、Passkey 和 Solana 活动脚本函数均未超过 20 行。
 - 已修复（client/orders）：订单列表文件存在重复 React import，合并为单一 import；将 21 行 `OrderTabBar` 拆为独立 `OrderTab` 与映射容器，控制组件函数长度。
