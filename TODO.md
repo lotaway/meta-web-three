@@ -189,6 +189,7 @@
 - 已补齐（client/brand responsive）：品牌详情商品网格按视口宽度切换 2/3/4 列，并按列数与间距动态计算卡片尺寸，避免平板和桌面仍固定两列。
 - 已修复（admin/payment）：Tab 切换回调使用 Element Plus 的 `TabPaneName`，不再使用 `any`；KYC 审核提交前校验审核记录 ID，避免空 ID 发起请求。
 - 已修复（admin/settlement）：结算确认、处理、完成、失败、取消和退款操作将异常统一收窄为 `unknown`；用户取消不提示错误，真实失败通过共享 `getErrorMessage` 显示操作失败信息。
+- 已修复（admin/PMS product attributes）：SKU 刷新、价格同步和库存同步的确认框取消/关闭仍保持静默；真实执行异常改为记录诊断日志并显示本地化操作失败提示，不再被空 catch 吞掉。
 - 已修复（client/scanner）：Web 扫码器增加媒体请求代次控制；停止扫描或组件卸载后，迟到的 getUserMedia 结果会立即释放媒体轨道，play 失败也会清理资源；异常按 `unknown` 处理。
 - 已修复（admin/traceability）：产品和追溯 DTO 与后端实际返回字段对齐；查看追溯通过 productId 查询真实 traceId，按 traceId 读取记录和事件；验证商品时从追溯记录读取 batchNumber，不再使用列表中不存在的字段；状态筛选调整为后端支持的 ACTIVE/INACTIVE。
 - 已修复（client/home）：首页内容 props 从 `any` 改为 `MallHomeContent | null`，适配器模型使用 type-only import。

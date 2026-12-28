@@ -11,6 +11,11 @@ import { useI18n } from 'vue-i18n'
 
 export const useProductAttrDetail = (isEdit: boolean, emit: (event: 'prev-step' | 'next-step') => void, compProductParam: Ref<PmsProductParam>, productAttrForm: Ref<FormInstance | undefined>) => {
   const { t } = useI18n()
+  const handleConfirmationError = (error: unknown, action: string) => {
+    if (error === 'cancel' || error === 'close') return
+    console.error(`Failed to ${action}:`, error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 const state = reactive({
   
   hasEditCreated: false,
@@ -227,8 +232,8 @@ const handleRefreshProductSkuList = async () => {
     })
     refreshProductAttrPics()
     refreshProductSkuList()
-  } catch {
-    
+  } catch (error: unknown) {
+    handleConfirmationError(error, 'refresh product SKU list')
   }
 }
 
@@ -268,8 +273,8 @@ const handleSyncProductSkuPrice = async () => {
       type: 'warning'
     })
     syncSkuPrice()
-  } catch {
-    
+  } catch (error: unknown) {
+    handleConfirmationError(error, 'sync product SKU prices')
   }
 }
 
@@ -281,8 +286,8 @@ const handleSyncProductSkuStock = async () => {
       type: 'warning'
     })
     syncSkuStock()
-  } catch {
-    
+  } catch (error: unknown) {
+    handleConfirmationError(error, 'sync product SKU stock')
   }
 }
 
