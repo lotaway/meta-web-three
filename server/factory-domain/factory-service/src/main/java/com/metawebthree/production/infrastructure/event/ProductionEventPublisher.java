@@ -70,27 +70,37 @@ public class ProductionEventPublisher {
     }
 
     private void publish(String eventType, String key, Map<String, Object> payload) {
+        Map<String, Object> event = createEvent(eventType, payload);
+        send(eventType, key, event);
+    }
+
+    private Map<String, Object> createEvent(String eventType, Map<String, Object> payload) {
         Map<String, Object> event = new LinkedHashMap<>();
         event.put("event", eventType);
         event.put("eventId", UUID.randomUUID().toString());
         event.put("timestamp", Instant.now().toString());
         event.putAll(payload);
+        return event;
+    }
 
+    private void send(String eventType, String key, Map<String, Object> event) {
         try {
             String message = objectMapper.writeValueAsString(event);
             kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, key, message)
-                .whenComplete((result, error) -> {
-                    if (error != null) {
-                        logger.error("Failed to publish production event: type={}, key={}, eventId={}",
-                            eventType, key, event.get("eventId"), error);
-                    } else {
-                        logger.info("Published production event: type={}, key={}, eventId={}",
-                            eventType, key, event.get("eventId"));
-                    }
-                });
+                .whenComplete((result, error) -> logSendResult(eventType, key, event, error));
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("Failed to serialize production event: " + eventType, error);
         }
+    }
+
+    private void logSendResult(String eventType, String key, Map<String, Object> event, Throwable error) {
+        if (error != null) {
+            logger.error("Failed to publish production event: type={}, key={}, eventId={}",
+                eventType, key, event.get("eventId"), error);
+            return;
+        }
+        logger.info("Published production event: type={}, key={}, eventId={}",
+            eventType, key, event.get("eventId"));
     }
 
     private Map<String, Object> payload(Object... entries) {
