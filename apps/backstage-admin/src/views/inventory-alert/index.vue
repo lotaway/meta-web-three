@@ -199,31 +199,31 @@ onMounted(() => {
   <div class="inventory-alert-container">
     <el-card class="statistics-card">
       <el-row :gutter="20">
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :span="4">
           <div class="stat-item">
             <div class="stat-value">{{ statistics.total }}</div>
             <div class="stat-label">Total Alerts</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :span="4">
           <div class="stat-item stat-pending">
             <div class="stat-value">{{ statistics.pending }}</div>
             <div class="stat-label">Pending</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :span="4">
           <div class="stat-item stat-high">
             <div class="stat-value">{{ statistics.highPriority }}</div>
             <div class="stat-label">High Priority</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :span="4">
           <div class="stat-item stat-resolved">
             <div class="stat-value">{{ statistics.resolved }}</div>
             <div class="stat-label">Resolved</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :span="4">
           <div class="stat-item stat-ignored">
             <div class="stat-value">{{ statistics.ignored }}</div>
             <div class="stat-label">Ignored</div>
