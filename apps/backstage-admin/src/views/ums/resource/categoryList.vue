@@ -7,12 +7,8 @@ import type { UmsResourceCategory } from '@/types/resource'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Resource category list data
 const list = ref<UmsResourceCategory[]>([])
-// Loading state
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -24,39 +20,26 @@ const getList = async () => {
     console.error('Failed to load resource category list:', error)
   }
 }
-
-// Fetch data on mount
 onMounted(() => {
   getList()
 })
-
-// Default resource category object
 const defaultResourceCategory: UmsResourceCategory = {
   name: '',
   sort: 0
 }
-// Current resource category
 const resourceCategory = ref(Object.assign({}, defaultResourceCategory))
-// Whether the edit dialog is visible
 const dialogVisible = ref(false)
-// Edit state
 const isEdit = ref(false)
-
-// Add resource category
 const handleAdd = () => {
   dialogVisible.value = true
   isEdit.value = false
   resourceCategory.value = Object.assign({}, defaultResourceCategory)
 }
-
-// Update resource category
 const handleUpdate = (index: number, row: UmsResourceCategory) => {
   dialogVisible.value = true
   isEdit.value = true
   resourceCategory.value = Object.assign({}, row)
 }
-
-// Delete resource category
 const handleDelete = async (index: number, row: UmsResourceCategory) => {
   await ElMessageBox.confirm(t('dialog.confirmDeleteCategory'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
@@ -71,8 +54,6 @@ const handleDelete = async (index: number, row: UmsResourceCategory) => {
     console.error('Failed to delete resource category:', error)
   }
 }
-
-// Handle dialog confirmation
 const saveResourceCategory = async () => {
   if (isEdit.value) {
     try {
@@ -105,8 +86,6 @@ const handleDialogConfirm = async () => {
     getList()
   }
 }
-
-// Date format filter function
 const formatDateTime = (time: string) => {
   if (!time) {
     return 'N/A'
