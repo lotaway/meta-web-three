@@ -385,7 +385,7 @@ AI 辅助购物能力已随 `recommendation-service` 并入 `mall-catalog-servic
 说明：
 - `run-server.sh` 会自动读取 `scripts/server-services-registry.sh` 中的服务列表，无需手动修改
 - 服务的 `spring.application.name` 必须与 `SUBGRAPH_URLS` 中的服务名一致，才能被 `@LoadBalanced RestTemplate` 通过 Zookeeper 服务发现正确路由
-- 服务暴露 GraphQL Federation 端点时，需在 `gateway` 的 `pom.xml` 中添加对应的 `common` 模块 RPC client（如已有则跳过），然后在 `gateway/client/` 下添加相应的 `@DubboReference` Client 类
+- GraphQL Federation 子图由 `FederationRouter` 通过 HTTP 转发，新增子图只需按第 6 步注册 URL、根字段、实体类型和 SDL；不要为子图数据访问额外添加 gateway Dubbo Client。只有独立的内部 RPC 用途（如 ApiKeyAuthFilter）才需要网关 Dubbo 引用
 
 ## 微服务必填配置清单
 
