@@ -77,7 +77,7 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="140px">
         <el-form-item :label="t('mes.equipment.maintenancePlan.equipment')" prop="equipmentId">
           <el-select v-model="form.equipmentId" :placeholder="t('mes.equipment.maintenancePlan.selectEquipment')" filterable>
