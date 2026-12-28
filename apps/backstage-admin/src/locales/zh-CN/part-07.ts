@@ -298,6 +298,11 @@ export default {
     todayAmountIcon: '今日金额',
     yesterdayAmountIcon: '昨日金额',
   },
+  notificationMessages: {
+    deleteConfirm: '确定删除这条通知吗？',
+    batchDeleteConfirm: '确定删除选中的 {count} 条通知吗？',
+    selectRequired: '请至少选择一条通知',
+  },
   tenantMessages: {
     approveConfirm: '确定通过租户“{name}”吗？',
     rejectConfirm: '确定驳回租户“{name}”吗？',
