@@ -79,6 +79,28 @@
         SELECT * FROM inventory_alert ORDER BY alert_time DESC
     </select>
 
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT * FROM inventory_alert
+        <where>
+            <if test="productId != null">AND product_id = #{productId}</if>
+            <if test="productName != null and productName != ''">AND LOWER(product_name) LIKE CONCAT('%', LOWER(#{productName}), '%')</if>
+            <if test="alertStatus != null">AND alert_status = #{alertStatus}</if>
+            <if test="alertLevel != null">AND alert_level = #{alertLevel}</if>
+        </where>
+        ORDER BY alert_time DESC, id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM inventory_alert
+        <where>
+            <if test="productId != null">AND product_id = #{productId}</if>
+            <if test="productName != null and productName != ''">AND LOWER(product_name) LIKE CONCAT('%', LOWER(#{productName}), '%')</if>
+            <if test="alertStatus != null">AND alert_status = #{alertStatus}</if>
+            <if test="alertLevel != null">AND alert_level = #{alertLevel}</if>
+        </where>
+    </select>
+
     <update id="updateStatus">
         UPDATE inventory_alert SET alert_status = #{status} WHERE id = #{id}
     </update>

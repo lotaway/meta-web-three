@@ -33,54 +33,20 @@ public class InventoryAlertAdminController {
             @RequestParam(required = false) Long productId,
             @RequestParam(required = false) String productName,
             @RequestParam(required = false) Integer alertStatus,
-            @RequestParam(required = false) Integer alertLevel,
-            @RequestParam(required = false) String startDate,
-            @RequestParam(required = false) String endDate) {
-
-        List<InventoryAlertDO> allAlerts = alertRepository.findAll();
-
-        if (productId != null) {
-            allAlerts = allAlerts.stream()
-                    .filter(a -> a.getProductId() != null && a.getProductId().equals(productId))
-                    .collect(Collectors.toList());
-        }
-        if (productName != null && !productName.isEmpty()) {
-            final String name = productName.toLowerCase();
-            allAlerts = allAlerts.stream()
-                    .filter(a -> a.getProductName() != null && a.getProductName().toLowerCase().contains(name))
-                    .collect(Collectors.toList());
-        }
-        if (alertStatus != null) {
-            allAlerts = allAlerts.stream()
-                    .filter(a -> a.getAlertStatus() != null && a.getAlertStatus().equals(alertStatus))
-                    .collect(Collectors.toList());
-        }
-        if (alertLevel != null) {
-            allAlerts = allAlerts.stream()
-                    .filter(a -> a.getAlertLevel() != null && a.getAlertLevel().equals(alertLevel))
-                    .collect(Collectors.toList());
-        }
-
-        allAlerts.sort((a, b) -> {
-            if (b.getAlertTime() == null) return -1;
-            if (a.getAlertTime() == null) return 1;
-            return b.getAlertTime().compareTo(a.getAlertTime());
-        });
-
-        int total = allAlerts.size();
-        int start = (pageNum - 1) * pageSize;
-        int end = Math.min(start + pageSize, total);
-        List<InventoryAlertDTO> pageData = allAlerts.subList(start, end)
-                .stream()
+            @RequestParam(required = false) Integer alertLevel) {
+        int safePageNum = Math.max(pageNum == null ? 1 : pageNum, 1);
+        int safePageSize = Math.min(Math.max(pageSize == null ? 10 : pageSize, 1), 100);
+        long offset = (long) (safePageNum - 1) * safePageSize;
+        List<InventoryAlertDO> page = alertRepository.findPage(offset, safePageSize, productId, productName, alertStatus, alertLevel);
+        long total = alertRepository.count(productId, productName, alertStatus, alertLevel);
+        List<InventoryAlertDTO> pageData = page.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
-
         Map<String, Object> result = new HashMap<>();
         result.put("list", pageData);
         result.put("total", total);
-        result.put("pageNum", pageNum);
-        result.put("pageSize", pageSize);
-
+        result.put("pageNum", safePageNum);
+        result.put("pageSize", safePageSize);
         return ApiResponse.success(result);
     }
 
