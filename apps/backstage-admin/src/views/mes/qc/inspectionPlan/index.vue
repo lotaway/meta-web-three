@@ -164,7 +164,7 @@ const handleActivate = async (row: QcInspectionPlan) => {
     await activateInspectionPlanAPI(row.id!)
     ElMessage.success(t('mes.qc.inspectionPlan.activateSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.inspectionPlan.activateFailed'))
     }
@@ -181,7 +181,7 @@ const handleDeactivate = async (row: QcInspectionPlan) => {
     await deactivateInspectionPlanAPI(row.id!)
     ElMessage.success(t('mes.qc.inspectionPlan.deactivateSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.inspectionPlan.deactivateFailed'))
     }
@@ -198,7 +198,7 @@ const handleDelete = async (row: QcInspectionPlan) => {
     await deleteInspectionPlanAPI(row.id!)
     ElMessage.success(t('mes.qc.inspectionPlan.deleteSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.inspectionPlan.deleteFailed'))
     }
