@@ -56,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -70,7 +70,14 @@ const route = useRoute()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 
-const isEdit = computed(() => !!route.query.id)
+const isEdit = computed(() => route.query.id !== undefined)
+const equipmentId = computed(() => {
+  const value = route.query.id
+  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+})
+let disposed = false
 
 const form = reactive<CreateEquipmentRequest & UpdateEquipmentRequest & { id?: number }>({
   equipmentCode: '',
@@ -92,13 +99,21 @@ const rules = {
 }
 
 const loadData = async () => {
-  if (isEdit.value && route.query.id) {
-    const id = Number(route.query.id)
-    try {
-      const data = await getEquipmentByIdAPI(id)
-      Object.assign(form, data)
-    } catch (error) {
+  if (!isEdit.value) return
+  const id = equipmentId.value
+  if (!id) {
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+    return
+  }
+  try {
+    const data = await getEquipmentByIdAPI(id)
+    if (!disposed) Object.assign(form, data)
+  } catch (error: unknown) {
+    if (!disposed) {
+      console.error('Failed to load equipment detail:', error)
       ElMessage.error(t('mes.equipment.form.loadError'))
+      router.back()
     }
   }
 }
@@ -120,14 +135,17 @@ const submitEquipment = async () => {
   loading.value = true
   try {
     if (isEdit.value) {
-      await updateEquipmentAPI(Number(route.query.id), buildUpdateData())
+      const id = equipmentId.value
+      if (!id) throw new Error(t('message.operationFailed'))
+      await updateEquipmentAPI(id, buildUpdateData())
       ElMessage.success(t('mes.equipment.form.updateSuccess'))
     } else {
-      await createEquipmentAPI(form as CreateEquipmentRequest)
+      await createEquipmentAPI(form)
       ElMessage.success(t('mes.equipment.form.createSuccess'))
     }
     router.push('/mes/equipment')
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to save equipment:', error)
     ElMessage.error(isEdit.value ? t('mes.equipment.form.updateFailed') : t('mes.equipment.form.createFailed'))
   } finally {
     loading.value = false
@@ -136,9 +154,8 @@ const submitEquipment = async () => {
 
 const handleSubmit = async () => {
   if (!formRef.value) return
-  await formRef.value.validate(async (valid) => {
-    if (valid) await submitEquipment()
-  })
+  const valid = await formRef.value.validate().catch(() => false)
+  if (valid) await submitEquipment()
 }
 
 const handleBack = () => {
@@ -146,7 +163,11 @@ const handleBack = () => {
 }
 
 onMounted(() => {
-  loadData()
+  void loadData()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
 })
 </script>
 
