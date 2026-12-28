@@ -129,7 +129,7 @@ function ProductDetailBody({ productDetails, colors, t, contentWidth, productIma
     <ScrollView showsVerticalScrollIndicator={false}>
       <ProductBanner images={productImages} />
       <ProductInfo productDetails={productDetails} colors={colors} onOpenSKU={() => {}} />
-      <CommentPreview productId={productDetails?.id} productName={productDetails?.name} colors={colors} />
+      <CommentPreview productId={productDetails?.id} />
       <ProductDetailHTML contentWidth={contentWidth} html={productDetails.detailMobileHtml} colors={colors} t={t} />
       <RelatedProducts productId={productDetails?.id} colors={colors} />
       <View style={styles.footerSpacer} />
