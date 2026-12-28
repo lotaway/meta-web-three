@@ -18,6 +18,8 @@ public interface InventoryAlertMapper {
     List<InventoryAlertDO> selectByAlertLevel(Integer alertLevel);
     List<InventoryAlertDO> selectByStatus(Integer status);
     List<InventoryAlertDO> selectAll();
+    List<InventoryAlertDO> selectPage(@Param("offset") long offset, @Param("pageSize") int pageSize, @Param("productId") Long productId, @Param("productName") String productName, @Param("alertStatus") Integer alertStatus, @Param("alertLevel") Integer alertLevel);
+    long count(@Param("productId") Long productId, @Param("productName") String productName, @Param("alertStatus") Integer alertStatus, @Param("alertLevel") Integer alertLevel);
     int updateStatus(@Param("id") Long id, @Param("status") Integer status);
     
     /**
