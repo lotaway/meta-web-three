@@ -177,12 +177,13 @@ function createPasskeyLoginSuccessHandler(
   userId: number | null | undefined,
   login: (token: string, userId: number) => Promise<void>,
   refreshUser: () => Promise<void>,
+  t: Translate,
 ) {
   return async (token: string) => {
     if (userId) {
       await login(token, userId)
       await refreshUser()
-      Alert.alert('Passkey 登录成功', 'Token 已保存')
+      Alert.alert(t('profile.passkey_login_success'), t('profile.passkey_token_saved'))
     }
   }
 }
@@ -237,7 +238,7 @@ function PasskeyAndSettingsCells({ router, t }: { router: AppRouter; t: Translat
       {FEATURE_PASSKEY_ENABLED && (
         <ProfileMenuCell
           icon="faceid"
-          title="Passkey 安全认证"
+          title={t('profile.passkey_security')}
           color="#fa436a"
           onPress={() => router.push('/passkey-demo')}
         />
@@ -342,7 +343,7 @@ export default function ProfileScreen() {
   const changeLanguage = () => {
     Alert.alert(t('settings.language_title'), '', buildLanguageActions(i18n, t))
   }
-  const handlePasskeyLoginSuccess = createPasskeyLoginSuccessHandler(userId, login, refreshUser)
+  const handlePasskeyLoginSuccess = createPasskeyLoginSuccessHandler(userId, login, refreshUser, t)
   const viewProps = { colors, isLoading, currentUser, isAuthenticated, userId, router, unreadNotifications, onLanguagePress: changeLanguage, onPasskeyLoginSuccess: handlePasskeyLoginSuccess, t }
   return <ProfileScreenView {...viewProps} />
 }
