@@ -214,7 +214,7 @@ const handleDialogConfirm = async () => {
           </el-time-picker>
         </el-form-item>
         <el-form-item  :label="t('promotion.dailyEndTime')">
-          <el-time-picker v-model="flashSession.endTime" placeholder="请选择时间">
+          <el-time-picker v-model="flashSession.endTime" :placeholder="t('promotion.selectTime')">
           </el-time-picker>
         </el-form-item>
         <el-form-item  :label="t('promotion.enabled')">
