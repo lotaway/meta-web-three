@@ -384,18 +384,4 @@ export default {
       cancelled: '已取消',
     },
   },
-  refundPage: {
-    loadOrderFailed: '加载订单失败',
-    loadHistoryFailed: '加载退款记录失败',
-    photoPermissionRequired: '需要相册权限才能选择图片',
-    photoPermissionFailed: '无法请求相册访问权限',
-    imagePickerFailed: '无法打开相册',
-    maxProofImages: '最多只能上传 5 张图片',
-    invalidOrder: '订单参数无效，请返回订单列表后重试',
-    reasonQuality: '质量问题',
-    reasonMismatch: '商品与描述不符',
-    reasonShippingDelay: '发货太慢',
-    reasonSevenDay: '七天无理由',
-    reasonOther: '其他',
-  },
 }
