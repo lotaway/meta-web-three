@@ -1,6 +1,7 @@
 package com.metawebthree.procurement.application;
 
 import com.metawebthree.procurement.application.dto.ProcurementOrderDTO;
+import com.metawebthree.procurement.application.dto.ProcurementOrderPageDTO;
 import com.metawebthree.procurement.domain.entity.ProcurementOrder;
 import com.metawebthree.procurement.domain.repository.ProcurementOrderRepository;
 import com.metawebthree.procurement.infrastructure.event.ProcurementDomainEventPublisher;
@@ -81,14 +82,23 @@ public class ProcurementApplicationServiceImpl implements ProcurementApplication
     @Override
     public List<ProcurementOrderDTO> listOrders(String status) {
         List<ProcurementOrder> orders;
-        if (status != null && !status.isEmpty()) {
+        if (status != null && !status.isBlank()) {
             orders = repository.findByStatus(status);
         } else {
-            orders = List.of();
+            orders = repository.findAll();
         }
         return orders.stream()
             .map(this::toDTO)
             .collect(Collectors.toList());
+    }
+
+    @Override
+    public ProcurementOrderPageDTO pageOrders(int pageNum, int pageSize, String status, String orderNo, String supplierCode) {
+        List<ProcurementOrderDTO> records = repository.findPage(pageNum, pageSize, status, orderNo, supplierCode).stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+        long total = repository.count(status, orderNo, supplierCode);
+        return new ProcurementOrderPageDTO(records, total);
     }
 
     public ProcurementOrderDTO cancelOrder(String orderNo) {
