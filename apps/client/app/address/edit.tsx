@@ -125,13 +125,15 @@ async function loadAddressById(
   setInitialLoading: SetBoolean,
   t: Translate
 ): Promise<void> {
-  if (!userId) return
+  if (!userId) {
+    setInitialLoading(false)
+    return
+  }
   try {
     const response = await addressApi.list3({ xUserId: userId })
     const address = response.data?.find((item: MemberAddress) => item.id === addressId)
-    if (address) {
-      applyAddressToForm(address, setters)
-    }
+    if (address) applyAddressToForm(address, setters)
+    else Alert.alert(t('common.error'), t('address.load_failed'))
   } catch (error) {
     Alert.alert(t('common.error'), t('address.load_failed'))
   } finally {
@@ -211,13 +213,13 @@ function useAddressLoadEffect(
 function useEditActions(state: EditState, auth: AuthContextValue, addressId: number | null, t: Translate, router: AppRouter) {
   useAddressLoadEffect(state, auth, addressId, t)
   const onSave = () => {
+    if (addressId === 0) {
+      Alert.alert(t('common.error'), t('address.load_failed'))
+      return
+    }
     const error = getAddressValidationError(state, t)
     if (error) {
       Alert.alert(t('common.error'), error)
-      return
-    }
-    if (addressId === 0) {
-      Alert.alert(t('common.error'), t('address.load_failed'))
       return
     }
     if (!auth.userId) return
