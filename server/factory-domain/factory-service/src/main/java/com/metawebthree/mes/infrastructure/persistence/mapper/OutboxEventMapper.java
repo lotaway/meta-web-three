@@ -38,7 +38,7 @@ public interface OutboxEventMapper extends BaseMapper<OutboxEventDO> {
             + "WHERE id = #{id} AND status = 'SENDING'")
     int markSent(@Param("id") Long id, @Param("now") LocalDateTime now);
 
-    @Update("UPDATE tb_outbox_event SET status = #{status}, attempts = attempts + 1, "
+    @Update("UPDATE tb_outbox_event SET status = #{status}, attempts = COALESCE(attempts, 0) + 1, "
             + "last_error = #{error}, next_attempt_at = #{nextAttemptAt}, updated_at = #{now} "
             + "WHERE id = #{id} AND status = 'SENDING'")
     int markAttemptFailed(@Param("id") Long id,
