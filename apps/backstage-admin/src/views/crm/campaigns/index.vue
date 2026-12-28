@@ -70,7 +70,7 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? t('crm.campaign.edit') : t('crm.campaign.add')" width="600px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? t('crm.campaign.edit') : t('crm.campaign.add')" width="min(600px, calc(100vw - 32px))">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-form-item :label="t('crm.campaign.name')" prop="name">
           <el-input v-model="form.name" />
