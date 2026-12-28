@@ -32,17 +32,17 @@
         <div v-for="(step, index) in form.steps" :key="index" class="step-item">
           <el-card>
             <el-row :gutter="20">
-              <el-col :span="5">
+              <el-col :xs="24" :sm="12" :md="5" :span="5">
                 <el-form-item :label="t('mes.qc.nonConformance.stepOrder')" label-width="100px">
                   <el-input-number v-model="step.stepOrder" :min="1" :max="20" />
                 </el-form-item>
               </el-col>
-              <el-col :span="6">
+              <el-col :xs="24" :sm="12" :md="6" :span="6">
                 <el-form-item :label="t('mes.qc.nonConformance.stepName')" label-width="100px">
                   <el-input v-model="step.stepName" :placeholder="t('mes.qc.nonConformance.stepNamePlaceholder')" />
                 </el-form-item>
               </el-col>
-              <el-col :span="6">
+              <el-col :xs="24" :sm="12" :md="6" :span="6">
                 <el-form-item :label="t('mes.qc.nonConformance.action')" label-width="100px">
                   <el-select v-model="step.action" :placeholder="t('mes.qc.nonConformance.actionPlaceholder')">
                     <el-option :label="t('mes.qc.nonConformance.actionApprove')" value="APPROVE" />
@@ -52,22 +52,22 @@
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col :span="5">
+              <el-col :xs="24" :sm="12" :md="5" :span="5">
                 <el-form-item :label="t('mes.qc.nonConformance.assigneeRole')" label-width="120px">
                   <el-input v-model="step.assigneeRole" :placeholder="t('mes.qc.nonConformance.assigneeRolePlaceholder')" />
                 </el-form-item>
               </el-col>
-              <el-col :span="2">
+              <el-col :xs="24" :sm="12" :md="2" :span="2">
                 <el-button type="danger" link @click="removeStep(index)">{{ t('common.delete') }}</el-button>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="5">
+              <el-col :xs="24" :sm="12" :md="5" :span="5">
                 <el-form-item :label="t('mes.qc.nonConformance.requiresApproval')" label-width="100px">
                   <el-switch v-model="step.requiresApproval" />
                 </el-form-item>
               </el-col>
-              <el-col :span="6">
+              <el-col :xs="24" :sm="12" :md="6" :span="6">
                 <el-form-item :label="t('mes.qc.nonConformance.timeoutHours')" label-width="100px">
                   <el-input-number v-model="step.timeoutHours" :min="0" :max="168" />
                 </el-form-item>
