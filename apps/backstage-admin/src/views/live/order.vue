@@ -20,7 +20,7 @@ const loading = ref(false)
 const getRooms = async () => {
   try {
     const response = await getLiveRoomListAPI({ pageNum: 1, pageSize: 100 })
-    rooms.value = (response as any).data || []
+    rooms.value = response.data.data || []
   } catch (error) {
     ElMessage.error('Failed to load rooms')
   }
