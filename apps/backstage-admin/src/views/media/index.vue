@@ -89,25 +89,25 @@ const formatBytes = (bytes: number): string => {
 <template>
   <div class="media-container">
     <el-row :gutter="20" class="stat-row">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ statistics?.totalUsers || 0 }}</div>
           <div class="stat-label">Total Users</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ statistics ? formatBytes(statistics.totalUsed) : '-' }}</div>
           <div class="stat-label">Total Storage Used</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ statistics ? formatBytes(statistics.averageUsed) : '-' }}</div>
           <div class="stat-label">Avg Per User</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ statistics ? formatBytes(statistics.maxUsed) : '-' }}</div>
           <div class="stat-label">Max Used</div>
