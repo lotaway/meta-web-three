@@ -3,12 +3,13 @@ import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
+import type { OrderDetailViewModel } from '@/adapters/orderAdapter'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
 
 interface OrderInfoProps {
-  order: any
+  order: OrderDetailViewModel
 }
 
 function formatOrderDate(date: string) {
