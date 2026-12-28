@@ -18,6 +18,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { productApi, categoryApi } from '@/api/generated';
 import type { ProductDTO } from '@/src/generated/api/models'
+import { withRequiredIds, type WithRequiredId } from '@/adapters/requiredId'
 import type { CategoryVM } from '@/containers/category/CategoryContainer';
 
 type SortType = 'comprehensive' | 'sales' | 'price-asc' | 'price-desc';
@@ -25,7 +26,8 @@ type RouteId = string | string[] | undefined;
 type AppColors = typeof Colors.light;
 type AppRouter = typeof router;
 type Translate = ReturnType<typeof useTranslation>['t'];
-type SetProducts = React.Dispatch<React.SetStateAction<ProductDTO[]>>;
+type ProductDTOWithId = WithRequiredId<ProductDTO>;
+type SetProducts = React.Dispatch<React.SetStateAction<ProductDTOWithId[]>>;
 type SetCateList = React.Dispatch<React.SetStateAction<CategoryVM[]>>;
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
 type SetSortType = React.Dispatch<React.SetStateAction<SortType>>;
@@ -59,14 +61,14 @@ async function loadCategoryListData(id: RouteId, setCateList: SetCateList) {
   }
 }
 
-async function fetchProductsData(selectedCateId: number | null) {
+async function fetchProductsData(selectedCateId: number | null): Promise<ProductDTOWithId[] | null> {
   const response = await productApi.listProducts({
     categoryId: selectedCateId || undefined,
   });
-  return response.data as ProductDTO[] | null;
+  return Array.isArray(response.data) ? withRequiredIds(response.data) : null;
 }
 
-function updateProductListState(newProducts: ProductDTO[], isRefresh: boolean, setProducts: SetProducts, setHasMore: SetBoolean, pageNumRef: PageRef, pageSize: number) {
+function updateProductListState(newProducts: ProductDTOWithId[], isRefresh: boolean, setProducts: SetProducts, setHasMore: SetBoolean, pageNumRef: PageRef, pageSize: number) {
   if (isRefresh) setProducts(newProducts);
   else setProducts(prev => [...prev, ...newProducts]);
   setHasMore(newProducts.length >= pageSize);
@@ -81,8 +83,8 @@ interface LoadProductDeps {
   setLoadingMore: SetBoolean;
   pageNumRef: PageRef;
   pageSize: number;
-  fetchProducts: () => Promise<ProductDTO[] | null>;
-  updateProductState: (products: ProductDTO[], refresh: boolean) => void;
+  fetchProducts: () => Promise<ProductDTOWithId[] | null>;
+  updateProductState: (products: ProductDTOWithId[], refresh: boolean) => void;
 }
 
 async function loadProductList(isRefresh: boolean, deps: LoadProductDeps) {
@@ -119,7 +121,7 @@ function openProduct(productId: number, appRouter: AppRouter) {
 
 function useCategoryListState() {
   const { id } = useLocalSearchParams();
-  const [products, setProducts] = useState<ProductDTO[]>([]);
+  const [products, setProducts] = useState<ProductDTOWithId[]>([]);
   const [cateList, setCateList] = useState<CategoryVM[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -193,13 +195,13 @@ interface CategoryListViewProps extends CategoryState, CategoryActions, Category
   colors: AppColors;
 }
 
-function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListViewProps, 'colors' | 'handleProductPress'> & { item: ProductDTO }) {
+function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListViewProps, 'colors' | 'handleProductPress'> & { item: ProductDTOWithId }) {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 36) / 2;
   return (
     <TouchableOpacity
       style={[styles.productItem, { width: cardWidth, backgroundColor: colors.card }]}
-      onPress={() => handleProductPress(item.id!)}
+      onPress={() => handleProductPress(item.id)}
       accessibilityRole="button"
       accessibilityLabel={item.name}
     >
