@@ -290,12 +290,12 @@ const getLevelText = (level: number | undefined): string => {
           <el-input v-model="formData.supplierName" :disabled="isView" />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Contact Person" prop="contactPerson">
               <el-input v-model="formData.contactPerson" :disabled="isView" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Contact Phone" prop="contactPhone">
               <el-input v-model="formData.contactPhone" :disabled="isView" />
             </el-form-item>
@@ -308,12 +308,12 @@ const getLevelText = (level: number | undefined): string => {
           <el-input v-model="formData.address" type="textarea" :rows="2" :disabled="isView" />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Legal Person" prop="legalPerson">
               <el-input v-model="formData.legalPerson" :disabled="isView" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Business License" prop="businessLicense">
               <el-input v-model="formData.businessLicense" :disabled="isView" />
             </el-form-item>
