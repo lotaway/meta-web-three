@@ -7,11 +7,20 @@ type PasskeyRuntimeError = {
   message?: string
 }
 
+function toPasskeyRuntimeError(error: unknown): PasskeyRuntimeError | null {
+  if (typeof error !== 'object' || error === null) return null
+  const value = error as Record<string, unknown>
+  return {
+    code: typeof value.code === 'string' ? value.code : undefined,
+    message: typeof value.message === 'string' ? value.message : undefined,
+  }
+}
+
 export function getPasskeyErrorMessage(
   error: unknown,
   scope: PasskeyErrorScope,
 ): string {
-  const runtimeError = error as PasskeyRuntimeError
+  const runtimeError = toPasskeyRuntimeError(error)
 
   if (runtimeError?.code === 'BUSY') {
     return PASSKEY_MESSAGES.busy
