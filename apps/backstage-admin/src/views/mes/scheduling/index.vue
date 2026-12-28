@@ -183,41 +183,41 @@
             <el-button type="danger" link @click="removeOperation(idx)">{{ t('common.delete') }}</el-button>
           </div>
           <el-row :gutter="12">
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item :label="t('mes.scheduling.operationCode')" :required="true">
                 <el-input v-model="op.operationCode" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item :label="t('mes.scheduling.operationName')">
                 <el-input v-model="op.operationName" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="12">
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item :label="t('mes.scheduling.resourceCode')" :required="true">
                 <el-input v-model="op.resourceCode" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item :label="t('mes.scheduling.resourceName')">
                 <el-input v-model="op.resourceName" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="12">
-            <el-col :span="8">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item :label="t('mes.scheduling.setupTime')">
                 <el-input-number v-model="op.setupTimeMinutes" :min="0" style="width: 100%" />
               </el-form-item>
             </el-col>
-            <el-col :span="8">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item :label="t('mes.scheduling.processingTime')" :required="true">
                 <el-input-number v-model="op.processingTimeMinutes" :min="1" style="width: 100%" />
               </el-form-item>
             </el-col>
-            <el-col :span="8">
+            <el-col :xs="24" :sm="12" :md="8">
               <el-form-item :label="t('mes.scheduling.teardownTime')">
                 <el-input-number v-model="op.teardownTimeMinutes" :min="0" style="width: 100%" />
               </el-form-item>
