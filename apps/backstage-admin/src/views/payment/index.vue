@@ -58,25 +58,25 @@ const {
         </div>
       </template>
       <el-row :gutter="20">
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="stat-item">
             <div class="stat-label">{{ t('payment.totalKYC') }}</div>
             <div class="stat-value">{{ statistics.totalKYC }}</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="stat-item">
             <div class="stat-label">{{ t('payment.pendingKYC') }}</div>
             <div class="stat-value warning">{{ statistics.pendingKYC }}</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="stat-item">
             <div class="stat-label">{{ t('payment.totalOrders') }}</div>
             <div class="stat-value">{{ statistics.totalOrders }}</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="stat-item">
             <div class="stat-label">{{ t('payment.completedOrders') }}</div>
             <div class="stat-value success">{{ statistics.completedOrders }}</div>
