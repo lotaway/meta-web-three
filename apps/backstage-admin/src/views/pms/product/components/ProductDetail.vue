@@ -12,11 +12,9 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route object
 const route = useRoute()
 const router = useRouter()
 
-// Define properties
 const props = defineProps({
   isEdit: {
     type: Boolean,
@@ -24,7 +22,6 @@ const props = defineProps({
   }
 })
 
-// Default product parameters
 const defaultProductParam: PmsProductParam = {
   albumPics: '',
   brandName: '',
@@ -75,16 +72,11 @@ const defaultProductParam: PmsProductParam = {
   verifyStatus: 0,
   weight: 0
 }
-// el-steps active state
 const active = ref(0)
-// Display state of info/promo/attributes/relation components
 const showStatus = ref([true, false, false, false])
-// Current product parameters
 const productParam = ref<PmsProductParam>(Object.assign({}, defaultProductParam))
-// Implement cross-layer data passing
 provide('product-key', productParam)
 
-// Run after component mounts
 onMounted(async () => {
   if (props.isEdit) {
     const res = await getPruductUpdateInfoAPI(Number(route.query.id))
@@ -92,13 +84,10 @@ onMounted(async () => {
   }
 })
 
-// Hide all product edit components
 const hideAll = () => {
-  // Set all states to false
   showStatus.value.fill(false)
 }
 
-// Previous step
 const prevStep = () => {
   if (active.value > 0 && active.value < showStatus.value.length) {
     active.value--
@@ -107,7 +96,6 @@ const prevStep = () => {
   }
 }
 
-// Next step
 const nextStep = () => {
   if (active.value < showStatus.value.length - 1) {
     active.value++
@@ -124,7 +112,6 @@ const saveProduct = async (isEdit: boolean) => {
   await productCreateAPI(productParam.value)
 }
 
-// Finish the step and submit data
 const finishCommit = async (isEdit: boolean) => {
   await ElMessageBox.confirm(t('dialog.confirmSubmitProduct'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
