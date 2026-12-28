@@ -3,7 +3,7 @@
     <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
       <el-card class="box-card">
         <template #header>
-          <span>{{ isEdit ? t('mes.scheduling.edit') : t('mes.scheduling.create') }}</span>
+          <span>{{ t('mes.scheduling.create') }}</span>
         </template>
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12" :span="12">
@@ -74,16 +74,13 @@
 
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
-import { ref, computed, onMounted } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter, useRoute } from 'vue-router'
-import { createScheduleOrderAPI, getScheduleOrderByIdAPI, type CreateOrderRequest, type ScheduleOrder } from '@/apis/scheduling'
+import { useRouter } from 'vue-router'
+import { createScheduleOrderAPI, type CreateOrderRequest } from '@/apis/scheduling'
 
 const { t } = useI18n()
 const router = useRouter()
-const route = useRoute()
-
-const isEdit = computed(() => !!route.query.id)
 const submitting = ref(false)
 const formRef = ref()
 
@@ -109,24 +106,6 @@ const rules = {
   quantity: [{ required: true, message: () => t('mes.scheduling.quantityRequired'), trigger: 'blur' }],
   priority: [{ required: true, message: () => t('mes.scheduling.priorityRequired'), trigger: 'change' }],
   workshopId: [{ required: true, message: () => t('mes.scheduling.workshopIdRequired'), trigger: 'blur' }],
-}
-
-async function loadOrder(id: number) {
-  try {
-    const res = await getScheduleOrderByIdAPI(id)
-    const order: ScheduleOrder = res.data
-    form.value.scheduleNo = order.scheduleNo
-    form.value.orderNo = order.orderNo
-    form.value.productCode = order.productCode
-    form.value.productName = order.productName
-    form.value.quantity = order.quantity
-    form.value.priority = order.priority
-    form.value.dueDate = order.dueDate || null
-    form.value.workshopId = order.workshopId
-    form.value.routeCode = order.routeCode || ''
-  } catch {
-    ElMessage.error(t('mes.scheduling.loadFailed'))
-  }
 }
 
 function buildSchedulePayload(): CreateOrderRequest {
@@ -163,9 +142,4 @@ function handleCancel() {
   router.push({ name: 'scheduling' })
 }
 
-onMounted(() => {
-  if (isEdit.value && route.query.id) {
-    loadOrder(Number(route.query.id))
-  }
-})
 </script>
