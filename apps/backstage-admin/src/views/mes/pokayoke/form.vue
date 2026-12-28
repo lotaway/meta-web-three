@@ -10,12 +10,12 @@
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('pokayoke.ruleCode')" prop="ruleCode">
               <el-input v-model="form.ruleCode" :placeholder="t('pokayoke.ruleCodePlaceholder')" :disabled="isEdit" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('pokayoke.ruleName')" prop="ruleName">
               <el-input v-model="form.ruleName" :placeholder="t('pokayoke.ruleNamePlaceholder')" />
             </el-form-item>
@@ -23,7 +23,7 @@
         </el-row>
 
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('pokayoke.ruleType')" prop="ruleType">
               <el-select v-model="form.ruleType" :placeholder="t('pokayoke.ruleTypePlaceholder')">
                 <el-option :label="t('pokayoke.typeMaterialCheck')" value="MATERIAL_CHECK" />
@@ -33,7 +33,7 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('pokayoke.priority')">
               <el-input-number v-model="form.priority" :min="0" :max="100" />
             </el-form-item>
@@ -41,12 +41,12 @@
         </el-row>
 
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('pokayoke.workstation')">
               <el-input v-model="form.workstationId" :placeholder="t('pokayoke.workstationIdPlaceholder')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('pokayoke.errorMessage')">
               <el-input v-model="form.errorMessage" :placeholder="t('pokayoke.errorMessagePlaceholder')" />
             </el-form-item>
