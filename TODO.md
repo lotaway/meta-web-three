@@ -444,6 +444,8 @@
 - 已修复（event-sdk）：`KafkaEventConsumer` 不再通过线程池异步执行 handler；改为在 Kafka listener 线程同步调用，使 handler 异常能够传播到 Kafka container 的错误处理链，而不是提交 offset 后在 Future 中丢失。
 - 已修复（event-sdk/order）：`OrderEventPublisher` 改为直接发布共享 `OrderCreatedEvent` DTO，删除重复的内部事件类型/事件类定义；共享订单项补齐 publisher 实际输出的 `skuId` 与 `imageUrl`，确保 `EventType.ORDER_CREATED` 的反序列化目标与生产 payload 对齐。
 - 已补齐（event-sdk/finance）：新增发票创建/开具/作废/红冲及结算创建/完成/失败/对账完成 8 个专用 payload DTO；`EventType` 映射到对应类型，Finance 两个 publisher 删除重复的内部 DTO，改用共享事件类；Kafka 默认 topic 列表纳入上述 8 个事件。共享事件 SDK 专用 payload 类型由 5 个增加到 13 个，剩余事件仍需依据实际 publisher 契约逐类补齐。
+- 已补齐（event-sdk/MES）：新增 `MesWorkOrderCompletedEvent` 与 `MesTaskCompletedEvent` 专用 DTO，并将 `EventType` 映射到对应 payload；`MesCrossDomainEventPublisher` 改为发布共享 DTO，Kafka key 使用稳定聚合 ID，缺失时回退 eventId，异步发送结果按 broker ACK 记录成功/失败。
+- 已修复（finance/MES listener）：改用专用 DTO 解析并校验事件类型、eventId、工单 ID/编号、产品编码和正数量；重复工单完成事件按 productionOrderNo 幂等跳过；处理异常不再吞掉，向 Kafka 传播并配置 3 次有界重试及 DLT；日志不再输出完整事件 payload。finance-service 显式声明 spring-retry。未执行编译或测试；最终验证需同步更新 `ErpMesIntegrationTest` 中旧的 eventType fixture，并验证重试、DLT 与重复事件行为。
 - 事件契约审计：当前 `EventPublisher` 的真实生产端仅覆盖订单创建、发票四类和结算四类；其他 `EventType` 常量尚未找到对应共享 SDK publisher，不能根据名称臆造 payload 字段。下一步应先核对这些常量是否仍是有效契约，再按真实发布端补 DTO，而不是机械创建 52 个空壳类。
 - 已修复（factory/production events）：生产事件不再用 `String.format` 拼接 JSON，改由 ObjectMapper 序列化结构化字段，并统一附加 eventId/timestamp；MES 消费端校验事件类型和必需字段，JSON/业务处理失败向 Kafka listener 传播，不再记录后吞掉异常，避免消息被错误 ACK。
 - 已修复：新增独立 `ProductionEventType` 枚举，生产域事件不再误用共享 `EventType` 中不存在的常量；生产 topic 仍使用共享 topic 常量。
