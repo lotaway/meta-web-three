@@ -74,6 +74,18 @@ export default {
     productSearchPlaceholder: '商品名称/商品货号',
     productName: '商品名称',
     productCode: '货号',
+    productPrice: '商品价格',
+    remainingQuantity: '剩余数量',
+    flashPrice: '秒杀价格',
+    flashQuantity: '秒杀数量',
+    purchaseLimit: '限购数量',
+    editFlashProduct: '编辑秒杀商品信息',
+    invalidProductRelationId: '秒杀商品关联 ID 无效',
+    invalidProductId: '商品 ID 无效',
+    invalidFlashPrice: '秒杀价格必须大于 0 且不能高于商品原价',
+    invalidFlashQuantity: '秒杀数量必须为正整数且不能超过库存',
+    invalidPurchaseLimitOrSort: '限购数量必须为不超过秒杀数量的正整数，排序必须为非负整数',
+
     contentPlaceholder: '请输入内容',
 
     denomination: '面额：',
