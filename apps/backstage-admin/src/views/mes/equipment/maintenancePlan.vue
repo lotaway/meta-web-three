@@ -144,7 +144,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
-import type { MaintenancePlan, CreateMaintenancePlanRequest } from '@/apis/equipment'
+import type { Equipment, MaintenancePlan, CreateMaintenancePlanRequest } from '@/apis/equipment'
 import { getEquipmentListAPI } from '@/apis/equipment'
 import {
   getMaintenancePlanListAPI,
@@ -161,7 +161,7 @@ const loading = ref(false)
 const submitLoading = ref(false)
 const executeLoading = ref(false)
 const planList = ref<MaintenancePlan[]>([])
-const equipmentList = ref<any[]>([])
+const equipmentList = ref<Equipment[]>([])
 const total = ref(0)
 
 const queryParams = reactive({
@@ -317,7 +317,7 @@ const saveMaintenancePlan = async () => {
     await updateMaintenancePlanAPI(form.id, form)
     return t('common.updateSuccess')
   }
-  await createMaintenancePlanAPI(form as any)
+  await createMaintenancePlanAPI(form)
   return t('common.addSuccess')
 }
 
