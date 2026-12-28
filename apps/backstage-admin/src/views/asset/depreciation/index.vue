@@ -245,7 +245,7 @@ onMounted(() => {
       />
     </el-card>
 
-    <el-dialog v-model="generateDialogVisible" :title="t('assetDepreciation.generateTitle')" width="500px" destroy-on-close>
+    <el-dialog v-model="generateDialogVisible" :title="t('assetDepreciation.generateTitle')" width="min(500px, calc(100vw - 32px))" destroy-on-close>
       <el-form :model="generateForm" label-width="140px">
         <el-form-item :label="t('assetDepreciation.method')">
           <el-select v-model="generateForm.depreciationMethod" :placeholder="t('assetDepreciation.selectMethod')" style="width: 100%">
