@@ -74,6 +74,18 @@ export default {
     productSearchPlaceholder: 'Product name or product code',
     productName: 'Product Name',
     productCode: 'Product Code',
+    productPrice: 'Product Price',
+    remainingQuantity: 'Remaining Quantity',
+    flashPrice: 'Flash Sale Price',
+    flashQuantity: 'Flash Sale Quantity',
+    purchaseLimit: 'Purchase Limit',
+    editFlashProduct: 'Edit Flash Sale Product',
+    invalidProductRelationId: 'Invalid flash product relation ID',
+    invalidProductId: 'Invalid product ID',
+    invalidFlashPrice: 'Flash sale price must be greater than zero and no higher than the regular price',
+    invalidFlashQuantity: 'Flash sale quantity must be a positive integer not exceeding available stock',
+    invalidPurchaseLimitOrSort: 'Purchase limit must be a positive integer no greater than flash sale quantity, and sort must be non-negative',
+
     contentPlaceholder: 'Enter content',
 
     denomination: 'Denomination:',
