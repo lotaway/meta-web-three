@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getCouponListAPI, couponDeleteByIdAPI } from '@/apis/coupon'
 import { formatDate } from '@/utils/datetime'
 import type { CouponQueryParam, SmsCoupon } from '@/types/coupon'
-import { couponPlatforms, couponTypes } from '@/utils/constant'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -14,7 +13,17 @@ const { t } = useI18n()
 const router = useRouter()
 
 const listQuery = ref<CouponQueryParam>({ pageNum: 1, pageSize: 10 })
-const typeOptions = ref(couponTypes)
+const typeOptions = computed(() => [
+  { label: t('promotion.couponType0'), value: 0 },
+  { label: t('promotion.couponType1'), value: 1 },
+  { label: t('promotion.couponType2'), value: 2 },
+  { label: t('promotion.couponType3'), value: 3 }
+])
+const platformOptions = computed(() => [
+  { label: t('promotion.platformAll'), value: 0 },
+  { label: t('promotion.platformMobile'), value: 1 },
+  { label: t('promotion.platformPC'), value: 2 }
+])
 const list = ref<SmsCoupon[]>([])
 const total = ref<number>(0)
 const listLoading = ref<boolean>(false)
@@ -139,10 +148,7 @@ const formatUseType = (useType: number) => {
   return t('common.unknown')
 }
 
-const formatPlatform = (platform: number) => {
-  const findItem = couponPlatforms.find(item => item.value === platform)
-  return findItem?.label
-}
+const formatPlatform = (platform: number) => platformOptions.value.find(item => item.value === platform)?.label ?? t('common.unknown')
 
 const formatStatus = (endTime: string) => {
   const now = new Date().getTime()
@@ -198,32 +204,32 @@ const formatStatus = (endTime: string) => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="优惠劵名称" align="center">
+        <el-table-column  :label="t('promotion.couponName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="优惠券类型" width="100" align="center">
+        <el-table-column  :label="t('promotion.couponType')" width="100" align="center">
           <template #default="scope">{{ formatType(scope.row.type) }}</template>
         </el-table-column>
-        <el-table-column label="可使用商品" width="100" align="center">
+        <el-table-column  :label="t('promotion.applicableProducts')" width="100" align="center">
           <template #default="scope">{{ formatUseType(scope.row.useType) }}</template>
         </el-table-column>
-        <el-table-column label="使用门槛" width="140" align="center">
+        <el-table-column  :label="t('promotion.minPoint')" width="140" align="center">
           <template #default="scope">{{ t('promotion.spend') }}{{ scope.row.minPoint }}{{ t('promotion.yuanOff') }}</template>
         </el-table-column>
-        <el-table-column label="面值" width="100" align="center">
+        <el-table-column  :label="t('promotion.faceValue')" width="100" align="center">
           <template #default="scope">{{ scope.row.amount }}{{ t('promotion.yuan') }}</template>
         </el-table-column>
-        <el-table-column label="适用平台" width="100" align="center">
+        <el-table-column  :label="t('promotion.platform')" width="100" align="center">
           <template #default="scope">{{ formatPlatform(scope.row.platform) }}</template>
         </el-table-column>
-        <el-table-column label="有效期" width="180" align="center">
+        <el-table-column  :label="t('promotion.validity')" width="180" align="center">
           <template #default="scope">{{ formatDate(scope.row.startTime) }}{{ t('common.to') }}{{ formatDate(scope.row.endTime)
           }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column  :label="t('promotion.status')" width="100" align="center">
           <template #default="scope">{{ formatStatus(scope.row.endTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column  :label="t('promotion.actions')" width="180" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleView(scope.$index, scope.row as SmsCoupon)">{{ t('product.view') }}</el-button>
             <el-button size="small" type="primary" link @click="handleUpdate(scope.$index, scope.row as SmsCoupon)">
