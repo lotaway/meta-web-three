@@ -14,6 +14,6 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class SupplierAssessmentChangedEvent extends BaseEvent {
     private Long supplierId;
-        private String supplierCode;
-        private String assessmentLevel;
+    private String supplierCode;
+    private String assessmentLevel;
 }
