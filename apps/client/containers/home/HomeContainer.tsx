@@ -5,8 +5,8 @@ import { ProductCategory } from '@/src/generated/api/models/ProductCategory'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
 import { useAuth } from '@/contexts/AuthContext'
 import { router } from 'expo-router'
-import type { Query } from '@/src/generated/graphql/types'
-type RecommendationsQuery = Pick<Query, 'recommendations'>
+type GeneratedRecommendation = NonNullable<Awaited<ReturnType<typeof recommendationHooks.generateRecommendation>>['generateRecommendation']>
+type GeneratedRecommendationItem = NonNullable<NonNullable<GeneratedRecommendation['items']>[number]>
 
 export interface CategoryItem {
   id: number
@@ -33,13 +33,13 @@ function toCategoryItem(pc: ProductCategory): CategoryItem {
   }
 }
 
-function toRecommendationProductItem(data: any): ProductItem {
+function toRecommendationProductItem(item: GeneratedRecommendationItem): ProductItem {
   return {
-    id: Number(data?.productId),
-    name: data?.reason || `Recommend #${data?.productId}`,
+    id: Number(item.skuCode ?? 0),
+    name: item.skuName || `Product #${item.skuCode}`,
     pic: '',
     price: 0,
-    subTitle: data?.score ? `Score: ${data.score.toFixed(2)}` : undefined,
+    subTitle: item.score != null ? `Score: ${item.score.toFixed(2)}` : item.reason || undefined,
   }
 }
 
@@ -68,14 +68,10 @@ export function HomeContainer({ children }: HomeContainerProps) {
         try {
           if (!userId) throw new Error('Authentication required for personalized recommendations')
           const recData = await recommendationHooks.generateRecommendation(userId, 'home', 'HYBRID', 10)
-          const items = (recData as any)?.generateRecommendation?.items ?? []
-          recommendedProductList = items.map((item: any) => ({
-            id: Number(item?.skuCode ?? 0),
-            name: item?.skuName || `Product #${item?.skuCode}`,
-            pic: '',
-            price: 0,
-            subTitle: item?.reason || undefined,
-          }))
+          const items = recData.generateRecommendation?.items ?? []
+          recommendedProductList = items
+            .filter((item): item is GeneratedRecommendationItem => item !== null)
+            .map(toRecommendationProductItem)
           recommendationHooks.recordBehavior(userId, 'home', 'VIEW').catch(() => {})
         } catch {
           try {
