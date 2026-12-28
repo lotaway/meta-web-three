@@ -25,6 +25,12 @@ type AppColors = typeof Colors.light;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type ProductDTOWithId = WithRequiredId<ProductDTO>;
 
+function getBrandProductColumns(width: number) {
+  if (width >= 900) return 4
+  if (width >= 600) return 3
+  return 2
+}
+
 async function loadBrandDetailData(brandId: number): Promise<{ brand: Brand | null; products: ProductDTOWithId[] }> {
   const [detailRes, productsRes] = await Promise.all([
     brandApi.details({ id: brandId }),
@@ -202,7 +208,8 @@ function BrandStorySection({ brand, colors, t }: { brand: Brand; colors: AppColo
 
 function BrandProductCard({ product, colors, navigateToProduct, t }: { product: ProductDTOWithId; colors: AppColors; navigateToProduct: (id: number) => void; t: Translate }) {
   const { width } = useWindowDimensions();
-  const cardWidth = (width - 40) / 2;
+  const columns = getBrandProductColumns(width);
+  const cardWidth = (width - 16 - columns * 12) / columns;
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("brand.product_accessibility", { name: product.name, price: product.price })} style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id)} activeOpacity={0.7}>
       <Image accessible={false} source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
