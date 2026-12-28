@@ -69,13 +69,13 @@ function RegisterActionButton({ status, onRegister }: { status: PasskeyStatus; o
 }
 
 function RegisterSection({ inputName, setInputName, status, onRegister }: {
-  const { t } = useTranslation()
-
   inputName: string;
   setInputName: (name: string) => void;
   status: PasskeyStatus;
   onRegister: () => void;
 }) {
+  const { t } = useTranslation()
+
   return (
     <View style={passkeyStyles.section}>
       <Text style={passkeyStyles.sectionLabel}>{t('passkey.register_section')}</Text>
@@ -129,8 +129,6 @@ function RegisterArea({ userId, inputName, setInputName, status, onRegister }: {
 }
 
 function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage, token, onRegister, onLogin, onReset }: {
-  const { t } = useTranslation()
-
   userId?: number;
   inputName: string;
   setInputName: (name: string) => void;
@@ -141,6 +139,8 @@ function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage
   onLogin: () => void;
   onReset: () => void;
 }) {
+  const { t } = useTranslation()
+
   return (
     <View style={passkeyStyles.card}>
       <PasskeyDemoHeader />
