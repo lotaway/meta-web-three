@@ -372,6 +372,8 @@ export default {
     plan: '套餐',
     clientId: '客户端 ID',
     openApiSpec: 'OpenAPI 规范',
+    active: '启用',
+    delete: '删除',
     statusLabel: {
       pending: '待处理',
       approved: '已通过',
