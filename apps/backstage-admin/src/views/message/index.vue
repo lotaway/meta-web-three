@@ -13,16 +13,12 @@ import {
 } from '@/apis/message'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, MESSAGE_DURATION_SHORT } from '@/constants'
 import { t } from '@/locales'
-
-// State
 const loading = ref(false)
 const statistics = ref({
   total: 0,
   unread: 0,
   read: 0
 })
-
-// Query params
 const query = reactive<NotificationQueryParam>({
   pageNum: 1,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -37,8 +33,6 @@ const query = reactive<NotificationQueryParam>({
 const notificationList = ref<Notification[]>([])
 const selectedNotifications = ref<Notification[]>([])
 const notificationTotal = ref(0)
-
-// Dialog state
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const notificationForm = reactive({
@@ -86,8 +80,6 @@ const getTypeTagType = (type: string): 'success' | 'warning' | 'danger' | 'info'
   }
   return map[type] || 'info'
 }
-
-// Methods
 const getStatistics = async () => {
   try {
     const res = await getNotificationStatisticsAPI()
@@ -260,8 +252,6 @@ const formatDate = (date: string) => {
   if (!date) return '-'
   return new Date(date).toLocaleString()
 }
-
-// Lifecycle
 onMounted(() => {
   getList()
   getStatistics()
