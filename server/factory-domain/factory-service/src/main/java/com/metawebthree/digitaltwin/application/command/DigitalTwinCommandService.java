@@ -61,11 +61,15 @@ public class DigitalTwinCommandService {
     public void updateDevicePosition(String deviceCode, Double x, Double y, Double z, Double rotation) {
         domainService.updateDevicePosition(deviceCode, x, y, z, rotation);
         eventPublisher.publishDevicePositionUpdated(deviceCode, x, y, z, rotation);
-        broadcast(DigitalTwinEventType.DEVICE_POSITION_UPDATED, Map.of(
-            "deviceCode", deviceCode,
-            "position", Map.of("x", x, "y", y, "z", z),
-            "rotation", rotation
-        ));
+        Map<String, Object> position = new HashMap<>();
+        position.put("x", x);
+        position.put("y", y);
+        position.put("z", z);
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("deviceCode", deviceCode);
+        fields.put("position", position);
+        fields.put("rotation", rotation);
+        broadcast(DigitalTwinEventType.DEVICE_POSITION_UPDATED, fields);
     }
 
     public Long createWorkshop(String workshopCode, String workshopName, String description) {
@@ -154,6 +158,7 @@ public class DigitalTwinCommandService {
 
     private Map<String, Object> alertFields(Alert alert) {
         Map<String, Object> fields = new HashMap<>();
+        fields.put("id", alert.getId());
         fields.put("alertId", alert.getId());
         fields.put("alertCode", alert.getAlertCode());
         fields.put("deviceCode", alert.getDeviceCode());
@@ -163,7 +168,12 @@ public class DigitalTwinCommandService {
         fields.put("title", alert.getTitle());
         fields.put("description", alert.getDescription());
         fields.put("status", alert.getStatus().name());
+        fields.put("solution", alert.getSolution());
+        fields.put("acknowledgedBy", alert.getAcknowledgedBy());
+        fields.put("resolvedBy", alert.getResolvedBy());
         fields.put("occurredAt", DigitalTwinEventPayload.format(alert.getOccurredAt()));
+        fields.put("acknowledgedAt", DigitalTwinEventPayload.format(alert.getAcknowledgedAt()));
+        fields.put("resolvedAt", DigitalTwinEventPayload.format(alert.getResolvedAt()));
         fields.put("createdAt", DigitalTwinEventPayload.format(alert.getCreatedAt()));
         return fields;
     }
