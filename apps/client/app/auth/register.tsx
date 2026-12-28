@@ -104,7 +104,7 @@ async function showRegistrationSuccess(
         try {
           await auth.loginWithCredentials(credentials.email, credentials.password)
           router.replace('/(tabs)')
-        } catch (loginError) {
+        } catch (loginError: unknown) {
           router.replace('/auth/login')
         }
       },
