@@ -135,6 +135,19 @@ function getConfirmationOptions(t: Translator) {
   }
 }
 
+function getScheduleContext(state: SchedulingState, t: Translator, direction: ScheduleDirection) {
+  const workshopId = state.listQuery.value.workshopId
+  if (!workshopId) {
+    ElMessage.warning(t('mes.scheduling.workshopRequired'))
+    return null
+  }
+  return {
+    workshopId,
+    loading: direction === 'forward' ? state.schedulingForward : state.schedulingBackward,
+    run: direction === 'forward' ? runForwardScheduleAPI : runBackwardScheduleAPI,
+  }
+}
+
 async function runSchedule(
   state: SchedulingState,
   t: Translator,
@@ -142,24 +155,18 @@ async function runSchedule(
   getList: () => Promise<void>,
   loadResources: () => Promise<void>,
 ) {
-  const workshopId = state.listQuery.value.workshopId
-  if (!workshopId) {
-    ElMessage.warning(t('mes.scheduling.workshopRequired'))
-    return
-  }
-  const loading = direction === 'forward' ? state.schedulingForward : state.schedulingBackward
-  const run = direction === 'forward' ? runForwardScheduleAPI : runBackwardScheduleAPI
-  loading.value = true
+  const context = getScheduleContext(state, t, direction)
+  if (!context) return
+  context.loading.value = true
   try {
-    applyScheduleResult(state, (await run(workshopId)).data, t)
+    applyScheduleResult(state, (await context.run(context.workshopId)).data, t)
     await Promise.all([getList(), loadResources()])
   } catch {
     ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
   } finally {
-    loading.value = false
+    context.loading.value = false
   }
 }
-
 async function confirmOrderAction(
   t: Translator,
   row: ScheduleOrder,
