@@ -1,7 +1,7 @@
 import http from '@/utils/http'
 
 export interface Tenant {
-  id?: number
+  id: number
   name?: string
   code?: string
   status?: string
