@@ -1,5 +1,7 @@
 package com.metawebthree.mes.infrastructure.event;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
 import com.metawebthree.mes.application.event.ProductionEventProcessor;
@@ -15,29 +17,31 @@ import java.util.Map;
 public class ProductionEventProcessorImpl implements ProductionEventProcessor {
 
     private static final Logger log = LoggerFactory.getLogger(ProductionEventProcessorImpl.class);
+    private static final TypeReference<Map<String, Object>> EVENT_TYPE = new TypeReference<>() {};
 
     private final MesDomainService mesDomainService;
     private final ObjectMapper objectMapper;
 
-    public ProductionEventProcessorImpl(MesDomainService mesDomainService,
-                                        ObjectMapper objectMapper) {
+    public ProductionEventProcessorImpl(MesDomainService mesDomainService, ObjectMapper objectMapper) {
         this.mesDomainService = mesDomainService;
         this.objectMapper = objectMapper;
     }
 
     @KafkaListener(topics = EventType.PRODUCTION_EVENTS_TOPIC, groupId = "mes-service")
     public void onProductionEvent(String message) {
+        Map<String, Object> eventData;
         try {
-            Map<String, Object> eventData = objectMapper.readValue(message, Map.class);
-            String event = (String) eventData.get("event");
-            if (event == null) {
-                log.warn("Unknown production event format: {}", message);
-                return;
-            }
-            dispatchEvent(event, eventData);
-        } catch (Exception e) {
-            log.error("Failed to process production event: {}", message, e);
+            eventData = objectMapper.readValue(message, EVENT_TYPE);
+        } catch (JsonProcessingException error) {
+            throw new IllegalArgumentException("Invalid production event payload", error);
         }
+
+        Object eventType = eventData.get("event");
+        if (!(eventType instanceof String event) || event.isBlank()) {
+            throw new IllegalArgumentException("Production event type is missing");
+        }
+
+        dispatchEvent(event, eventData);
     }
 
     private void dispatchEvent(String event, Map<String, Object> eventData) {
@@ -52,24 +56,28 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
 
     @Override
     public void handleOrderCreated(Map<String, Object> eventData) {
-        String orderCode = (String) eventData.get("orderCode");
-        String productCode = (String) eventData.get("productCode");
-        try {
-            mesDomainService.createWorkOrder(
-                "WO-" + orderCode,
-                productCode,
-                "From ERP Order: " + orderCode,
-                0, null, null
-            );
-            log.info("Auto-created MES work order from production order: {}", orderCode);
-        } catch (Exception e) {
-            log.error("Failed to auto-create MES work order for production order: {}", orderCode, e);
-        }
+        String orderCode = requireString(eventData, "orderCode");
+        String productCode = requireString(eventData, "productCode");
+        mesDomainService.createWorkOrder(
+            "WO-" + orderCode,
+            productCode,
+            "From ERP Order: " + orderCode,
+            0, null, null
+        );
+        log.info("Auto-created MES work order from production order: {}", orderCode);
     }
 
     @Override
     public void handleOrderCancelled(Map<String, Object> eventData) {
-        String orderCode = (String) eventData.get("orderCode");
+        String orderCode = requireString(eventData, "orderCode");
         log.info("Production order cancelled: orderCode={}", orderCode);
+    }
+
+    private String requireString(Map<String, Object> eventData, String field) {
+        Object value = eventData.get(field);
+        if (!(value instanceof String text) || text.isBlank()) {
+            throw new IllegalArgumentException("Production event field is missing or invalid: " + field);
+        }
+        return text;
     }
 }
