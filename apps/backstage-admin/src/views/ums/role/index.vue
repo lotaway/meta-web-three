@@ -230,22 +230,22 @@ const common = (key: string) => t(`common.${key}`)
         <el-table-column :label="i18n('operation')" width="160" align="center">
           <template #default="scope">
             <el-row>
-              <el-col :span="12">
+              <el-col :xs="24" :sm="12" :span="12">
                 <el-button size="small" type="primary" link @click="handleSelectMenu(scope.$index, scope.row as UmsRole)">{{ i18n('assignMenu') }}
                 </el-button>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :sm="12" :span="12">
                 <el-button size="small" type="primary" link @click="handleSelectResource(scope.$index, scope.row as UmsRole)">{{ i18n('assignResource') }}
                 </el-button>
               </el-col>
             </el-row>
             <el-row>
-              <el-col :span="12">
+              <el-col :xs="24" :sm="12" :span="12">
                 <el-button size="small" type="primary" link @click="handleUpdate(scope.$index, scope.row as UmsRole)">
                   {{ i18n('edit') }}
                 </el-button>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :sm="12" :span="12">
                 <el-button size="small" type="primary" link @click="handleDelete(scope.$index, scope.row as UmsRole)">{{ i18n('delete') }}
                 </el-button>
               </el-col>
