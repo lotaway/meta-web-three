@@ -130,7 +130,21 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     @Override
     public void handleOrderCancelled(Map<String, Object> eventData) {
         String orderCode = requireString(eventData, "orderCode");
-        log.info("Production order cancelled: orderCode={}", orderCode);
+        String workOrderNo = "WO-" + orderCode;
+        var existing = workOrderRepository.findByWorkOrderNo(workOrderNo);
+        if (existing.isEmpty()) {
+            log.info("No MES work order exists for cancelled production order: {}", orderCode);
+            return;
+        }
+
+        var workOrder = existing.get();
+        if (workOrder.getStatus() == com.metawebthree.mes.domain.entity.WorkOrder.WorkOrderStatus.COMPLETED) {
+            throw new IllegalStateException("Cannot cancel completed MES work order: " + workOrderNo);
+        }
+        if (workOrder.getStatus() != com.metawebthree.mes.domain.entity.WorkOrder.WorkOrderStatus.CANCELLED) {
+            mesDomainService.cancelWorkOrder(workOrder.getId());
+        }
+        log.info("Cancelled MES work order for production order: {}", orderCode);
     }
 
     @DltHandler
