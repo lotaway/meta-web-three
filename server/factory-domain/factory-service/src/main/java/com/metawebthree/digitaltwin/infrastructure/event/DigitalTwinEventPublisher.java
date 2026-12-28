@@ -86,7 +86,11 @@ public class DigitalTwinEventPublisher {
     public void publishDevicePositionUpdated(String deviceCode, Double x, Double y, Double z, Double rotation) {
         Map<String, Object> fields = new HashMap<>();
         fields.put("deviceCode", deviceCode);
-        fields.put("position", Map.of("x", x, "y", y, "z", z));
+        Map<String, Object> position = new HashMap<>();
+        position.put("x", x);
+        position.put("y", y);
+        position.put("z", z);
+        fields.put("position", position);
         fields.put("rotation", rotation);
         publishEvent(DigitalTwinEventType.DEVICE_POSITION_UPDATED, ".device.position.updated", fields);
     }
