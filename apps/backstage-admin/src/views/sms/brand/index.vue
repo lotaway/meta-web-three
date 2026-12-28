@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { Search, Tickets } from '@element-plus/icons-vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getHomeBrandListAPI, homeBrandUpdateRecommendStatusAPI, homeBrandDeleteByIdsAPI, homeBrandCreateAPI, homeBrandUpdateSortAPI } from '@/apis/homeBrand'
+import { Search, Tickets } from '@element-plus/icons-vue'
+import {
+  getHomeBrandListAPI,
+  homeBrandUpdateRecommendStatusAPI,
+  homeBrandDeleteByIdsAPI,
+  homeBrandCreateAPI,
+  homeBrandUpdateSortAPI
+} from '@/apis/homeBrand'
 import { getBrandListAPI } from '@/apis/brand'
 import type { HomeBrandQueryParam, SmsHomeBrand } from '@/types/homeBrand'
 import type { PmsBrand } from '@/types/brand'
@@ -10,287 +16,287 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-const listQuery = ref<HomeBrandQueryParam>({
-  pageNum: 1,
-  pageSize: 10,
-})
+const isValidId = (id: unknown): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+
+const isDismissed = (error: unknown) => error === 'cancel' || error === 'close'
+
+const listQuery = ref<HomeBrandQueryParam>({ pageNum: 1, pageSize: 10 })
 const list = ref<SmsHomeBrand[]>([])
-const total = ref<number>(0)
+const total = ref(0)
 const listLoading = ref(false)
-const getList = async () => {
-  listLoading.value = true
-  try {
-    const res = await getHomeBrandListAPI(listQuery.value)
-    listLoading.value = false
-    list.value = res.data.list
-    total.value = res.data.total
-  } catch (error) {
-    listLoading.value = false
-    console.error('Failed to load list:', error)
-    ElMessage.error(t('promotion.loadFailed'))
-  }
-}
-
-onMounted(() => {
-  getList()
-})
-
 const multipleSelection = ref<SmsHomeBrand[]>([])
-
-const recommendOptions = ref([
-  {
-    label: t('promotion.notRecommended'),
-    value: 0
-  },
-  {
-    label: t('promotion.recommended'),
-    value: 1
-  }
+const recommendOptions = computed(() => [
+  { label: t('promotion.notRecommended'), value: 0 },
+  { label: t('promotion.recommended'), value: 1 }
 ])
-
-const operates = ref([
-  {
-    label: t('promotion.setRecommended'),
-    value: 0
-  },
-  {
-    label: t('promotion.cancelRecommendation'),
-    value: 1
-  },
-  {
-    label: t('common.delete'),
-    value: 2
-  }
+const operates = computed(() => [
+  { label: t('promotion.setRecommended'), value: 0 },
+  { label: t('promotion.cancelRecommendation'), value: 1 },
+  { label: t('common.delete'), value: 2 }
 ])
 const operateType = ref<number>()
-
-const selectDialogVisible = ref(false)
 const dialogData = ref({
   list: [] as PmsBrand[],
   total: 0,
   multipleSelection: [] as PmsBrand[],
-  listQuery: {
-    keyword: '',
-    showStatus: 1,
-    pageNum: 1,
-    pageSize: 5
-  }
+  listQuery: { keyword: '', showStatus: 1, pageNum: 1, pageSize: 5 }
 })
-const getDialogList = async () => {
+const selectDialogVisible = ref(false)
+const dialogListLoading = ref(false)
+const dialogSubmitLoading = ref(false)
+const sortDialogVisible = ref(false)
+const sortLoading = ref(false)
+const sortDialogData = ref<{ sort: number; id: number | null }>({ sort: 0, id: null })
+
+let disposed = false
+let listRequestId = 0
+let dialogRequestId = 0
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  dialogRequestId += 1
+})
+
+const getList = async () => {
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
+  listLoading.value = true
   try {
-    const res = await getBrandListAPI(dialogData.value.listQuery)
-    dialogData.value.list = res.data.list
-    dialogData.value.total = res.data.total
-  } catch (error) {
-    console.error('Failed to load dialog list:', error)
+    const response = await getHomeBrandListAPI(params)
+    if (disposed || requestId !== listRequestId) return
+    list.value = response.data.list ?? []
+    total.value = response.data.total ?? 0
+    multipleSelection.value = []
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load home brands:', error)
     ElMessage.error(t('promotion.loadFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
-const sortDialogVisible = ref(false)
-const sortDialogData = ref({ sort: 0, id: 0 })
+const getDialogList = async () => {
+  const requestId = ++dialogRequestId
+  const params = { ...dialogData.value.listQuery }
+  dialogListLoading.value = true
+  try {
+    const response = await getBrandListAPI(params)
+    if (disposed || requestId !== dialogRequestId) return
+    dialogData.value.list = response.data.list ?? []
+    dialogData.value.total = response.data.total ?? 0
+  } catch (error: unknown) {
+    if (disposed || requestId !== dialogRequestId) return
+    console.error('Failed to load brand options:', error)
+    ElMessage.error(t('promotion.loadFailed'))
+  } finally {
+    if (!disposed && requestId === dialogRequestId) dialogListLoading.value = false
+  }
+}
 
 const handleResetSearch = () => {
-  listQuery.value = {
-    pageNum: 1,
-    pageSize: 10,
+  listQuery.value = { pageNum: 1, pageSize: 10 }
+  getList()
+}
+
+const handleSearchList = () => {
+  listQuery.value.pageNum = 1
+  getList()
+}
+
+const handleSelectionChange = (rows: SmsHomeBrand[]) => {
+  multipleSelection.value = rows
+}
+
+const handleSizeChange = (size: number) => {
+  listQuery.value.pageNum = 1
+  listQuery.value.pageSize = size
+  getList()
+}
+
+const handleCurrentChange = (page: number) => {
+  listQuery.value.pageNum = page
+  getList()
+}
+
+const handleRecommendStatusChange = async (row: SmsHomeBrand, status: number) => {
+  if (!isValidId(row.id) || (status !== 0 && status !== 1)) {
+    await getList()
+    return
   }
+  await updateRecommendStatus([row.id], status)
 }
 
-const handleSearchList = async () => {
-  listQuery.value.pageNum = 1
-  await getList()
-}
-
-const handleSelectionChange = (val: SmsHomeBrand[]) => {
-  multipleSelection.value = val
-}
-
-const handleSizeChange = (val: number) => {
-  listQuery.value.pageNum = 1
-  listQuery.value.pageSize = val
-  getList()
-}
-
-const handleCurrentChange = (val: number) => {
-  listQuery.value.pageNum = val
-  getList()
-}
-
-const handleRecommendStatusStatusChange = async (index: number, row: SmsHomeBrand) => {
-  await updateRecommendStatusStatus([row.id!], row.recommendStatus!)
-}
-
-const handleDelete = async (index: number, row: SmsHomeBrand) => {
-  await deleteBrand([row.id!])
+const handleDelete = (row: SmsHomeBrand) => {
+  if (!isValidId(row.id)) {
+    ElMessage.warning(t('promotion.selectRecord'))
+    return
+  }
+  return deleteBrands([row.id])
 }
 
 const batchOperateHandlers: Record<number, (ids: number[]) => Promise<void>> = {
-  0: ids => updateRecommendStatusStatus(ids, 1),
-  1: ids => updateRecommendStatusStatus(ids, 0),
-  2: ids => deleteBrand(ids)
+  0: ids => updateRecommendStatus(ids, 1),
+  1: ids => updateRecommendStatus(ids, 0),
+  2: ids => deleteBrands(ids)
 }
 
 const handleBatchOperate = async () => {
-  if (multipleSelection.value.length < 1) {
-    ElMessage.warning({
-      message: t('promotion.selectRecord'),
-      duration: 1000
-    })
+  const ids = multipleSelection.value.flatMap(item => isValidId(item.id) ? [item.id] : [])
+  if (!ids.length) {
+    ElMessage.warning(t('promotion.selectRecord'))
     return
   }
-  const handler = batchOperateHandlers[operateType.value as number]
+  const handler = batchOperateHandlers[operateType.value ?? -1]
   if (!handler) {
-    ElMessage.warning({
-      message: t('promotion.selectBatchOperation'),
-      duration: 1000
-    })
+    ElMessage.warning(t('promotion.selectBatchOperation'))
     return
   }
-  await handler(multipleSelection.value.map(item => item.id!))
+  await handler(ids)
 }
 
 const handleSelectBrand = () => {
-  selectDialogVisible.value = true
   dialogData.value.listQuery.keyword = ''
+  dialogData.value.listQuery.pageNum = 1
+  dialogData.value.multipleSelection = []
+  selectDialogVisible.value = true
   getDialogList()
 }
 
 const handleSelectSearch = () => {
-  getDialogList()
-}
-
-const handleDialogSizeChange = (val: number) => {
   dialogData.value.listQuery.pageNum = 1
-  dialogData.value.listQuery.pageSize = val
   getDialogList()
 }
 
-const handleDialogCurrentChange = (val: number) => {
-  dialogData.value.listQuery.pageNum = val
+const handleDialogSizeChange = (size: number) => {
+  dialogData.value.listQuery.pageNum = 1
+  dialogData.value.listQuery.pageSize = size
   getDialogList()
 }
 
-const handleDialogSelectionChange = (val: PmsBrand[]) => {
-  dialogData.value.multipleSelection = val
+const handleDialogCurrentChange = (page: number) => {
+  dialogData.value.listQuery.pageNum = page
+  getDialogList()
 }
 
-const buildHomeBrandList = (): SmsHomeBrand[] => dialogData.value.multipleSelection.map(item => ({
-  brandId: item.id!,
-  brandName: item.name
-}))
+const handleDialogSelectionChange = (rows: PmsBrand[]) => {
+  dialogData.value.multipleSelection = rows
+}
 
-const confirmAddHomeBrand = () => ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
-  confirmButtonText: t('common.confirm'),
-  cancelButtonText: t('common.cancel'),
-  type: 'warning'
-})
+const buildHomeBrandList = (): SmsHomeBrand[] =>
+  dialogData.value.multipleSelection.flatMap(item =>
+    isValidId(item.id) ? [{ brandId: item.id, brandName: item.name }] : []
+  )
 
 const handleSelectDialogConfirm = async () => {
-  if (dialogData.value.multipleSelection.length < 1) {
-    ElMessage.warning({ message: t('promotion.selectRecord'), duration: 1000 })
+  if (dialogSubmitLoading.value) return
+  const brands = buildHomeBrandList()
+  if (!brands.length) {
+    ElMessage.warning(t('promotion.selectRecord'))
     return
   }
+  dialogSubmitLoading.value = true
   try {
-    await confirmAddHomeBrand()
-    await homeBrandCreateAPI(buildHomeBrandList())
+    await ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await homeBrandCreateAPI(brands)
+    if (disposed) return
     selectDialogVisible.value = false
     dialogData.value.multipleSelection = []
     await getList()
-    ElMessage.success({ type: 'success', message: t('promotion.addSuccess') })
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to confirm operation:', error)
-      ElMessage.error(t('promotion.addFailed'))
-    }
+    ElMessage.success(t('promotion.addSuccess'))
+  } catch (error: unknown) {
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to add home brands:', error)
+    ElMessage.error(t('promotion.addFailed'))
+  } finally {
+    if (!disposed) dialogSubmitLoading.value = false
   }
 }
 
-const handleEditSort = (index: number, row: SmsHomeBrand) => {
+const handleEditSort = (row: SmsHomeBrand) => {
+  if (!isValidId(row.id)) return
+  sortDialogData.value = { id: row.id, sort: Number.isFinite(row.sort) ? row.sort ?? 0 : 0 }
   sortDialogVisible.value = true
-  sortDialogData.value.sort = row.sort!
-  sortDialogData.value.id = row.id!
 }
 
-const confirmChangeSort = () => ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
-  confirmButtonText: t('common.confirm'),
-  cancelButtonText: t('common.cancel'),
-  type: 'warning'
-})
-
 const handleUpdateSort = async () => {
-  if (!sortDialogData.value.id) return
+  const { id, sort } = sortDialogData.value
+  if (!isValidId(id) || !Number.isSafeInteger(sort) || sort < 0 || sortLoading.value) return
+  sortLoading.value = true
   try {
-    await confirmChangeSort()
-    await homeBrandUpdateSortAPI(sortDialogData.value)
+    await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await homeBrandUpdateSortAPI({ id, sort })
+    if (disposed) return
     sortDialogVisible.value = false
     await getList()
-    ElMessage.success({
-      type: 'success',
-      message: t('promotion.updateSuccess')
+    ElMessage.success(t('promotion.updateSuccess'))
+  } catch (error: unknown) {
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to update home brand order:', error)
+    ElMessage.error(t('promotion.updateFailed'))
+  } finally {
+    if (!disposed) sortLoading.value = false
+  }
+}
+
+const updateRecommendStatus = async (ids: number[], status: number) => {
+  const validIds = ids.filter(isValidId)
+  if (!validIds.length || (status !== 0 && status !== 1)) return
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
     })
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to update sort order:', error)
+    await homeBrandUpdateRecommendStatusAPI({ ids: validIds.join(','), recommendStatus: status })
+    if (disposed) return
+    ElMessage.success(t('promotion.updateSuccess'))
+  } catch (error: unknown) {
+    if (disposed) return
+    if (!isDismissed(error)) {
+      console.error('Failed to update home brand recommendation:', error)
       ElMessage.error(t('promotion.updateFailed'))
     }
   }
+  await getList()
 }
 
-const confirmChangeRecommend = () => ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
-  confirmButtonText: t('common.confirm'),
-  cancelButtonText: t('common.cancel'),
-  type: 'warning'
-})
-
-const updateRecommendStatusStatus = async (ids: number[], status: number) => {
-  try {
-    await confirmChangeRecommend()
-    await homeBrandUpdateRecommendStatusAPI({
-      ids: ids.join(','),
-      recommendStatus: status
-    })
-    await getList()
-    ElMessage.success({
-      type: 'success',
-      message: t('promotion.updateSuccess')
-    })
-  } catch (error) {
-    console.error('Failed to update:', error)
-    ElMessage.error(t('promotion.updateFailed'))
-    await getList()
-  }
-}
-
-const deleteBrand = async (ids: number[]) => {
+const deleteBrands = async (ids: number[]) => {
+  const validIds = ids.filter(isValidId)
+  if (!validIds.length) return
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteRecommend'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await homeBrandDeleteByIdsAPI({ ids: ids.join(',') })
+    await homeBrandDeleteByIdsAPI({ ids: validIds.join(',') })
+    if (disposed) return
+    ElMessage.success(t('promotion.deleteSuccess'))
     await getList()
-    ElMessage.success({
-      type: 'success',
-      message: t('promotion.deleteSuccess')
-    })
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete operation:', error)
-      ElMessage.error(t('promotion.deleteFailed'))
-    }
+  } catch (error: unknown) {
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to delete home brands:', error)
+    ElMessage.error(t('promotion.deleteFailed'))
   }
 }
 
-const formatRecommendStatus = (status: number) => {
-  if (status === 1) {
-    return t('promotion.recommended')
-  } else {
-    return t('promotion.notRecommended')
-  }
-}
+const formatRecommendStatus = (status: number) =>
+  status === 1 ? t('promotion.recommended') : t('promotion.notRecommended')
+
+onMounted(getList)
 </script>
+
 
 <template>
   <div class="app-container">
@@ -340,7 +346,7 @@ const formatRecommendStatus = (status: number) => {
         </el-table-column>
         <el-table-column :label="t('promotion.recommendStatus')" width="200" align="center">
           <template #default="scope">
-            <el-switch @change="handleRecommendStatusStatusChange(scope.$index, scope.row as SmsHomeBrand)" :active-value="1"
+            <el-switch @change="handleRecommendStatusChange(scope.row as SmsHomeBrand, Number($event))" :active-value="1"
               :inactive-value="0" v-model="scope.row.recommendStatus">
             </el-switch>
           </template>
@@ -353,9 +359,9 @@ const formatRecommendStatus = (status: number) => {
         </el-table-column>
         <el-table-column :label="t('common.operations')" width="180" align="center">
           <template #default="scope">
-            <el-button size="small" type="primary" link @click="handleEditSort(scope.$index, scope.row as SmsHomeBrand)">{{ t('promotion.setSort') }}
+            <el-button size="small" type="primary" link @click="handleEditSort(scope.row as SmsHomeBrand)">{{ t('promotion.setSort') }}
             </el-button>
-            <el-button size="small" type="primary" link @click="handleDelete(scope.$index, scope.row as SmsHomeBrand)">{{ t('common.delete') }}
+            <el-button size="small" type="primary" link @click="handleDelete(scope.row as SmsHomeBrand)">{{ t('common.delete') }}
             </el-button>
           </template>
         </el-table-column>
@@ -382,7 +388,7 @@ const formatRecommendStatus = (status: number) => {
           <el-button :icon="Search" @click="handleSelectSearch()"></el-button>
         </template>
       </el-input>
-      <el-table :data="dialogData.list" @selection-change="handleDialogSelectionChange" border>
+      <el-table :data="dialogData.list" @selection-change="handleDialogSelectionChange" v-loading="dialogListLoading" border>
         <el-table-column type="selection" width="60" align="center"></el-table-column>
         <el-table-column :label="t('promotion.brandName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
@@ -404,14 +410,14 @@ const formatRecommendStatus = (status: number) => {
       <template #footer>
         <div>
           <el-button size="small" @click="selectDialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button size="small" type="primary" @click="handleSelectDialogConfirm()">{{ t('common.confirm') }}</el-button>
+          <el-button size="small" type="primary" :loading="dialogSubmitLoading" @click="handleSelectDialogConfirm()">{{ t('common.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
     <el-dialog :title="t('promotion.setSort')" v-model="sortDialogVisible" width="40%">
       <el-form :model="sortDialogData" label-width="150px">
         <el-form-item :label="t('promotion.sort')">
-          <el-input v-model="sortDialogData.sort" style="width: 200px"></el-input>
+          <el-input v-model.number="sortDialogData.sort" style="width: 200px"></el-input>
         </el-form-item>
       </el-form>
       <template #footer>
