@@ -125,8 +125,11 @@ async function loadLogisticsData(
     setLogisticsInfo(data.logisticsInfo)
     setAvailable(data.available)
     setTraces(data.traces)
-  } catch {
-    if (isCurrent()) Alert.alert(t('common.error'), t('logistics.load_failed'))
+  } catch (error: unknown) {
+    if (isCurrent()) {
+      console.error('Failed to load logistics:', error)
+      Alert.alert(t('common.error'), t('logistics.load_failed'))
+    }
   } finally {
     if (isCurrent()) setLoading(false)
   }
@@ -148,7 +151,8 @@ function createShareTrackingAction(state: LogisticsState, t: Translate) {
     if (!trackingNo) return
     try {
       await Share.share({ message: trackingNo })
-    } catch {
+    } catch (error: unknown) {
+      console.error('Failed to share tracking number:', error)
       Alert.alert(t('common.error'), t('logistics.share_failed'))
     }
   }
@@ -160,7 +164,8 @@ function createCallDeliveryAction(state: LogisticsState, t: Translate) {
     if (!phone) return
     try {
       await Linking.openURL(`tel:${phone}`)
-    } catch {
+    } catch (error: unknown) {
+      console.error('Failed to call delivery:', error)
       Alert.alert(t('common.error'), t('logistics.call_failed'))
     }
   }
