@@ -226,6 +226,7 @@
 - 已修复（admin/live）：直播间、主播、直播订单、直播商品和直播评论页面统一按 `CommonResult<T>` 读取响应；分页列表从 `response.data.data/total` 取值，房间详情从 `response.data` 取值，移除 5 处 `as any` 响应断言，并将直播间/主播列表 loading 状态收敛到 `finally`。本轮仅做静态代码修改，未执行构建或测试。
 - 已修复（admin/live anchor）：主播管理页面补齐中英文 i18n；列表请求增加代次与卸载保护，搜索时重置页码；移除未使用的详情 API 导入；新增主播前校验正整数 userId 和非空名称，提交期间防止重复请求，异常保留日志并显示错误提示；补齐服务端分页控件和页码/每页数量切换。
 - 已修复（admin/live forms）：直播评论与商品添加阻止重复提交；请求完成后检查组件生命周期，卸载后不再显示消息或写入 loading；商品弹窗取消/提交按钮统一使用 common i18n。
+- 已修复（admin/tenant）：租户筛选、列表、详情、店铺编辑和状态文案全部接入中英文 i18n；状态选项与状态标签统一翻译，店铺 OPEN/CLOSED 选项支持运行时语言切换；列表请求增加代次和卸载保护，详情/店铺请求忽略过期响应，操作异常保留日志。
 - 已修复（admin/social-commerce）：拼团活动、分享奖励、分销关系、社群和拼团订单 5 个列表均按 API 的 `CommonResult<{ data, total }>` 结构读取 `response.data.data/total`，移除 10 处 `as any`；5 个列表的 loading 复位统一移至 `finally`，tab-change 参数由 `any` 收窄为 `string`。
 - 已修复（admin/after-sale）：售后分页列表按 API 声明的 `CommonResult<{ data, total, pageNum, pageSize }>` 读取 `response.data.data/total`，移除不必要的 `as any`，并将 loading 复位移至 `finally`。
 - 已修复（admin/digital-twin）：设备、车间、产线、告警列表直接使用 API 已声明的数组类型，移除 4 处冗余 `as any`；告警规则表单改用 `Record<string, unknown>`，状态标签映射改为明确联合类型。
