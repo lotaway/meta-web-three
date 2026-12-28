@@ -111,10 +111,7 @@ const handlePlanTypeChange = () => {
 const getList = async () => {
   listLoading.value = true
   try {
-    const params: Record<string, any> = {}
-    if (listQuery.status) params.status = listQuery.status
-    
-    const response = await listCashPlansAPI(params)
+    const response = await listCashPlansAPI({ status: listQuery.status })
     list.value = response.data || []
   } catch (error) {
     console.error('Failed to load cash plan list:', error)

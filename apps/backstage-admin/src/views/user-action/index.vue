@@ -186,7 +186,7 @@ const confirmDelete = async () => {
   })
 }
 
-const handleDelete = async (row: any, type: string) => {
+const handleDelete = async (row: { id: number }, type: keyof typeof deleteByType) => {
   try {
     await confirmDelete()
     await deleteByType[type]?.(row.id)
