@@ -15,6 +15,7 @@ import { t } from '@/locales'
 
 const loading = ref(false)
 const productList = ref<PmsProduct[]>([])
+const selectedProducts = ref<PmsProduct[]>([])
 const total = ref(0)
 
 const queryParams = reactive<ProductQueryParam>({
@@ -104,7 +105,7 @@ const handleDelete = async (row: PmsProduct) => {
 }
 
 const handleBatchDelete = async () => {
-  const selected = productList.value.filter((p: PmsProduct) => (p as any).selected)
+  const selected = selectedProducts.value
   if (selected.length === 0) {
     ElMessage.warning(t('product.selectProducts'))
     return
@@ -168,6 +169,10 @@ const getStatusLabel = (status: number | undefined, options: { value: number; la
   return options.find(o => o.value === status)?.label || '-'
 }
 
+const handleSelectionChange = (rows: PmsProduct[]) => {
+  selectedProducts.value = rows
+}
+
 onMounted(() => {
   getList()
 })
@@ -199,7 +204,7 @@ onMounted(() => {
       </el-form>
     </div>
 
-    <el-table v-loading="loading" :data="productList" border stripe @selection-change="(rows: PmsProduct[]) => rows.forEach((p: PmsProduct) => (p as any).selected = true)">
+    <el-table v-loading="loading" :data="productList" border stripe @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" />
       <el-table-column :label="t('product.id')" prop="id" width="80" />
       <el-table-column :label="t('product.productImage')" prop="pic" width="100">
