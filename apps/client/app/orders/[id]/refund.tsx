@@ -60,7 +60,7 @@ async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefu
   } catch (error: unknown) {
     if (isCurrent()) {
       console.error('Failed to load order:', error)
-      Alert.alert(t('common.error'), t('refund.loadOrderFailed'))
+      Alert.alert(t('common.error'), t('refund.load_order_failed'))
     }
   } finally {
     if (isCurrent()) setLoading(false)
@@ -90,7 +90,7 @@ async function loadHistoryData(orderId: number | null, setRefundHistory: SetHist
   } catch (error: unknown) {
     if (isCurrent()) {
       console.error('Failed to load refund history:', error)
-      Alert.alert(t('common.error'), t('refund.loadHistoryFailed'))
+      Alert.alert(t('common.error'), t('refund.load_history_failed'))
     }
   }
 }
@@ -137,13 +137,13 @@ async function pickProofImage(
 
 function getReasonText(reasonId: number | null, t: Translate) {
   const reasons = [
-    t('refund.reasonQuality'),
-    t('refund.reasonMismatch'),
-    t('refund.reasonShippingDelay'),
-    t('refund.reasonSevenDay'),
-    t('refund.reasonOther'),
+    t('refund.reason_quality'),
+    t('refund.reason_mismatch'),
+    t('refund.reason_shipping_delay'),
+    t('refund.reason_seven_day'),
+    t('refund.reason_other'),
   ]
-  return reasonId != null ? reasons[reasonId] || t('refund.reasonOther') : t('refund.reasonOther')
+  return reasonId != null ? reasons[reasonId] || t('refund.reason_other') : t('refund.reason_other')
 }
 
 function buildRefundPayload(
@@ -190,7 +190,7 @@ interface RefundSubmitContext {
 
 function isRefundInputValid(ctx: RefundSubmitContext): boolean {
   if (!ctx.orderId) {
-    Alert.alert(ctx.t('common.error'), ctx.t('refund.invalidOrder'))
+    Alert.alert(ctx.t('common.error'), ctx.t('refund.invalid_order'))
     return false
   }
   if (ctx.selectedReason === null) {
@@ -206,17 +206,19 @@ function isRefundInputValid(ctx: RefundSubmitContext): boolean {
 
 async function submitRefund(ctx: RefundSubmitContext): Promise<void> {
   if (!isRefundInputValid(ctx)) return
+  const orderId = ctx.orderId
+  if (orderId === null) return
   ctx.setSubmitting(true)
   try {
     const payload = buildRefundPayload(
-      ctx.orderId,
+      orderId,
       getReasonText(ctx.selectedReason, ctx.t),
       ctx.refundAmount,
       ctx.description,
       ctx.proofImages,
       ctx.refundType
     )
-    await callRefundApi(ctx.orderId, payload)
+    await callRefundApi(orderId, payload)
     return showSubmitSuccess(ctx.router, ctx.t)
   } catch (error) {
     Alert.alert(ctx.t('common.error'), ctx.t('refund.submit_failed'))
