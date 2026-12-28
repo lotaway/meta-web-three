@@ -116,7 +116,7 @@
 
 <script setup lang="ts">
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import {
@@ -133,6 +133,8 @@ const route = useRoute()
 
 const loading = ref(false)
 const order = ref<ScheduleOrder | null>(null)
+let disposed = false
+let loadRequestId = 0
 
 function getStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
@@ -163,50 +165,69 @@ function formatDateTime(dateStr: string) {
 }
 
 async function loadOrder(id: number) {
+  const requestId = ++loadRequestId
   loading.value = true
   try {
     const res = await getScheduleOrderByIdAPI(id)
-    order.value = res.data
-  } catch {
-    ElMessage.error(t('mes.scheduling.loadFailed'))
+    if (!disposed && requestId === loadRequestId) order.value = res.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load schedule order detail:', error)
+      ElMessage.error(t('mes.scheduling.loadFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === loadRequestId) loading.value = false
   }
 }
 
 async function handleStart() {
+  const id = order.value?.id
+  if (!id || !Number.isSafeInteger(id) || id <= 0) return
   try {
     await ElMessageBox.confirm(t('mes.scheduling.confirmStart'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await startOrderAPI(order.value!.id!)
+    await startOrderAPI(id)
     ElMessage.success(t('mes.scheduling.startSuccess'))
-    loadOrder(order.value!.id!)
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.scheduling.startFailed'))
+    await loadOrder(id)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to start schedule order:', error)
+      ElMessage.error(t('mes.scheduling.startFailed'))
+    }
   }
 }
 
 async function handleComplete() {
+  const id = order.value?.id
+  if (!id || !Number.isSafeInteger(id) || id <= 0) return
   try {
     await ElMessageBox.confirm(t('mes.scheduling.confirmComplete'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await completeOrderAPI(order.value!.id!)
+    await completeOrderAPI(id)
     ElMessage.success(t('mes.scheduling.completeSuccess'))
-    loadOrder(order.value!.id!)
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.scheduling.completeFailed'))
+    await loadOrder(id)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to complete schedule order:', error)
+      ElMessage.error(t('mes.scheduling.completeFailed'))
+    }
   }
 }
 
 async function handleCancel() {
+  const id = order.value?.id
+  if (!id || !Number.isSafeInteger(id) || id <= 0) return
   try {
     await ElMessageBox.confirm(t('mes.scheduling.confirmCancel'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await cancelOrderAPI(order.value!.id!)
+    await cancelOrderAPI(id)
     ElMessage.success(t('mes.scheduling.cancelSuccess'))
-    loadOrder(order.value!.id!)
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.scheduling.cancelFailed'))
+    await loadOrder(id)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to cancel schedule order:', error)
+      ElMessage.error(t('mes.scheduling.cancelFailed'))
+    }
   }
 }
 
@@ -215,8 +236,18 @@ function handleBack() {
 }
 
 onMounted(() => {
-  if (route.query.id) {
-    loadOrder(Number(route.query.id))
+  const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.error(t('mes.scheduling.loadFailed'))
+    handleBack()
+    return
   }
+  void loadOrder(id)
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
 })
 </script>
