@@ -136,20 +136,27 @@ function useDetailState() {
   return { order, setOrder, loading, setLoading }
 }
 
-function useOrderDetailController() {
-  const { t } = useTranslation()
-  const router = useRouter()
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
-  const { userId } = useAuth()
-  const params = useLocalSearchParams()
-  const orderId = parseOrderId(params.id)
-  const state = useDetailState()
-  const requestId = useRef(0)
-  const loadOrder = () => {
+type DetailState = ReturnType<typeof useDetailState>
+
+function createOrderLoader(
+  orderId: number,
+  state: DetailState,
+  t: Translate,
+  requestId: React.MutableRefObject<number>
+) {
+  return () => {
     const currentRequestId = ++requestId.current
     return loadOrderDetail(orderId, state.setOrder, state.setLoading, t, () => currentRequestId === requestId.current)
   }
+}
+
+function useOrderLoadEffect(
+  userId: ReturnType<typeof useAuth>['userId'],
+  orderId: number,
+  state: DetailState,
+  loadOrder: () => Promise<void>,
+  requestId: React.MutableRefObject<number>
+) {
   useEffect(() => {
     if (userId && orderId > 0) loadOrder()
     else {
@@ -160,6 +167,19 @@ function useOrderDetailController() {
       requestId.current += 1
     }
   }, [orderId, userId])
+}
+
+function useOrderDetailController() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const colors = Colors[useColorScheme() ?? 'light']
+  const { userId } = useAuth()
+  const params = useLocalSearchParams()
+  const orderId = parseOrderId(params.id)
+  const state = useDetailState()
+  const requestId = useRef(0)
+  const loadOrder = createOrderLoader(orderId, state, t, requestId)
+  useOrderLoadEffect(userId, orderId, state, loadOrder, requestId)
   const actions = createDetailActions(router, t, orderId, state.order, loadOrder)
   return { t, colors, ...state, ...actions }
 }
