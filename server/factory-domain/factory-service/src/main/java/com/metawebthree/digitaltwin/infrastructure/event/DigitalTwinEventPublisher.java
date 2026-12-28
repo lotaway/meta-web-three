@@ -38,29 +38,37 @@ public class DigitalTwinEventPublisher {
     private void publishToKafka(String topic, Map<String, Object> event) {
         String eventType = String.valueOf(event.get("eventType"));
         Map<String, Object> enriched = DigitalTwinEventPayload.of(DigitalTwinEventType.valueOf(eventType), event);
+        sendToKafka(topic, eventType, enriched);
+    }
+
+    private void sendToKafka(String topic, String eventType, Map<String, Object> event) {
         try {
-            String json = objectMapper.writeValueAsString(enriched);
-            CompletableFuture<SendResult<String, String>> future;
-            try {
-                future = kafkaTemplate.send(topic, json);
-            } catch (RuntimeException error) {
-                logger.error("Failed to submit digital twin event: topic={}, eventType={}, eventId={}",
-                    topic, eventType, enriched.get("eventId"), error);
-                return;
-            }
-            future.whenComplete((result, error) -> {
-                if (error != null) {
-                    logger.error("Failed to send digital twin event: topic={}, eventType={}, eventId={}",
-                        topic, eventType, enriched.get("eventId"), error);
-                    return;
-                }
-                logger.info("Digital twin event sent: topic={}, partition={}, offset={}, eventId={}",
-                    topic, result.getRecordMetadata().partition(), result.getRecordMetadata().offset(),
-                    enriched.get("eventId"));
-            });
+            String json = objectMapper.writeValueAsString(event);
+            CompletableFuture<SendResult<String, String>> future = submit(topic, eventType, event, json);
+            if (future != null) future.whenComplete((result, error) -> logSendResult(topic, eventType, event, result, error));
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("Failed to serialize digital twin event: " + eventType, error);
         }
+    }
+
+    private CompletableFuture<SendResult<String, String>> submit(String topic, String eventType, Map<String, Object> event, String json) {
+        try {
+            return kafkaTemplate.send(topic, json);
+        } catch (RuntimeException error) {
+            logger.error("Failed to submit digital twin event: topic={}, eventType={}, eventId={}",
+                topic, eventType, event.get("eventId"), error);
+            return null;
+        }
+    }
+
+    private void logSendResult(String topic, String eventType, Map<String, Object> event, SendResult<String, String> result, Throwable error) {
+        if (error != null) {
+            logger.error("Failed to send digital twin event: topic={}, eventType={}, eventId={}",
+                topic, eventType, event.get("eventId"), error);
+            return;
+        }
+        logger.info("Digital twin event sent: topic={}, partition={}, offset={}, eventId={}",
+            topic, result.getRecordMetadata().partition(), result.getRecordMetadata().offset(), event.get("eventId"));
     }
 
     private void publishEvent(DigitalTwinEventType type, String topic, Map<String, Object> fields) {
