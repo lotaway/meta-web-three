@@ -62,7 +62,7 @@
       @current-change="getList"
     />
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
         <el-form-item :label="t('project.code')" prop="projectCode">
           <el-input v-model="form.projectCode" :disabled="isEdit" />
