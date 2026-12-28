@@ -38,6 +38,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { getSafetyStockAlerts, getInventoryTurnover, getAbcAnalysis } from '@/apis/bi'
 import type { SafetyStockAlert, InventoryTurnover } from '@/apis/bi'
 
@@ -58,21 +59,21 @@ async function loadAbc() {
     const res = await getAbcAnalysis() as { rows?: Array<{ inventoryValue?: number }> }
     const rows = res?.rows || []
     abcValue.value = rows.reduce((s, r) => s + (r.inventoryValue || 0), 0)
-  } catch { abcValue.value = 0 }
+  } catch (error: unknown) { abcValue.value = 0; ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadAlerts() {
   try {
     const res = await getSafetyStockAlerts()
     alerts.value = res.data || []
-  } catch (e) { console.error(e); ElMessage.error('Failed to load safety stock alerts') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadTurnover() {
   try {
     const res = await getInventoryTurnover()
     turnoverRows.value = res.data || []
-  } catch (e) { console.error(e); ElMessage.error('Failed to load inventory turnover') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadData() {
