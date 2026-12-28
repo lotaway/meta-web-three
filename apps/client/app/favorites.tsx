@@ -75,7 +75,8 @@ async function removeFavorite(
     })
     assertSuccess(response, t('favorites.remove_failed'))
     setFavorites(previous => previous.filter(item => item.productId !== productId))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to remove favorite:', error)
     Alert.alert(t('common.error'), t('favorites.remove_failed'))
   }
 }
