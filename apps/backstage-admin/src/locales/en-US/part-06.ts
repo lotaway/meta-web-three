@@ -106,6 +106,8 @@ export default {
 
     seckillSlots: 'Seckill time slots',
     sessionName: 'Time Slot Name',
+    productCount: 'Product Count',
+    invalidActivityId: 'Invalid flash activity or time-slot ID',
     dailyStartTime: 'Daily Start Time',
     dailyEndTime: 'Daily End Time',
     enabled: 'Enabled',
