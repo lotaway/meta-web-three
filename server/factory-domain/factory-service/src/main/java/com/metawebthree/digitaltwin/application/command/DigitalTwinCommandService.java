@@ -11,6 +11,7 @@ import com.metawebthree.digitaltwin.interfaces.websocket.DigitalTwinWebSocketHan
 import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class DigitalTwinCommandService {
@@ -121,14 +122,14 @@ public class DigitalTwinCommandService {
         fields.put("deviceName", device.getDeviceName());
         fields.put("deviceType", device.getDeviceType());
         fields.put("workshopId", device.getWorkshopId());
-        fields.put("productionLineId", device.getProductionLineId());
+        fields.put("productionLineId", Objects.requireNonNullElse(device.getProductionLineId(), ""));
         fields.put("status", device.getStatus().name());
-        fields.put("positionX", device.getPositionX());
-        fields.put("positionY", device.getPositionY());
-        fields.put("positionZ", device.getPositionZ());
-        fields.put("rotation", device.getRotationY());
+        fields.put("positionX", Objects.requireNonNullElse(device.getPositionX(), 0D));
+        fields.put("positionY", Objects.requireNonNullElse(device.getPositionY(), 0D));
+        fields.put("positionZ", Objects.requireNonNullElse(device.getPositionZ(), 0D));
+        fields.put("rotation", Objects.requireNonNullElse(device.getRotationY(), 0D));
         fields.put("efficiency", 0D);
-        fields.put("lastHeartbeat", DigitalTwinEventPayload.format(device.getLastHeartbeat()));
+        fields.put("lastHeartbeat", Objects.requireNonNullElse(DigitalTwinEventPayload.format(device.getLastHeartbeat()), ""));
         fields.put("source", device.getSource().name());
         fields.put("createdAt", DigitalTwinEventPayload.format(device.getCreatedAt()));
         fields.put("updatedAt", DigitalTwinEventPayload.format(device.getUpdatedAt()));
@@ -140,7 +141,7 @@ public class DigitalTwinCommandService {
         fields.put("id", workshop.getId());
         fields.put("workshopCode", workshop.getWorkshopCode());
         fields.put("workshopName", workshop.getWorkshopName());
-        fields.put("description", workshop.getDescription());
+        fields.put("description", Objects.requireNonNullElse(workshop.getDescription(), ""));
         fields.put("createdAt", DigitalTwinEventPayload.format(workshop.getCreatedAt()));
         return fields;
     }
@@ -151,7 +152,7 @@ public class DigitalTwinCommandService {
         fields.put("lineCode", line.getLineCode());
         fields.put("lineName", line.getLineName());
         fields.put("workshopId", line.getWorkshopId());
-        fields.put("capacity", line.getCapacity());
+        fields.put("capacity", Objects.requireNonNullElse(line.getCapacity(), 0));
         fields.put("createdAt", DigitalTwinEventPayload.format(line.getCreatedAt()));
         return fields;
     }
