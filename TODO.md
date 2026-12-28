@@ -435,7 +435,7 @@
 - 已修复（factory/production events）：生产事件不再用 `String.format` 拼接 JSON，改由 ObjectMapper 序列化结构化字段，并统一附加 eventId/timestamp；MES 消费端校验事件类型和必需字段，JSON/业务处理失败向 Kafka listener 传播，不再记录后吞掉异常，避免消息被错误 ACK。
 - 已修复（common/domain events）：`KafkaDomainEventPublisher` 为缺失的 eventId/eventType/timestamp 补齐元数据，Kafka key 优先使用聚合 id、否则回退 eventId；序列化失败不再只记录日志并吞掉，而是向调用方抛出异常。异步 broker 发送失败仍由 future 回调记录，持久 outbox/重试机制不在本次改动范围。
 - 已实现（event-sdk）：通用 `KafkaEventConsumer` 增加 3 次有界消费尝试、指数退避和同类 listener 的 DLT handler；DLT 日志仅记录 topic、错误和 payload hash，避免将事件正文中的用户数据写入日志。
-- 遗留（MEDIUM）：65 种事件仍只有 5 个专用 payload 类；其余事件通过 `BaseEvent.additionalProperties` 保留动态字段，尚未获得编译期 schema 校验；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者。后续按事件契约逐类补 DTO，并为客户端确定实际需要订阅的事件范围；Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
+- 遗留（MEDIUM）：65 个 `EventType` 常量目前已有 13 个专用 payload DTO；其余事件通过 `BaseEvent.additionalProperties` 保留动态字段，尚未获得编译期 schema 校验。当前共享 `EventPublisher` 的真实生产端仅覆盖订单创建、发票四类和结算四类；其余常量需先确认是否仍是有效契约，再按真实 publisher 补 DTO。数字孪生前端目前处理 2 类事件、其他数据仍 GET 回查；`apps/client` 尚无事件消费者，需先明确商城客户端实际需要订阅的事件范围。Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
 
 
 ### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
