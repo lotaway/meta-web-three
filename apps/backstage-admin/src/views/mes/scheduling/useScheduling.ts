@@ -327,7 +327,7 @@ function handleCreateResource() {
     resourceCode: '',
     resourceName: '',
     resourceType: 'EQUIPMENT',
-    workshopId: 'Workshop-001',
+    workshopId: '',
     capacityPerShift: 0,
     description: '',
     status: 'AVAILABLE',
