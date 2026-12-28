@@ -307,7 +307,7 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="Invoice Detail" width="600px">
+    <el-dialog v-model="detailVisible" title="Invoice Detail" width="min(600px, calc(100vw - 32px))">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
         <el-descriptions-item label="Invoice No">{{ detail.invoiceNo }}</el-descriptions-item>
