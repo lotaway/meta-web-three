@@ -65,6 +65,17 @@ const handleSearch = () => {
   getList()
 }
 
+const handlePageChange = (page: number) => {
+  listQuery.value.pageNum = page
+  getList()
+}
+
+const handlePageSizeChange = (pageSize: number) => {
+  listQuery.value.pageSize = pageSize
+  listQuery.value.pageNum = 1
+  getList()
+}
+
 const handleReset = () => {
   listQuery.value = {
     pageNum: 1,
@@ -158,6 +169,15 @@ const formatTime = (time: string | undefined) => {
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        v-model:current-page="listQuery.pageNum"
+        v-model:page-size="listQuery.pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="handlePageChange"
+        @size-change="handlePageSizeChange"
+      />
     </el-card>
 
     <el-dialog v-model="dialogVisible" :title="t('liveMessages.addAnchor')" width="min(500px, calc(100vw - 32px))" :close-on-click-modal="false">
@@ -194,5 +214,12 @@ const formatTime = (time: string | undefined) => {
 
 .table-card .toolbar {
   margin-bottom: 15px;
+}
+
+.table-card :deep(.el-pagination) {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
 }
 </style>

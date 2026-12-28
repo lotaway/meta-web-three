@@ -91,6 +91,7 @@ const handleAdd = () => {
 }
 
 const handleSubmit = async () => {
+  if (dialogLoading.value) return
   const productId = Number(formData.value.productId)
   const price = Number(formData.value.price)
   const discountPrice = Number(formData.value.discountPrice)
@@ -114,14 +115,16 @@ const handleSubmit = async () => {
   dialogLoading.value = true
   try {
     await attachProductAPI(formData.value)
+    if (disposed) return
     ElMessage.success(t('liveMessages.attachProductSuccess'))
     dialogVisible.value = false
     await handleSearch()
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to attach live product:', error)
     ElMessage.error(t('liveMessages.attachProductFailed'))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
@@ -198,8 +201,8 @@ const formatTime = (time: string | undefined) => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">Submit</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
