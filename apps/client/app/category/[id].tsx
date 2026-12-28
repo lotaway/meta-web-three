@@ -43,6 +43,12 @@ function getSortParam(sortType: SortType) {
   return SORT_PARAM_BY_TYPE[sortType];
 }
 
+function getProductColumns(width: number) {
+  if (width >= 900) return 4
+  if (width >= 600) return 3
+  return 2
+}
+
 function parseCategoryId(id: RouteId): number | null {
   const raw = Array.isArray(id) ? id[0] : id
   const value = Number(raw)
@@ -308,7 +314,8 @@ interface CategoryListViewProps extends CategoryState, CategoryActions, Category
 
 function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListViewProps, 'colors' | 'handleProductPress'> & { item: ProductDTOWithId }) {
   const { width } = useWindowDimensions();
-  const cardWidth = (width - 36) / 2;
+  const columns = getProductColumns(width)
+  const cardWidth = (width - 24 - (columns - 1) * 12) / columns;
   return (
     <TouchableOpacity
       style={[styles.productItem, { width: cardWidth, backgroundColor: colors.card }]}
@@ -392,13 +399,14 @@ function CateItem({ item, selectedCateId, colors, handleCateChange }: Pick<Categ
 }
 
 function CateMask({ cateMaskVisible, cateList, colors, selectedCateId, handleCateChange, setCateMaskVisible, t }: Pick<CategoryListViewProps, 'cateMaskVisible' | 'cateList' | 'colors' | 'selectedCateId' | 'handleCateChange' | 'setCateMaskVisible' | 't'>) {
+  const { width } = useWindowDimensions()
   return (
     <View
       pointerEvents={cateMaskVisible ? 'auto' : 'none'}
       style={[styles.cateMask, { backgroundColor: 'rgba(0,0,0,0.4)' }, cateMaskVisible ? styles.cateMaskVisible : styles.cateMaskHidden]}
     >
       <TouchableOpacity style={styles.cateMaskOverlay} onPress={() => setCateMaskVisible(false)} accessibilityRole="button" accessibilityLabel={t('category.close_filter')} />
-      <View style={[styles.catePanel, { backgroundColor: colors.background }]}>
+      <View style={[styles.catePanel, { backgroundColor: colors.background, width: Math.min(280, width * 0.75) }]}>
         <FlatList
           data={cateList}
           keyExtractor={(item) => String(item.id)}
@@ -430,13 +438,16 @@ function LoadingView({ colors }: Pick<CategoryListViewProps, 'colors'>) {
 
 function CategoryListView(props: CategoryListViewProps) {
   const { colors, products, loadProducts, handleProductPress } = props;
+  const { width } = useWindowDimensions()
+  const columns = getProductColumns(width)
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <SortBar {...props} />
       <FlatList
+        key={`category-products-${columns}`}
         data={products} keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => <ProductItem item={item} colors={colors} handleProductPress={handleProductPress} />}
-        numColumns={2} columnWrapperStyle={styles.productRow} contentContainerStyle={styles.productList}
+        numColumns={columns} columnWrapperStyle={styles.productRow} contentContainerStyle={styles.productList}
         onEndReached={() => loadProducts(false)} onEndReachedThreshold={0.5}
         ListFooterComponent={<ListFooter {...props} />}
         ListEmptyComponent={<EmptyView {...props} />}
