@@ -8,6 +8,8 @@ import org.aspectj.lang.annotation.*;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 
 @Aspect
 public class LogMethodAspect {
@@ -61,7 +63,8 @@ public class LogMethodAspect {
 
     private LogMethod getLogMethod(JoinPoint joinPoint) {
         Method method = ((MethodSignature) joinPoint.getSignature()).getMethod();
-        return method.getAnnotation(LogMethod.class);
+        Method specificMethod = AopUtils.getMostSpecificMethod(method, joinPoint.getTarget().getClass());
+        return AnnotatedElementUtils.findMergedAnnotation(specificMethod, LogMethod.class);
     }
 
     private String getOperationName(JoinPoint joinPoint, LogMethod logMethod) {
