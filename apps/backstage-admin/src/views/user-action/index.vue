@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive, type Ref } from 'vue'
+import { ref, onMounted, reactive, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Delete, View } from '@element-plus/icons-vue'
 import type { TabPaneName } from 'element-plus'
@@ -56,18 +56,18 @@ const attentionList = ref<BrandAttention[]>([])
 const commentList = ref<ProductComment[]>([])
 const total = ref(0)
 
-const showStatusOptions = [
+const showStatusOptions = computed(() => [
   { label: t('userAction.hidden'), value: 0 },
   { label: t('userAction.visible'), value: 1 }
-]
+])
 
-const starOptions = [
+const starOptions = computed(() => [
   { label: t('userAction.starCount', { count: 1 }), value: 1 },
   { label: t('userAction.starCount', { count: 2 }), value: 2 },
   { label: t('userAction.starCount', { count: 3 }), value: 3 },
   { label: t('userAction.starCount', { count: 4 }), value: 4 },
   { label: t('userAction.starCount', { count: 5 }), value: 5 }
-]
+])
 
 const getStarTagType = (star: number): 'info' | 'warning' | 'danger' | 'success' | 'primary' => {
   const map: Record<number, 'info' | 'warning' | 'danger' | 'success' | 'primary'> = {
@@ -192,12 +192,12 @@ const confirmDelete = async () => {
 const handleDelete = async (row: { id: number }, type: keyof typeof deleteByType) => {
   try {
     await confirmDelete()
-    await deleteByType[type]?.(row.id)
+    await deleteByType[type](row.id)
     ElMessage.success(t('userAction.deleteSuccess'))
     getList()
     getStatistics()
   } catch (error) {
-    if (error !== 'cancel') {
+    if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete:', error)
       ElMessage.error(t('userAction.deleteFailed'))
     }
