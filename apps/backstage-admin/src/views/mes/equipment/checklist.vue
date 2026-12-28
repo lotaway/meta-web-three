@@ -145,7 +145,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
-import type { EquipmentChecklist, CreateChecklistRequest } from '@/apis/equipment'
+import type { Equipment, EquipmentChecklist, CreateChecklistRequest } from '@/apis/equipment'
 import { getEquipmentListAPI } from '@/apis/equipment'
 import {
   getChecklistListAPI,
@@ -162,7 +162,7 @@ const loading = ref(false)
 const submitLoading = ref(false)
 const completeLoading = ref(false)
 const checklistList = ref<EquipmentChecklist[]>([])
-const equipmentList = ref<any[]>([])
+const equipmentList = ref<Equipment[]>([])
 const total = ref(0)
 
 const queryParams = reactive({
@@ -325,7 +325,7 @@ const saveChecklist = async () => {
     await updateChecklistAPI(form.id, form)
     return t('common.updateSuccess')
   }
-  await createChecklistAPI(form as any)
+  await createChecklistAPI(form)
   return t('common.addSuccess')
 }
 
