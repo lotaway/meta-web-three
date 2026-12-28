@@ -42,7 +42,7 @@ function copyAbiFiles() {
             const content = JSON.parse(fs.readFileSync(filePath, 'utf8'))
             const contractName = path.basename(file, '.json')
             const targetAbiFile = path.join(targetDir, `${contractName}Abi.ts`)
-            const abiContent = `// Generated from ${file}\n\nexport const ${contractName}Abi = ${JSON.stringify(content.abi, null, 2)} as const;\n`
+            const abiContent = `export const ${contractName}Abi = ${JSON.stringify(content.abi, null, 2)} as const;\n`
             fs.writeFileSync(targetAbiFile, abiContent)
             const targetJSONFile = path.join(targetDir, `${contractName}.json`)
             fs.writeFileSync(targetJSONFile, JSON.stringify(content))
