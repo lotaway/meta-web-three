@@ -382,7 +382,7 @@ const formatRecommendStatus = (status: number) => {
       </el-input>
       <el-table :data="dialogData.list" @selection-change="handleDialogSelectionChange" border>
         <el-table-column type="selection" width="60" align="center"></el-table-column>
-        <el-table-column label="专题名称" align="center">
+        <el-table-column  :label="t('promotion.subjectNamePlain')" align="center">
           <template #default="scope">{{ scope.row.title }}</template>
         </el-table-column>
         <el-table-column  :label="t('promotion.category')" width="160" align="center">
