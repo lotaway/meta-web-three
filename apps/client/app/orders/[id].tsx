@@ -240,11 +240,11 @@ function ReceiverAddress({ order }: { order: OrderDetailViewModel }) {
   return (
     <AddressInfo
       receiverName={order.receiverName}
-      receiverPhone={order.receiverPhone}
-      receiverProvince={order.receiverProvince}
-      receiverCity={order.receiverCity}
-      receiverRegion={order.receiverRegion}
-      receiverDetailAddress={order.receiverDetailAddress}
+      receiverPhone={order.receiverPhone ?? ''}
+      receiverProvince={order.receiverProvince ?? ''}
+      receiverCity={order.receiverCity ?? ''}
+      receiverRegion={order.receiverRegion ?? ''}
+      receiverDetailAddress={order.receiverDetailAddress ?? ''}
     />
   )
 }
