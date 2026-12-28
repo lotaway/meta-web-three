@@ -115,7 +115,7 @@ public class DigitalTwinCommandService {
         Map<String, Object> stats = new HashMap<>();
         stats.put("onlineDeviceCount", queryService.getOnlineDeviceCount());
         stats.put("activeAlertCount", queryService.getActiveAlertCount());
-        stats.put("averageEfficiency", queryService.getAverageEfficiency());
+        stats.put("averageEfficiency", Objects.requireNonNullElse(queryService.getAverageEfficiency(), 0D));
         eventFields.put("stats", stats);
         return eventFields;
     }
