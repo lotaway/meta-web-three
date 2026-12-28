@@ -67,7 +67,10 @@ interface EditViewProps extends AddressFormValues, AddressSetters {
 }
 
 function parseAddressId(params: EditParams): number | null {
-  return params.id ? parseInt(params.id as string, 10) : null
+  const raw = Array.isArray(params.id) ? params.id[0] : params.id
+  if (raw === undefined) return null
+  const id = Number(raw)
+  return Number.isSafeInteger(id) && id > 0 ? id : 0
 }
 
 function firstValidationError(rules: ValidationRule[]): string | null {
@@ -146,7 +149,7 @@ async function saveAddress(values: AddressFormValues, addressId: number | null, 
   setLoading(true)
   try {
     const addressData = buildAddressData(values)
-    if (addressId) {
+    if (addressId !== null) {
       await addressApi.update7({ id: addressId, memberAddress: addressData })
     } else {
       await addressApi.add({ memberAddress: addressData })
@@ -179,7 +182,7 @@ function useEditState(addressId: number | null): EditState {
   const [postCode, setPostCode] = useState('')
   const [isDefault, setIsDefault] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [initialLoading, setInitialLoading] = useState(!!addressId)
+  const [initialLoading, setInitialLoading] = useState(addressId !== null)
   return {
     name, setName, phone, setPhone, province, setProvince, city, setCity,
     region, setRegion, detailAddress, setDetailAddress, postCode, setPostCode,
@@ -199,7 +202,7 @@ function useAddressLoadEffect(
     setPostCode: state.setPostCode, setIsDefault: state.setIsDefault,
   }
   useEffect(() => {
-    if (addressId) {
+    if (addressId !== null) {
       loadAddressById(addressId, auth.userId, setters, state.setInitialLoading, t)
     }
   }, [addressId])
@@ -211,6 +214,10 @@ function useEditActions(state: EditState, auth: AuthContextValue, addressId: num
     const error = getAddressValidationError(state, t)
     if (error) {
       Alert.alert(t('common.error'), error)
+      return
+    }
+    if (addressId === 0) {
+      Alert.alert(t('common.error'), t('address.load_failed'))
       return
     }
     if (!auth.userId) return
@@ -227,7 +234,7 @@ function EditHeader({ colors, t, addressId, loading, onSave, onBack }: EditViewP
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>
-        {addressId ? t('address.edit_title') : t('address.add_title')}
+        {addressId !== null ? t('address.edit_title') : t('address.add_title')}
       </Text>
       <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={onSave} disabled={loading}>
         {loading ? (
