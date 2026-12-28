@@ -467,7 +467,9 @@ export default {
     typePayment: 'Payment',
     typeShipping: 'Shipping',
     typePromotion: 'Promotion',
-    typeSecurity: 'Security',
+    typeSecurity: 'Security',    validUserId: 'Enter a valid user ID',
+    fillRequiredFields: 'Fill in all required fields',
+
   },
   notificationMessages: {
     deleteConfirm: 'Are you sure you want to delete this notification?',
