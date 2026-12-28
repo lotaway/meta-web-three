@@ -150,7 +150,6 @@ async function runSchedule(
 }
 
 async function confirmOrderAction(
-  state: SchedulingState,
   t: Translator,
   row: ScheduleOrder,
   action: ScheduleAction,
@@ -173,16 +172,16 @@ async function confirmOrderAction(
   }
 }
 
-function startScheduleOrder(state: SchedulingState, t: Translator, row: ScheduleOrder, getList: () => Promise<void>) {
-  return confirmOrderAction(state, t, row, startOrderAPI, 'mes.scheduling.confirmStart', 'mes.scheduling.startSuccess', getList)
+function startScheduleOrder(t: Translator, row: ScheduleOrder, getList: () => Promise<void>) {
+  return confirmOrderAction(t, row, startOrderAPI, 'mes.scheduling.confirmStart', 'mes.scheduling.startSuccess', getList)
 }
 
-function completeScheduleOrder(state: SchedulingState, t: Translator, row: ScheduleOrder, getList: () => Promise<void>) {
-  return confirmOrderAction(state, t, row, completeOrderAPI, 'mes.scheduling.confirmComplete', 'mes.scheduling.completeSuccess', getList)
+function completeScheduleOrder(t: Translator, row: ScheduleOrder, getList: () => Promise<void>) {
+  return confirmOrderAction(t, row, completeOrderAPI, 'mes.scheduling.confirmComplete', 'mes.scheduling.completeSuccess', getList)
 }
 
-function cancelScheduleOrder(state: SchedulingState, t: Translator, row: ScheduleOrder, getList: () => Promise<void>) {
-  return confirmOrderAction(state, t, row, cancelOrderAPI, 'mes.scheduling.confirmCancel', 'mes.scheduling.cancelSuccess', getList)
+function cancelScheduleOrder(t: Translator, row: ScheduleOrder, getList: () => Promise<void>) {
+  return confirmOrderAction(t, row, cancelOrderAPI, 'mes.scheduling.confirmCancel', 'mes.scheduling.cancelSuccess', getList)
 }
 
 function openCreateResourceDialog(state: SchedulingState) {
@@ -334,9 +333,9 @@ function createExecutionActions(
   return {
     runForwardSchedule: () => runSchedule(state, t, 'forward', getList, loadResources),
     runBackwardSchedule: () => runSchedule(state, t, 'backward', getList, loadResources),
-    handleStart: (row: ScheduleOrder) => startScheduleOrder(state, t, row, getList),
-    handleComplete: (row: ScheduleOrder) => completeScheduleOrder(state, t, row, getList),
-    handleCancel: (row: ScheduleOrder) => cancelScheduleOrder(state, t, row, getList),
+    handleStart: (row: ScheduleOrder) => startScheduleOrder(t, row, getList),
+    handleComplete: (row: ScheduleOrder) => completeScheduleOrder(t, row, getList),
+    handleCancel: (row: ScheduleOrder) => cancelScheduleOrder(t, row, getList),
   }
 }
 
