@@ -121,6 +121,20 @@ function scheduleResultType(status: string): 'success' | 'warning' | 'error' {
   return status === 'PARTIAL' ? 'warning' : 'error'
 }
 
+function applyScheduleResult(state: SchedulingState, result: Awaited<ReturnType<typeof runForwardScheduleAPI>>['data'], t: Translator) {
+  state.lastResult.value = result
+  state.resultTitle.value = scheduleResultTitle(result.status, t)
+  state.resultType.value = scheduleResultType(result.status)
+}
+
+function getConfirmationOptions(t: Translator) {
+  return {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning' as const,
+  }
+}
+
 async function runSchedule(
   state: SchedulingState,
   t: Translator,
@@ -137,10 +151,7 @@ async function runSchedule(
   const run = direction === 'forward' ? runForwardScheduleAPI : runBackwardScheduleAPI
   loading.value = true
   try {
-    const result = (await run(workshopId)).data
-    state.lastResult.value = result
-    state.resultTitle.value = scheduleResultTitle(result.status, t)
-    state.resultType.value = scheduleResultType(result.status)
+    applyScheduleResult(state, (await run(workshopId)).data, t)
     await Promise.all([getList(), loadResources()])
   } catch {
     ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
@@ -158,11 +169,7 @@ async function confirmOrderAction(
   getList: () => Promise<void>,
 ) {
   try {
-    await ElMessageBox.confirm(t(confirmKey), t('common.warning'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(t(confirmKey), t('common.warning'), getConfirmationOptions(t))
     if (!row.id) throw new Error('Schedule order ID is missing')
     await action(row.id)
     ElMessage.success(t(successKey))
