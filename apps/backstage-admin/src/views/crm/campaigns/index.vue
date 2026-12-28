@@ -76,26 +76,26 @@
           <el-input v-model="form.name" />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.campaign.type')" prop="type">
               <el-select v-model="form.type" style="width:100%">
                 <el-option v-for="(label, key) in campaignTypeOptions" :key="key" :label="label" :value="key" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.campaign.budget')" prop="budget">
               <el-input-number v-model="form.budget" :min="0" style="width:100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.campaign.startDate')" prop="startDate">
               <el-date-picker v-model="form.startDate" type="date" style="width:100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.campaign.endDate')" prop="endDate">
               <el-date-picker v-model="form.endDate" type="date" style="width:100%" />
             </el-form-item>
