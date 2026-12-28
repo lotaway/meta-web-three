@@ -188,6 +188,7 @@
 - 已继续清理（admin/digital-twin）：9 处异常捕获从 `any` 收窄为 `unknown`，不再将未知异常隐式视为任意对象。
 - 已修复（admin/mall-supplier）：供应商列表 API 已明确返回 `CommonResult<MallSupplier[]>`，页面改为直接读取 `res.data`，移除 `as any` 及错误的兼容性回退分支。
 - 已修复（admin/live-comment）：评论查询 loading 状态统一在 `finally` 中复位，避免成功/失败分支分别维护状态。
+- 已清理（admin/developer-portal）：开发者、API Key、订阅、OAuth、用量和文档响应移除不必要的 `as any`；动态记录类型改用 `Record<string, unknown>`，异常捕获改为 `unknown` 并保留取消操作判断。
 - 已清理（client/performance）：`useThrottle`、`useMemoizedFn`、节流回调工厂及 `useCallbackRef/useStableCallback` 的泛型约束由 `any[]/any` 改为 `never[]/unknown`，保留参数与返回类型推导，不再用 any 放宽回调签名。
 - 已修复（client/product）：商品评价请求增加 productId 未就绪保护、切换商品时重置加载状态，并忽略已失效请求的迟到结果，防止旧商品评价覆盖新商品；移除评价组件未使用的商品名称/颜色 props。
 - 已重构（client/product）：商品操作栏与商品信息组件移除 `any` props，使用明确商品/秒杀数据和主题颜色类型；删除未使用的颜色 props 及调用参数。
