@@ -232,8 +232,8 @@ const handleSave = async () => {
     }
     dialogVisible.value = false
     fetchCampaigns()
-  } catch (e) {
-    console.error('Failed to save campaign:', e)
+  } catch (error: unknown) {
+    console.error('Failed to save campaign:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -243,8 +243,8 @@ const handleDelete = async (id: number) => {
     await deleteCampaign(id)
     ElMessage.success(t('message.deleteSuccess'))
     fetchCampaigns()
-  } catch (e) {
-    console.error('Failed to delete campaign:', e)
+  } catch (error: unknown) {
+    console.error('Failed to delete campaign:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -254,8 +254,8 @@ const handleStatusChange = async (row: Campaign, status: string) => {
     await updateCampaign({ id: row.id, status })
     ElMessage.success(t('crm.campaign.statusUpdateSuccess'))
     fetchCampaigns()
-  } catch (e) {
-    console.error('Failed to update campaign status:', e)
+  } catch (error: unknown) {
+    console.error('Failed to update campaign status:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
