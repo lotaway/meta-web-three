@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))" destroy-on-close>
       <el-form :model="currentProduct" label-width="100px">
         <el-form-item :label="t('product.productName')">
           <el-input v-model="currentProduct.name" />
