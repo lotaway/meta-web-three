@@ -26,29 +26,44 @@ type AppRouter = ReturnType<typeof useRouter>;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type ProductDTOWithId = WithRequiredId<ProductDTO>;
 
-async function loadBrandDetailData(brandId: number): Promise<{ brand: Brand | null; products: ProductDTOWithId[] | null }> {
+async function loadBrandDetailData(brandId: number): Promise<{ brand: Brand | null; products: ProductDTOWithId[] }> {
   const [detailRes, productsRes] = await Promise.all([
     brandApi.details({ id: brandId }),
     brandApi.listProducts1({ id: brandId }),
   ]);
   return {
-    brand: detailRes.data ? detailRes.data as Brand : null,
-    products: Array.isArray(productsRes.data) ? withRequiredIds(productsRes.data) : null,
+    brand: detailRes.data ?? null,
+    products: Array.isArray(productsRes.data) ? withRequiredIds(productsRes.data) : [],
   };
 }
 
-async function loadBrandDetailFlow(brandId: number, state: BrandDetailState) {
-  state.setLoading(true);
+type BrandDetailSetters = Pick<BrandDetailState, 'setBrand' | 'setProducts' | 'setLoading'>
+
+async function loadBrandDetailFlow(
+  brandId: number,
+  setters: BrandDetailSetters,
+  t: Translate,
+  isCurrent: () => boolean
+) {
+  setters.setLoading(true)
   try {
-    const data = await loadBrandDetailData(brandId);
-    if (data.brand) state.setBrand(data.brand);
-    if (data.products) state.setProducts(data.products);
-  } catch (error) {
-    console.error('Failed to load brand detail:', error);
-    Alert.alert(t('common.error'), t('brand.load_failed'));
+    const data = await loadBrandDetailData(brandId)
+    if (!isCurrent()) return
+    setters.setBrand(data.brand)
+    setters.setProducts(data.products)
+  } catch (error: unknown) {
+    if (!isCurrent()) return
+    console.error('Failed to load brand detail:', error)
+    Alert.alert(t('common.error'), t('brand.load_failed'))
   } finally {
-    state.setLoading(false);
+    if (isCurrent()) setters.setLoading(false)
   }
+}
+
+function parseBrandId(value: string | string[] | undefined): number | null {
+  const raw = Array.isArray(value) ? value[0] : value
+  const id = Number(raw)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
 function useBrandDetailState() {
@@ -63,14 +78,28 @@ type BrandDetailState = ReturnType<typeof useBrandDetailState>;
 function useBrandDetailController() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const state = useBrandDetailState();
+  const requestIdRef = useRef(0)
   useEffect(() => {
-    if (!id) return;
-    loadBrandDetailFlow(Number(id), state);
-  }, [id]);
+    const requestId = ++requestIdRef.current
+    const brandId = parseBrandId(id)
+    state.setBrand(null)
+    state.setProducts([])
+    if (brandId === null) {
+      state.setLoading(false)
+      return () => { requestIdRef.current += 1 }
+    }
+    const setters = {
+      setBrand: state.setBrand,
+      setProducts: state.setProducts,
+      setLoading: state.setLoading
+    }
+    void loadBrandDetailFlow(brandId, setters, t, () => requestId === requestIdRef.current)
+    return () => { requestIdRef.current += 1 }
+  }, [id, t, state.setBrand, state.setProducts, state.setLoading]);
   return {
     t, router, colors, ...state,
     handleBack: () => router.back(),
