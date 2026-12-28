@@ -218,7 +218,11 @@ function handleView(row: ScheduleOrder) {
 }
 
 function handleAddOps(row: ScheduleOrder) {
-  opsForm.value = { operations: [], orderId: row.id! }
+  if (!row.id) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
+  opsForm.value = { operations: [], orderId: row.id }
   opsDialogVisible.value = true
 }
 
@@ -308,10 +312,12 @@ async function runBackwardSchedule() {
 }
 
 async function handleStart(row: ScheduleOrder) {
+  const id = row.id
+  if (!id) return
   try {
     await ElMessageBox.confirm(t('mes.scheduling.confirmStart'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await startOrderAPI(row.id!)
+    await startOrderAPI(id)
     ElMessage.success(t('mes.scheduling.startSuccess'))
     getList()
   } catch (error: unknown) {
@@ -323,10 +329,12 @@ async function handleStart(row: ScheduleOrder) {
 }
 
 async function handleComplete(row: ScheduleOrder) {
+  const id = row.id
+  if (!id) return
   try {
     await ElMessageBox.confirm(t('mes.scheduling.confirmComplete'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await completeOrderAPI(row.id!)
+    await completeOrderAPI(id)
     ElMessage.success(t('mes.scheduling.completeSuccess'))
     getList()
   } catch (error: unknown) {
@@ -338,15 +346,17 @@ async function handleComplete(row: ScheduleOrder) {
 }
 
 async function handleCancel(row: ScheduleOrder) {
+  const id = row.id
+  if (!id) return
   try {
     await ElMessageBox.confirm(t('mes.scheduling.confirmCancel'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await cancelOrderAPI(row.id!)
+    await cancelOrderAPI(id)
     ElMessage.success(t('mes.scheduling.cancelSuccess'))
     getList()
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update scheduling resource:', error)
+      console.error('Failed to cancel schedule order:', error)
       ElMessage.error(t('common.operationFailed'))
     }
   }
@@ -380,15 +390,16 @@ function handleEditResource(row: ScheduleResource) {
 }
 
 async function handleDeleteResource(row: ScheduleResource) {
+  if (!row.id) return
   try {
     await ElMessageBox.confirm(t('mes.scheduling.confirmDeleteResource'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await deleteResourceAPI(row.id!)
+    await deleteResourceAPI(row.id)
     ElMessage.success(t('common.deleteSuccess'))
     loadResources()
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update scheduling resource:', error)
+      console.error('Failed to delete scheduling resource:', error)
       ElMessage.error(t('common.operationFailed'))
     }
   }
