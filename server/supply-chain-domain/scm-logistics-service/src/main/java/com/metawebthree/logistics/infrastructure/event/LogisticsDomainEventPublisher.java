@@ -2,29 +2,28 @@ package com.metawebthree.logistics.infrastructure.event;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.event.BaseEvent;
+import com.metawebthree.event.EventType;
+import com.metawebthree.event.domain.LogisticsCreatedEvent;
+import com.metawebthree.event.domain.LogisticsDeliveredEvent;
+import com.metawebthree.event.domain.LogisticsDispatchedEvent;
+import com.metawebthree.event.domain.LogisticsTrackingUpdatedEvent;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Logistics domain event publisher using Kafka.
- */
 @Slf4j
 @Component
 public class LogisticsDomainEventPublisher {
 
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
-
-    @Value("${event.kafka.topic.prefix:logistics.}")
-    private String topicPrefix;
 
     public LogisticsDomainEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
                                           ObjectMapper objectMapper) {
@@ -33,57 +32,84 @@ public class LogisticsDomainEventPublisher {
     }
 
     public void publishCreated(String trackingNo, String orderNo) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("trackingNo", trackingNo);
-        data.put("orderNo", orderNo);
-        publish("logistics.created", data);
+        LogisticsCreatedEvent event = LogisticsCreatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.LOGISTICS_CREATED)
+            .timestamp(Instant.now())
+            .trackingNo(trackingNo)
+            .orderNo(orderNo)
+            .build();
+        publish(event);
     }
 
     public void publishTrackingUpdated(String trackingNo, String status, String location) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("trackingNo", trackingNo);
-        data.put("status", status);
-        data.put("location", location);
-        publish("logistics.tracking.updated", data);
+        LogisticsTrackingUpdatedEvent event = LogisticsTrackingUpdatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.LOGISTICS_TRACKING_UPDATED)
+            .timestamp(Instant.now())
+            .trackingNo(trackingNo)
+            .status(status)
+            .location(location)
+            .build();
+        publish(event);
     }
 
     public void publishDispatched(String trackingNo, String carrier, String carrierOrderNo) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("trackingNo", trackingNo);
-        data.put("carrier", carrier);
-        data.put("carrierOrderNo", carrierOrderNo);
-        publish("logistics.dispatched", data);
+        LogisticsDispatchedEvent event = LogisticsDispatchedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.LOGISTICS_DISPATCHED)
+            .timestamp(Instant.now())
+            .trackingNo(trackingNo)
+            .carrier(carrier)
+            .carrierOrderNo(carrierOrderNo)
+            .build();
+        publish(event);
     }
 
-    public void publishDelivered(String trackingNo, Long carrierId, String carrierName, 
-                                   String orderNo, java.math.BigDecimal freight) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("trackingNo", trackingNo);
-        data.put("orderNo", orderNo);
-        data.put("carrierId", carrierId);
-        data.put("carrierName", carrierName);
-        data.put("freight", freight == null ? null : freight.toString());
-        publish("logistics.delivered", data);
+    public void publishDelivered(String trackingNo, Long carrierId, String carrierName,
+                                 String orderNo, BigDecimal freight) {
+        LogisticsDeliveredEvent event = LogisticsDeliveredEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.LOGISTICS_DELIVERED)
+            .timestamp(Instant.now())
+            .trackingNo(trackingNo)
+            .orderNo(orderNo)
+            .carrierId(carrierId)
+            .carrierName(carrierName)
+            .freight(freight)
+            .build();
+        publish(event);
     }
 
-    private void publish(String eventType, Map<String, Object> data) {
-        String topic = topicPrefix + eventType;
-        data.put("eventId", UUID.randomUUID().toString());
-        data.put("eventType", eventType);
-        data.put("timestamp", Instant.now().toString());
+    private void publish(BaseEvent event) {
+        String topic = event.getEventType().getTopic();
+        String key = eventKey(event);
         try {
-            String message = objectMapper.writeValueAsString(data);
-            String key = data.get("trackingNo") != null ? data.get("trackingNo").toString() : null;
-            CompletableFuture<?> future = kafkaTemplate.send(topic, key, message);
-            future.whenComplete((result, ex) -> {
-                if (ex != null) {
-                    log.error("Failed to publish event: topic={}, key={}", topic, key, ex);
-                } else {
-                    log.debug("Event published: topic={}, key={}", topic, key);
-                }
-            });
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Failed to serialize logistics event: " + topic, e);
+            String message = objectMapper.writeValueAsString(event);
+            CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, message);
+            future.whenComplete((result, error) -> logSendResult(topic, event, result, error));
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Failed to serialize logistics event: " + topic, error);
         }
+    }
+
+    private String eventKey(BaseEvent event) {
+        if (event instanceof LogisticsCreatedEvent created) return created.getTrackingNo();
+        if (event instanceof LogisticsTrackingUpdatedEvent updated) return updated.getTrackingNo();
+        if (event instanceof LogisticsDispatchedEvent dispatched) return dispatched.getTrackingNo();
+        if (event instanceof LogisticsDeliveredEvent delivered) return delivered.getTrackingNo();
+        return event.getEventId();
+    }
+
+    private void logSendResult(String topic, BaseEvent event,
+                               SendResult<String, String> result, Throwable error) {
+        if (error != null) {
+            log.error("Failed to publish logistics event: topic={}, eventId={}",
+                topic, event.getEventId(), error);
+            return;
+        }
+        log.debug("Logistics event published: topic={}, eventId={}, partition={}, offset={}",
+            topic, event.getEventId(), result.getRecordMetadata().partition(),
+            result.getRecordMetadata().offset());
     }
 }
