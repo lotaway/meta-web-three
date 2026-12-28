@@ -26,9 +26,6 @@ type AppColors = typeof Colors.light;
 type AppRouter = ReturnType<typeof useRouter>;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type BrandWithId = WithRequiredId<Brand>;
-type SetBrands = React.Dispatch<React.SetStateAction<BrandWithId[]>>;
-type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
-type PageRef = React.MutableRefObject<number>;
 
 async function fetchBrandsData(pageNum: number): Promise<BrandWithId[]> {
   const response = await brandApi.recommendList({ pageNum, pageSize: PAGE_SIZE })
@@ -92,7 +89,7 @@ function useBrandListState() {
 
 type BrandListState = ReturnType<typeof useBrandListState>;
 
-function createBrandListActions(state: BrandListState, router: AppRouter) {
+function createBrandListActions(router: AppRouter) {
   return {
     handleBrandPress: (id: number) => router.push({ pathname: '/brand/[id]', params: { id } }),
     handleBack: () => router.back(),
@@ -130,12 +127,11 @@ function useBrandListController() {
       }
     }, [loadBrands, state.requestIdRef])
   );
-  return { t, router, colors, ...state, loadBrands, ...createBrandListActions(state, router) };
+  return { t, colors, ...state, loadBrands, ...createBrandListActions(router) };
 }
 
 interface BrandListViewProps extends BrandListState, BrandListActions {
   t: Translate;
-  router: AppRouter;
   colors: AppColors;
   loadBrands: (isRefresh?: boolean) => Promise<void>;
 }
