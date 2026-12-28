@@ -41,21 +41,26 @@ type AppRouter = ReturnType<typeof useRouter>
 async function fetchFavorites(t: Translate): Promise<ProductCollectionItem[]> {
   const response = await apiClient.get<ApiResponse<ProductCollectionItem[]>>('/mall-user-service/action/productCollection/list')
   assertSuccess(response, t('favorites.load_failed'))
-  return Array.isArray(response.data) ? response.data : []
+  if (!Array.isArray(response.data)) throw new Error('Invalid favorites response')
+  return response.data
 }
 
 async function loadFavoritesData(
   setFavorites: React.Dispatch<React.SetStateAction<ProductCollectionItem[]>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
-  t: Translate
+  t: Translate,
+  isCurrent: () => boolean
 ) {
   setLoading(true)
   try {
-    setFavorites(await fetchFavorites(t))
-  } catch {
+    const favorites = await fetchFavorites(t)
+    if (isCurrent()) setFavorites(favorites)
+  } catch (error: unknown) {
+    if (!isCurrent()) return
+    console.error('Failed to load favorites:', error)
     Alert.alert(t('common.error'), t('favorites.load_failed'))
   } finally {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
   }
 }
 
@@ -78,7 +83,8 @@ async function removeFavorite(
 function useFavoritesState() {
   const [favorites, setFavorites] = useState<ProductCollectionItem[]>([])
   const [loading, setLoading] = useState(true)
-  return { favorites, setFavorites, loading, setLoading }
+  const requestIdRef = useRef(0)
+  return { favorites, setFavorites, loading, setLoading, requestIdRef }
 }
 
 type FavoritesState = ReturnType<typeof useFavoritesState>
@@ -91,9 +97,20 @@ function useFavoritesLoader(authLoading: boolean, userId: number | null, state: 
       state.setLoading(false)
       return
     }
-    await loadFavoritesData(state.setFavorites, state.setLoading, t)
-  }, [authLoading, state.setFavorites, state.setLoading, t, userId])
-  useFocusEffect(useCallback(() => void loadFavorites(), [loadFavorites]))
+    const requestId = ++state.requestIdRef.current
+    await loadFavoritesData(
+      state.setFavorites,
+      state.setLoading,
+      t,
+      () => requestId === state.requestIdRef.current
+    )
+  }, [authLoading, state.setFavorites, state.setLoading, state.requestIdRef, t, userId])
+  useFocusEffect(useCallback(() => {
+    void loadFavorites()
+    return () => {
+      state.requestIdRef.current += 1
+    }
+  }, [loadFavorites, state.requestIdRef]))
 }
 
 function useFavoritesActions(state: FavoritesState, userId: number | null, t: Translate, router: AppRouter) {
