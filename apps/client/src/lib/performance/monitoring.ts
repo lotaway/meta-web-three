@@ -78,7 +78,7 @@ export function useLazyLoad(threshold: number = 0.5) {
   const createObserver = useCallback((callback: () => void) => {
     return createLazyObserver(callback, loadedRef, threshold)
   }, [threshold])
-  const observe = useCallback((element: any, callback: () => void) => {
+  const observe = useCallback((element: Element | null, callback: () => void) => {
     callbackRef.current = callback
     if (!('IntersectionObserver' in window)) return () => {}
     const observer = createObserver(callback)
