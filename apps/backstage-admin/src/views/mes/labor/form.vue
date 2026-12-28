@@ -41,17 +41,20 @@
 
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
-import { ref, computed, onMounted } from 'vue'
+import type { FormInstance } from 'element-plus'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
-import { createOperatorAPI, getOperatorByIdAPI } from '@/apis/labor'
+import { createOperatorAPI, getOperatorByIdAPI, updateOperatorAPI } from '@/apis/labor'
 
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const isEdit = computed(() => !!route.query.id)
 const submitting = ref(false)
-const formRef = ref()
+const formRef = ref<FormInstance>()
+let disposed = false
+let loadRequestId = 0
 const form = ref({ operatorCode: '', operatorName: '', department: 'Production', shiftGroup: 'A' })
 const rules = {
   operatorCode: [{ required: true, message: () => t('mes.labor.operatorCodeRequired'), trigger: 'blur' }],
@@ -59,26 +62,67 @@ const rules = {
 }
 
 async function load(id: number) {
+  const requestId = ++loadRequestId
   try {
     const res = await getOperatorByIdAPI(id)
+    if (disposed || requestId !== loadRequestId) return
     form.value.operatorCode = res.data.operatorCode
     form.value.operatorName = res.data.operatorName
     form.value.department = res.data.department || 'Production'
     form.value.shiftGroup = res.data.shiftGroup || 'A'
-  } catch { ElMessage.error(t('mes.labor.loadFailed')) }
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load operator:', error)
+      ElMessage.error(t('mes.labor.loadFailed'))
+    }
+  }
 }
 async function handleSubmit() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
   submitting.value = true
   try {
-    await createOperatorAPI(form.value)
-    ElMessage.success(t('mes.labor.createSuccess'))
+    const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+    const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+    if (isEdit.value) {
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        ElMessage.error(t('mes.labor.loadFailed'))
+        return
+      }
+      await updateOperatorAPI(id, {
+        operatorName: form.value.operatorName,
+        department: form.value.department,
+        shiftGroup: form.value.shiftGroup
+      })
+      ElMessage.success(t('common.updateSuccess'))
+    } else {
+      await createOperatorAPI(form.value)
+      ElMessage.success(t('mes.labor.createSuccess'))
+    }
     router.push({ name: 'labor' })
-  } catch { ElMessage.error(t('mes.labor.submitFailed'))
-  } finally { submitting.value = false }
+  } catch (error: unknown) {
+    console.error('Failed to save operator:', error)
+    ElMessage.error(t('mes.labor.submitFailed'))
+  } finally {
+    submitting.value = false
+  }
 }
 function handleCancel() { router.push({ name: 'labor' }) }
 
-onMounted(() => { if (isEdit.value && route.query.id) load(Number(route.query.id)) })
+onMounted(() => {
+  if (!isEdit.value) return
+  const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.error(t('mes.labor.loadFailed'))
+    handleCancel()
+    return
+  }
+  void load(id)
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
+})
 </script>
