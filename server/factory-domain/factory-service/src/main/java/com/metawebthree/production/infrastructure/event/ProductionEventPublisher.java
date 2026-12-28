@@ -29,7 +29,7 @@ public class ProductionEventPublisher {
 
     public void publishOrderCreated(ProductionOrder order) {
         publish(EventType.ORDER_CREATED.name(), order.getOrderCode(),
-            payload("orderCode", order.getOrderCode(), "productCode", order.getProductCode()));
+            payload("orderCode", order.getOrderCode(), "productCode", order.getProductCode(), "productName", order.getProductName(), "quantity", order.getQuantityPlanned(), "workshopCode", order.getWorkshopCode()));
     }
 
     public void publishOrderScheduled(ProductionOrder order) {
