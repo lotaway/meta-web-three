@@ -43,7 +43,7 @@ public class MesCrossDomainEventPublisher implements CrossDomainEventPublisher {
             .productCode(productCode)
             .quantity(quantity)
             .build();
-        publish(event.getEventType().getTopic(), workOrderId.toString(), event);
+        publish(event.getEventType().getTopic(), eventKey(workOrderId, event), event);
     }
 
     @Override
@@ -62,7 +62,11 @@ public class MesCrossDomainEventPublisher implements CrossDomainEventPublisher {
             .qualifiedQuantity(qualified)
             .defectiveQuantity(defective)
             .build();
-        publish(event.getEventType().getTopic(), taskId.toString(), event);
+        publish(event.getEventType().getTopic(), eventKey(taskId, event), event);
+    }
+
+    private String eventKey(Long aggregateId, BaseEvent event) {
+        return aggregateId == null ? event.getEventId() : aggregateId.toString();
     }
 
     private void publish(String topic, String key, BaseEvent event) {
