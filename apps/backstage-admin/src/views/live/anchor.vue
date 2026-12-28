@@ -130,7 +130,7 @@ const formatTime = (time: string | undefined) => {
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="Add Anchor" width="500px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" title="Add Anchor" width="min(500px, calc(100vw - 32px))" :close-on-click-modal="false">
       <el-form v-loading="dialogLoading" :model="formData" label-width="120px">
         <el-form-item label="User ID">
           <el-input-number v-model="formData.userId" :min="1" style="width: 100%" />
