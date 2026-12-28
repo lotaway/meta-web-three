@@ -17,7 +17,6 @@ const { t } = useI18n()
 
 let disposed = false
 let listRequestId = 0
-const submitting = ref(false)
 const processingOrderNo = ref<string | null>(null)
 
 onBeforeUnmount(() => {
@@ -304,6 +303,7 @@ const purchaseTypeLabel = (type?: string) =>
               size="small"
               :icon="Check"
               :loading="processingOrderNo === row.orderNo"
+              :loading="processingOrderNo === row.orderNo"
               @click="handleApprove(row as ProcurementOrder)"
             >
               {{ t('procurementMessages.approve') }}
@@ -313,6 +313,7 @@ const purchaseTypeLabel = (type?: string) =>
               type="danger"
               size="small"
               :icon="Close"
+              :loading="processingOrderNo === row.orderNo"
               :loading="processingOrderNo === row.orderNo"
               @click="handleReject(row as ProcurementOrder)"
             >
