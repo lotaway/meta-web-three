@@ -92,11 +92,8 @@ export type OmsUpdateStatusParam = {
   /** Processing remark */
   handleNote: string
   /** Handler */
-  handleMan: string
   /** Receiving remark */
   receiveNote: string
-  /** Recipient */
-  receiveMan: string
   /** Application status: 1 -> returning; 2 -> completed; 3 -> rejected */
   status: number
 }
