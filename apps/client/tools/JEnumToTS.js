@@ -53,18 +53,18 @@ function convertJavaEnumToTs(javaEnum) {
     let tsEnum = `export enum ${enumName} {\n`
 
     enumLines.forEach(line => {
-        const valueMatch = line.match(/^(\\w+)\\(([^)]+)\\)[,]?/)
+        const valueMatch = line.match(/^(\w+)\(([^)]+)\)[,]?/)
         if (!valueMatch) return
         const valueName = valueMatch[1].trim()
         const params = valueMatch[2].split(',').map(param => param.trim().replace(/^"(.*)"$/, '$1'))
         if (params.length === 1) {
             let paramValue = params[0]
-            if (/^(-)?\\d+[LFD]/.test(paramValue)) paramValue = paramValue.slice(0, -1)
-            tsEnum += `    ${valueName} = ${paramValue},\\n`
+            if (/^(-)?\d+[LFD]/.test(paramValue)) paramValue = paramValue.slice(0, -1)
+            tsEnum += `    ${valueName} = ${paramValue},\n`
         } else if (params.length === 2) {
-            tsEnum += `    ${valueName} = "${params[0]}",\\n`
+            tsEnum += `    ${valueName} = "${params[0]}",\n`
         }
-    }))
+    })))
 
     tsEnum += `}\n`
 
