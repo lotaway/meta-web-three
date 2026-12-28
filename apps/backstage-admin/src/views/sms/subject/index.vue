@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import { getHomeRecommendSubjectListAPI, homeRecommendSubjectUpdateRecommendStatusAPI, homeRecommendSubjectDeleteByIdsAPI, homeRecommendSubjectCreateAPI, homeRecommendSubjectUpdateSortAPI } from '@/apis/homeSubject'
@@ -15,15 +15,9 @@ const listQuery = ref<HomeSubjectQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-const recommendOptions = ref([
-  {
-    label: t('promotion.notRecommended'),
-    value: 0
-  },
-  {
-    label: t('promotion.recommended'),
-    value: 1
-  }
+const recommendOptions = computed(() => [
+  { label: t('promotion.notRecommended'), value: 0 },
+  { label: t('promotion.recommended'), value: 1 }
 ])
 const list = ref<SmsHomeRecommendSubject[]>([])
 const total = ref(0)
@@ -64,7 +58,7 @@ onBeforeUnmount(() => {
 })
 
 const multipleSelection = ref<SmsHomeRecommendSubject[]>([])
-const operates = ref([
+const operates = computed(() => [
   { label: t('promotion.setRecommended'), value: 0 },
   { label: t('promotion.cancelRecommendation'), value: 1 },
   { label: t('common.delete'), value: 2 }
@@ -339,23 +333,23 @@ const formatRecommendStatus = (status: number) => {
         <el-table-column :label="t('common.id')" width="120" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="专题名称" align="center">
+        <el-table-column  :label="t('promotion.subjectNamePlain')" align="center">
           <template #default="scope">{{ scope.row.subjectName }}</template>
         </el-table-column>
-        <el-table-column label="是否推荐" width="200" align="center">
+        <el-table-column  :label="t('promotion.recommendStatusColumn')" width="200" align="center">
           <template #default="scope">
             <el-switch @change="handleRecommendStatusStatusChange(scope.$index, scope.row as SmsHomeRecommendSubject)" :active-value="1"
               :inactive-value="0" v-model="scope.row.recommendStatus">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="排序" width="160" align="center">
+        <el-table-column  :label="t('promotion.sort')" width="160" align="center">
           <template #default="scope">{{ scope.row.sort }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="160" align="center">
+        <el-table-column  :label="t('promotion.status')" width="160" align="center">
           <template #default="scope">{{ formatRecommendStatus(scope.row.recommendStatus) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column  :label="t('promotion.actions')" width="180" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleEditSort(scope.$index, scope.row as SmsHomeRecommendSubject)">{{ t('promotion.setSort') }}
             </el-button>
@@ -366,12 +360,12 @@ const formatRecommendStatus = (status: number) => {
       </el-table>
     </div>
     <div class="batch-operate-container">
-      <el-select v-model="operateType" placeholder="批量操作">
+      <el-select v-model="operateType"  :placeholder="t('promotion.batchOperation')">
         <el-option v-for="item in operates" :key="item.value" :label="item.label" :value="item.value">
         </el-option>
       </el-select>
       <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate()" type="primary">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </div>
     <div class="pagination-container">
@@ -380,8 +374,8 @@ const formatRecommendStatus = (status: number) => {
         v-model:current-page="listQuery.pageNum" :total="total">
       </el-pagination>
     </div>
-    <el-dialog v-model="selectDialogVisible" title="选择专题" width="50%">
-      <el-input v-model="dialogData.listQuery.keyword" style="width: 250px;margin-bottom: 20px" placeholder="专题名称搜索">
+    <el-dialog v-model="selectDialogVisible"  :title="t('promotion.selectSubject')" width="50%">
+      <el-input v-model="dialogData.listQuery.keyword" style="width: 250px;margin-bottom: 20px"  :placeholder="t('promotion.subjectSearchPlaceholder')">
         <template #append>
           <el-button :icon="Search" @click="handleSelectSearch()"></el-button>
         </template>
@@ -391,10 +385,10 @@ const formatRecommendStatus = (status: number) => {
         <el-table-column label="专题名称" align="center">
           <template #default="scope">{{ scope.row.title }}</template>
         </el-table-column>
-        <el-table-column label="所属分类" width="160" align="center">
+        <el-table-column  :label="t('promotion.category')" width="160" align="center">
           <template #default="scope">{{ scope.row.categoryName }}</template>
         </el-table-column>
-        <el-table-column label="添加时间" width="160" align="center">
+        <el-table-column  :label="t('promotion.addedAt')" width="160" align="center">
           <template #default="scope">{{ formatDateTime(scope.row.createTime) }}</template>
         </el-table-column>
       </el-table>
@@ -412,9 +406,9 @@ const formatRecommendStatus = (status: number) => {
         </div>
       </template>
     </el-dialog>
-    <el-dialog v-model="sortDialogVisible" title="设置排序" width="40%">
+    <el-dialog v-model="sortDialogVisible"  :title="t('promotion.sortDialogTitle')" width="40%">
       <el-form :model="sortDialogData" label-width="150px">
-        <el-form-item label="排序：">
+        <el-form-item  :label="t('promotion.sort')">
           <el-input v-model="sortDialogData.sort" style="width: 200px"></el-input>
         </el-form-item>
       </el-form>
