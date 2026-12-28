@@ -318,6 +318,7 @@
 - 已修复（client/search）：搜索页 `keyword` 路由参数改为兼容 string/string[]/undefined 的安全归一化，移除 `as string` 强制断言；本轮订单评价、搜索热门词和评论预览函数静态行数复核均不超过 20 行。
 - 已修复（admin/live-comment）：评论查询 loading 状态统一在 `finally` 中复位，避免成功/失败分支分别维护状态。
 - 已修复（admin/home promotion）：新品推荐/品牌推荐页面统一移除 ID 非空断言，校验单项与批量操作 ID；修复重置筛选不刷新、语言切换后选项不更新、列表/选择弹窗请求竞态和卸载回写；补齐弹窗列表 loading、重复提交保护与排序输入校验，取消确认后恢复开关的服务端状态。
+- 已修复（admin/notification）：移除没有对应 API 的编辑入口与死状态；通知列表/统计请求增加竞态与卸载保护；用户 ID 改为数字输入并校验，标题/内容 trim 后提交；删除与批量删除增加有效 ID 校验、重复操作保护和取消分流，补齐本地化校验提示。
 - 已修复（admin/PMS 商品）：批量删除不再向 API 数据行写入动态 `selected` 属性；改由独立选择状态接收 Element Plus selection-change，并在列表刷新后清空，修复取消选择后旧商品仍可能被批量删除的问题。
 - 已修复（admin/notifications）：批量删除原先没有表格选择列，且通过未声明的 `selected` 属性读取选择状态，导致无法正常选择记录；新增 selection 列和独立选择状态，刷新后清空。
 - 已清理（admin/MES）：排程订单表单优先级直接使用 `ScheduleOrder` API 契约中的 `SchedulePriority`，非一致性处置类型使用 `DispositionType`，移除两处 `as any` 并让空值只在构建请求时转为 `undefined`。
