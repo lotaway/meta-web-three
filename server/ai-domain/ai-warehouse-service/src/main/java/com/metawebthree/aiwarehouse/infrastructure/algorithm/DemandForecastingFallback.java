@@ -1,5 +1,7 @@
 package com.metawebthree.aiwarehouse.infrastructure.algorithm;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.aiwarehouse.domain.entity.WarehouseCapability;
 import com.metawebthree.aiwarehouse.infrastructure.router.FallbackRouter.AlgorithmFallback;
 import org.springframework.stereotype.Component;
@@ -7,11 +9,13 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Component
 public class DemandForecastingFallback implements AlgorithmFallback {
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private static final double ALPHA = 0.3;
     private static final double SAFETY_STOCK_Z = 1.65;
     private static final int DEFAULT_LEAD_TIME = 7;
@@ -24,8 +28,8 @@ public class DemandForecastingFallback implements AlgorithmFallback {
     @Override
     public Object execute(String payload) {
         List<Double> historicalData = parseHistoricalData(payload);
-        if (historicalData == null || historicalData.size() < 3) {
-            return defaultForecast();
+        if (historicalData.size() < 3) {
+            throw new IllegalArgumentException("At least three historical values are required");
         }
         
         double exponentialSmoothed = exponentialSmoothing(historicalData);
@@ -37,18 +41,22 @@ public class DemandForecastingFallback implements AlgorithmFallback {
     }
 
     private List<Double> parseHistoricalData(String payload) {
-        if (payload == null || payload.isEmpty()) {
-            return null;
-        }
+        if (payload == null || payload.isBlank()) throw new IllegalArgumentException("Historical data is required");
         try {
-            String[] parts = payload.replaceAll("[^0-9.,]", "").split(",");
-            return Arrays.stream(parts)
-                .filter(s -> !s.isEmpty())
-                .map(Double::parseDouble)
-                .collect(Collectors.toList());
-        } catch (Exception e) {
-            return null;
+            Map<String, Object> request = objectMapper.readValue(payload, new TypeReference<>() {});
+            Object values = request.get("historicalData");
+            if (values instanceof List<?> items) return items.stream().map(this::parseValue).toList();
+            if (values instanceof String series) return Arrays.stream(series.split(",")).map(String::trim).map(Double::parseDouble).toList();
+            throw new IllegalArgumentException("Historical data must be a numeric list");
+        } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
+            throw new IllegalArgumentException("Historical data payload is invalid", error);
         }
+    }
+
+    private double parseValue(Object value) {
+        double parsed = Double.parseDouble(String.valueOf(value));
+        if (!Double.isFinite(parsed) || parsed < 0) throw new IllegalArgumentException("Historical values must be non-negative");
+        return parsed;
     }
 
     private double exponentialSmoothing(List<Double> data) {
@@ -81,10 +89,6 @@ public class DemandForecastingFallback implements AlgorithmFallback {
         double stdDev = Math.sqrt(variance);
         
         return SAFETY_STOCK_Z * stdDev * Math.sqrt(DEFAULT_LEAD_TIME);
-    }
-
-    private Object defaultForecast() {
-        return buildForecastResult(0.0, 0.0);
     }
 
     private Object buildForecastResult(double forecast, double safetyStock) {
