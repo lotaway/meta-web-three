@@ -563,6 +563,7 @@
     "item_accessibility": "{{name}}，{{count}} 件商品",
     "load_failed": "加载品牌详情失败",
     "title": "品牌详情",
+    "product_accessibility": "{{name}}，价格 {{price}}",
     "not_found": "品牌不存在",
     "story": "品牌故事",
     "related_products": "相关商品"
