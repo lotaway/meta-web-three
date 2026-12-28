@@ -182,9 +182,6 @@ const fetchCampaigns = async () => {
     campaigns.value = res.data.records
     total.value = res.data.total
   } catch (error: unknown) {
-    console.error('Failed to fetch campaigns:', error)
-    ElMessage.error(t('message.operationFailed'))
-
     if (!disposed && sequence === fetchSequence) {
       console.error('Failed to fetch campaigns:', error)
       ElMessage.error(t('message.operationFailed'))
