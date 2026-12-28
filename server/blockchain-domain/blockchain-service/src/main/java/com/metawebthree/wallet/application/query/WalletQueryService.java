@@ -2,16 +2,16 @@ package com.metawebthree.wallet.application.query;
 
 import com.metawebthree.wallet.application.dto.WalletDTO;
 import com.metawebthree.wallet.domain.entity.Wallet;
+import com.metawebthree.wallet.domain.repository.WalletPageResult;
 import com.metawebthree.wallet.domain.repository.WalletRepository;
-import lombok.extern.slf4j.Slf4j;
+import com.metawebthree.wallet.domain.repository.WalletStatistics;
 import org.springframework.stereotype.Service;
-import java.math.BigDecimal;
+
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
-@Slf4j
 public class WalletQueryService {
 
     private final WalletRepository walletRepository;
@@ -20,21 +20,11 @@ public class WalletQueryService {
         this.walletRepository = walletRepository;
     }
 
-    /**
-     * 根据ID查询钱包，并验证归属权。
-     * <p>
-     * 如果提供了 userId，则仅在钱包归属 userId 与其一致时返回；
-     * 若无 userId 或不匹配，返回 404（防止 IDOR）。
-     * </p>
-     */
     public WalletDTO getById(Long id, String userId) {
         Wallet wallet = walletRepository.findById(id)
-                .filter(w -> userId == null || w.getUserId().equals(userId))
-                .orElse(null);
-        if (wallet == null) {
-            return null; // 返回 null 而不是抛出异常，由 Controller 统一返回 404
-        }
-        return toDTO(wallet);
+            .filter(value -> userId == null || value.getUserId().equals(userId))
+            .orElse(null);
+        return wallet == null ? null : toDTO(wallet);
     }
 
     public WalletDTO getById(Long id) {
@@ -51,73 +41,31 @@ public class WalletQueryService {
 
     public List<WalletDTO> getByUserId(String userId) {
         return walletRepository.findByUserId(userId).stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
+            .map(this::toDTO)
+            .collect(Collectors.toList());
     }
 
     public Map<String, Object> listWallets(Integer pageNum, Integer pageSize, String userId, String chainType, String status) {
-        List<Wallet> allWallets = walletRepository.findAll();
-
-        // Apply filters
-        if (userId != null && !userId.isEmpty()) {
-            allWallets = allWallets.stream()
-                    .filter(w -> w.getUserId() != null && w.getUserId().toLowerCase().contains(userId.toLowerCase()))
-                    .collect(Collectors.toList());
-        }
-        if (chainType != null && !chainType.isEmpty()) {
-            allWallets = allWallets.stream()
-                    .filter(w -> w.getChainType() != null && w.getChainType().equalsIgnoreCase(chainType))
-                    .collect(Collectors.toList());
-        }
-        if (status != null && !status.isEmpty()) {
-            allWallets = allWallets.stream()
-                    .filter(w -> w.getStatus() != null && w.getStatus().equalsIgnoreCase(status))
-                    .collect(Collectors.toList());
-        }
-
-        // Sort by createdAt desc
-        allWallets.sort((a, b) -> {
-            if (b.getCreatedAt() == null) return -1;
-            if (a.getCreatedAt() == null) return 1;
-            return b.getCreatedAt().compareTo(a.getCreatedAt());
-        });
-
-        int total = allWallets.size();
-        int start = (pageNum - 1) * pageSize;
-        int end = Math.min(start + pageSize, total);
-        List<WalletDTO> pageData = allWallets.subList(Math.min(start, total), Math.min(end, total))
-                .stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
-
+        int currentPage = pageNum == null ? 1 : Math.max(1, pageNum);
+        int currentSize = pageSize == null ? 10 : Math.min(100, Math.max(1, pageSize));
+        WalletPageResult page = walletRepository.findPage(currentPage, currentSize, userId, chainType, status);
+        List<WalletDTO> records = page.records().stream().map(this::toDTO).collect(Collectors.toList());
         return Map.of(
-            "list", pageData,
-            "total", total,
-            "pageNum", pageNum,
-            "pageSize", pageSize
+            "list", records,
+            "total", page.total(),
+            "pageNum", currentPage,
+            "pageSize", currentSize
         );
     }
 
     public Map<String, Object> getStatistics() {
-        List<Wallet> allWallets = walletRepository.findAll();
-        
-        long totalCount = allWallets.size();
-        long activeCount = allWallets.stream().filter(w -> "ACTIVE".equalsIgnoreCase(w.getStatus())).count();
-        long frozenCount = allWallets.stream().filter(w -> "FROZEN".equalsIgnoreCase(w.getStatus())).count();
-        BigDecimal totalBalance = allWallets.stream()
-                .map(Wallet::getBalance)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
-        // Count by chain type
-        Map<String, Long> chainTypeCount = allWallets.stream()
-                .collect(Collectors.groupingBy(w -> w.getChainType() != null ? w.getChainType() : "UNKNOWN", Collectors.counting()));
-        
+        WalletStatistics statistics = walletRepository.getStatistics();
         return Map.of(
-            "totalCount", totalCount,
-            "activeCount", activeCount,
-            "frozenCount", frozenCount,
-            "totalBalance", totalBalance,
-            "chainTypeCount", chainTypeCount
+            "totalCount", statistics.totalCount(),
+            "activeCount", statistics.activeCount(),
+            "frozenCount", statistics.frozenCount(),
+            "totalBalance", statistics.totalBalance(),
+            "chainTypeCount", statistics.chainTypeCount()
         );
     }
 
