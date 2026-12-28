@@ -24,7 +24,11 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
 
@@ -155,7 +159,16 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
         @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage
     ) {
         log.error("Production event exhausted retries: topic={}, error={}, payloadHash={}, payloadLength={}",
-            topic, exceptionMessage, message == null ? 0 : message.hashCode(), message == null ? 0 : message.length());
+            topic, exceptionMessage, payloadHash(message), message == null ? 0 : message.length());
+    }
+
+    private String payloadHash(String message) {
+        if (message == null) return "null";
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(message.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 is unavailable", error);
+        }
     }
 
     private int requireInteger(Map<String, Object> eventData, String field) {
