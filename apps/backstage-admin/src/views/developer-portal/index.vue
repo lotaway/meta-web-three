@@ -79,27 +79,27 @@ const loadDevelopers = async () => {
 }
 
 const approveDev = (id: string) => runPromptAction(
-  'Reviewer name:',
-  'Approve Developer',
+  t('developerPortal.reviewerName'),
+  t('developerPortal.approveDeveloper'),
   value => approveDeveloperAPI(id, value),
   loadDevelopers,
-  'Approved'
+  t('developerPortal.approvedMessage')
 )
 
 const rejectDev = (id: string) => runPromptAction(
-  'Reason:',
-  'Reject Developer',
+  t('developerPortal.reason'),
+  t('developerPortal.rejectDeveloper'),
   value => rejectDeveloperAPI(id, 'admin', value),
   loadDevelopers,
-  'Rejected'
+  t('developerPortal.rejectedMessage')
 )
 
 const suspendDev = (id: string) => runPromptAction(
-  'Reason:',
-  'Suspend Developer',
+  t('developerPortal.reason'),
+  t('developerPortal.suspendDeveloper'),
   value => suspendDeveloperAPI(id, value),
   loadDevelopers,
-  'Suspended'
+  t('developerPortal.suspendedMessage')
 )
 
 const selectedDevId = ref('')
@@ -125,7 +125,7 @@ const keyForm = ref({ developerId: '', keyName: '', scopes: '' })
 const createKey = async () => {
   try {
     await createApiKeyAPI(keyForm.value.developerId, { keyName: keyForm.value.keyName, scopes: keyForm.value.scopes.split(',').map(scope => scope.trim()).filter(Boolean) })
-    ElMessage.success('Key created')
+    ElMessage.success(t('developerPortal.keyCreated'))
     keyDialog.value = false
     await loadApiKeys(keyForm.value.developerId)
   } catch (error: unknown) {
@@ -151,19 +151,19 @@ const loadSubscriptions = async () => {
 }
 
 const approveSub = (id: string) => runPromptAction(
-  'Reviewer:',
-  'Approve',
+  t('developerPortal.reviewer'),
+  t('developerPortal.approveSubscription'),
   value => approveSubscriptionAPI(id, value),
   loadSubscriptions,
-  'Approved'
+  t('developerPortal.approvedMessage')
 )
 
 const rejectSub = (id: string) => runPromptAction(
-  'Reason:',
-  'Reject',
+  t('developerPortal.reason'),
+  t('developerPortal.rejectSubscription'),
   value => rejectSubscriptionAPI(id, 'admin', value),
   loadSubscriptions,
-  'Rejected'
+  t('developerPortal.rejectedMessage')
 )
 
 const selectedOAuthDevId = ref('')
@@ -189,7 +189,7 @@ const oauthForm = ref({ developerId: '', appName: '', redirectUris: '' })
 const createOAuth = async () => {
   try {
     await createOAuthAppAPI(oauthForm.value.developerId, { appName: oauthForm.value.appName, redirectUris: oauthForm.value.redirectUris.split(',').map(uri => uri.trim()).filter(Boolean) })
-    ElMessage.success('OAuth app created')
+    ElMessage.success(t('developerPortal.oauthAppCreated'))
     oauthDialog.value = false
     await loadOAuthApps(oauthForm.value.developerId)
   } catch (error: unknown) {
@@ -234,6 +234,13 @@ const refreshAll = async () => {
   await Promise.all([loadDevelopers(), loadSubscriptions(), loadDocs()])
 }
 
+const statusLabel = (status: string) => {
+  const key = status.toLowerCase()
+  const translationKey = `developerPortal.statusLabel.${key}`
+  const translated = t(translationKey)
+  return translated === translationKey ? status : translated
+}
+
 const statusTag = (s?: string): TagType => {
   const m: Record<string, TagType> = { PENDING: 'info', APPROVED: 'success', REJECTED: 'danger', ACTIVE: 'success', SUSPENDED: 'warning', INACTIVE: 'info', CANCELLED: 'info' }
   return m[s || ''] || 'info'
@@ -245,41 +252,41 @@ onMounted(refreshAll)
 <template>
   <div class="dp-container">
     <div class="toolbar">
-      <el-button :icon="Refresh" @click="refreshAll">Refresh</el-button>
+      <el-button :icon="Refresh" @click="refreshAll">{{ t('developerPortal.refresh') }}</el-button>
     </div>
 
     <el-tabs v-model="activeTab" type="border-card">
 
-      <el-tab-pane label="Developers" name="developers">
+      <el-tab-pane :label="t('developerPortal.developers')" name="developers">
         <el-tabs>
-          <el-tab-pane label="Pending Approval" name="pending">
+          <el-tab-pane :label="t('developerPortal.pendingApproval')" name="pending">
             <el-table :data="pendingDevs" border stripe v-loading="loading">
-              <el-table-column prop="developerId" label="ID" width="160" />
-              <el-table-column prop="email" label="Email" min-width="180" />
-              <el-table-column prop="companyName" label="Company" min-width="150" />
-              <el-table-column prop="contactName" label="Contact" width="120" />
-              <el-table-column prop="status" label="Status" width="100"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
-              <el-table-column prop="createdAt" label="Registered" width="170" />
-              <el-table-column label="Actions" width="180" fixed="right">
+              <el-table-column prop="developerId"  :label="t('developerPortal.id')" width="160" />
+              <el-table-column prop="email"  :label="t('developerPortal.email')" min-width="180" />
+              <el-table-column prop="companyName"  :label="t('developerPortal.company')" min-width="150" />
+              <el-table-column prop="contactName"  :label="t('developerPortal.contact')" width="120" />
+              <el-table-column prop="status"  :label="t('developerPortal.status')" width="100"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag></template></el-table-column>
+              <el-table-column prop="createdAt"  :label="t('developerPortal.registered')" width="170" />
+              <el-table-column  :label="t('developerPortal.actions')" width="180" fixed="right">
                 <template #default="{ row }">
-                  <el-button link type="success" size="small" @click="approveDev(row.developerId)">Approve</el-button>
-                  <el-button link type="danger" size="small" @click="rejectDev(row.developerId)">Reject</el-button>
+                  <el-button link type="success" size="small" @click="approveDev(row.developerId)">{{ t('developerPortal.approve') }}</el-button>
+                  <el-button link type="danger" size="small" @click="rejectDev(row.developerId)">{{ t('developerPortal.reject') }}</el-button>
                 </template>
               </el-table-column>
             </el-table>
           </el-tab-pane>
-          <el-tab-pane label="Approved" name="approved">
+          <el-tab-pane :label="t('developerPortal.approved')" name="approved">
             <el-table :data="approvedDevs" border stripe>
-              <el-table-column prop="developerId" label="ID" width="160" />
-              <el-table-column prop="email" label="Email" min-width="180" />
-              <el-table-column prop="companyName" label="Company" min-width="150" />
-              <el-table-column prop="plan" label="Plan" width="100" />
-              <el-table-column prop="status" label="Status" width="100"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
-              <el-table-column label="Actions" width="140">
+              <el-table-column prop="developerId"  :label="t('developerPortal.id')" width="160" />
+              <el-table-column prop="email"  :label="t('developerPortal.email')" min-width="180" />
+              <el-table-column prop="companyName"  :label="t('developerPortal.company')" min-width="150" />
+              <el-table-column prop="plan"  :label="t('developerPortal.plan')" width="100" />
+              <el-table-column prop="status"  :label="t('developerPortal.status')" width="100"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag></template></el-table-column>
+              <el-table-column  :label="t('developerPortal.actions')" width="140">
                 <template #default="{ row }">
-                  <el-button v-if="row.status === 'APPROVED'" link type="warning" size="small" @click="suspendDev(row.developerId)">Suspend</el-button>
-                  <el-button v-if="row.status === 'SUSPENDED'" link type="success" size="small" @click="runPortalAction(() => reactivateDeveloperAPI(row.developerId), loadDevelopers, 'Reactivated')">Reactivate</el-button>
-                  <el-button link type="primary" size="small" @click="loadApiKeys(row.developerId); activeTab = 'api-keys'">Keys</el-button>
+                  <el-button v-if="row.status === 'APPROVED'" link type="warning" size="small" @click="suspendDev(row.developerId)">{{ t('developerPortal.suspend') }}</el-button>
+                  <el-button v-if="row.status === 'SUSPENDED'" link type="success" size="small" @click="runPortalAction(() => reactivateDeveloperAPI(row.developerId), loadDevelopers, t('developerPortal.reactivate'))">{{ t('developerPortal.reactivate') }}</el-button>
+                  <el-button link type="primary" size="small" @click="loadApiKeys(row.developerId); activeTab = 'api-keys'">{{ t('developerPortal.keys') }}</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -287,56 +294,56 @@ onMounted(refreshAll)
         </el-tabs>
       </el-tab-pane>
 
-      <el-tab-pane label="API Keys" name="api-keys">
+      <el-tab-pane :label="t('developerPortal.apiKeys')" name="api-keys">
         <div class="section-toolbar">
-          <el-select v-model="selectedDevId" placeholder="Select developer" @change="loadApiKeys" style="width:220px; margin-right:8px">
+          <el-select v-model="selectedDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadApiKeys" style="width:220px; margin-right:8px">
             <el-option v-for="d in approvedDevs" :key="d.developerId" :label="d.email" :value="d.developerId" />
           </el-select>
-          <el-button v-if="selectedDevId" type="primary" @click="keyForm.developerId = selectedDevId; keyDialog = true">Create Key</el-button>
+          <el-button v-if="selectedDevId" type="primary" @click="keyForm.developerId = selectedDevId; keyDialog = true">{{ t('developerPortal.createKey') }}</el-button>
         </div>
         <el-table :data="apiKeys" border stripe>
-          <el-table-column prop="keyId" label="Key ID" width="180" />
-          <el-table-column prop="keyName" label="Name" min-width="150" />
-          <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
-          <el-table-column prop="createdAt" label="Created" width="170" />
-          <el-table-column prop="expiresAt" label="Expires" width="170" />
-          <el-table-column label="Actions" width="240" fixed="right">
+          <el-table-column prop="keyId"  :label="t('developerPortal.keyId')" width="180" />
+          <el-table-column prop="keyName"  :label="t('developerPortal.name')" min-width="150" />
+          <el-table-column prop="status"  :label="t('developerPortal.status')" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag></template></el-table-column>
+          <el-table-column prop="createdAt"  :label="t('developerPortal.created')" width="170" />
+          <el-table-column prop="expiresAt"  :label="t('developerPortal.expires')" width="170" />
+          <el-table-column  :label="t('developerPortal.actions')" width="240" fixed="right">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="runPortalAction(() => disableApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), 'Disabled')">Disable</el-button>
-              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="runPortalAction(() => enableApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), 'Enabled')">Enable</el-button>
-              <el-button link type="danger" size="small" @click="runPortalAction(() => revokeApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), 'Revoked')">Revoke</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="runPortalAction(() => disableApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), t('developerPortal.disabled'))">{{ t('developerPortal.disable') }}</el-button>
+              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="runPortalAction(() => enableApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), t('developerPortal.enabled'))">{{ t('developerPortal.enable') }}</el-button>
+              <el-button link type="danger" size="small" @click="runPortalAction(() => revokeApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), t('developerPortal.revoked'))">{{ t('developerPortal.revoke') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="Subscriptions" name="subscriptions">
+      <el-tab-pane :label="t('developerPortal.subscriptions')" name="subscriptions">
         <el-tabs>
-          <el-tab-pane label="Pending" name="sub-pending">
+          <el-tab-pane :label="t('developerPortal.pending')" name="sub-pending">
             <el-table :data="pendingSubs" border stripe>
-              <el-table-column prop="subscriptionId" label="ID" width="160" />
-              <el-table-column prop="developerId" label="Developer" width="160" />
-              <el-table-column prop="apiName" label="API" min-width="150" />
-              <el-table-column prop="tier" label="Tier" width="80" />
-              <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
-              <el-table-column label="Actions" width="160">
+              <el-table-column prop="subscriptionId"  :label="t('developerPortal.id')" width="160" />
+              <el-table-column prop="developerId"  :label="t('developerPortal.developer')" width="160" />
+              <el-table-column prop="apiName"  :label="t('developerPortal.api')" min-width="150" />
+              <el-table-column prop="tier"  :label="t('developerPortal.tier')" width="80" />
+              <el-table-column prop="status"  :label="t('developerPortal.status')" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag></template></el-table-column>
+              <el-table-column  :label="t('developerPortal.actions')" width="160">
                 <template #default="{ row }">
-                  <el-button link type="success" size="small" @click="approveSub(row.subscriptionId)">Approve</el-button>
-                  <el-button link type="danger" size="small" @click="rejectSub(row.subscriptionId)">Reject</el-button>
+                  <el-button link type="success" size="small" @click="approveSub(row.subscriptionId)">{{ t('developerPortal.approve') }}</el-button>
+                  <el-button link type="danger" size="small" @click="rejectSub(row.subscriptionId)">{{ t('developerPortal.reject') }}</el-button>
                 </template>
               </el-table-column>
             </el-table>
           </el-tab-pane>
-          <el-tab-pane label="Active" name="sub-active">
+          <el-tab-pane :label="t('developerPortal.active')" name="sub-active">
             <el-table :data="activeSubs" border stripe>
-              <el-table-column prop="subscriptionId" label="ID" width="160" />
-              <el-table-column prop="developerId" label="Developer" width="160" />
-              <el-table-column prop="apiName" label="API" min-width="150" />
-              <el-table-column prop="tier" label="Tier" width="80" />
-              <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag type="success" size="small">{{ row.status }}</el-tag></template></el-table-column>
-              <el-table-column label="Actions" width="100">
+              <el-table-column prop="subscriptionId"  :label="t('developerPortal.id')" width="160" />
+              <el-table-column prop="developerId"  :label="t('developerPortal.developer')" width="160" />
+              <el-table-column prop="apiName"  :label="t('developerPortal.api')" min-width="150" />
+              <el-table-column prop="tier"  :label="t('developerPortal.tier')" width="80" />
+              <el-table-column prop="status"  :label="t('developerPortal.status')" width="90"><template #default="{ row }"><el-tag type="success" size="small">{{ statusLabel(row.status) }}</el-tag></template></el-table-column>
+              <el-table-column  :label="t('developerPortal.actions')" width="100">
                 <template #default="{ row }">
-                  <el-button link type="warning" size="small" @click="runPortalAction(() => cancelSubscriptionAPI(row.subscriptionId), loadSubscriptions, 'Cancelled')">Cancel</el-button>
+                  <el-button link type="warning" size="small" @click="runPortalAction(() => cancelSubscriptionAPI(row.subscriptionId), loadSubscriptions, t('developerPortal.cancelled'))">{{ t('developerPortal.cancel') }}</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -344,74 +351,74 @@ onMounted(refreshAll)
         </el-tabs>
       </el-tab-pane>
 
-      <el-tab-pane label="OAuth Apps" name="oauth">
+      <el-tab-pane :label="t('developerPortal.oauthApps')" name="oauth">
         <div class="section-toolbar">
-          <el-select v-model="selectedOAuthDevId" placeholder="Select developer" @change="loadOAuthApps" style="width:220px; margin-right:8px">
+          <el-select v-model="selectedOAuthDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadOAuthApps" style="width:220px; margin-right:8px">
             <el-option v-for="d in approvedDevs" :key="d.developerId" :label="d.email" :value="d.developerId" />
           </el-select>
-          <el-button v-if="selectedOAuthDevId" type="primary" @click="oauthForm.developerId = selectedOAuthDevId; oauthDialog = true">Create App</el-button>
+          <el-button v-if="selectedOAuthDevId" type="primary" @click="oauthForm.developerId = selectedOAuthDevId; oauthDialog = true">{{ t('developerPortal.createApp') }}</el-button>
         </div>
         <el-table :data="oauthApps" border stripe>
-          <el-table-column prop="clientId" label="Client ID" width="180" />
-          <el-table-column prop="appName" label="App Name" min-width="160" />
-          <el-table-column prop="redirectUris" label="Redirect URIs" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
-          <el-table-column label="Actions" width="200">
+          <el-table-column prop="clientId"  :label="t('developerPortal.clientId')" width="180" />
+          <el-table-column prop="appName"  :label="t('developerPortal.appName')" min-width="160" />
+          <el-table-column prop="redirectUris"  :label="t('developerPortal.redirectUris')" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="status"  :label="t('developerPortal.status')" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag></template></el-table-column>
+          <el-table-column  :label="t('developerPortal.actions')" width="200">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="runPortalAction(() => disableOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), 'Disabled')">Disable</el-button>
-              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="runPortalAction(() => enableOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), 'Enabled')">Enable</el-button>
-              <el-button link type="danger" size="small" @click="runPortalAction(() => deleteOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), 'Deleted')">Delete</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="runPortalAction(() => disableOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), t('developerPortal.disabled'))">{{ t('developerPortal.disable') }}</el-button>
+              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="runPortalAction(() => enableOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), t('developerPortal.enabled'))">{{ t('developerPortal.enable') }}</el-button>
+              <el-button link type="danger" size="small" @click="runPortalAction(() => deleteOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), t('developerPortal.deleted'))">{{ t('developerPortal.delete') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="Usage Stats" name="usage">
+      <el-tab-pane :label="t('developerPortal.usageStats')" name="usage">
         <div class="section-toolbar">
-          <el-select v-model="usageDevId" placeholder="Select developer" @change="loadUsage" style="width:220px">
+          <el-select v-model="usageDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadUsage" style="width:220px">
             <el-option v-for="d in approvedDevs" :key="d.developerId" :label="d.email" :value="d.developerId" />
           </el-select>
         </div>
         <el-descriptions v-if="usageDevId && Object.keys(currentUsage).length" border :column="2">
           <el-descriptions-item v-for="(v, k) in currentUsage" :key="k" :label="k">{{ v }}</el-descriptions-item>
         </el-descriptions>
-        <el-empty v-else-if="usageDevId && !Object.keys(currentUsage).length" description="No usage data" />
-        <el-empty v-else description="Select a developer to view usage" />
+        <el-empty v-else-if="usageDevId && !Object.keys(currentUsage).length"  :description="t('developerPortal.noUsageData')" />
+        <el-empty v-else  :description="t('developerPortal.selectDeveloperUsage')" />
       </el-tab-pane>
 
-      <el-tab-pane label="Documentation" name="docs">
+      <el-tab-pane :label="t('developerPortal.documentation')" name="docs">
         <el-descriptions border :column="1">
-          <el-descriptions-item label="OpenAPI Spec">{{ docsOpenApi.openapi || 'Not loaded' }}</el-descriptions-item>
-          <el-descriptions-item label="Info Title">{{ docsOpenApi.info?.title || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="Info Version">{{ docsOpenApi.info?.version || '-' }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('developerPortal.openApiSpec')">{{ docsOpenApi.openapi || t('developerPortal.notLoaded') }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('developerPortal.infoTitle')">{{ docsOpenApi.info?.title || '-' }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('developerPortal.infoVersion')">{{ docsOpenApi.info?.version || '-' }}</el-descriptions-item>
         </el-descriptions>
-        <h4 style="margin:16px 0 8px">SDK Samples</h4>
+        <h4 style="margin:16px 0 8px">{{ t('developerPortal.sdkSamples') }}</h4>
         <el-descriptions border :column="1">
           <el-descriptions-item v-for="(v, k) in sdkSamples" :key="k" :label="k">{{ v }}</el-descriptions-item>
         </el-descriptions>
-        <el-empty v-if="!Object.keys(sdkSamples).length" description="No SDK samples available" />
+        <el-empty v-if="!Object.keys(sdkSamples).length"  :description="t('developerPortal.noSdkSamples')" />
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="keyDialog" title="Create API Key" width="400px">
+    <el-dialog v-model="keyDialog"  :title="t('developerPortal.createApiKey')" width="400px">
       <el-form :model="keyForm" label-width="110px">
-        <el-form-item label="Key Name"><el-input v-model="keyForm.keyName" /></el-form-item>
-        <el-form-item label="Scopes"><el-input v-model="keyForm.scopes" placeholder="read,write" /></el-form-item>
+        <el-form-item  :label="t('developerPortal.keyName')"><el-input v-model="keyForm.keyName" /></el-form-item>
+        <el-form-item  :label="t('developerPortal.scopes')"><el-input v-model="keyForm.scopes"  :placeholder="t('developerPortal.scopesPlaceholder')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="keyDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createKey">Create</el-button>
+        <el-button @click="keyDialog = false">{{ t('developerPortal.cancel') }}</el-button>
+        <el-button type="primary" @click="createKey">{{ t('developerPortal.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="oauthDialog" title="Create OAuth App" width="450px">
+    <el-dialog v-model="oauthDialog"  :title="t('developerPortal.createOAuthApp')" width="450px">
       <el-form :model="oauthForm" label-width="120px">
-        <el-form-item label="App Name"><el-input v-model="oauthForm.appName" /></el-form-item>
-        <el-form-item label="Redirect URIs"><el-input v-model="oauthForm.redirectUris" placeholder="https://example.com/callback" /></el-form-item>
+        <el-form-item  :label="t('developerPortal.appName')"><el-input v-model="oauthForm.appName" /></el-form-item>
+        <el-form-item  :label="t('developerPortal.redirectUris')"><el-input v-model="oauthForm.redirectUris"  :placeholder="t('developerPortal.redirectUrisPlaceholder')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="oauthDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="createOAuth">Create</el-button>
+        <el-button @click="oauthDialog = false">{{ t('developerPortal.cancel') }}</el-button>
+        <el-button type="primary" @click="createOAuth">{{ t('developerPortal.create') }}</el-button>
       </template>
     </el-dialog>
   </div>
