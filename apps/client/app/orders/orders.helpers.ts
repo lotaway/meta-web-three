@@ -8,6 +8,19 @@ type AppColors = typeof Colors.light
 
 export const PAGE_SIZE = 10
 
+export type OrderStatus = 'all' | 'unpaid' | 'undelivered' | 'received' | 'completed' | 'refund'
+
+export const STATUS_TABS: OrderStatus[] = ['all', 'unpaid', 'undelivered', 'received', 'completed', 'refund']
+
+export const STATUS_MAP: Record<OrderStatus, number | undefined> = {
+  all: undefined,
+  unpaid: 0,
+  undelivered: 1,
+  received: 2,
+  completed: 3,
+  refund: 4,
+}
+
 export function getStatusText(status: number, t: Translate): string {
   const statusTexts: Record<number, string> = {
     0: t('orders.status_unpaid'),
