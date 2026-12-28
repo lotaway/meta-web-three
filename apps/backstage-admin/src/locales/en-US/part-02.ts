@@ -203,6 +203,10 @@ export default {
     },
     returnReasonManagement: {
       reasonType: 'Return Reason',
+      sort: 'Sort Order',
+      enabled: 'Enabled',
+      createdAt: 'Created At',
+      actions: 'Actions',
       batchOperation: 'Batch Operation',
       addTitle: 'Add Return Reason',
       editTitle: 'Edit Return Reason',
