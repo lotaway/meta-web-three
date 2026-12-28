@@ -68,7 +68,7 @@ function BannerSection({ advertiseList }: { advertiseList: AdvertiseItem[] }) {
   return (
     <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.bannerContainer}>
       {advertiseList.map(item => {
-        const image = <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} accessibilityLabel={item.name} />
+        const image = <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} accessible={!item.link} accessibilityLabel={item.name} />
         if (!item.link) return <View key={item.id}>{image}</View>
         return (
           <TouchableOpacity
