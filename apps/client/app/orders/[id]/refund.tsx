@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   View,
   Text,
@@ -34,25 +34,36 @@ type SetOrder = React.Dispatch<React.SetStateAction<OrderDetailViewModel | null>
 type SetAmount = React.Dispatch<React.SetStateAction<string>>
 type SetHistory = React.Dispatch<React.SetStateAction<RefundHistoryItem[]>>
 
-function fetchRefundOrder(orderId: OrderId) {
-  return apiClient.get<unknown>(`/mall-trade-service/order/${Number(orderId)}`)
+function normalizeOrderId(value: OrderId): number | null {
+  const raw = Array.isArray(value) ? value[0] : value
+  const parsed = Number(raw)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
 }
 
-async function loadOrderData(orderId: OrderId, setOrder: SetOrder, setRefundAmount: SetAmount, setLoading: SetBoolean, t: Translate): Promise<void> {
-  if (!orderId) return
+function fetchRefundOrder(orderId: number) {
+  return apiClient.get<unknown>(`/mall-trade-service/order/${orderId}`)
+}
+
+async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefundAmount: SetAmount, setLoading: SetBoolean, t: Translate, isCurrent: () => boolean): Promise<void> {
+  if (!orderId) {
+    setLoading(false)
+    return
+  }
   setLoading(true)
   try {
     const response = await fetchRefundOrder(orderId)
     const order = normalizeOrderDetail(response)
-    if (order) {
+    if (isCurrent() && order) {
       setOrder(order)
       setRefundAmount(String(order.payAmount))
     }
-  } catch (error) {
-    console.error('Failed to load order:', error)
-    Alert.alert('Error', 'Failed to load the order.')
+  } catch (error: unknown) {
+    if (isCurrent()) {
+      console.error('Failed to load order:', error)
+      Alert.alert(t('common.error'), t('refundPage.loadOrderFailed'))
+    }
   } finally {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
   }
 }
 
@@ -68,24 +79,26 @@ function toRefundHistoryItem(value: unknown): RefundHistoryItem | null {
   return { id, status, createTime, refundAmount }
 }
 
-async function loadHistoryData(orderId: OrderId, setRefundHistory: SetHistory): Promise<void> {
+async function loadHistoryData(orderId: number | null, setRefundHistory: SetHistory, t: Translate, isCurrent: () => boolean): Promise<void> {
   if (!orderId) return
   try {
     const result = unwrapApiData(await apiClient.get<unknown>(`/mall-trade-service/returnApply/order/${orderId}`))
     const history = Array.isArray(result)
       ? result.map(toRefundHistoryItem).filter((item): item is RefundHistoryItem => item !== null)
       : []
-    setRefundHistory(history)
-  } catch (error) {
-    console.error('Failed to load refund history:', error)
-    Alert.alert('Error', 'Failed to load the refund history.')
+    if (isCurrent()) setRefundHistory(history)
+  } catch (error: unknown) {
+    if (isCurrent()) {
+      console.error('Failed to load refund history:', error)
+      Alert.alert(t('common.error'), t('refundPage.loadHistoryFailed'))
+    }
   }
 }
 
 async function requestPhotoPermission(t: Translate): Promise<boolean> {
   const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
   if (!permissionResult.granted) {
-    Alert.alert(t('common.error'), '需要相册权限才能选择图片')
+    Alert.alert(t('common.error'), t('refundPage.photoPermissionRequired'))
     return false
   }
   return true
@@ -97,7 +110,7 @@ async function pickProofImage(
   t: Translate
 ): Promise<void> {
   if (proofImages.length >= 5) {
-    Alert.alert(t('common.error'), '最多只能上传5张图片')
+    Alert.alert(t('common.error'), t('refundPage.maxProofImages'))
     return
   }
   if (!(await requestPhotoPermission(t))) return
@@ -111,13 +124,19 @@ async function pickProofImage(
   }
 }
 
-function getReasonText(reasonId: number | null) {
-  const reasons = ['质量问题', '商品不符', '发货太慢', '七天无理由', '其他']
-  return reasonId != null ? reasons[reasonId] || '其他' : '其他'
+function getReasonText(reasonId: number | null, t: Translate) {
+  const reasons = [
+    t('refundPage.reasonQuality'),
+    t('refundPage.reasonMismatch'),
+    t('refundPage.reasonShippingDelay'),
+    t('refundPage.reasonSevenDay'),
+    t('refundPage.reasonOther'),
+  ]
+  return reasonId != null ? reasons[reasonId] || t('refundPage.reasonOther') : t('refundPage.reasonOther')
 }
 
 function buildRefundPayload(
-  orderId: OrderId,
+  orderId: number,
   reason: string,
   refundAmount: string,
   description: string,
@@ -134,7 +153,7 @@ function buildRefundPayload(
   }
 }
 
-async function callRefundApi(orderId: OrderId, payload: ReturnType<typeof buildRefundPayload>): Promise<unknown> {
+async function callRefundApi(orderId: number, payload: ReturnType<typeof buildRefundPayload>): Promise<unknown> {
   const response = await apiClient.post<unknown>(`/mall-trade-service/order/${orderId}/refund`, payload)
   unwrapApiData(response)
   return response
@@ -142,14 +161,14 @@ async function callRefundApi(orderId: OrderId, payload: ReturnType<typeof buildR
 
 function showSubmitSuccess(router: AppRouter, t: Translate) {
   Alert.alert(t('common.success'), t('refund.submit_success'), [
-    { text: 'OK', onPress: () => router.back() },
+    { text: t('common.confirm'), onPress: () => router.back() },
   ])
 }
 
 interface RefundSubmitContext {
   t: Translate
   router: AppRouter
-  orderId: OrderId
+  orderId: number | null
   selectedReason: number | null
   refundAmount: string
   description: string
@@ -159,6 +178,10 @@ interface RefundSubmitContext {
 }
 
 function isRefundInputValid(ctx: RefundSubmitContext): boolean {
+  if (!ctx.orderId) {
+    Alert.alert(ctx.t('common.error'), ctx.t('refundPage.invalidOrder'))
+    return false
+  }
   if (!ctx.selectedReason) {
     Alert.alert(ctx.t('common.error'), ctx.t('refund.reason_required'))
     return false
@@ -176,7 +199,7 @@ async function submitRefund(ctx: RefundSubmitContext): Promise<void> {
   try {
     const payload = buildRefundPayload(
       ctx.orderId,
-      getReasonText(ctx.selectedReason),
+      getReasonText(ctx.selectedReason, ctx.t),
       ctx.refundAmount,
       ctx.description,
       ctx.proofImages,
@@ -213,7 +236,7 @@ function useRefundState() {
 
 type RefundState = ReturnType<typeof useRefundState>
 
-function buildSubmitContext(t: Translate, router: AppRouter, orderId: OrderId, state: RefundState): RefundSubmitContext {
+function buildSubmitContext(t: Translate, router: AppRouter, orderId: number | null, state: RefundState): RefundSubmitContext {
   return {
     t, router, orderId,
     selectedReason: state.selectedReason, refundAmount: state.refundAmount,
@@ -222,7 +245,7 @@ function buildSubmitContext(t: Translate, router: AppRouter, orderId: OrderId, s
   }
 }
 
-function createRefundActions(t: Translate, router: AppRouter, orderId: OrderId, state: RefundState) {
+function createRefundActions(t: Translate, router: AppRouter, orderId: number | null, state: RefundState) {
   return {
     onBack: () => router.back(),
     onOpenHistory: () => state.setShowHistory(true),
@@ -245,11 +268,18 @@ function useRefundController() {
   const colorScheme = useColorScheme() ?? 'light'
   const colors = Colors[colorScheme]
   const params = useLocalSearchParams()
-  const orderId = params.id
+  const orderId = normalizeOrderId(params.id)
   const state = useRefundState()
-  const loadOrder = () => loadOrderData(orderId, state.setOrder, state.setRefundAmount, state.setLoading, t)
-  const loadRefundHistory = () => loadHistoryData(orderId, state.setRefundHistory)
-  useEffect(() => { loadOrder(); loadRefundHistory() }, [orderId])
+  const requestId = useRef(0)
+  useEffect(() => {
+    const currentRequestId = ++requestId.current
+    const isCurrent = () => currentRequestId === requestId.current
+    loadOrderData(orderId, state.setOrder, state.setRefundAmount, state.setLoading, t, isCurrent)
+    loadHistoryData(orderId, state.setRefundHistory, t, isCurrent)
+    return () => {
+      requestId.current += 1
+    }
+  }, [orderId])
   return { t, colors, ...state, ...createRefundActions(t, router, orderId, state) }
 }
 
