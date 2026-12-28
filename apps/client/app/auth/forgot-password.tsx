@@ -121,8 +121,8 @@ async function runPasswordReset(credentials: ResetCredentials, t: Translate, rou
       credentials.verificationCode
     )
     showResetSuccess(t, router)
-  } catch (error: any) {
-    Alert.alert(t('auth.error'), error?.message || t('auth.password_reset_failed'))
+  } catch (error: unknown) {
+    Alert.alert(t('auth.error'), error instanceof Error ? error.message : t('auth.password_reset_failed'))
   } finally {
     setLoading(false)
   }
