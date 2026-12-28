@@ -12,7 +12,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ProcessedEventStoreTest {
@@ -27,33 +26,36 @@ class ProcessedEventStoreTest {
     }
 
     @Test
-    void firstDeliveryIsProcessed() {
+    void unprocessedEventIsNotFound() {
         when(mapper.countByEvent("evt-1", "inventory-service")).thenReturn(0);
-        when(mapper.insert(any(ProcessedEvent.class))).thenReturn(1);
 
-        assertTrue(store.markFirstProcessing("evt-1", "inventory-service"));
-        verify(mapper).insert(any(ProcessedEvent.class));
+        assertFalse(store.isProcessed("evt-1", "inventory-service"));
+        verify(mapper).countByEvent("evt-1", "inventory-service");
     }
 
     @Test
-    void redeliveryIsIgnored() {
+    void processedEventIsFound() {
         when(mapper.countByEvent("evt-1", "inventory-service")).thenReturn(1);
 
-        assertFalse(store.markFirstProcessing("evt-1", "inventory-service"));
+        assertTrue(store.isProcessed("evt-1", "inventory-service"));
         verify(mapper, never()).insert(any());
     }
 
     @Test
-    void insertRaceIsTreatedAsDuplicate() {
-        when(mapper.countByEvent("evt-1", "inventory-service")).thenReturn(0);
-        when(mapper.insert(any(ProcessedEvent.class))).thenThrow(new DuplicateKeyException("dup"));
+    void successfulProcessingIsRecorded() {
+        when(mapper.insert(any(ProcessedEvent.class))).thenReturn(1);
 
-        assertFalse(store.markFirstProcessing("evt-1", "inventory-service"));
+        store.markProcessed("evt-1", "inventory-service");
+
+        verify(mapper).insert(any(ProcessedEvent.class));
     }
 
     @Test
-    void missingEventIdIsProcessed() {
-        assertTrue(store.markFirstProcessing(null, "inventory-service"));
-        verifyNoInteractions(mapper);
+    void duplicateInsertRaceDoesNotFailProcessing() {
+        when(mapper.insert(any(ProcessedEvent.class))).thenThrow(new DuplicateKeyException("dup"));
+
+        store.markProcessed("evt-1", "inventory-service");
+
+        verify(mapper).insert(any(ProcessedEvent.class));
     }
 }
