@@ -41,7 +41,7 @@ export function useCart(): UseCartResult {
 
   const fetchCart = useCallback(async () => {
     const requestId = ++requestIdRef.current
-    if (authLoading) return
+    if (authLoading || currentUserIdRef.current !== userId) return
     if (!userId) {
       setItems([])
       setError(null)
@@ -69,6 +69,7 @@ export function useCart(): UseCartResult {
   const addItem = useCallback(async (item: CartItemDTO) => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
+    if (!isCurrentUser()) return 0
     setLoading(true)
     setError(null)
     try {
