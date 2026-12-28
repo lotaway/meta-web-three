@@ -563,6 +563,7 @@
     "item_accessibility": "{{name}}, {{count}} products",
     "load_failed": "Unable to load brand details.",
     "title": "Brand details",
+    "product_accessibility": "{{name}}, {{price}}",
     "not_found": "Brand not found",
     "story": "Brand story",
     "related_products": "Related products"
