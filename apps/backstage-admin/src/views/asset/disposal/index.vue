@@ -326,7 +326,7 @@ onMounted(() => {
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(700px, calc(100vw - 32px))" destroy-on-close>
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12" :span="12">
@@ -403,7 +403,7 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="approveDialogVisible" :title="t('assetDisposal.approveTitle')" width="500px" destroy-on-close>
+    <el-dialog v-model="approveDialogVisible" :title="t('assetDisposal.approveTitle')" width="min(500px, calc(100vw - 32px))" destroy-on-close>
       <el-form :model="approvalForm" label-width="140px">
         <el-form-item :label="t('assetDisposal.approverId')">
           <el-input-number v-model="approvalForm.approverId" :min="0" style="width: 100%" />
@@ -421,7 +421,7 @@ onMounted(() => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="rejectDialogVisible" :title="t('assetDisposal.rejectTitle')" width="500px" destroy-on-close>
+    <el-dialog v-model="rejectDialogVisible" :title="t('assetDisposal.rejectTitle')" width="min(500px, calc(100vw - 32px))" destroy-on-close>
       <el-form :model="approvalForm" label-width="140px">
         <el-form-item :label="t('assetDisposal.approverId')">
           <el-input-number v-model="approvalForm.approverId" :min="0" style="width: 100%" />
