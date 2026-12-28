@@ -88,36 +88,36 @@ const {
       </div>
       <div class="table-layout">
         <el-row>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.order.list.orderSn') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.deliverySn') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.order.list.userAccount') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.order.list.payType') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.order.list.sourceType') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.orderType') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.order.list.orderSn') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.deliverySn') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.order.list.userAccount') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.order.list.payType') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.order.list.sourceType') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.orderType') }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="4" class="table-cell">{{ order.orderSn }}</el-col>
-          <el-col :span="4" class="table-cell">{{ t('oms.detail.cellNoData') }}</el-col>
-          <el-col :span="4" class="table-cell">{{ order.memberUsername }}</el-col>
-          <el-col :span="4" class="table-cell">{{ formatPayType(order.payType) }}</el-col>
-          <el-col :span="4" class="table-cell">{{ formatSourceType(order.sourceType) }}</el-col>
-          <el-col :span="4" class="table-cell">{{ formatOrderType(order.orderType) }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ order.orderSn }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ t('oms.detail.cellNoData') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ order.memberUsername }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ formatPayType(order.payType) }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ formatSourceType(order.sourceType) }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ formatOrderType(order.orderType) }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.deliveryMethod') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.deliverySnTitle') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.autoConfirmDay') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.integration') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.growth') }}</el-col>
-          <el-col :span="4" class="table-cell-title">{{ t('oms.detail.promotionInfo') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.deliveryMethod') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.deliverySnTitle') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.autoConfirmDay') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.integration') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.growth') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell-title">{{ t('oms.detail.promotionInfo') }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="4" class="table-cell">{{ formatNull(order.deliveryCompany) }}</el-col>
-          <el-col :span="4" class="table-cell">{{ formatNull(order.deliverySn) }}</el-col>
-          <el-col :span="4" class="table-cell">{{ order.autoConfirmDay }}{{ t('oms.orderSetting.days') }}</el-col>
-          <el-col :span="4" class="table-cell">{{ order.integration }}</el-col>
-          <el-col :span="4" class="table-cell">{{ order.growth }}</el-col>
-          <el-col :span="4" class="table-cell">
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ formatNull(order.deliveryCompany) }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ formatNull(order.deliverySn) }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ order.autoConfirmDay }}{{ t('oms.orderSetting.days') }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ order.integration }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">{{ order.growth }}</el-col>
+          <el-col :xs="24" :sm="8" :md="4" class="table-cell">
             <el-popover placement="top-start" :title="t('oms.detail.promotionInfo')" width="200" trigger="hover" :content="order.promotionInfo">
               <template v-slot:reference>
                 <span>{{ formatLongText(order.promotionInfo) }}</span>
