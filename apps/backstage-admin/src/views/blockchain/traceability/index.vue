@@ -81,6 +81,7 @@ const getList = async () => {
     const res = await getProductListAPI({
       pageNum: listQuery.value.pageNum,
       pageSize: listQuery.value.pageSize,
+      productId: listQuery.value.productId || undefined,
       status: listQuery.value.status || undefined
     })
     list.value = res.data.list ?? []
@@ -126,7 +127,8 @@ const handleViewTrace = async (row: ProductInfo) => {
     const productResponse = await getProductInfoAPI(row.productId)
     selectedProduct.value = productResponse.data
     const traceIdsResponse = await getProductTraceIdsAPI(row.productId)
-    const traceId = traceIdsResponse.data?.at(-1)
+    const traceIds = traceIdsResponse.data ?? []
+    const traceId = traceIds[traceIds.length - 1]
     selectedTrace.value = traceId ? (await getTraceRecordAPI(traceId)).data : null
     traceEvents.value = selectedTrace.value
       ? (await getTraceEventsAPI(selectedTrace.value.id)).data ?? []
@@ -159,9 +161,7 @@ const handleAddEvent = async () => {
     ElMessage.success('Event added successfully')
     eventDialogVisible.value = false
     resetEventForm()
-    if (selectedTrace.value) {
-      await handleViewTrace(selectedProduct.value)
-    }
+    if (selectedProduct.value) await handleViewTrace(selectedProduct.value)
   } catch (error) {
     ElMessage.error('Failed to add event')
   } finally {
