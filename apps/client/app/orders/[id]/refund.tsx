@@ -23,26 +23,16 @@ import { RefundHistoryList } from '@/components/refund/RefundHistoryList'
 import { apiClient } from '@/src/lib/api'
 import { normalizeOrderDetail, unwrapApiData, type OrderDetailViewModel } from '@/adapters/orderAdapter'
 import type { RefundHistoryItem } from '@/components/refund/RefundHistoryList'
+import { buildRefundPayload, fetchRefundOrder, normalizeOrderId, toRefundHistoryItem, type OrderId } from './refund.helpers'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
 type AppRouter = ReturnType<typeof useRouter>
-type OrderId = ReturnType<typeof useLocalSearchParams>['id']
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 type SetProofImages = React.Dispatch<React.SetStateAction<string[]>>
 type SetOrder = React.Dispatch<React.SetStateAction<OrderDetailViewModel | null>>
 type SetAmount = React.Dispatch<React.SetStateAction<string>>
 type SetHistory = React.Dispatch<React.SetStateAction<RefundHistoryItem[]>>
-
-function normalizeOrderId(value: OrderId): number | null {
-  const raw = Array.isArray(value) ? value[0] : value
-  const parsed = Number(raw)
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
-}
-
-function fetchRefundOrder(orderId: number) {
-  return apiClient.get<unknown>(`/mall-trade-service/order/${orderId}`)
-}
 
 async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefundAmount: SetAmount, setLoading: SetBoolean, t: Translate, isCurrent: () => boolean): Promise<void> {
   if (!orderId) {
@@ -65,18 +55,6 @@ async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefu
   } finally {
     if (isCurrent()) setLoading(false)
   }
-}
-
-function toRefundHistoryItem(value: unknown): RefundHistoryItem | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
-  const item = value as Record<string, unknown>
-  const id = item.id
-  const createTime = item.createTime
-  const status = Number(item.status)
-  const refundAmount = item.refundAmount
-  if ((typeof id !== 'number' && typeof id !== 'string') || typeof createTime !== 'string' || !Number.isFinite(status)) return null
-  if (typeof refundAmount !== 'number' && typeof refundAmount !== 'string') return null
-  return { id, status, createTime, refundAmount }
 }
 
 async function loadHistoryData(orderId: number | null, setRefundHistory: SetHistory, t: Translate, isCurrent: () => boolean): Promise<void> {
@@ -144,24 +122,6 @@ function getReasonText(reasonId: number | null, t: Translate) {
     t('refund.reason_other'),
   ]
   return reasonId != null ? reasons[reasonId] || t('refund.reason_other') : t('refund.reason_other')
-}
-
-function buildRefundPayload(
-  orderId: number,
-  reason: string,
-  refundAmount: string,
-  description: string,
-  proofImages: string[],
-  refundType: number
-) {
-  return {
-    orderId: Number(orderId),
-    reason,
-    returnAmount: parseFloat(refundAmount),
-    description,
-    proofPics: proofImages.join(','),
-    refundType,
-  }
 }
 
 async function callRefundApi(orderId: number, payload: ReturnType<typeof buildRefundPayload>): Promise<unknown> {
