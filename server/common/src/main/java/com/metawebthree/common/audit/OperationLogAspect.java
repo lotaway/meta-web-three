@@ -29,7 +29,6 @@ public class OperationLogAspect {
     private static final int MAX_PARAMS_LENGTH = 2000;
     private static final String STATUS_SUCCESS = "SUCCESS";
     private static final String STATUS_FAILURE = "FAILURE";
-    private static final String UNKNOWN_ERROR = "Unknown error";
 
     @Autowired
     private OperationLogService operationLogService;
@@ -72,7 +71,7 @@ public class OperationLogAspect {
                                            MethodSignature signature, Method method) {
         OperationLog operationLog = new OperationLog();
         operationLog.setOperationTime(LocalDateTime.now());
-        operationLog.setOperation(logMethod.value());
+        operationLog.setOperation(logMethod.value().isBlank() ? method.getName() : logMethod.value());
         operationLog.setMethod(signature.getDeclaringTypeName() + "." + method.getName());
         return operationLog;
     }
@@ -83,12 +82,10 @@ public class OperationLogAspect {
             if (authentication != null && authentication.isAuthenticated()) {
                 String username = authentication.getName();
                 operationLog.setUsername(username);
-                if (authentication.getDetails() != null) {
-                    operationLog.setUserId(tryExtractUserId(authentication));
-                }
+                operationLog.setUserId(tryExtractUserId(authentication));
             }
-        } catch (Exception e) {
-            log.error("Failed to extract user info", e);
+        } catch (Exception error) {
+            log.warn("Failed to extract audit user metadata: {}", error.getClass().getSimpleName());
         }
     }
 
@@ -113,8 +110,8 @@ public class OperationLogAspect {
     private void saveOperationLog(OperationLog operationLog) {
         try {
             operationLogService.save(operationLog);
-        } catch (Exception e) {
-            log.error("Failed to save operation log", e);
+        } catch (Exception error) {
+            log.warn("Failed to save operation log: {}", error.getClass().getSimpleName());
         }
     }
 
@@ -181,8 +178,8 @@ public class OperationLogAspect {
             }
         } catch (NoSuchMethodException e) {
             log.trace("Argument {} has no getId() method", arg.getClass().getName());
-        } catch (Exception e) {
-            log.warn("Error extracting entity info from {}", arg.getClass().getName(), e);
+        } catch (Exception error) {
+            log.warn("Error extracting entity info from {}: {}", arg.getClass().getName(), error.getClass().getSimpleName());
         }
         return false;
     }
