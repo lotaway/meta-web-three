@@ -274,6 +274,7 @@ interface ProductDetailContentProps extends ProductDetailLogic {
   t: Translate;
   productDetails: ProductDetailVM | null;
   isPageLoading: boolean;
+  loadError: 'not-found' | 'load-failed' | null;
 }
 
 function ProductDetailReadyView(props: Omit<ProductDetailContentProps, 'productDetails'> & { productDetails: ProductDetailVM }) {
@@ -290,18 +291,33 @@ function ProductDetailReadyView(props: Omit<ProductDetailContentProps, 'productD
   );
 }
 
+function ProductDetailUnavailableView({ t, loadError }: Pick<ProductDetailContentProps, 't' | 'loadError'>) {
+  return (
+    <View style={[styles.container, styles.center]}>
+      <Text>{t(loadError === 'load-failed' ? 'product.load_failed' : 'product.not_found')}</Text>
+    </View>
+  )
+}
+
 function ProductDetailContent(props: ProductDetailContentProps) {
-  const { t, productDetails, isPageLoading } = props;
-  if (isPageLoading || !productDetails) return <LoadingView t={t} />;
+  const { t, productDetails, isPageLoading, loadError } = props;
+  if (isPageLoading) return <LoadingView t={t} />;
+  if (!productDetails) return <ProductDetailUnavailableView t={t} loadError={loadError} />
   return <ProductDetailReadyView {...props} productDetails={productDetails} />;
+}
+
+function parseProductId(value: string | string[] | undefined): number | null {
+  const raw = Array.isArray(value) ? value.length === 1 ? value[0] : undefined : value
+  const id = Number(raw)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
 export default function ProductDetailScreen() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const logic = useProductDetailLogic(t, id);
   return (
-    <ProductDetailContainer productId={id ? Number(id) : null}>
+    <ProductDetailContainer productId={parseProductId(id)}>
       {(content) => <ProductDetailContent {...logic} t={t} {...content} />}
     </ProductDetailContainer>
   );
