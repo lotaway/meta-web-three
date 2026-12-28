@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, Edit, Delete } from '@element-plus/icons-vue'
 import {
@@ -40,19 +40,32 @@ const couponForm = reactive<SmsCoupon>({
   publishCount: 0
 })
 const couponFormRef = ref()
+let couponRequestId = 0
+let disposed = false
 
 const getCouponList = async () => {
+  if (disposed) return
+  const requestId = ++couponRequestId
+  const query = { ...couponListQuery.value }
   couponLoading.value = true
   try {
-    const response = await getCouponListAPI(couponListQuery.value)
+    const response = await getCouponListAPI(query)
+    if (disposed || requestId !== couponRequestId) return
     couponList.value = response.data.list
     couponTotal.value = response.data.total
-  } catch {
+  } catch (error: unknown) {
+    if (disposed || requestId !== couponRequestId) return
+    console.error('Failed to load coupons:', error)
     ElMessage.error(t('common.queryFailed'))
   } finally {
-    couponLoading.value = false
+    if (!disposed && requestId === couponRequestId) couponLoading.value = false
   }
 }
+
+onBeforeUnmount(() => {
+  disposed = true
+  couponRequestId += 1
+})
 
 const handleCouponSearch = () => {
   couponListQuery.value.pageNum = 1
@@ -94,15 +107,28 @@ const handleCouponEdit = (row: SmsCoupon) => {
 }
 
 const handleCouponDelete = async (row: SmsCoupon) => {
+  const couponId = row.id
+  if (typeof couponId !== 'number' || !Number.isSafeInteger(couponId) || couponId <= 0) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('promotion.confirmDelete'), t('common.warning'), {
       type: 'warning'
     })
-    await couponDeleteByIdAPI(row.id!)
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm coupon deletion:', error)
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
+  try {
+    await couponDeleteByIdAPI(couponId)
+    await getCouponList()
     ElMessage.success(t('common.deleteSuccess'))
-    getCouponList()
-  } catch {
-    // cancelled
+  } catch (error: unknown) {
+    console.error('Failed to delete coupon:', error)
+    ElMessage.error(t('common.operationFailed'))
   }
 }
 
@@ -115,9 +141,10 @@ const handleCouponSubmit = async () => {
       await couponCreateAPI(couponForm)
       ElMessage.success(t('common.createSuccess'))
     }
+    await getCouponList()
     couponDialogVisible.value = false
-    getCouponList()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to save coupon:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
