@@ -32,6 +32,7 @@ export const useReporting = () => {
   const trialDate = ref('')
   const trialLoading = ref(false)
   const trialBalance = ref<TrialBalanceReport | null>(null)
+  const reportRequestIds = new WeakMap<Ref<boolean>, number>()
 
   const formatNumber = (num: number | undefined | null): string => {
     if (num === undefined || num === null) return '0.00'
@@ -58,15 +59,21 @@ export const useReporting = () => {
       ElMessage.warning(invalidMessage)
       return
     }
+    const requestId = (reportRequestIds.get(loading) ?? 0) + 1
+    reportRequestIds.set(loading, requestId)
     loading.value = true
     try {
       const response = await request()
+      if (reportRequestIds.get(loading) !== requestId) return
       if (response.code === 0 || response.code === '0000') assign(response.data)
       else ElMessage.error(response.message || t('reporting.queryFailed'))
-    } catch {
-      ElMessage.error(errorMessage)
+    } catch (error: unknown) {
+      if (reportRequestIds.get(loading) === requestId) {
+        console.error('Failed to load financial report:', error)
+        ElMessage.error(errorMessage)
+      }
     } finally {
-      loading.value = false
+      if (reportRequestIds.get(loading) === requestId) loading.value = false
     }
   }
 
@@ -119,7 +126,8 @@ export const useReporting = () => {
     try {
       downloadBlob(await request(), fileName)
       ElMessage.success(t('reporting.exportSuccess'))
-    } catch {
+    } catch (error: unknown) {
+      console.error('Failed to export financial report:', error)
       ElMessage.error(t('reporting.exportFailed'))
     }
   }
