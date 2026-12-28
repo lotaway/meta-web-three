@@ -218,7 +218,7 @@ function ProductItem({ item, colors, handleProductPress, handleDelete, t }: Pick
         accessibilityRole="button"
         accessibilityLabel={t('browseHistory.openProduct', { name: item.productName })}
       >
-        <Image source={{ uri: item.productPic || 'https://via.placeholder.com/90' }} style={styles.productImage} accessibilityLabel={item.productName} />
+        <Image accessible={false} source={{ uri: item.productPic || 'https://via.placeholder.com/90' }} style={styles.productImage} />
         <View style={styles.productInfo}>
           <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.productName}</Text>
           </View>
