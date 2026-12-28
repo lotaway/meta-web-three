@@ -173,9 +173,10 @@ const handleBatchOperate = async () => {
   const ids = selectedIds.join(',')
   try {
     await brandUpdateShowStatusAPI({ ids, showStatus })
-    getList()
+    await getList()
     ElMessage.success(t('message.modifySuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to update brand visibility in batch:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
