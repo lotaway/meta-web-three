@@ -64,7 +64,7 @@ function convertJavaEnumToTs(javaEnum) {
         } else if (params.length === 2) {
             tsEnum += `    ${valueName} = "${params[0]}",\n`
         }
-    })))
+    })
 
     tsEnum += `}\n`
 
