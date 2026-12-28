@@ -316,12 +316,32 @@
   </div>
 </template>
 
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { useReporting } from './useReporting'
 
 const {
   t,
-  
+  activeTab,
+  balanceSubTab,
+  incomeSubTab,
+  balanceDate,
+  balanceLoading,
+  balanceSheet,
+  incomeStartDate,
+  incomeEndDate,
+  incomeLoading,
+  incomeStatement,
+  trialDate,
+  trialLoading,
+  trialBalance,
+  formatNumber,
+  handleTabChange,
+  loadBalanceSheet,
+  loadIncomeStatement,
+  loadTrialBalance,
+  handleExportBalanceSheet,
+  handleExportIncomeStatement,
+  handleExportTrialBalance
 } = useReporting()
 </script>
 
