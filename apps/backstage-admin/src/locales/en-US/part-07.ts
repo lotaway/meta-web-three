@@ -283,6 +283,10 @@ export default {
     monthSales: 'Sales this month',
     weekSales: 'Sales this week',
   },
+  homeAdvertisePage: {
+    pcCarousel: 'PC home carousel',
+    appCarousel: 'App home carousel',
+  },
   inventoryAlertPage: {
     ignoreConfirm: 'Are you sure you want to ignore this alert?',
   },
