@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
 import { ref, onMounted, watch, inject, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, type FormInstance } from 'element-plus'
 import { getProductCategoryListWithChildrenAPI } from '@/apis/productCate'
 import { getBrandListAPI } from '@/apis/brand'
 import type { PmsProductParam } from '@/types/product'
+import type { PmsProductCategoryExt } from '@/types/productCate'
 import type { ElCascaderDataVo, ElSelectDataVo } from '@/types/common'
+
+const { t } = useI18n()
 
 // Define properties
 const props = defineProps({
@@ -28,47 +30,62 @@ const selectProductCateValue = ref<number[]>([])
 const productCateOptions = ref<ElCascaderDataVo[]>([])
 // Get product category list data
 const getProductCateList = async () => {
-  const res = await getProductCategoryListWithChildrenAPI()
-  const list = res.data
-  productCateOptions.value = list.map(item => ({
-    label: item.name,
-    value: item.id!,
-    children: item.children?.map(it => ({ label: it.name, value: it.id! }))
-  }))
+  try {
+    const res = await getProductCategoryListWithChildrenAPI()
+    productCateOptions.value = res.data.flatMap((item: PmsProductCategoryExt) => {
+      const id = item.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
+      const children = (item.children ?? []).flatMap(child => {
+        const childId = child.id
+        return typeof childId === 'number' && Number.isSafeInteger(childId) && childId > 0
+          ? [{ label: child.name, value: childId }]
+          : []
+      })
+      return [{ label: item.name, value: id, children }]
+    })
+  } catch (error: unknown) {
+    console.error('Failed to load product categories:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 // Brand data in the selector
 const brandOptions = ref<ElSelectDataVo[]>([])
 // Get brand list data
 const getBrandList = async () => {
-  const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
-  brandOptions.value = res.data.list.map(item => ({ label: item.name, value: item.id! }))
+  try {
+    const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
+    brandOptions.value = res.data.list.flatMap(item => {
+      const id = item.id
+      return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+        ? [{ label: item.name, value: id }]
+        : []
+    })
+  } catch (error: unknown) {
+    console.error('Failed to load product brands:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 // Initialize data
 onMounted(async () => {
-  await getProductCateList()
-  await getBrandList()
-  if (props.isEdit) {
-    handleEditCreated()
-  }
+  await Promise.all([getProductCateList(), getBrandList()])
+  if (props.isEdit) handleEditCreated()
 })
 
 // Edit-mode initialization flag
-const hasEditCreated = ref(false)
-
 // Form ref
 const productInfoForm = ref<FormInstance>()
 // Form validation rules
 const rules = {
   name: [
-    { required: true, message: '请输入商品名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('product.validationNameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('product.validationNameLength'), trigger: 'blur' }
   ],
-  subTitle: [{ required: true, message: '请输入商品副标题', trigger: 'blur' }],
-  productCategoryId: [{ required: true, message: '请选择商品分类', trigger: 'blur' }],
-  brandId: [{ required: true, message: '请选择商品品牌', trigger: 'blur' }],
-  description: [{ required: true, message: '请输入商品介绍', trigger: 'blur' }],
-  requiredProp: [{ required: true, message: '该项为必填项', trigger: 'blur' }]
+  subTitle: [{ required: true, message: t('product.validationSubtitleRequired'), trigger: 'blur' }],
+  productCategoryId: [{ required: true, message: t('product.validationCategoryRequired'), trigger: 'blur' }],
+  brandId: [{ required: true, message: t('product.validationBrandRequired'), trigger: 'blur' }],
+  description: [{ required: true, message: t('product.validationDescriptionRequired'), trigger: 'blur' }],
+  requiredProp: [{ required: true, message: t('product.validationRequired'), trigger: 'blur' }]
 }
 
 // Watch category selection change
@@ -85,11 +102,14 @@ watch(selectProductCateValue, (newValue) => {
 
 // Method definitions
 const handleEditCreated = () => {
-  if (compProductParam.value.productCategoryId) {
-    selectProductCateValue.value.push(compProductParam.value.cateParentId!)
-    selectProductCateValue.value.push(compProductParam.value.productCategoryId)
+  const parentId = compProductParam.value.cateParentId
+  const categoryId = compProductParam.value.productCategoryId
+  if (
+    typeof parentId === 'number' && Number.isSafeInteger(parentId) && parentId > 0 &&
+    typeof categoryId === 'number' && Number.isSafeInteger(categoryId) && categoryId > 0
+  ) {
+    selectProductCateValue.value = [parentId, categoryId]
   }
-  hasEditCreated.value = true
 }
 
 // Get category name by ID
@@ -113,7 +133,7 @@ const handleNext = async () => {
       }
     } catch {
       ElMessage({
-        message: '验证失败',
+        message: t('product.validationFailed'),
         type: 'error',
         duration: 1000
       })
@@ -168,7 +188,7 @@ const handleBrandChange = (val: number) => {
         <el-input v-model="compProductParam.unit"></el-input>
       </el-form-item>
       <el-form-item :label="t('product.weight')">
-        <el-input v-model="compProductParam.weight" style="width: 300px"></el-input>
+        <el-input v-model="compProductParam.weight" style="width: 100%; max-width: 300px"></el-input>
         <span style="margin-left: 20px">{{ t('product.gram') }}</span>
       </el-form-item>
       <el-form-item :label="t('product.sort')">
