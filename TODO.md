@@ -275,6 +275,7 @@
 - 已补齐（admin/RMA inspection/Solana activity/live/CS quick replies responsive）：RMA 检验、Solana 活动创建/参与/领取、直播评论/主播和客服快捷回复弹窗宽度限制在视口内。未执行视口测试。
 - 已补齐（admin/Solana activity detail/commission/token/marketplace/live product responsive）：Solana 活动详情、佣金、代币、市场交易和直播商品弹窗宽度限制在视口内。未执行视口测试。
 - 已补齐（admin/cart/cash exchange/social/AI forecasting/payment responsive）：购物车订单详情、现金兑换、社交内容、AI 预测及支付 KYC 审核弹窗宽度限制在视口内。未执行视口测试。
+- 已补齐（admin/settlement/AI route optimizer/asset depreciation responsive）：结算单、AI 路线规划及资产折旧生成弹窗宽度限制在视口内。未执行视口测试。
 - 已补齐（admin/supplier/after-sale/cash forecast responsive）：供应商编辑、售后处理及现金预测版本历史弹窗宽度限制在视口内。未执行视口测试。
 - 已补齐（admin/asset disposal/inventory/blockchain traceability/supplier performance/RMA responsive）：资产处置/盘点、产品追溯、供应商绩效、RMA 处置弹窗宽度限制在视口内。未执行视口测试。
 - 已修复（admin/operations）：DOM 订单、采购订单、物流订单及库存分析页的失败反馈改用本地化通用错误提示，清理硬编码英文操作错误。
