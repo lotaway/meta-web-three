@@ -16,8 +16,8 @@ import { Colors } from '@/constants/Colors'
 import { styles } from './orders.styles'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import { apiClient } from '@/src/lib/api'
-import { normalizeOrderList, type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
+import { type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
+import { fetchOrderPage, getStatusColor, getStatusText, PAGE_SIZE } from './orders.helpers'
 import { useAuth } from '@/contexts/AuthContext'
 import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
 
@@ -41,41 +41,6 @@ const STATUS_MAP: Record<OrderStatus, number | undefined> = {
   refund: 4,
 }
 
-const PAGE_SIZE = 10
-
-function getStatusText(status: number, t: Translate): string {
-  const statusTexts: Record<number, string> = {
-    0: t('orders.status_unpaid'),
-    1: t('orders.status_undelivered'),
-    2: t('orders.status_received'),
-    3: t('orders.status_completed'),
-    4: t('orders.status_refund'),
-  }
-  return statusTexts[status] || ''
-}
-
-function getStatusColor(status: number, colors: AppColors): string {
-  const statusColors: Record<number, string> = {
-    0: '#FF6B35',
-    1: '#4A90E2',
-    2: '#5fcda2',
-    3: '#8E8E93',
-    4: '#FF3B30',
-  }
-  return statusColors[status] || colors.textSecondary
-}
-
-async function fetchOrderPage(
-  userId: UserId,
-  status: number | undefined,
-  pageNum: number
-): Promise<OrderDetailViewModel[] | undefined> {
-  if (!userId) return undefined
-  const response = await apiClient.get<unknown>('/mall-trade-service/order/list', {
-    params: { status, pageNum, pageSize: PAGE_SIZE },
-  })
-  return normalizeOrderList(response)
-}
 
 function beginOrdersLoad(
   isRefresh: boolean,
