@@ -179,50 +179,50 @@ const {
         <el-dialog v-model="empDialogVisible" :title="isEmpEdit ? t('hrm.editEmployee') : t('hrm.addEmployee')" width="700px">
           <el-form v-loading="empDialogLoading" :model="empFormData" label-width="120px">
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.employeeNo')">
                   <el-input v-model="empFormData.employeeNo" :disabled="isEmpEdit" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.name')">
                   <el-input v-model="empFormData.name" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.gender')">
                   <el-select v-model="empFormData.gender">
                     <el-option v-for="item in genderOptions" :key="item.value" :label="item.label" :value="item.value" />
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.birthday')">
                   <el-date-picker v-model="empFormData.birthday" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.mobile')">
                   <el-input v-model="empFormData.mobile" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.email')">
                   <el-input v-model="empFormData.email" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.idCard')">
                   <el-input v-model="empFormData.idCard" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.department')">
                   <el-select v-model="empFormData.departmentId" @change="(val: number) => {
                     const dept = deptList.find(d => d.id === val)
@@ -234,12 +234,12 @@ const {
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.position')">
                   <el-input v-model="empFormData.positionName" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.status')">
                   <el-select v-model="empFormData.employeeStatus">
                     <el-option v-for="item in employeeStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -248,62 +248,62 @@ const {
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.employeeType')">
                   <el-select v-model="empFormData.employeeType">
                     <el-option v-for="item in employeeTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.entryDate')">
                   <el-date-picker v-model="empFormData.entryDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.contractStart')">
                   <el-date-picker v-model="empFormData.contractStartDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.contractEnd')">
                   <el-date-picker v-model="empFormData.contractEndDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.baseSalary')">
                   <el-input-number v-model="empFormData.baseSalary" :min="0" :precision="2" style="width: 100%" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.bankName')">
                   <el-input v-model="empFormData.bankName" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.bankAccount')">
                   <el-input v-model="empFormData.bankAccount" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.address')">
                   <el-input v-model="empFormData.address" />
                 </el-form-item>
               </el-col>
             </el-row>
             <el-row :gutter="20">
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.emergencyContact')">
                   <el-input v-model="empFormData.emergencyContact" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :md="12">
                 <el-form-item :label="t('hrm.emergencyPhone')">
                   <el-input v-model="empFormData.emergencyPhone" />
                 </el-form-item>
