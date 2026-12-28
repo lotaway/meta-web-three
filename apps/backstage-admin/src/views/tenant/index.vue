@@ -27,12 +27,12 @@
         <el-table-column prop="contactName" :label="t('tenantMessages.contact')" width="120" />
         <el-table-column prop="contactEmail" :label="t('tenantMessages.email')" min-width="180" />
         <el-table-column prop="contactPhone" :label="t('tenantMessages.phone')" width="130" />
-        <el-table-column prop="createdAt" :label="t('common.createdAt')" width="170">
+        <el-table-column prop="createdAt" :label="t('tenantMessages.created')" width="170">
           <template #default="{ row }">{{ formatDate(row.createdAt) }}</template>
         </el-table-column>
         <el-table-column :label="t('common.actions')" width="260" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleView(row)">{{ t('common.view') }}</el-button>
+            <el-button type="primary" size="small" @click="handleView(row)">{{ t('tenantMessages.view') }}</el-button>
             <el-button v-if="row.status === 'PENDING'" type="success" size="small" @click="handleApprove(row)">{{ t('tenantMessages.approve') }}</el-button>
             <el-button v-if="row.status === 'PENDING'" type="warning" size="small" @click="handleReject(row)">{{ t('tenantMessages.reject') }}</el-button>
             <el-button v-if="row.status === 'APPROVED'" type="danger" size="small" @click="handleDisable(row)">{{ t('tenantMessages.disable') }}</el-button>
@@ -64,8 +64,8 @@
         <el-descriptions-item  :label="t('tenantMessages.email')" :span="2">{{ currentTenant.contactEmail }}</el-descriptions-item>
         <el-descriptions-item  :label="t('tenantMessages.phone')" :span="2">{{ currentTenant.contactPhone }}</el-descriptions-item>
         <el-descriptions-item  :label="t('tenantMessages.domain')" :span="2">{{ currentTenant.domain }}</el-descriptions-item>
-        <el-descriptions-item  :label="t('common.createdAt')" :span="1">{{ formatDate(currentTenant.createdAt) }}</el-descriptions-item>
-        <el-descriptions-item  :label="t('common.updatedAt')" :span="1">{{ formatDate(currentTenant.updatedAt) }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('tenantMessages.created')" :span="1">{{ formatDate(currentTenant.createdAt) }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('tenantMessages.updated')" :span="1">{{ formatDate(currentTenant.updatedAt) }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
 
