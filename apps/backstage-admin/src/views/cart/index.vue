@@ -98,12 +98,12 @@ const submitCartItem = () => {
   dialogLoading.value = true
   addCartItemAPI(formData.value)
     .then((res) => {
-      ElMessage.success('Added successfully')
+      ElMessage.success(t('message.operationSuccess'))
       dialogVisible.value = false
       handleQuery()
     })
     .catch(() => {
-      ElMessage.error('Failed to add')
+      ElMessage.error(t('message.operationFailed'))
     })
     .finally(() => {
       dialogLoading.value = false
@@ -131,22 +131,22 @@ const handleUpdateQuantity = (row: CartItem, quantity: number) => {
 
   updateCartQuantityAPI(row.id, quantity)
     .then(() => {
-      ElMessage.success('Updated successfully')
+      ElMessage.success(t('message.operationSuccess'))
       handleQuery()
     })
     .catch(() => {
-      ElMessage.error('Failed to update')
+      ElMessage.error(t('message.operationFailed'))
     })
 }
 
 const deleteCartItems = (ids: number[]) => {
   deleteCartItemsAPI(ids)
     .then(() => {
-      ElMessage.success('Deleted successfully')
+      ElMessage.success(t('message.operationSuccess'))
       handleQuery()
     })
     .catch(() => {
-      ElMessage.error('Failed to delete')
+      ElMessage.error(t('message.operationFailed'))
     })
 }
 
@@ -175,11 +175,11 @@ const handleClear = () => {
   ).then(() => {
     clearCartAPI()
       .then(() => {
-        ElMessage.success('Cleared successfully')
+        ElMessage.success(t('message.operationSuccess'))
         handleQuery()
       })
       .catch(() => {
-        ElMessage.error('Failed to clear')
+        ElMessage.error(t('message.operationFailed'))
       })
   }).catch(() => {})
 }
