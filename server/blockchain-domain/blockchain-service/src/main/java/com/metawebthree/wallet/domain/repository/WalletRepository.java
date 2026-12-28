@@ -1,9 +1,7 @@
 package com.metawebthree.wallet.domain.repository;
 
 import com.metawebthree.wallet.domain.entity.Wallet;
-import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public interface WalletRepository {
