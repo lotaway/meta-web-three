@@ -570,6 +570,7 @@ export default {
     validStock: '请输入有效的库存数量',
     statusLive: '直播中',
     statusEnded: '已结束',
+    unknownStatus: '未知',
     selectStatus: '选择状态',
     reset: '重置',
     roomName: '直播间名称',
