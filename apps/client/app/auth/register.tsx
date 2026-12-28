@@ -118,8 +118,8 @@ async function runRegistrationTransaction(
   router: AppRouter,
   auth: AuthContextValue
 ): Promise<void> {
-  const refId = credentials.referrerId ? parseInt(credentials.referrerId, 10) : undefined
-  if (credentials.referrerId && isNaN(refId!)) {
+  const refId = credentials.referrerId ? Number.parseInt(credentials.referrerId, 10) : undefined
+  if (refId !== undefined && Number.isNaN(refId)) {
     Alert.alert(t('auth.error'), t('auth.referrer_invalid'))
     return
   }
