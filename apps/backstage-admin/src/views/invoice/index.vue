@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, Refresh } from '@element-plus/icons-vue'
 import {
@@ -16,7 +17,19 @@ import {
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 import { formatDateTime } from '@/utils/datetime'
 
+const { t } = useI18n()
 const loading = ref(false)
+const submitting = ref(false)
+const detailLoading = ref(false)
+let disposed = false
+let listRequestId = 0
+let detailRequestId = 0
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  detailRequestId += 1
+})
 const list = ref<InvoiceDTO[]>([])
 const total = ref(0)
 
@@ -45,24 +58,36 @@ const form = reactive<InvoiceRequest>({
   taxRate: '13',
 })
 
-const statusOptions = [
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Issued', value: 'ISSUED' },
-  { label: 'Printed', value: 'PRINTED' },
-  { label: 'Voided', value: 'VOIDED' },
-  { label: 'Red Flushed', value: 'RED_FLUSHED' },
-]
+const statusOptions = computed(() => [
+  { label: t('invoiceMessages.statusDraft'), value: 'DRAFT' },
+  { label: t('invoiceMessages.statusIssued'), value: 'ISSUED' },
+  { label: t('invoiceMessages.statusPrinted'), value: 'PRINTED' },
+  { label: t('invoiceMessages.statusVoided'), value: 'VOIDED' },
+  { label: t('invoiceMessages.statusRedFlushed'), value: 'RED_FLUSHED' },
+])
+
+const typeOptions = computed(() => [
+  { label: t('invoiceMessages.typeNormal'), value: 'NORMAL' },
+  { label: t('invoiceMessages.typeSimplified'), value: 'SIMPLIFIED' },
+  { label: t('invoiceMessages.typeSpecial'), value: 'SPECIAL' },
+])
+
+const statusLabel = (status?: string) => statusOptions.value.find(item => item.value === status)?.label || t('invoiceMessages.statusUnknown')
 
 const getList = async () => {
+  const requestId = ++listRequestId
   loading.value = true
   try {
-    const res = await getInvoiceListAPI(query)
-    list.value = res.data.list
-    total.value = res.data.total
-  } catch (error) {
+    const res = await getInvoiceListAPI({ ...query })
+    if (disposed || requestId !== listRequestId) return
+    list.value = res.data.list || []
+    total.value = res.data.total || 0
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load invoice list:', error)
+    ElMessage.error(t('invoiceMessages.loadFailed'))
   } finally {
-    loading.value = false
+    if (!disposed && requestId === listRequestId) loading.value = false
   }
 }
 
@@ -83,7 +108,7 @@ const handleReset = () => {
 }
 
 const handleAdd = () => {
-  dialogTitle.value = 'Create Invoice'
+  dialogTitle.value = t('invoiceMessages.createTitle')
   form.invoiceNo = ''
   form.orderNo = ''
   form.customerId = 0
@@ -96,89 +121,132 @@ const handleAdd = () => {
 }
 
 const handleCreate = async () => {
+  if (submitting.value) return
+  if (!form.invoiceNo.trim() || !form.orderNo.trim() || !form.customerName.trim() || !form.customerTaxNo.trim()) {
+    ElMessage.warning(t('invoiceMessages.requiredFields'))
+    return
+  }
+  if (!Number.isSafeInteger(form.customerId) || form.customerId <= 0 || !Number.isFinite(form.amount) || form.amount <= 0) {
+    ElMessage.warning(t('invoiceMessages.invalidAmountOrCustomer'))
+    return
+  }
+  submitting.value = true
   try {
-    await createInvoiceAPI(form)
-    ElMessage.success({ message: 'Invoice created', duration: MESSAGE_DURATION_SHORT })
+    await createInvoiceAPI({
+      ...form,
+      invoiceNo: form.invoiceNo.trim(),
+      orderNo: form.orderNo.trim(),
+      customerName: form.customerName.trim(),
+      customerTaxNo: form.customerTaxNo.trim()
+    })
+    if (disposed) return
+    ElMessage.success({ message: t('invoiceMessages.createSuccess'), duration: MESSAGE_DURATION_SHORT })
     dialogVisible.value = false
-    getList()
-  } catch (error) {
+    await getList()
+  } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to create invoice:', error)
+    ElMessage.error(t('invoiceMessages.createFailed'))
+  } finally {
+    if (!disposed) submitting.value = false
   }
 }
 
 const handleView = async (row: InvoiceDTO) => {
-  if (!row.id) return
+  if (!Number.isSafeInteger(row.id) || !row.id || row.id <= 0) return
+  const requestId = ++detailRequestId
+  detailLoading.value = true
+  detailVisible.value = true
   try {
     const res = await getInvoiceByIdAPI(row.id)
+    if (disposed || requestId !== detailRequestId) return
     detail.value = res.data
-    detailVisible.value = true
-  } catch (error) {
+  } catch (error: unknown) {
+    if (disposed || requestId !== detailRequestId) return
     console.error('Failed to load invoice:', error)
+    detailVisible.value = false
+    ElMessage.error(t('invoiceMessages.detailFailed'))
+  } finally {
+    if (!disposed && requestId === detailRequestId) detailLoading.value = false
   }
 }
 
 const handleIssue = async (row: InvoiceDTO) => {
-  if (!row.id) return
+  if (!Number.isSafeInteger(row.id) || !row.id || row.id <= 0) return
   try {
-    await ElMessageBox.prompt('Enter issuer name:', 'Issue Invoice', {
-      confirmButtonText: 'Submit', cancelButtonText: 'Cancel', inputPlaceholder: 'Issuer name',
-    }).then(async ({ value }) => {
-      if (!value) return
-      await issueInvoiceAPI(row.id!, value)
-      ElMessage.success({ message: 'Invoice issued', duration: MESSAGE_DURATION_SHORT })
-      getList()
+    const { value } = await ElMessageBox.prompt(t('invoiceMessages.issuerPrompt'), t('invoiceMessages.issueTitle'), {
+      confirmButtonText: t('common.submit'),
+      cancelButtonText: t('common.cancel'),
+      inputPlaceholder: t('invoiceMessages.issuerPlaceholder'),
+      inputValidator: value => Boolean(value.trim()) || t('invoiceMessages.issuerRequired')
     })
-  } catch (error) {
-    if (error !== 'cancel') console.error('Failed to issue invoice:', error)
+    await issueInvoiceAPI(row.id, value.trim())
+    if (disposed) return
+    ElMessage.success({ message: t('invoiceMessages.issueSuccess'), duration: MESSAGE_DURATION_SHORT })
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to issue invoice:', error)
+    ElMessage.error(t('invoiceMessages.issueFailed'))
   }
 }
-
 const handlePrint = async (row: InvoiceDTO) => {
-  if (!row.id) return
+  if (!Number.isSafeInteger(row.id) || !row.id || row.id <= 0) return
   try {
-    await ElMessageBox.confirm('Print this invoice?', 'Confirm', {
-      confirmButtonText: 'Print', cancelButtonText: 'Cancel', type: 'info',
+    await ElMessageBox.confirm(t('invoiceMessages.printConfirm'), t('common.confirm'), {
+      confirmButtonText: t('invoiceMessages.print'),
+      cancelButtonText: t('common.cancel'),
+      type: 'info'
     })
     await printInvoiceAPI(row.id)
-    ElMessage.success({ message: 'Invoice printed', duration: MESSAGE_DURATION_SHORT })
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') console.error('Failed to print invoice:', error)
+    if (disposed) return
+    ElMessage.success({ message: t('invoiceMessages.printSuccess'), duration: MESSAGE_DURATION_SHORT })
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to print invoice:', error)
+    ElMessage.error(t('invoiceMessages.printFailed'))
   }
 }
 
 const handleVoid = async (row: InvoiceDTO) => {
-  if (!row.id) return
+  if (!Number.isSafeInteger(row.id) || !row.id || row.id <= 0) return
   try {
-    await ElMessageBox.prompt('Enter void reason:', 'Void Invoice', {
-      confirmButtonText: 'Submit', cancelButtonText: 'Cancel', inputPlaceholder: 'Reason',
-    }).then(async ({ value }) => {
-      if (!value) return
-      await voidInvoiceAPI(row.id!, value)
-      ElMessage.success({ message: 'Invoice voided', duration: MESSAGE_DURATION_SHORT })
-      getList()
+    const { value } = await ElMessageBox.prompt(t('invoiceMessages.voidReasonPrompt'), t('invoiceMessages.voidTitle'), {
+      confirmButtonText: t('common.submit'),
+      cancelButtonText: t('common.cancel'),
+      inputPlaceholder: t('invoiceMessages.reasonPlaceholder'),
+      inputValidator: value => Boolean(value.trim()) || t('invoiceMessages.reasonRequired')
     })
-  } catch (error) {
-    if (error !== 'cancel') console.error('Failed to void invoice:', error)
+    await voidInvoiceAPI(row.id, value.trim())
+    if (disposed) return
+    ElMessage.success({ message: t('invoiceMessages.voidSuccess'), duration: MESSAGE_DURATION_SHORT })
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to void invoice:', error)
+    ElMessage.error(t('invoiceMessages.voidFailed'))
   }
 }
-
 const handleRedFlush = async (row: InvoiceDTO) => {
-  if (!row.id) return
+  if (!Number.isSafeInteger(row.id) || !row.id || row.id <= 0) return
   try {
-    await ElMessageBox.prompt('Enter red flush reason:', 'Red Flush Invoice', {
-      confirmButtonText: 'Submit', cancelButtonText: 'Cancel', inputPlaceholder: 'Reason',
-    }).then(async ({ value }) => {
-      if (!value) return
-      await redFlushInvoiceAPI(row.id!, value)
-      ElMessage.success({ message: 'Red flush completed', duration: MESSAGE_DURATION_SHORT })
-      getList()
+    const { value } = await ElMessageBox.prompt(t('invoiceMessages.redFlushReasonPrompt'), t('invoiceMessages.redFlushTitle'), {
+      confirmButtonText: t('common.submit'),
+      cancelButtonText: t('common.cancel'),
+      inputPlaceholder: t('invoiceMessages.reasonPlaceholder'),
+      inputValidator: value => Boolean(value.trim()) || t('invoiceMessages.reasonRequired')
     })
-  } catch (error) {
-    if (error !== 'cancel') console.error('Failed to red flush invoice:', error)
+    await redFlushInvoiceAPI(row.id, value.trim())
+    if (disposed) return
+    ElMessage.success({ message: t('invoiceMessages.redFlushSuccess'), duration: MESSAGE_DURATION_SHORT })
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to red flush invoice:', error)
+    ElMessage.error(t('invoiceMessages.redFlushFailed'))
   }
 }
-
 const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger' | 'primary' => {
   const map: Record<string, 'info' | 'success' | 'warning' | 'danger' | 'primary'> = {
     DRAFT: 'info', ISSUED: 'success', PRINTED: 'primary', VOIDED: 'danger', RED_FLUSHED: 'warning',
@@ -191,52 +259,52 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
   <div class="invoice-container">
     <el-card class="search-card">
       <el-form :inline="true" :model="query">
-        <el-form-item label="Status">
-          <el-select v-model="query.status" placeholder="Select status" clearable style="width: 140px">
+        <el-form-item :label="t('invoiceMessages.status')">
+          <el-select v-model="query.status"  :placeholder="t('invoiceMessages.selectStatus')" clearable style="width: 140px">
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Customer ID">
-          <el-input-number v-model="query.customerId" :min="1" placeholder="Customer ID" clearable />
+        <el-form-item :label="t('invoiceMessages.customerId')">
+          <el-input-number v-model="query.customerId" :min="1"  :placeholder="t('invoiceMessages.customerId')" clearable />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button :icon="Refresh" @click="handleReset">Reset</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button :icon="Refresh" @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <div class="toolbar">
-        <el-button type="primary" :icon="Plus" @click="handleAdd">Create Invoice</el-button>
+        <el-button type="primary" :icon="Plus" @click="handleAdd">{{ t('invoiceMessages.createInvoice') }}</el-button>
       </div>
 
       <el-table v-loading="loading" :data="list" border stripe>
-        <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="invoiceNo" label="Invoice No" width="160" />
-        <el-table-column prop="orderNo" label="Order No" width="160" />
-        <el-table-column prop="customerName" label="Customer" min-width="120" />
-        <el-table-column prop="amount" label="Amount" width="100">
+        <el-table-column prop="id" :label="t('common.id')" width="70" />
+        <el-table-column prop="invoiceNo" :label="t('invoiceMessages.invoiceNo')" width="160" />
+        <el-table-column prop="orderNo" :label="t('invoiceMessages.orderNo')" width="160" />
+        <el-table-column prop="customerName" :label="t('invoiceMessages.customer')" min-width="120" />
+        <el-table-column prop="amount" :label="t('invoiceMessages.amount')" width="100">
           <template #default="{ row }">¥{{ row.amount?.toFixed(2) }}</template>
         </el-table-column>
-        <el-table-column prop="taxRate" label="Tax Rate" width="80">
+        <el-table-column prop="taxRate" :label="t('invoiceMessages.taxRate')" width="80">
           <template #default="{ row }">{{ row.taxRate }}%</template>
         </el-table-column>
-        <el-table-column prop="status" label="Status" width="110">
+        <el-table-column prop="status" :label="t('invoiceMessages.status')" width="110">
           <template #default="{ row }">
-            <el-tag :type="getStatusTag(row.status)">{{ row.status }}</el-tag>
+            <el-tag :type="getStatusTag(row.status)">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="Created" width="170">
+        <el-table-column prop="createTime" :label="t('common.createdAt')" width="170">
           <template #default="{ row }">{{ row.createTime ? formatDateTime(row.createTime) : '-' }}</template>
         </el-table-column>
-        <el-table-column label="Actions" width="310" fixed="right">
+        <el-table-column :label="t('common.actions')" width="310" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="handleView(row)">View</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleIssue(row)">Issue</el-button>
-            <el-button v-if="row.status === 'ISSUED'" link type="primary" size="small" @click="handlePrint(row)">Print</el-button>
-            <el-button v-if="row.status === 'DRAFT' || row.status === 'ISSUED'" link type="danger" size="small" @click="handleVoid(row)">Void</el-button>
-            <el-button v-if="row.status === 'ISSUED' || row.status === 'PRINTED'" link type="warning" size="small" @click="handleRedFlush(row)">Red Flush</el-button>
+            <el-button link type="primary" size="small" @click="handleView(row)">{{ t('common.view') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleIssue(row)">{{ t('invoiceMessages.issue') }}</el-button>
+            <el-button v-if="row.status === 'ISSUED'" link type="primary" size="small" @click="handlePrint(row)">{{ t('invoiceMessages.print') }}</el-button>
+            <el-button v-if="row.status === 'DRAFT' || row.status === 'ISSUED'" link type="danger" size="small" @click="handleVoid(row)">{{ t('invoiceMessages.void') }}</el-button>
+            <el-button v-if="row.status === 'ISSUED' || row.status === 'PRINTED'" link type="warning" size="small" @click="handleRedFlush(row)">{{ t('invoiceMessages.redFlush') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -254,42 +322,40 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="550px" :close-on-click-modal="false">
       <el-form :model="form" label-width="130px">
-        <el-form-item label="Invoice No" prop="invoiceNo">
-          <el-input v-model="form.invoiceNo" placeholder="Enter invoice number" />
+        <el-form-item  :label="t('invoiceMessages.invoiceNo')" prop="invoiceNo">
+          <el-input v-model="form.invoiceNo"  :placeholder="t('invoiceMessages.invoiceNoPlaceholder')" />
         </el-form-item>
-        <el-form-item label="Order No" prop="orderNo">
-          <el-input v-model="form.orderNo" placeholder="Enter order number" />
+        <el-form-item  :label="t('invoiceMessages.orderNo')" prop="orderNo">
+          <el-input v-model="form.orderNo"  :placeholder="t('invoiceMessages.orderNoPlaceholder')" />
         </el-form-item>
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12" :span="12">
-            <el-form-item label="Customer ID" prop="customerId">
+            <el-form-item  :label="t('invoiceMessages.customerId')" prop="customerId">
               <el-input-number v-model="form.customerId" :min="1" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :span="12">
-            <el-form-item label="Type" prop="type">
+            <el-form-item  :label="t('invoiceMessages.type')" prop="type">
               <el-select v-model="form.type" style="width: 100%">
-                <el-option label="Normal" value="NORMAL" />
-                <el-option label="Simplified" value="SIMPLIFIED" />
-                <el-option label="Special" value="SPECIAL" />
+                <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="Customer Name" prop="customerName">
-          <el-input v-model="form.customerName" placeholder="Enter customer name" />
+        <el-form-item  :label="t('invoiceMessages.customerName')" prop="customerName">
+          <el-input v-model="form.customerName"  :placeholder="t('invoiceMessages.customerNamePlaceholder')" />
         </el-form-item>
-        <el-form-item label="Customer Tax No" prop="customerTaxNo">
-          <el-input v-model="form.customerTaxNo" placeholder="Enter tax number" />
+        <el-form-item  :label="t('invoiceMessages.customerTaxNo')" prop="customerTaxNo">
+          <el-input v-model="form.customerTaxNo"  :placeholder="t('invoiceMessages.taxNoPlaceholder')" />
         </el-form-item>
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12" :span="12">
-            <el-form-item label="Amount" prop="amount">
+            <el-form-item  :label="t('invoiceMessages.amount')" prop="amount">
               <el-input-number v-model="form.amount" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :span="12">
-            <el-form-item label="Tax Rate (%)" prop="taxRate">
+            <el-form-item  :label="t('invoiceMessages.taxRate')" prop="taxRate">
               <el-select v-model="form.taxRate" style="width: 100%">
                 <el-option label="0%" value="0" />
                 <el-option label="3%" value="3" />
@@ -302,32 +368,32 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
         </el-row>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="handleCreate">Create</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleCreate">{{ t('common.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="Invoice Detail" width="min(600px, calc(100vw - 32px))">
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
-        <el-descriptions-item label="Invoice No">{{ detail.invoiceNo }}</el-descriptions-item>
-        <el-descriptions-item label="Order No">{{ detail.orderNo }}</el-descriptions-item>
-        <el-descriptions-item label="Customer">{{ detail.customerName }}</el-descriptions-item>
-        <el-descriptions-item label="Tax No">{{ detail.customerTaxNo }}</el-descriptions-item>
-        <el-descriptions-item label="Type">{{ detail.type }}</el-descriptions-item>
-        <el-descriptions-item label="Amount">¥{{ detail.amount?.toFixed(2) }}</el-descriptions-item>
-        <el-descriptions-item label="Tax Rate">{{ detail.taxRate }}%</el-descriptions-item>
-        <el-descriptions-item label="Status">
-          <el-tag :type="getStatusTag(detail.status)">{{ detail.status }}</el-tag>
+    <el-dialog v-model="detailVisible"  :title="t('invoiceMessages.detailTitle')" width="min(600px, calc(100vw - 32px))">
+      <el-descriptions v-loading="detailLoading" :column="2" border>
+        <el-descriptions-item  :label="t('common.id')">{{ detail.id }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.invoiceNo')">{{ detail.invoiceNo }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.orderNo')">{{ detail.orderNo }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.customer')">{{ detail.customerName }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.customerTaxNo')">{{ detail.customerTaxNo }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.type')">{{ detail.type }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.amount')">¥{{ detail.amount?.toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.taxRate')">{{ detail.taxRate }}%</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.status')">
+          <el-tag :type="getStatusTag(detail.status)">{{ statusLabel(detail.status) }}</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="Issuer">{{ detail.issuer || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="Issue Date">{{ detail.issueDate ? formatDateTime(detail.issueDate) : '-' }}</el-descriptions-item>
-        <el-descriptions-item label="Print Date">{{ detail.printDate ? formatDateTime(detail.printDate) : '-' }}</el-descriptions-item>
-        <el-descriptions-item label="Void Reason" :span="2">{{ detail.voidReason || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="Red Flush Reason" :span="2">{{ detail.redFlushReason || '-' }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.issuer')">{{ detail.issuer || '-' }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.issueDate')">{{ detail.issueDate ? formatDateTime(detail.issueDate) : '-' }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.printDate')">{{ detail.printDate ? formatDateTime(detail.printDate) : '-' }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.voidReason')" :span="2">{{ detail.voidReason || '-' }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.redFlushReason')" :span="2">{{ detail.redFlushReason || '-' }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button @click="detailVisible = false">Close</el-button>
+        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
