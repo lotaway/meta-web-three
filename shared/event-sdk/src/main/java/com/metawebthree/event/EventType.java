@@ -4,6 +4,30 @@ import com.metawebthree.event.domain.InventoryReleasedEvent;
 import com.metawebthree.event.domain.PaymentCompletedEvent;
 import com.metawebthree.event.domain.ShipmentCreatedEvent;
 import com.metawebthree.event.domain.InvoiceCreatedEvent;
+import com.metawebthree.event.domain.AccountCreatedEvent;
+import com.metawebthree.event.domain.AccountBalanceChangedEvent;
+import com.metawebthree.event.domain.SupplierCreatedEvent;
+import com.metawebthree.event.domain.SupplierUpdatedEvent;
+import com.metawebthree.event.domain.SupplierAssessmentChangedEvent;
+import com.metawebthree.event.domain.SupplierStatusChangedEvent;
+import com.metawebthree.event.domain.WarehouseCreatedEvent;
+import com.metawebthree.event.domain.WarehouseStockInEvent;
+import com.metawebthree.event.domain.WarehouseStockOutEvent;
+import com.metawebthree.event.domain.InboundOrderCreatedEvent;
+import com.metawebthree.event.domain.InboundOrderCompletedEvent;
+import com.metawebthree.event.domain.ProcurementCreatedEvent;
+import com.metawebthree.event.domain.ProcurementApprovedEvent;
+import com.metawebthree.event.domain.ProcurementRejectedEvent;
+import com.metawebthree.event.domain.ProcurementCompletedEvent;
+import com.metawebthree.event.domain.ProcurementCancelledEvent;
+import com.metawebthree.event.domain.ProcurementReturnCreatedEvent;
+import com.metawebthree.event.domain.ProcurementReturnSubmittedEvent;
+import com.metawebthree.event.domain.ProcurementReturnApprovedEvent;
+import com.metawebthree.event.domain.ProcurementReturnRejectedEvent;
+import com.metawebthree.event.domain.ProcurementReturnShippedEvent;
+import com.metawebthree.event.domain.ProcurementReturnConfirmedEvent;
+import com.metawebthree.event.domain.ProcurementReturnCompletedEvent;
+import com.metawebthree.event.domain.ProcurementReturnCancelledEvent;
 import com.metawebthree.event.domain.LogisticsCreatedEvent;
 import com.metawebthree.event.domain.LogisticsTrackingUpdatedEvent;
 import com.metawebthree.event.domain.LogisticsDispatchedEvent;
@@ -46,11 +70,11 @@ public enum EventType {
     CART_ITEM_REMOVED("cart.item_removed"),
     CART_CLEARED("cart.cleared"),
 
-    ACCOUNT_CREATED("finance.account_created"),
+    ACCOUNT_CREATED("finance.account_created", AccountCreatedEvent.class),
     ACCOUNT_FROZEN("finance.account_frozen"),
     ACCOUNT_UNFROZEN("finance.account_unfrozen"),
     ACCOUNT_CLOSED("finance.account_closed"),
-    ACCOUNT_BALANCE_CHANGED("finance.account_balance_changed"),
+    ACCOUNT_BALANCE_CHANGED("finance.account_balance_changed", AccountBalanceChangedEvent.class),
     VOUCHER_CREATED("finance.voucher_created"),
     VOUCHER_POSTED("finance.voucher_posted"),
     VOUCHER_REVERSED("finance.voucher_reversed"),
@@ -71,23 +95,31 @@ public enum EventType {
     INVENTORY_REPORT_GENERATED("reporting.inventory_report_generated"),
     FINANCIAL_REPORT_GENERATED("reporting.financial_report_generated"),
 
-    PROCUREMENT_CREATED("procurement.created"),
-    PROCUREMENT_APPROVED("procurement.approved"),
-    PROCUREMENT_REJECTED("procurement.rejected"),
-    PROCUREMENT_COMPLETED("procurement.completed"),
-    PROCUREMENT_CANCELLED("procurement.cancelled"),
+    PROCUREMENT_CREATED("procurement.created", ProcurementCreatedEvent.class),
+    PROCUREMENT_APPROVED("procurement.approved", ProcurementApprovedEvent.class),
+    PROCUREMENT_REJECTED("procurement.rejected", ProcurementRejectedEvent.class),
+    PROCUREMENT_COMPLETED("procurement.completed", ProcurementCompletedEvent.class),
+    PROCUREMENT_CANCELLED("procurement.cancelled", ProcurementCancelledEvent.class),
+    PROCUREMENT_RETURN_CREATED("procurement.return.created", ProcurementReturnCreatedEvent.class),
+    PROCUREMENT_RETURN_SUBMITTED("procurement.return.submitted", ProcurementReturnSubmittedEvent.class),
+    PROCUREMENT_RETURN_APPROVED("procurement.return.approved", ProcurementReturnApprovedEvent.class),
+    PROCUREMENT_RETURN_REJECTED("procurement.return.rejected", ProcurementReturnRejectedEvent.class),
+    PROCUREMENT_RETURN_SHIPPED("procurement.return.shipped", ProcurementReturnShippedEvent.class),
+    PROCUREMENT_RETURN_CONFIRMED("procurement.return.confirmed", ProcurementReturnConfirmedEvent.class),
+    PROCUREMENT_RETURN_COMPLETED("procurement.return.completed", ProcurementReturnCompletedEvent.class),
+    PROCUREMENT_RETURN_CANCELLED("procurement.return.cancelled", ProcurementReturnCancelledEvent.class),
 
-    SUPPLIER_CREATED("supplier.created"),
-    SUPPLIER_UPDATED("supplier.updated"),
-    SUPPLIER_ASSESSMENT_CHANGED("supplier.assessment_changed"),
-    SUPPLIER_STATUS_CHANGED("supplier.status_changed"),
+    SUPPLIER_CREATED("supplier.created", SupplierCreatedEvent.class),
+    SUPPLIER_UPDATED("supplier.updated", SupplierUpdatedEvent.class),
+    SUPPLIER_ASSESSMENT_CHANGED("supplier.assessment_changed", SupplierAssessmentChangedEvent.class),
+    SUPPLIER_STATUS_CHANGED("supplier.status_changed", SupplierStatusChangedEvent.class),
 
-    WAREHOUSE_CREATED("warehouse.created"),
-    WAREHOUSE_STOCK_IN("warehouse.stock_in"),
-    WAREHOUSE_STOCK_OUT("warehouse.stock_out"),
+    WAREHOUSE_CREATED("warehouse.created", WarehouseCreatedEvent.class),
+    WAREHOUSE_STOCK_IN("warehouse.stock_in", WarehouseStockInEvent.class),
+    WAREHOUSE_STOCK_OUT("warehouse.stock_out", WarehouseStockOutEvent.class),
     WAREHOUSE_TRANSFER("warehouse.transfer"),
-    INBOUND_ORDER_CREATED("warehouse.inbound_created"),
-    INBOUND_ORDER_COMPLETED("warehouse.inbound_completed"),
+    INBOUND_ORDER_CREATED("warehouse.inbound_created", InboundOrderCreatedEvent.class),
+    INBOUND_ORDER_COMPLETED("warehouse.inbound_completed", InboundOrderCompletedEvent.class),
 
     LOGISTICS_CREATED("logistics.created", LogisticsCreatedEvent.class),
     LOGISTICS_TRACKING_UPDATED("logistics.tracking_updated", LogisticsTrackingUpdatedEvent.class),
