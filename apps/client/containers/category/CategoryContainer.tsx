@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { categoryApi } from '@/api/generated';
 import type { ProductCategory } from '@/src/generated/api/models/ProductCategory';
 
@@ -37,6 +39,7 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
   const [secondaryCategories, setSecondaryCategories] = useState<CategoryVM[]>([]);
   const [selectedMainCategoryId, setSelectedMainCategoryId] = useState<number | null>(null);
   const requestIdRef = useRef(0)
+  const { t } = useTranslation()
 
   const fetchChildren = useCallback(async (parentId: number) => {
     const response = await categoryApi.viewChildren({ parentId });
@@ -50,10 +53,13 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
       .then(categories => {
         if (requestId === requestIdRef.current) setSecondaryCategories(categories)
       })
-      .catch(() => {
-        if (requestId === requestIdRef.current) setSecondaryCategories([])
+      .catch((error: unknown) => {
+        if (requestId !== requestIdRef.current) return
+        console.error('Failed to load secondary categories:', error)
+        setSecondaryCategories([])
+        Alert.alert(t('common.error'), t('category.load_failed'))
       });
-  }, [fetchChildren]);
+  }, [fetchChildren, t]);
 
   useEffect(() => {
     const requestId = ++requestIdRef.current
@@ -71,11 +77,13 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
         setSelectedMainCategoryId(firstId)
         const second = await fetchChildren(firstId)
         if (requestId === requestIdRef.current) setSecondaryCategories(second)
-      } catch {
+      } catch (error: unknown) {
         if (requestId !== requestIdRef.current) return
+        console.error('Failed to initialize categories:', error)
         setPrimaryCategories([])
         setSecondaryCategories([])
         setSelectedMainCategoryId(null)
+        Alert.alert(t('common.error'), t('category.load_failed'))
       }
     }
     void init()
