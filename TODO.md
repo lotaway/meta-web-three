@@ -201,6 +201,7 @@
 - 已修复（client/auth）：首页与商品关联推荐不再以固定用户 ID `1` 代替游客身份；未登录时首页回退普通热销商品，关联推荐不发起要求 userId 的个性化 GraphQL 请求，点击行为也仅对真实登录用户记录。PR #347 已合并。
 - 已重构（client/icons）：`ProfileMenuCell` 图标参数改用 `IconSymbolName`，移除 `as any`；补齐 profile/home/category、搜索、购物车、Passkey、位置、评分等 Android Material Icons 映射，使 Android 与 iOS 使用的 SF Symbol 名称保持一致。PR #348 已合并。
 - 已重构（client/recommendations）：关联商品组件从 GraphQL `recommendationsByScene` 结果推导推荐项类型，移除 `any` 状态/props 和响应强制断言，并过滤 nullable item 后再渲染。PR #349 已合并。
+- 已重构（client/comments）：商品评论组件的 comment DTO 从生成 API 返回类型推导，评论状态/子组件/主题参数不再使用 `any`；新增 chatbubble 与 star 图标映射。PR #346 已合并。
 - 已重构（client/recommendations）：首页推荐项类型从 GraphQL mutation 返回结构推导，移除 `any` payload/item 映射并过滤 nullable item，映射统一通过 `toRecommendationProductItem` 完成。PR #350 已合并。
 - 已修复（client/icons）：通知页使用的 `gear`、`shippingbox`、`tag.fill`、`bell`、`bell.fill`、`bell.slash`、`chevron.left` 增加明确 Material Icons 映射；通知图标改用 `IconSymbolName`，服务端传入未知图标时回退到通知类型默认图标，移除两处 `as any`。PR #343 已合并；重复 PR #342 已关闭。
   - 已完成：删除 8 个无引用文件（死组件 `components/product/SKUSelector.tsx` 旧版 + 5 个 Expo 模板残留 Collapsible/ExternalLink/HelloWave/ParallaxScrollView + 2 个 OrderSignature Demo/Beta + 引用旧组件的 `[id].tsx.backup`）；client tsc 0 错误、Jest 14 suites/125 tests 全通过。（e49a6beb）
