@@ -130,7 +130,7 @@ export function getLocationRecommendationAPI(warehouseId: number, params: Record
   })
 }
 
-export function getDemandForecastAPI(warehouseId: number, params: { skuCode?: string; days?: number }) {
+export function getDemandForecastAPI(warehouseId: number, params: { historicalData?: string; days?: number }) {
   return http<{ forecasts: DemandForecast }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/demand-forecast`,
     method: 'get',
@@ -138,7 +138,7 @@ export function getDemandForecastAPI(warehouseId: number, params: { skuCode?: st
   })
 }
 
-export function getRestockSuggestionAPI(warehouseId: number, params: { skuCode?: string }) {
+export function getRestockSuggestionAPI(warehouseId: number, params: { currentStock?: number; dailyConsumption?: number }) {
   return http<{ suggestions: RestockSuggestion }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/restock-suggestion`,
     method: 'get',
@@ -146,7 +146,7 @@ export function getRestockSuggestionAPI(warehouseId: number, params: { skuCode?:
   })
 }
 
-export function detectAnomaliesAPI(warehouseId: number, params: { startDate?: string; endDate?: string }) {
+export function detectAnomaliesAPI(warehouseId: number, params: { sensorData?: string }) {
   return http<{ anomalies: WarehouseAnomaly }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/anomaly-detection`,
     method: 'get',
