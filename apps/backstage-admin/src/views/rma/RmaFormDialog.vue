@@ -88,7 +88,7 @@ const removeItem = (index: number) => {
   <el-dialog
     :model-value="props.visible"
     :title="props.title"
-    width="700px"
+    width="min(700px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="emit('update:visible', $event)"
   >
