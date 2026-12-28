@@ -1,5 +1,4 @@
 import http, { downloadBlob } from '@/utils/http'
-import type { CommonResult } from '@/types/common'
 
 export interface AccountBalanceItem {
   id: number
