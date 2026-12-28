@@ -1,4 +1,4 @@
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { apiClient } from './client'
 import { ApiError, isApiError, getErrorMessage } from "./errors"
 
@@ -62,21 +62,24 @@ function applyApiFailure<T>(
 function useApiExecute<T>(
   apiCall: (...args: unknown[]) => Promise<T>,
   options: UseApiOptions<T>,
-  setState: Dispatch<SetStateAction<UseApiState<T>>>
+  setState: Dispatch<SetStateAction<UseApiState<T>>>,
+  requestId: React.MutableRefObject<number>
 ) {
   return useCallback(
     async (...args: unknown[]): Promise<T | null> => {
+      const currentRequestId = ++requestId.current
+      const isCurrent = () => currentRequestId === requestId.current
       setState((prev) => ({ ...prev, loading: true, error: null }))
       try {
         const result = await apiCall(...args)
-        applyApiSuccess<T>(setState, options, result)
+        if (isCurrent()) applyApiSuccess<T>(setState, options, result)
         return result
-      } catch (error) {
-        applyApiFailure(setState, options, error)
+      } catch (error: unknown) {
+        if (isCurrent()) applyApiFailure(setState, options, error)
         return null
       }
     },
-    [apiCall, options]
+    [apiCall, options, requestId]
   )
 }
 
@@ -85,8 +88,15 @@ export function useApi<T>(
   options: UseApiOptions<T> = {}
 ): UseApiReturn<T> {
   const [state, setState] = useState<UseApiState<T>>(() => createInitialApiState<T>())
-  const execute = useApiExecute<T>(apiCall, options, setState)
-  const reset = useCallback(() => setState(createInitialApiState<T>()), [])
+  const requestId = useRef(0)
+  useEffect(() => () => {
+    requestId.current += 1
+  }, [])
+  const execute = useApiExecute<T>(apiCall, options, setState, requestId)
+  const reset = useCallback(() => {
+    requestId.current += 1
+    setState(createInitialApiState<T>())
+  }, [])
 
   return { ...state, execute, reset }
 }
@@ -99,7 +109,7 @@ export function createApiCaller<T extends (...args: unknown[]) => Promise<unknow
       try {
         const result = await apiCall(...args)
         return result as Awaited<ReturnType<T>>
-      } catch (error) {
+      } catch (error: unknown) {
         console.error('API Error:', getErrorMessage(error))
         return null
       }
