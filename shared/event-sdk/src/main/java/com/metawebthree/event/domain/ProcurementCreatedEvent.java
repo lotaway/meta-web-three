@@ -14,5 +14,5 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class ProcurementCreatedEvent extends BaseEvent {
     private String orderNo;
-        private String supplierCode;
+    private String supplierCode;
 }
