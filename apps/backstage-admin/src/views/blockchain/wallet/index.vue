@@ -1,4 +1,4 @@
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { Search, Plus, View, Lock, Unlock, Money } from '@element-plus/icons-vue'
 import { formatDateTime } from '@/utils/datetime'
 import type { Wallet, WalletTransaction } from '@/apis/wallet'
