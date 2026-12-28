@@ -18,7 +18,33 @@ export interface AICapability {
   type: string
   description: string
   enabled: boolean
-  config?: Record<string, any>
+  config?: Record<string, unknown>
+}
+
+export interface LocationRecommendation {
+  locationId: number
+  score: number
+  reason: string
+}
+
+export interface DemandForecast {
+  date: string
+  quantity: number
+  confidence: number
+}
+
+export interface RestockSuggestion {
+  skuCode: string
+  quantity: number
+  urgency: string
+}
+
+export interface WarehouseAnomaly {
+  id: number
+  type: string
+  description: string
+  severity: string
+  detectedAt: string
 }
 
 export interface WarehouseQueryParam {
@@ -90,8 +116,8 @@ export function enableAICapabilityAPI(id: number, enabled: boolean) {
   })
 }
 
-export function getLocationRecommendationAPI(warehouseId: number, params: Record<string, any>) {
-  return http<{ recommendations: Array<{ locationId: number; score: number; reason: string }> }>({
+export function getLocationRecommendationAPI(warehouseId: number, params: Record<string, unknown>) {
+  return http<{ recommendations: LocationRecommendation[] }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/location-recommendation`,
     method: 'get',
     params
@@ -99,7 +125,7 @@ export function getLocationRecommendationAPI(warehouseId: number, params: Record
 }
 
 export function getDemandForecastAPI(warehouseId: number, params: { skuCode?: string; days?: number }) {
-  return http<{ forecasts: Array<{ date: string; quantity: number; confidence: number }> }>({
+  return http<{ forecasts: DemandForecast[] }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/demand-forecast`,
     method: 'get',
     params
@@ -107,7 +133,7 @@ export function getDemandForecastAPI(warehouseId: number, params: { skuCode?: st
 }
 
 export function getRestockSuggestionAPI(warehouseId: number, params: { skuCode?: string }) {
-  return http<{ suggestions: Array<{ skuCode: string; quantity: number; urgency: string }> }>({
+  return http<{ suggestions: RestockSuggestion[] }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/restock-suggestion`,
     method: 'get',
     params
@@ -115,7 +141,7 @@ export function getRestockSuggestionAPI(warehouseId: number, params: { skuCode?:
 }
 
 export function detectAnomaliesAPI(warehouseId: number, params: { startDate?: string; endDate?: string }) {
-  return http<{ anomalies: Array<{ id: number; type: string; description: string; severity: string; detectedAt: string }> }>({
+  return http<{ anomalies: WarehouseAnomaly[] }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/anomaly-detection`,
     method: 'get',
     params
