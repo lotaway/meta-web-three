@@ -42,6 +42,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { getProductionAnalytics, getYieldRate, getOeeAnalysis } from '@/apis/bi'
 import type { YieldRate, OeeAnalysis } from '@/apis/bi'
 
@@ -68,21 +69,21 @@ async function loadProductionMeta() {
       defectCount: p.defectCount || 0,
       yieldRate: p.yieldRate ?? 0,
     }
-  } catch (e) { console.error(e); ElMessage.error('Failed to load production data') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadYield() {
   try {
     const res = await getYieldRate()
     yieldRows.value = res.data || []
-  } catch (e) { console.error(e); ElMessage.error('Failed to load yield rate') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadOee() {
   try {
     const res = await getOeeAnalysis()
     oeeRows.value = res.data || []
-  } catch (e) { console.error(e); ElMessage.error('Failed to load OEE analysis') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadData() {
