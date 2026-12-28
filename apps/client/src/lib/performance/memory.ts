@@ -25,12 +25,17 @@ export interface MemoryInfo {
   usedJSHeapSize: number
 }
 
-export function getMemoryInfo(): MemoryInfo | null {
-  if (typeof window === 'undefined' || !(window as any).performance?.memory) {
-    return null
+declare global {
+  interface Performance {
+    memory?: MemoryInfo
   }
+}
 
-  const memory = (window as any).performance.memory
+export function getMemoryInfo(): MemoryInfo | null {
+  if (typeof window === 'undefined') return null
+
+  const memory = window.performance.memory
+  if (!memory) return null
   return {
     jsHeapSizeLimit: memory.jsHeapSizeLimit,
     totalJSHeapSize: memory.totalJSHeapSize,
