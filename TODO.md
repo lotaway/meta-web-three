@@ -485,7 +485,7 @@
 - 已修复（digital-twin/event-publisher）：Kafka publisher 改为注入共享 ObjectMapper，事件序列化失败及同步 send 异常均向调用方报告；异步 future 失败通过回调记录异常上下文；保留旧签名重载以兼容现有调用和测试源码。
 - 已修复：每次数字孪生命令先生成一次 eventId/timestamp，再将同一事件 payload 发往 WebSocket 与 Kafka；`DigitalTwinEventPayload.of` 对已有元数据使用 putIfAbsent，避免跨传输生成不同事件身份。
 - 已实现（event-sdk）：通用 `KafkaEventConsumer` 增加 3 次有界消费尝试、指数退避和同类 listener 的 DLT handler；DLT 日志仅记录 topic、错误和 payload hash，避免将事件正文中的用户数据写入日志。
-- 遗留（MEDIUM）：79 个 `EventType` 常量目前已有 50 个专用 payload DTO；其余事件通过 `BaseEvent.additionalProperties` 保留动态字段，尚未获得编译期 schema 校验。已确认并类型化仓储/供应链/财务账户/推荐/DOM 的仓库内真实 publisher；MES 命令事件已改为事务 outbox。剩余常量需先确认是否仍是有效契约，再按真实 publisher 补 DTO。数字孪生前端目前处理 9 类设备/车间/产线/告警/产量事件，相关页面状态直接由 WebSocket 更新；仓储/库存事件尚无对应前端消费者，`apps/client` 仍无事件消费者，需先明确商城客户端实际需要订阅的事件范围。Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
+- 遗留（MEDIUM）：80 个 `EventType` 常量目前已有 50 个专用 payload DTO；其余事件通过 `BaseEvent.additionalProperties` 保留动态字段，尚未获得编译期 schema 校验。已确认并类型化仓储/供应链/财务账户/推荐/DOM 的仓库内真实 publisher；MES 命令事件已改为事务 outbox。剩余常量需先确认是否仍是有效契约，再按真实 publisher 补 DTO。数字孪生前端目前处理 9 类设备/车间/产线/告警/产量事件，相关页面状态直接由 WebSocket 更新；仓储/库存事件尚无对应前端消费者，`apps/client` 仍无事件消费者，需先明确商城客户端实际需要订阅的事件范围。Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
 
 
 ### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
