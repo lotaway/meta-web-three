@@ -199,8 +199,8 @@ const handleSave = async () => {
     }
     dialogVisible.value = false
     fetchContacts()
-  } catch (e) {
-    console.error('Failed to save contact:', e)
+  } catch (error: unknown) {
+    console.error('Failed to save contact:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -210,8 +210,8 @@ const handleDelete = async (id: number) => {
     await deleteContact(id)
     ElMessage.success(t('message.deleteSuccess'))
     fetchContacts()
-  } catch (e) {
-    console.error('Failed to delete contact:', e)
+  } catch (error: unknown) {
+    console.error('Failed to delete contact:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
