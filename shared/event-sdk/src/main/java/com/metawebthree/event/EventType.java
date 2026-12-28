@@ -32,6 +32,9 @@ import com.metawebthree.event.domain.RecommendationGeneratedEvent;
 import com.metawebthree.event.domain.RecommendationBehaviorRecordedEvent;
 import com.metawebthree.event.domain.RecommendationRuleCreatedEvent;
 import com.metawebthree.event.domain.RecommendationRuleActivatedEvent;
+import com.metawebthree.event.domain.DomOrderCreatedEvent;
+import com.metawebthree.event.domain.DomOrderSourcedEvent;
+import com.metawebthree.event.domain.DomOrderFulfilledEvent;
 import com.metawebthree.event.domain.LogisticsCreatedEvent;
 import com.metawebthree.event.domain.LogisticsTrackingUpdatedEvent;
 import com.metawebthree.event.domain.LogisticsDispatchedEvent;
@@ -83,6 +86,9 @@ public enum EventType {
     RECOMMENDATION_BEHAVIOR_RECORDED("recommendation.behavior.recorded", RecommendationBehaviorRecordedEvent.class),
     RECOMMENDATION_RULE_CREATED("recommendation.rule.created", RecommendationRuleCreatedEvent.class),
     RECOMMENDATION_RULE_ACTIVATED("recommendation.rule.activated", RecommendationRuleActivatedEvent.class),
+    DOM_ORDER_CREATED("dom.order.created", DomOrderCreatedEvent.class),
+    DOM_ORDER_SOURCED("dom.order.sourced", DomOrderSourcedEvent.class),
+    DOM_ORDER_FULFILLED("dom.order.fulfilled", DomOrderFulfilledEvent.class),
     VOUCHER_CREATED("finance.voucher_created"),
     VOUCHER_POSTED("finance.voucher_posted"),
     VOUCHER_REVERSED("finance.voucher_reversed"),
