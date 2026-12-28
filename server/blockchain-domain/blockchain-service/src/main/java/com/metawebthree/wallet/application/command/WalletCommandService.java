@@ -4,6 +4,7 @@ import com.metawebthree.wallet.application.dto.WalletDTO;
 import com.metawebthree.wallet.domain.entity.Wallet;
 import com.metawebthree.wallet.domain.repository.WalletRepository;
 import com.metawebthree.wallet.domain.service.WalletDomainService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,8 +24,11 @@ public class WalletCommandService {
             .ifPresent(w -> { throw new IllegalStateException("Wallet already exists for this chain"); });
 
         Wallet wallet = walletDomainService.createWallet(userId, chainType, address);
-        Wallet saved = walletRepository.save(wallet);
-        return toDTO(saved);
+        try {
+            return toDTO(walletRepository.save(wallet));
+        } catch (DuplicateKeyException error) {
+            throw new IllegalStateException("Wallet already exists for this chain", error);
+        }
     }
 
     @Transactional
