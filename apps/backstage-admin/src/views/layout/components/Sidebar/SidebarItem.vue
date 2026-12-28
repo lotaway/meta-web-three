@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import type { RouteRecordExt } from '@/types/router'
 import { computed, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -28,10 +27,19 @@ const joinPath = (...parts: unknown[]): string => {
   return parts.map(p => toStr(p)).filter(Boolean).join('/')
 }
 
+interface SidebarRoute {
+  path: string
+  name?: string | symbol
+  children?: SidebarRoute[]
+  meta?: Record<string, unknown>
+  hidden?: boolean
+  alwaysShow?: boolean
+}
+
 const props = defineProps({
 
   routes: {
-    type: Array as PropType<RouteRecordExt[]>
+    type: Array as PropType<SidebarRoute[]>
   },
 
   isNest: {
@@ -50,11 +58,14 @@ interface ProcessedRoute {
 }
 
 const processedRoutes = computed((): ProcessedRoute[] => {
-  const process = (route: RouteRecordExt): ProcessedRoute => ({
-    path: toStr(route.path),
+  const process = (route: SidebarRoute): ProcessedRoute => ({
+    path: route.path,
     name: toStr(route.name),
     children: route.children?.map(process),
-    meta: route.meta as ProcessedRoute['meta'],
+    meta: {
+      title: toStr(route.meta?.title),
+      icon: toStr(route.meta?.icon),
+    },
     hidden: route.hidden,
     alwaysShow: route.alwaysShow
   })
@@ -109,7 +120,7 @@ const calcChildIndex = (parent: ProcessedRoute, child: ProcessedRoute): string =
 
         <template v-for="child in getFilteredChildren(item.children!)">
           <sidebar-item :is-nest="true" class="nest-menu" v-if="child.children && child.children.length > 0"
-            :routes="[child as any]" :key="child.path"></sidebar-item>
+            :routes="[child]" :key="child.path"></sidebar-item>
 
           <a v-else-if="child.path.startsWith('http')" :href="child.path" target="_blank" rel="noopener noreferrer"
             :aria-label="child.meta?.title ? translateTitle(child.meta.title) : undefined"
