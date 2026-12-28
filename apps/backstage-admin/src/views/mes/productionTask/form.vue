@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
@@ -124,8 +125,7 @@ const handleSubmit = async () => {
       ElMessage.success(await saveTask())
       router.back()
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } } }
-      ElMessage.error(err.response?.data?.message || t('mes.productionTask.submitFailed'))
+      ElMessage.error(getErrorMessage(error, t('mes.productionTask.submitFailed')))
     } finally {
       loading.value = false
     }
