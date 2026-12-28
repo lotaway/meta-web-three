@@ -18,7 +18,7 @@ interface ProductListProps {
 function ProductRowContent({ item, colors, onOpen }: { item: OrderItemViewModel; colors: AppColors; onOpen: () => void }) {
   return (
     <TouchableOpacity style={styles.productRowContent} onPress={onOpen} accessibilityRole="button" accessibilityLabel={item.productName}>
-      <Image source={{ uri: item.productPic || '' }} style={styles.productImage} accessibilityLabel={item.productName} />
+      <Image accessible={false} source={{ uri: item.productPic || '' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
           {item.productName}
