@@ -30,7 +30,7 @@ public abstract class AbstractAIClient implements AIClient {
                 attempts++;
                 long startTime = System.currentTimeMillis();
                 AIResponse response = doInvoke(request);
-                response.executionTimeMs = System.currentTimeMillis() - startTime;
+                response.setExecutionTimeMs(System.currentTimeMillis() - startTime);
                 return response;
             } catch (Exception e) {
                 lastException = e;
