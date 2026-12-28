@@ -25,6 +25,8 @@ export const useEquipmentStore = defineStore('equipment', () => {
   const currentEquipment = ref<Equipment | null>(null)
   const loading = ref(false)
   const total = ref(0)
+  let listRequestId = 0
+  let detailRequestId = 0
 
   const queryParams = ref({
     workshopId: '',
@@ -37,42 +39,51 @@ export const useEquipmentStore = defineStore('equipment', () => {
     status?: EquipmentStatus
     equipmentTypeCode?: string
   }) => {
+    const requestId = ++listRequestId
     loading.value = true
     try {
       const res = await getEquipmentListAPI(params)
+      if (requestId !== listRequestId) return
       const data = res.data
       equipmentList.value = data || []
       total.value = data?.length || 0
-    } catch (error) {
-      equipmentList.value = []
-      total.value = 0
+      return data || []
+    } catch (error: unknown) {
+      if (requestId === listRequestId) {
+        console.error('Failed to fetch equipment list:', error)
+        equipmentList.value = []
+        total.value = 0
+      }
+      return []
     } finally {
-      loading.value = false
+      if (requestId === listRequestId) loading.value = false
     }
   }
 
   const fetchEquipmentById = async (id: number) => {
+    const requestId = ++detailRequestId
     loading.value = true
     try {
       const res = await getEquipmentByIdAPI(id)
+      if (requestId !== detailRequestId) return null
       const data = res.data
       currentEquipment.value = data
       return data
-    } catch (error) {
-      currentEquipment.value = null
+    } catch (error: unknown) {
+      if (requestId === detailRequestId) {
+        console.error('Failed to fetch equipment detail:', error)
+        currentEquipment.value = null
+      }
       return null
     } finally {
-      loading.value = false
+      if (requestId === detailRequestId) loading.value = false
     }
   }
 
   const createEquipment = async (data: CreateEquipmentRequest) => {
     loading.value = true
     try {
-      const result = await createEquipmentAPI(data)
-      return result
-    } catch (error) {
-      throw error
+      return await createEquipmentAPI(data)
     } finally {
       loading.value = false
     }
@@ -81,10 +92,7 @@ export const useEquipmentStore = defineStore('equipment', () => {
   const updateEquipment = async (id: number, data: UpdateEquipmentRequest) => {
     loading.value = true
     try {
-      const result = await updateEquipmentAPI(id, data)
-      return result
-    } catch (error) {
-      throw error
+      return await updateEquipmentAPI(id, data)
     } finally {
       loading.value = false
     }
@@ -95,94 +103,42 @@ export const useEquipmentStore = defineStore('equipment', () => {
     try {
       await deleteEquipmentAPI(id)
       return true
-    } catch (error) {
+    } catch (error: unknown) {
+      console.error('Failed to delete equipment:', error)
       return false
     } finally {
       loading.value = false
     }
   }
 
-  const startTask = async (id: number, taskNo: string) => {
-    try {
-      const result = await startTaskAPI(id, taskNo)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const startTask = async (id: number, taskNo: string) => startTaskAPI(id, taskNo)
 
-  const completeTask = async (id: number) => {
-    try {
-      const result = await completeTaskAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const completeTask = async (id: number) => completeTaskAPI(id)
 
-  const reportBreakdown = async (id: number, reason?: string) => {
-    try {
-      const result = await reportBreakdownAPI(id, reason)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const reportBreakdown = async (id: number, reason?: string) => reportBreakdownAPI(id, reason)
 
-  const repair = async (id: number) => {
-    try {
-      const result = await repairEquipmentAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const repair = async (id: number) => repairEquipmentAPI(id)
 
-  const startMaintenance = async (id: number) => {
-    try {
-      const result = await startMaintenanceAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const startMaintenance = async (id: number) => startMaintenanceAPI(id)
 
-  const completeMaintenance = async (id: number) => {
-    try {
-      const result = await completeMaintenanceAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const completeMaintenance = async (id: number) => completeMaintenanceAPI(id)
 
-  const bindWorkstation = async (id: number, workstationId: string) => {
-    try {
-      const result = await bindWorkstationAPI(id, workstationId)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const bindWorkstation = async (id: number, workstationId: string) => bindWorkstationAPI(id, workstationId)
 
-  const unbindWorkstation = async (id: number) => {
-    try {
-      const result = await unbindWorkstationAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const unbindWorkstation = async (id: number) => unbindWorkstationAPI(id)
 
   const getStatus = async (id: number) => {
     try {
       return await getEquipmentStatusAPI(id)
-    } catch (error) {
+    } catch (error: unknown) {
+      console.error('Failed to fetch equipment status:', error)
       return null
     }
   }
 
   const reset = () => {
+    listRequestId += 1
+    detailRequestId += 1
     equipmentList.value = []
     currentEquipment.value = null
     loading.value = false
