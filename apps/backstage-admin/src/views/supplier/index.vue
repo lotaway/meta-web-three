@@ -289,7 +289,7 @@ const getLevelType = (level: string): 'success' | 'warning' | 'info' | 'danger' 
     <el-dialog
       v-model="dialogVisible"
       :title="viewMode ? t('supplier.detail') : (isEdit ? t('supplier.edit') : t('supplier.add'))"
-      width="700px"
+      width="min(700px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form v-loading="dialogLoading" :model="formData" label-width="120px">
