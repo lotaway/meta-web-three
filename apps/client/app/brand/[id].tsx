@@ -267,7 +267,6 @@ const styles = StyleSheet.create({
   headerRight: { width: 40 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   bannerImage: {
-    width: 375,
     height: 200,
   },
   brandInfo: {
@@ -321,15 +320,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   productCard: {
-    width: 169.5,
     marginHorizontal: 6,
     marginBottom: 12,
     borderRadius: 12,
     overflow: 'hidden',
   },
   productImage: {
-    width: 169.5,
-    height: 169.5,
   },
   productName: {
     fontSize: 13,
