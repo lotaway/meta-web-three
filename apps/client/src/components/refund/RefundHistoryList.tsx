@@ -16,17 +16,24 @@ const REFUND_STATUS_MAP: Record<number, { text: string; color: string }> = {
   4: { text: '已取消', color: '#8E8E93' },
 }
 
+interface RefundHistoryItem {
+  id: number | string
+  status: number
+  createTime: string
+  refundAmount: number | string
+}
+
 interface RefundHistoryListProps {
   visible: boolean
   onClose: () => void
-  refundHistory: any[]
+  refundHistory: RefundHistoryItem[]
 }
 
 function getRefundStatus(status: number, colors: AppColors) {
   return REFUND_STATUS_MAP[status] || { text: '-', color: colors.textSecondary }
 }
 
-function HistoryItem({ item, colors }: { item: any; colors: AppColors }) {
+function HistoryItem({ item, colors }: { item: RefundHistoryItem; colors: AppColors }) {
   const statusInfo = getRefundStatus(item.status, colors)
   return (
     <View style={[styles.historyItem, { borderBottomColor: colors.border }]}>
@@ -55,7 +62,7 @@ function EmptyHistory({ colors, t }: { colors: AppColors; t: Translate }) {
   )
 }
 
-function HistoryContent({ colors, t, refundHistory }: { colors: AppColors; t: Translate; refundHistory: any[] }) {
+function HistoryContent({ colors, t, refundHistory }: { colors: AppColors; t: Translate; refundHistory: RefundHistoryItem[] }) {
   if (refundHistory.length === 0) return <EmptyHistory colors={colors} t={t} />
   return (
     <FlatList
