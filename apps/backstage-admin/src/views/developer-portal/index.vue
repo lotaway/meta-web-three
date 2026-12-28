@@ -42,11 +42,17 @@ const loading = ref(false)
 const pendingDevs = ref<Developer[]>([])
 const approvedDevs = ref<Developer[]>([])
 const loadDevelopers = async () => {
+  loading.value = true
   try {
     const [p, a] = await Promise.allSettled([listPendingDevelopersAPI(), listApprovedDevelopersAPI()])
     if (p.status === 'fulfilled') pendingDevs.value = p.value.data ?? []
+    else console.error('[loadPendingDevelopers]', p.reason)
     if (a.status === 'fulfilled') approvedDevs.value = a.value.data ?? []
-  } catch (e: unknown) { console.error('[loadDevelopers]', e); ElMessage.error(t('common.loadFailed')) }
+    else console.error('[loadApprovedDevelopers]', a.reason)
+    if (p.status === 'rejected' || a.status === 'rejected') ElMessage.error(t('common.loadFailed'))
+  } finally {
+    loading.value = false
+  }
 }
 
 const approveDev = async (id: string) => {
@@ -144,7 +150,7 @@ const createOAuth = async () => {
     ElMessage.success('OAuth app created')
     oauthDialog.value = false
     loadOAuthApps(oauthForm.value.developerId)
-  } catch (_) { ElMessage.error('Failed') }
+  } catch (error: unknown) { ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 const currentUsage = ref<Record<string, unknown>>({})
