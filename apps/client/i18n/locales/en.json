@@ -558,6 +558,9 @@
     "beta_retry_label": "Try again"
   },
   "brand": {
+    "list_title": "Brands",
+    "empty": "No brands available",
+    "item_accessibility": "{{name}}, {{count}} products",
     "load_failed": "Unable to load brand details.",
     "title": "Brand details",
     "not_found": "Brand not found",
