@@ -225,6 +225,7 @@
 - 已修复（blockchain/traceability）：产品列表增加 productId 模糊筛选，列表查询与总数统计共用筛选条件；分页参数在服务端进行正数与最大 pageSize 校验。
 - 本轮上述修改均未执行构建或测试，按任务约定留待最终验证。
 - 已修复（admin/live）：直播间、主播、直播订单、直播商品和直播评论页面统一按 `CommonResult<T>` 读取响应；分页列表从 `response.data.data/total` 取值，房间详情从 `response.data` 取值，移除 5 处 `as any` 响应断言，并将直播间/主播列表 loading 状态收敛到 `finally`。本轮仅做静态代码修改，未执行构建或测试。
+- 已修复（admin/live room list）：补齐前端依赖但后端缺失的 `GET /live/room` 分页接口，支持状态/名称筛选、稳定 ID 倒序和每页最多 100 条；响应结构与管理端 `data/total` 契约一致。管理端字段同步使用后端真实 `anchorId/createTime`，不再读取不存在的 `anchorName/createdAt`。
 - 已修复（admin/AI warehouse）：移除 AI 查询接口硬编码 warehouseId=1，增加仓库 ID 输入与校验；能力 DTO 与后端 `capabilityId/capabilityName/endpoint` 契约对齐，能力启停改用字符串 ID；删除无调用方且类型错误的更新 API；补齐中英文界面文案、分项 loading、请求代次/卸载保护及能力启停防重复操作。
 - 已修复（AI warehouse backend）：AIRequest/AIResponse 改为可跨包使用的独立公开类型；补齐 Map 导入和执行耗时 setter；HTTP client 全部使用 `java.time.Duration`；AI feature 请求将 warehouseId 与查询参数序列化为 JSON，失败返回 503，成功响应按 JSON 节点返回；管理端结果 DTO 与算法 fallback 的实际对象结构对齐；预测/异常检测输入按 JSON 字段解析并拒绝缺少数据的默认结果。
 
