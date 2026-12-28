@@ -15,7 +15,7 @@
     </div>
 
     <el-row :gutter="16">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card">
           <div class="stat-icon" style="background-color: #e6f7ff;">
             <el-icon color="#1890ff"><Monitor /></el-icon>
@@ -26,7 +26,7 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card">
           <div class="stat-icon" style="background-color: #f6ffed;">
             <el-icon color="#52c41a"><CircleCheck /></el-icon>
@@ -37,7 +37,7 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card">
           <div class="stat-icon" :style="oeeColorStyle">
             <el-icon :color="oeeColor"><TrendCharts /></el-icon>
@@ -48,7 +48,7 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card">
           <div class="stat-icon" style="background-color: #fff7e6;">
             <el-icon color="#fa8c16"><ShoppingCart /></el-icon>
@@ -62,7 +62,7 @@
     </el-row>
 
     <el-row :gutter="16" style="margin-top: 16px;">
-      <el-col :span="16">
+      <el-col :xs="24" :md="16">
         <el-card shadow="hover">
           <template #header>
             <span>
@@ -121,7 +121,7 @@
         </el-card>
       </el-col>
 
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover">
           <template #header>
             <span>
