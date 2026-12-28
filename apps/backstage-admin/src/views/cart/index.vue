@@ -90,11 +90,15 @@ const submitCartItem = async () => {
 }
 
 const handleSubmit = () => {
-  if (!formData.value.productId) {
+  if (!Number.isSafeInteger(formData.value.productId) || formData.value.productId <= 0) {
     ElMessage.warning(t('cartManagement.selectProduct'))
     return
   }
-  if (formData.value.quantity <= 0) {
+  if (!Number.isSafeInteger(formData.value.productSkuId) || formData.value.productSkuId <= 0) {
+    ElMessage.warning(t('cartManagement.selectSku'))
+    return
+  }
+  if (!Number.isSafeInteger(formData.value.quantity) || formData.value.quantity <= 0) {
     ElMessage.warning(t('cartManagement.quantityPositive'))
     return
   }
@@ -103,7 +107,7 @@ const handleSubmit = () => {
 
 const handleUpdateQuantity = async (row: CartItem, quantity?: number) => {
   if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
-  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0) {
+  if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity <= 0) {
     ElMessage.warning(t('cartManagement.quantityPositive'))
     return
   }
@@ -328,7 +332,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">{{ t('common.submit') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">{{ t('cartManagement.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
