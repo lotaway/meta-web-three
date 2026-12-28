@@ -372,6 +372,8 @@ export default {
     plan: 'Plan',
     clientId: 'Client ID',
     openApiSpec: 'OpenAPI spec',
+    active: 'Active',
+    delete: 'Delete',
     statusLabel: {
       pending: 'Pending',
       approved: 'Approved',
