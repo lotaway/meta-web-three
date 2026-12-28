@@ -169,6 +169,26 @@ const handleExportTrialBalance = async () => {
 
   return {
     t,
-    
+    activeTab,
+    balanceSubTab,
+    incomeSubTab,
+    balanceDate,
+    balanceLoading,
+    balanceSheet,
+    incomeStartDate,
+    incomeEndDate,
+    incomeLoading,
+    incomeStatement,
+    trialDate,
+    trialLoading,
+    trialBalance,
+    formatNumber,
+    handleTabChange,
+    loadBalanceSheet,
+    loadIncomeStatement,
+    loadTrialBalance,
+    handleExportBalanceSheet,
+    handleExportIncomeStatement,
+    handleExportTrialBalance
   }
 }
