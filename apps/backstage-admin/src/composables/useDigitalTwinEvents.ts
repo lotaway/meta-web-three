@@ -38,6 +38,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isStatsSummary(value: unknown): value is StatsSummary {
+  return isRecord(value)
+    && typeof value.onlineDeviceCount === 'number'
+    && typeof value.activeAlertCount === 'number'
+    && typeof value.averageEfficiency === 'number'
+}
+
 function isDigitalTwinEvent(value: unknown): value is DigitalTwinEvent<Record<string, unknown>> {
   if (!isRecord(value) || !isRecord(value.data)) return false
   return Object.values(DigitalTwinEventType).some(eventType => eventType === value.type)
@@ -79,6 +86,7 @@ function isDeviceStatusChangedEvent(event: DigitalTwinEvent<Record<string, unkno
   return event.type === DigitalTwinEventType.DEVICE_STATUS_CHANGED
     && typeof event.data.deviceCode === 'string'
     && typeof event.data.status === 'string'
+    && (event.data.stats === undefined || isStatsSummary(event.data.stats))
 }
 
 function isDevicePositionUpdatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<DevicePositionUpdatedData> {
@@ -98,12 +106,14 @@ function isAlertAcknowledgedEvent(event: DigitalTwinEvent<Record<string, unknown
     && typeof event.data.status === 'string'
     && typeof event.data.acknowledgedBy === 'string'
     && typeof event.data.acknowledgedAt === 'string'
+    && (event.data.stats === undefined || isStatsSummary(event.data.stats))
 }
 
 function isAlertResolvedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<AlertResolvedData> {
   return event.type === DigitalTwinEventType.ALERT_RESOLVED
     && typeof event.data.id === 'number'
     && typeof event.data.status === 'string'
+    && (event.data.stats === undefined || isStatsSummary(event.data.stats))
 }
 
 function isAlertCreatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<AlertCreatedData> {
@@ -111,6 +121,7 @@ function isAlertCreatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): 
   return event.type === DigitalTwinEventType.ALERT_CREATED
     && typeof data.alertId === 'number'
     && ['alertCode', 'deviceCode', 'workshopId', 'level', 'type', 'title', 'description', 'status', 'occurredAt', 'createdAt'].every(key => typeof data[key] === 'string')
+    && (data.stats === undefined || isStatsSummary(data.stats))
 }
 
 function isProductionOutputEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<ProductionOutputData> {
@@ -153,6 +164,7 @@ export function useDigitalTwinEvents(
       devices.value = applyDeviceRegistered(parsed, devices.value)
     } else if (isDeviceStatusChangedEvent(parsed)) {
       devices.value = applyDeviceStatusChanged(parsed, devices.value)
+      if (parsed.data.stats) stats.value = parsed.data.stats
     } else if (isDevicePositionUpdatedEvent(parsed)) {
       devices.value = applyDevicePositionUpdated(parsed, devices.value)
     } else if (isWorkshopCreatedEvent(parsed)) {
@@ -161,10 +173,13 @@ export function useDigitalTwinEvents(
       lines.value = applyProductionLineCreated(parsed, lines.value)
     } else if (isAlertAcknowledgedEvent(parsed)) {
       alerts.value = applyAlertAcknowledged(parsed, alerts.value)
+      if (parsed.data.stats) stats.value = parsed.data.stats
     } else if (isAlertResolvedEvent(parsed)) {
       alerts.value = applyAlertResolved(parsed, alerts.value)
+      if (parsed.data.stats) stats.value = parsed.data.stats
     } else if (isAlertCreatedEvent(parsed)) {
       alerts.value = applyAlertCreated(parsed, alerts.value)
+      if (parsed.data.stats) stats.value = parsed.data.stats
     } else if (isProductionOutputEvent(parsed)) {
       stats.value = applyProductionOutput(parsed, stats.value)
     }
