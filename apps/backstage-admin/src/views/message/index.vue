@@ -261,7 +261,7 @@ onMounted(() => {
 <template>
   <div class="notification-container">
     <el-row :gutter="20" class="statistics-row">
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="statistics-card">
           <div class="statistics-content">
             <div class="statistics-label">Total Notifications</div>
@@ -269,7 +269,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="statistics-card">
           <div class="statistics-content">
             <div class="statistics-label">Unread</div>
@@ -277,7 +277,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="statistics-card">
           <div class="statistics-content">
             <div class="statistics-label">Read</div>
