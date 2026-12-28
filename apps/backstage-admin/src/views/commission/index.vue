@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import {
@@ -13,6 +14,8 @@ import {
   type CommissionRecord,
   type CommissionLedgerQuery,
 } from '@/apis/commission'
+
+const { t } = useI18n()
 
 const activeTab = ref('ledger')
 const userId = ref(0)
@@ -60,43 +63,43 @@ const queryByUser = () => {
 const handleBind = async () => {
   try {
     await bindCommissionRelationAPI({ userId: bindUserId.value, parentUserId: bindParentUserId.value })
-    ElMessage.success('Relation bound')
+    ElMessage.success(t('message.operationSuccess'))
     bindDialog.value = false
   } catch (error) {
-    ElMessage.error('Failed to bind relation')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleCalc = async () => {
   try {
     await calculateCommissionAPI(calcForm.value)
-    ElMessage.success('Commission calculated')
+    ElMessage.success(t('message.operationSuccess'))
     calcDialog.value = false
   } catch (error) {
-    ElMessage.error('Failed to calculate commission')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleSettle = async () => {
   try {
     await settleCommissionAPI({ executeBefore: executeBefore.value })
-    ElMessage.success('Settlement completed')
+    ElMessage.success(t('message.operationSuccess'))
     settleDialog.value = false
   } catch (error) {
-    ElMessage.error('Failed to settle')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleCancel = async (row: CommissionRecord) => {
   try {
-    await ElMessageBox.confirm(`Cancel commission for order ${row.orderId}?`, 'Confirm', {
+    await ElMessageBox.confirm(t('commissionMessages.cancelConfirm', { orderId: row.orderId }), t('common.confirm'), {
       confirmButtonText: 'Confirm', cancelButtonText: 'Cancel', type: 'warning',
     })
     await cancelCommissionAPI({ orderId: row.orderId })
-    ElMessage.success('Commission cancelled')
+    ElMessage.success(t('message.operationSuccess'))
     loadLedger()
   } catch (error) {
-    if (error !== 'cancel') ElMessage.error('Failed to cancel')
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('message.operationFailed'))
   }
 }
 
