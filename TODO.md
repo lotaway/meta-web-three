@@ -265,6 +265,7 @@
 - 已完成（admin/developer-portal/i18n）：开发者管理、API Key、订阅、OAuth App、用量统计和文档页的标签、列标题、表单、确认提示、状态及操作反馈接入中英文 locale；未再保留硬编码英文用户可见文案。
 - 已修复（client/order-detail）：订单详情路由 ID 改为处理 string/string[]/undefined 并校验正整数，非法参数不再发起请求；详情请求增加代次保护，切换订单或卸载后忽略迟到响应，避免旧订单覆盖当前页面。未执行构建或测试。
 - 已修复（client/refund）：退款页订单 ID 改为严格解析正整数，非法参数不再拼接 NaN 请求；订单与退款记录加载增加请求代次保护，忽略切换订单后的迟到响应；补齐加载失败、相册权限、图片选择、图片数量限制及退款原因的中英文 i18n；图片权限/选择异常增加兜底反馈；修复退款原因索引为 0 时被误判为未选择的问题。未执行构建或测试。
+- 已重构（client/refund）：将退款路由 ID 解析、订单请求、退款记录映射和 payload 构建抽取到 `refund.helpers.ts`；页面文件从超过 500 行收敛到 480 行，helper 45 行，均符合单文件长度限制。未执行构建或测试。
 - 已重构（admin/sidebar）：新增递归 SidebarRoute 类型，显式规范化 route metadata，移除嵌套菜单的 `child as any`。PR #371 已合并，过期 PR #370 已关闭。
 - 已修复（admin/scheduling）：移除排程和资源表单的硬编码 `Workshop-001`，前/后向排程与资源保存必须显式选择车间，并补充中英文错误提示。PR #372 已合并。
 - 已重构（admin/review/settlement）：review 和 settlement 错误处理统一使用 `unknown`，review 使用共享错误消息规范化器；库存 ABC 查询参数改用 `classifyInventoryAPI` 的精确字段类型。PR #369 已合并。
