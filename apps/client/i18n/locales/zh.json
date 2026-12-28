@@ -541,6 +541,7 @@
     "missing_user": "请先登录再注册 Passkey",
     "missing_registration_options": "获取 Passkey 注册选项失败",
     "missing_authentication_challenge": "获取 Passkey 认证 challenge 失败",
+    "invalid_payload": "Passkey 服务返回了无效数据",
     "register_prompt": "请先输入用户名再注册 Passkey",
     "register_input_label": "用于标识该凭证的用户名",
     "unsupported": "设备不支持 Passkey，需要 iOS 16 或更高版本",
