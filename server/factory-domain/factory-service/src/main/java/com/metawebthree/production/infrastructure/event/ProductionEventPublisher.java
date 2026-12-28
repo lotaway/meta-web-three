@@ -1,5 +1,7 @@
 package com.metawebthree.production.infrastructure.event;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
 import com.metawebthree.production.domain.entity.ProductionOrder;
 import com.metawebthree.production.domain.entity.WorkStation;
@@ -8,73 +10,86 @@ import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
 @Component
 public class ProductionEventPublisher {
     private static final Logger logger = LoggerFactory.getLogger(ProductionEventPublisher.class);
-    
-    private final KafkaTemplate<String, String> kafkaTemplate;
 
-    public ProductionEventPublisher(KafkaTemplate<String, String> kafkaTemplate) {
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ObjectMapper objectMapper;
+
+    public ProductionEventPublisher(KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper) {
         this.kafkaTemplate = kafkaTemplate;
+        this.objectMapper = objectMapper;
     }
 
     public void publishOrderCreated(ProductionOrder order) {
-        String message = String.format("{\"event\":\"%s\",\"orderCode\":\"%s\",\"productCode\":\"%s\"}",
-            EventType.ORDER_CREATED.name(), order.getOrderCode(), order.getProductCode());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published ORDER_CREATED event for: {}", order.getOrderCode());
+        publish(EventType.ORDER_CREATED.name(), order.getOrderCode(),
+            payload("orderCode", order.getOrderCode(), "productCode", order.getProductCode()));
     }
 
     public void publishOrderScheduled(ProductionOrder order) {
-        String message = String.format("{\"event\":\"ORDER_SCHEDULED\",\"orderCode\":\"%s\",\"line\":\"%s\"}",
-            order.getOrderCode(), order.getProductionLineCode());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published ORDER_SCHEDULED event for: {}", order.getOrderCode());
+        publish("ORDER_SCHEDULED", order.getOrderCode(),
+            payload("orderCode", order.getOrderCode(), "line", order.getProductionLineCode()));
     }
 
     public void publishProductionStarted(ProductionOrder order) {
-        String message = String.format("{\"event\":\"PRODUCTION_STARTED\",\"orderCode\":\"%s\"}", order.getOrderCode());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published PRODUCTION_STARTED event for: {}", order.getOrderCode());
+        publish("PRODUCTION_STARTED", order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionPaused(ProductionOrder order) {
-        String message = String.format("{\"event\":\"PRODUCTION_PAUSED\",\"orderCode\":\"%s\"}", order.getOrderCode());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published PRODUCTION_PAUSED event for: {}", order.getOrderCode());
+        publish("PRODUCTION_PAUSED", order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionResumed(ProductionOrder order) {
-        String message = String.format("{\"event\":\"PRODUCTION_RESUMED\",\"orderCode\":\"%s\"}", order.getOrderCode());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published PRODUCTION_RESUMED event for: {}", order.getOrderCode());
+        publish("PRODUCTION_RESUMED", order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionCompleted(ProductionOrder order) {
-        String message = String.format("{\"event\":\"PRODUCTION_COMPLETED\",\"orderCode\":\"%s\",\"quantity\":%d}",
-            order.getOrderCode(), order.getQuantityCompleted());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published PRODUCTION_COMPLETED event for: {}", order.getOrderCode());
+        publish("PRODUCTION_COMPLETED", order.getOrderCode(),
+            payload("orderCode", order.getOrderCode(), "quantity", order.getQuantityCompleted()));
     }
 
     public void publishOrderCancelled(ProductionOrder order) {
-        String message = String.format("{\"event\":\"%s\",\"orderCode\":\"%s\"}",
-            EventType.ORDER_CANCELLED.name(), order.getOrderCode());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published ORDER_CANCELLED event for: {}", order.getOrderCode());
+        publish(EventType.ORDER_CANCELLED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishWorkStationCreated(WorkStation station) {
-        String message = String.format("{\"event\":\"STATION_CREATED\",\"stationCode\":\"%s\",\"type\":\"%s\"}",
-            station.getStationCode(), station.getStationType());
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published STATION_CREATED event for: {}", station.getStationCode());
+        publish("STATION_CREATED", station.getStationCode(),
+            payload("stationCode", station.getStationCode(), "type", station.getStationType()));
     }
 
     public void publishOrderAssignedToStation(WorkStation station, String orderCode) {
-        String message = String.format("{\"event\":\"ORDER_ASSIGNED_TO_STATION\",\"stationCode\":\"%s\",\"orderCode\":\"%s\"}",
-            station.getStationCode(), orderCode);
-        kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, message);
-        logger.info("Published ORDER_ASSIGNED_TO_STATION event: {} -> {}", orderCode, station.getStationCode());
+        publish("ORDER_ASSIGNED_TO_STATION", orderCode,
+            payload("stationCode", station.getStationCode(), "orderCode", orderCode));
+    }
+
+    private void publish(String eventType, String key, Map<String, Object> payload) {
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("event", eventType);
+        event.put("eventId", UUID.randomUUID().toString());
+        event.put("timestamp", Instant.now().toString());
+        event.putAll(payload);
+
+        try {
+            kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, key, objectMapper.writeValueAsString(event));
+            logger.info("Published production event: type={}, key={}, eventId={}", eventType, key, event.get("eventId"));
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Failed to serialize production event: " + eventType, error);
+        }
+    }
+
+    private Map<String, Object> payload(Object... entries) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        for (int i = 0; i < entries.length; i += 2) {
+            if (entries[i + 1] != null) {
+                payload.put((String) entries[i], entries[i + 1]);
+            }
+        }
+        return payload;
     }
 }
