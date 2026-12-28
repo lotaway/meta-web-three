@@ -38,14 +38,12 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   productItem: {
-    width: 169.5,
     marginBottom: 12,
     borderRadius: 8,
     overflow: 'hidden',
   },
   productImage: {
     width: '100%',
-    height: 169.5,
   },
   productInfo: {
     padding: 8,
