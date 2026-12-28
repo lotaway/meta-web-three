@@ -369,6 +369,7 @@
 - 已修复（admin/risk-control）：统计/事件列表查询失败记录 `unknown` 诊断信息；处理/忽略事件统一走状态更新流程，校验持久化 ID，区分确认取消/关闭与真实失败，写操作失败不再被空 catch 吞掉，成功后等待列表和统计刷新。未执行构建或测试。
 - 已修复（admin/PMS product category）：列表请求增加序号与卸载失效保护，旧筛选/分页响应不能覆盖新数据；查询和上下架失败记录 `unknown` 诊断信息；删除操作校验持久化 ID，移除非空断言并区分确认取消/关闭与真实失败。未执行构建或测试。
 - 已修复（admin/promotion coupons）：优惠券列表请求增加序号和卸载失效保护，快速筛选/翻页时旧响应不再覆盖当前数据；删除校验持久化 ID，移除非空断言并区分确认取消/关闭与真实失败；删除和保存等待列表刷新，异常明确使用 `unknown` 并记录诊断日志。未执行构建或测试。
+- 已修复（admin/PMS product info form）：分类/品牌选项并行加载并分别处理异常；级联选项过滤无效持久化 ID，移除分类/品牌 ID 非空断言；编辑回填校验父/子分类 ID，移除无使用价值的初始化标记；表单验证消息全部接入中英文 i18n，输入框宽度改为自适应且限制最大宽度。未执行构建或测试。
 - 已修复（admin/CRM opportunities/tickets/contacts/campaigns）：移除列表操作中冗余的 `as Opportunity`、`as CustomerServiceTicket`、`as Contact`、`as Campaign`；四类列表均增加请求序号与卸载失效保护，旧请求不再覆盖新筛选/翻页结果或在卸载后更新状态；商机阶段统计也增加卸载保护。未执行构建或测试。
 - 已清理（admin/supplier/asset disposal）：供应商表格操作移除冗余 `as MallSupplier`；固定资产处置审批表单直接声明 `ApproveDisposalParams`，移除 approve/reject payload 强制断言，处置表格操作移除冗余 `as FixedAssetDisposal`。未执行构建或测试。
 - 已修复（admin/tenant）：持久化 `Tenant.id` 改为必填类型，移除租户详情、审核、禁用和店铺操作中的 ID 非空断言；店铺查询结果缺少 tenantId 时使用当前租户 ID 归一化，保存前显式校验 tenantId，移除默认店铺对象的类型断言。未执行构建或测试。
