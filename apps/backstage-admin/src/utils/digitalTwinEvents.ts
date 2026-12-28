@@ -146,9 +146,8 @@ export function applyAlertResolved(event: DigitalTwinEvent<AlertResolvedData>, a
   return alerts.filter(alert => alert.id !== event.data.id)
 }
 
-export function applyAlertCreated(event: DigitalTwinEvent<AlertCreatedData>, alerts: Alert[]): Alert[] {
-  const data = event.data
-  const alert: Alert = {
+function toAlert(data: AlertCreatedData): Alert {
+  return {
     id: data.alertId,
     alertCode: data.alertCode,
     deviceCode: data.deviceCode,
@@ -166,7 +165,11 @@ export function applyAlertCreated(event: DigitalTwinEvent<AlertCreatedData>, ale
     resolvedAt: '',
     createdAt: data.createdAt,
   }
-  if (alerts.some((item) => item.alertCode === alert.alertCode)) return alerts
+}
+
+export function applyAlertCreated(event: DigitalTwinEvent<AlertCreatedData>, alerts: Alert[]): Alert[] {
+  const alert = toAlert(event.data)
+  if (alerts.some(item => item.alertCode === alert.alertCode)) return alerts
   return [alert, ...alerts]
 }
 
