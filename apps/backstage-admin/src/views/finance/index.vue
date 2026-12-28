@@ -60,14 +60,14 @@ const {
 
       <el-tab-pane :label="t('finance.dashboard')"  name="dashboard">
         <el-row :gutter="16">
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.accounts || 0 }}</div><div class="stat-label">{{ t('finance.accounts') }}</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.vouchers || 0 }}</div><div class="stat-label">{{ t('finance.vouchers') }}</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.cashPlans || 0 }}</div><div class="stat-label">{{ t('finance.cashPlans') }}</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.budgets || 0 }}</div><div class="stat-label">{{ t('finance.budgets') }}</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.accounts || 0 }}</div><div class="stat-label">{{ t('finance.accounts') }}</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.vouchers || 0 }}</div><div class="stat-label">{{ t('finance.vouchers') }}</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.cashPlans || 0 }}</div><div class="stat-label">{{ t('finance.cashPlans') }}</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.budgets || 0 }}</div><div class="stat-label">{{ t('finance.budgets') }}</div></el-card></el-col>
         </el-row>
         <el-row :gutter="16" style="margin-top:12px">
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAr || 0 }}</div><div class="stat-label" style="color:#e6a23c">{{ t('finance.overdueAr') }}</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAp || 0 }}</div><div class="stat-label" style="color:#e6a23c">{{ t('finance.overdueAp') }}</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAr || 0 }}</div><div class="stat-label" style="color:#e6a23c">{{ t('finance.overdueAr') }}</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ dashData.overdueAp || 0 }}</div><div class="stat-label" style="color:#e6a23c">{{ t('finance.overdueAp') }}</div></el-card></el-col>
         </el-row>
       </el-tab-pane>
 
