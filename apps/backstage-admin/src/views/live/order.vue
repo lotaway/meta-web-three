@@ -35,7 +35,7 @@ const getRooms = async () => {
   try {
     const response = await getLiveRoomListAPI({ pageNum: 1, pageSize: 100 })
     if (disposed || requestId !== roomsRequestId) return
-    rooms.value = response.data.data || []
+    rooms.value = (response.data.data || []).filter(room => isValidRoomId(room.id))
   } catch (error: unknown) {
     if (disposed || requestId !== roomsRequestId) return
     console.error('Failed to load live rooms:', error)
