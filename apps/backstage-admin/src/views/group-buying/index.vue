@@ -351,7 +351,7 @@ onMounted(() => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form ref="activityFormRef" :model="activityForm" label-width="140px" :rules="activityRules">
         <el-form-item :label="t('groupBuying.activityName')" prop="activityName">
           <el-input v-model="activityForm.activityName" :placeholder="t('groupBuying.activityNamePlaceholder')" />
