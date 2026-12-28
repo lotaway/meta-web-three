@@ -55,6 +55,24 @@ export interface Alert {
   createdAt: string
 }
 
+export interface AlertRuleForm {
+  ruleCode: string
+  ruleName: string
+  description: string
+  deviceType: string
+  deviceCode: string
+  workshopId: string
+  metricType: string
+  operator: string
+  thresholdValue: number
+  durationSeconds: number
+  level: string
+  alertType: string
+  titleTemplate: string
+  descriptionTemplate: string
+  enabled: boolean
+}
+
 export interface AlertRule {
   id: number
   ruleCode: string
@@ -161,11 +179,11 @@ export function getAlertRuleByIdAPI(id: number) {
   return http<AlertRule>({ url: `/api/alert-rules/${id}`, method: 'get' })
 }
 
-export function createAlertRuleAPI(data: Record<string, unknown>) {
+export function createAlertRuleAPI(data: AlertRuleForm) {
   return http<AlertRule>({ url: '/api/alert-rules', method: 'post', data })
 }
 
-export function updateAlertRuleAPI(id: number, data: Record<string, unknown>) {
+export function updateAlertRuleAPI(id: number, data: AlertRuleForm) {
   return http<AlertRule>({ url: `/api/alert-rules/${id}`, method: 'put', data })
 }
 
