@@ -15,7 +15,8 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useCart } from '@/hooks/useCart';
 import { API_BASE_URL } from '@/api/generated';
-import { ProductDetailContainer } from '@/containers/product/ProductDetailContainer';
+import { ProductDetailContainer, type ProductDetailContainerState } from '@/containers/product/ProductDetailContainer';
+import type { ProductDetailVM } from '@/adapters/productAdapter';
 import { recommendationHooks } from '@/lib/api/graphql-hooks';
 import { useAuth } from '@/contexts/AuthContext';
 import RenderHTML from 'react-native-render-html';
@@ -29,10 +30,16 @@ type RouteId = string | string[] | undefined;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type AppColors = typeof Colors.light;
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
-type SetFlashInfo = React.Dispatch<React.SetStateAction<any>>;
+interface FlashInfo {
+  inFlash: true;
+  sessionId: string;
+  flashPrice: number | string;
+}
+type SetFlashInfo = React.Dispatch<React.SetStateAction<FlashInfo | null>>;
+type SKUConfirmHandler = (selectedSpecs: Record<string, string> | null, sku: SKUInfo | null, quantity: number, closeOnly: boolean) => void;
 type SkuActionType = 'cart' | 'buy';
 
-function getProductImages(productDetails: any) {
+function getProductImages(productDetails: ProductDetailVM) {
   if (!productDetails) return [];
   const albumPics = productDetails.albumPics ? productDetails.albumPics.split(',') : [];
   return [productDetails.pic, ...albumPics].filter(Boolean);
@@ -109,7 +116,7 @@ function ProductBanner({ images }: { images: string[] }) {
   );
 }
 
-function ProductDetailHTML({ contentWidth, html, colors, t }: any) {
+function ProductDetailHTML({ contentWidth, html, colors, t }: { contentWidth: number; html: string; colors: AppColors; t: Translate }) {
   return (
     <View style={styles.detailDesc}>
       <View style={styles.detailHeader}>
@@ -128,7 +135,7 @@ function ProductDetailHTML({ contentWidth, html, colors, t }: any) {
   );
 }
 
-function LoadingView({ t }: any) {
+function LoadingView({ t }: { t: Translate }) {
   return (
     <View style={[styles.container, styles.center]}>
       <Text>{t('common.loading')}</Text>
@@ -136,7 +143,7 @@ function LoadingView({ t }: any) {
   );
 }
 
-function ProductDetailBody({ productDetails, colors, t, contentWidth, productImages }: any) {
+function ProductDetailBody({ productDetails, colors, t, contentWidth, productImages }: { productDetails: ProductDetailVM; colors: AppColors; t: Translate; contentWidth: number; productImages: string[] }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false}>
       <ProductBanner images={productImages} />
@@ -149,7 +156,7 @@ function ProductDetailBody({ productDetails, colors, t, contentWidth, productIma
   );
 }
 
-function ProductDetailFooter({ colors, productDetails, flashInfo, onOpenSKU, skuSelectorVisible, skuActionType, productImages, mockSpecs, mockSKUs, onSKUConfirm }: any) {
+function ProductDetailFooter({ productDetails, flashInfo, onOpenSKU, skuSelectorVisible, skuActionType, productImages, mockSpecs, mockSKUs, onSKUConfirm }: { productDetails: ProductDetailVM; flashInfo: FlashInfo | null; onOpenSKU: (type: SkuActionType) => void; skuSelectorVisible: boolean; skuActionType: SkuActionType; productImages: string[]; mockSpecs: SpecGroup[]; mockSKUs: SKUInfo[]; onSKUConfirm: SKUConfirmHandler }) {
   return (
     <>
       <ActionButtons productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={onOpenSKU} />
@@ -162,7 +169,7 @@ function ProductDetailFooter({ colors, productDetails, flashInfo, onOpenSKU, sku
         specs={mockSpecs}
         skus={mockSKUs}
         onClose={() => onSKUConfirm(null, null, 0, true)}
-        onConfirm={(sel: any, sku: any, qty: number) => onSKUConfirm(sel, sku, qty, false)}
+        onConfirm={(sel, sku, qty) => onSKUConfirm(sel, sku, qty, false)}
         actionType={skuActionType}
       />
     </>
@@ -177,7 +184,7 @@ function useProductDetailState() {
   const { userId } = useAuth();
   const [skuSelectorVisible, setSkuSelectorVisible] = useState(false);
   const [skuActionType, setSkuActionType] = useState<SkuActionType>('cart');
-  const [flashInfo, setFlashInfo] = useState<any>(null);
+  const [flashInfo, setFlashInfo] = useState<FlashInfo | null>(null);
   return { colors, contentWidth, addItem, userId, skuSelectorVisible, setSkuSelectorVisible, skuActionType, setSkuActionType, flashInfo, setFlashInfo };
 }
 
@@ -206,7 +213,7 @@ interface SkuConfirmArgs {
   quantity: number;
   closeOnly: boolean;
   skuActionType: SkuActionType;
-  flashInfo: any;
+  flashInfo: FlashInfo | null;
   userId: ProductDetailState['userId'];
   addItem: ProductDetailState['addItem'];
   setSkuSelectorVisible: SetBoolean;
@@ -218,7 +225,7 @@ function createProductDetailHandlers(t: Translate, id: RouteId, state: ProductDe
       state.setSkuActionType(actionType);
       state.setSkuSelectorVisible(true);
     },
-    handleSKUConfirm: (_selectedSpecs: any, sku: SKUInfo | null, quantity: number, closeOnly: boolean) =>
+    handleSKUConfirm: (selectedSpecs: Record<string, string> | null, sku: SKUInfo | null, quantity: number, closeOnly: boolean) =>
       confirmSkuSelection({ t, id, sku, quantity, closeOnly, ...state }),
   };
 }
@@ -233,14 +240,14 @@ type ProductDetailLogic = ReturnType<typeof useProductDetailLogic>;
 
 interface ProductDetailContentProps extends ProductDetailLogic {
   t: Translate;
-  productDetails: any;
+  productDetails: ProductDetailVM | null;
   isPageLoading: boolean;
 }
 
 function ProductDetailReadyView(props: ProductDetailContentProps) {
   const { colors, t, contentWidth, productDetails, flashInfo, skuSelectorVisible, skuActionType, handleOpenSKU, handleSKUConfirm } = props;
   const productImages = getProductImages(productDetails);
-  const detailWithSku = productDetails as any;
+  const detailWithSku = productDetails as ProductDetailVM & { specs?: SpecGroup[]; skus?: SKUInfo[] };
   const mockSpecs: SpecGroup[] = detailWithSku?.specs || getDefaultSpecs();
   const mockSKUs: SKUInfo[] = detailWithSku?.skus || [];
   return (
