@@ -91,6 +91,8 @@ const handleReset = () => {
 }
 
 const handleAdd = () => {
+  detailRequestId += 1
+  dialogLoading.value = false
   viewMode.value = false
   formData.value = {
     id: undefined,
@@ -149,14 +151,16 @@ const handleSubmit = async () => {
       coverImage: formData.value.coverImage?.trim() || undefined,
       description: formData.value.description?.trim() || undefined
     })
+    if (disposed) return
     ElMessage.success(t('liveMessages.startRoomSuccess'))
     dialogVisible.value = false
     await getList()
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to create and start live room:', error)
     ElMessage.error(t('liveMessages.startRoomFailed'))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
@@ -165,10 +169,11 @@ const handleEndLive = async (row: LiveRoom) => {
   try {
     await confirmRoomAction(t('liveMessages.endRoomConfirm', { roomName: row.roomName }))
     await endLiveRoomAPI(row.id)
+    if (disposed) return
     ElMessage.success(t('liveMessages.endRoomSuccess'))
     await getList()
   } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
+    if (disposed || error === 'cancel' || error === 'close') return
     console.error('Failed to end live room:', error)
     ElMessage.error(t('liveMessages.endRoomFailed'))
   }
