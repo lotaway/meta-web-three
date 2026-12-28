@@ -215,6 +215,7 @@
     "review": "Review",
     "points_discount": "Points discount",
     "status_cancelled": "Cancelled",
+    "review_invalid_product": "Product information is invalid. Return to the order and try again.",
     "review_submit_success": "Your review was submitted.",
     "review_submit_failed": "Unable to submit your review. Please try again.",
     "review_image_limit": "You can upload up to 5 images.",
