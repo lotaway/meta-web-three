@@ -187,6 +187,7 @@
 - 已修复（admin/traceability）：产品和追溯 DTO 与后端实际返回字段对齐；查看追溯通过 productId 查询真实 traceId，按 traceId 读取记录和事件；验证商品时从追溯记录读取 batchNumber，不再使用列表中不存在的字段；状态筛选调整为后端支持的 ACTIVE/INACTIVE。
 - 已修复（client/home）：首页内容 props 从 `any` 改为 `MallHomeContent | null`，适配器模型使用 type-only import。
 - 已修复（client/product ids）：新增 `withRequiredId(s)` API 边界收窄工具；品牌列表、品牌详情、分类商品、搜索商品在进入 UI 前过滤无效 ID，移除对应导航路径中的非空断言；首页广告/品牌/商品/分类适配器不再用 `0` 伪造缺失 ID，商品详情缺少有效 ID 时返回空状态。
+- 已修复（client identity safety）：地址列表在 API 边界过滤缺失 ID；注册推荐人 ID 使用显式解析校验；个人中心在 `currentUser` 为空时回退访客模型，已加载子组件接收非空用户类型，passkey 登录 ID 不再使用非空断言。
 - 已修复（client/types）：性能监控的 lazy observer 参数从 `any` 改为 `Element | null`；Alipay/WeChat 支付事件 data 从 `any` 改为 `unknown`，保留 native provider 原始数据但要求调用方显式收窄。
 - 已复核（type safety）：对本轮涉及的 apps/client 与 backstage-admin TS/TSX 命中项复查后，已清理显式 `any`、`any[]` 和不必要的双重断言；剩余原生桥接边界保留 `unknown`，完整代码原则审计仍需继续检查命名、函数长度和复杂度。
 - 已重构（event code principles）：订单事件构建/Outbox 持久化、通用领域事件发布、数字孪生 Kafka 发送拆分为单一职责短函数；WebSocket 消费端按事件类型 switch 分发，移除连续长 if/else 链。仍需继续审计其他模块函数长度、共享状态和错误处理。
