@@ -1,7 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import type { PokayokeRule, RuleStatus, RuleType } from '@/apis/pokayokeRule'
+import type {
+  PokayokeRule,
+  RuleStatus,
+  RuleType,
+  CreateRuleRequest,
+  UpdateRuleRequest,
+} from '@/apis/pokayokeRule'
 import {
   getRuleListAPI,
   getRuleByIdAPI,
@@ -52,15 +58,15 @@ export const usePokayokeRuleStore = defineStore('pokayokeRule', () => {
     }
   }
 
-  async function createRule(rule: Partial<PokayokeRule>) {
-    const res = await createRuleAPI(rule as any)
+  async function createRule(rule: CreateRuleRequest) {
+    const res = await createRuleAPI(rule)
     const data = res.data
     rules.value.push(data)
     return data
   }
 
-  async function updateRule(id: number, rule: Partial<PokayokeRule>) {
-    const res = await updateRuleAPI(id, rule as any)
+  async function updateRule(id: number, rule: UpdateRuleRequest) {
+    const res = await updateRuleAPI(id, rule)
     const data = res.data
     const index = rules.value.findIndex(r => r.id === id)
     if (index !== -1) {
