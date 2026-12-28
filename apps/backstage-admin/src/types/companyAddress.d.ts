@@ -1,7 +1,7 @@
 /** Company shipping/receiving address */
 export type OmsCompanyAddress = {
   /** ID */
-  id?: number
+  id: number
   /** Address name */
   addressName: string
   /** Default shipping address: 0 -> no; 1 -> yes */
