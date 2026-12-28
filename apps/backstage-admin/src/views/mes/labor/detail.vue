@@ -54,27 +54,42 @@
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
-import { getOperatorByIdAPI } from '@/apis/labor'
+import { getOperatorByIdAPI, type Operator, type OperatorStatus, type SkillLevel } from '@/apis/labor'
+import { ElMessage } from 'element-plus'
 
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
-const operator = ref<any>(null)
+const operator = ref<Operator | null>(null)
 
-function getStatusType(s: string): 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { ACTIVE: 'success', INACTIVE: 'info', ON_LEAVE: 'warning', TERMINATED: 'danger' }
-  return map[s] || 'info'
+function getStatusType(status: OperatorStatus): 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<OperatorStatus, 'success' | 'warning' | 'info' | 'danger'> = {
+    ACTIVE: 'success',
+    INACTIVE: 'info',
+    ON_LEAVE: 'warning',
+    TERMINATED: 'danger',
+  }
+  return map[status]
 }
-function getSkillLevelType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, any> = { TRAINEE: 'info', JUNIOR: 'primary', MIDDLE: 'warning', SENIOR: 'danger', MASTER: 'success' }
-  return map[s] || 'info'
+function getSkillLevelType(level: SkillLevel): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<SkillLevel, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+    TRAINEE: 'info',
+    JUNIOR: 'primary',
+    MIDDLE: 'warning',
+    SENIOR: 'danger',
+    MASTER: 'success',
+  }
+  return map[level]
 }
 
 async function load(id: number) {
   loading.value = true
   try { const res = await getOperatorByIdAPI(id); operator.value = res.data }
-  catch { /* error */ }
+  catch (error) {
+    console.error('[loadOperator]', error)
+    ElMessage.error(t('common.loadFailed'))
+  }
   finally { loading.value = false }
 }
 function handleBack() { router.push({ name: 'labor' }) }
