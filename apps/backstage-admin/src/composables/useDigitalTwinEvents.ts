@@ -126,14 +126,10 @@ function isAlertCreatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): 
 
 function isProductionOutputEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<ProductionOutputData> {
   const data = event.data
-  const summary = data.stats
   return event.type === DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED
     && typeof data.lineCode === 'string'
     && typeof data.output === 'number'
-    && isRecord(summary)
-    && typeof summary.onlineDeviceCount === 'number'
-    && typeof summary.activeAlertCount === 'number'
-    && typeof summary.averageEfficiency === 'number'
+    && isStatsSummary(data.stats)
 }
 
 export function useDigitalTwinEvents(
