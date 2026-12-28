@@ -73,14 +73,12 @@ public class DigitalTwinEventPublisher {
         publishEvent(DigitalTwinEventType.DEVICE_REGISTERED, ".device.registered", fields);
     }
 
+    public void publishDeviceStatusChanged(Map<String, Object> fields) {
+        publishEvent(DigitalTwinEventType.DEVICE_STATUS_CHANGED, ".device.status.changed", fields);
+    }
+
     public void publishDeviceStatusChanged(String deviceCode, String status) {
-        Map<String, Object> event = new HashMap<>();
-        event.put("eventType", DigitalTwinEventType.DEVICE_STATUS_CHANGED.name());
-        event.put("deviceCode", deviceCode);
-        event.put("status", status);
-        event.put("timestamp", System.currentTimeMillis());
-        logger.info("Publishing DEVICE_STATUS_CHANGED: {} -> {}", deviceCode, status);
-        publishToKafka(topicPrefix + ".device.status.changed", event);
+        publishDeviceStatusChanged(Map.of("deviceCode", deviceCode, "status", status));
     }
 
     public void publishDevicePositionUpdated(String deviceCode, Double x, Double y, Double z, Double rotation) {
