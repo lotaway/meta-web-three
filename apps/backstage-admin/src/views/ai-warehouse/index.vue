@@ -165,7 +165,7 @@ const loadRestock = () => {
 const loadAnomalies = () => {
   const id = getWarehouseId()
   if (id === null) return
-  const values = parseNumericSeries(sensorData.value, 5)
+  const values = parseNumericSeries(sensorData.value, 5, true)
   if (!values) {
     ElMessage.warning(t('aiWarehouse.validSensorData'))
     return
@@ -180,11 +180,11 @@ const loadAnomalies = () => {
 
 const refreshAll = () => Promise.all([loadCapabilities(), loadRequests()])
 
-const parseNumericSeries = (value: string, minimumLength: number) => {
+const parseNumericSeries = (value: string, minimumLength: number, allowNegative = false) => {
   const parts = value.split(',').map(item => item.trim())
   if (parts.length < minimumLength || parts.some(item => !item)) return null
   const values = parts.map(Number)
-  return values.every(item => Number.isFinite(item) && item >= 0) ? values : null
+  return values.every(item => Number.isFinite(item) && (allowNegative || item >= 0)) ? values : null
 }
 
 const toggleCapability = async (capability: AICapability) => {
