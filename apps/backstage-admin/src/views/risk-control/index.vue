@@ -73,7 +73,8 @@ const getStatistics = async () => {
   try {
     const res = await getRiskStatisticsAPI()
     statistics.value = res.data
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to load risk statistics:', error)
     ElMessage.error(t('common.queryFailed'))
   }
 }
@@ -84,7 +85,8 @@ const getEventList = async () => {
     const res = await getRiskEventListAPI(eventQuery)
     eventList.value = res.data.list
     eventTotal.value = res.data.total
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to load risk events:', error)
     ElMessage.error(t('common.queryFailed'))
   } finally {
     loading.value = false
@@ -114,33 +116,33 @@ const handleEventView = (row: RiskEvent) => {
   eventDialogVisible.value = true
 }
 
-const handleEventProcess = async (row: RiskEvent) => {
+async function updateRiskEventStatus(row: RiskEvent, status: 1 | 2, confirmMessage: string) {
+  const eventId = row.id
+  if (typeof eventId !== 'number' || !Number.isSafeInteger(eventId) || eventId <= 0) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
-    await ElMessageBox.confirm('Mark this event as processed?', t('common.warning'), {
-      type: 'info'
-    })
-    await updateRiskEventStatusAPI(row.id!, 1)
+    await ElMessageBox.confirm(confirmMessage, t('common.warning'), { type: 'info' })
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm risk event action:', error)
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
+  try {
+    await updateRiskEventStatusAPI(eventId, status)
+    await Promise.all([getEventList(), getStatistics()])
     ElMessage.success(t('common.operationSuccess'))
-    getEventList()
-    getStatistics()
-  } catch {
-
+  } catch (error: unknown) {
+    console.error('Failed to update risk event status:', error)
+    ElMessage.error(t('common.operationFailed'))
   }
 }
 
-const handleEventIgnore = async (row: RiskEvent) => {
-  try {
-    await ElMessageBox.confirm('Ignore this event?', t('common.warning'), {
-      type: 'info'
-    })
-    await updateRiskEventStatusAPI(row.id!, 2)
-    ElMessage.success(t('common.operationSuccess'))
-    getEventList()
-    getStatistics()
-  } catch {
+const handleEventProcess = (row: RiskEvent) => updateRiskEventStatus(row, 1, 'Mark this event as processed?')
 
-  }
-}
+const handleEventIgnore = (row: RiskEvent) => updateRiskEventStatus(row, 2, 'Ignore this event?')
 
 const getRiskLevelTagType = (level: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
