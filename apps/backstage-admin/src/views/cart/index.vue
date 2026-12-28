@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Plus, Edit, Delete, Refresh, ShoppingCart } from '@element-plus/icons-vue'
+import { Plus, Delete, {{ t('cartManagement.refresh') }}, ShoppingCart } from '@element-plus/icons-vue'
 import {
   getCartListWithPromotionAPI,
   addCartItemAPI,
@@ -13,11 +13,6 @@ import {
 } from '@/apis/cart'
 
 const { t } = useI18n()
-
-const listQuery = ref({
-  pageNum: 1,
-  pageSize: 10
-})
 
 const list = ref<CartItem[]>([])
 const listLoading = ref(true)
@@ -34,16 +29,11 @@ const formData = ref({
   quantity: 1
 })
 
-const promotionTypeOptions = [
-  { label: 'Discount', value: 'discount' },
-  { label: 'Coupon', value: 'coupon' },
-  { label: 'Flash Sale', value: 'flash' }
-]
-
-const statusOptions = [
-  { label: 'Normal', value: 0 },
-  { label: 'Deleted', value: 1 }
-]
+const promotionTypeOptions = computed(() => [
+  { label: t('cartManagement.discountType'), value: 'discount' },
+  { label: t('cartManagement.couponType'), value: 'coupon' },
+  { label: t('cartManagement.flashSaleType'), value: 'flash' }
+])
 
 const totalAmount = computed(() => {
   return list.value.reduce((sum, item) => {
@@ -57,28 +47,18 @@ const totalItems = computed(() => {
   return list.value.reduce((sum, item) => sum + item.quantity, 0)
 })
 
-const handleQuery = () => {
+const handleQuery = async () => {
   listLoading.value = true
-  getCartListWithPromotionAPI()
-    .then((res) => {
-      list.value = res.data || []
-      total.value = list.value.length
-    })
-    .catch(() => {
-      list.value = []
-      total.value = 0
-    })
-    .finally(() => {
-      listLoading.value = false
-    })
-}
-
-const handleReset = () => {
-  listQuery.value = {
-    pageNum: 1,
-    pageSize: 10
+  try {
+    const res = await getCartListWithPromotionAPI()
+    list.value = res.data ?? []
+    total.value = list.value.length
+  } catch (error: unknown) {
+    console.error('Failed to load cart items:', error)
+    ElMessage.error(t('cartManagement.loadFailed'))
+  } finally {
+    listLoading.value = false
   }
-  handleQuery()
 }
 
 const handleSelectionChange = (rows: CartItem[]) => {
@@ -94,29 +74,28 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const submitCartItem = () => {
+const submitCartItem = async () => {
   dialogLoading.value = true
-  addCartItemAPI(formData.value)
-    .then((res) => {
-      ElMessage.success(t('message.operationSuccess'))
-      dialogVisible.value = false
-      handleQuery()
-    })
-    .catch(() => {
-      ElMessage.error(t('message.operationFailed'))
-    })
-    .finally(() => {
-      dialogLoading.value = false
-    })
+  try {
+    await addCartItemAPI(formData.value)
+    ElMessage.success(t('message.operationSuccess'))
+    dialogVisible.value = false
+    await handleQuery()
+  } catch (error: unknown) {
+    console.error('Failed to add cart item:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
 const handleSubmit = () => {
   if (!formData.value.productId) {
-    ElMessage.warning('Please select a product')
+    ElMessage.warning(t('cartManagement.selectProduct'))
     return
   }
   if (formData.value.quantity <= 0) {
-    ElMessage.warning('Quantity must be greater than 0')
+    ElMessage.warning(t('cartManagement.quantityPositive'))
     return
   }
   submitCartItem()
@@ -139,49 +118,53 @@ const handleUpdateQuantity = (row: CartItem, quantity: number) => {
     })
 }
 
-const deleteCartItems = (ids: number[]) => {
-  deleteCartItemsAPI(ids)
-    .then(() => {
-      ElMessage.success(t('message.operationSuccess'))
-      handleQuery()
-    })
-    .catch(() => {
-      ElMessage.error(t('message.operationFailed'))
-    })
+const deleteCartItems = async (ids: number[]) => {
+  try {
+    await deleteCartItemsAPI(ids)
+    ElMessage.success(t('message.operationSuccess'))
+    await handleQuery()
+  } catch (error: unknown) {
+    console.error('Failed to delete cart items:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
-const handleDelete = (row?: CartItem) => {
-  const ids = row ? [row.id!] : selectedRows.value.map(r => r.id!).filter(Boolean)
+const handleDelete = async (row?: CartItem) => {
+  const ids = (row ? [row.id] : selectedRows.value.map(item => item.id))
+    .filter((id): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
   if (ids.length === 0) {
-    ElMessage.warning('Please select items to delete')
+    ElMessage.warning(t('cartManagement.selectItemsToDelete'))
     return
   }
-  ElMessageBox.confirm(`Are you sure to delete ${row ? 'this item' : 'selected items'}?`, 'Warning', {
-    confirmButtonText: 'Confirm',
-    cancelButtonText: 'Cancel',
-    type: 'warning'
-  }).then(() => deleteCartItems(ids)).catch(() => {})
+  try {
+    await ElMessageBox.confirm(t('cartManagement.deleteConfirm', { count: ids.length }), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await deleteCartItems(ids)
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm cart deletion:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
-const handleClear = () => {
-  ElMessageBox.confirm(
-    'Are you sure to clear all cart items?',
-    'Warning',
-    {
-      confirmButtonText: 'Confirm',
-      cancelButtonText: 'Cancel',
+const handleClear = async () => {
+  try {
+    await ElMessageBox.confirm(t('cartManagement.clearConfirm'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
-    }
-  ).then(() => {
-    clearCartAPI()
-      .then(() => {
-        ElMessage.success(t('message.operationSuccess'))
-        handleQuery()
-      })
-      .catch(() => {
-        ElMessage.error(t('message.operationFailed'))
-      })
-  }).catch(() => {})
+    })
+    await clearCartAPI()
+    ElMessage.success(t('message.operationSuccess'))
+    await handleQuery()
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to clear cart:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 const handleRefresh = () => {
@@ -214,17 +197,17 @@ onMounted(() => {
     <div class="header">
       <h2>
         <ShoppingCart class="icon" />
-        Cart Management
+        {{ t('cartManagement.title') }}
       </h2>
       <div class="header-actions">
         <el-button type="primary" :icon="Plus" @click="handleAdd">
-          Add Item
+          {{ t('cartManagement.addItem') }}
         </el-button>
         <el-button type="danger" :icon="Delete" :disabled="selectedRows.length === 0" @click="handleDelete()">
-          Delete Selected
+          {{ t('cartManagement.deleteSelected') }}
         </el-button>
         <el-button type="warning" :icon="Refresh" @click="handleClear">
-          Clear Cart
+          {{ t('cartManagement.clearCart') }}
         </el-button>
         <el-button :icon="Refresh" @click="handleRefresh">
           Refresh
@@ -234,15 +217,15 @@ onMounted(() => {
 
     <div class="statistics">
       <el-card class="stat-card">
-        <div class="stat-label">Total Items</div>
+        <div class="stat-label">{{ t('cartManagement.totalItems') }}</div>
         <div class="stat-value">{{ totalItems }}</div>
       </el-card>
       <el-card class="stat-card">
-        <div class="stat-label">Total Amount</div>
+        <div class="stat-label">{{ t('cartManagement.totalAmount') }}</div>
         <div class="stat-value">{{ formatPrice(totalAmount) }}</div>
       </el-card>
       <el-card class="stat-card">
-        <div class="stat-label">Cart Items</div>
+        <div class="stat-label">{{ t('cartManagement.cartItems') }}</div>
         <div class="stat-value">{{ total }}</div>
       </el-card>
     </div>
@@ -256,8 +239,8 @@ onMounted(() => {
       class="cart-table"
     >
       <el-table-column type="selection" width="55" />
-      <el-table-column label="ID" prop="id" width="80" />
-      <el-table-column label="Product" min-width="200">
+      <el-table-column  :label="t('cartManagement.id')" prop="id" width="80" />
+      <el-table-column  :label="t('cartManagement.product')" min-width="200">
         <template #default="{ row }">
           <div class="product-info">
             <img v-if="row.productPic" :src="row.productPic" class="product-pic" :alt="row.productName || t('imageAlt.productImage')" />
@@ -268,13 +251,13 @@ onMounted(() => {
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="SKU Code" prop="productSkuCode" width="120" />
-      <el-table-column label="Price" width="100">
+      <el-table-column  :label="t('cartManagement.skuCode')" prop="productSkuCode" width="120" />
+      <el-table-column  :label="t('cartManagement.price')" width="100">
         <template #default="{ row }">
           {{ formatPrice(row.price) }}
         </template>
       </el-table-column>
-      <el-table-column label="Quantity" width="120">
+      <el-table-column  :label="t('cartManagement.quantity')" width="120">
         <template #default="{ row }">
           <el-input-number
             v-model="row.quantity"
@@ -285,17 +268,17 @@ onMounted(() => {
           />
         </template>
       </el-table-column>
-      <el-table-column label="Discount" width="100">
+      <el-table-column  :label="t('cartManagement.discount')" width="100">
         <template #default="{ row }">
           <span class="discount">{{ formatPrice(row.discountAmount) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="Subtotal" width="120">
+      <el-table-column  :label="t('cartManagement.subtotal')" width="120">
         <template #default="{ row }">
           <strong>{{ formatPrice((row.price - (row.discountAmount || 0)) * row.quantity) }}</strong>
         </template>
       </el-table-column>
-      <el-table-column label="Promotion" width="150">
+      <el-table-column  :label="t('cartManagement.promotion')" width="150">
         <template #default="{ row }">
           <el-tag v-if="row.promotionTag" type="warning" size="small">
             {{ row.promotionTag }}
@@ -303,22 +286,22 @@ onMounted(() => {
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="Promotion Type" width="120">
+      <el-table-column  :label="t('cartManagement.promotionType')" width="120">
         <template #default="{ row }">
           {{ getPromotionTypeLabel(row.promotionType) }}
         </template>
       </el-table-column>
-      <el-table-column label="Member" width="120">
+      <el-table-column  :label="t('cartManagement.member')" width="120">
         <template #default="{ row }">
           {{ row.memberNickname || row.memberId }}
         </template>
       </el-table-column>
-      <el-table-column label="Create Time" width="160">
+      <el-table-column  :label="t('cartManagement.createTime')" width="160">
         <template #default="{ row }">
           {{ formatDate(row.createDate) }}
         </template>
       </el-table-column>
-      <el-table-column label="Actions" width="120" fixed="right">
+      <el-table-column  :label="t('cartManagement.actions')" width="120" fixed="right">
         <template #default="{ row }">
           <el-button type="danger" size="small" :icon="Delete" @click="handleDelete(row as CartItem)">
             Delete
@@ -329,24 +312,24 @@ onMounted(() => {
 
     <el-dialog
       v-model="dialogVisible"
-      title="Add Cart Item"
+       :title="t('cartManagement.addDialogTitle')"
       width="min(500px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form :model="formData" label-width="120px">
-        <el-form-item label="Product ID" required>
-          <el-input v-model.number="formData.productId" type="number" placeholder="Enter product ID" />
+        <el-form-item  :label="t('cartManagement.productId')" required>
+          <el-input v-model.number="formData.productId" type="number"  :placeholder="t('cartManagement.enterProductId')" />
         </el-form-item>
-        <el-form-item label="SKU ID" required>
-          <el-input v-model.number="formData.productSkuId" type="number" placeholder="Enter SKU ID" />
+        <el-form-item  :label="t('cartManagement.skuId')" required>
+          <el-input v-model.number="formData.productSkuId" type="number"  :placeholder="t('cartManagement.enterSkuId')" />
         </el-form-item>
-        <el-form-item label="Quantity" required>
+        <el-form-item  :label="t('cartManagement.quantity')" required>
           <el-input-number v-model="formData.quantity" :min="1" :max="999" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">Submit</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
