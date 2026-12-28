@@ -141,7 +141,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="4">
+      <el-col :xs="12" :sm="8" :span="4">
         <el-card shadow="hover" class="statistics-card">
           <div class="statistics-content">
             <div class="statistics-label warning">Low Stock</div>
@@ -149,7 +149,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="4">
+      <el-col :xs="12" :sm="8" :span="4">
         <el-card shadow="hover" class="statistics-card">
           <div class="statistics-content">
             <div class="statistics-label danger">Overstock</div>
