@@ -182,13 +182,19 @@ function ProductGridSection({ title, subtitle, productList, colors, onProductPre
   );
 }
 
-function SectionHeader({ title, subtitle, colors }: { title: string; subtitle: string; colors: AppColors }) {
+function SectionHeader({ title, subtitle, colors, onMorePress }: { title: string; subtitle: string; colors: AppColors; onMorePress?: () => void }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.sectionTitleBox}>
         <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>{title}</Text>
         <Text style={[styles.sectionSubtitle, { color: colors.fontColorLight }]}>{subtitle}</Text>
       </View>
+      {onMorePress && (
+        <TouchableOpacity style={styles.moreBtn} onPress={onMorePress} accessibilityRole="button" accessibilityLabel={t('common.more')}>
+          <Text style={[styles.moreText, { color: colors.primary }]}>{t('common.more')}</Text>
+        </TouchableOpacity>
+      )}
     </View>
   )
 }
