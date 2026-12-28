@@ -244,6 +244,7 @@
 - 已修复（admin/traceability）：产品列表使用 `ProductInfo[]`；查看追溯时先按 productId 获取真实 traceId，再加载最新 TraceRecord，不再将 productId 冒充数字 traceId；产品 ID 搜索条件已接入 API。移除列表、行和图标的 `any`。PR #367 已合并。
 - 已重构（admin/dashboard）：BI 安全库存和生产分析状态改用 API 返回类型；客服聊天滚动容器使用 Element Plus `ElScrollbar` 实例类型与 `setScrollTop` 方法，移除 `any`。PR #368 已合并。
 - 已重构（admin/sidebar）：新增递归 SidebarRoute 类型，显式规范化 route metadata，移除嵌套菜单的 `child as any`。PR #371 已合并，过期 PR #370 已关闭。
+- 已修复（admin/scheduling）：移除排程和资源表单的硬编码 `Workshop-001`，前/后向排程与资源保存必须显式选择车间，并补充中英文错误提示。PR #372 已合并。
 - 已重构（admin/review/settlement）：review 和 settlement 错误处理统一使用 `unknown`，review 使用共享错误消息规范化器；库存 ABC 查询参数改用 `classifyInventoryAPI` 的精确字段类型。PR #369 已合并。
 - 已重构（admin/cash/user-action）：用户行为删除行按 `{ id: number }` 和已登记操作 key 定型；现金计划、转账、银行对账查询直接使用 API 的精确参数类型，移除三个 `Record<string, any>`。PR #365 已合并。
 - 已重构（admin/errors）：新增共享 `getErrorMessage(error, fallback)`；budget/RMA 与 QC trigger rule、non-conformance、inspection type、inspection plan、inspection item 的 catch 均改用 `unknown`，保留原取消处理和错误文案。PR #366 已合并。
