@@ -1,6 +1,6 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { useEffect, useState, type ReactNode } from 'react';
 import { categoryApi } from '@/api/generated';
-import { ProductCategory } from '@/src/generated/api/models/ProductCategory';
+import type { ProductCategory } from '@/src/generated/api/models/ProductCategory';
 
 export interface CategoryVM {
   id: number;
