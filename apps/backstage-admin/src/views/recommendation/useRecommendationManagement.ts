@@ -1,5 +1,6 @@
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance } from 'element-plus'
 import {
   getRecommendationRuleListAPI,
   getRecommendationStatisticsAPI,
@@ -17,6 +18,9 @@ import { t } from '@/locales'
 
 export const useRecommendationManagement = () => {
 const loading = ref(false)
+let disposed = false
+let statisticsRequestId = 0
+let ruleListRequestId = 0
 const statistics = ref({
   totalRules: 0,
   activeRules: 0,
@@ -55,7 +59,7 @@ const ruleForm = reactive<CreateRecommendationRuleParams>({
   exclusions: '',
   boostFactor: 1.0
 })
-const ruleFormRef = ref()
+const ruleFormRef = ref<FormInstance>()
 const editingId = ref<number | undefined>()
 
 const sceneOptions = [
@@ -111,24 +115,37 @@ const getTypeTagType = (type: string): 'success' | 'warning' | 'danger' | 'info'
 
 
 const getStatistics = async () => {
+  if (disposed) return
+  const requestId = ++statisticsRequestId
   try {
     const res = await getRecommendationStatisticsAPI()
-    statistics.value = res.data
-  } catch {
-    ElMessage.error(t('common.queryFailed'))
+    if (!disposed && requestId === statisticsRequestId) statistics.value = res.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === statisticsRequestId) {
+      console.error('Failed to load recommendation statistics:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
   }
 }
 
 const getRuleList = async () => {
+  if (disposed) return
+  const requestId = ++ruleListRequestId
+  const params = { ...query }
   loading.value = true
   try {
-    const res = await getRecommendationRuleListAPI(query)
-    ruleList.value = res.data.list
-    ruleTotal.value = res.data.total
-  } catch {
-    ElMessage.error(t('common.queryFailed'))
+    const res = await getRecommendationRuleListAPI(params)
+    if (!disposed && requestId === ruleListRequestId) {
+      ruleList.value = res.data.list
+      ruleTotal.value = res.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === ruleListRequestId) {
+      console.error('Failed to load recommendation rules:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === ruleListRequestId) loading.value = false
   }
 }
 
@@ -159,7 +176,7 @@ const handleAdd = () => {
     maxItems: 10,
     conditions: '',
     exclusions: '',
-    boostFactor: '1.0'
+    boostFactor: 1.0
   })
   dialogVisible.value = true
 }
@@ -170,7 +187,7 @@ const handleEdit = (row: RecommendationRule) => {
   Object.assign(ruleForm, {
     ruleName: row.ruleName,
     scene: row.scene,
-    type: row.type as string,
+    type: row.type,
     priority: row.priority,
     maxItems: row.maxItems,
     conditions: row.conditions || '',
@@ -181,37 +198,47 @@ const handleEdit = (row: RecommendationRule) => {
 }
 
 const handleDelete = async (row: RecommendationRule) => {
+  if (!row.id) return
   try {
-    await ElMessageBox.confirm('Delete this rule?', t('common.warning'), {
+    await ElMessageBox.confirm(t('recommendationPage.deleteConfirm'), t('common.warning'), {
       type: 'warning'
     })
-    await deleteRecommendationRuleAPI(row.id!)
+    await deleteRecommendationRuleAPI(row.id)
     ElMessage.success(t('common.deleteSuccess'))
     getRuleList()
     getStatistics()
-  } catch {
-    
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete recommendation rule:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
 const handleActivate = async (row: RecommendationRule) => {
+  const id = row.id
+  if (!id) return
   try {
-    await activateRecommendationRuleAPI(row.id!)
+    await activateRecommendationRuleAPI(id)
     ElMessage.success(t('common.operationSuccess'))
     getRuleList()
     getStatistics()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Recommendation rule operation failed:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
 
 const handlePause = async (row: RecommendationRule) => {
+  const id = row.id
+  if (!id) return
   try {
-    await pauseRecommendationRuleAPI(row.id!)
+    await pauseRecommendationRuleAPI(id)
     ElMessage.success(t('common.operationSuccess'))
     getRuleList()
     getStatistics()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Recommendation rule operation failed:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
@@ -228,7 +255,8 @@ const handleSubmit = async () => {
     dialogVisible.value = false
     getRuleList()
     getStatistics()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Recommendation rule operation failed:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
@@ -236,6 +264,12 @@ const handleSubmit = async () => {
 onMounted(() => {
   getStatistics()
   getRuleList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  statisticsRequestId += 1
+  ruleListRequestId += 1
 })
 
   return {
