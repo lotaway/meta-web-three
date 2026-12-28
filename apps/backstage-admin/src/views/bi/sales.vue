@@ -50,6 +50,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { getSalesTrend, getCategoryDistribution, getRegionalComparison } from '@/apis/bi'
 import type { CategoryDistribution, OlapRow } from '@/apis/bi'
 
@@ -75,14 +76,14 @@ async function loadSalesTrend() {
         date: d, amount: trend.amounts[i] || 0, orderCount: trend.orderCounts[i] || 0,
       }))
     }
-  } catch (e) { console.error(e); ElMessage.error('Failed to load sales trend') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadCategoryData() {
   try {
     const catRes = await getCategoryDistribution(dateRange.value[0]!, dateRange.value[1]!)
     categoryList.value = catRes.data || []
-  } catch (e) { console.error(e); ElMessage.error('Failed to load category distribution') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadRegionalData() {
@@ -96,7 +97,7 @@ async function loadRegionalData() {
         orderCount: (row.count as number) || 0,
       }))
     }
-  } catch (e) { console.error(e); ElMessage.error('Failed to load regional comparison') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 async function loadData() {
