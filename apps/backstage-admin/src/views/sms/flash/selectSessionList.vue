@@ -83,7 +83,7 @@ const handleShowRelation = (_index: number, row: SmsFlashPromotionSession) => {
         <el-table-column  :label="t('promotion.productCount')" align="center">
           <template #default="scope">{{ scope.row.productCount }}</template>
         </el-table-column>
-        <el-table-column  :label="t('common.actions')" align="center">
+        <el-table-column  :label="t('promotion.actions')" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleShowRelation(scope.$index, scope.row as SmsFlashPromotionSession)">{{ t('product.productList') }}
             </el-button>
