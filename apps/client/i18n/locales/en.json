@@ -426,6 +426,9 @@
   },
   "profile": {
     "nickname_guest": "Guest",
+    "passkey_security": "Passkey security authentication",
+    "passkey_login_success": "Passkey sign-in succeeded",
+    "passkey_token_saved": "Token saved",
     "vip_gold": "Gold Member",
     "vip_open_now": "Join Now",
     "vip_slogan": "mall Mobile Store",
