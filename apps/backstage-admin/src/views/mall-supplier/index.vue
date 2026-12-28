@@ -176,14 +176,15 @@ const handleSubmit = async () => {
   }
 }
 
-const runSupplierAction = async (row: MallSupplier, action: () => Promise<void>) => {
+const runSupplierAction = async (row: MallSupplier, action: (supplierId: number) => Promise<void>) => {
   if (!isValidId(row.id) || actionLoadingId.value !== null) {
     if (!isValidId(row.id)) ElMessage.warning(t('mallSupplier.invalidSupplierId'))
     return
   }
-  actionLoadingId.value = row.id
+  const supplierId = row.id
+  actionLoadingId.value = supplierId
   try {
-    await action()
+    await action(supplierId)
     if (!disposed) await getList()
   } catch (error: unknown) {
     if (disposed || isDismissed(error)) return
@@ -195,7 +196,7 @@ const runSupplierAction = async (row: MallSupplier, action: () => Promise<void>)
 }
 
 const handleSubmitVerification = (row: MallSupplier) =>
-  runSupplierAction(row, async () => {
+  runSupplierAction(row, async supplierId => {
     await ElMessageBox.confirm(
       t('mallSupplier.confirmSubmitVerification', { name: row.supplierName }),
       t('common.confirm'),
@@ -205,7 +206,7 @@ const handleSubmitVerification = (row: MallSupplier) =>
         type: 'warning'
       }
     )
-    await submitMallSupplierVerificationAPI(row.id as number)
+    await submitMallSupplierVerificationAPI(supplierId)
     ElMessage.success(t('mallSupplier.verificationSubmitted'))
   })
 
@@ -226,7 +227,7 @@ const handleVerify = (row: MallSupplier) =>
       return
     }
     await verifyMallSupplierAPI({
-      supplierId: row.id as number,
+      supplierId,
       approved: decision === 'approve',
       reason: decision === 'approve' ? t('mallSupplier.approvedByAdmin') : t('mallSupplier.rejectedByAdmin')
     })
@@ -249,13 +250,13 @@ const handleScore = (row: MallSupplier) =>
       ElMessage.warning(t('mallSupplier.invalidScoreDelta'))
       return
     }
-    await updateMallSupplierScoreAPI(row.id as number, delta)
+    await updateMallSupplierScoreAPI(supplierId, delta)
     ElMessage.success(t('mallSupplier.scoreUpdated'))
   })
 
 const handleViewPerformance = (row: MallSupplier) =>
   runSupplierAction(row, async () => {
-    const response = await getMallSupplierPerformanceAPI(row.id as number)
+    const response = await getMallSupplierPerformanceAPI(supplierId)
     const performance = response.data
     const details = [
       t('mallSupplier.performanceOrders', { count: performance.orderCount }),
