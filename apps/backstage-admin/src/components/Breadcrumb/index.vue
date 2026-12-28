@@ -2,28 +2,18 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, type RouteLocationMatched } from 'vue-router'
 import { ElBreadcrumb, ElBreadcrumbItem } from 'element-plus'
-
-// Define component name
 defineOptions({
   name: 'Breadcrumb'
 })
-
-// Explicitly register Element Plus components
 defineExpose({
   ElBreadcrumb,
   ElBreadcrumbItem
 })
-
-// Reactive data
 const levelList = ref<RouteLocationMatched[]>([])
 const route = useRoute()
-
-// Computed: only return breadcrumb items that have a title
 const visibleLevelList = computed(() => {
   return levelList.value.filter(item => item.meta?.title)
 })
-
-// Get breadcrumb path
 const getBreadcrumb = () => {
   let matched = route.matched.filter(item => item.name)
   const first = matched[0]
@@ -33,13 +23,9 @@ const getBreadcrumb = () => {
   }
   levelList.value = matched
 }
-
-// Watch route changes
 watch(route, () => {
   getBreadcrumb()
 }, { immediate: true })
-
-// Initialize
 getBreadcrumb()
 </script>
 
