@@ -24,7 +24,7 @@
       </div>
 
       <el-table v-loading="listLoading" :data="list" border stripe>
-        <el-table-column prop="id" label="ID" width="80" />
+        <el-table-column prop="id" :label="t('common.id')" width="80" />
         <el-table-column prop="name" :label="t('ums.levelName')" width="120" />
         <el-table-column prop="growthPoint" :label="t('ums.growthRequired')" width="120" />
         <el-table-column prop="defaultStatus" :label="t('ums.defaultLevel')" width="100">
@@ -34,9 +34,9 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="freeFreightPoint" label="免运费标准" width="120" />
-        <el-table-column prop="commentGrowthPoint" label="评价成长值" width="120" />
-        <el-table-column label="特权" min-width="200">
+        <el-table-column prop="freeFreightPoint"  :label="t('ums.freeFreightPoint')" width="120" />
+        <el-table-column prop="commentGrowthPoint"  :label="t('ums.commentGrowthPoint')" width="120" />
+        <el-table-column  :label="t('ums.privileges')" min-width="200">
           <template #default="{ row }">
             <el-tag v-if="row.priviledgeFreeFreight" size="small" type="success">{{ t('ums.freeShipping') }}</el-tag>
             <el-tag v-if="row.priviledgeSignIn" size="small" type="success">{{ t('mes.labor.clockIn') }}</el-tag>
@@ -46,8 +46,8 @@
             <el-tag v-if="row.priviledgeBirthday" size="small" type="success">{{ t('ums.birthday') }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="note" label="备注" min-width="150" show-overflow-tooltip />
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column prop="note"  :label="t('ums.note')" min-width="150" show-overflow-tooltip />
+        <el-table-column  :label="t('common.actions')" width="180" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="handleEdit(row as UmsMemberLevel)">{{ t('common.edit') }}</el-button>
             <el-button type="danger" link @click="handleDelete(row as UmsMemberLevel)">{{ t('common.delete') }}</el-button>
@@ -56,18 +56,18 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑会员等级' : '添加会员等级'" width="min(600px, calc(100vw - 32px))">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? t('ums.editLevel') : t('ums.addLevel')" width="min(600px, calc(100vw - 32px))">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
-        <el-form-item label="等级名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入等级名称" />
+        <el-form-item  :label="t('ums.levelName')" prop="name">
+          <el-input v-model="form.name"  :placeholder="t('ums.enterLevelName')" />
         </el-form-item>
-        <el-form-item label="成长值要求" prop="growthPoint">
+        <el-form-item  :label="t('ums.growthRequired')" prop="growthPoint">
           <el-input-number v-model="form.growthPoint" :min="0" :max="999999" />
         </el-form-item>
-        <el-form-item label="默认等级" prop="defaultStatus">
+        <el-form-item  :label="t('ums.defaultLevel')" prop="defaultStatus">
           <el-radio-group v-model="form.defaultStatus">
-            <el-radio :value="1">是</el-radio>
-            <el-radio :value="0">否</el-radio>
+            <el-radio :value="1">{{ t('role.page.yes') }}</el-radio>
+            <el-radio :value="0">{{ t('role.page.no') }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="免运费标准" prop="freeFreightPoint">
@@ -76,39 +76,39 @@
         <el-form-item label="评价成长值" prop="commentGrowthPoint">
           <el-input-number v-model="form.commentGrowthPoint" :min="0" />
         </el-form-item>
-        <el-divider>特权设置</el-divider>
-        <el-form-item label="免邮特权">
+        <el-divider>{{ t('ums.privileges') }}</el-divider>
+        <el-form-item  :label="t('ums.freeShippingPrivilege')">
           <el-switch v-model="form.priviledgeFreeFreight" :active-value="1" :inactive-value="0" />
         </el-form-item>
-        <el-form-item label="签到特权">
+        <el-form-item  :label="t('ums.signInPrivilege')">
           <el-switch v-model="form.priviledgeSignIn" :active-value="1" :inactive-value="0" />
         </el-form-item>
-        <el-form-item label="评论特权">
+        <el-form-item  :label="t('ums.commentPrivilege')">
           <el-switch v-model="form.priviledgeComment" :active-value="1" :inactive-value="0" />
         </el-form-item>
-        <el-form-item label="专享活动特权">
+        <el-form-item  :label="t('ums.activityPrivilege')">
           <el-switch v-model="form.priviledgePromotion" :active-value="1" :inactive-value="0" />
         </el-form-item>
-        <el-form-item label="会员价特权">
+        <el-form-item  :label="t('ums.memberPricePrivilege')">
           <el-switch v-model="form.priviledgeMemberPrice" :active-value="1" :inactive-value="0" />
         </el-form-item>
-        <el-form-item label="生日特权">
+        <el-form-item  :label="t('ums.birthdayPrivilege')">
           <el-switch v-model="form.priviledgeBirthday" :active-value="1" :inactive-value="0" />
         </el-form-item>
         <el-form-item label="备注">
-          <el-input v-model="form.note" type="textarea" :rows="3" placeholder="请输入备注" />
+          <el-input v-model="form.note" type="textarea" :rows="3"  :placeholder="t('ums.enterNote')" />
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="handleSubmit">{{ t('common.confirm') }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { computed, ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import {
   getMemberLevelListAPI,
@@ -133,6 +133,7 @@ const list = ref<UmsMemberLevel[]>([])
 const listLoading = ref(false)
 
 const dialogVisible = ref(false)
+const submitLoading = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 
@@ -151,10 +152,10 @@ const form = reactive<UmsMemberLevel>({
   note: '',
 })
 
-const rules = {
-  name: [{ required: true, message: '请输入等级名称', trigger: 'blur' }],
-  growthPoint: [{ required: true, message: '请输入成长值要求', trigger: 'blur' }],
-}
+const rules = computed(() => ({
+  name: [{ required: true, message: t('ums.levelNameRequired'), trigger: 'blur' }],
+  growthPoint: [{ required: true, message: t('ums.growthPointRequired'), trigger: 'blur' }],
+}))
 
 const getList = async () => {
   listLoading.value = true
@@ -170,6 +171,7 @@ const getList = async () => {
     list.value = data
   } catch (error) {
     console.error('Failed to load member level list:', error)
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     listLoading.value = false
   }
@@ -208,44 +210,70 @@ const handleAdd = () => {
 }
 
 const handleEdit = (row: UmsMemberLevel) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
   isEdit.value = true
   Object.assign(form, row)
   dialogVisible.value = true
 }
 
 const handleSubmit = async () => {
-  await formRef.value?.validate()
+  if (submitLoading.value || !formRef.value) return
   try {
-    if (isEdit.value && form.id) {
-      await updateMemberLevelAPI(form.id, form)
+    await formRef.value.validate()
+  } catch {
+    return
+  }
+  if (!form.name.trim() || !Number.isSafeInteger(form.growthPoint) || form.growthPoint < 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
+  submitLoading.value = true
+  try {
+    if (isEdit.value) {
+      const id = form.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+        ElMessage.warning(t('message.operationFailed'))
+        return
+      }
+      await updateMemberLevelAPI(id, form)
       ElMessage.success(t('common.updateSuccess'))
     } else {
       await createMemberLevelAPI(form)
       ElMessage.success(t('common.createSuccess'))
     }
     dialogVisible.value = false
-    getList()
-  } catch (error) {
-    console.error('Failed to submit:', error)
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to save member level:', error)
     ElMessage.error(t('message.operationFailed'))
+  } finally {
+    submitLoading.value = false
   }
 }
 
-const handleDelete = (row: UmsMemberLevel) => {
-  ElMessageBox.confirm(t('dialog.confirmDeleteMemberLevel'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning',
-  }).then(async () => {
-    try {
-      await deleteMemberLevelAPI(row.id!)
-      ElMessage.success(t('common.deleteSuccess'))
-      getList()
-    } catch (error) {
-      console.error('Failed to delete:', error)
-      ElMessage.error(t('common.deleteFailed'))
-    }
-  })
+const handleDelete = async (row: UmsMemberLevel) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmDeleteMemberLevel'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning',
+    })
+    await deleteMemberLevelAPI(id)
+    ElMessage.success(t('common.deleteSuccess'))
+    await getList()
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to delete member level:', error)
+    ElMessage.error(t('common.deleteFailed'))
+  }
 }
 
 onMounted(() => {
