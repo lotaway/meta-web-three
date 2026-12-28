@@ -78,7 +78,7 @@ async function addSelectedSkuToCart(args: SkuConfirmArgs): Promise<void> {
   }
   const productSkuId = args.sku ? Number(args.sku.skuId) : args.productSkuId
   if (!productSkuId) {
-    Alert.alert(args.t('common.error'), args.t('home.product.sku_unavailable'))
+    Alert.alert(args.t('common.error'), args.t('home.product.add_to_cart_failed'))
     return
   }
   try {
@@ -275,7 +275,7 @@ interface ProductDetailContentProps extends ProductDetailLogic {
   isPageLoading: boolean;
 }
 
-function ProductDetailReadyView(props: ProductDetailContentProps) {
+function ProductDetailReadyView(props: Omit<ProductDetailContentProps, 'productDetails'> & { productDetails: ProductDetailVM }) {
   const { colors, t, contentWidth, productDetails, flashInfo, skuSelectorVisible, skuActionType, handleOpenSKU, handleSKUConfirm } = props;
   const productImages = getProductImages(productDetails);
   const specs: SpecGroup[] = []
