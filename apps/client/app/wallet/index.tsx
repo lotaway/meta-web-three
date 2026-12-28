@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -60,18 +60,22 @@ async function fetchWalletData(isAuthenticated: boolean, userId: AuthUserId): Pr
   };
 }
 
-async function loadWalletDataFlow(isRefresh: boolean, state: WalletState & AuthFields, t: Translate) {
+async function loadWalletDataFlow(isRefresh: boolean, state: WalletState & AuthFields, t: Translate, isCurrent: () => boolean) {
+  if (!isCurrent()) return
   if (isRefresh) state.setRefreshing(true);
   else state.setLoading(true);
   try {
     const data = await fetchWalletData(state.isAuthenticated, state.userId);
-    if (data) state.setWalletData(data);
-  } catch (error) {
+    if (isCurrent() && data) state.setWalletData(data);
+  } catch (error: unknown) {
+    if (!isCurrent()) return
     console.error('Failed to load wallet data:', error);
     Alert.alert(t('common.error'), t('wallet.loadFailed'));
   } finally {
-    state.setLoading(false);
-    state.setRefreshing(false);
+    if (isCurrent()) {
+      state.setLoading(false);
+      state.setRefreshing(false);
+    }
   }
 }
 
@@ -91,9 +95,17 @@ function useWalletController() {
   const colors = Colors[colorScheme];
   const { isAuthenticated, userId } = useAuth();
   const state = useWalletState();
-  const loadWalletData = (isRefresh = false) => loadWalletDataFlow(isRefresh, { ...state, isAuthenticated, userId }, t);
+  const requestIdRef = useRef(0)
+  const loadWalletData = (isRefresh = false) => {
+    const requestId = ++requestIdRef.current
+    return loadWalletDataFlow(isRefresh, { ...state, isAuthenticated, userId }, t, () => requestId === requestIdRef.current)
+  }
   useEffect(() => {
-    loadWalletData();
+    state.setWalletData({ integration: 0, growth: 0, commissionBalance: 0 })
+    void loadWalletData()
+    return () => {
+      requestIdRef.current += 1
+    }
   }, [isAuthenticated, userId]);
   return { t, router, colors, isAuthenticated, userId, ...state, loadWalletData };
 }
