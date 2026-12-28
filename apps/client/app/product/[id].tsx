@@ -82,11 +82,12 @@ async function addSelectedSkuToCart(args: SkuConfirmArgs): Promise<void> {
     return
   }
   try {
-    await args.addItem({
+    const cartItemId = await args.addItem({
       productId: Number(args.id),
       quantity: args.quantity,
       productSkuId,
     })
+    if (cartItemId <= 0) throw new Error(args.t('home.product.add_to_cart_failed'))
     recommendationHooks.recordBehavior(args.userId, String(args.id), 'CART').catch(() => {})
     Alert.alert(args.t('common.success'), args.t('home.product.added_to_cart'))
   } catch (error) {
