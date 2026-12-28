@@ -124,7 +124,7 @@ function TypeTabs({ selectedType, colors, onSelectType, t }: Pick<NotificationsV
     { value: 'SYSTEM', label: t('notifications.system'), icon: 'gear' },
     { value: 'ORDER', label: t('notifications.orders'), icon: 'shippingbox' },
     { value: 'PROMOTION', label: t('notifications.promotions'), icon: 'tag.fill' }
-  ]
+  ] as const
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}>
