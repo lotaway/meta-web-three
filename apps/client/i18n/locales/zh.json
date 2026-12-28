@@ -426,6 +426,9 @@
   },
   "profile": {
     "nickname_guest": "游客",
+    "passkey_security": "Passkey 安全认证",
+    "passkey_login_success": "Passkey 登录成功",
+    "passkey_token_saved": "Token 已保存",
     "vip_gold": "黄金会员",
     "vip_open_now": "立即开通",
     "vip_slogan": "mall移动端商城",
