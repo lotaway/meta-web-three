@@ -14,5 +14,5 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class InboundOrderCreatedEvent extends BaseEvent {
     private String orderNo;
-        private Long warehouseId;
+    private Long warehouseId;
 }
