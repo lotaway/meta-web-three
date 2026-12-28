@@ -172,6 +172,7 @@
     "refund": "Request Refund",
     "view_logistics": "View Logistics",
     "contact_delivery": "Contact Delivery",
+    "contact_delivery_failed": "Unable to open the delivery phone link",
     "confirm": "Confirm",
     "cancel_confirm_title": "Cancel Order",
     "cancel_confirm_message": "Are you sure you want to cancel this order?",
