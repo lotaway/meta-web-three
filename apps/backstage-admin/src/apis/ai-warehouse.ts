@@ -28,29 +28,37 @@ export interface AICapability {
 }
 
 export interface LocationRecommendation {
-  locationId: number
-  score: number
-  reason: string
+  recommendedZone: string
+  category: string
+  velocity: number
+  method: string
+  adjacentCategories: string[]
 }
 
 export interface DemandForecast {
-  date: string
-  quantity: number
+  forecast: number
+  safetyStock: number
+  method: string
   confidence: number
 }
 
 export interface RestockSuggestion {
-  skuCode: string
-  quantity: number
-  urgency: string
+  currentStock: number
+  dailyConsumption: number
+  reorderPoint: number
+  suggestedQuantity: number
+  urgency: 'HIGH' | 'NORMAL'
+  leadTimeDays: number
+  method: string
 }
 
 export interface WarehouseAnomaly {
-  id: number
-  type: string
-  description: string
-  severity: string
-  detectedAt: string
+  isAnomaly: boolean
+  anomalyType: 'NORMAL' | 'SPIKE' | 'DROP'
+  lowerBound?: number
+  upperBound?: number
+  method: string
+  confidence?: number
 }
 
 export interface WarehouseQueryParam {
@@ -115,31 +123,31 @@ export function enableAICapabilityAPI(id: string, enabled: boolean) {
 }
 
 export function getLocationRecommendationAPI(warehouseId: number, params: Record<string, unknown>) {
-  return http<{ recommendations: LocationRecommendation[] }>({
+  return http<{ recommendations: LocationRecommendation }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/location-recommendation`,
     method: 'get',
     params
   })
 }
 
-export function getDemandForecastAPI(warehouseId: number, params: { skuCode?: string; days?: number }) {
-  return http<{ forecasts: DemandForecast[] }>({
+export function getDemandForecastAPI(warehouseId: number, params: { historicalData?: string; days?: number }) {
+  return http<{ forecasts: DemandForecast }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/demand-forecast`,
     method: 'get',
     params
   })
 }
 
-export function getRestockSuggestionAPI(warehouseId: number, params: { skuCode?: string }) {
-  return http<{ suggestions: RestockSuggestion[] }>({
+export function getRestockSuggestionAPI(warehouseId: number, params: { currentStock?: number; dailyConsumption?: number }) {
+  return http<{ suggestions: RestockSuggestion }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/restock-suggestion`,
     method: 'get',
     params
   })
 }
 
-export function detectAnomaliesAPI(warehouseId: number, params: { startDate?: string; endDate?: string }) {
-  return http<{ anomalies: WarehouseAnomaly[] }>({
+export function detectAnomaliesAPI(warehouseId: number, params: { sensorData?: string }) {
+  return http<{ anomalies: WarehouseAnomaly }>({
     url: `/api/ai-warehouse/warehouse/${warehouseId}/anomaly-detection`,
     method: 'get',
     params

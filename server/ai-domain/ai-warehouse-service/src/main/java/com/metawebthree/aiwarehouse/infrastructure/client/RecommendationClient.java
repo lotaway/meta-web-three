@@ -1,5 +1,7 @@
 package com.metawebthree.aiwarehouse.infrastructure.client;
 
+import java.time.Duration;
+
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
