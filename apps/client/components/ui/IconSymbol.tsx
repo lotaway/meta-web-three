@@ -21,6 +21,13 @@ const MAPPING = {
   'list.bullet.rectangle': 'list-alt',
   shippingbox: 'local-shipping',
   'arrow.counterclockwise': 'history',
+  'chevron.left': 'chevron-left',
+  gear: 'settings',
+  shippingbox: 'inventory-2',
+  'tag.fill': 'sell',
+  bell: 'notifications',
+  'bell.fill': 'notifications-active',
+  'bell.slash': 'notifications-off',
 } as IconMapping;
 
 export function IconSymbol({
