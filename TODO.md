@@ -713,3 +713,4 @@
 - 已清理（SCADA repository）：删除无调用方的 `findByStatus()` 与 `deleteById()` 接口及实现；控制器仍实际使用的按设备查询、按设备和状态查询、按 commandCode 查询均保留。
 - 遗留（HIGH）：已补齐服务端 protocolVersion=1 命令 envelope（含稳定 `commandCode`）与 `/command/ack` QoS 1 消费；ACK 按 commandCode + equipmentCode 校验，重复同结果 ACK 幂等，冲突 ACK 不覆盖终态，发布端等待 broker QoS 1 PUBACK 后才标记 SENT，发布状态更新使用条件 SQL 避免迟到 ACK 被 SENT 覆盖。已记录设备端协议：持久化 commandCode、重复命令返回原 ACK、不重复执行、先持久化结果再发布 ACK。遗留：设备固件/边缘网关尚未实现或验证该协议；在真实设备完成幂等确认前不启用命令自动重试、DLQ 或人工重放。
   - 测试任务：模拟 ACK 在 publish 返回前到达、重复相同 ACK、冲突 ACK、设备编码不匹配、QoS 1 未确认重投，以及设备端持久化 commandCode 后重复收到命令不重复执行；真实设备/边缘网关联调通过前，不关闭本项。
+- 已修复（admin/role allocation）：角色菜单/资源分配页统一校验 route roleId 和实体 ID，移除非空断言；菜单树与角色授权按顺序加载，避免 treeRef 尚未就绪时写入选中项；加载/保存增加状态，异常保留日志并使用中英文通用反馈，确认取消静默处理。
