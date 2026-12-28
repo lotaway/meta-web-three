@@ -330,7 +330,7 @@ onMounted(() => {
     <el-dialog
       v-model="dialogVisible"
       title="Add Cart Item"
-      width="500px"
+      width="min(500px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form :model="formData" label-width="120px">
