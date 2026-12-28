@@ -77,10 +77,6 @@
         SELECT * FROM review WHERE order_id = #{orderId} ORDER BY create_time DESC
     </select>
 
-    <select id="selectAll" resultMap="BaseResultMap">
-        SELECT * FROM review ORDER BY create_time DESC
-    </select>
-
     <select id="selectPage" resultMap="BaseResultMap">
         SELECT * FROM review
         <where>
