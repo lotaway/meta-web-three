@@ -57,7 +57,7 @@ watch(() => props.visible, (val) => {
   <el-dialog
     :model-value="props.visible"
     :title="t('rma.makeDisposition')"
-    width="500px"
+    width="min(500px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="emit('update:visible', $event)"
   >
