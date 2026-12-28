@@ -40,7 +40,7 @@ public interface OutboxEventMapper extends BaseMapper<OutboxEventDO> {
 
     @Update("UPDATE tb_outbox_event SET status = #{status}, attempts = COALESCE(attempts, 0) + 1, "
             + "last_error = #{error}, next_attempt_at = #{nextAttemptAt}, updated_at = #{now} "
-            + "WHERE id = #{id} AND status = 'SENDING'")
+            + "WHERE id = #{id} AND aggregate_type IN ('WORK_ORDER', 'TASK', 'EQUIPMENT') AND status = 'SENDING'")
     int markAttemptFailed(@Param("id") Long id,
             @Param("status") String status,
             @Param("error") String error,
