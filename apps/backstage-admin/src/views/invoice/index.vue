@@ -74,6 +74,8 @@ const typeOptions = computed(() => [
 
 const statusLabel = (status?: string) => statusOptions.value.find(item => item.value === status)?.label || t('invoiceMessages.statusUnknown')
 
+const typeLabel = (type?: string) => typeOptions.value.find(item => item.value === type)?.label || t('invoiceMessages.typeUnknown')
+
 const getList = async () => {
   const requestId = ++listRequestId
   loading.value = true
@@ -295,12 +297,12 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
             <el-tag :type="getStatusTag(row.status)">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" :label="t('common.createdAt')" width="170">
+        <el-table-column prop="createTime" :label="t('invoiceMessages.created')" width="170">
           <template #default="{ row }">{{ row.createTime ? formatDateTime(row.createTime) : '-' }}</template>
         </el-table-column>
         <el-table-column :label="t('common.actions')" width="310" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="handleView(row)">{{ t('common.view') }}</el-button>
+            <el-button link type="primary" size="small" @click="handleView(row)">{{ t('invoiceMessages.view') }}</el-button>
             <el-button v-if="row.status === 'DRAFT'" link type="success" size="small" @click="handleIssue(row)">{{ t('invoiceMessages.issue') }}</el-button>
             <el-button v-if="row.status === 'ISSUED'" link type="primary" size="small" @click="handlePrint(row)">{{ t('invoiceMessages.print') }}</el-button>
             <el-button v-if="row.status === 'DRAFT' || row.status === 'ISSUED'" link type="danger" size="small" @click="handleVoid(row)">{{ t('invoiceMessages.void') }}</el-button>
@@ -369,7 +371,7 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleCreate">{{ t('common.create') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleCreate">{{ t('invoiceMessages.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -380,7 +382,7 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
         <el-descriptions-item  :label="t('invoiceMessages.orderNo')">{{ detail.orderNo }}</el-descriptions-item>
         <el-descriptions-item  :label="t('invoiceMessages.customer')">{{ detail.customerName }}</el-descriptions-item>
         <el-descriptions-item  :label="t('invoiceMessages.customerTaxNo')">{{ detail.customerTaxNo }}</el-descriptions-item>
-        <el-descriptions-item  :label="t('invoiceMessages.type')">{{ detail.type }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('invoiceMessages.type')">{{ typeLabel(detail.type) }}</el-descriptions-item>
         <el-descriptions-item  :label="t('invoiceMessages.amount')">¥{{ detail.amount?.toFixed(2) }}</el-descriptions-item>
         <el-descriptions-item  :label="t('invoiceMessages.taxRate')">{{ detail.taxRate }}%</el-descriptions-item>
         <el-descriptions-item  :label="t('invoiceMessages.status')">
@@ -393,7 +395,7 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
         <el-descriptions-item  :label="t('invoiceMessages.redFlushReason')" :span="2">{{ detail.redFlushReason || '-' }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
-        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
+        <el-button @click="detailVisible = false">{{ t('invoiceMessages.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
