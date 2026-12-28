@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import type {
   OperationRequest,
   ResourceStatus,
@@ -42,32 +42,43 @@ export function createEmptyResourceForm(): ResourceForm {
   }
 }
 
-function createListState() {
-  const activeTab = ref('orders')
-  const listLoading = ref(false)
-  const resourceLoading = ref(false)
-  const listQuery = ref({
-    scheduleNo: '',
-    status: '' as ScheduleOrder['status'] | '',
-    workshopId: '',
-    page: 1,
-    pageSize: 10,
-  })
+interface ScheduleListQuery {
+  scheduleNo: string
+  status: ScheduleOrder['status'] | ''
+  workshopId: string
+  page: number
+  pageSize: number
+}
+
+function createScheduleFilterState() {
+  const listQuery = ref<ScheduleListQuery>({ scheduleNo: '', status: '', workshopId: '', page: 1, pageSize: 10 })
+  return { listQuery }
+}
+
+function createScheduleOrderListState(listQuery: Ref<ScheduleListQuery>) {
   const orderList = ref<ScheduleOrder[]>([])
   const filteredOrders = computed(() => {
     const scheduleNo = listQuery.value.scheduleNo.trim().toLowerCase()
     return orderList.value.filter(order => !scheduleNo || order.scheduleNo.toLowerCase().includes(scheduleNo))
   })
   const total = computed(() => filteredOrders.value.length)
-  const pagedOrderList = computed(() => {
-    const start = (listQuery.value.page - 1) * listQuery.value.pageSize
-    return filteredOrders.value.slice(start, start + listQuery.value.pageSize)
-  })
-  const overdueOrders = ref<ScheduleOrder[]>([])
-  const resourceList = ref<ScheduleResource[]>([])
-  return { activeTab, listLoading, resourceLoading, listQuery, orderList, filteredOrders, total, pagedOrderList, overdueOrders, resourceList }
+  const pagedOrderList = computed(() => filteredOrders.value.slice(
+    (listQuery.value.page - 1) * listQuery.value.pageSize,
+    listQuery.value.page * listQuery.value.pageSize,
+  ))
+  return { orderList, filteredOrders, total, pagedOrderList }
 }
 
+function createListState() {
+  const activeTab = ref('orders')
+  const listLoading = ref(false)
+  const resourceLoading = ref(false)
+  const filterState = createScheduleFilterState()
+  const orderState = createScheduleOrderListState(filterState.listQuery)
+  const overdueOrders = ref<ScheduleOrder[]>([])
+  const resourceList = ref<ScheduleResource[]>([])
+  return { activeTab, listLoading, resourceLoading, ...filterState, ...orderState, overdueOrders, resourceList }
+}
 function createExecutionState() {
   const lastResult = ref<ScheduleResult | null>(null)
   const schedulingForward = ref(false)
