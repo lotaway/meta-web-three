@@ -100,46 +100,46 @@ const {
     <el-dialog v-model="dialogVisible" :title="editingId === null ? t('cash.plan.createTitle') : t('cash.plan.editTitle')" width="900px">
       <el-form :model="planForm" label-width="140px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.plan.planCode')">
               <el-input v-model="planForm.planCode" :disabled="editingId !== null" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.plan.planName')">
               <el-input v-model="planForm.planName" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.plan.type')">
               <el-select v-model="planForm.type" :disabled="editingId !== null" @change="handlePlanTypeChange">
                 <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.plan.period')">
               <el-select v-model="planForm.period" :disabled="editingId !== null" @change="handlePeriodChange">
                 <el-option v-for="item in periodOptions" :key="item" :label="item" :value="item" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.plan.startDate')">
               <el-date-picker v-model="planForm.startDate" type="date" value-format="YYYY-MM-DD" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.plan.endDate')">
               <el-date-picker v-model="planForm.endDate" type="date" value-format="YYYY-MM-DD" />
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="editingId === null">
+          <el-col :xs="24" :sm="12" :span="12" v-if="editingId === null">
             <el-form-item :label="t('cash.plan.departmentId')">
               <el-input-number v-model="planForm.departmentId" :min="1" />
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="editingId === null">
+          <el-col :xs="24" :sm="12" :span="12" v-if="editingId === null">
             <el-form-item :label="t('cash.plan.departmentName')">
               <el-input v-model="planForm.departmentName" />
             </el-form-item>
