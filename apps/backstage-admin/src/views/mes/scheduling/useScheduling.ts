@@ -35,7 +35,13 @@ let listRequestId = 0
 let overdueRequestId = 0
 let resourceRequestId = 0
 
-const listQuery = ref({
+const listQuery = ref<{
+  scheduleNo: string
+  status: ScheduleOrder['status'] | ''
+  workshopId: string
+  page: number
+  pageSize: number
+}>({
   scheduleNo: '',
   status: '',
   workshopId: '',
@@ -68,17 +74,17 @@ const statusOptions = [
   { value: 'CANCELLED', label: 'mes.scheduling.statusCANCELLED' },
 ]
 
-const resourceTypeOptions = computed(() => [
+const resourceTypeOptions = computed<Array<{ value: ResourceType; label: string }>>(() => [
   { value: 'EQUIPMENT', label: t('mes.scheduling.resourceTypeEQUIPMENT') },
   { value: 'WORK_CENTER', label: t('mes.scheduling.resourceTypeWORK_CENTER') },
   { value: 'LABOR', label: t('mes.scheduling.resourceTypeLABOR') },
   { value: 'TOOL', label: t('mes.scheduling.resourceTypeTOOL') },
 ])
-const resourceStatusOptions = computed(() => [
-  { value: 'AVAILABLE' as ResourceStatus, label: t('mes.scheduling.resourceStatusAVAILABLE') },
-  { value: 'OCCUPIED' as ResourceStatus, label: t('mes.scheduling.resourceStatusOCCUPIED') },
-  { value: 'MAINTENANCE' as ResourceStatus, label: t('mes.scheduling.resourceStatusMAINTENANCE') },
-  { value: 'OFFLINE' as ResourceStatus, label: t('mes.scheduling.resourceStatusOFFLINE') },
+const resourceStatusOptions = computed<Array<{ value: ResourceStatus; label: string }>>(() => [
+  { value: 'AVAILABLE', label: t('mes.scheduling.resourceStatusAVAILABLE') },
+  { value: 'OCCUPIED', label: t('mes.scheduling.resourceStatusOCCUPIED') },
+  { value: 'MAINTENANCE', label: t('mes.scheduling.resourceStatusMAINTENANCE') },
+  { value: 'OFFLINE', label: t('mes.scheduling.resourceStatusOFFLINE') },
 ])
 
 const resultTitle = ref('')
@@ -159,7 +165,7 @@ async function getList() {
   listLoading.value = true
   try {
     const params: { status?: ScheduleOrder['status']; workshopId?: string } = {}
-    if (listQuery.value.status) params.status = listQuery.value.status as ScheduleOrder['status']
+    if (listQuery.value.status) params.status = listQuery.value.status
     if (listQuery.value.workshopId) params.workshopId = listQuery.value.workshopId
     const res = await getScheduleOrderListAPI(params)
     if (!disposed && requestId === listRequestId) orderList.value = res.data || []
