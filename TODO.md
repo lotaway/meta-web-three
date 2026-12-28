@@ -222,6 +222,7 @@
 - 已修复（admin/commerce）：现金汇率、购物车、供应商和库存告警页面的成功/失败反馈统一接入中英文通用 locale，清理硬编码英文操作提示。
 - 已修复（admin/AI/tenant/review）：AI 仓储两个入口的操作反馈、租户审批/驳回/停用确认与结果、评价审核/回复反馈均改用 locale；租户取消/关闭确认不再误报失败。
 - 已完成（admin/notification i18n）：通知管理页统计、筛选、列表列、类型/阅读状态选项、创建表单、批量删除确认和操作反馈全部接入中英文 locale；列表/统计加载失败显示提示，取消/关闭删除确认不误报。
+- 已完成（admin/media i18n/cleanup）：媒体存储页统计、筛选、列表、删除确认和反馈全部本地化；移除未展示结果的 `getQuotaConfigAPI`/`quotaConfig`/`loadConfig` 以及未使用的单条存储查询 API import，加载失败显示本地化提示。
 - 已修复（admin/i18n）：佣金管理、AI 预测和钱包管理的操作反馈改用共享中英文成功/失败文案；数字孪生设备、车间、产线、告警和规则操作提示/确认框补齐中英文 locale，异常捕获改为 `unknown`。
 - 已修复（client/address-edit）：地址 ID 按 string/string[] 严格解析正整数，非法参数使用独立无效标记，不再被误判为新增地址；地址记录不存在或用户身份缺失时正确结束初始 loading，保存时阻止对无效 ID 发起新增/更新请求。
 - 已重构（client/order-detail）：订单详情 controller 中的加载闭包与 effect 生命周期拆为 `createOrderLoader`/`useOrderLoadEffect`，将原 27 行 hook 收敛到 14 行；本轮复核的订单详情、退款、物流、地址编辑、Passkey 和 Solana 活动脚本函数均未超过 20 行。
