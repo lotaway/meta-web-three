@@ -56,6 +56,23 @@ export default {
     debitCreditDirection: 'Debit/credit direction',
   },
   ums: {
+    resourceManagement: {
+      description: 'Description',
+      createTime: 'Created At',
+      actions: 'Actions',
+      addTitle: 'Add Resource',
+      editTitle: 'Edit Resource',
+      nameRequired: 'Please enter a resource name',
+      urlRequired: 'Please enter a resource path',
+      categoryRequired: 'Select a resource category',
+      invalidForm: 'Enter a resource name, path, and valid category',
+      invalidId: 'Invalid resource ID',
+      notAvailable: 'N/A',
+      loadFailed: 'Failed to load resources',
+      loadCategoriesFailed: 'Failed to load resource categories',
+      saveFailed: 'Failed to save resource',
+      deleteFailed: 'Failed to delete resource',
+    },
     resourceCategoryManagement: {
       name: 'Name',
       createTime: 'Created At',
