@@ -245,10 +245,10 @@ function SocialLoginButtons({ colors, t }: LoginViewProps) {
   return (
     <View style={styles.socialRow}>
       <View style={[styles.socialBtn, { borderColor: colors.border }]} accessible accessibilityRole="image" accessibilityLabel={t('auth.wechat_login')}>
-        <IconSymbol name={'logo.wechat' as any} size={24} color="#07C160" />
+        <IconSymbol name="message.fill" size={24} color="#07C160" />
       </View>
       <View style={[styles.socialBtn, { borderColor: colors.border }]} accessible accessibilityRole="image" accessibilityLabel={t('auth.apple_login')}>
-        <IconSymbol name={'logo.apple' as any} size={24} color="#000" />
+        <IconSymbol name="apple.logo" size={24} color="#000" />
       </View>
     </View>
   )
