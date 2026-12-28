@@ -33,7 +33,7 @@ const formatAmount = (amount?: number) => {
   <el-dialog
     :model-value="props.visible"
     :title="t('rma.viewRma')"
-    width="800px"
+    width="min(800px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="emit('update:visible', $event)"
   >
