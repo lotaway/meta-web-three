@@ -13,10 +13,8 @@ type RecommendationItem = NonNullable<NonNullable<RecommendationsBySceneQuery['r
 type AppColors = typeof Colors.light
 
 interface RelatedProductsProps {
-  productId: number;
   userId?: number;
   scene?: string;
-  colors: AppColors;
 }
 
 function LoadingState({ colors }: { colors: AppColors }) {
@@ -141,7 +139,7 @@ function RelatedContent({ loading, recommendations, colors }: {
   return <RecommendationList items={recommendations} colors={colors} />;
 }
 
-export function RelatedProducts({ productId, userId, scene = 'similar', colors }: RelatedProductsProps) {
+export function RelatedProducts({ userId, scene = 'similar' }: RelatedProductsProps) {
   const { t } = useTranslation();
   const { userId: authenticatedUserId } = useAuth()
   const colorScheme = useColorScheme() ?? 'light';
