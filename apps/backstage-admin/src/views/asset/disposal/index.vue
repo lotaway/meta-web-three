@@ -49,7 +49,7 @@ const formData = reactive<AssetDisposalCreateParams>({
   remark: ''
 })
 
-const approvalForm = reactive({
+const approvalForm = reactive<ApproveDisposalParams>({
   approverId: 0,
   approverName: '',
   comment: ''
@@ -196,7 +196,7 @@ const submitForm = async () => {
 const submitApprove = async () => {
   if (!currentId.value) return
   try {
-    await approveDisposal(currentId.value, approvalForm as ApproveDisposalParams)
+    await approveDisposal(currentId.value, approvalForm)
     ElMessage.success(t('assetDisposal.approveSuccess'))
     approveDialogVisible.value = false
     await loadData()
@@ -209,7 +209,7 @@ const submitApprove = async () => {
 const submitReject = async () => {
   if (!currentId.value) return
   try {
-    await rejectDisposal(currentId.value, approvalForm as ApproveDisposalParams)
+    await rejectDisposal(currentId.value, approvalForm)
     ElMessage.success(t('assetDisposal.rejectSuccess'))
     rejectDialogVisible.value = false
     await loadData()
@@ -308,8 +308,8 @@ onMounted(() => {
         </el-table-column>
         <el-table-column :label="t('assetDisposal.actions')" width="180" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="success" link @click="handleApprove(row as FixedAssetDisposal)">{{ t('assetDisposal.approve') }}</el-button>
-            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="danger" link @click="handleReject(row as FixedAssetDisposal)">{{ t('assetDisposal.reject') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="success" link @click="handleApprove(row)">{{ t('assetDisposal.approve') }}</el-button>
+            <el-button v-if="row.status === 'PENDING_APPROVAL'" type="danger" link @click="handleReject(row)">{{ t('assetDisposal.reject') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
