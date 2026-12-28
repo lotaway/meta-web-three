@@ -2,15 +2,20 @@ package com.metawebthree.mes.infrastructure.event;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.event.BaseEvent;
 import com.metawebthree.event.EventType;
+import com.metawebthree.event.domain.MesTaskCompletedEvent;
+import com.metawebthree.event.domain.MesWorkOrderCompletedEvent;
 import com.metawebthree.mes.application.event.CrossDomainEventPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 @Component
 public class MesCrossDomainEventPublisher implements CrossDomainEventPublisher {
@@ -29,54 +34,56 @@ public class MesCrossDomainEventPublisher implements CrossDomainEventPublisher {
     @Override
     public void publishWorkOrderCompleted(Long workOrderId, String workOrderNo,
                                            String productCode, Integer quantity) {
-        WorkOrderCompletedEvent event = new WorkOrderCompletedEvent(
-            UUID.randomUUID().toString(),
-            EventType.MES_WORK_ORDER_COMPLETED.name(),
-            Instant.now().toString(),
-            workOrderId, workOrderNo, productCode, quantity
-        );
-        publish(EventType.MES_WORK_ORDER_COMPLETED.getTopic(), event);
+        MesWorkOrderCompletedEvent event = MesWorkOrderCompletedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.MES_WORK_ORDER_COMPLETED)
+            .timestamp(Instant.now())
+            .workOrderId(workOrderId)
+            .workOrderNo(workOrderNo)
+            .productCode(productCode)
+            .quantity(quantity)
+            .build();
+        publish(event.getEventType().getTopic(), workOrderId.toString(), event);
     }
 
     @Override
     public void publishTaskCompleted(Long taskId, String taskNo, Long workOrderId,
                                       String workOrderNo, String productCode,
                                       Integer qualified, Integer defective) {
-        TaskCompletedEvent event = new TaskCompletedEvent(
-            UUID.randomUUID().toString(),
-            EventType.MES_TASK_COMPLETED.name(),
-            Instant.now().toString(),
-            workOrderId, workOrderNo, productCode,
-            taskId, taskNo, qualified, defective
-        );
-        publish(EventType.MES_TASK_COMPLETED.getTopic(), event);
+        MesTaskCompletedEvent event = MesTaskCompletedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.MES_TASK_COMPLETED)
+            .timestamp(Instant.now())
+            .workOrderId(workOrderId)
+            .workOrderNo(workOrderNo)
+            .productCode(productCode)
+            .taskId(taskId)
+            .taskNo(taskNo)
+            .qualifiedQuantity(qualified)
+            .defectiveQuantity(defective)
+            .build();
+        publish(event.getEventType().getTopic(), taskId.toString(), event);
     }
 
-    private void publish(String topic, Object event) {
+    private void publish(String topic, String key, BaseEvent event) {
         try {
             String message = objectMapper.writeValueAsString(event);
-            String key;
-            if (event instanceof WorkOrderCompletedEvent w) {
-                key = w.workOrderId().toString();
-            } else if (event instanceof TaskCompletedEvent t) {
-                key = t.taskId().toString();
-            } else {
-                key = UUID.randomUUID().toString();
-            }
-            kafkaTemplate.send(topic, key, message);
-            log.info("Published cross-domain event: topic={}, key={}", topic, key);
-        } catch (JsonProcessingException e) {
-            log.error("Failed to serialize cross-domain event: topic={}", topic, e);
-            throw new IllegalStateException("Failed to publish cross-domain event: " + topic, e);
+            CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, message);
+            future.whenComplete((result, error) -> logSendResult(topic, event, result, error));
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Failed to serialize cross-domain event: " + topic, error);
         }
     }
 
-    private record WorkOrderCompletedEvent(String eventId, String eventType, String timestamp,
-                                            Long workOrderId, String workOrderNo, String productCode,
-                                            Integer quantity) {}
-
-    private record TaskCompletedEvent(String eventId, String eventType, String timestamp,
-                                       Long workOrderId, String workOrderNo, String productCode,
-                                       Long taskId, String taskNo,
-                                       Integer qualifiedQuantity, Integer defectiveQuantity) {}
+    private void logSendResult(String topic, BaseEvent event,
+                               SendResult<String, String> result, Throwable error) {
+        if (error != null) {
+            log.error("Failed to publish cross-domain event: topic={}, eventId={}",
+                topic, event.getEventId(), error);
+            return;
+        }
+        log.info("Published cross-domain event: topic={}, eventId={}, partition={}, offset={}",
+            topic, event.getEventId(), result.getRecordMetadata().partition(),
+            result.getRecordMetadata().offset());
+    }
 }
