@@ -90,7 +90,7 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
     return () => {
       requestIdRef.current += 1
     }
-  }, [fetchChildren, rootCategoryId])
+  }, [fetchChildren, rootCategoryId, t])
 
   return <>{children({ primaryCategories, secondaryCategories, selectedMainCategoryId, onMainCategorySelect })}</>;
 }
