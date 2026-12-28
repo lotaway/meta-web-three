@@ -468,6 +468,9 @@ export default {
     typeShipping: '物流',
     typePromotion: '促销',
     typeSecurity: '安全',
+    validUserId: '请输入有效的用户 ID',
+    fillRequiredFields: '请填写所有必填项',
+
   },
   notificationMessages: {
     deleteConfirm: '确定删除这条通知吗？',

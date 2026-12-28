@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive, computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { Search, Plus, Delete, Refresh } from '@element-plus/icons-vue'
@@ -12,14 +12,19 @@ import {
   type Notification,
   type NotificationQueryParam
 } from '@/apis/message'
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, MESSAGE_DURATION_SHORT } from '@/constants'
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
+
 const { t } = useI18n()
+
+const isValidId = (id: unknown): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+
+const isDismissed = (error: unknown) => error === 'cancel' || error === 'close'
+
 const loading = ref(false)
-const statistics = ref({
-  total: 0,
-  unread: 0,
-  read: 0
-})
+const dialogLoading = ref(false)
+const actionLoading = ref(false)
+const statistics = ref({ total: 0, unread: 0, read: 0 })
 const query = reactive<NotificationQueryParam>({
   pageNum: 1,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -30,12 +35,11 @@ const query = reactive<NotificationQueryParam>({
   startDate: '',
   endDate: ''
 })
-
 const notificationList = ref<Notification[]>([])
 const selectedNotifications = ref<Notification[]>([])
 const notificationTotal = ref(0)
 const dialogVisible = ref(false)
-const dialogTitle = ref('')
+const dialogTitle = computed(() => t('notificationPage.createNotification'))
 const notificationForm = reactive({
   userId: undefined as number | undefined,
   title: '',
@@ -45,9 +49,6 @@ const notificationForm = reactive({
   icon: '',
   imageUrl: ''
 })
-const notificationFormRef = ref()
-const editingId = ref<number | undefined>()
-
 const typeOptions = computed(() => [
   { label: t('notificationPage.typeSystem'), value: 'SYSTEM' },
   { label: t('notificationPage.typeOrder'), value: 'ORDER' },
@@ -56,19 +57,26 @@ const typeOptions = computed(() => [
   { label: t('notificationPage.typePromotion'), value: 'PROMOTION' },
   { label: t('notificationPage.typeSecurity'), value: 'SECURITY' }
 ])
-
 const readStatusOptions = computed(() => [
   { label: t('notificationPage.unread'), value: 0 },
   { label: t('notificationPage.read'), value: 1 }
 ])
 
-const getReadStatusTagType = (status: number): 'success' | 'warning' | 'info' => {
-  return status === 0 ? 'warning' : 'success'
-}
+let disposed = false
+let listRequestId = 0
+let statisticsRequestId = 0
 
-const getReadStatusText = (status: number): string => {
-  return status === 0 ? t('notificationPage.unread') : t('notificationPage.read')
-}
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  statisticsRequestId += 1
+})
+
+const getReadStatusTagType = (status: number): 'success' | 'warning' =>
+  status === 0 ? 'warning' : 'success'
+
+const getReadStatusText = (status: number) =>
+  status === 0 ? t('notificationPage.unread') : t('notificationPage.read')
 
 const getTypeTagType = (type: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
@@ -81,32 +89,36 @@ const getTypeTagType = (type: string): 'success' | 'warning' | 'danger' | 'info'
   }
   return map[type] || 'info'
 }
+
 const getStatistics = async () => {
+  const requestId = ++statisticsRequestId
   try {
-    const res = await getNotificationStatisticsAPI()
-    if (res.data) {
-      statistics.value = res.data
-    }
+    const response = await getNotificationStatisticsAPI()
+    if (disposed || requestId !== statisticsRequestId) return
+    if (response.data) statistics.value = response.data
   } catch (error: unknown) {
-    console.error('Failed to load statistics:', error)
+    if (disposed || requestId !== statisticsRequestId) return
+    console.error('Failed to load notification statistics:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const getList = async () => {
+  const requestId = ++listRequestId
+  const params = { ...query }
   loading.value = true
   try {
-    const res = await getNotificationListAPI(query)
-    if (res.data) {
-      notificationList.value = res.data.list || []
-      selectedNotifications.value = []
-      notificationTotal.value = res.data.total || 0
-    }
+    const response = await getNotificationListAPI(params)
+    if (disposed || requestId !== listRequestId) return
+    notificationList.value = response.data?.list ?? []
+    notificationTotal.value = response.data?.total ?? 0
+    selectedNotifications.value = []
   } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load notification list:', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
-    loading.value = false
+    if (!disposed && requestId === listRequestId) loading.value = false
   }
 }
 
@@ -116,13 +128,16 @@ const handleQuery = () => {
 }
 
 const handleReset = () => {
-  query.pageNum = 1
-  query.userId = undefined
-  query.title = ''
-  query.type = ''
-  query.readStatus = undefined
-  query.startDate = ''
-  query.endDate = ''
+  Object.assign(query, {
+    pageNum: 1,
+    pageSize: DEFAULT_PAGE_SIZE,
+    userId: undefined,
+    title: '',
+    type: '',
+    readStatus: undefined,
+    startDate: '',
+    endDate: ''
+  })
   getList()
 }
 
@@ -137,14 +152,9 @@ const handleSizeChange = (size: number) => {
   getList()
 }
 
-const handleRefresh = () => {
-  getList()
-  getStatistics()
-}
+const handleRefresh = () => Promise.all([getList(), getStatistics()])
 
 const handleCreate = () => {
-  dialogTitle.value = t('notificationPage.createNotification')
-  editingId.value = undefined
   notificationForm.userId = undefined
   notificationForm.title = ''
   notificationForm.content = ''
@@ -155,43 +165,39 @@ const handleCreate = () => {
   dialogVisible.value = true
 }
 
-const handleEdit = (row: Notification) => {
-  dialogTitle.value = t('app.edit') + ' Notification'
-  editingId.value = row.id
-  notificationForm.userId = row.userId
-  notificationForm.title = row.title
-  notificationForm.content = row.content
-  notificationForm.type = row.type
-  notificationForm.relatedId = row.relatedId || ''
-  notificationForm.icon = row.icon || ''
-  notificationForm.imageUrl = row.imageUrl || ''
-  dialogVisible.value = true
-}
-
 const buildNotificationPayload = () => ({
   userId: notificationForm.userId,
-  title: notificationForm.title,
-  content: notificationForm.content,
+  title: notificationForm.title.trim(),
+  content: notificationForm.content.trim(),
   type: notificationForm.type,
-  relatedId: notificationForm.relatedId || undefined,
-  icon: notificationForm.icon || undefined,
-  imageUrl: notificationForm.imageUrl || undefined
+  relatedId: notificationForm.relatedId.trim() || undefined,
+  icon: notificationForm.icon.trim() || undefined,
+  imageUrl: notificationForm.imageUrl.trim() || undefined
 })
 
 const handleSubmit = async () => {
-  if (!notificationForm.title || !notificationForm.content) {
-    ElMessage.warning('Please fill in required fields')
+  if (dialogLoading.value) return
+  if (notificationForm.userId !== undefined && !isValidId(notificationForm.userId)) {
+    ElMessage.warning(t('notificationPage.validUserId'))
     return
   }
-
+  if (!notificationForm.title.trim() || !notificationForm.content.trim()) {
+    ElMessage.warning(t('notificationPage.fillRequiredFields'))
+    return
+  }
+  dialogLoading.value = true
   try {
     await createNotificationAPI(buildNotificationPayload())
-    ElMessage.success(t('message.operationSuccess'))
+    if (disposed) return
     dialogVisible.value = false
-    getList()
-    getStatistics()
-  } catch (error) {
+    ElMessage.success(t('message.operationSuccess'))
+    await Promise.all([getList(), getStatistics()])
+  } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to create notification:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed) dialogLoading.value = false
   }
 }
 
@@ -206,46 +212,53 @@ const confirmDeleteNotification = () => ElMessageBox.confirm(
 )
 
 const handleDelete = async (row: Notification) => {
+  if (!isValidId(row.id) || actionLoading.value) return
+  actionLoading.value = true
   try {
     await confirmDeleteNotification()
     await deleteNotificationAPI(row.id)
+    if (disposed) return
     ElMessage.success(t('message.operationSuccess'))
-    getList()
-    getStatistics()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to delete notification:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    await Promise.all([getList(), getStatistics()])
+  } catch (error: unknown) {
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to delete notification:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed) actionLoading.value = false
   }
 }
 
-const confirmBatchDelete = async (count: number) => {
-  await ElMessageBox.confirm(
-    t('notificationMessages.batchDeleteConfirm', { count }),
-    t('common.confirm'),
-    { confirmButtonText: t('common.confirm'), cancelButtonText: t('notificationPage.cancel'), type: 'warning' }
-  )
-}
+const confirmBatchDelete = (count: number) => ElMessageBox.confirm(
+  t('notificationMessages.batchDeleteConfirm', { count }),
+  t('common.confirm'),
+  {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('notificationPage.cancel'),
+    type: 'warning'
+  }
+)
 
 const handleBatchDelete = async () => {
-  const selectedRows = selectedNotifications.value
-  if (selectedRows.length === 0) {
+  if (actionLoading.value) return
+  const ids = selectedNotifications.value.flatMap(item => isValidId(item.id) ? [item.id] : [])
+  if (!ids.length) {
     ElMessage.warning(t('notificationMessages.selectRequired'))
     return
   }
-
+  actionLoading.value = true
   try {
-    await confirmBatchDelete(selectedRows.length)
-    await batchDeleteNotificationAPI(selectedRows.map((item: Notification) => item.id))
+    await confirmBatchDelete(ids.length)
+    await batchDeleteNotificationAPI(ids)
+    if (disposed) return
     ElMessage.success(t('message.operationSuccess'))
-    getList()
-    getStatistics()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to batch delete notifications:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    await Promise.all([getList(), getStatistics()])
+  } catch (error: unknown) {
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to batch delete notifications:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed) actionLoading.value = false
   }
 }
 
@@ -255,13 +268,16 @@ const handleSelectionChange = (rows: Notification[]) => {
 
 const formatDate = (date: string) => {
   if (!date) return '-'
-  return new Date(date).toLocaleString()
+  const parsed = new Date(date)
+  return Number.isNaN(parsed.getTime()) ? '-' : parsed.toLocaleString()
 }
+
 onMounted(() => {
   getList()
   getStatistics()
 })
 </script>
+
 
 <template>
   <div class="notification-container">
@@ -295,7 +311,7 @@ onMounted(() => {
     <el-card shadow="never" class="query-card">
       <el-form :inline="true" :model="query" class="query-form">
         <el-form-item  :label="t('notificationPage.userId')">
-          <el-input v-model="query.userId"  :placeholder="t('notificationPage.userId')" clearable style="width: 150px" />
+          <el-input v-model.number="query.userId" :placeholder="t('notificationPage.userId')" clearable />
         </el-form-item>
         <el-form-item  :label="t('notificationPage.title')">
           <el-input v-model="query.title"  :placeholder="t('notificationPage.title')" clearable style="width: 150px" />
@@ -336,7 +352,7 @@ onMounted(() => {
 
     <div class="action-bar">
       <el-button type="primary" :icon="Plus" @click="handleCreate">{{ t('notificationPage.createNotification') }}</el-button>
-      <el-button type="danger" :icon="Delete" @click="handleBatchDelete">{{ t('notificationPage.batchDelete') }}</el-button>
+      <el-button type="danger" :icon="Delete" :loading="actionLoading" @click="handleBatchDelete">{{ t('notificationPage.batchDelete') }}</el-button>
       <el-button :icon="Refresh" @click="handleRefresh">{{ t('notificationPage.refresh') }}</el-button>
     </div>
 
@@ -364,7 +380,7 @@ onMounted(() => {
         </el-table-column>
         <el-table-column  :label="t('notificationPage.actions')" width="120" fixed="right">
           <template #default="{ row }">
-            <el-button type="danger" link @click="handleDelete(row as Notification)">{{ t('notificationPage.delete') }}</el-button>
+            <el-button type="danger" link :loading="actionLoading" @click="handleDelete(row as Notification)">{{ t('notificationPage.delete') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -383,9 +399,9 @@ onMounted(() => {
     </el-card>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
-      <el-form ref="notificationFormRef" :model="notificationForm" label-width="120px">
-        <el-form-item  :label="t('notificationPage.userId')" required>
-          <el-input v-model="notificationForm.userId"  :placeholder="t('notificationPage.enterUserId')" />
+      <el-form :model="notificationForm" label-width="120px">
+        <el-form-item :label="t('notificationPage.userId')">
+          <el-input v-model.number="notificationForm.userId" :placeholder="t('notificationPage.enterUserId')" clearable />
         </el-form-item>
         <el-form-item  :label="t('notificationPage.title')" required>
           <el-input v-model="notificationForm.title"  :placeholder="t('notificationPage.enterTitle')" />
@@ -410,7 +426,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('notificationPage.cancel') }}</el-button>
-        <el-button type="primary" @click="handleSubmit">{{ t('notificationPage.submit') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">{{ t('notificationPage.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
