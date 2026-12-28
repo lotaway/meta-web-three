@@ -467,7 +467,8 @@ export default {
     typePayment: 'Payment',
     typeShipping: 'Shipping',
     typePromotion: 'Promotion',
-    typeSecurity: 'Security',    validUserId: 'Enter a valid user ID',
+    typeSecurity: 'Security',
+    validUserId: 'Enter a valid user ID',
     fillRequiredFields: 'Fill in all required fields',
 
   },
