@@ -99,7 +99,7 @@ import {
   getSalesTrend, getCategoryDistribution, getRegionalComparison,
   getFinancialSummary, getSafetyStockAlerts, getProductionAnalytics, getSalesFunnel,
 } from '@/apis/bi'
-import type { CategoryDistribution, FinancialSummary, ProductionAnalyticsResponse, OlapRow } from '@/apis/bi'
+import type { CategoryDistribution, FinancialSummary, ProductionAnalyticsResponse, SafetyStockAlert, OlapRow } from '@/apis/bi'
 
 const defaultStart = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10)
 const defaultEnd = new Date().toISOString().slice(0, 10)
