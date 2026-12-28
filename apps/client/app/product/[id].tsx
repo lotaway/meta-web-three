@@ -19,7 +19,7 @@ import { ProductDetailContainer } from '@/containers/product/ProductDetailContai
 import { recommendationHooks } from '@/lib/api/graphql-hooks';
 import { useAuth } from '@/contexts/AuthContext';
 import RenderHTML from 'react-native-render-html';
-import { SkuSelector, SpecGroup, SKUInfo } from '@/components/product/SkuSelector';
+import { SkuSelector, type SpecGroup, type SKUInfo } from '@/components/product/SkuSelector';
 import { ProductInfo } from '@/components/product/ProductInfo';
 import { CommentPreview } from '@/components/product/CommentPreview';
 import { RelatedProducts } from '@/components/product/RelatedProducts';
@@ -157,8 +157,8 @@ function ProductDetailFooter({ colors, productDetails, flashInfo, onOpenSKU, sku
         visible={skuSelectorVisible}
         productImage={productImages[0]}
         productName={productDetails?.name}
-        productPrice={productDetails?.price}
-        productOriginalPrice={productDetails?.originalPrice}
+        productPrice={String(productDetails.price)}
+        productOriginalPrice={String(productDetails.originalPrice)}
         specs={mockSpecs}
         skus={mockSKUs}
         onClose={() => onSKUConfirm(null, null, 0, true)}
@@ -255,7 +255,7 @@ function ProductDetailReadyView(props: ProductDetailContentProps) {
 function ProductDetailContent(props: ProductDetailContentProps) {
   const { t, productDetails, isPageLoading } = props;
   if (isPageLoading || !productDetails) return <LoadingView t={t} />;
-  return <ProductDetailReadyView {...props} />;
+  return <ProductDetailReadyView {...props} productDetails={productDetails} />;
 }
 
 export default function ProductDetailScreen() {
