@@ -383,9 +383,7 @@ function HotSearchSection({ colors, handleSearch, t }: SearchViewProps) {
           <TouchableOpacity
             key={item.id}
             style={[styles.historyTag, { backgroundColor: colors.card, borderColor: colors.border }]}
-            onPress={() => handleSearch(item.keyword)}
-            accessibilityRole="button"
-            accessibilityLabel={item.keyword}
+            onPress={() => handleSearch(item.keyword)} accessibilityRole="button" accessibilityLabel={item.keyword}
           >
             <IconSymbol name="flame.fill" size={14} color="#FF6B35" />
             <Text style={[styles.historyTagText, { color: colors.text }]}>{item.keyword}</Text>
