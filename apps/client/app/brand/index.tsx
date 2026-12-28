@@ -17,27 +17,29 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { brandApi } from '@/api/generated';
 import { Brand } from '@/src/generated/api/models/Brand';
+import { withRequiredIds, type WithRequiredId } from '@/adapters/requiredId';
 
 const PAGE_SIZE = 10;
 
 type AppColors = typeof Colors.light;
 type AppRouter = ReturnType<typeof useRouter>;
 type Translate = ReturnType<typeof useTranslation>['t'];
-type SetBrands = React.Dispatch<React.SetStateAction<Brand[]>>;
+type BrandWithId = WithRequiredId<Brand>;
+type SetBrands = React.Dispatch<React.SetStateAction<BrandWithId[]>>;
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
 type PageRef = React.MutableRefObject<number>;
 
-async function fetchBrandsData(pageNum: number): Promise<Brand[] | null> {
+async function fetchBrandsData(pageNum: number): Promise<BrandWithId[] | null> {
   try {
     const response = await brandApi.recommendList({ pageNum, pageSize: PAGE_SIZE });
-    if (response.data && Array.isArray(response.data)) return response.data as Brand[];
+    if (Array.isArray(response.data)) return withRequiredIds(response.data);
     return null;
   } catch (error) {
     return null;
   }
 }
 
-function applyBrandsPage(newBrands: Brand[] | null, isRefresh: boolean, state: BrandListState) {
+function applyBrandsPage(newBrands: BrandWithId[] | null, isRefresh: boolean, state: BrandListState) {
   if (!newBrands) {
     state.setHasMore(false);
     return;
@@ -67,7 +69,7 @@ async function loadBrandsData(isRefresh: boolean, state: BrandListState) {
 }
 
 function useBrandListState() {
-  const [brands, setBrands] = useState<Brand[]>([]);
+  const [brands, setBrands] = useState<BrandWithId[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -144,9 +146,9 @@ function EmptyBrands({ colors }: { colors: AppColors }) {
   );
 }
 
-function BrandItemRow({ item, colors, t, handleBrandPress }: Pick<BrandListViewProps, 'colors' | 't' | 'handleBrandPress'> & { item: Brand }) {
+function BrandItemRow({ item, colors, t, handleBrandPress }: Pick<BrandListViewProps, 'colors' | 't' | 'handleBrandPress'> & { item: BrandWithId }) {
   return (
-    <TouchableOpacity accessibilityRole="button" style={[styles.brandItem, { backgroundColor: colors.card }]} onPress={() => handleBrandPress(item.id!)} activeOpacity={0.7}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.brandItem, { backgroundColor: colors.card }]} onPress={() => handleBrandPress(item.id)} activeOpacity={0.7}>
       <Image source={{ uri: item.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
       <View style={styles.brandInfo}>
         <Text style={[styles.brandName, { color: colors.text }]}>{item.name}</Text>
@@ -172,7 +174,7 @@ function BrandListView(props: BrandListViewProps) {
       <BrandHeader {...props} withBorder />
       {brands.length === 0 ? <EmptyBrands colors={colors} /> : (
         <FlatList
-          data={brands} keyExtractor={(item) => String(item.id!)}
+          data={brands} keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => <BrandItemRow item={item} colors={colors} t={t} handleBrandPress={handleBrandPress} />}
           contentContainerStyle={styles.listContent}
           onEndReached={() => loadBrands(false)} onEndReachedThreshold={0.5}
