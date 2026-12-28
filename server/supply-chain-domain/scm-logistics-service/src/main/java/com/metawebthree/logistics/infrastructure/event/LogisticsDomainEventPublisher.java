@@ -7,8 +7,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -60,12 +62,15 @@ public class LogisticsDomainEventPublisher {
         data.put("orderNo", orderNo);
         data.put("carrierId", carrierId);
         data.put("carrierName", carrierName);
-        data.put("freight", freight != null ? freight.toString() : "0");
+        data.put("freight", freight == null ? null : freight.toString());
         publish("logistics.delivered", data);
     }
 
     private void publish(String eventType, Map<String, Object> data) {
         String topic = topicPrefix + eventType;
+        data.put("eventId", UUID.randomUUID().toString());
+        data.put("eventType", eventType);
+        data.put("timestamp", Instant.now().toString());
         try {
             String message = objectMapper.writeValueAsString(data);
             String key = data.get("trackingNo") != null ? data.get("trackingNo").toString() : null;
@@ -78,7 +83,7 @@ public class LogisticsDomainEventPublisher {
                 }
             });
         } catch (JsonProcessingException e) {
-            log.error("Failed to serialize event data: topic={}", topic, e);
+            throw new IllegalStateException("Failed to serialize logistics event: " + topic, e);
         }
     }
 }
