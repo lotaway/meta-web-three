@@ -43,6 +43,7 @@ export interface TraceQueryParam {
 }
 
 export interface ProductListQuery {
+  productId?: string
   status?: string
   pageNum?: number
   pageSize?: number

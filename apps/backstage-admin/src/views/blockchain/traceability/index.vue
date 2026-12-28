@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, View, Check, Van, Box, Money } from '@element-plus/icons-vue'
@@ -7,6 +7,7 @@ import {
   registerProductAPI,
   getProductInfoAPI,
   getProductListAPI,
+  getProductTraceIdsAPI,
   getTraceRecordAPI,
   getTraceEventsAPI,
   createTraceRecordAPI,
@@ -25,7 +26,7 @@ import { formatDateTime } from '@/utils/datetime'
 const { t } = useI18n()
 
 const listQuery = ref({ pageNum: 1, pageSize: 10, productId: '', status: '' })
-const list = ref<any[]>([])
+const list = ref<ProductInfo[]>([])
 const listLoading = ref(true)
 
 const productDialogVisible = ref(false)
@@ -74,24 +75,16 @@ const traceTypeOptions = [
   { label: 'Sale', value: 'SALE' }
 ]
 
-const toListItem = (item: any) => ({
-  id: item.productId,
-  productId: item.productId,
-  productName: item.productName,
-  batchNumber: item.batchNumber || '',
-  status: item.isActive ? 'PRODUCED' : 'EXPIRED',
-  registeredAt: item.productionDate || new Date().toISOString()
-})
-
 const getList = async () => {
   listLoading.value = true
   try {
     const res = await getProductListAPI({
       pageNum: listQuery.value.pageNum,
       pageSize: listQuery.value.pageSize,
+      productId: listQuery.value.productId || undefined,
       status: listQuery.value.status || undefined
     })
-    list.value = (res.data.list || []).map(toListItem)
+    list.value = res.data.list ?? []
   } catch (error) {
     ElMessage.error('Failed to load products')
   } finally {
@@ -129,16 +122,17 @@ const handleRegister = async () => {
   }
 }
 
-const handleViewTrace = async (row: any) => {
+const handleViewTrace = async (row: ProductInfo) => {
   try {
-    const response = await getProductInfoAPI(row.productId)
-    selectedProduct.value = response.data
-    const traceResponse = await getTraceRecordAPI(row.id)
-    selectedTrace.value = traceResponse.data
-    if (traceResponse.data?.id) {
-      const eventsResponse = await getTraceEventsAPI(traceResponse.data.id)
-      traceEvents.value = eventsResponse.data || []
-    }
+    const productResponse = await getProductInfoAPI(row.productId)
+    selectedProduct.value = productResponse.data
+    const traceIdsResponse = await getProductTraceIdsAPI(row.productId)
+    const traceIds = traceIdsResponse.data ?? []
+    const traceId = traceIds[traceIds.length - 1]
+    selectedTrace.value = traceId ? (await getTraceRecordAPI(traceId)).data : null
+    traceEvents.value = selectedTrace.value
+      ? (await getTraceEventsAPI(selectedTrace.value.id)).data ?? []
+      : []
     traceDialogVisible.value = true
   } catch (error) {
     ElMessage.error('Failed to load trace information')
@@ -167,9 +161,7 @@ const handleAddEvent = async () => {
     ElMessage.success('Event added successfully')
     eventDialogVisible.value = false
     resetEventForm()
-    if (selectedTrace.value) {
-      handleViewTrace({ productId: selectedProduct.value?.productId, id: selectedTrace.value.id })
-    }
+    if (selectedProduct.value) await handleViewTrace(selectedProduct.value)
   } catch (error) {
     ElMessage.error('Failed to add event')
   } finally {
@@ -177,7 +169,7 @@ const handleAddEvent = async () => {
   }
 }
 
-const handleVerify = async (row: any) => {
+const handleVerify = async (row: ProductInfo) => {
   try {
     const response = await verifyProductAPI(row.productId, row.batchNumber)
     if (response.data?.verified) {
@@ -197,8 +189,8 @@ const getStatusLabel = (status: string) => {
 
 type StatusTagType = 'info' | 'warning' | 'primary' | 'success' | 'danger'
 
-const getStatusType = (status: string): StatusTagType => {
-  const statusMap: Record<string, StatusTagType> = {
+const getStatusType = (status: ProductInfo['status']): StatusTagType => {
+  const statusMap: Record<ProductInfo['status'], StatusTagType> = {
     PRODUCED: 'success',
     IN_TRANSIT: 'warning',
     DELIVERED: 'primary',
@@ -208,8 +200,8 @@ const getStatusType = (status: string): StatusTagType => {
   return statusMap[status] || 'info'
 }
 
-const getEventIcon = (type: string) => {
-  const iconMap: Record<string, any> = {
+const getEventIcon = (type: string): Component => {
+  const iconMap: Record<string, Component> = {
     PRODUCTION: Box,
     TRANSPORTATION: Van,
     DELIVERY: View,
@@ -241,7 +233,6 @@ const getEventIcon = (type: string) => {
 
     <el-card class="table-card">
       <el-table v-loading="listLoading" :data="list" border stripe>
-        <el-table-column label="ID" prop="id" width="80" />
         <el-table-column label="Product ID" prop="productId" min-width="100" />
         <el-table-column label="Product Name" prop="productName" min-width="150" />
         <el-table-column label="Batch Number" prop="batchNumber" min-width="130" />
