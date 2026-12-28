@@ -190,6 +190,7 @@
 - 已修复（admin/reporting）：报表 composable 恢复完整状态/动作导出，页面重新绑定所有查询、子 Tab、加载状态、报表数据、格式化和导出方法；同时移除 SFC 中重复的 script setup 开标签。
 - 已重构（admin/digital-twin）：WebSocket 消息从 unknown 解析并校验事件元数据及各事件 payload，再调用对应 reducer；移除两个不安全的双重类型断言。
 - 已重构（admin/MES traceability）：追溯链空状态将 root 正确建模为 `TraceRecord | null`，移除通过 `null as unknown as TraceRecord` 构造的伪值。
+- 已修复（admin/SFC）：再次全仓扫描发现 payment、cash/plan、warehouse、settlement、recommendation、blockchain/wallet、PMS ProductAttrDetail 七个 Vue SFC 的 `<script setup>` 起始标签重复，已逐一移除重复标签；reporting 页面此前也已修复同类问题。未执行构建验证。
 - 已修复（blockchain/traceability）：产品列表增加 productId 模糊筛选，列表查询与总数统计共用筛选条件；分页参数在服务端进行正数与最大 pageSize 校验。
 - 本轮上述修改均未执行构建或测试，按任务约定留待最终验证。
 - 已修复（admin/live）：直播间、主播、直播订单、直播商品和直播评论页面统一按 `CommonResult<T>` 读取响应；分页列表从 `response.data.data/total` 取值，房间详情从 `response.data` 取值，移除 5 处 `as any` 响应断言，并将直播间/主播列表 loading 状态收敛到 `finally`。本轮仅做静态代码修改，未执行构建或测试。
