@@ -49,7 +49,7 @@ function isDigitalTwinEvent(value: unknown): value is DigitalTwinEvent<Record<st
   if (!isRecord(value) || !isRecord(value.data)) return false
   return Object.values(DigitalTwinEventType).some(eventType => eventType === value.type)
     && typeof value.data.eventId === 'string'
-    && typeof value.data.eventType === 'string'
+    && value.data.eventType === value.type
     && typeof value.data.timestamp === 'number'
     && Number.isFinite(value.data.timestamp)
 }
