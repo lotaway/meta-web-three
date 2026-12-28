@@ -43,7 +43,7 @@ async function loadBrandDetailFlow(brandId: number, state: BrandDetailState) {
     if (data.products) state.setProducts(data.products);
   } catch (error) {
     console.error('Failed to load brand detail:', error);
-    Alert.alert('Error', 'Failed to load the brand detail.');
+    Alert.alert(t('common.error'), t('brand.load_failed'));
   } finally {
     state.setLoading(false);
   }
