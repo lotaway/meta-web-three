@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, View, Edit, Check, Close } from '@element-plus/icons-vue'
@@ -17,23 +17,17 @@ import {
 import { formatDateTime } from '@/utils/datetime'
 
 const { t } = useI18n()
-
-const listQuery = ref<DomQueryParam>({
-  pageNum: 1,
-  pageSize: 10
-})
-
+const listQuery = ref<DomQueryParam>({ pageNum: 1, pageSize: 10 })
 const list = ref<DomOrder[]>([])
 const listLoading = ref(true)
 const total = ref(0)
-
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const dialogLoading = ref(false)
-
 const detailVisible = ref(false)
+const detailLoading = ref(false)
 const detailData = ref<DomOrder | null>(null)
-
+const actionLoading = ref(false)
 const formData = ref<DomOrder>({
   domOrderNo: '',
   originalOrderNo: '',
@@ -44,38 +38,52 @@ const formData = ref<DomOrder>({
   status: 'PENDING',
   lines: []
 })
-
-const strategyOptions = [
+const strategyOptions = computed(() => [
   { label: t('dom.strategyNEAREST_WAREHOUSE'), value: 'NEAREST_WAREHOUSE' },
   { label: t('dom.strategyLOWEST_COST'), value: 'LOWEST_COST' },
   { label: t('dom.strategyBALANCED'), value: 'BALANCED' }
-]
-
-const statusOptions = [
+])
+const statusOptions = computed(() => [
   { label: t('dom.statusPENDING'), value: 'PENDING' },
   { label: t('dom.statusATP_FAILED'), value: 'ATP_FAILED' },
   { label: t('dom.statusSOURCING'), value: 'SOURCING' },
   { label: t('dom.statusSOURCING_COMPLETED'), value: 'SOURCING_COMPLETED' },
   { label: t('dom.statusFULFILLED'), value: 'FULFILLED' },
   { label: t('dom.statusCANCELLED'), value: 'CANCELLED' }
-]
+])
+
+let disposed = false
+let listRequestId = 0
+let detailRequestId = 0
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  detailRequestId += 1
+})
+
+const isValidId = (id: unknown): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+
+const isDismissed = (error: unknown) => error === 'cancel' || error === 'close'
 
 const getList = async () => {
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const response = await getDomListAPI(listQuery.value)
-    listLoading.value = false
-    list.value = response.data.records || []
-    total.value = response.data.total || 0
-  } catch (error) {
-    listLoading.value = false
+    const response = await getDomListAPI(params)
+    if (disposed || requestId !== listRequestId) return
+    list.value = response.data.records ?? []
+    total.value = response.data.total ?? 0
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load DOM orders:', error)
     ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
-
-onMounted(() => {
-  getList()
-})
 
 const handleSearch = () => {
   listQuery.value.pageNum = 1
@@ -83,10 +91,7 @@ const handleSearch = () => {
 }
 
 const handleReset = () => {
-  listQuery.value = {
-    pageNum: 1,
-    pageSize: 10
-  }
+  listQuery.value = { pageNum: 1, pageSize: 10 }
   getList()
 }
 
@@ -96,12 +101,17 @@ const handlePageChange = (page: number) => {
 }
 
 const handleSizeChange = (size: number) => {
-  listQuery.value.pageSize = size
   listQuery.value.pageNum = 1
+  listQuery.value.pageSize = size
   getList()
 }
 
 const handleAdd = () => {
+  detailRequestId += 1
+  detailLoading.value = false
+  detailVisible.value = false
+  detailData.value = null
+  dialogLoading.value = false
   dialogTitle.value = t('dom.createDom')
   formData.value = {
     domOrderNo: '',
@@ -117,121 +127,124 @@ const handleAdd = () => {
 }
 
 const buildDomOrderPayload = () => ({
-  originalOrderNo: formData.value.originalOrderNo,
-  customerId: formData.value.customerId,
-  customerName: formData.value.customerName,
-  region: formData.value.region,
+  originalOrderNo: formData.value.originalOrderNo.trim(),
+  customerId: formData.value.customerId.trim(),
+  customerName: formData.value.customerName.trim(),
+  region: formData.value.region?.trim() || undefined,
   sourcingStrategy: formData.value.sourcingStrategy,
-  items: (formData.value.lines ?? []).map((l) => ({
-    skuCode: l.skuCode,
-    skuName: l.skuName,
-    quantity: l.quantity,
-    unitPrice: l.unitPrice ?? 0
+  items: (formData.value.lines ?? []).map(item => ({
+    skuCode: item.skuCode.trim(),
+    skuName: item.skuName.trim(),
+    quantity: item.quantity,
+    unitPrice: item.unitPrice ?? 0
   }))
 })
 
+const validateDomOrder = () => {
+  const form = formData.value
+  const lines = form.lines ?? []
+  const validLines = lines.length > 0 && lines.every(item =>
+    item.skuCode.trim() &&
+    item.skuName.trim() &&
+    Number.isSafeInteger(item.quantity) &&
+    item.quantity > 0 &&
+    Number.isFinite(item.unitPrice ?? 0) &&
+    (item.unitPrice ?? 0) >= 0
+  )
+  if (!form.originalOrderNo.trim() || !form.customerId.trim() || !form.customerName.trim() || !validLines) {
+    ElMessage.warning(t('dom.fillRequiredFields'))
+    return false
+  }
+  return true
+}
+
 const handleSubmit = async () => {
+  if (dialogLoading.value || !validateDomOrder()) return
   dialogLoading.value = true
   try {
     await createDomOrderAPI(buildDomOrderPayload())
+    if (disposed) return
     ElMessage.success(t('dom.createSuccess'))
     dialogVisible.value = false
-    getList()
-  } catch (error) {
+    await getList()
+  } catch (error: unknown) {
+    if (disposed) return
+    console.error('Failed to create DOM order:', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
 const handleView = async (row: DomOrder) => {
+  if (!isValidId(row.id)) {
+    ElMessage.warning(t('dom.invalidOrderId'))
+    return
+  }
+  const requestId = ++detailRequestId
+  detailVisible.value = false
+  detailData.value = null
+  detailLoading.value = true
   try {
-    const response = await getDomByIdAPI(row.id!)
+    const response = await getDomByIdAPI(row.id)
+    if (disposed || requestId !== detailRequestId) return
     detailData.value = response.data
     detailVisible.value = true
-  } catch (error) {
+  } catch (error: unknown) {
+    if (disposed || requestId !== detailRequestId) return
+    console.error('Failed to load DOM order detail:', error)
     ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed && requestId === detailRequestId) detailLoading.value = false
   }
 }
 
-const handleCheckAtp = async (row: DomOrder) => {
+const runOrderAction = async (
+  row: DomOrder,
+  confirmKey: string,
+  successKey: string,
+  action: (id: number) => Promise<unknown>
+) => {
+  if (!isValidId(row.id) || actionLoading.value) {
+    if (!isValidId(row.id)) ElMessage.warning(t('dom.invalidOrderId'))
+    return
+  }
+  const id = row.id
+  actionLoading.value = true
   try {
-    await ElMessageBox.confirm(t('dom.confirmCheckAtp') || 'Check ATP for this order?', t('common.confirm'), {
+    await ElMessageBox.confirm(t(confirmKey), t('common.confirm'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await checkDomAvailabilityAPI(row.id!)
-    ElMessage.success(t('dom.atpCheckSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('message.operationFailed'))
-    }
+    await action(id)
+    if (disposed) return
+    ElMessage.success(t(successKey))
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to process DOM order:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed) actionLoading.value = false
   }
 }
 
-const handleSourceOrder = async (row: DomOrder) => {
-  try {
-    await ElMessageBox.confirm(t('dom.confirmSource') || 'Source this order?', t('common.confirm'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await sourceDomOrderAPI(row.id!)
-    ElMessage.success(t('dom.sourceSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('message.operationFailed'))
-    }
-  }
-}
+const handleCheckAtp = (row: DomOrder) =>
+  runOrderAction(row, 'dom.confirmCheckAtp', 'dom.atpCheckSuccess', checkDomAvailabilityAPI)
 
-const handleApproveFulfillment = async (row: DomOrder) => {
-  try {
-    await ElMessageBox.confirm(t('dom.confirmApprove') || 'Approve fulfillment plan?', t('common.confirm'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await approveDomFulfillmentAPI(row.id!)
-    ElMessage.success(t('dom.approveSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('message.operationFailed'))
-    }
-  }
-}
+const handleSourceOrder = (row: DomOrder) =>
+  runOrderAction(row, 'dom.confirmSource', 'dom.sourceSuccess', sourceDomOrderAPI)
 
-const handleCancel = async (row: DomOrder) => {
-  try {
-    await ElMessageBox.confirm(t('dom.confirmCancel'), t('common.confirm'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await cancelDomOrderAPI(row.id!)
-    ElMessage.success(t('dom.cancelSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('message.operationFailed'))
-    }
-  }
-}
+const handleApproveFulfillment = (row: DomOrder) =>
+  runOrderAction(row, 'dom.confirmApprove', 'dom.approveSuccess', approveDomFulfillmentAPI)
+
+const handleCancel = (row: DomOrder) =>
+  runOrderAction(row, 'dom.confirmCancel', 'dom.cancelSuccess', cancelDomOrderAPI)
 
 const addItem = () => {
-  if (!formData.value.lines) {
-    formData.value.lines = []
-  }
-  formData.value.lines.push({
-    skuCode: '',
-    skuName: '',
-    quantity: 1,
-    unitPrice: 0
-  })
+  formData.value.lines ??= []
+  formData.value.lines.push({ skuCode: '', skuName: '', quantity: 1, unitPrice: 0 })
 }
 
 const removeItem = (index: number) => {
@@ -252,16 +265,14 @@ const getStatusType = (status: string): StatusTagType => {
   return statusMap[status] || 'info'
 }
 
-const getStatusLabel = (status: string) => {
-  const key = `dom.status${status}`
-  return t(key)
-}
+const getStatusLabel = (status: string) => t(`dom.status${status}`)
 
-const formatAmount = (amount?: number) => {
-  if (!amount) return '-'
-  return `$${amount.toFixed(2)}`
-}
+const formatAmount = (amount?: number) =>
+  amount === undefined || amount === null ? '-' : `${amount.toFixed(2)}`
+
+onMounted(getList)
 </script>
+
 
 <template>
   <div class="dom-container">
@@ -306,7 +317,7 @@ const formatAmount = (amount?: number) => {
             {{ formatAmount(row.totalAmount) }}
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.createdAt') || 'Created At'" min-width="160">
+        <el-table-column :label="t('common.createdAt')" min-width="160">
           <template #default="{ row }">
             {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
           </template>
@@ -321,7 +332,7 @@ const formatAmount = (amount?: number) => {
               type="warning"
               size="small"
               :icon="Check"
-              @click="handleCheckAtp(row as DomOrder)"
+               :loading="actionLoading" @click="handleCheckAtp(row as DomOrder)"
             >
               {{ t('dom.checkAtp') }}
             </el-button>
@@ -330,7 +341,7 @@ const formatAmount = (amount?: number) => {
               type="primary"
               size="small"
               :icon="Edit"
-              @click="handleSourceOrder(row as DomOrder)"
+               :loading="actionLoading" @click="handleSourceOrder(row as DomOrder)"
             >
               {{ t('dom.sourceOrder') }}
             </el-button>
@@ -339,7 +350,7 @@ const formatAmount = (amount?: number) => {
               type="success"
               size="small"
               :icon="Check"
-              @click="handleApproveFulfillment(row as DomOrder)"
+               :loading="actionLoading" @click="handleApproveFulfillment(row as DomOrder)"
             >
               {{ t('dom.approveFulfillment') }}
             </el-button>
@@ -348,7 +359,7 @@ const formatAmount = (amount?: number) => {
               type="danger"
               size="small"
               :icon="Close"
-              @click="handleCancel(row as DomOrder)"
+               :loading="actionLoading" @click="handleCancel(row as DomOrder)"
             >
               {{ t('dom.cancelDom') }}
             </el-button>
@@ -368,6 +379,7 @@ const formatAmount = (amount?: number) => {
 
     <el-dialog
       v-model="dialogVisible"
+      v-loading="dialogLoading"
       :title="dialogTitle"
       width="min(700px, calc(100vw - 32px))"
       :close-on-click-modal="false"
@@ -375,6 +387,9 @@ const formatAmount = (amount?: number) => {
       <el-form :model="formData" label-width="140px">
         <el-form-item :label="t('dom.originalOrderNo')" required>
           <el-input v-model="formData.originalOrderNo" :placeholder="t('common.placeholderSuffix') + t('dom.originalOrderNo')" />
+        </el-form-item>
+        <el-form-item :label="t('dom.customerId')" required>
+          <el-input v-model="formData.customerId" :placeholder="t('common.placeholderSuffix') + t('dom.customerId')" />
         </el-form-item>
         <el-form-item :label="t('dom.customerName')" required>
           <el-input v-model="formData.customerName" :placeholder="t('common.placeholderSuffix') + t('dom.customerName')" />
@@ -387,16 +402,16 @@ const formatAmount = (amount?: number) => {
             <el-option v-for="item in strategyOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Items" required>
+        <el-form-item :label="t('dom.items')" required>
           <div class="items-wrapper">
             <div v-for="(item, index) in formData.lines" :key="index" class="item-row">
-              <el-input v-model="item.skuCode" placeholder="SKU Code" style="width: 120px" />
-              <el-input v-model="item.skuName" placeholder="SKU Name" style="width: 140px" />
+              <el-input v-model="item.skuCode" :placeholder="t('dom.skuCode')" style="width: 120px" />
+              <el-input v-model="item.skuName" :placeholder="t('dom.skuName')" style="width: 140px" />
               <el-input-number v-model="item.quantity" :min="1" :max="99999" size="small" />
               <el-input-number v-model="item.unitPrice" :min="0" :precision="2" size="small" />
               <el-button type="danger" size="small" :icon="Close" @click="removeItem(index)" />
             </div>
-            <el-button type="primary" size="small" @click="addItem">+ Add Item</el-button>
+            <el-button type="primary" size="small" @click="addItem">{{ t('dom.addItem') }}</el-button>
           </div>
         </el-form-item>
       </el-form>
@@ -408,6 +423,7 @@ const formatAmount = (amount?: number) => {
 
     <el-dialog
       v-model="detailVisible"
+      v-loading="detailLoading"
       :title="t('dom.viewDom')"
       width="min(800px, calc(100vw - 32px))"
       :close-on-click-modal="false"
@@ -418,32 +434,32 @@ const formatAmount = (amount?: number) => {
           <el-descriptions-item :label="t('dom.originalOrderNo')">{{ detailData.originalOrderNo }}</el-descriptions-item>
           <el-descriptions-item :label="t('dom.customerName')">{{ detailData.customerName }}</el-descriptions-item>
           <el-descriptions-item :label="t('dom.region')">{{ detailData.region || '-' }}</el-descriptions-item>
-          <el-descriptions-item :label="t('dom.sourcingStrategy')">{{ t(`dom.strategy${detailData.sourcingStrategy}`) || detailData.sourcingStrategy }}</el-descriptions-item>
+          <el-descriptions-item :label="t('dom.sourcingStrategy')">{{ t(`dom.strategy${detailData.sourcingStrategy}`) || detailData.sourcingStrategy || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('dom.status')">
             <el-tag :type="getStatusType(detailData.status)">{{ getStatusLabel(detailData.status) }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item :label="t('dom.totalAmount')">{{ formatAmount(detailData.totalAmount) }}</el-descriptions-item>
         </el-descriptions>
-        <el-table :data="detailData.lines" border stripe class="detail-items-table">
-          <el-table-column label="SKU Code" prop="skuCode" min-width="120" />
-          <el-table-column label="SKU Name" prop="skuName" min-width="140" />
-          <el-table-column label="Quantity" prop="quantity" min-width="80" />
-          <el-table-column label="Unit Price" min-width="100">
+        <el-table :data="detailData.lines || []" border stripe class="detail-items-table">
+          <el-table-column :label="t('dom.skuCode')" prop="skuCode" min-width="120" />
+          <el-table-column :label="t('dom.skuName')" prop="skuName" min-width="140" />
+          <el-table-column :label="t('dom.quantity')" prop="quantity" min-width="80" />
+          <el-table-column :label="t('dom.unitPrice')" min-width="100">
             <template #default="{ row }">{{ formatAmount(row.unitPrice) }}</template>
           </el-table-column>
         </el-table>
         <div v-if="detailData.fulfillmentPlan" class="fulfillment-section">
-          <h4>Fulfillment Plan</h4>
+          <h4>{{ t('dom.fulfillmentPlan') }}</h4>
           <el-descriptions :column="3" border size="small">
-            <el-descriptions-item label="Total Lines">{{ detailData.fulfillmentPlan.totalLines }}</el-descriptions-item>
-            <el-descriptions-item label="Fulfilled">{{ detailData.fulfillmentPlan.fulfilledLines }}</el-descriptions-item>
-            <el-descriptions-item label="Unfulfilled">{{ detailData.fulfillmentPlan.unfulfilledLines }}</el-descriptions-item>
-            <el-descriptions-item label="Status">{{ detailData.fulfillmentPlan.status }}</el-descriptions-item>
+            <el-descriptions-item :label="t('dom.totalLines')">{{ detailData.fulfillmentPlan.totalLines }}</el-descriptions-item>
+            <el-descriptions-item :label="t('dom.fulfilledLines')">{{ detailData.fulfillmentPlan.fulfilledLines }}</el-descriptions-item>
+            <el-descriptions-item :label="t('dom.unfulfilledLines')">{{ detailData.fulfillmentPlan.unfulfilledLines }}</el-descriptions-item>
+            <el-descriptions-item :label="t('dom.status')">{{ detailData.fulfillmentPlan.status }}</el-descriptions-item>
           </el-descriptions>
         </div>
       </template>
       <template #footer>
-        <el-button @click="detailVisible = false">{{ t('common.close') || 'Close' }}</el-button>
+        <el-button @click="detailVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
   </div>
