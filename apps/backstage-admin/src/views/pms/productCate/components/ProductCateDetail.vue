@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { getProductCategoryListAPI, productCategoryCreateAPI, productCategoryUpdateByIdAPI, getProductCategoryByIdAPI } from '@/apis/productCate'
@@ -38,7 +38,12 @@ const defaultProductCate: PmsProductCategory = {
   sort: 0
 }
 // Define category ID (used in edit mode)
-const cateId = computed(() => Number(route.query.id))
+const cateId = computed(() => {
+  const routeId = route.query.id
+  if (typeof routeId !== 'string' || !/^\\d+$/.test(routeId)) return null
+  const id = Number(routeId)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+})
 // Current product category
 const productCate = ref<PmsProductCategory>(Object.assign({}, defaultProductCate))
 // Selectable parent categories
@@ -47,41 +52,90 @@ const selectProductCateList = ref<PmsProductCategory[]>([])
 const filterProductAttrList = ref<{ key: number, value: number[] }[]>([{ key: 0, value: [] }])
 // Data in the filter-attribute cascade selector
 const filterAttrs = ref<ElCascaderDataVo[]>([])
+let parentListRequestId = 0
+let attrListRequestId = 0
+let disposed = false
 // Get selectable parent category list
 const getSelectProductCateList = async () => {
-  const res = await getProductCategoryListAPI(0, { pageSize: 100, pageNum: 1 })
-  selectProductCateList.value = res.data.list
-  const noTopProductCate = Object.assign({}, defaultProductCate)
-  noTopProductCate.id = 0
-  noTopProductCate.name = '无上级分类'
-  selectProductCateList.value.unshift(noTopProductCate)
+  if (disposed) return
+  const requestId = ++parentListRequestId
+  try {
+    const res = await getProductCategoryListAPI(0, { pageSize: 100, pageNum: 1 })
+    if (disposed || requestId !== parentListRequestId) return
+    const categories = res.data.list.filter(item =>
+      typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0
+    )
+    const noTopProductCate = { ...defaultProductCate, id: 0, name: t('product.noParentCategory') }
+    selectProductCateList.value = [noTopProductCate, ...categories]
+  } catch (error: unknown) {
+    if (disposed || requestId !== parentListRequestId) return
+    console.error('Failed to load parent product categories:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 // Get product attribute category list
 const getProductAttrCateList = async () => {
-  const res = await productAttributeCategoryListWithAttrAPI()
-  const list = res.data
-  filterAttrs.value = list.map(item => ({
-    label: item.name,
-    value: item.id!,
-    children: item.productAttributeList?.map(it => ({ label: it.name, value: it.id! }))
-  }))
+  if (disposed) return
+  const requestId = ++attrListRequestId
+  try {
+    const res = await productAttributeCategoryListWithAttrAPI()
+    if (disposed || requestId !== attrListRequestId) return
+    filterAttrs.value = res.data.flatMap(item => {
+      const id = item.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
+      const children = (item.productAttributeList ?? []).flatMap(attribute => {
+        const attributeId = attribute.id
+        return typeof attributeId === 'number' && Number.isSafeInteger(attributeId) && attributeId > 0
+          ? [{ label: attribute.name, value: attributeId }]
+          : []
+      })
+      return [{ label: item.name, value: id, children }]
+    })
+  } catch (error: unknown) {
+    if (disposed || requestId !== attrListRequestId) return
+    console.error('Failed to load product attribute categories:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 // Run after component mounts
 onMounted(async () => {
   if (props.isEdit) {
-    const res = await getProductCategoryByIdAPI(cateId.value)
-    productCate.value = res.data
-    const attrRes = await getProductAttrInfoByCateIdAPI(cateId.value)
-    filterProductAttrList.value = attrRes.data.map((item, index) => ({
-      key: Date.now() + index,
-      value: [item.attributeCategoryId, item.attributeId]
-    }))
+    const id = cateId.value
+    if (!id) {
+      ElMessage.error(t('message.operationFailed'))
+      router.back()
+      return
+    }
+    try {
+      const [categoryResponse, attrResponse] = await Promise.all([
+        getProductCategoryByIdAPI(id),
+        getProductAttrInfoByCateIdAPI(id)
+      ])
+      if (disposed) return
+      productCate.value = categoryResponse.data
+      filterProductAttrList.value = attrResponse.data.map((item, index) => ({
+        key: Date.now() + index,
+        value: [item.attributeCategoryId, item.attributeId]
+      }))
+    } catch (error: unknown) {
+      if (!disposed) {
+        console.error('Failed to load product category detail:', error)
+        ElMessage.error(t('message.operationFailed'))
+        router.back()
+      }
+      return
+    }
   } else {
-    productCate.value = Object.assign({}, defaultProductCate)
+    productCate.value = { ...defaultProductCate }
   }
-  getSelectProductCateList()
-  getProductAttrCateList()
+  await Promise.all([getSelectProductCateList(), getProductAttrCateList()])
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  parentListRequestId += 1
+  attrListRequestId += 1
 })
 
 // Product category form ref
@@ -89,27 +143,31 @@ const productCateFrom = ref<FormInstance>()
 // Product category form validation rules
 const rules = reactive<FormRules<PmsProductCategory>>({
   name: [
-    { required: true, message: '请输入分类名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('product.validationCategoryNameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('product.validationNameLength'), trigger: 'blur' }
   ]
 })
 
 // Get selected filter-attribute IDs
 const getProductAttributeIdList = () => {
-  return filterProductAttrList.value.filter(item => item.value && item.value.length === 2)
-    .map(item => item.value[1]!)
+  return filterProductAttrList.value.flatMap(item => {
+    const attributeId = item.value[1]
+    return item.value.length === 2 && Number.isSafeInteger(attributeId) && attributeId > 0 ? [attributeId] : []
+  })
 }
 
 const saveProductCate = async () => {
   productCate.value.productAttributeIdList = getProductAttributeIdList()
   if (props.isEdit) {
-    await productCategoryUpdateByIdAPI(cateId.value, productCate.value)
-    return '修改成功'
+    const id = cateId.value
+    if (!id) throw new Error(t('message.operationFailed'))
+    await productCategoryUpdateByIdAPI(id, productCate.value)
+    return t('message.modifySuccess')
   }
   await productCategoryCreateAPI(productCate.value)
-  productCateFrom.value!.resetFields()
+  productCateFrom.value?.resetFields()
   resetForm()
-  return '提交成功'
+  return t('message.createSuccess')
 }
 
 // Submit form
@@ -117,16 +175,28 @@ const onSubmit = async () => {
   if (!productCateFrom.value) return
   const valid = await productCateFrom.value.validate().catch(() => false)
   if (!valid) {
-    ElMessage({ message: '验证失败', type: 'error', duration: 1000 })
+    ElMessage.error(t('product.validationFailed'))
     return
   }
-  await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  ElMessage({ message: await saveProductCate(), type: 'success', duration: 1000 })
-  if (props.isEdit) router.back()
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm product category submission:', error)
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  try {
+    ElMessage({ message: await saveProductCate(), type: 'success', duration: 1000 })
+    if (props.isEdit) router.back()
+  } catch (error: unknown) {
+    console.error('Failed to save product category:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 // Reset form
@@ -143,7 +213,7 @@ const resetForm = () => {
 const removeFilterAttr = (filterProductAttr: { key: number, value: number[] }) => {
   if (filterProductAttrList.value.length === 1) {
     ElMessage({
-      message: '至少要留一个',
+      message: t('product.validationAtLeastOneFilter'),
       type: 'warning',
       duration: 1000
     })
@@ -159,7 +229,7 @@ const removeFilterAttr = (filterProductAttr: { key: number, value: number[] }) =
 const handleAddFilterAttr = () => {
   if (filterProductAttrList.value.length === 3) {
     ElMessage({
-      message: '最多添加三个',
+      message: t('product.validationAtMostThreeFilters'),
       type: 'warning',
       duration: 1000
     })
@@ -174,7 +244,7 @@ const handleAddFilterAttr = () => {
 // Filters
 const filterLabelFilter = (index: number) => {
   if (index === 0) {
-    return '筛选属性：'
+    return t('product.filterAttributeLabel')
   } else {
     return ''
   }
