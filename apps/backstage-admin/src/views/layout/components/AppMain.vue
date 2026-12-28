@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-// Define component name
 defineOptions({
   name: 'AppMain'
 })
