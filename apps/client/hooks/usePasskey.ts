@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Appsdk from 'react-native-appsdk'
 import { passkeyApi, RP_ID } from '@/api/generated'
@@ -39,6 +39,9 @@ export function usePasskey(userId?: number): PasskeyHookResult {
   const { t } = useTranslation()
   const [state, setState] = useState<PasskeyState>(createIdlePasskeyState())
   const requestId = useRef(0)
+  useEffect(() => () => {
+    requestId.current += 1
+  }, [userId])
   const registerDisabledAction = useCallback(async (_userName: string) => {}, [])
 
   const reset = useCallback(() => {
@@ -79,7 +82,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
         })
 
         if (isCurrent()) setState(createSuccessPasskeyState())
-      } catch (error) {
+      } catch (error: unknown) {
         if (isCurrent()) {
           setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'register', t)))
         }
@@ -113,7 +116,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
       const token = loginResponse?.data?.token ?? null
 
       if (isCurrent()) setState(createSuccessPasskeyState(token))
-    } catch (error) {
+    } catch (error: unknown) {
       if (isCurrent()) setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'login', t)))
     }
   }, [t])
