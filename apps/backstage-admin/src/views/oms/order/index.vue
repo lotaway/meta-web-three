@@ -30,7 +30,7 @@ const getList = async () => {
     listLoading.value = false
     list.value = response.data.list
     total.value = response.data.total
-  } catch (error) {
+  } catch (error: unknown) {
     listLoading.value = false
     ElMessage.error(t('oms.order.list.loadFailed'))
   }
@@ -164,7 +164,7 @@ const handleViewOrder = (index: number, row: OmsOrder) => {
 
 const handleCloseOrder = (index: number, row: OmsOrder) => {
   closeOrderData.value.dialogVisible = true
-  closeOrderData.value.orderIds = [row.id!]
+  closeOrderData.value.orderIds = [row.id]
 }
 
 const handleDeliveryOrder = (index: number, row: OmsOrder) => {
