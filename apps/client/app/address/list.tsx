@@ -94,6 +94,7 @@ async function removeAddress(id: number, reload: () => void, t: Translate): Prom
     await addressApi.remove({ id })
     reload()
   } catch (error: unknown) {
+    console.error('Failed to delete address:', error)
     Alert.alert(t('common.error'), t('address.delete_failed'))
   }
 }
@@ -110,6 +111,7 @@ async function updateDefaultAddress(
     })
     reload()
   } catch (error: unknown) {
+    console.error('Failed to update default address:', error)
     Alert.alert(t('common.error'), t('address.update_failed'))
   }
 }
