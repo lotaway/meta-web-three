@@ -25,7 +25,7 @@ public class WalletDomainServiceImpl implements WalletDomainService {
         }
 
         Wallet wallet = new Wallet(userId, chainType, address);
-        log.info("Wallet created: id={}, userId={}, chainType={}", wallet.getId(), userId, chainType);
+        log.info("Wallet created: userId={}, chainType={}", userId, chainType);
         return wallet;
     }
 
