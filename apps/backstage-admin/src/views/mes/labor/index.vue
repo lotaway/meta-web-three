@@ -183,7 +183,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog :title="t('mes.labor.newAssignment')" v-model="showAssignDialog" width="500px">
+    <el-dialog :title="t('mes.labor.newAssignment')" v-model="showAssignDialog" width="min(500px, calc(100vw - 32px))">
       <el-form :model="assignForm" label-width="120px">
         <el-form-item :label="t('mes.labor.operatorId')" :required="true">
           <el-input-number v-model="assignForm.operatorId" :min="1" style="width: 100%" />
@@ -549,3 +549,21 @@ onBeforeUnmount(() => {
   assignmentRequestId += 1
 })
 </script>
+
+<style scoped>
+.filter-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.filter-item {
+  margin-right: 0;
+}
+@media (max-width: 767px) {
+  .filter-container :deep(.el-input),
+  .filter-container :deep(.el-select) {
+    width: 100% !important;
+  }
+}
+</style>
