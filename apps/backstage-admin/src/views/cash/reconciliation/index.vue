@@ -26,10 +26,7 @@ const reconciliationForm = reactive({
 const getList = async () => {
   listLoading.value = true
   try {
-    const params: Record<string, any> = {}
-    if (listQuery.status) params.status = listQuery.status
-    
-    const response = await listBankReconciliationsAPI(params)
+    const response = await listBankReconciliationsAPI({ status: listQuery.status })
     list.value = response.data || []
   } catch (error) {
     console.error('Failed to load reconciliation list:', error)
