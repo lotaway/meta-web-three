@@ -62,11 +62,11 @@ function buildSearchHistory(newKeyword: string, history: string[]) {
   return [newKeyword, ...history.filter(k => k !== newKeyword)].slice(0, MAX_HISTORY)
 }
 
-async function writeSearchHistory(history: string[]) {
+async function writeSearchHistory(history: string[], t: Translate) {
   try {
     await AsyncStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(history))
-  } catch (e) {
-    console.error('Save search history failed:', e)
+  } catch (error: unknown) {
+    console.error('Save search history failed:', error)
     Alert.alert(t('common.error'), t('search.history_save_failed'))
   }
 }
@@ -74,18 +74,21 @@ async function writeSearchHistory(history: string[]) {
 async function loadSearchHistoryData(setHistory: SetStringArray) {
   try {
     const history = await AsyncStorage.getItem(SEARCH_HISTORY_KEY)
-    if (history) setHistory(JSON.parse(history))
-  } catch (e) {
+    if (history) {
+      const parsed: unknown = JSON.parse(history)
+      setHistory(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string').slice(0, MAX_HISTORY) : [])
+    }
+  } catch (error: unknown) {
     setHistory([])
   }
 }
 
-async function clearSearchHistoryData(setHistory: SetStringArray) {
+async function clearSearchHistoryData(setHistory: SetStringArray, t: Translate) {
   setHistory([])
   try {
     await AsyncStorage.removeItem(SEARCH_HISTORY_KEY)
-  } catch (e) {
-    console.error('Clear search history failed:', e)
+  } catch (error: unknown) {
+    console.error('Clear search history failed:', error)
     Alert.alert(t('common.error'), t('search.history_clear_failed'))
   }
 }
@@ -110,48 +113,52 @@ function applyAiResult(result: AiSearchResult, matches: SetAiMatches, correction
   enabled(true)
 }
 
-async function runKeywordSearch(keyword: string, state: SearchState) {
+async function runKeywordSearch(keyword: string, state: SearchState, requestId: number) {
   const [productResult, aiResult] = await Promise.allSettled([
     productApi.listProducts({ keyword }),
     aiShoppingApi.search(keyword, 10),
   ])
+  if (requestId !== state.searchRequestIdRef.current) return
   applyProductResult(productResult, state.setSearchResults)
   applyAiResult(aiResult, state.setAiMatches, state.setCorrection, state.setAiEnabled)
 }
 
-async function runImageSearch(uri: string, state: SearchState) {
+async function runImageSearch(uri: string, state: SearchState, requestId: number) {
   try {
     const blob = await (await fetch(uri)).blob()
     const matches = await aiShoppingApi.imageSearch(blob, 10)
+    if (requestId !== state.searchRequestIdRef.current) return
     state.setAiMatches(matches || [])
     state.setAiEnabled(true)
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Image search failed:', error)
-    state.setAiEnabled(false)
+    if (requestId === state.searchRequestIdRef.current) state.setAiEnabled(false)
   } finally {
-    state.setIsImageSearching(false)
+    if (requestId === state.searchRequestIdRef.current) state.setIsImageSearching(false)
   }
 }
 
-async function saveSearchKeyword(keyword: string, state: SearchState) {
+async function saveSearchKeyword(keyword: string, state: SearchState, t: Translate) {
   if (!keyword.trim()) return
   const updated = buildSearchHistory(keyword, state.searchHistory)
   state.setSearchHistory(updated)
-  await writeSearchHistory(updated)
+  await writeSearchHistory(updated, t)
 }
 
-async function runKeywordSearchFlow(keywordInput: string | undefined, state: SearchState) {
+async function runKeywordSearchFlow(keywordInput: string | undefined, state: SearchState, t: Translate) {
   const keyword = (keywordInput || state.keyword).trim()
   if (!keyword) return
+  const requestId = ++state.searchRequestIdRef.current
   Keyboard.dismiss()
   state.setKeyword(keyword)
   state.setIsSearching(true)
   state.setHasSearched(true)
   state.setAiMatches([])
   state.setCorrection(null)
-  await saveSearchKeyword(keyword, state)
-  await runKeywordSearch(keyword, state)
-  state.setIsSearching(false)
+  await saveSearchKeyword(keyword, state, t)
+  if (requestId !== state.searchRequestIdRef.current) return
+  await runKeywordSearch(keyword, state, requestId)
+  if (requestId === state.searchRequestIdRef.current) state.setIsSearching(false)
 }
 
 function prepareImageSearch(state: SearchState) {
@@ -176,8 +183,9 @@ async function runImageSearchFlow(state: SearchState) {
     quality: 0.7,
   })
   if (result.canceled || !result.assets?.[0]) return
+  const requestId = ++state.searchRequestIdRef.current
   prepareImageSearch(state)
-  await runImageSearch(result.assets[0].uri, state)
+  await runImageSearch(result.assets[0].uri, state, requestId)
 }
 
 function useSearchState() {
@@ -192,17 +200,18 @@ function useSearchState() {
   const [aiEnabled, setAiEnabled] = useState(true)
   const [isImageSearching, setIsImageSearching] = useState(false)
   const inputRef = useRef<TextInput>(null)
-  return { keyword, setKeyword, searchHistory, setSearchHistory, searchResults, setSearchResults, isSearching, setIsSearching, hasSearched, setHasSearched, aiMatches, setAiMatches, correction, setCorrection, aiEnabled, setAiEnabled, isImageSearching, setIsImageSearching, inputRef }
+  const searchRequestIdRef = useRef(0)
+  return { keyword, setKeyword, searchHistory, setSearchHistory, searchResults, setSearchResults, isSearching, setIsSearching, hasSearched, setHasSearched, aiMatches, setAiMatches, correction, setCorrection, aiEnabled, setAiEnabled, isImageSearching, setIsImageSearching, inputRef, searchRequestIdRef }
 }
 
 type SearchState = ReturnType<typeof useSearchState>
 
-function createSearchActions(state: SearchState, router: AppRouter) {
+function createSearchActions(state: SearchState, router: AppRouter, t: Translate) {
   return {
-    handleSearch: (keyword?: string) => runKeywordSearchFlow(keyword, state),
+    handleSearch: (keyword?: string) => runKeywordSearchFlow(keyword, state, t),
     handleImageSearch: () => runImageSearchFlow(state),
     handleProductPress: (productId: number) => router.push({ pathname: '/product/[id]', params: { id: productId } }),
-    clearHistory: () => clearSearchHistoryData(state.setSearchHistory),
+    clearHistory: () => clearSearchHistoryData(state.setSearchHistory, t),
   }
 }
 
@@ -220,7 +229,7 @@ function useSearchController() {
       state.inputRef.current?.focus()
     }, [])
   )
-  return { t, router, colors, ...state, ...createSearchActions(state, router) }
+  return { t, router, colors, ...state, ...createSearchActions(state, router, t) }
 }
 
 interface SearchViewProps extends SearchState, SearchActions {
