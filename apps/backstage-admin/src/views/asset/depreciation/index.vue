@@ -151,7 +151,7 @@ onMounted(() => {
   <div class="depreciation-container">
 
     <el-row :gutter="20" class="stats-row" v-loading="statsLoading">
-      <el-col :span="12">
+      <el-col :xs="24" :sm="12" :span="12">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetDepreciation.statistics.totalAmount') }}</div>
@@ -159,7 +159,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :sm="12" :span="12">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetDepreciation.statistics.accumulatedAmount') }}</div>
