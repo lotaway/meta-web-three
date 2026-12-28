@@ -75,13 +75,8 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
         }
         InventoryOperationLog log = buildOperationLog("RESERVE", dto.getSkuCode(),
             dto.getWarehouseId(), -dto.getQuantity(), dto.getBizId());
-        try {
-            doReserve(log, dto);
-            return InventoryOperationResult.success(dto.getBizId(), dto.getQuantity());
-        } catch (Exception e) {
-            saveOperationLog(log, null, null, "FAILED", e.getMessage());
-            return InventoryOperationResult.fail(e.getMessage());
-        }
+        doReserve(log, dto);
+        return InventoryOperationResult.success(dto.getBizId(), dto.getQuantity());
     }
 
     @Override
