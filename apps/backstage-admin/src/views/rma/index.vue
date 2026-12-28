@@ -398,7 +398,7 @@ onMounted(getList)
         </el-table-column>
         <el-table-column :label="t('common.operations')" width="300" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" :icon="View" @click="handleView(row as RmaOrder)">
+            <el-button type="primary" size="small" :icon="View" :loading="detailLoading" @click="handleView(row as RmaOrder)">
               {{ t('common.detail') }}
             </el-button>
             <el-button
