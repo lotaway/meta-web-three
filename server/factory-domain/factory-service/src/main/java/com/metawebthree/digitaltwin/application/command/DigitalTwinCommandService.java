@@ -48,11 +48,12 @@ public class DigitalTwinCommandService {
 
     public void updateDeviceStatus(String deviceCode, Device.DeviceStatus status) {
         domainService.updateDeviceStatus(deviceCode, status);
-        eventPublisher.publishDeviceStatusChanged(deviceCode, status.name());
-        broadcast(DigitalTwinEventType.DEVICE_STATUS_CHANGED, Map.of(
-            "deviceCode", deviceCode,
-            "status", status.name()
-        ));
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("deviceCode", deviceCode);
+        fields.put("status", status.name());
+        fields = withStats(fields);
+        eventPublisher.publishDeviceStatusChanged(fields);
+        broadcast(DigitalTwinEventType.DEVICE_STATUS_CHANGED, fields);
     }
 
     public void deviceHeartbeat(String deviceCode) {
@@ -109,10 +110,20 @@ public class DigitalTwinCommandService {
     public Long createAlert(String deviceCode, String workshopId, Alert.AlertLevel level,
                             Alert.AlertType type, String title, String description) {
         Alert alert = domainService.createAlert(deviceCode, workshopId, level, type, title, description);
-        Map<String, Object> fields = alertFields(alert);
+        Map<String, Object> fields = withStats(alertFields(alert));
         eventPublisher.publishAlertCreated(fields);
         broadcast(DigitalTwinEventType.ALERT_CREATED, fields);
         return alert.getId();
+    }
+
+    private Map<String, Object> withStats(Map<String, Object> fields) {
+        Map<String, Object> eventFields = new HashMap<>(fields);
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("onlineDeviceCount", queryService.getOnlineDeviceCount());
+        stats.put("activeAlertCount", queryService.getActiveAlertCount());
+        stats.put("averageEfficiency", queryService.getAverageEfficiency());
+        eventFields.put("stats", stats);
+        return eventFields;
     }
 
     private Map<String, Object> deviceFields(Device device) {
