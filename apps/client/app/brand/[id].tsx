@@ -166,13 +166,13 @@ function BrandNotFound({ colors, handleBack }: { colors: AppColors; handleBack: 
 function BrandBanner({ brand }: { brand: Brand }) {
   const { width } = useWindowDimensions();
   if (!brand.areaPicture) return null;
-  return <Image source={{ uri: brand.areaPicture }} style={[styles.bannerImage, { width }]} resizeMode="cover" />;
+  return <Image source={{ uri: brand.areaPicture }} style={[styles.bannerImage, { width }]} resizeMode="cover" accessibilityLabel={brand.name} />;
 }
 
 function BrandInfoCard({ brand, colors, t }: { brand: Brand; colors: AppColors; t: Translate }) {
   return (
     <View style={[styles.brandInfo, { backgroundColor: colors.card }]}>
-      <Image source={{ uri: brand.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
+      <Image accessible={false} source={{ uri: brand.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
       <View style={styles.brandMeta}>
         <Text style={[styles.brandName, { color: colors.text }]}>{brand.name}</Text>
         {brand.firstLetter && (
@@ -205,7 +205,7 @@ function BrandProductCard({ product, colors, navigateToProduct, t }: { product: 
   const cardWidth = (width - 40) / 2;
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("brand.product_accessibility", { name: product.name, price: product.price })} style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id)} activeOpacity={0.7}>
-      <Image source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
+      <Image accessible={false} source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
       <Text style={[styles.productName, { color: colors.text }]} numberOfLines={2}>{product.name}</Text>
       <Text style={styles.productPrice}>¥{product.price}</Text>
     </TouchableOpacity>
