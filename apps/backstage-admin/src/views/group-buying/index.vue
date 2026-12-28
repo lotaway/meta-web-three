@@ -245,10 +245,10 @@ const saveActivity = async (data: CreateGroupBuyActivityParams) => {
   if (editingId.value !== null) {
     if (!isValidId(editingId.value)) throw new Error('Invalid group-buy activity ID')
     await updateGroupBuyActivityAPI(editingId.value, data)
-    return t('common.updateSuccess')
+    return t('groupBuying.updateSuccess')
   }
   await createGroupBuyActivityAPI(data)
-  return t('common.createSuccess')
+  return t('groupBuying.createSuccess')
 }
 
 const handleSubmit = async () => {
@@ -290,7 +290,7 @@ const handleDelete = async (row: GroupBuyActivity) => {
     })
     await deleteGroupBuyActivityAPI(activityId)
     if (disposed) return
-    ElMessage.success(t('common.deleteSuccess'))
+    ElMessage.success(t('groupBuying.deleteSuccess'))
     await Promise.all([getActivityList(), loadStatistics()])
   } catch (error: unknown) {
     if (disposed || isDismissed(error)) return
