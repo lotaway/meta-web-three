@@ -177,17 +177,17 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
             : DeviceCommand.CommandStatus.FAILED;
         if (command.getStatus() == targetStatus) {
             if (Objects.equals(command.getResultMessage(), message)) return false;
-            throw new IllegalStateException("Conflicting duplicate acknowledgement for command " + commandCode);
+            throw new CommandAcknowledgementConflictException("Conflicting duplicate acknowledgement for command " + commandCode);
         }
         if (command.getStatus() == DeviceCommand.CommandStatus.EXECUTED
             || command.getStatus() == DeviceCommand.CommandStatus.FAILED) {
-            throw new IllegalStateException("Command already has a different terminal result: " + commandCode);
+            throw new CommandAcknowledgementConflictException("Command already has a different terminal result: " + commandCode);
         }
         if (command.getStatus() != DeviceCommand.CommandStatus.PENDING
             && command.getStatus() != DeviceCommand.CommandStatus.SENT
             && command.getStatus() != DeviceCommand.CommandStatus.DELIVERED
             && command.getStatus() != DeviceCommand.CommandStatus.TIMEOUT) {
-            throw new IllegalStateException("Command cannot accept an acknowledgement from status "
+            throw new CommandAcknowledgementConflictException("Command cannot accept an acknowledgement from status "
                 + command.getStatus() + ": " + commandCode);
         }
         if (success) command.markExecuted(message);
@@ -196,7 +196,7 @@ public class ScadaDomainServiceImpl implements ScadaDomainService {
         DeviceCommand latest = deviceCommandRepository.findByCommandCode(commandCode).orElse(null);
         if (latest != null && latest.getStatus() == targetStatus
             && Objects.equals(latest.getResultMessage(), message)) return false;
-        throw new IllegalStateException("Conflicting concurrent acknowledgement for command " + commandCode);
+        throw new CommandAcknowledgementConflictException("Conflicting concurrent acknowledgement for command " + commandCode);
     }
 
     @Override
