@@ -38,6 +38,7 @@ function CheckoutContent(props: CheckoutViewProps) {
           selectedAddress={props.selectedAddress}
           colors={props.colors}
           onPress={props.onSelectAddress}
+          selectAddressLabel={props.t('cart.selectAddress')}
         />
       )}
       <ProductListSection orderInfo={props.orderInfo} colors={props.colors} />
