@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { cartApi } from '@/api/generated'
 import type { CartItemDTO } from '@/src/generated/api/models'
 import { useAuth } from '@/contexts/AuthContext'
@@ -26,6 +26,18 @@ export function useCart(): UseCartResult {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const requestIdRef = useRef(0)
+  const currentUserIdRef = useRef(userId)
+  currentUserIdRef.current = userId
+
+  useEffect(() => {
+    requestIdRef.current += 1
+    setItems([])
+    setError(null)
+    setLoading(authLoading)
+    return () => {
+      requestIdRef.current += 1
+    }
+  }, [authLoading, userId])
 
   const fetchCart = useCallback(async () => {
     const requestId = ++requestIdRef.current
@@ -40,16 +52,23 @@ export function useCart(): UseCartResult {
     setError(null)
     try {
       const response = await cartApi.list15({ xUserId: userId })
-      setItems(response.data ?? [])
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to fetch cart')
+      if (requestId === requestIdRef.current && currentUserIdRef.current === userId) {
+        setItems(response.data ?? [])
+      }
+    } catch (error: unknown) {
+      if (requestId === requestIdRef.current && currentUserIdRef.current === userId) {
+        setError(error instanceof Error ? error.message : 'Failed to fetch cart')
+      }
     } finally {
-      setLoading(false)
+      if (requestId === requestIdRef.current && currentUserIdRef.current === userId) {
+        setLoading(false)
+      }
     }
   }, [authLoading, userId])
 
   const addItem = useCallback(async (item: CartItemDTO) => {
     const currentUserId = requireUserId(userId)
+    const isCurrentUser = () => currentUserIdRef.current === currentUserId
     setLoading(true)
     setError(null)
     try {
@@ -63,16 +82,17 @@ export function useCart(): UseCartResult {
       }
       await fetchCart()
       return cartItemId
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to add item')
-      throw e
+    } catch (error: unknown) {
+      if (isCurrentUser()) setError(error instanceof Error ? error.message : 'Failed to add item')
+      throw error
     } finally {
-      setLoading(false)
+      if (isCurrentUser()) setLoading(false)
     }
   }, [fetchCart, userId])
 
   const updateQuantity = useCallback(async (id: number, quantity: number) => {
     const currentUserId = requireUserId(userId)
+    const isCurrentUser = () => currentUserIdRef.current === currentUserId
     setLoading(true)
     setError(null)
     try {
@@ -84,16 +104,17 @@ export function useCart(): UseCartResult {
       const result = response.data ?? 0
       if (result > 0) await fetchCart()
       return result
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to update quantity')
-      throw e
+    } catch (error: unknown) {
+      if (isCurrentUser()) setError(error instanceof Error ? error.message : 'Failed to update quantity')
+      throw error
     } finally {
-      setLoading(false)
+      if (isCurrentUser()) setLoading(false)
     }
   }, [fetchCart, userId])
 
   const removeItems = useCallback(async (ids: number[]) => {
     const currentUserId = requireUserId(userId)
+    const isCurrentUser = () => currentUserIdRef.current === currentUserId
     setLoading(true)
     setError(null)
     try {
@@ -104,28 +125,29 @@ export function useCart(): UseCartResult {
       const result = response.data ?? 0
       if (result > 0) await fetchCart()
       return result
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to remove items')
-      throw e
+    } catch (error: unknown) {
+      if (isCurrentUser()) setError(error instanceof Error ? error.message : 'Failed to remove items')
+      throw error
     } finally {
-      setLoading(false)
+      if (isCurrentUser()) setLoading(false)
     }
   }, [fetchCart, userId])
 
   const clearCart = useCallback(async () => {
     const currentUserId = requireUserId(userId)
+    const isCurrentUser = () => currentUserIdRef.current === currentUserId
     setLoading(true)
     setError(null)
     try {
       const response = await cartApi.clear({ xUserId: currentUserId })
       const result = response.data ?? 0
-      if (result > 0) setItems([])
+      if (result > 0 && isCurrentUser()) setItems([])
       return result
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to clear cart')
-      throw e
+    } catch (error: unknown) {
+      if (isCurrentUser()) setError(error instanceof Error ? error.message : 'Failed to clear cart')
+      throw error
     } finally {
-      setLoading(false)
+      if (isCurrentUser()) setLoading(false)
     }
   }, [userId])
 
