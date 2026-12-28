@@ -24,6 +24,8 @@ type AppColors = typeof Colors.light
 type SetImages = React.Dispatch<React.SetStateAction<string[]>>
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 type AppRouter = typeof router
+type Translate = ReturnType<typeof useTranslation>['t']
+type RouteParam = string | string[] | undefined
 
 interface OrderItem {
   productId: number
@@ -48,34 +50,38 @@ function buildCommentPayload(userId: number, productId: number, productName: str
 async function submitComment(
   payload: ReturnType<typeof buildCommentPayload>,
   setSubmitting: SetBoolean,
-  routerInstance: AppRouter
+  routerInstance: AppRouter,
+  t: Translate
 ): Promise<void> {
   setSubmitting(true)
   try {
     await commentApi.addComment(payload)
-    Alert.alert('成功', '评价提交成功', [
-      { text: '确定', onPress: () => routerInstance.back() },
+    Alert.alert(t('common.success'), t('orders.review_submit_success'), [
+      { text: t('common.ok'), onPress: () => routerInstance.back() },
     ])
   } catch (error: unknown) {
-    Alert.alert('错误', error instanceof Error ? error.message : '评价提交失败')
+    Alert.alert(t('common.error'), error instanceof Error ? error.message : t('orders.review_submit_failed'))
   } finally {
     setSubmitting(false)
   }
 }
 
-async function pickReviewImage(images: string[], setImages: SetImages): Promise<void> {
+async function pickReviewImage(images: string[], setImages: SetImages, t: Translate): Promise<void> {
   if (images.length >= 5) {
-    Alert.alert('提示', '最多上传5张图片')
+    Alert.alert(t('common.tip'), t('orders.review_image_limit'))
     return
   }
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ImagePicker.MediaTypeOptions.Images,
-    allowsEditing: true,
-    aspect: [1, 1],
-    quality: 0.8,
-  })
-  if (!result.canceled && result.assets[0]) {
-    setImages([...images, result.assets[0].uri])
+  try {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    })
+    if (!result.canceled && result.assets[0]) setImages([...images, result.assets[0].uri])
+  } catch (error: unknown) {
+    console.error('Failed to select review image:', error)
+    Alert.alert(t('common.error'), t('orders.review_image_pick_failed'))
   }
 }
 
@@ -83,15 +89,15 @@ function removeReviewImage(index: number, images: string[], setImages: SetImages
   setImages(images.filter((_, i) => i !== index))
 }
 
-function getRatingText(rating: number): string {
-  const ratingTexts: Record<number, string> = {
-    5: '非常满意',
-    4: '满意',
-    3: '一般',
-    2: '不满意',
-    1: '非常不满意',
+function getRatingText(rating: number, t: Translate): string {
+  const ratingKeys: Record<number, string> = {
+    5: 'orders.review_rating_5',
+    4: 'orders.review_rating_4',
+    3: 'orders.review_rating_3',
+    2: 'orders.review_rating_2',
+    1: 'orders.review_rating_1',
   }
-  return ratingTexts[rating] || '非常不满意'
+  return t(ratingKeys[rating] || 'orders.review_rating_1')
 }
 
 function useReviewState() {
@@ -105,43 +111,53 @@ function useReviewState() {
 
 type ReviewState = ReturnType<typeof useReviewState>
 
-function submitReviewFromForm(userId: number | null, productId: number, productName: string, state: ReviewState) {
+function submitReviewFromForm(userId: number | null, productId: number, productName: string, state: ReviewState, t: Translate) {
   if (!userId) {
-    Alert.alert('提示', '请先登录')
+    Alert.alert(t('common.tip'), t('orders.review_login_required'))
     return
   }
   if (state.content.trim().length === 0) {
-    Alert.alert('提示', '请输入评价内容')
+    Alert.alert(t('common.tip'), t('orders.review_content_required'))
     return
   }
   const payload = buildCommentPayload(userId, productId, productName, state.rating, state.content, state.images, state.productAttr)
-  submitComment(payload, state.setSubmitting, router)
+  submitComment(payload, state.setSubmitting, router, t)
 }
 
-function createReviewActions(userId: number | null, productId: number, productName: string, state: ReviewState) {
+function createReviewActions(userId: number | null, productId: number, productName: string, state: ReviewState, t: Translate) {
   return {
     onBack: () => router.back(),
     onRate: state.setRating,
     onContentChange: state.setContent,
-    onPickImage: () => pickReviewImage(state.images, state.setImages),
+    onPickImage: () => pickReviewImage(state.images, state.setImages, t),
     onRemoveImage: (index: number) => removeReviewImage(index, state.images, state.setImages),
-    onSubmit: () => submitReviewFromForm(userId, productId, productName, state),
+    onSubmit: () => submitReviewFromForm(userId, productId, productName, state, t),
   }
 }
 
 type ReviewActions = ReturnType<typeof createReviewActions>
 
+function getRouteParam(value: RouteParam): string {
+  const first = Array.isArray(value) ? value[0] : value
+  return typeof first === 'string' ? first : ''
+}
+
+function parseRouteId(value: RouteParam): number {
+  const id = Number(getRouteParam(value))
+  return Number.isSafeInteger(id) && id > 0 ? id : 0
+}
+
 function useReviewController() {
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
+  const { t } = useTranslation()
+  const colors = Colors[useColorScheme() ?? 'light']
   const params = useLocalSearchParams()
   const { userId } = useAuth()
-  const orderId = params.orderId ? parseInt(params.orderId as string, 10) : 0
-  const productId = params.productId ? parseInt(params.productId as string, 10) : 0
-  const productName = params.productName as string || ''
-  const productPic = params.productPic as string || ''
+  const productId = parseRouteId(params.productId)
+  const productName = getRouteParam(params.productName)
+  const productPic = getRouteParam(params.productPic)
   const state = useReviewState()
-  return { colors, orderId, productId, productName, productPic, ...state, ...createReviewActions(userId, productId, productName, state) }
+  const actions = createReviewActions(userId, productId, productName, state, t)
+  return { colors, productId, productName, productPic, ...state, ...actions }
 }
 
 interface ReviewViewProps extends ReviewActions {
@@ -161,7 +177,7 @@ function ReviewHeader({ colors, onBack }: Pick<ReviewViewProps, 'colors' | 'onBa
       <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: colors.text }]}>商品评价</Text>
+      <Text style={[styles.headerTitle, { color: colors.text }]}>{t('orders.review_product')}</Text>
       <View style={styles.headerRight} />
     </View>
   )
@@ -198,11 +214,12 @@ function StarRow({ rating, colors, onRate }: { rating: number; colors: AppColors
 }
 
 function RatingStars({ rating, colors, onRate }: Pick<ReviewViewProps, 'rating' | 'colors'> & { onRate: (star: number) => void }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.starContainer}>
       <StarRow rating={rating} colors={colors} onRate={onRate} />
       <Text style={[styles.ratingText, { color: colors.fontColorDark }]}>
-        {getRatingText(rating)}
+        {getRatingText(rating, t)}
       </Text>
     </View>
   )
@@ -264,16 +281,17 @@ function AddReviewImageButton({ colors, onPress }: { colors: AppColors; onPress:
     >
       <IconSymbol name="plus" size={24} color={colors.fontColorDisabled} />
       <Text style={[styles.addImageText, { color: colors.fontColorDisabled }]}>
-        添加图片
+        {t('orders.add_image')}
       </Text>
     </TouchableOpacity>
   )
 }
 
 function ImageUploadSection({ colors, images, onPickImage, onRemoveImage }: Pick<ReviewViewProps, 'colors' | 'images' | 'onPickImage' | 'onRemoveImage'>) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.section, { backgroundColor: colors.background }]}>
-      <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>上传图片（可选）</Text>
+      <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>{t('orders.review_upload_images_optional')}</Text>
       <View style={styles.imageGrid}>
         {images.map((uri, index) => (
           <ReviewImageItem key={index} uri={uri} colors={colors} onRemove={() => onRemoveImage(index)} />
@@ -285,6 +303,7 @@ function ImageUploadSection({ colors, images, onPickImage, onRemoveImage }: Pick
 }
 
 function SubmitBar({ colors, submitting, onSubmit }: Pick<ReviewViewProps, 'colors' | 'submitting' | 'onSubmit'>) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
       <TouchableOpacity accessibilityRole="button"
@@ -298,7 +317,7 @@ function SubmitBar({ colors, submitting, onSubmit }: Pick<ReviewViewProps, 'colo
         {submitting ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={styles.submitBtnText}>提交评价</Text>
+          <Text style={styles.submitBtnText}>{t('orders.review_submit')}</Text>
         )}
       </TouchableOpacity>
     </View>
@@ -307,13 +326,14 @@ function SubmitBar({ colors, submitting, onSubmit }: Pick<ReviewViewProps, 'colo
 
 function ReviewView(props: ReviewViewProps) {
   const { colors } = props
+  const { t } = useTranslation()
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ReviewHeader colors={colors} onBack={props.onBack} />
       <ScrollView style={styles.content}>
         <ProductInfoSection productPic={props.productPic} productName={props.productName} colors={colors} />
         <View style={[styles.section, { backgroundColor: colors.background }]}>
-          <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>整体评分</Text>
+          <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>{t('orders.review_overall_rating')}</Text>
           <RatingStars rating={props.rating} colors={colors} onRate={props.onRate} />
         </View>
         <CommentInputSection {...props} />
