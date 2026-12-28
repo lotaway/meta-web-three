@@ -298,7 +298,7 @@ function RefundHeader({ colors, t, onBack, onOpenHistory }: Pick<RefundViewProps
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('refund.title')}</Text>
-      <TouchableOpacity accessibilityRole="button" style={styles.historyBtn} onPress={onOpenHistory}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("refund.history_title")} style={styles.historyBtn} onPress={onOpenHistory}>
         <IconSymbol name="clock.fill" size={20} color={colors.primary} />
       </TouchableOpacity>
     </View>
