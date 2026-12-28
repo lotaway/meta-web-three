@@ -60,7 +60,7 @@ async function writeSearchHistory(history: string[]) {
     await AsyncStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(history))
   } catch (e) {
     console.error('Save search history failed:', e)
-    Alert.alert('Error', 'Failed to save the search history.')
+    Alert.alert(t('common.error'), t('search.history_save_failed'))
   }
 }
 
@@ -79,7 +79,7 @@ async function clearSearchHistoryData(setHistory: SetStringArray) {
     await AsyncStorage.removeItem(SEARCH_HISTORY_KEY)
   } catch (e) {
     console.error('Clear search history failed:', e)
-    Alert.alert('Error', 'Failed to clear the search history.')
+    Alert.alert(t('common.error'), t('search.history_clear_failed'))
   }
 }
 
