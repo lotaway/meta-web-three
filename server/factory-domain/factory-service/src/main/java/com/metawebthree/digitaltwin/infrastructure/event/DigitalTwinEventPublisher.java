@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
@@ -24,9 +25,14 @@ public class DigitalTwinEventPublisher {
     @Value("${digital-twin.kafka.topic-prefix:digital-twin}")
     private String topicPrefix = "digital-twin";
 
+    @Autowired
     public DigitalTwinEventPublisher(KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper) {
         this.kafkaTemplate = kafkaTemplate;
         this.objectMapper = objectMapper;
+    }
+
+    public DigitalTwinEventPublisher(KafkaTemplate<String, String> kafkaTemplate) {
+        this(kafkaTemplate, new ObjectMapper());
     }
 
     private void publishToKafka(String topic, Map<String, Object> event) {
@@ -34,7 +40,14 @@ public class DigitalTwinEventPublisher {
         Map<String, Object> enriched = DigitalTwinEventPayload.of(DigitalTwinEventType.valueOf(eventType), event);
         try {
             String json = objectMapper.writeValueAsString(enriched);
-            CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, json);
+            CompletableFuture<SendResult<String, String>> future;
+            try {
+                future = kafkaTemplate.send(topic, json);
+            } catch (RuntimeException error) {
+                logger.error("Failed to submit digital twin event: topic={}, eventType={}, eventId={}",
+                    topic, eventType, enriched.get("eventId"), error);
+                return;
+            }
             future.whenComplete((result, error) -> {
                 if (error != null) {
                     logger.error("Failed to send digital twin event: topic={}, eventType={}, eventId={}",
@@ -106,6 +119,30 @@ public class DigitalTwinEventPublisher {
 
     public void publishAlertResolved(Map<String, Object> fields) {
         publishEvent(DigitalTwinEventType.ALERT_RESOLVED, ".alert.resolved", fields);
+    }
+
+    public void publishDeviceRegistered(String deviceCode) {
+        publishDeviceRegistered(Map.of("deviceCode", deviceCode));
+    }
+
+    public void publishDevicePositionUpdated(String deviceCode, Double x, Double y, Double z) {
+        publishDevicePositionUpdated(deviceCode, x, y, z, null);
+    }
+
+    public void publishWorkshopCreated(String workshopCode) {
+        publishWorkshopCreated(Map.of("workshopCode", workshopCode));
+    }
+
+    public void publishProductionLineCreated(String lineCode) {
+        publishProductionLineCreated(Map.of("lineCode", lineCode));
+    }
+
+    public void publishAlertAcknowledged(Long alertId) {
+        publishAlertAcknowledged(Map.of("alertId", alertId));
+    }
+
+    public void publishAlertResolved(Long alertId) {
+        publishAlertResolved(Map.of("alertId", alertId));
     }
 
     public void publishWarehouseStatusChanged(String warehouseCode, String status) {
