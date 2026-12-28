@@ -36,83 +36,121 @@ type PageRef = React.MutableRefObject<number>;
 
 const SORT_PARAM_BY_TYPE: Record<SortType, number> = {
   comprehensive: 0,
-  sales: 2,
-  'price-asc': 3,
-  'price-desc': 4,
+  sales: 1,
+  'price-asc': 2,
+  'price-desc': 3,
 };
 
 function getSortParam(sortType: SortType) {
   return SORT_PARAM_BY_TYPE[sortType];
 }
 
-async function loadCategoryListData(id: RouteId, setCateList: SetCateList) {
+function parseCategoryId(id: RouteId): number | null {
+  const raw = Array.isArray(id) ? id[0] : id
+  const value = Number(raw)
+  return Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
+async function loadCategoryListData(
+  id: RouteId,
+  t: Translate,
+  setCateList: SetCateList,
+  isCurrent: () => boolean
+) {
   try {
-    const parentId = id ? Math.floor(Number(id) / 100) * 100 : 0;
-    const response = await categoryApi.viewChildren({ parentId });
-    setCateList(withRequiredIds(response.data).map(item => ({
-      id: item.id,
-      name: item.name ?? '',
-      icon: item.icon ?? undefined,
-      parentId: item.parentId ?? 0
-    })));
-  } catch (error) {
-    console.error('Load category list failed:', error);
-    Alert.alert(t('common.error'), t('category.load_failed'));
+    const categoryId = parseCategoryId(id)
+    const parentId = categoryId ? Math.floor(categoryId / 100) * 100 : 0
+    const response = await categoryApi.viewChildren({ parentId })
+    if (isCurrent()) {
+      setCateList(withRequiredIds(response.data).map(item => ({
+        id: item.id,
+        name: item.name ?? '',
+        icon: item.icon ?? undefined,
+        parentId: item.parentId ?? 0
+      })))
+    }
+  } catch (error: unknown) {
+    if (!isCurrent()) return
+    console.error('Load category list failed:', error)
+    Alert.alert(t('common.error'), t('category.load_failed'))
   }
 }
 
-async function fetchProductsData(selectedCateId: number | null): Promise<ProductDTOWithId[] | null> {
-  const response = await productApi.listProducts({
-    categoryId: selectedCateId || undefined,
-  });
-  return Array.isArray(response.data) ? withRequiredIds(response.data) : null;
+async function fetchProductsData(
+  selectedCateId: number | null,
+  sortType: SortType,
+  pageNum: number,
+  pageSize: number
+): Promise<ProductDTOWithId[] | null> {
+  const response = await productApi.searchProducts({
+    categoryId: selectedCateId ?? undefined,
+    sort: getSortParam(sortType),
+    pageNum,
+    pageSize
+  })
+  return Array.isArray(response.data) ? withRequiredIds(response.data) : null
 }
 
-function updateProductListState(newProducts: ProductDTOWithId[], isRefresh: boolean, setProducts: SetProducts, setHasMore: SetBoolean, pageNumRef: PageRef, pageSize: number) {
-  if (isRefresh) setProducts(newProducts);
-  else setProducts(prev => [...prev, ...newProducts]);
-  setHasMore(newProducts.length >= pageSize);
-  pageNumRef.current += 1;
+function updateProductListState(
+  newProducts: ProductDTOWithId[],
+  isRefresh: boolean,
+  setProducts: SetProducts,
+  setHasMore: SetBoolean,
+  hasMoreRef: React.MutableRefObject<boolean>,
+  pageNumRef: PageRef,
+  pageSize: number
+) {
+  if (isRefresh) setProducts(newProducts)
+  else setProducts(prev => [...prev, ...newProducts])
+  const hasMore = newProducts.length >= pageSize
+  hasMoreRef.current = hasMore
+  setHasMore(hasMore)
+  pageNumRef.current += 1
 }
 
 interface LoadProductDeps {
-  loading: boolean;
-  loadingMore: boolean;
-  hasMore: boolean;
-  setLoading: SetBoolean;
-  setLoadingMore: SetBoolean;
-  pageNumRef: PageRef;
-  pageSize: number;
-  fetchProducts: () => Promise<ProductDTOWithId[] | null>;
-  updateProductState: (products: ProductDTOWithId[], refresh: boolean) => void;
+  loadingRef: React.MutableRefObject<boolean>
+  loadingMoreRef: React.MutableRefObject<boolean>
+  hasMoreRef: React.MutableRefObject<boolean>
+  requestIdRef: React.MutableRefObject<number>
+  setLoading: SetBoolean
+  setLoadingMore: SetBoolean
+  pageNumRef: PageRef
+  fetchProducts: (pageNum: number) => Promise<ProductDTOWithId[] | null>
+  updateProductState: (products: ProductDTOWithId[], refresh: boolean) => void
+  t: Translate
 }
 
 async function loadProductList(isRefresh: boolean, deps: LoadProductDeps) {
-  if (deps.loading || deps.loadingMore) return;
+  if (!isRefresh && (deps.loadingRef.current || deps.loadingMoreRef.current || !deps.hasMoreRef.current)) return
+  const requestId = ++deps.requestIdRef.current
   if (isRefresh) {
-    deps.setLoading(true);
-    deps.pageNumRef.current = 1;
+    deps.loadingRef.current = true
+    deps.loadingMoreRef.current = false
+    deps.setLoading(true)
+    deps.setLoadingMore(false)
+    deps.pageNumRef.current = 1
   } else {
-    if (!deps.hasMore) return;
-    deps.setLoadingMore(true);
+    deps.loadingMoreRef.current = true
+    deps.setLoadingMore(true)
   }
   try {
-    const newProducts = await deps.fetchProducts();
-    if (newProducts) deps.updateProductState(newProducts, isRefresh);
-  } catch (error) {
-    console.error('Load products failed:', error);
-    Alert.alert(t('common.error'), t('category.products_load_failed'));
+    const products = await deps.fetchProducts(deps.pageNumRef.current)
+    if (requestId === deps.requestIdRef.current && products) {
+      deps.updateProductState(products, isRefresh)
+    }
+  } catch (error: unknown) {
+    if (requestId !== deps.requestIdRef.current) return
+    console.error('Load products failed:', error)
+    Alert.alert(deps.t('common.error'), deps.t('category.products_load_failed'))
   } finally {
-    deps.setLoading(false);
-    deps.setLoadingMore(false);
+    if (requestId === deps.requestIdRef.current) {
+      deps.loadingRef.current = false
+      deps.loadingMoreRef.current = false
+      deps.setLoading(false)
+      deps.setLoadingMore(false)
+    }
   }
-}
-
-function resolveNextSortType(type: SortType, current: SortType) {
-  if (type !== 'price-asc' && type !== 'price-desc') return type;
-  if (current === 'price-asc') return 'price-desc';
-  if (current === 'price-desc') return 'price-asc';
-  return type;
 }
 
 function openProduct(productId: number, appRouter: AppRouter) {
@@ -120,74 +158,151 @@ function openProduct(productId: number, appRouter: AppRouter) {
 }
 
 function useCategoryListState() {
-  const { id } = useLocalSearchParams();
-  const [products, setProducts] = useState<ProductDTOWithId[]>([]);
-  const [cateList, setCateList] = useState<CategoryVM[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [sortType, setSortType] = useState<SortType>('comprehensive');
-  const [priceOrder, setPriceOrder] = useState<'asc' | 'desc'>('asc');
-  const [cateMaskVisible, setCateMaskVisible] = useState(false);
-  const [selectedCateId, setSelectedCateId] = useState<number | null>(id ? Number(id) : null);
-  const pageNumRef = useRef(1);
-  const pageSize = 10;
-  return { id, products, setProducts, cateList, setCateList, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, sortType, setSortType, priceOrder, setPriceOrder, cateMaskVisible, setCateMaskVisible, selectedCateId, setSelectedCateId, pageNumRef, pageSize };
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>()
+  const [products, setProducts] = useState<ProductDTOWithId[]>([])
+  const [cateList, setCateList] = useState<CategoryVM[]>([])
+  const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(true)
+  const [sortType, setSortType] = useState<SortType>('comprehensive')
+  const [priceOrder, setPriceOrder] = useState<'asc' | 'desc'>('asc')
+  const [cateMaskVisible, setCateMaskVisible] = useState(false)
+  const [selectedCateId, setSelectedCateId] = useState<number | null>(() => parseCategoryId(id))
+  const pageNumRef = useRef(1)
+  const pageSize = 10
+  const loadingRef = useRef(false)
+  const loadingMoreRef = useRef(false)
+  const hasMoreRef = useRef(true)
+  const requestIdRef = useRef(0)
+  const categoryRequestIdRef = useRef(0)
+  return {
+    id,
+    products,
+    setProducts,
+    cateList,
+    setCateList,
+    loading,
+    setLoading,
+    loadingMore,
+    setLoadingMore,
+    hasMore,
+    setHasMore,
+    sortType,
+    setSortType,
+    priceOrder,
+    setPriceOrder,
+    cateMaskVisible,
+    setCateMaskVisible,
+    selectedCateId,
+    setSelectedCateId,
+    pageNumRef,
+    pageSize,
+    loadingRef,
+    loadingMoreRef,
+    hasMoreRef,
+    requestIdRef,
+    categoryRequestIdRef
+  }
 }
 
-type CategoryState = ReturnType<typeof useCategoryListState>;
+type CategoryState = ReturnType<typeof useCategoryListState>
 
 function useCategoryListActions(state: CategoryState) {
+  const { t } = useTranslation()
   const loadCateList = useCallback(async () => {
-    await loadCategoryListData(state.id, state.setCateList);
-  }, [state.id]);
-  const fetchProducts = useCallback(async () => fetchProductsData(state.selectedCateId), [state.selectedCateId, state.sortType]);
-  const updateProductState = useCallback((products: ProductDTO[], refresh: boolean) => {
-    updateProductListState(products, refresh, state.setProducts, state.setHasMore, state.pageNumRef, state.pageSize);
-  }, []);
-  const loadProducts = useCallback(async (isRefresh = false) => {
-    await loadProductList(isRefresh, {
-      loading: state.loading, loadingMore: state.loadingMore, hasMore: state.hasMore,
-      setLoading: state.setLoading, setLoadingMore: state.setLoadingMore,
-      pageNumRef: state.pageNumRef, pageSize: state.pageSize, fetchProducts, updateProductState,
-    });
-  }, [state.selectedCateId, state.sortType, state.loading, state.loadingMore, state.hasMore, fetchProducts, updateProductState]);
+    const requestId = ++state.categoryRequestIdRef.current
+    await loadCategoryListData(
+      state.id,
+      t,
+      state.setCateList,
+      () => requestId === state.categoryRequestIdRef.current
+    )
+  }, [state.id, state.setCateList, state.categoryRequestIdRef, t])
+  const loadProducts = useCallback((isRefresh = false) => loadProductList(isRefresh, {
+    loadingRef: state.loadingRef,
+    loadingMoreRef: state.loadingMoreRef,
+    hasMoreRef: state.hasMoreRef,
+    requestIdRef: state.requestIdRef,
+    setLoading: state.setLoading,
+    setLoadingMore: state.setLoadingMore,
+    pageNumRef: state.pageNumRef,
+    fetchProducts: pageNum => fetchProductsData(
+      state.selectedCateId,
+      state.sortType,
+      pageNum,
+      state.pageSize
+    ),
+    updateProductState: (products, refresh) => updateProductListState(
+      products,
+      refresh,
+      state.setProducts,
+      state.setHasMore,
+      state.hasMoreRef,
+      state.pageNumRef,
+      state.pageSize
+    ),
+    t
+  }), [
+    state.selectedCateId,
+    state.sortType,
+    state.loadingRef,
+    state.loadingMoreRef,
+    state.hasMoreRef,
+    state.requestIdRef,
+    state.setLoading,
+    state.setLoadingMore,
+    state.pageNumRef,
+    state.pageSize,
+    state.setProducts,
+    state.setHasMore,
+    t
+  ])
   React.useEffect(() => {
-    loadProducts(true);
-  }, []);
-  return { loadCateList, loadProducts };
+    void loadCateList()
+    return () => {
+      state.categoryRequestIdRef.current += 1
+    }
+  }, [loadCateList, state.categoryRequestIdRef])
+  React.useEffect(() => {
+    void loadProducts(true)
+    return () => {
+      state.requestIdRef.current += 1
+    }
+  }, [loadProducts, state.requestIdRef])
+  return { loadCateList, loadProducts }
 }
 
-type CategoryActions = ReturnType<typeof useCategoryListActions>;
+type CategoryActions = ReturnType<typeof useCategoryListActions>
 
 function createCategoryHandlers(state: CategoryState, actions: CategoryActions) {
   return {
     handleCateChange: (cateId: number) => {
-      state.setSelectedCateId(cateId);
-      state.setCateMaskVisible(false);
-      state.setProducts([]);
-      state.pageNumRef.current = 1;
-      actions.loadProducts(true);
+      state.setSelectedCateId(cateId)
+      state.setCateMaskVisible(false)
+      state.setProducts([])
+      state.pageNumRef.current = 1
+      state.hasMoreRef.current = true
     },
     handleSortChange: (type: SortType) => {
-      state.setSortType(resolveNextSortType(type, state.sortType));
-      state.setProducts([]);
-      state.pageNumRef.current = 1;
-      actions.loadProducts(true);
+      const nextSortType = resolveNextSortType(type, state.sortType)
+      state.setSortType(nextSortType)
+      state.setProducts([])
+      state.pageNumRef.current = 1
+      state.hasMoreRef.current = true
     },
-    handleProductPress: (productId: number) => openProduct(productId, router),
-  };
+    handleProductPress: (productId: number) => openProduct(productId, router)
+  }
 }
 
-type CategoryHandlers = ReturnType<typeof createCategoryHandlers>;
+type CategoryHandlers = ReturnType<typeof createCategoryHandlers>
 
 function useCategoryListController() {
-  const { t } = useTranslation();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
-  const state = useCategoryListState();
-  const actions = useCategoryListActions(state);
-  return { t, colors, ...state, ...actions, ...createCategoryHandlers(state, actions) };
+  const { t } = useTranslation()
+  const colorScheme = useColorScheme() ?? 'light'
+  const colors = Colors[colorScheme]
+  const state = useCategoryListState()
+  const actions = useCategoryListActions(state)
+  return { t, colors, ...state, ...actions, ...createCategoryHandlers(state, actions) }
 }
 
 interface CategoryListViewProps extends CategoryState, CategoryActions, CategoryHandlers {
