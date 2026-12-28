@@ -5,11 +5,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
 import com.metawebthree.mes.application.event.ProductionEventProcessor;
-import com.metawebthree.digitaltwin.domain.entity.Workshop;
-import com.metawebthree.digitaltwin.domain.repository.WorkshopRepository;
 import com.metawebthree.mes.domain.entity.ProcessRoute;
 import com.metawebthree.mes.domain.entity.WorkOrder;
 import com.metawebthree.mes.domain.repository.ProcessRouteRepository;
+import com.metawebthree.mes.application.port.out.WorkshopLookupPort;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.service.MesDomainService;
 import org.slf4j.Logger;
@@ -40,20 +39,20 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
 
     private final MesDomainService mesDomainService;
     private final WorkOrderRepository workOrderRepository;
-    private final WorkshopRepository workshopRepository;
+    private final WorkshopLookupPort workshopLookupPort;
     private final ProcessRouteRepository processRouteRepository;
     private final ObjectMapper objectMapper;
 
     public ProductionEventProcessorImpl(
         MesDomainService mesDomainService,
         WorkOrderRepository workOrderRepository,
-        WorkshopRepository workshopRepository,
+        WorkshopLookupPort workshopLookupPort,
         ProcessRouteRepository processRouteRepository,
         ObjectMapper objectMapper
     ) {
         this.mesDomainService = mesDomainService;
         this.workOrderRepository = workOrderRepository;
-        this.workshopRepository = workshopRepository;
+        this.workshopLookupPort = workshopLookupPort;
         this.processRouteRepository = processRouteRepository;
         this.objectMapper = objectMapper;
     }
@@ -100,14 +99,14 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
         String workOrderNo = "WO-" + order.orderCode();
         if (isDuplicateOrder(order, workOrderNo)) return;
 
-        Workshop workshop = requireWorkshop(order.workshopCode());
+        String workshopId = requireWorkshopId(order.workshopCode());
         ProcessRoute route = requireActiveProcessRoute(order.productCode());
         mesDomainService.createWorkOrder(
             workOrderNo,
             order.productCode(),
             order.productName(),
             order.quantity(),
-            workshop.getId().toString(),
+            workshopId,
             route.getId().toString()
         );
         log.info("Auto-created MES work order from production order: {}", order.orderCode());
@@ -137,8 +136,9 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
         return true;
     }
 
-    private Workshop requireWorkshop(String workshopCode) {
-        return workshopRepository.findByWorkshopCode(workshopCode)
+    private String requireWorkshopId(String workshopCode) {
+        return workshopLookupPort.findWorkshopIdByCode(workshopCode)
+            .map(Object::toString)
             .orElseThrow(() -> new IllegalStateException("MES workshop not found: " + workshopCode));
     }
 
