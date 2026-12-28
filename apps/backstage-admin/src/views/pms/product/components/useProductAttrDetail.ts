@@ -1,4 +1,4 @@
-import { reactive, computed, onMounted, type Ref, watch } from 'vue'
+import { reactive, computed, onBeforeUnmount, onMounted, type Ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import { getProductAttributeCategoryListAPI as fetchProductAttrCateList } from '@/apis/productAttrCate'
@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 
 export const useProductAttrDetail = (isEdit: boolean, emit: (event: 'prev-step' | 'next-step') => void, compProductParam: Ref<PmsProductParam>, productAttrForm: Ref<FormInstance | undefined>) => {
   const { t } = useI18n()
+  let productAttrRequestId = 0
   const handleConfirmationError = (error: unknown, action: string) => {
     if (error === 'cancel' || error === 'close') return
     console.error(`Failed to ${action}:`, error)
@@ -45,16 +46,24 @@ watch(productId, () => {
 
 
 const getProductAttrCateList = async () => {
-  const param = { pageNum: 1, pageSize: 100 }
-  const res = await fetchProductAttrCateList(param)
-  state.productAttributeCategoryOptions = res.data.list.map(item => ({
-    label: item.name,
-    value: item.id!
-  }))
+  try {
+    const res = await fetchProductAttrCateList({ pageNum: 1, pageSize: 100 })
+    state.productAttributeCategoryOptions = (res.data.list ?? []).map(item => ({
+      label: item.name,
+      value: item.id!
+    }))
+  } catch (error: unknown) {
+    console.error('Failed to load product attribute categories:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
-onMounted(async () => {
-  await getProductAttrCateList()
+onMounted(() => {
+  void getProductAttrCateList()
+})
+
+onBeforeUnmount(() => {
+  productAttrRequestId += 1
 })
 
 
@@ -144,18 +153,9 @@ const buildSelectProductParam = (list: PmsProductAttribute[]): ProductParamVo[] 
 
 
 
-const getProductAttrList = async (type: number, cid: number) => {
-  const param = { pageNum: 1, pageSize: 100, type: type }
-  const res = await getProductAttributeListAPI(cid, param)
-  const list = res.data.list
-  if (type === 0) {
-    state.selectProductAttr = buildSelectProductAttr(list)
-    if (isEdit) {
-      refreshProductAttrPics()
-    }
-  } else {
-    state.selectProductParam = buildSelectProductParam(list)
-  }
+const fetchProductAttrList = async (type: number, categoryId: number) => {
+  const res = await getProductAttributeListAPI(categoryId, { pageNum: 1, pageSize: 100, type })
+  return res.data.list ?? []
 }
 
 
@@ -183,9 +183,22 @@ const getEditParamValue = (id: number) => {
   return compProductParam.value.productAttributeValueList?.find(item => item.productAttributeId === id)?.value
 }
 
-const handleProductAttrChange = (value: number) => {
-  getProductAttrList(0, value)
-  getProductAttrList(1, value)
+const handleProductAttrChange = async (value: number) => {
+  const requestId = ++productAttrRequestId
+  try {
+    const [attributes, parameters] = await Promise.all([
+      fetchProductAttrList(0, value),
+      fetchProductAttrList(1, value)
+    ])
+    if (requestId !== productAttrRequestId) return
+    state.selectProductAttr = buildSelectProductAttr(attributes)
+    state.selectProductParam = buildSelectProductParam(parameters)
+    if (isEdit) refreshProductAttrPics()
+  } catch (error: unknown) {
+    if (requestId !== productAttrRequestId) return
+    console.error('Failed to load product attributes:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 const getInputListArr = (inputList: string) => {
@@ -461,7 +474,6 @@ const handleNext = () => {
     handleEditCreated,
     buildSelectProductAttr,
     buildSelectProductParam,
-    getProductAttrList,
     getEditAttrOptions,
     getEditAttrValues,
     getEditParamValue,
