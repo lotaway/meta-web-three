@@ -383,7 +383,7 @@ onMounted(getList)
               type="warning"
               size="small"
               :icon="Check"
-              :loading="actionLoading" @click="handleSubmitInspection(row as RmaOrder)"
+              :loading="actionLoading" :loading="actionLoading" @click="handleSubmitInspection(row as RmaOrder)"
             >
               {{ t('rma.submitInspection') }}
             </el-button>
@@ -410,7 +410,7 @@ onMounted(getList)
               type="success"
               size="small"
               :icon="Check"
-              :loading="actionLoading" @click="handleExecuteDisposition(row as RmaOrder)"
+              :loading="actionLoading" :loading="actionLoading" @click="handleExecuteDisposition(row as RmaOrder)"
             >
               {{ t('rma.executeDisposition') }}
             </el-button>
@@ -419,7 +419,7 @@ onMounted(getList)
               type="danger"
               size="small"
               :icon="Close"
-              :loading="actionLoading" @click="handleCancel(row as RmaOrder)"
+              :loading="actionLoading" :loading="actionLoading" @click="handleCancel(row as RmaOrder)"
             >
               {{ t('rma.cancelRma') }}
             </el-button>
@@ -447,6 +447,7 @@ onMounted(getList)
     <RmaDetailDialog
       v-model:visible="detailVisible"
       :detail-data="detailData"
+      v-loading="detailLoading"
     />
 
     <RmaInspectionDialog
