@@ -212,20 +212,20 @@ const deleteReasonMethod = async (ids: number[]) => {
         <el-table-column  :label="t('oms.returnReasonManagement.reasonType')" align="center">
           <template v-slot="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column  :label="t('common.sort')" width="100" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.sort')" width="100" align="center">
           <template v-slot="scope">{{ scope.row.sort }}</template>
         </el-table-column>
-        <el-table-column  :label="t('common.enabled')" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.enabled')" align="center">
           <template v-slot="scope">
             <el-switch v-model="scope.row.status" @change="handleStatusChange(scope.$index, scope.row as OmsOrderReturnReason)"
               :active-value="1" :inactive-value="0">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column  :label="t('common.createTime')" width="180" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.createdAt')" width="180" align="center">
           <template v-slot="scope">{{ formatDateTime(scope.row.createTime) }}</template>
         </el-table-column>
-        <el-table-column  :label="t('common.actions')" width="160" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.actions')" width="160" align="center">
           <template v-slot="scope">
             <el-button size="small" @click="handleUpdate(scope.$index, scope.row as OmsOrderReturnReason)">{{ t('common.edit') }}</el-button>
             <el-button size="small" @click="handleDelete(scope.$index, scope.row as OmsOrderReturnReason)">{{ t('common.delete') }}</el-button>
@@ -253,10 +253,10 @@ const deleteReasonMethod = async (ids: number[]) => {
         <el-form-item  :label="t('oms.returnReasonManagement.reasonType')">
           <el-input v-model="returnReason.name" class="input-width"></el-input>
         </el-form-item>
-        <el-form-item  :label="t('common.sort')">
+        <el-form-item  :label="t('oms.returnReasonManagement.sort')">
           <el-input v-model="returnReason.sort" class="input-width"></el-input>
         </el-form-item>
-        <el-form-item  :label="t('common.enabled')">
+        <el-form-item  :label="t('oms.returnReasonManagement.enabled')">
           <el-switch v-model="returnReason.status" :active-value="1" :inactive-value="0"></el-switch>
         </el-form-item>
       </el-form>
