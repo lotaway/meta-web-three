@@ -1,5 +1,7 @@
 package com.metawebthree.aiwarehouse.infrastructure.client;
 
+import java.time.Duration;
+
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -35,9 +37,3 @@ public class ForecastingClient extends AbstractAIClient {
     }
 }
 
-class Duration {
-    private final long millis;
-    public Duration(long millis) { this.millis = millis; }
-    public static Duration ofMillis(long millis) { return new Duration(millis); }
-    public long toMillis() { return millis; }
-}
