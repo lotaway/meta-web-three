@@ -113,7 +113,7 @@ function parseFlashParams(params: ReturnType<typeof useLocalSearchParams>): Flas
 }
 
 function FlashCheckoutView({ themeColors, quantity, flashPrice, totalAmount, submitting, onPress, t }: {
-  themeColors: any;
+  themeColors: AppColors;
   quantity: number;
   flashPrice: number;
   totalAmount: number;
