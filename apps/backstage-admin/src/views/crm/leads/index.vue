@@ -73,50 +73,50 @@
     <el-dialog v-model="dialogVisible" :title="isEdit ? t('crm.lead.edit') : t('crm.lead.add')" width="600px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.name')" prop="name">
               <el-input v-model="form.name" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.company')" prop="company">
               <el-input v-model="form.company" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.title')" prop="title">
               <el-input v-model="form.title" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.email')" prop="email">
               <el-input v-model="form.email" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.phone')" prop="phone">
               <el-input v-model="form.phone" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.mobile')" prop="mobile">
               <el-input v-model="form.mobile" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.source')" prop="source">
               <el-select v-model="form.source" style="width:100%">
                 <el-option v-for="(label, key) in sourceOptions" :key="key" :label="label" :value="key" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.lead.industry')" prop="industry">
               <el-input v-model="form.industry" />
             </el-form-item>
