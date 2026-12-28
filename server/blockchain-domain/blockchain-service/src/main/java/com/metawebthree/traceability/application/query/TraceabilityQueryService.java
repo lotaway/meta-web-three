@@ -96,27 +96,33 @@ public class TraceabilityQueryService {
         return false;
     }
 
-    public List<ProductInfoDTO> listProducts(String status, Integer pageNum, Integer pageSize) {
-        LambdaQueryWrapper<ProductInfoDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(status != null && !status.isEmpty(), ProductInfoDO::getIsActive, "ACTIVE".equals(status));
-        wrapper.orderByDesc(ProductInfoDO::getCreateTime);
-
+    public List<ProductInfoDTO> listProducts(String productId, String status, Integer pageNum, Integer pageSize) {
+        LambdaQueryWrapper<ProductInfoDO> wrapper = buildProductQuery(productId, status);
         List<ProductInfoDO> products = productInfoMapper.selectList(wrapper);
-        int start = (pageNum - 1) * pageSize;
-        int end = Math.min(start + pageSize, products.size());
-        if (start >= products.size()) {
+        int currentPage = pageNum != null && pageNum > 0 ? pageNum : 1;
+        int currentSize = pageSize != null && pageSize > 0 ? Math.min(pageSize, 200) : 10;
+        long startOffset = (long) (currentPage - 1) * currentSize;
+        if (startOffset >= products.size()) {
             return List.of();
         }
 
+        int start = (int) startOffset;
+        int end = Math.min(start + currentSize, products.size());
         return products.subList(start, end).stream()
             .map(this::toProductInfoDTO)
             .collect(Collectors.toList());
     }
 
-    public long countProducts(String status) {
+    public long countProducts(String productId, String status) {
+        return productInfoMapper.selectCount(buildProductQuery(productId, status));
+    }
+
+    private LambdaQueryWrapper<ProductInfoDO> buildProductQuery(String productId, String status) {
         LambdaQueryWrapper<ProductInfoDO> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(status != null && !status.isEmpty(), ProductInfoDO::getIsActive, "ACTIVE".equals(status));
-        return productInfoMapper.selectCount(wrapper);
+        wrapper.like(productId != null && !productId.isBlank(), ProductInfoDO::getProductId, productId);
+        wrapper.eq("ACTIVE".equals(status) || "INACTIVE".equals(status),
+            ProductInfoDO::getIsActive, "ACTIVE".equals(status));
+        return wrapper.orderByDesc(ProductInfoDO::getCreateTime);
     }
 
     private ProductInfoDTO toProductInfoDTO(ProductInfoDO doObj) {
