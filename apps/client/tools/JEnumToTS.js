@@ -53,28 +53,18 @@ function convertJavaEnumToTs(javaEnum) {
     let tsEnum = `export enum ${enumName} {\n`
 
     enumLines.forEach(line => {
-        if (line.startsWith('//')) {
-            tsEnum += `    ${line}\n`
-        } else {
-            const valueMatch = line.match(/^(\w+)\(([^)]+)\)[,]?/)
-            if (valueMatch) {
-                const valueName = valueMatch[1].trim()
-                const params = valueMatch[2].split(',').map(param => param.trim().replace(/^"(.*)"$/, '$1'))
-                if (params.length === 1) {
-                    let paramValue = params[0]
-                    if (/^(-)?\d+[LFD]/.test(paramValue)) {
-                        paramValue = paramValue.slice(0, -1);
-                    }
-                    tsEnum += `    ${valueName} = ${paramValue},\n`
-                } else if (params.length === 2) {
-                    const key = params[0]
-                    const description = params[1].replace(/"/g, '')
-                    tsEnum += `    // ${description}\n`
-                    tsEnum += `    ${valueName} = "${key}",\n`
-                }
-            }
+        const valueMatch = line.match(/^(\\w+)\\(([^)]+)\\)[,]?/)
+        if (!valueMatch) return
+        const valueName = valueMatch[1].trim()
+        const params = valueMatch[2].split(',').map(param => param.trim().replace(/^"(.*)"$/, '$1'))
+        if (params.length === 1) {
+            let paramValue = params[0]
+            if (/^(-)?\\d+[LFD]/.test(paramValue)) paramValue = paramValue.slice(0, -1)
+            tsEnum += `    ${valueName} = ${paramValue},\\n`
+        } else if (params.length === 2) {
+            tsEnum += `    ${valueName} = "${params[0]}",\\n`
         }
-    })
+    }))
 
     tsEnum += `}\n`
 
