@@ -558,7 +558,11 @@
     "beta_retry_label": "点击重试"
   },
   "brand": {
-    "load_failed": "加载品牌详情失败"
+    "load_failed": "加载品牌详情失败",
+    "title": "品牌详情",
+    "not_found": "品牌不存在",
+    "story": "品牌故事",
+    "related_products": "相关商品"
   },
   "comment": {
     "load_failed": "加载商品评论失败",
