@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Tickets } from '@element-plus/icons-vue'
 import { getFlashSessionListAPI, flashSessionUpdateStatusByIdAPI, flashSessionDeleteByIdAPI, flashSessionCreateAPI, flashSessionUpdateByIdAPI } from '@/apis/flashSession'
@@ -43,6 +43,8 @@ const defaultFlashSession: SmsFlashPromotionSession = {
 const flashSession = ref(Object.assign({}, defaultFlashSession))
 const dialogVisible = ref(false)
 const isEdit = ref(false)
+const dialogLoading = ref(false)
+const dialogTitle = computed(() => t(isEdit.value ? 'promotion.editSession' : 'promotion.addSession'))
 const handleAdd = () => {
   dialogVisible.value = true
   isEdit.value = false
@@ -79,7 +81,11 @@ const handleStatusChange = async (index: number, row: SmsFlashPromotionSession) 
     await getList()
   }
 }
-const handleUpdate = (index: number, row: SmsFlashPromotionSession) => {
+const handleUpdate = (_index: number, row: SmsFlashPromotionSession) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
   dialogVisible.value = true
   isEdit.value = true
   flashSession.value = Object.assign({}, row)
@@ -130,6 +136,7 @@ const saveFlashSession = async () => {
   return t('message.operationSuccess')
 }
 const handleDialogConfirm = async () => {
+  if (dialogLoading.value) return
   try {
     await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
@@ -143,6 +150,7 @@ const handleDialogConfirm = async () => {
     }
     return
   }
+  dialogLoading.value = true
   try {
     ElMessage.success(await saveFlashSession())
     dialogVisible.value = false
@@ -150,6 +158,8 @@ const handleDialogConfirm = async () => {
   } catch (error: unknown) {
     console.error('Failed to save flash session:', error)
     ElMessage.error(t('message.operationFailed'))
+  } finally {
+    dialogLoading.value = false
   }
 }
 </script>
@@ -168,23 +178,23 @@ const handleDialogConfirm = async () => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="秒杀时间段名称" align="center">
+        <el-table-column  :label="t('promotion.sessionName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="每日开始时间" align="center">
+        <el-table-column  :label="t('promotion.dailyStartTime')" align="center">
           <template #default="scope">{{ formatTime(scope.row.startTime) }}</template>
         </el-table-column>
-        <el-table-column label="每日结束时间" align="center">
+        <el-table-column  :label="t('promotion.dailyEndTime')" align="center">
           <template #default="scope">{{ formatTime(scope.row.endTime) }}</template>
         </el-table-column>
-        <el-table-column label="启用" align="center">
+        <el-table-column  :label="t('promotion.enabled')" align="center">
           <template #default="scope">
             <el-switch @change="handleStatusChange(scope.$index, scope.row as SmsFlashPromotionSession)" :active-value="1" :inactive-value="0"
               v-model="scope.row.status">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column  :label="t('common.actions')" width="180" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleUpdate(scope.$index, scope.row as SmsFlashPromotionSession)">{{ t('common.edit') }}
             </el-button>
@@ -194,23 +204,23 @@ const handleDialogConfirm = async () => {
         </el-table-column>
       </el-table>
     </div>
-    <el-dialog title="添加时间段" v-model="dialogVisible" width="40%">
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="40%">
       <el-form :model="flashSession" ref="flashSessionForm" label-width="150px">
-        <el-form-item label="秒杀时间段名称：">
+        <el-form-item  :label="t('promotion.sessionName')">
           <el-input v-model="flashSession.name" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="每日开始时间：">
-          <el-time-picker v-model="flashSession.startTime" placeholder="请选择时间">
+        <el-form-item  :label="t('promotion.dailyStartTime')">
+          <el-time-picker v-model="flashSession.startTime"  :placeholder="t('promotion.selectTime')">
           </el-time-picker>
         </el-form-item>
-        <el-form-item label="每日结束时间：">
+        <el-form-item  :label="t('promotion.dailyEndTime')">
           <el-time-picker v-model="flashSession.endTime" placeholder="请选择时间">
           </el-time-picker>
         </el-form-item>
-        <el-form-item label="是否启用">
+        <el-form-item  :label="t('promotion.enabled')">
           <el-radio-group v-model="flashSession.status">
-            <el-radio :label="1">启用</el-radio>
-            <el-radio :label="0">不启用</el-radio>
+            <el-radio :label="1">{{ t('promotion.enabled') }}</el-radio>
+            <el-radio :label="0">{{ t('promotion.disabled') }}</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
