@@ -3,36 +3,32 @@ import http from '@/utils/http'
 export interface ProductInfo {
   productId: string
   productName: string
-  batchNumber?: string
-  productionDate?: string
-  expirationDate?: string
-  manufacturer?: string
   category?: string
+  manufacturer?: string
   productionLocation?: string
-  status: 'PRODUCED' | 'IN_TRANSIT' | 'DELIVERED' | 'SOLD' | 'EXPIRED'
+  productionDate?: string
   isActive?: boolean
-  registeredAt?: string
 }
 
 export interface TraceRecord {
-  id: number
+  traceId: number
   productId: string
+  productName: string
   batchNumber: string
-  traceType: 'PRODUCTION' | 'TRANSPORTATION' | 'DELIVERY' | 'SALE'
-  status: 'ACTIVE' | 'COMPLETED' | 'VERIFIED'
-  createdAt: string
+  producer?: string
+  productionTime?: string
+  status: string
   events?: TraceEvent[]
 }
 
 export interface TraceEvent {
-  id: number
   traceId: number
   eventType: 'PRODUCTION' | 'TRANSPORTATION' | 'DELIVERY' | 'SALE'
   location?: string
   description?: string
   timestamp: string
   operator?: string
-  txHash?: string
+  extraData?: string
 }
 
 export interface TraceQueryParam {
