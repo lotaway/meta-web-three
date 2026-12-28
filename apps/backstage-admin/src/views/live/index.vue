@@ -231,7 +231,7 @@ const formatTime = (time: string | undefined) => {
       <el-table v-loading="listLoading" :data="list" border stripe>
         <el-table-column prop="id"  :label="t('liveMessages.id')" width="80" />
         <el-table-column prop="roomName"  :label="t('liveMessages.roomName')" min-width="150" />
-        <el-table-column prop="anchorName"  :label="t('liveMessages.anchor')" width="120" />
+        <el-table-column prop="anchorId"  :label="t('liveMessages.anchorId')" width="120" />
         <el-table-column prop="viewerCount"  :label="t('liveMessages.viewers')" width="100" />
         <el-table-column prop="status"  :label="t('liveMessages.status')" width="100">
           <template #default="{ row }">
@@ -248,7 +248,7 @@ const formatTime = (time: string | undefined) => {
             {{ formatTime(row.endTime) }}
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt"  :label="t('liveMessages.created')" width="180">
+        <el-table-column prop="createTime"  :label="t('liveMessages.created')" width="180">
           <template #default="{ row }">
             {{ formatTime(row.createdAt) }}
           </template>
