@@ -79,27 +79,35 @@ export interface EventDedupState {
   seenIds: string[]
 }
 
+function stripEventMetadata<T extends Record<string, unknown>>(data: T): Omit<T, 'eventId' | 'eventType' | 'timestamp'> {
+  const result = { ...data }
+  delete result.eventId
+  delete result.eventType
+  delete result.timestamp
+  return result as Omit<T, 'eventId' | 'eventType' | 'timestamp'>
+}
+
 export function isStaleEvent(event: DigitalTwinEvent, state: EventDedupState): boolean {
   if (event.data.timestamp < state.lastTimestamp) return true
   return state.seenIds.includes(event.data.eventId)
 }
 
 export function applyDeviceRegistered(event: DigitalTwinEvent<DeviceRegisteredData>, devices: DigitalTwinDevice[]): DigitalTwinDevice[] {
-  const { eventId, eventType, timestamp, ...deviceData } = event.data
+  const deviceData = stripEventMetadata(event.data)
   const index = devices.findIndex(device => device.deviceCode === deviceData.deviceCode)
   if (index < 0) return [deviceData, ...devices]
   return devices.map(device => device.deviceCode === deviceData.deviceCode ? deviceData : device)
 }
 
 export function applyWorkshopCreated(event: DigitalTwinEvent<WorkshopCreatedData>, workshops: Workshop[]): Workshop[] {
-  const { eventId, eventType, timestamp, ...workshopData } = event.data
+  const workshopData = stripEventMetadata(event.data)
   const index = workshops.findIndex(workshop => workshop.id === workshopData.id)
   if (index < 0) return [workshopData, ...workshops]
   return workshops.map(workshop => workshop.id === workshopData.id ? workshopData : workshop)
 }
 
 export function applyProductionLineCreated(event: DigitalTwinEvent<ProductionLineCreatedData>, lines: ProductionLine[]): ProductionLine[] {
-  const { eventId, eventType, timestamp, ...lineData } = event.data
+  const lineData = stripEventMetadata(event.data)
   const index = lines.findIndex(line => line.id === lineData.id)
   if (index < 0) return [lineData, ...lines]
   return lines.map(line => line.id === lineData.id ? lineData : line)
