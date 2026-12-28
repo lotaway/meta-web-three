@@ -85,7 +85,7 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form :model="form" :rules="rules" ref="formRef" label-width="140px">
         <el-form-item :label="t('mes.equipment.checklist.equipment')" prop="equipmentId">
           <el-select v-model="form.equipmentId" :placeholder="t('mes.equipment.checklist.selectEquipment')" filterable>
@@ -120,7 +120,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="completeDialogVisible" :title="t('mes.equipment.checklist.completeTitle')" width="500px">
+    <el-dialog v-model="completeDialogVisible" :title="t('mes.equipment.checklist.completeTitle')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="completeForm" label-width="120px">
         <el-form-item :label="t('mes.equipment.checklist.result')">
           <el-input v-model="completeForm.result" type="textarea" :rows="3" :placeholder="t('mes.equipment.checklist.resultPlaceholder')" />
