@@ -1,14 +1,13 @@
 package com.metawebthree.settlement.infrastructure.event;
 
-import com.metawebthree.event.BaseEvent;
 import com.metawebthree.event.EventPublisher;
 import com.metawebthree.event.EventType;
+import com.metawebthree.event.domain.SettlementCreatedEvent;
+import com.metawebthree.event.domain.SettlementCompletedEvent;
+import com.metawebthree.event.domain.SettlementFailedEvent;
+import com.metawebthree.event.domain.ReconciliationCompletedEvent;
 import org.springframework.stereotype.Component;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 
@@ -70,43 +69,4 @@ public class SettlementEventPublisher {
         eventPublisher.publish(event, reconciliationNo);
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class SettlementCreatedEvent extends BaseEvent {
-        private String settlementId;
-        private String settlementNo;
-        private String merchantId;
-        private BigDecimal amount;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class SettlementCompletedEvent extends BaseEvent {
-        private String settlementId;
-        private String settlementNo;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class SettlementFailedEvent extends BaseEvent {
-        private String settlementId;
-        private String settlementNo;
-        private String reason;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class ReconciliationCompletedEvent extends BaseEvent {
-        private String reconciliationNo;
-        private String period;
-        private String result;
-    }
 }
