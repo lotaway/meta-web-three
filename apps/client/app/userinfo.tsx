@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -25,21 +25,23 @@ type AppRouter = ReturnType<typeof useRouter>;
 type AuthUserId = ReturnType<typeof useAuth>['userId'];
 type Translate = ReturnType<typeof useTranslation>['t'];
 
-async function loadUserInfoData(userId: number, state: UserInfoState, t: Translate) {
+async function loadUserInfoData(userId: number, state: UserInfoState, t: Translate, isCurrent: () => boolean) {
   state.setLoading(true);
   try {
     const response = await userApi.info({ xUserId: userId });
+    if (!isCurrent()) return
     const user = response.data;
     if (user) {
       state.setNickname(user.nickname || user.username || '');
       state.setEmail(user.email || '');
       state.setAvatar(user.avatar || '');
     }
-  } catch (error) {
+  } catch (error: unknown) {
+    if (!isCurrent()) return
     console.error('Failed to load user info:', error);
     Alert.alert(t('common.error'), t('userInfo.loadFailed'));
   } finally {
-    state.setLoading(false);
+    if (isCurrent()) state.setLoading(false);
   }
 }
 
@@ -57,7 +59,8 @@ async function saveUserInfo(nickname: string, router: AppRouter, state: UserInfo
     await requestSaveNickname(nickname)
     Alert.alert(t('common.success'), t('userInfo.saveSuccess'))
     router.back()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to save user info:', error)
     Alert.alert(t('common.error'), t('userInfo.saveFailed'));
   } finally {
     state.setSaving(false);
@@ -82,9 +85,22 @@ function useUserInfoController() {
   const colors = Colors[colorScheme];
   const { isAuthenticated, userId } = useAuth();
   const state = useUserInfoState();
+  const requestIdRef = useRef(0)
   useEffect(() => {
-    if (isAuthenticated && userId) loadUserInfoData(userId, state, t);
-  }, [isAuthenticated, userId]);
+    const requestId = ++requestIdRef.current
+    const isCurrent = () => requestId === requestIdRef.current
+    state.setNickname('')
+    state.setEmail('')
+    state.setAvatar('')
+    if (isAuthenticated && userId) {
+      void loadUserInfoData(userId, state, t, isCurrent)
+    } else {
+      state.setLoading(false)
+    }
+    return () => {
+      requestIdRef.current += 1
+    }
+  }, [isAuthenticated, userId, t, state.setLoading, state.setNickname, state.setEmail, state.setAvatar]);
   return { t, router, colors, ...state, handleBack: () => router.back(), handleSave: () => saveUserInfo(state.nickname, router, state, t) };
 }
 
