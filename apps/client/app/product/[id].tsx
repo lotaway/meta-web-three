@@ -45,12 +45,24 @@ function getDefaultSpecs(): SpecGroup[] {
   ];
 }
 
-async function loadFlashInfo(id: RouteId, setFlashInfo: SetFlashInfo) {
+function isFlashInfo(value: unknown): value is FlashInfo {
+  if (typeof value !== 'object' || value === null) return false
+  if (!('inFlash' in value) || !('sessionId' in value) || !('flashPrice' in value)) return false
+  return value.inFlash === true && typeof value.sessionId === 'string' && (typeof value.flashPrice === 'number' || typeof value.flashPrice === 'string')
+}
+
+async function loadFlashInfo(id: RouteId): Promise<FlashInfo | null> {
+  const productId = Array.isArray(id) ? id[0] : id
+  if (!productId) return null
   try {
-    const res = await fetch(`${API_BASE_URL}/mall-trade-service/flash/product/${id}`);
-    const data = await res.json();
-    if (data?.data?.inFlash) setFlashInfo(data.data);
-  } catch {}
+    const response = await fetch(`${API_BASE_URL}/mall-trade-service/flash/product/${productId}`)
+    if (!response.ok) return null
+    const payload: unknown = await response.json()
+    if (typeof payload !== 'object' || payload === null || !('data' in payload)) return null
+    return isFlashInfo(payload.data) ? payload.data : null
+  } catch {
+    return null
+  }
 }
 
 function addSelectedSkuToCart(args: SkuConfirmArgs) {
@@ -176,7 +188,14 @@ function useProductDetailEffects(id: RouteId, userId: ProductDetailState['userId
     if (userId && id) recommendationHooks.recordBehavior(userId, String(id), 'VIEW').catch(() => {});
   }, [userId, id]);
   useEffect(() => {
-    void loadFlashInfo(id, setFlashInfo);
+    let active = true
+    setFlashInfo(null)
+    loadFlashInfo(id).then(result => {
+      if (active) setFlashInfo(result)
+    })
+    return () => {
+      active = false
+    }
   }, [id]);
 }
 
