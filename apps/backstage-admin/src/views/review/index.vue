@@ -11,8 +11,7 @@ import {
   rejectReviewAPI,
   replyReviewAPI,
   type Review,
-  type ReviewQueryParam,
-  type ReviewPageResult
+  type ReviewQueryParam
 } from '@/apis/review'
 
 const { t } = useI18n()
