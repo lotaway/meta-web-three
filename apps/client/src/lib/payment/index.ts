@@ -43,6 +43,11 @@ export interface PayFailResult {
 export type PayResult = PaySuccessResult | PayCancelResult | PayFailResult
 
 type WechatRuntimeParams = WechatPayParams & { appId?: string }
+type StripePayParams = { clientSecret: string; returnURL: string }
+type PayArguments =
+  | [type: 'wechat', params: WechatPayParams]
+  | [type: 'alipay', params: string]
+  | [type: 'stripe', params: StripePayParams]
 
 interface StripePaymentOutcome {
   id?: string
@@ -52,6 +57,15 @@ interface StripePaymentOutcome {
 interface StripeConfirmErrorOutcome {
   code?: string
   message?: string
+}
+
+function getPaymentError(error: unknown): StripeConfirmErrorOutcome {
+  if (typeof error !== 'object' || error === null) return {}
+  const details = error as Record<string, unknown>
+  return {
+    code: typeof details.code === 'string' ? details.code : undefined,
+    message: typeof details.message === 'string' ? details.message : undefined,
+  }
 }
 
 function payFail(type: PayType, code?: string, message?: string): PayFailResult {
@@ -76,19 +90,14 @@ function toStripeOutcome(
   return payFail('stripe', paymentIntent?.status, 'Payment not completed')
 }
 
-export async function pay(
-  type: PayType,
-  params: WechatPayParams | string | { clientSecret: string; returnURL: string }
-): Promise<PayResult> {
-  switch (type) {
+export async function pay(...args: PayArguments): Promise<PayResult> {
+  switch (args[0]) {
     case 'wechat':
-      return wechatPay(params as WechatPayParams)
-
+      return wechatPay(args[1])
     case 'alipay':
-      return alipayPay(params as string)
-
+      return alipayPay(args[1])
     case 'stripe':
-      return stripePay(params as { clientSecret: string; returnURL: string })
+      return stripePay(args[1])
   }
 }
 
@@ -104,9 +113,10 @@ async function wechatPay(
     WechatPayModule.init(appId)
     await WechatPayModule.pay(runtimeParams)
     return { status: 'success', type: 'wechat', transactionId: runtimeParams.prepayId }
-  } catch (error: any) {
-    if (error?.code === 'USER_CANCEL') return payCancel('wechat')
-    return payFail('wechat', error?.code, error?.message)
+  } catch (error: unknown) {
+    const details = getPaymentError(error)
+    if (details.code === 'USER_CANCEL') return payCancel('wechat')
+    return payFail('wechat', details.code, details.message)
   }
 }
 
@@ -119,9 +129,10 @@ async function alipayPay(
     }
     const result = await AlipayModule.pay({ orderString })
     return { status: 'success', type: 'alipay', transactionId: result }
-  } catch (error: any) {
-    if (error?.code === '6001') return payCancel('alipay')
-    return payFail('alipay', error?.code, error?.message)
+  } catch (error: unknown) {
+    const details = getPaymentError(error)
+    if (details.code === '6001') return payCancel('alipay')
+    return payFail('alipay', details.code, details.message)
   }
 }
 
@@ -134,7 +145,8 @@ async function stripePay(
       returnURL: params.returnURL
     })
     return toStripeOutcome(paymentIntent, error)
-  } catch (error: any) {
-    return payFail('stripe', error?.code, error?.message)
+  } catch (error: unknown) {
+    const details = getPaymentError(error)
+    return payFail('stripe', details.code, details.message)
   }
 }
