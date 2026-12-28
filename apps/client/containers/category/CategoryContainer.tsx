@@ -21,9 +21,11 @@ interface CategoryContainerProps {
   children: (state: CategoryContainerState) => ReactNode;
 }
 
-function toCategoryVM(pc: ProductCategory): CategoryVM {
+function toCategoryVM(pc: ProductCategory): CategoryVM | null {
+  const id = pc.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return null
   return {
-    id: pc.id ?? 0,
+    id,
     name: pc.name ?? '',
     icon: pc.icon ?? undefined,
     parentId: pc.parentId ?? 0,
@@ -37,7 +39,7 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
 
   const fetchChildren = async (parentId: number) => {
     const response = await categoryApi.viewChildren({ parentId });
-    return response.data?.map(toCategoryVM) ?? [];
+    return (response.data ?? []).map(toCategoryVM).filter((item): item is CategoryVM => item !== null);
   };
 
   const onMainCategorySelect = (categoryId: number) => {
