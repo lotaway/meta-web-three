@@ -28,8 +28,6 @@ html {
 *:after {
   box-sizing: inherit;
 }
-
-// Keep focus visible for keyboard users while avoiding the outline on mouse clicks.
 div:focus,
 a:focus,
 button:focus,
@@ -63,8 +61,6 @@ a:hover {
     height: 0;
   }
 }
-
-// main-container global styles
 .app-main {
   min-height: 100%;
 }
@@ -76,12 +72,8 @@ a:hover {
     padding: 12px;
   }
 }
-
-// Search bar styles
 .filter-container {
 }
-
-// Action bar styles
 .operate-container {
   margin-top: 20px;
 }
@@ -89,28 +81,20 @@ a:hover {
 .operate-container .btn-add {
   float: right;
 }
-
-// Table styles
 .table-container {
   margin-top: 20px;
 }
-
-// Batch action bar styles
 .batch-operate-container {
   display: inline-flex;
   max-width: 250px;
   margin-top: 20px;
 }
-
-// Pagination styles
 .pagination-container {
   display: inline-block;
   float: right;
   margin-top: 20px;
   margin-bottom: 20px;
 }
-
-// Create/update form styles
 .form-container {
   position: absolute;
   left: 0;
@@ -123,44 +107,30 @@ a:hover {
     padding: 16px;
   }
 }
-
-// Main title
 .font-extra-large {
   font-size: 20px;
   color: #303133;
 }
-
-// Title
 .font-title-large {
   font-size: 18px;
   color: #303133;
 }
-
-// Subtitle
 .font-title-medium {
   font-size: 16px;
   color: #303133;
 }
-
-// Body text
 .font-medium {
   font-size: 16px;
   color: #606266;
 }
-
-// Body text
 .font-small {
   font-size: 14px;
   color: #606266;
 }
-
-// Body text (small)
 .font-extra-small {
   font-size: 13px;
   color: #606266;
 }
-
-// Vertically center the el-icon
 .el-icon-middle {
   vertical-align: middle;
   margin-right: 4px;
