@@ -298,6 +298,11 @@ export default {
     todayAmountIcon: 'Today amount',
     yesterdayAmountIcon: 'Yesterday amount',
   },
+  notificationMessages: {
+    deleteConfirm: 'Are you sure you want to delete this notification?',
+    batchDeleteConfirm: 'Are you sure you want to delete {count} notifications?',
+    selectRequired: 'Select at least one notification',
+  },
   tenantMessages: {
     approveConfirm: 'Approve tenant "{name}"?',
     rejectConfirm: 'Reject tenant "{name}"?',
