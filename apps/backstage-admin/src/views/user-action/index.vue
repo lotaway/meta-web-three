@@ -166,7 +166,7 @@ const handleRefresh = () => {
 }
 
 const handleTabChange = (name: TabPaneName) => {
-  activeTab.value = name as string
+  activeTab.value = String(name)
   query.pageNum = 1
   getList()
 }
