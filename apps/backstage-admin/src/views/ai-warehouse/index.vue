@@ -81,10 +81,10 @@ onMounted(refreshAll)
 
       <el-tab-pane label="Dashboard" name="dashboard">
         <el-row :gutter="20">
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ capabilities.length }}</div><div class="stat-label">Capabilities</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ capabilities.filter(c => c.enabled).length }}</div><div class="stat-label">Enabled</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ requests.length }}</div><div class="stat-label">Total Requests</div></el-card></el-col>
-          <el-col :span="6"><el-card shadow="hover"><div class="stat-value">{{ requests.filter(r => r.status === 'SUCCESS').length }}</div><div class="stat-label">Successful</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ capabilities.length }}</div><div class="stat-label">Capabilities</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ capabilities.filter(c => c.enabled).length }}</div><div class="stat-label">Enabled</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ requests.length }}</div><div class="stat-label">Total Requests</div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-value">{{ requests.filter(r => r.status === 'SUCCESS').length }}</div><div class="stat-label">Successful</div></el-card></el-col>
         </el-row>
       </el-tab-pane>
 
