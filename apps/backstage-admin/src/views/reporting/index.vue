@@ -23,7 +23,7 @@
             <p class="report-date">{{ t('reporting.reportDate') }} {{ balanceSheet.asOfDate }}</p>
             
             <el-row :gutter="20" class="summary-row">
-              <el-col :span="8">
+              <el-col :xs="24" :sm="8" :span="8">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.totalAssets') }}</span>
@@ -31,7 +31,7 @@
                   </div>
                 </el-card>
               </el-col>
-              <el-col :span="8">
+              <el-col :xs="24" :sm="8" :span="8">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.totalLiabilities') }}</span>
@@ -39,7 +39,7 @@
                   </div>
                 </el-card>
               </el-col>
-              <el-col :span="8">
+              <el-col :xs="24" :sm="8" :span="8">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.totalEquity') }}</span>
@@ -172,7 +172,7 @@
             </p>
 
             <el-row :gutter="20" class="summary-row">
-              <el-col :span="6">
+              <el-col :xs="12" :sm="6" :span="6">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.operatingRevenue') }}</span>
@@ -180,7 +180,7 @@
                   </div>
                 </el-card>
               </el-col>
-              <el-col :span="6">
+              <el-col :xs="12" :sm="6" :span="6">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.operatingCost') }}</span>
@@ -188,7 +188,7 @@
                   </div>
                 </el-card>
               </el-col>
-              <el-col :span="6">
+              <el-col :xs="12" :sm="6" :span="6">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.grossProfit') }}</span>
@@ -196,7 +196,7 @@
                   </div>
                 </el-card>
               </el-col>
-              <el-col :span="6">
+              <el-col :xs="12" :sm="6" :span="6">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.netProfit') }}</span>
