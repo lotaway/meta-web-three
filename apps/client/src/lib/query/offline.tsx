@@ -7,7 +7,7 @@ import type React from 'react'
 const asyncStoragePersister = createAsyncStoragePersister({
   storage: AsyncStorage,
   key: 'react-query-cache',
-} as any)
+})
 
 interface OfflinePersistProviderProps {
   children: React.ReactNode
