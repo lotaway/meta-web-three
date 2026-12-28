@@ -363,6 +363,7 @@
 - 已重构（admin/dashboard）：BI 安全库存和生产分析状态改用 API 返回类型；客服聊天滚动容器使用 Element Plus `ElScrollbar` 实例类型与 `setScrollTop` 方法，移除 `any`。PR #368 已合并。
 - 已修复（admin/CRM dashboard）：仪表盘加载失败改用共享 `getErrorMessage` 与 `message.operationFailed`，移除硬编码英文错误提示；异常按 `unknown` 收窄。
 - 已修复（admin/CRM leads）：表格行已由 `Lead[]` 提供明确类型，移除 edit/convert/disqualify 三处冗余 `as Lead`；列表请求增加序号与卸载失效保护，快速搜索、筛选或翻页时旧响应不能覆盖当前结果，也不会在卸载后回写 loading。未执行构建或测试。
+- 已修复（admin/PMS brand + MES scheduling）：品牌批量上下架操作等待列表刷新完成后才反馈成功，真实失败按 `unknown` 记录诊断日志；排程创建失败同样保留原始异常日志并显示既有本地化提示。未执行构建或测试。
 - 已修复（admin/CRM opportunities/tickets/contacts/campaigns）：移除列表操作中冗余的 `as Opportunity`、`as CustomerServiceTicket`、`as Contact`、`as Campaign`；四类列表均增加请求序号与卸载失效保护，旧请求不再覆盖新筛选/翻页结果或在卸载后更新状态；商机阶段统计也增加卸载保护。未执行构建或测试。
 - 已清理（admin/supplier/asset disposal）：供应商表格操作移除冗余 `as MallSupplier`；固定资产处置审批表单直接声明 `ApproveDisposalParams`，移除 approve/reject payload 强制断言，处置表格操作移除冗余 `as FixedAssetDisposal`。未执行构建或测试。
 - 已修复（admin/tenant）：持久化 `Tenant.id` 改为必填类型，移除租户详情、审核、禁用和店铺操作中的 ID 非空断言；店铺查询结果缺少 tenantId 时使用当前租户 ID 归一化，保存前显式校验 tenantId，移除默认店铺对象的类型断言。未执行构建或测试。
