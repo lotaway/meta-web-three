@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
@@ -16,15 +16,9 @@ const listQuery = ref<HomeAdvertiseQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-const typeOptions = ref([
-  {
-    label: t('homeAdvertisePage.pcCarousel'),
-    value: 0
-  },
-  {
-    label: t('homeAdvertisePage.appCarousel'),
-    value: 1
-  }
+const typeOptions = computed(() => [
+  { label: t('homeAdvertisePage.pcCarousel'), value: 0 },
+  { label: t('homeAdvertisePage.appCarousel'), value: 1 }
 ])
 const list = ref<SmsHomeAdvertise[]>([])
 const total = ref(0)
@@ -63,7 +57,7 @@ onBeforeUnmount(() => {
 })
 
 const multipleSelection = ref<SmsHomeAdvertise[]>([])
-const operates = ref([{ label: t('common.delete'), value: 0 }])
+const operates = computed(() => [{ label: t('common.delete'), value: 0 }])
 const operateType = ref()
 
 const handleResetSearch = () => {
@@ -218,35 +212,35 @@ const formatType = (type: number) => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="广告名称" align="center">
+        <el-table-column  :label="t('promotion.adNamePlain')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="广告位置" width="120" align="center">
+        <el-table-column  :label="t('promotion.adPosition')" width="120" align="center">
           <template #default="scope">{{ formatType(scope.row.type) }}</template>
         </el-table-column>
-        <el-table-column label="广告图片" width="180" align="center">
+        <el-table-column  :label="t('promotion.adImage')" width="180" align="center">
           <template #default="scope"><img style="height: 80px;width: 150px;" :src="scope.row.pic" :alt="scope.row.name || t('imageAlt.advertisement')"></template>
         </el-table-column>
-        <el-table-column label="时间" width="240" align="center">
+        <el-table-column  :label="t('promotion.timeRange')" width="240" align="center">
           <template #default="scope">
             <p>{{ t('mes.productionTask.startTime') }}{{ formatDateTime(scope.row.startTime) }}</p>
             <p>{{ t('promotion.expireTime') }}{{ formatDateTime(scope.row.endTime) }}</p>
           </template>
         </el-table-column>
-        <el-table-column label="上线/下线" width="100" align="center">
+        <el-table-column  :label="t('promotion.onOff')" width="100" align="center">
           <template #default="scope">
             <el-switch @change="handleUpdateStatus(scope.$index, scope.row)" :active-value="1" :inactive-value="0"
               v-model="scope.row.status">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="点击次数" width="100" align="center">
+        <el-table-column  :label="t('promotion.clickCount')" width="100" align="center">
           <template #default="scope">{{ scope.row.clickCount }}</template>
         </el-table-column>
-        <el-table-column label="生成订单" width="100" align="center">
+        <el-table-column  :label="t('promotion.generatedOrders')" width="100" align="center">
           <template #default="scope">{{ scope.row.orderCount }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="120" align="center">
+        <el-table-column  :label="t('promotion.actions')" width="120" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleUpdate(scope.$index, scope.row)">{{ t('common.edit') }}
             </el-button>
@@ -257,12 +251,12 @@ const formatType = (type: number) => {
       </el-table>
     </div>
     <div class="batch-operate-container">
-      <el-select v-model="operateType" placeholder="批量操作">
+      <el-select v-model="operateType"  :placeholder="t('promotion.batchOperation')">
         <el-option v-for="item in operates" :key="item.value" :label="item.label" :value="item.value">
         </el-option>
       </el-select>
       <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate()" type="primary">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </div>
     <div class="pagination-container">
