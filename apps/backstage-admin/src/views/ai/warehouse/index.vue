@@ -249,7 +249,7 @@ onMounted(() => {
       </el-tabs>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="t('warehouse.requestDialog')" width="600px">
+    <el-dialog v-model="dialogVisible" :title="t('warehouse.requestDialog')" width="min(600px, calc(100vw - 32px))">
       <el-form ref="formRef" :model="currentRecord" label-width="120px">
         <el-form-item :label="t('warehouse.warehouseId')" required>
           <el-input v-model="currentRecord.warehouseId" type="number" />
