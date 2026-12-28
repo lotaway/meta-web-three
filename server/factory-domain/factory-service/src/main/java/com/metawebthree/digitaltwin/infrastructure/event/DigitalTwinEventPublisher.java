@@ -87,6 +87,10 @@ public class DigitalTwinEventPublisher {
         publishDeviceStatusChanged(Map.of("deviceCode", deviceCode, "status", status));
     }
 
+    public void publishDevicePositionUpdated(Map<String, Object> fields) {
+        publishEvent(DigitalTwinEventType.DEVICE_POSITION_UPDATED, ".device.position.updated", fields);
+    }
+
     public void publishDevicePositionUpdated(String deviceCode, Double x, Double y, Double z, Double rotation) {
         Map<String, Object> fields = new HashMap<>();
         fields.put("deviceCode", deviceCode);
@@ -96,7 +100,7 @@ public class DigitalTwinEventPublisher {
         position.put("z", z);
         fields.put("position", position);
         fields.put("rotation", rotation);
-        publishEvent(DigitalTwinEventType.DEVICE_POSITION_UPDATED, ".device.position.updated", fields);
+        publishDevicePositionUpdated(fields);
     }
 
     public void publishWorkshopCreated(Map<String, Object> fields) {
