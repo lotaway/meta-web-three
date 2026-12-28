@@ -184,15 +184,16 @@ async function handleForwardTrace(row: TraceRecord) {
 }
 
 async function handleChainQuery() {
+  const requestId = ++chainRequestId
   chainError.value = ''
   forwardList.value = []
   backwardList.value = []
   chainResult.value = { root: null, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
+    chainLoading.value = false
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
-  const requestId = ++chainRequestId
   chainLoading.value = true
   try {
     const res = await getTraceChainAPI(chainQuery.value.traceCode)
@@ -208,14 +209,15 @@ async function handleChainQuery() {
 }
 
 async function handleForwardChain() {
+  const requestId = ++chainRequestId
   chainError.value = ''
   forwardList.value = []
   chainResult.value = { root: null, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
+    chainLoading.value = false
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
-  const requestId = ++chainRequestId
   chainLoading.value = true
   try {
     const res = await forwardTraceAPI(chainQuery.value.traceCode)
@@ -231,14 +233,15 @@ async function handleForwardChain() {
 }
 
 async function handleBackwardChain() {
+  const requestId = ++chainRequestId
   chainError.value = ''
   backwardList.value = []
   chainResult.value = { root: null, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
+    chainLoading.value = false
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
-  const requestId = ++chainRequestId
   chainLoading.value = true
   try {
     const res = await backwardTraceAPI(chainQuery.value.traceCode)
