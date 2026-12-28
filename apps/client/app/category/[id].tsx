@@ -30,8 +30,6 @@ type ProductDTOWithId = WithRequiredId<ProductDTO>;
 type SetProducts = React.Dispatch<React.SetStateAction<ProductDTOWithId[]>>;
 type SetCateList = React.Dispatch<React.SetStateAction<CategoryVM[]>>;
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
-type SetSortType = React.Dispatch<React.SetStateAction<SortType>>;
-type SetNumberOrNull = React.Dispatch<React.SetStateAction<number | null>>;
 type PageRef = React.MutableRefObject<number>;
 
 const SORT_PARAM_BY_TYPE: Record<SortType, number> = {
@@ -165,7 +163,6 @@ function useCategoryListState() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
   const [sortType, setSortType] = useState<SortType>('comprehensive')
-  const [priceOrder, setPriceOrder] = useState<'asc' | 'desc'>('asc')
   const [cateMaskVisible, setCateMaskVisible] = useState(false)
   const [selectedCateId, setSelectedCateId] = useState<number | null>(() => parseCategoryId(id))
   const pageNumRef = useRef(1)
@@ -189,8 +186,6 @@ function useCategoryListState() {
     setHasMore,
     sortType,
     setSortType,
-    priceOrder,
-    setPriceOrder,
     cateMaskVisible,
     setCateMaskVisible,
     selectedCateId,
