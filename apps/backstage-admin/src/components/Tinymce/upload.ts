@@ -18,12 +18,19 @@ const toPercent = (event: ProgressEvent): number => {
 const httpErrorMessage = (status: number): string =>
   `Image upload failed with HTTP status ${status}`
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
 const parseUploadedUrl = (responseText: string): string => {
-  const payload = JSON.parse(responseText)
-  if (payload?.code !== 200 || !payload?.data?.url) {
+  const payload: unknown = JSON.parse(responseText)
+  if (!isRecord(payload) || payload.code !== 200 || !isRecord(payload.data)) {
     throw new Error('Image upload failed: unexpected response payload')
   }
-  return payload.data.url as string
+  const url = payload.data.url
+  if (typeof url !== 'string' || !url.trim()) {
+    throw new Error('Image upload failed: response URL is missing')
+  }
+  return url
 }
 
 const settleUpload = (
