@@ -1,4 +1,4 @@
-import React, { type ReactNode, useEffect, useState, useCallback } from 'react'
+import React, { type ReactNode, useEffect, useState, useCallback, useRef } from 'react'
 import { toBrandItem, toProductItem, toAdvertiseItem, toFlashPromotion, type MallHomeContent, type ProductItem, type FlashPromotion } from '@/adapters/homeAdapter'
 import { brandApi, categoryApi, productApi, advertiseApi, API_BASE_URL } from '@/api/generated'
 import type { ProductCategory } from '@/src/generated/api/models/ProductCategory'
