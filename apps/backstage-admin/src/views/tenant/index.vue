@@ -206,9 +206,9 @@ const handleDisable = async (row: Tenant) => {
     await ElMessageBox.confirm(`Disable tenant "${row.name}"?`, 'Confirm')
     await disableTenantAPI(row.id!)
     ElMessage.success('Tenant disabled')
-    fetchList()
-  } catch {
-    // cancelled
+    await fetchList()
+  } catch (error) {
+    showOperationError(error, 'Tenant operation failed')
   }
 }
 
