@@ -204,7 +204,7 @@ function ProductItem({ item, colors, t, handleProductPress, handleRemove }: Pick
         <Image
           source={{ uri: item.productPic || 'https://via.placeholder.com/90' }}
           style={styles.productImage}
-          accessibilityLabel={item.productName}
+          accessible={false}
         />
         <View style={styles.productInfo}>
           <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.productName}</Text>
