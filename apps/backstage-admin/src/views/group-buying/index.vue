@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormRules, TabPaneName } from 'element-plus'
-import { Search, Plus, Edit, Delete, Refresh } from '@element-plus/icons-vue'
+import type { FormRules } from 'element-plus'
+import { Search, Plus, Refresh } from '@element-plus/icons-vue'
 import {
   getGroupBuyActivityListAPI,
   getGroupBuyStatisticsAPI,
@@ -14,10 +15,13 @@ import {
   type CreateGroupBuyActivityParams,
   type GroupBuyStatistics
 } from '@/apis/groupBuying'
-import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
-import { t } from '@/locales'
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 
+const { t } = useI18n()
 const loading = ref(false)
+const statisticsLoading = ref(false)
+const dialogLoading = ref(false)
+const actionLoadingId = ref<number | null>(null)
 const activeTab = ref('activities')
 const statistics = ref<GroupBuyStatistics>({
   totalActivities: 0,
@@ -26,7 +30,6 @@ const statistics = ref<GroupBuyStatistics>({
   successTeams: 0,
   totalOrders: 0
 })
-
 const query = reactive<GroupBuyActivityQueryParams>({
   pageNum: 1,
   pageSize: DEFAULT_PAGE_SIZE,
@@ -34,10 +37,8 @@ const query = reactive<GroupBuyActivityQueryParams>({
   productId: undefined,
   status: undefined
 })
-
 const activityList = ref<GroupBuyActivity[]>([])
 const activityTotal = ref(0)
-
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const activityForm = reactive<CreateGroupBuyActivityParams>({
@@ -53,56 +54,80 @@ const activityForm = reactive<CreateGroupBuyActivityParams>({
   status: 1
 })
 const activityFormRef = ref()
-const editingId = ref<number | undefined>()
+const editingId = ref<number | null>(null)
+const statusOptions = computed(() => [
+  { label: t('groupBuying.statusActive'), value: 1 },
+  { label: t('groupBuying.statusInactive'), value: 0 }
+])
+const activityRules = computed<FormRules>(() => ({
+  activityName: [{ required: true, message: t('groupBuying.activityNameRequired'), trigger: 'blur' }],
+  productId: [{ required: true, message: t('groupBuying.productIdRequired'), trigger: 'blur' }],
+  productName: [{ required: true, message: t('groupBuying.productNameRequired'), trigger: 'blur' }],
+  singlePrice: [{ required: true, message: t('groupBuying.singlePriceRequired'), trigger: 'blur' }],
+  groupPrice: [{ required: true, message: t('groupBuying.groupPriceRequired'), trigger: 'blur' }],
+  requiredQuantity: [{ required: true, message: t('groupBuying.requiredQuantityRequired'), trigger: 'blur' }],
+  validityHours: [{ required: true, message: t('groupBuying.validityHoursRequired'), trigger: 'blur' }],
+  startTime: [{ required: true, message: t('groupBuying.startTimeRequired'), trigger: 'change' }],
+  endTime: [{ required: true, message: t('groupBuying.endTimeRequired'), trigger: 'change' }]
+}))
 
-const activityRules = reactive<FormRules>({
-  activityName: [{ required: true, message: 'Activity name is required', trigger: 'blur' }],
-  productId: [{ required: true, message: 'Product ID is required', trigger: 'blur' }],
-  productName: [{ required: true, message: 'Product name is required', trigger: 'blur' }],
-  singlePrice: [{ required: true, message: 'Single price is required', trigger: 'blur' }],
-  groupPrice: [{ required: true, message: 'Group price is required', trigger: 'blur' }],
-  requiredQuantity: [{ required: true, message: 'Required quantity is required', trigger: 'blur' }],
-  validityHours: [{ required: true, message: 'Validity hours is required', trigger: 'blur' }],
-  startTime: [{ required: true, message: 'Start time is required', trigger: 'change' }],
-  endTime: [{ required: true, message: 'End time is required', trigger: 'change' }]
+let disposed = false
+let listRequestId = 0
+let statisticsRequestId = 0
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  statisticsRequestId += 1
 })
 
-const statusOptions = [
-  { label: 'Active', value: 1 },
-  { label: 'Inactive', value: 0 }
-]
+const isValidId = (id: unknown): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
 
-const getStatusTagType = (status: number): 'success' | 'info' | 'danger' | 'warning' => {
-  const map: Record<string, 'success' | 'info' | 'danger' | 'warning'> = {
-    '1': 'success',
-    '0': 'info'
-  }
-  return map[String(status)] || 'info'
+const isDismissed = (error: unknown) => error === 'cancel' || error === 'close'
+
+const formatLocalDateTime = (date: Date) => {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 19)
 }
 
-const getStatusText = (status: number): string => {
-  return status === 1 ? 'Active' : 'Inactive'
+const parseLocalDateTime = (value: string) => {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : formatLocalDateTime(date)
 }
 
 const loadStatistics = async () => {
+  const requestId = ++statisticsRequestId
+  statisticsLoading.value = true
   try {
-    const res = await getGroupBuyStatisticsAPI()
-    statistics.value = res.data
-  } catch (error) {
-    console.error('Failed to load statistics:', error)
+    const response = await getGroupBuyStatisticsAPI()
+    if (disposed || requestId !== statisticsRequestId) return
+    statistics.value = response.data
+  } catch (error: unknown) {
+    if (disposed || requestId !== statisticsRequestId) return
+    console.error('Failed to load group-buy statistics:', error)
+    ElMessage.error(t('groupBuying.loadStatisticsFailed'))
+  } finally {
+    if (!disposed && requestId === statisticsRequestId) statisticsLoading.value = false
   }
 }
 
 const getActivityList = async () => {
+  const requestId = ++listRequestId
+  const params = { ...query }
   loading.value = true
   try {
-    const res = await getGroupBuyActivityListAPI(query)
-    activityList.value = res.data.list
-    activityTotal.value = res.data.total
-  } catch (error) {
-    console.error('Failed to load activity list:', error)
+    const response = await getGroupBuyActivityListAPI(params)
+    if (disposed || requestId !== listRequestId) return
+    activityList.value = response.data.list ?? []
+    activityTotal.value = response.data.total ?? 0
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load group-buy activities:', error)
+    ElMessage.error(t('groupBuying.loadActivitiesFailed'))
   } finally {
-    loading.value = false
+    if (!disposed && requestId === listRequestId) loading.value = false
   }
 }
 
@@ -119,9 +144,18 @@ const handleReset = () => {
   getActivityList()
 }
 
-const handleAdd = () => {
-  dialogTitle.value = t('groupBuying.addActivity')
-  editingId.value = undefined
+const handlePageChange = (page: number) => {
+  query.pageNum = page
+  getActivityList()
+}
+
+const handleSizeChange = (size: number) => {
+  query.pageNum = 1
+  query.pageSize = size
+  getActivityList()
+}
+
+const resetActivityForm = () => {
   Object.assign(activityForm, {
     activityName: '',
     productId: 0,
@@ -130,14 +164,24 @@ const handleAdd = () => {
     groupPrice: 0,
     requiredQuantity: 2,
     validityHours: 24,
-    startTime: new Date().toISOString().slice(0, 16),
-    endTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+    startTime: formatLocalDateTime(new Date()),
+    endTime: formatLocalDateTime(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
     status: 1
   })
+}
+
+const handleAdd = () => {
+  dialogTitle.value = t('groupBuying.addActivity')
+  editingId.value = null
+  resetActivityForm()
   dialogVisible.value = true
 }
 
 const handleEdit = (row: GroupBuyActivity) => {
+  if (!isValidId(row.id)) {
+    ElMessage.warning(t('groupBuying.invalidActivityId'))
+    return
+  }
   dialogTitle.value = t('groupBuying.editActivity')
   editingId.value = row.id
   Object.assign(activityForm, {
@@ -148,15 +192,58 @@ const handleEdit = (row: GroupBuyActivity) => {
     groupPrice: row.groupPrice,
     requiredQuantity: row.requiredQuantity,
     validityHours: row.validityHours,
-    startTime: row.startTime ? row.startTime.slice(0, 16) : '',
-    endTime: row.endTime ? row.endTime.slice(0, 16) : '',
+    startTime: parseLocalDateTime(row.startTime),
+    endTime: parseLocalDateTime(row.endTime),
     status: row.status
   })
   dialogVisible.value = true
 }
 
+const validateActivityForm = () => {
+  if (!activityForm.activityName.trim() || !activityForm.productName.trim()) {
+    ElMessage.warning(t('groupBuying.fillRequiredFields'))
+    return false
+  }
+  if (!isValidId(activityForm.productId)) {
+    ElMessage.warning(t('groupBuying.invalidProductId'))
+    return false
+  }
+  if (
+    !Number.isFinite(activityForm.singlePrice) ||
+    activityForm.singlePrice <= 0 ||
+    !Number.isFinite(activityForm.groupPrice) ||
+    activityForm.groupPrice <= 0 ||
+    activityForm.groupPrice >= activityForm.singlePrice
+  ) {
+    ElMessage.warning(t('groupBuying.invalidPriceRange'))
+    return false
+  }
+  if (!Number.isSafeInteger(activityForm.requiredQuantity) || activityForm.requiredQuantity < 2 || activityForm.requiredQuantity > 100) {
+    ElMessage.warning(t('groupBuying.invalidRequiredQuantity'))
+    return false
+  }
+  if (!Number.isSafeInteger(activityForm.validityHours) || activityForm.validityHours < 1 || activityForm.validityHours > 168) {
+    ElMessage.warning(t('groupBuying.invalidValidityHours'))
+    return false
+  }
+  const startTime = new Date(activityForm.startTime).getTime()
+  const endTime = new Date(activityForm.endTime).getTime()
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime <= startTime) {
+    ElMessage.warning(t('groupBuying.invalidTimeRange'))
+    return false
+  }
+  return true
+}
+
+const buildActivityPayload = (): CreateGroupBuyActivityParams => ({
+  ...activityForm,
+  activityName: activityForm.activityName.trim(),
+  productName: activityForm.productName.trim()
+})
+
 const saveActivity = async (data: CreateGroupBuyActivityParams) => {
-  if (editingId.value) {
+  if (editingId.value !== null) {
+    if (!isValidId(editingId.value)) throw new Error('Invalid group-buy activity ID')
     await updateGroupBuyActivityAPI(editingId.value, data)
     return t('common.updateSuccess')
   }
@@ -165,58 +252,66 @@ const saveActivity = async (data: CreateGroupBuyActivityParams) => {
 }
 
 const handleSubmit = async () => {
-  if (!activityFormRef.value) return
-
+  if (dialogLoading.value || !activityFormRef.value) return
   try {
     await activityFormRef.value.validate()
-
-    const data = {
-      ...activityForm,
-      startTime: activityForm.startTime,
-      endTime: activityForm.endTime
-    }
-
-    ElMessage.success({ message: await saveActivity(data), duration: MESSAGE_DURATION_SHORT })
+  } catch {
+    return
+  }
+  if (!validateActivityForm()) return
+  dialogLoading.value = true
+  try {
+    const successMessage = await saveActivity(buildActivityPayload())
+    if (disposed) return
+    ElMessage.success(successMessage)
     dialogVisible.value = false
-    getActivityList()
-    loadStatistics()
-  } catch (error) {
-    console.error('Failed to submit:', error)
+    await Promise.all([getActivityList(), loadStatistics()])
+  } catch (error: unknown) {
+    if (disposed) return
+    console.error('Failed to save group-buy activity:', error)
+    ElMessage.error(t('groupBuying.saveFailed'))
+  } finally {
+    if (!disposed) dialogLoading.value = false
   }
 }
-
-const confirmDeleteActivity = () => ElMessageBox.confirm(
-  t('groupBuying.confirmDelete'),
-  t('common.warning'),
-  {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  }
-)
 
 const handleDelete = async (row: GroupBuyActivity) => {
+  if (!isValidId(row.id) || actionLoadingId.value !== null) {
+    if (!isValidId(row.id)) ElMessage.warning(t('groupBuying.invalidActivityId'))
+    return
+  }
+  const activityId = row.id
+  actionLoadingId.value = activityId
   try {
-    await confirmDeleteActivity()
-    await deleteGroupBuyActivityAPI(row.id)
-    ElMessage.success({ message: t('common.deleteSuccess'), duration: MESSAGE_DURATION_SHORT })
-    getActivityList()
-    loadStatistics()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete:', error)
-    }
+    await ElMessageBox.confirm(t('groupBuying.confirmDelete'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await deleteGroupBuyActivityAPI(activityId)
+    if (disposed) return
+    ElMessage.success(t('common.deleteSuccess'))
+    await Promise.all([getActivityList(), loadStatistics()])
+  } catch (error: unknown) {
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to delete group-buy activity:', error)
+    ElMessage.error(t('groupBuying.deleteFailed'))
+  } finally {
+    if (!disposed) actionLoadingId.value = null
   }
 }
 
-const handleRefresh = () => {
-  getActivityList()
-  loadStatistics()
-}
+const handleRefresh = () => Promise.all([getActivityList(), loadStatistics()])
 
 const handleTabChange = (tab: string | number) => {
   activeTab.value = String(tab)
 }
+
+const getStatusTagType = (status: number): 'success' | 'info' | 'danger' | 'warning' =>
+  status === 1 ? 'success' : 'info'
+
+const getStatusText = (status: number) =>
+  statusOptions.value.find(item => item.value === status)?.label ?? t('groupBuying.statusUnknown')
 
 onMounted(() => {
   getActivityList()
@@ -224,10 +319,11 @@ onMounted(() => {
 })
 </script>
 
+
 <template>
   <div class="group-buying-container">
 
-    <el-row :gutter="20" class="statistics-row">
+    <el-row :gutter="20" class="statistics-row" v-loading="statisticsLoading">
       <el-col :xs="24" :sm="12" :md="5" :span="5">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-value">{{ statistics.totalActivities }}</div>
@@ -286,7 +382,7 @@ onMounted(() => {
             <el-button :icon="Refresh" @click="handleRefresh">{{ t('common.refresh') }}</el-button>
           </div>
           <el-table v-loading="loading" :data="activityList" stripe>
-            <el-table-column prop="id" label="ID" width="80" />
+            <el-table-column prop="id" :label="t('groupBuying.id')" width="80" />
             <el-table-column prop="activityName" :label="t('groupBuying.activityName')" min-width="150" />
             <el-table-column prop="productName" :label="t('groupBuying.productName')" min-width="120" />
             <el-table-column prop="singlePrice" :label="t('groupBuying.singlePrice')" width="100">
@@ -320,8 +416,8 @@ onMounted(() => {
             </el-table-column>
             <el-table-column :label="t('common.actions')" width="150" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" size="small" @click="handleEdit(row as GroupBuyActivity)">{{ t('common.edit') }}</el-button>
-                <el-button link type="danger" size="small" @click="handleDelete(row as GroupBuyActivity)">{{ t('common.delete') }}</el-button>
+                <el-button link type="primary" size="small" :disabled="actionLoadingId !== null" @click="handleEdit(row as GroupBuyActivity)">{{ t('common.edit') }}</el-button>
+                <el-button link type="danger" size="small" :loading="actionLoadingId === row.id" @click="handleDelete(row as GroupBuyActivity)">{{ t('common.delete') }}</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -331,8 +427,8 @@ onMounted(() => {
             :page-sizes="PAGE_SIZE_OPTIONS"
             :total="activityTotal"
             layout="total, sizes, prev, pager, next, jumper"
-            @size-change="getActivityList"
-            @current-change="getActivityList"
+            @size-change="handleSizeChange"
+            @current-change="handlePageChange"
             class="pagination"
           />
         </el-card>
@@ -351,13 +447,13 @@ onMounted(() => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" v-loading="dialogLoading" width="min(600px, calc(100vw - 32px))">
       <el-form ref="activityFormRef" :model="activityForm" label-width="140px" :rules="activityRules">
         <el-form-item :label="t('groupBuying.activityName')" prop="activityName">
           <el-input v-model="activityForm.activityName" :placeholder="t('groupBuying.activityNamePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('groupBuying.productId')" prop="productId">
-          <el-input-number v-model="activityForm.productId" :min="1" />
+          <el-input-number v-model="activityForm.productId" :min="1" :precision="0" />
         </el-form-item>
         <el-form-item :label="t('groupBuying.productName')" prop="productName">
           <el-input v-model="activityForm.productName" :placeholder="t('groupBuying.productNamePlaceholder')" />
@@ -369,16 +465,16 @@ onMounted(() => {
           <el-input-number v-model="activityForm.groupPrice" :min="0" :precision="2" />
         </el-form-item>
         <el-form-item :label="t('groupBuying.requiredQuantity')" prop="requiredQuantity">
-          <el-input-number v-model="activityForm.requiredQuantity" :min="2" :max="100" />
+          <el-input-number v-model="activityForm.requiredQuantity" :min="2" :max="100" :precision="0" />
         </el-form-item>
         <el-form-item :label="t('groupBuying.validityHours')" prop="validityHours">
-          <el-input-number v-model="activityForm.validityHours" :min="1" :max="168" />
+          <el-input-number v-model="activityForm.validityHours" :min="1" :max="168" :precision="0" />
         </el-form-item>
         <el-form-item :label="t('groupBuying.startTime')" prop="startTime">
-          <el-date-picker v-model="activityForm.startTime" type="datetime" :placeholder="t('groupBuying.startTimePlaceholder')" />
+          <el-date-picker v-model="activityForm.startTime" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" :placeholder="t('groupBuying.startTimePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('groupBuying.endTime')" prop="endTime">
-          <el-date-picker v-model="activityForm.endTime" type="datetime" :placeholder="t('groupBuying.endTimePlaceholder')" />
+          <el-date-picker v-model="activityForm.endTime" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" :placeholder="t('groupBuying.endTimePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('groupBuying.status')" prop="status">
           <el-select v-model="activityForm.status">
@@ -388,7 +484,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="handleSubmit">{{ t('common.submit') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
