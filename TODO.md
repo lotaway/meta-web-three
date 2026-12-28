@@ -197,6 +197,7 @@
 - 已清理（client/recommendations）：移除 RelatedProducts 未使用的 productId/colors props 及调用参数，组件接口仅保留实际参与推荐查询的 userId/scene。
 - 已清理（client/errors）：登录、注册、密码重置和订单评价提交的异常捕获由 `any` 收窄为 `unknown`，只在 `instanceof Error` 后读取 message。
 - 已修复（client/icons）：登录页不再通过 `as any` 使用 IconSymbol 未支持的 `logo.wechat` 名称，改用已注册的消息图标；首页分类图标数组显式使用 `IconSymbolName`，移除图标强制断言。
+- 已重构（client/home）：广告与闪购内容映射统一接受 `unknown` 并进行对象/数组/字段校验；闪购响应增加 HTTP 状态检查，非法商品记录被过滤，移除 HomeContainer 中的 `any[]/any` 数据映射。
 - 已继续清理（client/order/profile/refund）：订单地址和个人统计组件的主题颜色参数改为应用颜色类型，移除个人统计组件未使用的主题状态；退款历史列表及其子组件改用明确记录类型，移除 `any[]/any`。
 - 已继续清理（client/order）：订单商品列表使用 `OrderItemViewModel` 约束商品数组、回调和行组件；订单信息组件直接使用 `OrderDetailViewModel`，移除订单展示路径中的 `any`。
 - 已修复（client/order）：订单商品行原先直接引用未定义的 `t`，现由列表组件传入已翻译的 review label；列表 key 使用 `productId` 与索引组合，符合 `OrderItemViewModel` 实际字段。
