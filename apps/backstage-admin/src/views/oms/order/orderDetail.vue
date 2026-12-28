@@ -132,16 +132,16 @@ const {
       </div>
       <div class="table-layout">
         <el-row>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverName') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverPhone') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverPostCode') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverAddress') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverName') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverPhone') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverPostCode') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.receiverAddress') }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell">{{ order.receiverName }}</el-col>
-          <el-col :span="6" class="table-cell">{{ order.receiverPhone }}</el-col>
-          <el-col :span="6" class="table-cell">{{ order.receiverPostCode }}</el-col>
-          <el-col :span="6" class="table-cell">{{ formatAddress(order) }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">{{ order.receiverName }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">{{ order.receiverPhone }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">{{ order.receiverPostCode }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">{{ formatAddress(order) }}</el-col>
         </el-row>
       </div>
       <div style="margin-top: 20px">
@@ -191,30 +191,30 @@ const {
       </div>
       <div class="table-layout">
         <el-row>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.freight') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.coupon') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.integrationDeduct') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.freight') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.coupon') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.integrationDeduct') }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell">￥{{ order.totalAmount }}</el-col>
-          <el-col :span="6" class="table-cell">￥{{ order.freightAmount }}</el-col>
-          <el-col :span="6" class="table-cell">-￥{{ order.couponAmount }}</el-col>
-          <el-col :span="6" class="table-cell">-￥{{ order.integrationAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">￥{{ order.totalAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">￥{{ order.freightAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">-￥{{ order.couponAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">-￥{{ order.integrationAmount }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.promotionDiscount') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.discountAmount') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.orderTotalAmount') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.payAmount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.promotionDiscount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.discountAmount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.orderTotalAmount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.payAmount') }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell">-￥{{ order.promotionAmount }}</el-col>
-          <el-col :span="6" class="table-cell">-￥{{ order.discountAmount }}</el-col>
-          <el-col :span="6" class="table-cell">
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">-￥{{ order.promotionAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">-￥{{ order.discountAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">
             <span class="color-danger">￥{{ order.totalAmount + order.freightAmount }}</span>
           </el-col>
-          <el-col :span="6" class="table-cell">
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">
             <span class="color-danger">￥{{ order.payAmount + order.freightAmount - order.discountAmount }}</span>
           </el-col>
         </el-row>
@@ -288,36 +288,36 @@ const {
     <el-dialog :title="t('oms.order.detail.dialogModifyMoney')" v-model="moneyDialogVisible" width="40%">
       <div class="table-layout">
         <el-row>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.freight') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.coupon') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.integrationDeduct') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.freight') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.coupon') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.integrationDeduct') }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell">￥{{ order.totalAmount }}</el-col>
-          <el-col :span="6" class="table-cell">
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">￥{{ order.totalAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">
             <el-input v-model.number="moneyInfo.freightAmount" size="small"><template
                 v-slot:prepend>￥</template></el-input>
           </el-col>
-          <el-col :span="6" class="table-cell">-￥{{ order.couponAmount }}</el-col>
-          <el-col :span="6" class="table-cell">-￥{{ order.integrationAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">-￥{{ order.couponAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">-￥{{ order.integrationAmount }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.promotionDiscount') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.discountAmount') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.orderTotalAmount') }}</el-col>
-          <el-col :span="6" class="table-cell-title">{{ t('oms.order.detail.payAmount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.promotionDiscount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.discountAmount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.orderTotalAmount') }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.payAmount') }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="table-cell">-￥{{ order.promotionAmount }}</el-col>
-          <el-col :span="6" class="table-cell">
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">-￥{{ order.promotionAmount }}</el-col>
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">
             <el-input v-model.number="moneyInfo.discountAmount" size="small"><template
                 v-slot:prepend>-￥</template></el-input>
           </el-col>
-          <el-col :span="6" class="table-cell">
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">
             <span class="color-danger">￥{{ order.totalAmount + moneyInfo.freightAmount }}</span>
           </el-col>
-          <el-col :span="6" class="table-cell">
+          <el-col :xs="12" :sm="6" :span="6" class="table-cell">
             <span class="color-danger">￥{{ order.payAmount + moneyInfo.freightAmount - moneyInfo.discountAmount
             }}</span>
           </el-col>
