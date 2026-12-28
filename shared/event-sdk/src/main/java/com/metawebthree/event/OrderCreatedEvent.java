@@ -34,7 +34,9 @@ public class OrderCreatedEvent extends BaseEvent {
     public static class OrderItem {
         private String productId;
         private String productName;
+        private String skuId;
         private Integer quantity;
         private BigDecimal unitPrice;
+        private String imageUrl;
     }
 }
