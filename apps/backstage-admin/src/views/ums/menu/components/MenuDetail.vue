@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { getMenuListByParentIdAPI, menuCreateAPI, updateMenu, getMenuByIdAPI } from '@/apis/menu.ts'
@@ -24,70 +24,126 @@ const defaultMenu: UmsMenu = {
   sort: 0
 }
 const menu = ref(Object.assign({}, defaultMenu))
+const menuId = computed(() => {
+  const value = route.query.id
+  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+})
+let disposed = false
+let parentListRequestId = 0
 const selectMenuList = ref<UmsMenu[]>([])
 const menuFromRef = ref<FormInstance>()
 const rules = reactive<FormRules>({
   title: [
-    { required: true, message: '请输入菜单名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('ums.validationTitleRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('ums.validationLength'), trigger: 'blur' }
   ],
   name: [
-    { required: true, message: '请输入前端名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('ums.validationNameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('ums.validationLength'), trigger: 'blur' }
   ],
   icon: [
-    { required: true, message: '请输入前端图标', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('ums.validationIconRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('ums.validationLength'), trigger: 'blur' }
   ]
 })
 const getSelectMenuList = async () => {
-  const res = await getMenuListByParentIdAPI(0, { pageSize: 100, pageNum: 1 })
-  selectMenuList.value = res.data.list
-  const noParentMenu = { ...defaultMenu }
-  noParentMenu.id = 0
-  noParentMenu.title = '无上级菜单'
-  selectMenuList.value.unshift(noParentMenu)
+  if (disposed) return
+  const requestId = ++parentListRequestId
+  try {
+    const res = await getMenuListByParentIdAPI(0, { pageSize: 100, pageNum: 1 })
+    if (disposed || requestId !== parentListRequestId) return
+    const menus = res.data.list.filter(item =>
+      typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0
+    )
+    selectMenuList.value = [{ ...defaultMenu, id: 0, title: t('ums.noParentMenu') }, ...menus]
+  } catch (error: unknown) {
+    if (disposed || requestId !== parentListRequestId) return
+    console.error('Failed to load parent menus:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
+
 onMounted(async () => {
   if (props.isEdit) {
-    const res = await getMenuByIdAPI(Number(route.query.id))
-    menu.value = res.data
+    const id = menuId.value
+    if (!id) {
+      ElMessage.error(t('message.operationFailed'))
+      router.back()
+      return
+    }
+    try {
+      const [menuResponse] = await Promise.all([
+        getMenuByIdAPI(id),
+        getSelectMenuList()
+      ])
+      if (!disposed) menu.value = menuResponse.data
+    } catch (error: unknown) {
+      if (!disposed) {
+        console.error('Failed to load menu detail:', error)
+        ElMessage.error(t('message.operationFailed'))
+        router.back()
+      }
+      return
+    }
   } else {
-    menu.value = Object.assign({}, defaultMenu)
+    menu.value = { ...defaultMenu }
+    await getSelectMenuList()
   }
-  getSelectMenuList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  parentListRequestId += 1
 })
 
 const saveMenu = async () => {
   if (props.isEdit) {
-    await updateMenu(Number(route.query.id), menu.value)
-    menuFromRef.value!.resetFields()
-    return '修改成功'
+    const id = menuId.value
+    if (!id) throw new Error(t('message.operationFailed'))
+    await updateMenu(id, menu.value)
+    menuFromRef.value?.resetFields()
+    return t('message.modifySuccess')
   }
   await menuCreateAPI(menu.value)
-  menuFromRef.value!.resetFields()
+  menuFromRef.value?.resetFields()
   resetForm()
-  return '提交成功'
+  return t('message.createSuccess')
 }
-const onSubmit = () => {
-  menuFromRef.value!.validate(async (valid) => {
-    if (!valid) {
-      ElMessage({ message: '验证失败', type: 'error', duration: 1000 })
-      return
-    }
+
+const onSubmit = async () => {
+  if (!menuFromRef.value) return
+  const valid = await menuFromRef.value.validate().catch(() => false)
+  if (!valid) {
+    ElMessage.error(t('ums.validationFailed'))
+    return
+  }
+  try {
     await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    ElMessage({ message: await saveMenu(), type: 'success', duration: 1000 })
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm menu submission:', error)
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  try {
+    ElMessage.success(await saveMenu())
     router.back()
-  })
+  } catch (error: unknown) {
+    console.error('Failed to save menu:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
+
 const resetForm = () => {
-  menuFromRef.value!.resetFields()
-  menu.value = Object.assign({}, defaultMenu)
-  getSelectMenuList()
+  menuFromRef.value?.resetFields()
+  menu.value = { ...defaultMenu }
+  void getSelectMenuList()
 }
 </script>
 
