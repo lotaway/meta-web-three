@@ -5,6 +5,7 @@ import { productApi } from '@/api/generated';
 export interface ProductDetailContainerState {
   productDetails: ProductDetailVM | null;
   isPageLoading: boolean;
+  loadError: 'not-found' | 'load-failed' | null;
 }
 
 interface ProductDetailContainerProps {
@@ -15,14 +16,16 @@ interface ProductDetailContainerProps {
 export function ProductDetailContainer({ productId, children }: ProductDetailContainerProps) {
   const [productDetails, setProductDetails] = useState<ProductDetailVM | null>(null);
   const [isPageLoading, setIsPageLoading] = useState(true);
+  const [loadError, setLoadError] = useState<'not-found' | 'load-failed' | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
     const load = async () => {
-      if (!productId) {
+      if (productId === null || !Number.isSafeInteger(productId) || productId <= 0) {
         if (mounted) {
           setProductDetails(null);
+          setLoadError('not-found');
           setIsPageLoading(false);
         }
         return;
@@ -31,10 +34,13 @@ export function ProductDetailContainer({ productId, children }: ProductDetailCon
         const response = await productApi.getProduct({ id: productId });
         if (mounted) {
           setProductDetails(response.data ? toProductDetailVM(response.data) : null);
+          setLoadError(response.data ? null : 'not-found');
         }
-      } catch {
+      } catch (error: unknown) {
         if (mounted) {
+          console.error('Failed to load product detail:', error);
           setProductDetails(null);
+          setLoadError('load-failed');
         }
       } finally {
         if (mounted) {
@@ -44,12 +50,14 @@ export function ProductDetailContainer({ productId, children }: ProductDetailCon
     };
 
     setIsPageLoading(true);
-    load();
+    setProductDetails(null);
+    setLoadError(null);
+    void load();
 
     return () => {
       mounted = false;
     };
   }, [productId]);
 
-  return <>{children({ productDetails, isPageLoading })}</>;
+  return <>{children({ productDetails, isPageLoading, loadError })}</>;
 }
