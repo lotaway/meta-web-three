@@ -9,12 +9,12 @@
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.processRoute.routeCode')" prop="routeCode">
               <el-input v-model="form.routeCode" :placeholder="t('mes.processRoute.routeCodePlaceholder')" :disabled="isEdit" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.processRoute.routeName')" prop="routeName">
               <el-input v-model="form.routeName" :placeholder="t('mes.processRoute.routeNamePlaceholder')" />
             </el-form-item>
@@ -22,7 +22,7 @@
         </el-row>
 
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.processRoute.productCode')" prop="productCode">
               <el-input v-model="form.productCode" :placeholder="t('mes.processRoute.productCodePlaceholder')" />
             </el-form-item>
