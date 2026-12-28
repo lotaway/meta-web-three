@@ -7,5 +7,4 @@ public interface WalletDomainService {
     Wallet createWallet(String userId, String chainType, String address);
     void deposit(Wallet wallet, BigDecimal amount, String userId);
     void withdraw(Wallet wallet, BigDecimal amount, String userId);
-    boolean hasEnoughBalance(Wallet wallet, BigDecimal amount);
 }
