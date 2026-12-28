@@ -44,10 +44,24 @@ const getResourceByRole = async () => {
   })
 }
 onMounted(async () => {
-  roleId.value = Number(route.query.roleId)
-  await getAllResourceCateList()
-  await getAllResourceList()
-  await getResourceByRole()
+  const id = parseRoleId(route.query.roleId)
+  if (!id) {
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+    return
+  }
+  roleId.value = id
+  loading.value = true
+  try {
+    await getAllResourceCateList()
+    await getAllResourceList()
+    await getResourceByRole()
+  } catch (error: unknown) {
+    console.error('Failed to load role resource allocation:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    loading.value = false
+  }
 })
 const getResourceByCate = (categoryId: number | undefined) =>
   isValidId(categoryId) ? allResource.value.filter(item => item.categoryId === categoryId) : []
@@ -66,19 +80,25 @@ const collectResourceIds = () =>
   allResource.value.flatMap(item => item.checked && isValidId(item.id) ? [item.id] : []).join(',')
 
 const handleSave = async () => {
-  await ElMessageBox.confirm(t('dialog.confirmAssignResource'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  const resourceIds = collectResourceIds()
-  await roleAllocResourceAPI({ roleId: roleId.value!, resourceIds })
-  ElMessage({
-    message: '分配成功',
-    type: 'success',
-    duration: 1000
-  })
-  router.back()
+  if (saving.value || !isValidId(roleId.value)) return
+  saving.value = true
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmAssignResource'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await roleAllocResourceAPI({ roleId: roleId.value, resourceIds: collectResourceIds() })
+    ElMessage.success(t('message.operationSuccess'))
+    router.back()
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to assign role resources:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  } finally {
+    saving.value = false
+  }
 }
 const handleClear = () => {
   allResourceCate.value.forEach(item => {
@@ -101,16 +121,16 @@ const handleCheckChange = (resource: UmsResource) => {
 </script>
 
 <template>
-  <el-card class="form-container" shadow="never">
+  <el-card class="form-container" shadow="never" v-loading="loading">
     <div v-for="(cate, index) in allResourceCate" :class="index === 0 ? 'top-line' : null" :key="'cate' + cate.id">
       <el-row class="table-layout" style="background: #F2F6FC;">
-        <el-checkbox v-model="cate.checked" :indeterminate="isIndeterminate(cate.id!)"
+        <el-checkbox v-model="cate.checked" :indeterminate="isIndeterminate(cate.id)"
           @change="handleCheckAllChange(cate)">
           {{ cate.name }}
         </el-checkbox>
       </el-row>
       <el-row class="table-layout">
-        <el-col :xs="24" :sm="12" :md="8" v-for="resource in getResourceByCate(cate.id!)" :key="resource.id" style="padding: 4px 0">
+        <el-col :xs="24" :sm="12" :md="8" v-for="resource in getResourceByCate(cate.id)" :key="resource.id" style="padding: 4px 0">
           <el-checkbox v-model="resource.checked" @change="handleCheckChange(resource)">
             {{ resource.name }}
           </el-checkbox>
@@ -118,8 +138,8 @@ const handleCheckChange = (resource: UmsResource) => {
       </el-row>
     </div>
     <div style="margin-top: 20px" align="center">
-      <el-button type="primary" @click="handleSave()">{{ t('common.save') }}</el-button>
-      <el-button @click="handleClear()">{{ t('ums.clear') }}</el-button>
+      <el-button type="primary" :loading="saving" @click="handleSave">{{ t('common.save') }}</el-button>
+      <el-button :disabled="loading || saving" @click="handleClear">{{ t('ums.clear') }}</el-button>
     </div>
   </el-card>
 </template>
