@@ -88,7 +88,9 @@
     "correction_apply": "Search",
     "ai_smart_match": "AI Smart Match",
     "ai_image_searching": "AI image searching...",
-    "similarity": "similarity"
+    "similarity": "similarity",
+    "history_save_failed": "Unable to save search history.",
+    "history_clear_failed": "Unable to clear search history."
   },
   "category": {
     "title": "Category Products",
@@ -98,7 +100,9 @@
     "sales": "Sold",
     "no_products": "No products in this category",
     "filter": "Filter categories",
-    "close_filter": "Close category filter"
+    "close_filter": "Close category filter",
+    "load_failed": "Unable to load categories.",
+    "products_load_failed": "Unable to load products."
   },
   "product": {
     "sku_stock": "Stock",
@@ -552,6 +556,12 @@
     "beta_default_label": "Confirm with biometrics",
     "beta_success_label": "Authorized",
     "beta_retry_label": "Try again"
+  },
+  "brand": {
+    "load_failed": "Unable to load brand details."
+  },
+  "comment": {
+    "load_failed": "Unable to load product comments."
   },
   "cart": {
     "loading": "Loading cart...",
