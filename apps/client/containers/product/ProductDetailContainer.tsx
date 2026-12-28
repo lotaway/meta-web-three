@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { useEffect, useState, type ReactNode } from 'react';
 import { toProductDetailVM, type ProductDetailVM } from '@/adapters/productAdapter';
 import { productApi } from '@/api/generated';
 
