@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getProductAttributeCategoryListAPI, productAttributeCategoryCreateAPI, productAttributeCategoryDeleteById, productAttributeCategoryUpdateAPI } from '@/apis/productAttrCate'
@@ -25,9 +25,11 @@ const getList = async () => {
     listLoading.value = false
     list.value = response.data.list
     total.value = response.data.total
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to load product attribute categories:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
     listLoading.value = false
-    console.error(error)
   }
 }
 onMounted(() => {
@@ -37,16 +39,19 @@ const productAttrCate = ref<PmsProductAttributeCategory>({
   name: ''
 })
 const dialogVisible = ref(false)
-const dialogTitle = ref('')
+const isEdit = ref(false)
+const dialogTitle = computed(() => t(isEdit.value ? 'pms.productAttr.editCategory' : 'pms.productAttr.addCategory'))
+const dialogLoading = ref(false)
 const productAttrCatForm = ref<FormInstance>()
-const rules = ref({
+const rules = computed(() => ({
   name: [
-    { required: true, message: '请输入类型名称', trigger: 'blur' }
+    { required: true, message: t('pms.productAttr.categoryNameRequired'), trigger: 'blur' }
   ]
-})
+}))
 const addProductAttrCate = () => {
+  isEdit.value = false
+  productAttrCate.value = { name: '' }
   dialogVisible.value = true
-  dialogTitle.value = "添加类型"
 }
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
@@ -57,21 +62,35 @@ const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
-const handleDelete = async (index: number, row: PmsProductAttributeCategory) => {
-  await ElMessageBox.confirm(t('dialog.confirmDeleteBrand'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await productAttributeCategoryDeleteById(row.id!)
-  ElMessage.success(t('common.deleteSuccess'))
-  getList()
+const handleDelete = async (_index: number, row: PmsProductAttributeCategory) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmDeleteAttribute'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await productAttributeCategoryDeleteById(id)
+    ElMessage.success(t('common.deleteSuccess'))
+    await getList()
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to delete product attribute category:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
-const handleUpdate = (index: number, row: PmsProductAttributeCategory) => {
+const handleUpdate = (_index: number, row: PmsProductAttributeCategory) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
+  isEdit.value = true
+  productAttrCate.value = { ...row }
   dialogVisible.value = true
-  dialogTitle.value = "编辑类型"
-  productAttrCate.value.name = row.name
-  productAttrCate.value.id = row.id
 }
 const getAttrList = (index: number, row: PmsProductAttributeCategory) => {
   router.push({ path: '/pms/productAttrList', query: { cid: row.id, cname: row.name, type: 0 } })
@@ -80,22 +99,30 @@ const getParamList = (index: number, row: PmsProductAttributeCategory) => {
   router.push({ path: '/pms/productAttrList', query: { cid: row.id, cname: row.name, type: 1 } })
 }
 const handleConfirm = async () => {
-  if (!productAttrCatForm.value) return
+  if (!productAttrCatForm.value || dialogLoading.value) return
   const valid = await productAttrCatForm.value.validate().catch(() => false)
-  if (valid) {
-    if (dialogTitle.value === "添加类型") {
+  if (!valid) return
+  dialogLoading.value = true
+  try {
+    if (isEdit.value) {
+      const id = productAttrCate.value.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+        ElMessage.warning(t('message.operationFailed'))
+        return
+      }
+      await productAttributeCategoryUpdateAPI(id, productAttrCate.value.name)
+      ElMessage.success(t('message.modifySuccess'))
+    } else {
       await productAttributeCategoryCreateAPI(productAttrCate.value.name)
       ElMessage.success(t('message.operationSuccess'))
-      dialogVisible.value = false
-    } else {
-      await productAttributeCategoryUpdateAPI(productAttrCate.value.id!, productAttrCate.value.name)
-      ElMessage.success(t('message.modifySuccess'))
-      dialogVisible.value = false
     }
-    getList()
-  } else {
-    ElMessage.error(t('message.enterTypeName'))
-    return false
+    dialogVisible.value = false
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to save product attribute category:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    dialogLoading.value = false
   }
 }
 const handleClose = () => {
@@ -119,16 +146,16 @@ const handleClose = () => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="类型名称" align="center">
+        <el-table-column  :label="t('pms.productAttr.categoryName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="属性数量" width="200" align="center">
+        <el-table-column  :label="t('pms.productAttr.attributeCount')" width="200" align="center">
           <template #default="scope">{{ scope.row.attributeCount == null ? 0 : scope.row.attributeCount }}</template>
         </el-table-column>
-        <el-table-column label="参数数量" width="200" align="center">
+        <el-table-column  :label="t('pms.productAttr.parameterCount')" width="200" align="center">
           <template #default="scope">{{ scope.row.paramCount == null ? 0 : scope.row.paramCount }}</template>
         </el-table-column>
-        <el-table-column label="设置" width="200" align="center">
+        <el-table-column  :label="t('pms.productAttr.settings')" width="200" align="center">
           <template #default="scope">
             <el-button size="small" @click="getAttrList(scope.$index, scope.row as PmsProductAttributeCategory)">{{ t('product.attrList') }}
             </el-button>
@@ -136,7 +163,7 @@ const handleClose = () => {
             </el-button>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" align="center">
+        <el-table-column  :label="t('pms.productAttr.actions')" width="200" align="center">
           <template #default="scope">
             <el-button size="small" @click="handleUpdate(scope.$index, scope.row as PmsProductAttributeCategory)">{{ t('common.edit') }}
             </el-button>
@@ -154,14 +181,14 @@ const handleClose = () => {
     </div>
     <el-dialog :title="dialogTitle" v-model="dialogVisible" :before-close="handleClose" width="30%">
       <el-form ref="productAttrCatForm" :model="productAttrCate" :rules="rules" label-width="120px">
-        <el-form-item label="类型名称" prop="name">
+        <el-form-item  :label="t('pms.productAttr.categoryName')" prop="name">
           <el-input v-model="productAttrCate.name" autocomplete="off"></el-input>
         </el-form-item>
       </el-form>
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleConfirm">{{ t('common.confirm') }}</el-button>
+          <el-button type="primary" :loading="dialogLoading" @click="handleConfirm">{{ t('common.confirm') }}</el-button>
         </span>
       </template>
     </el-dialog>

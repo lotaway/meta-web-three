@@ -34,6 +34,7 @@ const defaultProductAttr: PmsProductAttribute = {
 }
 const productAttr = ref(Object.assign({}, defaultProductAttr))
 const productAttrCateList = ref<PmsProductAttributeCategory[]>([])
+const validProductAttrCateList = computed(() => productAttrCateList.value.filter(item => typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0))
 const inputListFormat = computed({
   get() {
     return productAttr.value.inputList ? productAttr.value.inputList.replace(/,/g, '\n') : ''
@@ -59,12 +60,12 @@ onMounted(async () => {
 })
 
 const productAttrFrom = ref<FormInstance>()
-const rules = reactive<FormRules<typeof productAttr>>({
+const rules = computed<FormRules>(() => ({
   name: [
-    { required: true, message: '请输入属性名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('pms.productAttr.attributeNameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('pms.productAttr.attributeNameLength'), trigger: 'blur' }
   ]
-})
+}))
 
 const resetProductAttr = () => {
   productAttr.value = Object.assign({}, defaultProductAttr)
@@ -115,7 +116,7 @@ const resetForm = () => {
       </el-form-item>
       <el-form-item :label="t('product.productType')">
         <el-select v-model="productAttr.productAttributeCategoryId" :placeholder="t('common.selectPlaceholder')">
-          <el-option v-for="item in productAttrCateList" :key="item.id" :label="item.name" :value="item.id!">
+          <el-option v-for="item in validProductAttrCateList" :key="item.id" :label="item.name"  :value="item.id">
           </el-option>
         </el-select>
       </el-form-item>

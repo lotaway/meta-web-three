@@ -29,18 +29,18 @@ const defaultBrand: PmsBrand = {
 }
 const brand = ref<PmsBrand>(Object.assign({}, defaultBrand))
 const brandFromRef = ref<FormInstance>()
-const rules = reactive<FormRules<typeof brand>>({
+const rules = computed<FormRules>(() => ({
   name: [
-    { required: true, message: '请输入品牌名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('pms.brand.nameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('pms.brand.nameLength'), trigger: 'blur' }
   ],
   logo: [
-    { required: true, message: '请输入品牌logo', trigger: 'blur' }
+    { required: true, message: t('pms.brand.logoRequired'), trigger: 'blur' }
   ],
   sort: [
-    { type: 'number', message: '排序必须为数字' }
+    { type: 'number', message: t('pms.brand.sortNumber') }
   ],
-})
+}))
 onMounted(async () => {
   if (props.isEdit) {
     const res = await getBrandAPI(brandId.value)
