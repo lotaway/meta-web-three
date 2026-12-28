@@ -63,7 +63,7 @@ function addSelectedSkuToCart(args: SkuConfirmArgs) {
   Alert.alert(args.t('common.success'), args.t('home.product.added_to_cart'));
 }
 
-function openFlashCheckout(args: SkuConfirmArgs) {
+function openFlashCheckout(args: SkuConfirmArgs & { flashInfo: FlashInfo }) {
   router.push({
     pathname: '/flash/checkout',
     params: {
@@ -228,7 +228,7 @@ function ProductDetailReadyView(props: ProductDetailContentProps) {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('home.product.detail_title'), headerTransparent: true, headerTitle: '' }} />
       <ProductDetailBody productDetails={productDetails} colors={colors} t={t} contentWidth={contentWidth} productImages={productImages} />
-      <ProductDetailFooter colors={colors} productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={handleOpenSKU} skuSelectorVisible={skuSelectorVisible} skuActionType={skuActionType} productImages={productImages} mockSpecs={mockSpecs} mockSKUs={mockSKUs} onSKUConfirm={handleSKUConfirm} />
+      <ProductDetailFooter productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={handleOpenSKU} skuSelectorVisible={skuSelectorVisible} skuActionType={skuActionType} productImages={productImages} mockSpecs={mockSpecs} mockSKUs={mockSKUs} onSKUConfirm={handleSKUConfirm} />
     </SafeAreaView>
   );
 }
