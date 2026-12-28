@@ -165,7 +165,9 @@ public class AIWarehouseController {
     private JsonNode parseResult(String data) {
         try {
             JsonNode result = objectMapper.readTree(data);
-            if (result == null) throw new JsonProcessingException("AI provider returned an empty response") {};
+            if (result == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI provider returned an empty response");
+            }
             return result;
         } catch (JsonProcessingException error) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI provider returned invalid JSON", error);
