@@ -2,14 +2,15 @@ import React from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
-import { useColorScheme } from '@/hooks/useColorScheme'
+
+type AppColors = typeof Colors.light
 
 interface UserStatsSectionProps {
   user: { integration: number; growth: number; couponCount: number }
-  colors: any
+  colors: AppColors
 }
 
-function StatItem({ value, label, colors }: { value: number; label: string; colors: any }) {
+function StatItem({ value, label, colors }: { value: number; label: string; colors: AppColors }) {
   return (
     <View style={styles.statItem}>
       <Text style={[styles.statNum, { color: colors.fontColorDark }]}>{value}</Text>
@@ -20,8 +21,6 @@ function StatItem({ value, label, colors }: { value: number; label: string; colo
 
 export default function UserStatsSection({ user, colors }: UserStatsSectionProps) {
   const { t } = useTranslation()
-  const colorScheme = useColorScheme() ?? 'light'
-  const themeColors = Colors[colorScheme]
   return (
     <View style={styles.statsSection}>
       <StatItem value={user.integration} label={t('profile.stats.integration')} colors={colors} />
