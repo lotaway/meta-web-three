@@ -28,7 +28,7 @@ const loadStats = async () => {
 
 const devices = ref<DigitalTwinDevice[]>([])
 const loadDevices = async () => {
-  try { const res = await getDevicesAPI(); devices.value = res.data as any || [] } catch (e: any) { console.error('[loadDevices]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getDevicesAPI(); devices.value = res.data || [] } catch (e: any) { console.error('[loadDevices]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const deviceDialog = ref(false)
 const deviceForm = ref({ deviceCode: '', deviceName: '', deviceType: 'CNC', workshopId: '', productionLineId: '' })
@@ -52,7 +52,7 @@ const updateStatus = async (code: string, status: string) => {
 
 const workshops = ref<Workshop[]>([])
 const loadWorkshops = async () => {
-  try { const res = await getWorkshopsAPI(); workshops.value = res.data as any || [] } catch (e: any) { console.error('[loadWorkshops]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getWorkshopsAPI(); workshops.value = res.data || [] } catch (e: any) { console.error('[loadWorkshops]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const workshopDialog = ref(false)
 const workshopForm = ref({ workshopCode: '', workshopName: '', description: '' })
@@ -67,7 +67,7 @@ const createWs = async () => {
 
 const lines = ref<ProductionLine[]>([])
 const loadLines = async () => {
-  try { const res = await getProductionLinesAPI(); lines.value = res.data as any || [] } catch (e: any) { console.error('[loadLines]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getProductionLinesAPI(); lines.value = res.data || [] } catch (e: any) { console.error('[loadLines]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const lineDialog = ref(false)
 const lineForm = ref({ lineCode: '', lineName: '', workshopId: '', capacity: 10 })
@@ -82,7 +82,7 @@ const createPl = async () => {
 
 const alerts = ref<Alert[]>([])
 const loadAlerts = async () => {
-  try { const res = await getActiveAlertsAPI(); alerts.value = res.data as any || [] } catch (e: any) { console.error('[loadAlerts]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getActiveAlertsAPI(); alerts.value = res.data || [] } catch (e: any) { console.error('[loadAlerts]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const { connected: wsConnected } = useDigitalTwinEvents(alerts, stats)
 const alertDialog = ref(false)
@@ -124,7 +124,7 @@ const loadRules = async () => {
   try { const res = await getAlertRulesAPI(); rules.value = res.data || [] } catch (e: any) { console.error('[loadRules]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const ruleDialog = ref(false)
-const ruleForm = ref<Record<string, any>>({})
+const ruleForm = ref<Record<string, unknown>>({})
 const editRuleId = ref<number | undefined>(undefined)
 
 const openRuleForm = async (rule?: AlertRule) => {
@@ -176,11 +176,11 @@ const refreshAll = () => {
 onMounted(refreshAll)
 
 const statusTag = (s?: string): 'success' | 'warning' | 'danger' | 'info' => {
-  const m: Record<string, any> = { RUNNING: 'success', IDLE: 'info', MAINTENANCE: 'warning', ERROR: 'danger', OFFLINE: 'danger' }
+  const m: Record<string, 'success' | 'warning' | 'danger' | 'info'> = { RUNNING: 'success', IDLE: 'info', MAINTENANCE: 'warning', ERROR: 'danger', OFFLINE: 'danger' }
   return m[s || ''] || 'info'
 }
 const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
-  const m: Record<string, any> = { INFO: 'info', WARNING: 'warning', ERROR: 'danger', CRITICAL: 'danger' }
+  const m: Record<string, 'success' | 'warning' | 'danger' | 'info'> = { INFO: 'info', WARNING: 'warning', ERROR: 'danger', CRITICAL: 'danger' }
   return m[l || ''] || 'info'
 }
 </script>
