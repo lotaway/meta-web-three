@@ -272,6 +272,7 @@
 - 已补齐（admin/CRM campaigns/risk control/member levels/supplier/group buying responsive）：营销活动、风险事件详情、会员等级、商城供应商和拼团操作弹窗宽度改为视口约束，窄屏可用。未执行视口测试。
 - 已补齐（admin/coupon/blockchain wallet/CRM opportunities/equipment responsive）：优惠券、钱包创建/详情/交易、商机编辑、设备点检与维护计划弹窗宽度改为视口约束。未执行视口测试。
 - 已补齐（admin/RMA/DOM/cash/asset card responsive）：RMA 详情/表单、DOM 操作、现金计划详情、资产卡片/转移弹窗宽度限制在视口内。未执行视口测试。
+- 已补齐（admin/RMA inspection/Solana activity/live/CS quick replies responsive）：RMA 检验、Solana 活动创建/参与/领取、直播评论/主播和客服快捷回复弹窗宽度限制在视口内。未执行视口测试。
 - 已补齐（admin/supplier/after-sale/cash forecast responsive）：供应商编辑、售后处理及现金预测版本历史弹窗宽度限制在视口内。未执行视口测试。
 - 已补齐（admin/asset disposal/inventory/blockchain traceability/supplier performance/RMA responsive）：资产处置/盘点、产品追溯、供应商绩效、RMA 处置弹窗宽度限制在视口内。未执行视口测试。
 - 已修复（admin/operations）：DOM 订单、采购订单、物流订单及库存分析页的失败反馈改用本地化通用错误提示，清理硬编码英文操作错误。
