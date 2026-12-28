@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Tickets } from '@element-plus/icons-vue'
 import { getReturnReasonListAPI, returnReasonDeleteByIdsAPI, returnReasonUpdateStatusAPI, returnReasonCreateAPI, getReturnReasonByIdAPI, returnReasonUpdateAPI } from '@/apis/returnReason'
@@ -18,12 +18,27 @@ const list = ref<OmsOrderReturnReason[]>([])
 const total = ref(0)
 const multipleSelection = ref<OmsOrderReturnReason[]>([])
 const listLoading = ref(true)
+let disposed = false
+let listRequestId = 0
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
 const getList = async () => {
+  const requestId = ++listRequestId
   listLoading.value = true
-  const res = await getReturnReasonListAPI(listQuery.value)
-  listLoading.value = false
-  list.value = res.data.list
-  total.value = res.data.total
+  try {
+    const res = await getReturnReasonListAPI(listQuery.value)
+    if (disposed || requestId !== listRequestId) return
+    list.value = res.data.list
+    total.value = res.data.total
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load return reasons:', error)
+    ElMessage.error(t('oms.returnReasonManagement.loadFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
+  }
 }
 
 onMounted(() => {
@@ -36,16 +51,12 @@ const defaultReturnReason: OmsOrderReturnReason = {
   status: 1,
 }
 const dialogVisible = ref(false)
+const dialogLoading = ref(false)
 const returnReason = ref(Object.assign({}, defaultReturnReason))
 const operateReasonId = ref<number>()
-
-const operateType = ref()
-const operateOptions = ref([
-  {
-    label: "删除",
-    value: 1
-  }
-])
+const dialogTitle = computed(() => t(operateReasonId.value ? 'oms.returnReasonManagement.editTitle' : 'oms.returnReasonManagement.addTitle'))
+const operateType = ref<number>()
+const operateOptions = computed(() => [{ label: t('common.delete'), value: 1 }])
 
 const handleAdd = () => {
   dialogVisible.value = true
@@ -56,63 +67,99 @@ const handleAdd = () => {
 const finishReasonOperate = (message: string) => {
   dialogVisible.value = false
   operateReasonId.value = undefined
-  ElMessage({
-    message,
-    type: 'success',
-    duration: 1000
-  })
-  getList()
+  ElMessage.success(message)
+  void getList()
 }
 
 const handleConfirm = async () => {
-  if (!operateReasonId.value) {
-    await returnReasonCreateAPI(returnReason.value)
-    finishReasonOperate('添加成功！')
+  if (dialogLoading.value) return
+  if (!returnReason.value.name.trim() || !Number.isSafeInteger(returnReason.value.sort) || returnReason.value.sort < 0) {
+    ElMessage.warning(t('oms.returnReasonManagement.invalidForm'))
     return
   }
-  await returnReasonUpdateAPI(operateReasonId.value, returnReason.value)
-  finishReasonOperate('修改成功！')
+  dialogLoading.value = true
+  try {
+    if (operateReasonId.value) {
+      await returnReasonUpdateAPI(operateReasonId.value, returnReason.value)
+      finishReasonOperate(t('oms.returnReasonManagement.updateSuccess'))
+    } else {
+      await returnReasonCreateAPI(returnReason.value)
+      finishReasonOperate(t('oms.returnReasonManagement.createSuccess'))
+    }
+  } catch (error: unknown) {
+    console.error('Failed to save return reason:', error)
+    ElMessage.error(t('oms.returnReasonManagement.saveFailed'))
+  } finally {
+    dialogLoading.value = false
+  }
 }
 
-const handleUpdate = async (index: number, row: OmsOrderReturnReason) => {
-  dialogVisible.value = true
-  operateReasonId.value = row.id
-  const res = await getReturnReasonByIdAPI(row.id!)
-  returnReason.value = res.data
+const handleUpdate = async (_index: number, row: OmsOrderReturnReason) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('oms.returnReasonManagement.invalidId'))
+    return
+  }
+  try {
+    const res = await getReturnReasonByIdAPI(id)
+    if (disposed) return
+    operateReasonId.value = id
+    returnReason.value = res.data
+    dialogVisible.value = true
+  } catch (error: unknown) {
+    console.error('Failed to load return reason:', error)
+    ElMessage.error(t('oms.returnReasonManagement.loadDetailsFailed'))
+  }
 }
 
-const handleDelete = (index: number, row: OmsOrderReturnReason) => {
-  const ids = []
-  ids.push(row.id!)
-  deleteReasonMethod(ids)
+const handleDelete = async (_index: number, row: OmsOrderReturnReason) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('oms.returnReasonManagement.invalidId'))
+    return
+  }
+  await deleteReasonMethod([id])
 }
 
 const handleSelectionChange = (val: OmsOrderReturnReason[]) => {
   multipleSelection.value = val
 }
 
-const handleStatusChange = async (index: number, row: OmsOrderReturnReason) => {
-  const ids = []
-  ids.push(row.id)
-  await returnReasonUpdateStatusAPI({ ids: ids.join(','), status: row.status })
-  ElMessage({
-    message: '状态修改成功',
-    type: 'success'
-  })
+const handleStatusChange = async (_index: number, row: OmsOrderReturnReason) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('oms.returnReasonManagement.invalidId'))
+    return
+  }
+  const nextStatus = row.status
+  try {
+    await returnReasonUpdateStatusAPI({ ids: String(id), status: nextStatus })
+    ElMessage.success(t('oms.returnReasonManagement.statusUpdated'))
+  } catch (error: unknown) {
+    row.status = nextStatus === 1 ? 0 : 1
+    console.error('Failed to update return reason status:', error)
+    ElMessage.error(t('oms.returnReasonManagement.statusUpdateFailed'))
+  }
 }
 
 const handleBatchOperate = () => {
-  if (!multipleSelection.value || multipleSelection.value.length < 1) {
-    ElMessage({
-      message: '请选择要操作的条目',
-      type: 'warning',
-      duration: 1000
-    })
+  if (multipleSelection.value.length < 1) {
+    ElMessage.warning(t('oms.returnReasonManagement.selectItems'))
     return
   }
-  if (operateType.value === 1) {
-    deleteReasonMethod(multipleSelection.value.map(item => item.id!))
+  if (operateType.value !== 1) {
+    ElMessage.warning(t('oms.returnReasonManagement.selectOperation'))
+    return
   }
+  const ids = multipleSelection.value.flatMap(item => {
+    const id = item.id
+    return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? [id] : []
+  })
+  if (ids.length !== multipleSelection.value.length) {
+    ElMessage.warning(t('oms.returnReasonManagement.invalidId'))
+    return
+  }
+  void deleteReasonMethod(ids)
 }
 
 const handleSizeChange = (val: number) => {
@@ -127,19 +174,22 @@ const handleCurrentChange = (val: number) => {
 }
 
 const deleteReasonMethod = async (ids: number[]) => {
-  await ElMessageBox.confirm(t('dialog.confirmDelete'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await returnReasonDeleteByIdsAPI({ ids: ids.join(',') })
-  ElMessage({
-    message: '删除成功！',
-    type: 'success',
-    duration: 1000
-  })
-  listQuery.value.pageNum = 1
-  getList()
+  if (!ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) return
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmDelete'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await returnReasonDeleteByIdsAPI({ ids: ids.join(',') })
+    ElMessage.success(t('oms.returnReasonManagement.deleteSuccess'))
+    listQuery.value.pageNum = 1
+    await getList()
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to delete return reasons:', error)
+    ElMessage.error(t('oms.returnReasonManagement.deleteFailed'))
+  }
 }
 </script>
 
@@ -159,23 +209,23 @@ const deleteReasonMethod = async (ids: number[]) => {
         <el-table-column :label="t('common.id')" width="80" align="center">
           <template v-slot="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="原因类型" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.reasonType')" align="center">
           <template v-slot="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="排序" width="100" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.sort')" width="100" align="center">
           <template v-slot="scope">{{ scope.row.sort }}</template>
         </el-table-column>
-        <el-table-column label="是否可用" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.enabled')" align="center">
           <template v-slot="scope">
             <el-switch v-model="scope.row.status" @change="handleStatusChange(scope.$index, scope.row as OmsOrderReturnReason)"
               :active-value="1" :inactive-value="0">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="添加时间" width="180" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.createdAt')" width="180" align="center">
           <template v-slot="scope">{{ formatDateTime(scope.row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="160" align="center">
+        <el-table-column  :label="t('oms.returnReasonManagement.actions')" width="160" align="center">
           <template v-slot="scope">
             <el-button size="small" @click="handleUpdate(scope.$index, scope.row as OmsOrderReturnReason)">{{ t('common.edit') }}</el-button>
             <el-button size="small" @click="handleDelete(scope.$index, scope.row as OmsOrderReturnReason)">{{ t('common.delete') }}</el-button>
@@ -184,12 +234,12 @@ const deleteReasonMethod = async (ids: number[]) => {
       </el-table>
     </div>
     <div class="batch-operate-container">
-      <el-select v-model="operateType" placeholder="批量操作">
+      <el-select v-model="operateType"  :placeholder="t('oms.returnReasonManagement.batchOperation')">
         <el-option v-for="item in operateOptions" :key="item.value" :label="item.label" :value="item.value">
         </el-option>
       </el-select>
       <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate" type="primary">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </div>
     <div class="pagination-container">
@@ -198,22 +248,22 @@ const deleteReasonMethod = async (ids: number[]) => {
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog title="添加退货原因" v-model="dialogVisible" width="30%">
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="30%">
       <el-form :model="returnReason" ref="reasonForm" label-width="150px">
-        <el-form-item label="原因类型：">
+        <el-form-item  :label="t('oms.returnReasonManagement.reasonType')">
           <el-input v-model="returnReason.name" class="input-width"></el-input>
         </el-form-item>
-        <el-form-item label="排序：">
+        <el-form-item  :label="t('oms.returnReasonManagement.sort')">
           <el-input v-model="returnReason.sort" class="input-width"></el-input>
         </el-form-item>
-        <el-form-item label="是否启用：">
+        <el-form-item  :label="t('oms.returnReasonManagement.enabled')">
           <el-switch v-model="returnReason.status" :active-value="1" :inactive-value="0"></el-switch>
         </el-form-item>
       </el-form>
       <template v-slot:footer>
         <span class="dialog-footer">
           <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleConfirm">{{ t('common.confirm') }}</el-button>
+          <el-button type="primary" :loading="dialogLoading" @click="handleConfirm">{{ t('common.confirm') }}</el-button>
         </span>
       </template>
     </el-dialog>
