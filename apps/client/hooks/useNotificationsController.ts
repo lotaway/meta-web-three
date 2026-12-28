@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
@@ -30,9 +30,15 @@ export const useNotificationsController = () => {
   const [loading, setLoading] = useState(true)
   const [selectedType, setSelectedType] = useState<string | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
+  const currentUserId = useRef(userId)
+  currentUserId.current = userId
+  const notificationRequestId = useRef(0)
+  const unreadRequestId = useRef(0)
 
   const loadNotifications = useCallback(async () => {
-    if (!userId) {
+    const requestId = ++notificationRequestId.current
+    const requestUserId = userId
+    if (!requestUserId) {
       setNotifications([])
       setLoading(false)
       return
@@ -45,25 +51,37 @@ export const useNotificationsController = () => {
         xUserId: userId,
         type: selectedType ?? undefined
       })
-      setNotifications(Array.isArray(response.data) ? response.data as NotificationItem[] : [])
-    } catch {
-      Alert.alert(t('common.error'), t('notifications.load_failed'))
+      if (requestId === notificationRequestId.current && currentUserId.current === requestUserId) {
+        setNotifications(Array.isArray(response.data) ? response.data as NotificationItem[] : [])
+      }
+    } catch (error: unknown) {
+      if (requestId === notificationRequestId.current && currentUserId.current === requestUserId) {
+        console.error('Failed to load notifications:', error)
+        Alert.alert(t('common.error'), t('notifications.load_failed'))
+      }
     } finally {
-      setLoading(false)
+      if (requestId === notificationRequestId.current) setLoading(false)
     }
   }, [selectedType, t, userId])
 
   const loadUnreadCount = useCallback(async () => {
-    if (!userId) {
+    const requestId = ++unreadRequestId.current
+    const requestUserId = userId
+    if (!requestUserId) {
       setUnreadCount(0)
       return
     }
 
     try {
-      const response = await notificationApi.getUnreadCount({ xUserId: userId })
-      if (response.data != null) setUnreadCount(response.data as number)
-    } catch {
-      Alert.alert(t('common.error'), t('notifications.unread_count_failed'))
+      const response = await notificationApi.getUnreadCount({ xUserId: requestUserId })
+      if (requestId === unreadRequestId.current && currentUserId.current === requestUserId && response.data != null) {
+        setUnreadCount(response.data as number)
+      }
+    } catch (error: unknown) {
+      if (requestId === unreadRequestId.current && currentUserId.current === requestUserId) {
+        console.error('Failed to load unread notification count:', error)
+        Alert.alert(t('common.error'), t('notifications.unread_count_failed'))
+      }
     }
   }, [t, userId])
 
@@ -80,49 +98,68 @@ export const useNotificationsController = () => {
 
       void loadNotifications()
       void loadUnreadCount()
+      return () => {
+        notificationRequestId.current += 1
+        unreadRequestId.current += 1
+      }
     }, [authLoading, loadNotifications, loadUnreadCount, userId])
   )
 
   const markNotificationRead = useCallback(async (notificationId: number) => {
-    if (!userId) return
+    const requestUserId = userId
+    if (!requestUserId) return
 
     try {
-      await notificationApi.markAsRead({ xUserId: userId, notificationId })
+      await notificationApi.markAsRead({ xUserId: requestUserId, notificationId })
+      if (currentUserId.current !== requestUserId) return
       setNotifications(previous => previous.map(item => (
         item.id === notificationId ? { ...item, readStatus: 1 } : item
       )))
       setUnreadCount(previous => Math.max(0, previous - 1))
-    } catch {
-      Alert.alert(t('common.error'), t('notifications.mark_read_failed'))
+    } catch (error: unknown) {
+      if (currentUserId.current === requestUserId) {
+        console.error('Failed to mark notification as read:', error)
+        Alert.alert(t('common.error'), t('notifications.mark_read_failed'))
+      }
     }
   }, [t, userId])
 
   const markAllNotificationsRead = useCallback(async () => {
-    if (!userId) return
+    const requestUserId = userId
+    if (!requestUserId) return
 
     try {
-      await notificationApi.markAllAsRead({ xUserId: userId })
+      await notificationApi.markAllAsRead({ xUserId: requestUserId })
+      if (currentUserId.current !== requestUserId) return
       setNotifications(previous => previous.map(item => ({ ...item, readStatus: 1 })))
       setUnreadCount(0)
       Alert.alert(t('common.tip'), t('notifications.mark_all_success'))
-    } catch {
-      Alert.alert(t('common.error'), t('notifications.mark_all_failed'))
+    } catch (error: unknown) {
+      if (currentUserId.current === requestUserId) {
+        console.error('Failed to mark all notifications as read:', error)
+        Alert.alert(t('common.error'), t('notifications.mark_all_failed'))
+      }
     }
   }, [t, userId])
 
   const deleteNotification = useCallback(async (notificationId: number) => {
-    if (!userId) return
+    const requestUserId = userId
+    if (!requestUserId) return
 
     const notification = notifications.find(item => item.id === notificationId)
 
     try {
-      await notificationApi.deleteNotification({ xUserId: userId, notificationId })
+      await notificationApi.deleteNotification({ xUserId: requestUserId, notificationId })
+      if (currentUserId.current !== requestUserId) return
       setNotifications(previous => previous.filter(item => item.id !== notificationId))
       if (notification?.readStatus === 0) {
         setUnreadCount(previous => Math.max(0, previous - 1))
       }
-    } catch {
-      Alert.alert(t('common.error'), t('notifications.delete_failed'))
+    } catch (error: unknown) {
+      if (currentUserId.current === requestUserId) {
+        console.error('Failed to delete notification:', error)
+        Alert.alert(t('common.error'), t('notifications.delete_failed'))
+      }
     }
   }, [notifications, t, userId])
 
