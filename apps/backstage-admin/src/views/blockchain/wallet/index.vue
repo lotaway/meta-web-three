@@ -122,7 +122,7 @@ const {
       </el-table>
     </el-card>
 
-    <el-dialog v-model="createDialogVisible" title="Create Wallet" width="500px">
+    <el-dialog v-model="createDialogVisible" title="Create Wallet" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="120px">
         <el-form-item label="User ID" required>
           <el-input v-model="formData.userId" placeholder="Enter user ID" />
@@ -142,7 +142,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailDialogVisible" title="Wallet Details" width="600px">
+    <el-dialog v-model="detailDialogVisible" title="Wallet Details" width="min(600px, calc(100vw - 32px))">
       <div v-if="selectedWallet" class="wallet-detail">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="Wallet ID">{{ selectedWallet.id }}</el-descriptions-item>
@@ -179,7 +179,7 @@ const {
         </div>
       </div>
 
-      <el-dialog v-model="transactionDialogVisible" title="Wallet Transactions" width="700px" append-to-body>
+      <el-dialog v-model="transactionDialogVisible" title="Wallet Transactions" width="min(700px, calc(100vw - 32px))" append-to-body>
         <el-table v-loading="transactionLoading" :data="transactions" border stripe>
           <el-table-column label="ID" prop="id" width="80" />
           <el-table-column label="Type" min-width="120">
