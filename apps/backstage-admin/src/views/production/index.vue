@@ -26,7 +26,7 @@ const bindings = ref<WorkStationBinding[]>([])
 const selectedStationForBindings = ref('')
 
 const orderDialog = ref(false)
-const orderForm = ref({ productCode: '', productName: '', quantity: 10, priority: 'NORMAL', workshopCode: '' })
+const orderForm = ref<Pick<ProductionOrder, 'productCode' | 'productName' | 'priority' | 'workshopCode'> & { quantity: number }>({ productCode: '', productName: '', quantity: 10, priority: 'NORMAL', workshopCode: '' })
 const stationDialog = ref(false)
 const stationForm = ref({ stationCode: '', stationName: '', stationType: 'ASSEMBLY', workshopCode: '', capacity: 10 })
 const assignDialog = ref(false)
@@ -79,7 +79,7 @@ const loadOrders = async () => {
   ordersLoading.value = true
   try {
     const res = await listOrdersAPI()
-    orders.value = (res.data as ProductionOrder[]) || []
+    orders.value = res.data || []
   } catch (error) {
     console.error('Failed to load production orders', error)
     ElMessage.error(t('production.loadOrdersFailed'))
@@ -92,7 +92,7 @@ const loadStations = async () => {
   stationsLoading.value = true
   try {
     const res = await listStationsAPI()
-    stations.value = (res.data as WorkStation[]) || []
+    stations.value = res.data || []
   } catch (error) {
     console.error('Failed to load work stations', error)
     ElMessage.error(t('production.loadStationsFailed'))
@@ -110,7 +110,7 @@ const loadBindings = async (code: string) => {
   bindingsLoading.value = true
   try {
     const res = await getStationBindingsAPI(code)
-    bindings.value = (res.data as WorkStationBinding[]) || []
+    bindings.value = res.data || []
   } catch (error) {
     console.error('Failed to load station bindings', error)
     ElMessage.error(t('production.loadBindingsFailed'))
@@ -125,7 +125,7 @@ const createOrder = async () => {
       productCode: orderForm.value.productCode,
       productName: orderForm.value.productName,
       quantityPlanned: orderForm.value.quantity,
-      priority: orderForm.value.priority as any,
+      priority: orderForm.value.priority,
       workshopCode: orderForm.value.workshopCode
     })
     ElMessage.success(t('production.createOrderSuccess'))
@@ -158,7 +158,7 @@ const openSchedule = async (order: ProductionOrder) => {
 const lifecycleAction = async (
   id: number,
   actionKey: string,
-  fn: (id: number) => Promise<any>
+  fn: (id: number) => Promise<ProductionOrder>
 ) => {
   const action = t(actionKey)
   try {
