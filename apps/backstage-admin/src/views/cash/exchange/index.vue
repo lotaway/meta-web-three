@@ -97,6 +97,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import type { FormInstance } from 'element-plus'
 import {
   getActiveRates,
@@ -107,6 +108,7 @@ import {
   type CreateExchangeRateRequest
 } from '@/apis/exchange'
 
+const { t } = useI18n()
 const rateList = ref<ExchangeRate[]>([])
 const dialogVisible = ref(false)
 const dialogTitle = ref('Add Exchange Rate')
@@ -136,7 +138,7 @@ const loadRates = async () => {
     const res = await getActiveRates()
     rateList.value = res.data || []
   } catch (error) {
-    ElMessage.error('Failed to load exchange rates')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -176,15 +178,15 @@ const handleSubmit = async () => {
       try {
         if (isEdit.value && editingId.value) {
           await updateExchangeRate(editingId.value, formData.value.rate)
-          ElMessage.success('Exchange rate updated successfully')
+          ElMessage.success(t('message.operationSuccess'))
         } else {
           await createExchangeRate(formData.value)
-          ElMessage.success('Exchange rate created successfully')
+          ElMessage.success(t('message.operationSuccess'))
         }
         dialogVisible.value = false
         loadRates()
       } catch (error) {
-        ElMessage.error('Operation failed')
+        ElMessage.error(t('message.operationFailed'))
       }
     }
   })
@@ -199,10 +201,10 @@ const handleDelete = (row: ExchangeRate) => {
   }).then(async () => {
     try {
       await deleteExchangeRate(row.id!)
-      ElMessage.success('Deleted successfully')
+      ElMessage.success(t('message.operationSuccess'))
       loadRates()
     } catch (error) {
-      ElMessage.error('Delete failed')
+      ElMessage.error(t('message.operationFailed'))
     }
   })
 }
