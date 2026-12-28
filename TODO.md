@@ -443,6 +443,8 @@
 - 已重构：MES 通过 `WorkshopLookupPort` 查询车间 ID，由 infrastructure adapter 对接数字孪生 WorkshopRepository，避免 MES event processor 直接依赖数字孪生领域仓储。
 - 已修复：生产订单取消事件不再只写日志；按 `WO-{orderCode}` 查找 MES 工单，未创建时幂等忽略，已完成工单拒绝取消，其他非终态工单调用领域服务取消，重复取消不重复执行。
 - 已修复（common/domain events）：`KafkaDomainEventPublisher` 为缺失的 eventId/eventType/timestamp 补齐元数据，Kafka key 优先使用聚合 id、否则回退 eventId；序列化失败不再只记录日志并吞掉，而是向调用方抛出异常。异步 broker 发送失败仍由 future 回调记录，持久 outbox/重试机制不在本次改动范围。
+- 已扩展（digital-twin/WebSocket）：后台前端从仅处理 ALERT_CREATED/PRODUCTION_OUTPUT_UPDATED，扩展为处理设备注册/状态/位置、车间创建、产线创建、告警创建/确认/解决及产量统计 9 类事件；设备列表、车间列表、产线列表、告警列表和统计数据直接更新，不再因这些事件触发 GET 回查。CommandService 已为注册设备、创建车间/产线、确认/解决告警补充完整 WebSocket 广播；Kafka payload 同步补全设备位置旋转和告警生命周期字段。
+- 已修复（digital-twin/event-publisher）：Kafka publisher 改为注入共享 ObjectMapper，事件序列化失败向调用方报告；同步 send 异常与异步 future 失败记录错误但不阻断已完成的领域操作/WebSocket 广播；保留旧签名重载以兼容现有调用和测试源码。
 - 已实现（event-sdk）：通用 `KafkaEventConsumer` 增加 3 次有界消费尝试、指数退避和同类 listener 的 DLT handler；DLT 日志仅记录 topic、错误和 payload hash，避免将事件正文中的用户数据写入日志。
 - 遗留（MEDIUM）：65 个 `EventType` 常量目前已有 13 个专用 payload DTO；其余事件通过 `BaseEvent.additionalProperties` 保留动态字段，尚未获得编译期 schema 校验。当前共享 `EventPublisher` 的真实生产端仅覆盖订单创建、发票四类和结算四类；其余常量需先确认是否仍是有效契约，再按真实 publisher 补 DTO。数字孪生前端目前处理 2 类事件、其他数据仍 GET 回查；`apps/client` 尚无事件消费者，需先明确商城客户端实际需要订阅的事件范围。Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
 
