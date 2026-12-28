@@ -66,7 +66,7 @@ export function ProductList({ orderItems, status, onReview }: ProductListProps) 
     <View style={[styles.section, { backgroundColor: colors.card }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('orders.products_title')}</Text>
       {orderItems?.map((item: OrderItemViewModel, index: number) => (
-        <ProductRow key={item.id ?? index} item={item} status={status} colors={colors} onReview={onReview} reviewLabel={t('orders.review')} onOpen={() => openProduct(item)} />
+        <ProductRow key={`${item.productId}-${index}`} item={item} status={status} colors={colors} onReview={onReview} reviewLabel={t('orders.review')} onOpen={() => openProduct(item)} />
       ))}
     </View>
   )
