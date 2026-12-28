@@ -38,7 +38,7 @@
 <script setup lang="ts">
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { getErrorMessage } from '@/utils/errorBoundary'
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { 
@@ -56,6 +56,8 @@ const route = useRoute()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 const isEdit = computed(() => !!route.query.id)
+let disposed = false
+let loadRequestId = 0
 
 const form = ref<CreateTaskRequest>({
   taskNo: '',
@@ -93,23 +95,35 @@ const toTaskForm = (task: ProductionTask): CreateTaskRequest => ({
 
 const loadTask = async () => {
   if (!isEdit.value) return
+  const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.error(t('mes.productionTask.loadFailed'))
+    goBack()
+    return
+  }
+  const requestId = ++loadRequestId
   loading.value = true
   try {
-    const id = Number(route.query.id)
     const response = await getTaskByIdAPI(id)
-    if (response.data) {
+    if (!disposed && requestId === loadRequestId && response.data) {
       form.value = toTaskForm(response.data)
     }
-  } catch (error) {
-    ElMessage.error(t('mes.productionTask.loadFailed'))
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      ElMessage.error(getErrorMessage(error, t('mes.productionTask.loadFailed')))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === loadRequestId) loading.value = false
   }
 }
 
 const saveTask = async () => {
   if (isEdit.value) {
-    await updateTaskAPI(Number(route.query.id), form.value)
+    const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+    const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error(t('mes.productionTask.loadFailed'))
+    await updateTaskAPI(id, form.value)
     return t('mes.productionTask.updateSuccess')
   }
   await createTaskAPI(form.value)
@@ -134,6 +148,11 @@ const handleSubmit = async () => {
 
 onMounted(() => {
   loadTask()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
 })
 </script>
 
