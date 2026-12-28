@@ -53,6 +53,9 @@ export default {
     loadStatisticsFailed: '加载拼团统计失败',
     saveFailed: '保存拼团活动失败',
     deleteFailed: '删除拼团活动失败',
+    createSuccess: '拼团活动创建成功',
+    updateSuccess: '拼团活动更新成功',
+    deleteSuccess: '拼团活动删除成功',
 
   },
   payment: {
