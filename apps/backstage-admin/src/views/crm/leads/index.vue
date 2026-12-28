@@ -53,7 +53,7 @@
             <el-button size="small" type="primary" link @click="openEdit(row as Lead)">{{ t('common.edit') }}</el-button>
             <el-button size="small" type="success" link @click="handleConvert(row as Lead)">{{ t('crm.lead.convert') }}</el-button>
             <el-button size="small" type="warning" link @click="openDisqualify(row as Lead)">{{ t('crm.lead.disqualify') }}</el-button>
-            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id!)">
+            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button size="small" type="danger" link>{{ t('common.delete') }}</el-button>
               </template>
@@ -151,6 +151,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { t } from '@/locales'
 import type { TagType } from '@/types/ui'
 import { ElMessage } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { listLeads, createLead, updateLead, deleteLead, convertLead, disqualifyLead } from '@/apis/crm'
 import type { Lead } from '@/apis/crm'
 
@@ -212,15 +213,19 @@ const leadStatusType = (s: string): TagType => {
   return map[s] || 'info'
 }
 
+const showOperationError = (error: unknown, context: string) => {
+  console.error(context, error)
+  ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+}
+
 const fetchLeads = async () => {
   loading.value = true
   try {
     const res = await listLeads({ ...queryParams, page: page.value, pageSize: pageSize.value })
     leads.value = res.data.records
     total.value = res.data.total
-  } catch (e) {
-    console.error('Failed to fetch leads:', e)
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    showOperationError(error, 'Failed to fetch leads')
   } finally {
     loading.value = false
   }
@@ -280,9 +285,8 @@ const handleSave = async () => {
     }
     dialogVisible.value = false
     fetchLeads()
-  } catch (e) {
-    console.error('Failed to save lead:', e)
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    showOperationError(error, 'Failed to save lead')
   }
 }
 
@@ -291,20 +295,18 @@ const handleDelete = async (id: number) => {
     await deleteLead(id)
     ElMessage.success(t('message.deleteSuccess'))
     fetchLeads()
-  } catch (e) {
-    console.error('Failed to delete lead:', e)
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    showOperationError(error, 'Failed to delete lead')
   }
 }
 
 const handleConvert = async (row: Lead) => {
   try {
-    await convertLead(row.id!)
+    await convertLead(row.id)
     ElMessage.success(t('crm.lead.convertSuccess'))
     fetchLeads()
-  } catch (e) {
-    console.error('Failed to convert lead:', e)
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    showOperationError(error, 'Failed to convert lead')
   }
 }
 
@@ -317,13 +319,12 @@ const openDisqualify = (row: Lead) => {
 const handleDisqualify = async () => {
   if (!disqualifyTarget.value) return
   try {
-    await disqualifyLead(disqualifyTarget.value.id!, disqualifyReason.value)
+    await disqualifyLead(disqualifyTarget.value.id, disqualifyReason.value)
     ElMessage.success(t('crm.lead.disqualifySuccess'))
     disqualifyVisible.value = false
     fetchLeads()
-  } catch (e) {
-    console.error('Failed to disqualify lead:', e)
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    showOperationError(error, 'Failed to disqualify lead')
   }
 }
 
