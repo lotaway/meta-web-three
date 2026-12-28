@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { fetchAllResourceList } from '@/apis/resource.ts'
-import { resourceCategoryListAllAPI } from '@/apis/resourceCategory.ts'
+import { fetchAllResourceList } from '@/apis/resource'
+import { resourceCategoryListAllAPI } from '@/apis/resourceCategory'
 import { roleAllocResourceAPI, roleListResourceById } from '@/apis/role'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { UmsResource, UmsResourceCategory } from '@/types/resource'
@@ -11,27 +11,36 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const roleId = ref<number>()
+const roleId = ref<number | null>(null)
+const loading = ref(false)
+const saving = ref(false)
 const allResource = ref<UmsResource[]>([])
 const allResourceCate = ref<UmsResourceCategory[]>([])
+const isValidId = (id: unknown): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+
+const parseRoleId = (value: unknown) => {
+  const id = Number(Array.isArray(value) ? value[0] : value)
+  return isValidId(id) ? id : null
+}
+
 const getAllResourceCateList = async () => {
   const res = await resourceCategoryListAllAPI()
-  allResourceCate.value = res.data
-  allResourceCate.value.forEach(item => item.checked = false)
+  allResourceCate.value = (res.data ?? []).map(item => ({ ...item, checked: false }))
 }
 const getAllResourceList = async () => {
   const res = await fetchAllResourceList()
-  allResource.value = res.data
-  allResource.value.forEach(item => item.checked = false)
+  allResource.value = (res.data ?? []).map(item => ({ ...item, checked: false }))
 }
 const getResourceByRole = async () => {
-  const res = await roleListResourceById(roleId.value!)
-  const allocResource = res.data
+  if (!isValidId(roleId.value)) return
+  const res = await roleListResourceById(roleId.value)
+  const allocResource = res.data ?? []
   allResource.value.forEach(item => {
-    item.checked = getResourceChecked(item.id!, allocResource)
+    item.checked = isValidId(item.id) && getResourceChecked(item.id, allocResource)
   })
   allResourceCate.value.forEach(item => {
-    item.checked = isAllChecked(item.id!)
+    item.checked = isValidId(item.id) && isAllChecked(item.id)
   })
 }
 onMounted(async () => {
