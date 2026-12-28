@@ -281,16 +281,16 @@ const chartOption = computed(() => {
             <div class="layout-title">{{ t('home.productOverview') }}</div>
             <div style="padding: 40px">
               <el-row>
-                <el-col :span="6" class="color-danger overview-item-value">100</el-col>
-                <el-col :span="6" class="color-danger overview-item-value">400</el-col>
-                <el-col :span="6" class="color-danger overview-item-value">50</el-col>
-                <el-col :span="6" class="color-danger overview-item-value">500</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">100</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">400</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">50</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">500</el-col>
               </el-row>
               <el-row class="font-medium">
-                <el-col :span="6" class="overview-item-title">{{ t('home.delisted') }}</el-col>
-                <el-col :span="6" class="overview-item-title">{{ t('home.listed') }}</el-col>
-                <el-col :span="6" class="overview-item-title">{{ t('home.lowStock') }}</el-col>
-                <el-col :span="6" class="overview-item-title">{{ t('home.allProducts') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.delisted') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.listed') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.lowStock') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.allProducts') }}</el-col>
               </el-row>
             </div>
           </div>
@@ -300,16 +300,16 @@ const chartOption = computed(() => {
             <div class="layout-title">{{ t('home.userOverview') }}</div>
             <div style="padding: 40px">
               <el-row>
-                <el-col :span="6" class="color-danger overview-item-value">100</el-col>
-                <el-col :span="6" class="color-danger overview-item-value">200</el-col>
-                <el-col :span="6" class="color-danger overview-item-value">1000</el-col>
-                <el-col :span="6" class="color-danger overview-item-value">5000</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">100</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">200</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">1000</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">5000</el-col>
               </el-row>
               <el-row class="font-medium">
-                <el-col :span="6" class="overview-item-title">{{ t('home.todayNew') }}</el-col>
-                <el-col :span="6" class="overview-item-title">{{ t('home.yesterdayNew') }}</el-col>
-                <el-col :span="6" class="overview-item-title">{{ t('home.monthNew') }}</el-col>
-                <el-col :span="6" class="overview-item-title">{{ t('home.totalMembers') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.todayNew') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.yesterdayNew') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.monthNew') }}</el-col>
+                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.totalMembers') }}</el-col>
               </el-row>
             </div>
           </div>
@@ -319,7 +319,7 @@ const chartOption = computed(() => {
     <div class="statistics-layout">
       <div class="layout-title">{{ t('home.orderStats') }}</div>
       <el-row>
-        <el-col :span="4">
+        <el-col :xs="24" :sm="4" :span="4">
           <div style="padding: 20px">
             <div>
               <div style="color: #909399;font-size: 14px">{{ t('home.monthOrders') }}</div>
@@ -355,7 +355,7 @@ const chartOption = computed(() => {
             </div>
           </div>
         </el-col>
-        <el-col :span="20">
+        <el-col :xs="24" :sm="20" :span="20">
           <div style="padding: 10px;border-left:1px solid #DCDFE6">
             <el-date-picker style="float: right;z-index: 1" size="small" v-model="datePickerRange" type="daterange"
               align="right" unlink-panels :range-separator="t('common.to')" :start-placeholder="t('common.startDate')" :end-placeholder="t('common.endDate')"
