@@ -125,13 +125,14 @@ const handleSelectionChange = (val: AfterSale[]) => {
 const handleView = async (row: AfterSale) => {
   if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
   const requestId = ++detailRequestId
+  currentAfterSale.value = row
+  detailMode.value = true
+  dialogVisible.value = true
   dialogLoading.value = true
   try {
     const response = await getAfterSaleByIdAPI(row.id)
     if (disposed || requestId !== detailRequestId) return
     currentAfterSale.value = response.data
-    detailMode.value = true
-    dialogVisible.value = true
   } catch (error: unknown) {
     if (disposed || requestId !== detailRequestId) return
     console.error('Failed to load after-sale details:', error)
@@ -144,19 +145,20 @@ const handleView = async (row: AfterSale) => {
 const handleProcess = async (row: AfterSale) => {
   if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
   const requestId = ++detailRequestId
+  currentAfterSale.value = row
+  processForm.value = {
+    id: row.id,
+    status: 3,
+    rejectReason: '',
+    remark: ''
+  }
+  detailMode.value = false
+  dialogVisible.value = true
   dialogLoading.value = true
   try {
     const response = await getAfterSaleByIdAPI(row.id)
     if (disposed || requestId !== detailRequestId) return
     currentAfterSale.value = response.data
-    processForm.value = {
-      id: row.id,
-      status: 3,
-      rejectReason: '',
-      remark: ''
-    }
-    detailMode.value = false
-    dialogVisible.value = true
   } catch (error: unknown) {
     if (disposed || requestId !== detailRequestId) return
     console.error('Failed to load after-sale details:', error)
