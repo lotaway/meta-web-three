@@ -4,24 +4,24 @@
       <el-card class="box-card">
         <template #header><span>{{ isEdit ? t('mes.labor.edit') : t('mes.labor.create') }}</span></template>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.labor.operatorCode')" prop="operatorCode">
               <el-input v-model="form.operatorCode" :disabled="isEdit" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.labor.operatorName')" prop="operatorName">
               <el-input v-model="form.operatorName" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.labor.department')" prop="department">
               <el-input v-model="form.department" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.labor.shiftGroup')" prop="shiftGroup">
               <el-select v-model="form.shiftGroup" style="width: 100%">
                 <el-option label="A" value="A" /><el-option label="B" value="B" />
