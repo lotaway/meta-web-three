@@ -10,7 +10,6 @@ import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Component
 public class DemandForecastingFallback implements AlgorithmFallback {
@@ -46,11 +45,19 @@ public class DemandForecastingFallback implements AlgorithmFallback {
             Map<String, Object> request = objectMapper.readValue(payload, new TypeReference<>() {});
             Object values = request.get("historicalData");
             if (values instanceof List<?> items) return items.stream().map(this::parseValue).toList();
-            if (values instanceof String series) return Arrays.stream(series.split(",")).map(String::trim).map(Double::parseDouble).toList();
+            if (values instanceof String series) return parseSeries(series);
             throw new IllegalArgumentException("Historical data must be a numeric list");
         } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
             throw new IllegalArgumentException("Historical data payload is invalid", error);
         }
+    }
+
+    private List<Double> parseSeries(String series) {
+        return Arrays.stream(series.split(","))
+            .map(String::trim)
+            .map(Double::parseDouble)
+            .map(this::parseValue)
+            .toList();
     }
 
     private double parseValue(Object value) {
