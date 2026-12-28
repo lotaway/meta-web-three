@@ -643,6 +643,7 @@ export default {
     actions: 'Actions',
     delete: 'Delete',
     addDialogTitle: 'Add Cart Item',
+    submit: 'Submit',
     productId: 'Product ID',
     skuId: 'SKU ID',
     enterProductId: 'Enter product ID',
