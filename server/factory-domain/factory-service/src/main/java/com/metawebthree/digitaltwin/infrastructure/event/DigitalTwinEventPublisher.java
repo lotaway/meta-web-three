@@ -50,13 +50,8 @@ public class DigitalTwinEventPublisher {
     }
 
     private void submit(String topic, String eventType, Map<String, Object> event, String json) {
-        try {
-            kafkaTemplate.send(topic, json)
-                .whenComplete((result, error) -> logSendResult(topic, eventType, event, result, error));
-        } catch (RuntimeException error) {
-            logger.error("Failed to submit digital twin event: topic={}, eventType={}, eventId={}",
-                topic, eventType, event.get("eventId"), error);
-        }
+        kafkaTemplate.send(topic, json)
+            .whenComplete((result, error) -> logSendResult(topic, eventType, event, result, error));
     }
 
     private void logSendResult(String topic, String eventType, Map<String, Object> event, SendResult<String, String> result, Throwable error) {
