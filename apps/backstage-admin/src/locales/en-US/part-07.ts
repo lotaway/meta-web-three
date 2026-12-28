@@ -368,6 +368,10 @@ export default {
     suspendedMessage: 'Suspended',
     keyCreated: 'Key created',
     oauthAppCreated: 'OAuth app created',
+    revoke: 'Revoke',
+    plan: 'Plan',
+    clientId: 'Client ID',
+    openApiSpec: 'OpenAPI spec',
     statusLabel: {
       pending: 'Pending',
       approved: 'Approved',
