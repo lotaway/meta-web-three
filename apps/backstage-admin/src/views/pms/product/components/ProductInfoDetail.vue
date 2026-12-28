@@ -10,7 +10,6 @@ import type { ElCascaderDataVo, ElSelectDataVo } from '@/types/common'
 
 const { t } = useI18n()
 
-// Define properties
 const props = defineProps({
   isEdit: {
     type: Boolean,
@@ -18,17 +17,12 @@ const props = defineProps({
   }
 })
 
-// Define events
 const emit = defineEmits(['next-step'])
 
-// Get cross-layer passed data
 const compProductParam = inject('product-key') as Ref<PmsProductParam>
 
-// Currently selected product category in the cascade: [parent ID, category ID]
 const selectProductCateValue = ref<number[]>([])
-// Product category data in the cascade selector
 const productCateOptions = ref<ElCascaderDataVo[]>([])
-// Get product category list data
 const getProductCateList = async () => {
   try {
     const res = await getProductCategoryListWithChildrenAPI()
@@ -48,9 +42,7 @@ const getProductCateList = async () => {
     ElMessage.error(t('message.operationFailed'))
   }
 }
-// Brand data in the selector
 const brandOptions = ref<ElSelectDataVo[]>([])
-// Get brand list data
 const getBrandList = async () => {
   try {
     const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
@@ -66,16 +58,12 @@ const getBrandList = async () => {
   }
 }
 
-// Initialize data
 onMounted(async () => {
   await Promise.all([getProductCateList(), getBrandList()])
   if (props.isEdit) handleEditCreated()
 })
 
-// Edit-mode initialization flag
-// Form ref
 const productInfoForm = ref<FormInstance>()
-// Form validation rules
 const rules = {
   name: [
     { required: true, message: t('product.validationNameRequired'), trigger: 'blur' },
@@ -88,7 +76,6 @@ const rules = {
   requiredProp: [{ required: true, message: t('product.validationRequired'), trigger: 'blur' }]
 }
 
-// Watch category selection change
 watch(selectProductCateValue, (newValue) => {
   if (newValue && newValue.length === 2) {
     compProductParam.value.productCategoryId = newValue[1]
@@ -100,7 +87,6 @@ watch(selectProductCateValue, (newValue) => {
 })
 
 
-// Method definitions
 const handleEditCreated = () => {
   const parentId = compProductParam.value.cateParentId
   const categoryId = compProductParam.value.productCategoryId
@@ -112,7 +98,6 @@ const handleEditCreated = () => {
   }
 }
 
-// Get category name by ID
 const getCateNameById = (id: number) => {
   for (const item of productCateOptions.value) {
     const child = item.children?.find(child => child.value === id)
@@ -123,7 +108,6 @@ const getCateNameById = (id: number) => {
   return undefined
 }
 
-// Next-step button show event
 const handleNext = async () => {
   if (productInfoForm.value) {
     try {
@@ -141,7 +125,6 @@ const handleNext = async () => {
   }
 }
 
-// Handle brand change
 const handleBrandChange = (val: number) => {
   const findBrand = brandOptions.value.find(item => item.value === val)
   compProductParam.value.brandName = findBrand?.label
