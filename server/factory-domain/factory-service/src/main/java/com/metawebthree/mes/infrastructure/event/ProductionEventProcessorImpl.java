@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
 import com.metawebthree.mes.application.event.ProductionEventProcessor;
+import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.service.MesDomainService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,7 @@ import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.Objects;
 
 @Component
 public class ProductionEventProcessorImpl implements ProductionEventProcessor {
@@ -27,10 +29,12 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     private static final TypeReference<Map<String, Object>> EVENT_TYPE = new TypeReference<>() {};
 
     private final MesDomainService mesDomainService;
+    private final WorkOrderRepository workOrderRepository;
     private final ObjectMapper objectMapper;
 
-    public ProductionEventProcessorImpl(MesDomainService mesDomainService, ObjectMapper objectMapper) {
+    public ProductionEventProcessorImpl(MesDomainService mesDomainService, WorkOrderRepository workOrderRepository, ObjectMapper objectMapper) {
         this.mesDomainService = mesDomainService;
+        this.workOrderRepository = workOrderRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -74,8 +78,18 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     public void handleOrderCreated(Map<String, Object> eventData) {
         String orderCode = requireString(eventData, "orderCode");
         String productCode = requireString(eventData, "productCode");
+        String workOrderNo = "WO-" + orderCode;
+        var existing = workOrderRepository.findByWorkOrderNo(workOrderNo);
+        if (existing.isPresent()) {
+            if (!Objects.equals(existing.get().getProductCode(), productCode)) {
+                throw new IllegalStateException("Existing MES work order does not match production event: " + orderCode);
+            }
+            log.info("MES work order already exists for production order: {}", orderCode);
+            return;
+        }
+
         mesDomainService.createWorkOrder(
-            "WO-" + orderCode,
+            workOrderNo,
             productCode,
             "From ERP Order: " + orderCode,
             0, null, null
