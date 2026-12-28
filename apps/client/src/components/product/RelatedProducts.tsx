@@ -5,11 +5,12 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
 import { useAuth } from '@/contexts/AuthContext';
-import type { Query } from '@/src/generated/graphql/types';
-type RecommendationsBySceneQuery = Pick<Query, 'recommendationsByScene'>
-type RecommendationItem = NonNullable<RecommendationsBySceneQuery['recommendationsByScene']>[number]
-type AppColors = typeof Colors.light
 import { router } from 'expo-router';
+import type { Query } from '@/src/generated/graphql/types';
+
+type RecommendationsBySceneQuery = Pick<Query, 'recommendationsByScene'>
+type RecommendationItem = NonNullable<NonNullable<RecommendationsBySceneQuery['recommendationsByScene']>[number]>
+type AppColors = typeof Colors.light
 
 interface RelatedProductsProps {
   productId: number;
@@ -104,7 +105,12 @@ function useRecommendations(userId: number | null, scene: string) {
     let mounted = true;
     setLoading(true);
     recommendationHooks.getRecommendationsByScene(userId, scene, 10)
-      .then((data) => { if (mounted) setRecommendations(data.recommendationsByScene ?? []); })
+      .then((data) => {
+        const items = (data.recommendationsByScene ?? []).filter(
+          (item): item is RecommendationItem => item !== null
+        )
+        if (mounted) setRecommendations(items)
+      })
       .catch(() => { if (mounted) setRecommendations([]); })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
