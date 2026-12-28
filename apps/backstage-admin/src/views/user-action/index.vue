@@ -222,31 +222,31 @@ onMounted(() => {
   <div class="user-action-container">
     <el-card class="statistics-card">
       <el-row :gutter="20">
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :md="4">
           <div class="stat-item">
             <div class="stat-value">{{ statistics.totalCollections }}</div>
             <div class="stat-label">{{ t('userAction.collections') }}</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :md="4">
           <div class="stat-item stat-histories">
             <div class="stat-value">{{ statistics.totalHistories }}</div>
             <div class="stat-label">{{ t('userAction.histories') }}</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :md="4">
           <div class="stat-item stat-attentions">
             <div class="stat-value">{{ statistics.totalAttentions }}</div>
             <div class="stat-label">{{ t('userAction.brandAttentions') }}</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :md="4">
           <div class="stat-item stat-comments">
             <div class="stat-value">{{ statistics.totalComments }}</div>
             <div class="stat-label">{{ t('userAction.totalComments') }}</div>
           </div>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :md="4">
           <div class="stat-item stat-visible">
             <div class="stat-value">{{ statistics.visibleComments }}</div>
             <div class="stat-label">{{ t('userAction.visibleComments') }}</div>
@@ -395,6 +395,12 @@ onMounted(() => {
   padding: 20px;
 }
 
+@media (max-width: 768px) {
+  .user-action-container {
+    padding: 12px;
+  }
+}
+
 .statistics-card {
   margin-bottom: 20px;
 }
@@ -448,5 +454,6 @@ onMounted(() => {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
 }
 </style>
