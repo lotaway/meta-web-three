@@ -210,8 +210,12 @@ function useOrdersController() {
       () => requestId === currentState.requestIdRef.current
     ))
   }, [userId, t])
+  const hasFocusedRef = useRef(false)
   useEffect(() => { void loadOrders(true) }, [loadOrders, state.activeTab])
-  useFocusEffect(useCallback(() => { void loadOrders() }, [loadOrders]))
+  useFocusEffect(useCallback(() => {
+    if (hasFocusedRef.current) void loadOrders(true)
+    else hasFocusedRef.current = true
+  }, [loadOrders]))
   return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders, t) }
 }
 
