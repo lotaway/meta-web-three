@@ -1,5 +1,6 @@
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance } from 'element-plus'
 import {
   getUserListAPI,
   getUserByIdAPI,
@@ -18,6 +19,10 @@ import { t } from '@/locales'
 
 export const useUserManagement = () => {
 const loading = ref(false)
+let disposed = false
+let statisticsRequestId = 0
+let listRequestId = 0
+let detailRequestId = 0
 const statistics = ref<UserStatistics>({
   totalUsers: 0,
   activeUsers: 0,
@@ -55,7 +60,7 @@ const userForm = reactive<UpdateUserParams>({
   growth: 0,
   memberLevelId: undefined
 })
-const userFormRef = ref()
+const userFormRef = ref<FormInstance>()
 const editingId = ref<number | undefined>()
 
 
@@ -87,25 +92,39 @@ const getUserTypeText = (typeId: number): string => {
 
 
 const loadStatistics = async () => {
+  if (disposed) return
+  const requestId = ++statisticsRequestId
   try {
     const res = await getUserStatisticsAPI()
-    statistics.value = res.data
-  } catch (error) {
-    ElMessage.error(t('ums.userManagement.loadStatisticsFailed'))
+    if (!disposed && requestId === statisticsRequestId) statistics.value = res.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === statisticsRequestId) {
+      console.error('Failed to load user statistics:', error)
+      ElMessage.error(t('ums.userManagement.loadStatisticsFailed'))
+    }
   }
 }
 
 
 const getUserList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...query }
   loading.value = true
   try {
-    const res = await getUserListAPI(query)
-    userList.value = res.data.list
-    userTotal.value = res.data.total
-  } catch (error) {
-    ElMessage.error(t('ums.userManagement.loadListFailed'))
+    const res = await getUserListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      userList.value = res.data.list
+      userTotal.value = res.data.total
+      selectedUsers.value = []
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load users:', error)
+      ElMessage.error(t('ums.userManagement.loadListFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === listRequestId) loading.value = false
   }
 }
 
@@ -140,25 +159,37 @@ const fillUserForm = (user: User) => {
 
 
 const handleEdit = async (row: User) => {
+  const requestId = ++detailRequestId
   dialogTitle.value = t('ums.userManagement.editUser')
   editingId.value = row.id
   try {
     const res = await getUserByIdAPI(row.id)
-    fillUserForm(res.data)
-    dialogVisible.value = true
-  } catch (error) {
-    ElMessage.error(t('ums.userManagement.loadDetailsFailed'))
+    if (!disposed && requestId === detailRequestId && editingId.value === row.id) {
+      fillUserForm(res.data)
+      dialogVisible.value = true
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === detailRequestId) {
+      console.error('Failed to load user for editing:', error)
+      ElMessage.error(t('ums.userManagement.loadDetailsFailed'))
+    }
   }
 }
 
 
 const handleView = async (row: User) => {
+  const requestId = ++detailRequestId
+  viewUser.value = null
+  viewDialogVisible.value = true
   try {
     const res = await getUserByIdAPI(row.id)
-    viewUser.value = res.data
-    viewDialogVisible.value = true
-  } catch (error) {
-    ElMessage.error(t('ums.userManagement.loadDetailsFailed'))
+    if (!disposed && requestId === detailRequestId) viewUser.value = res.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === detailRequestId) {
+      console.error('Failed to load user detail:', error)
+      viewDialogVisible.value = false
+      ElMessage.error(t('ums.userManagement.loadDetailsFailed'))
+    }
   }
 }
 
@@ -171,7 +202,8 @@ const handleSubmit = async () => {
     ElMessage.success(t('ums.userManagement.updateSuccess'))
     dialogVisible.value = false
     getUserList()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to update user:', error)
     ElMessage.error(t('ums.userManagement.updateFailed'))
   }
 }
@@ -192,8 +224,11 @@ const handleStatusChange = async (row: User) => {
     await updateUserStatusAPI(row.id, newStatus)
     ElMessage.success(t('ums.userManagement.statusUpdated'))
     getUserList()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('ums.userManagement.statusUpdateFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update user status:', error)
+      ElMessage.error(t('ums.userManagement.statusUpdateFailed'))
+    }
   }
 }
 
@@ -212,8 +247,11 @@ const handleDelete = async (row: User) => {
     await deleteUserAPI(row.id)
     ElMessage.success(t('ums.userManagement.deleteSuccess'))
     getUserList()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('ums.userManagement.deleteFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete user:', error)
+      ElMessage.error(t('ums.userManagement.deleteFailed'))
+    }
   }
 }
 
@@ -235,12 +273,21 @@ const handleBatchDelete = async () => {
   }
   try {
     await confirmBatchDelete()
-    const ids = selectedUsers.value.map(u => u.id).join(',')
-    await deleteUsersBatchAPI(ids)
+    const selectedIds = selectedUsers.value.flatMap(user =>
+      Number.isSafeInteger(user.id) && user.id > 0 ? [user.id] : []
+    )
+    if (!selectedIds.length) {
+      ElMessage.warning(t('ums.userManagement.selectAtLeastOneUser'))
+      return
+    }
+    await deleteUsersBatchAPI(selectedIds.join(','))
     ElMessage.success(t('ums.userManagement.batchDeleteSuccess'))
     getUserList()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('ums.userManagement.batchDeleteFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to batch delete users:', error)
+      ElMessage.error(t('ums.userManagement.batchDeleteFailed'))
+    }
   }
 }
 
@@ -260,6 +307,13 @@ const handleSizeChange = (size: number) => {
 onMounted(() => {
   loadStatistics()
   getUserList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  statisticsRequestId += 1
+  listRequestId += 1
+  detailRequestId += 1
 })
 
   return {
