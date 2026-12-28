@@ -161,7 +161,7 @@ const tabLoaders: Record<ListKey, () => Promise<void>> = {
 const handleTabChange = (tab: string) => {
   if (!(tab in tabLoaders)) return
   activeTab.value = tab as ListKey
-  tabLoaders[activeTab.value]()
+  void tabLoaders[activeTab.value]()
 }
 
 const resetForms = () => {
@@ -202,7 +202,7 @@ const handleAdd = (type: DialogType) => {
 const validateForm = () => {
   if (dialogType.value === 'groupBuy') {
     const form = groupBuyFormData.value
-    const validDates = !form.startTime || !form.endTime || new Date(form.startTime) < new Date(form.endTime)
+    const validDates = !form.startTime || !form.endTime || new Date(form.startTime).getTime() < new Date(form.endTime).getTime()
     return Boolean(form.activityName.trim()) && Number.isSafeInteger(form.productId) && form.productId > 0 &&
       Number.isSafeInteger(form.groupPrice) && form.groupPrice > 0 && Number.isSafeInteger(form.originalPrice) && form.originalPrice >= form.groupPrice &&
       Number.isSafeInteger(form.requiredCount) && form.requiredCount >= 2 && validDates
@@ -210,7 +210,7 @@ const validateForm = () => {
   if (dialogType.value === 'share') {
     const form = shareFormData.value
     const validReward = form.rewardType === 1 ? Number.isFinite(form.fixedAmount) && form.fixedAmount > 0 : Number.isFinite(form.percentage) && form.percentage > 0 && form.percentage <= 1
-    const validDates = !form.validFrom || !form.validTo || new Date(form.validFrom) < new Date(form.validTo)
+    const validDates = !form.validFrom || !form.validTo || new Date(form.validFrom).getTime() < new Date(form.validTo).getTime()
     return Boolean(form.name.trim()) && validReward && Number.isSafeInteger(form.maxRewardCount) && form.maxRewardCount >= 0 && Number.isFinite(form.maxRewardAmount) && form.maxRewardAmount >= 0 && validDates
   }
   return Boolean(communityFormData.value.name.trim()) &&
