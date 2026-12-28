@@ -8,6 +8,7 @@ import com.metawebthree.mes.application.event.ProductionEventProcessor;
 import com.metawebthree.digitaltwin.domain.entity.Workshop;
 import com.metawebthree.digitaltwin.domain.repository.WorkshopRepository;
 import com.metawebthree.mes.domain.entity.ProcessRoute;
+import com.metawebthree.mes.domain.entity.WorkOrder;
 import com.metawebthree.mes.domain.repository.ProcessRouteRepository;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.service.MesDomainService;
@@ -138,10 +139,10 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
         }
 
         var workOrder = existing.get();
-        if (workOrder.getStatus() == com.metawebthree.mes.domain.entity.WorkOrder.WorkOrderStatus.COMPLETED) {
+        if (workOrder.getStatus() == WorkOrder.WorkOrderStatus.COMPLETED) {
             throw new IllegalStateException("Cannot cancel completed MES work order: " + workOrderNo);
         }
-        if (workOrder.getStatus() != com.metawebthree.mes.domain.entity.WorkOrder.WorkOrderStatus.CANCELLED) {
+        if (workOrder.getStatus() != WorkOrder.WorkOrderStatus.CANCELLED) {
             mesDomainService.cancelWorkOrder(workOrder.getId());
         }
         log.info("Cancelled MES work order for production order: {}", orderCode);
