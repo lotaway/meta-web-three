@@ -384,18 +384,4 @@ export default {
       cancelled: 'Cancelled',
     },
   },
-  refundPage: {
-    loadOrderFailed: 'Failed to load the order.',
-    loadHistoryFailed: 'Failed to load refund history.',
-    photoPermissionRequired: 'Photo library access is required to select images.',
-    photoPermissionFailed: 'Unable to request photo library access.',
-    imagePickerFailed: 'Unable to open the photo library.',
-    maxProofImages: 'You can upload up to 5 images.',
-    invalidOrder: 'Invalid order. Return to the order list and try again.',
-    reasonQuality: 'Quality issue',
-    reasonMismatch: 'Product does not match the description',
-    reasonShippingDelay: 'Shipping is delayed',
-    reasonSevenDay: 'Seven-day no-reason return',
-    reasonOther: 'Other',
-  },
 }
