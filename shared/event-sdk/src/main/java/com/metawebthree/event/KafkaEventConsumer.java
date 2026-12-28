@@ -89,7 +89,7 @@ public class KafkaEventConsumer implements EventConsumer {
             backoff = @Backoff(delay = 1000, multiplier = 2.0),
             dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released}",
+    @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released,invoice.created,invoice.issued,invoice.voided,invoice.red_flushed,settlement.created,settlement.completed,settlement.failed,settlement.reconciliation_completed}",
                    groupId = "${spring.kafka.consumer.group-id:meta-web-three}")
     public void consume(String message) {
         JsonNode node;
