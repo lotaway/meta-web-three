@@ -174,7 +174,7 @@
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog :title="t('mes.scheduling.addOps')" v-model="opsDialogVisible" width="700px">
+    <el-dialog :title="t('mes.scheduling.addOps')" v-model="opsDialogVisible" width="min(700px, calc(100vw - 32px))">
       <el-form :model="opsForm" label-width="120px">
         <div v-for="(op, idx) in opsForm.operations" :key="idx"
           style="border: 1px solid #eee; padding: 12px; margin-bottom: 8px; border-radius: 4px;">
@@ -236,7 +236,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog :title="resourceForm.id ? t('common.edit') : t('mes.scheduling.createResource')" v-model="resourceDialogVisible" width="500px">
+    <el-dialog :title="resourceForm.id ? t('common.edit') : t('mes.scheduling.createResource')" v-model="resourceDialogVisible" width="min(500px, calc(100vw - 32px))">
       <el-form :model="resourceForm" label-width="120px">
         <el-form-item :label="t('mes.scheduling.resourceCode')" :required="true">
           <el-input v-model="resourceForm.resourceCode" :disabled="!!resourceForm.id" />
@@ -330,3 +330,22 @@ const {
   submitResource
 } = useScheduling()
 </script>
+
+<style scoped>
+.filter-container,
+.schedule-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.filter-item {
+  margin-right: 0;
+}
+@media (max-width: 767px) {
+  .filter-container :deep(.el-input),
+  .filter-container :deep(.el-select) {
+    width: 100% !important;
+  }
+}
+</style>
