@@ -18,10 +18,10 @@ const handleGoMain = () => {
   <div>
     <div class="app-container">
       <el-row>
-        <el-col :span="12">
+        <el-col :xs="24" :sm="12" :span="12">
           <img :src="img_404" alt="404" class="img-style">
         </el-col>
-        <el-col :span="12">
+        <el-col :xs="24" :sm="12" :span="12">
           <div style="margin-left: 100px;margin-top: 60px">
             <h1 class="color-main">OOPS!</h1>
             <h2 style="color: #606266">{{ t('common.notFoundTitle') }}</h2>
