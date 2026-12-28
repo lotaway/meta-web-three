@@ -6,6 +6,7 @@ import { Search, Plus, Refresh, Check, Edit, Document } from '@element-plus/icon
 import {
   getForecastByWarehouseAPI,
   getAllModelsAPI,
+  createForecastAPI,
   confirmForecastAPI,
   adjustForecastAPI,
   recordActualSalesAPI,
@@ -233,10 +234,6 @@ const getStatusType = (status: string): StatusTagType => {
   return statusMap[status] || 'info'
 }
 
-const createForecastAPI = async (data: any) => {
-  const http = (await import('@/utils/http')).default
-  return http({ url: '/api/forecasting/forecast', method: 'post', data })
-}
 </script>
 
 <template>
