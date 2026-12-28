@@ -243,7 +243,7 @@ const getEventIcon = (type: string): Component => {
       </el-table>
     </el-card>
 
-    <el-dialog v-model="productDialogVisible" title="Register Product" width="500px">
+    <el-dialog v-model="productDialogVisible" title="Register Product" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="140px">
         <el-form-item label="Product ID" required>
           <el-input v-model="formData.productId" placeholder="Enter product ID" />
@@ -270,7 +270,7 @@ const getEventIcon = (type: string): Component => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="traceDialogVisible" title="Product Trace Information" width="700px">
+    <el-dialog v-model="traceDialogVisible" title="Product Trace Information" width="min(700px, calc(100vw - 32px))">
       <div v-if="selectedProduct" class="product-info">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="Product ID">{{ selectedProduct.productId }}</el-descriptions-item>
@@ -314,7 +314,7 @@ const getEventIcon = (type: string): Component => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="eventDialogVisible" title="Add Trace Event" width="500px">
+    <el-dialog v-model="eventDialogVisible" title="Add Trace Event" width="min(500px, calc(100vw - 32px))">
       <el-form :model="eventFormData" label-width="120px">
         <el-form-item label="Event Type">
           <el-select v-model="eventFormData.eventType" style="width: 100%">
