@@ -14,6 +14,6 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class WarehouseCreatedEvent extends BaseEvent {
     private Long warehouseId;
-        private String warehouseCode;
-        private String name;
+    private String warehouseCode;
+    private String name;
 }
