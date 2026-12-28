@@ -294,7 +294,7 @@ onMounted(() => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="eventDialogVisible" title="Risk Event Details" width="600px">
+    <el-dialog v-model="eventDialogVisible" title="Risk Event Details" width="min(600px, calc(100vw - 32px))">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="Event ID">{{ eventDetail.eventId }}</el-descriptions-item>
         <el-descriptions-item label="User ID">{{ eventDetail.userId }}</el-descriptions-item>
