@@ -31,7 +31,7 @@ interface SidebarRoute {
   path: string
   name?: string | symbol
   children?: SidebarRoute[]
-  meta?: Record<string, unknown>
+  meta?: { title?: unknown; icon?: unknown }
   hidden?: boolean
   alwaysShow?: boolean
 }
