@@ -381,6 +381,7 @@ export default {
     invalidInspectionCounts: 'Inspection counts must be valid and passed plus failed cannot exceed inspected',
     fillDispositionFields: 'Select a disposition type',
     invalidRefundAmount: 'Refund amount must be a non-negative number',
+    invalidReplacementData: 'Enter a replacement SKU and a positive whole-number quantity',
     confirmSubmitInspection: 'Submit this RMA for inspection?',
     confirmExecuteDisposition: 'Execute this disposition?',
     dispositionType: 'Disposition Type',
