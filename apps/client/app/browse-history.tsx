@@ -63,17 +63,17 @@ async function loadHistoryData(
   }
 }
 
-async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, t: Translate, userId: number | null) {
+async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, t: Translate, userId: number | null, isCurrent: () => boolean) {
   if (!userId) return
   try {
     const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory', {
       params: { productId }
     })
     assertSuccess(response, t('browseHistory.deleteFailed'))
-    setProducts(previous => previous.filter(item => item.productId !== productId))
+    if (isCurrent()) setProducts(previous => previous.filter(item => item.productId !== productId))
   } catch (error: unknown) {
     console.error('Failed to delete browsing history item:', error)
-    Alert.alert(t('common.error'), t('browseHistory.deleteFailed'))
+    if (isCurrent()) Alert.alert(t('common.error'), t('browseHistory.deleteFailed'))
   }
 }
 
@@ -87,15 +87,17 @@ function useBrowseHistoryState() {
 
 type BrowseHistoryState = ReturnType<typeof useBrowseHistoryState>
 
-async function clearBrowseHistoryData(setProducts: BrowseHistoryState['setProducts'], t: Translate) {
+async function clearBrowseHistoryData(setProducts: BrowseHistoryState['setProducts'], t: Translate, isCurrent: () => boolean) {
   try {
     const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/readHistory/clear')
     assertSuccess(response, t('browseHistory.clearFailed'))
-    setProducts([])
-    Alert.alert(t('browseHistory.title'), t('browseHistory.clearSuccess'))
+    if (isCurrent()) {
+      setProducts([])
+      Alert.alert(t('browseHistory.title'), t('browseHistory.clearSuccess'))
+    }
   } catch (error: unknown) {
     console.error('Failed to clear browsing history:', error)
-    Alert.alert(t('common.error'), t('browseHistory.clearFailed'))
+    if (isCurrent()) Alert.alert(t('common.error'), t('browseHistory.clearFailed'))
   }
 }
 
@@ -129,13 +131,13 @@ function useBrowseHistoryLoader(authLoading: boolean, userId: number | null, sta
 
 function useBrowseHistoryActions(state: BrowseHistoryState, userId: number | null, t: Translate, router: AppRouter) {
   const handleDelete = useCallback((productId: number) => {
-    void deleteHistoryItem(productId, state.setProducts, t, userId)
+    void deleteHistoryItem(productId, state.setProducts, t, userId, () => state.activeUserIdRef.current === userId)
   }, [state.setProducts, t, userId])
   const handleClear = useCallback(() => {
     if (!userId) return
     Alert.alert(t('browseHistory.clearConfirmTitle'), t('browseHistory.clearConfirmMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('browseHistory.clear'), style: 'destructive', onPress: () => void clearBrowseHistoryData(state.setProducts, t) }
+      { text: t('browseHistory.clear'), style: 'destructive', onPress: () => void clearBrowseHistoryData(state.setProducts, t, () => state.activeUserIdRef.current === userId) }
     ])
   }, [state.setProducts, t, userId])
   return {
