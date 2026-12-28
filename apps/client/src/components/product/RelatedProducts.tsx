@@ -6,17 +6,19 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
 import { useAuth } from '@/contexts/AuthContext';
 import type { Query } from '@/src/generated/graphql/types';
-type RecommendationsBySceneQuery = Pick<Query, 'recommendationsByScene'>;
+type RecommendationsBySceneQuery = Pick<Query, 'recommendationsByScene'>
+type RecommendationItem = NonNullable<RecommendationsBySceneQuery['recommendationsByScene']>[number]
+type AppColors = typeof Colors.light
 import { router } from 'expo-router';
 
 interface RelatedProductsProps {
   productId: number;
   userId?: number;
   scene?: string;
-  colors: any;
+  colors: AppColors;
 }
 
-function LoadingState({ colors }: { colors: any }) {
+function LoadingState({ colors }: { colors: AppColors }) {
   return (
     <View style={styles.centerContent}>
       <ActivityIndicator size="small" color={colors.primary} />
@@ -24,7 +26,7 @@ function LoadingState({ colors }: { colors: any }) {
   );
 }
 
-function EmptyState({ colors }: { colors: any }) {
+function EmptyState({ colors }: { colors: AppColors }) {
   const { t } = useTranslation();
   return (
     <View style={styles.centerContent}>
@@ -35,7 +37,7 @@ function EmptyState({ colors }: { colors: any }) {
   );
 }
 
-function CardContent({ item, productIdNum, colors }: { item: any; productIdNum: number; colors: any }) {
+function CardContent({ item, productIdNum, colors }: { item: RecommendationItem; productIdNum: number; colors: AppColors }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const cardWidth = (width - 50) / 2;
@@ -58,13 +60,13 @@ function CardContent({ item, productIdNum, colors }: { item: any; productIdNum: 
   );
 }
 
-function RecommendationCard({ item, colors }: { item: any; colors: any }) {
+function RecommendationCard({ item, colors }: { item: RecommendationItem; colors: AppColors }) {
   const { width } = useWindowDimensions();
   const { t } = useTranslation();
   const cardWidth = (width - 50) / 2;
-  const productIdNum = Number(item?.productId ?? 0);
+  const productIdNum = Number(item.productId ?? 0);
   const handlePress = () => {
-    if (item?.id) recommendationHooks.markClicked(Number(item.id)).catch(() => {});
+    if (item.id) recommendationHooks.markClicked(Number(item.id)).catch(() => {});
     router.push({ pathname: '/product/[id]', params: { id: productIdNum } });
   };
   return (
@@ -72,17 +74,17 @@ function RecommendationCard({ item, colors }: { item: any; colors: any }) {
       style={[styles.card, { width: cardWidth, backgroundColor: colors.background }]}
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={item?.productName ?? item?.name ?? t('home.product.related.title')}
+      accessibilityLabel={item.reason ?? t('home.product.related.title')}
     >
       <CardContent item={item} productIdNum={productIdNum} colors={colors} />
     </TouchableOpacity>
   );
 }
 
-function RecommendationList({ items, colors }: { items: any[]; colors: any }) {
+function RecommendationList({ items, colors }: { items: RecommendationItem[]; colors: AppColors }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollList}>
-      {items.map((item: any, index: number) => (
+      {items.map((item, index) => (
         <RecommendationCard key={item?.id ?? index} item={item} colors={colors} />
       ))}
     </ScrollView>
@@ -90,7 +92,7 @@ function RecommendationList({ items, colors }: { items: any[]; colors: any }) {
 }
 
 function useRecommendations(userId: number | null, scene: string) {
-  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -102,7 +104,7 @@ function useRecommendations(userId: number | null, scene: string) {
     let mounted = true;
     setLoading(true);
     recommendationHooks.getRecommendationsByScene(userId, scene, 10)
-      .then((data) => { if (mounted) setRecommendations((data as any)?.recommendationsByScene ?? []); })
+      .then((data) => { if (mounted) setRecommendations(data.recommendationsByScene ?? []); })
       .catch(() => { if (mounted) setRecommendations([]); })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
@@ -111,7 +113,7 @@ function useRecommendations(userId: number | null, scene: string) {
   return { recommendations, loading };
 }
 
-function RelatedProductsHeader({ colors, t }: { colors: any; t: (key: string) => string }) {
+function RelatedProductsHeader({ colors, t }: { colors: AppColors; t: (key: string) => string }) {
   return (
     <View style={styles.header}>
       <View style={styles.headerLine} />
@@ -125,8 +127,8 @@ function RelatedProductsHeader({ colors, t }: { colors: any; t: (key: string) =>
 
 function RelatedContent({ loading, recommendations, colors }: {
   loading: boolean;
-  recommendations: any[];
-  colors: any;
+  recommendations: RecommendationItem[];
+  colors: AppColors;
 }) {
   if (loading) return <LoadingState colors={colors} />;
   if (recommendations.length === 0) return <EmptyState colors={colors} />;
