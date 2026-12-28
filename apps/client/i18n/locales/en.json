@@ -17,7 +17,8 @@
     },
     "ok": "OK",
     "no_more_data": "No more data",
-    "back": "Back"
+    "back": "Back",
+    "more": "More"
   },
   "auth": {
     "login_title": "Login",
