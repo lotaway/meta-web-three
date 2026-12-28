@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Delete, View } from '@element-plus/icons-vue'
+import { Search, Refresh } from '@element-plus/icons-vue'
 import type { TabPaneName } from 'element-plus'
 import {
   getCollectionListAPI,
@@ -14,10 +14,6 @@ import {
   deleteAttentionAPI,
   updateCommentStatusAPI,
   deleteCommentAPI,
-  batchDeleteCollectionsAPI,
-  batchDeleteHistoriesAPI,
-  batchDeleteAttentionsAPI,
-  batchDeleteCommentsAPI,
   type ProductCollection,
   type ReadHistory,
   type BrandAttention,
