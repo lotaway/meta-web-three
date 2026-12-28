@@ -349,7 +349,7 @@ const getStatusType = (status: string): StatusTagType => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" title="Create Forecast" width="500px">
+    <el-dialog v-model="dialogVisible" title="Create Forecast" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="120px">
         <el-form-item label="SKU Code" required>
           <el-input v-model="formData.skuCode" placeholder="Enter SKU code" />
@@ -373,7 +373,7 @@ const getStatusType = (status: string): StatusTagType => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="modelDialogVisible" title="Create Forecast Model" width="500px">
+    <el-dialog v-model="modelDialogVisible" title="Create Forecast Model" width="min(500px, calc(100vw - 32px))">
       <el-form :model="modelFormData" label-width="120px">
         <el-form-item label="Model Name" required>
           <el-input v-model="modelFormData.modelName" placeholder="Enter model name" />
