@@ -8,7 +8,7 @@
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.scheduleNo')" prop="scheduleNo">
-              <el-input v-model="form.scheduleNo" :disabled="isEdit" />
+              <el-input v-model="form.scheduleNo" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :span="12">
