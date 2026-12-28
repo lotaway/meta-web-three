@@ -198,7 +198,7 @@ const handleEnable = async (row: DefectCode) => {
     await enableDefectCodeAPI(row.id!)
     ElMessage.success(t('mes.qc.defectCode.enableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.defectCode.enableFailed'))
     }
@@ -215,7 +215,7 @@ const handleDisable = async (row: DefectCode) => {
     await disableDefectCodeAPI(row.id!)
     ElMessage.success(t('mes.qc.defectCode.disableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.defectCode.disableFailed'))
     }
@@ -232,7 +232,7 @@ const handleDelete = async (row: DefectCode) => {
     await deleteDefectCodeAPI(row.id!)
     ElMessage.success(t('mes.qc.defectCode.deleteSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.defectCode.deleteFailed'))
     }
