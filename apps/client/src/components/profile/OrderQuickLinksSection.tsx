@@ -4,9 +4,10 @@ import { useRouter, type Href } from 'expo-router'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useTranslation } from 'react-i18next'
 import type { IconSymbolName } from '@/components/ui/IconSymbol'
+import { Colors } from '@/constants/Colors'
 
 interface OrderQuickLinksSectionProps {
-  colors: typeof import('@/constants/Colors').Colors.light
+  colors: typeof Colors.light
   isAuthenticated: boolean
   router: ReturnType<typeof useRouter>
 }
@@ -30,7 +31,7 @@ function buildOrderStatusLinks(
     { label: t('profile.orders.unpaid'), icon: 'creditcard', action: navigate('/orders?status=unpaid') },
     { label: t('profile.orders.undelivered'), icon: 'shippingbox', action: navigate('/orders?status=undelivered') },
     { label: t('profile.orders.refund'), icon: 'arrow.counterclockwise', action: navigate('/orders?status=refund') },
-  ]
+  ] as const
 }
 
 function OrderLinksHeader({ colors, t, onSeeAll }: { colors: typeof import('@/constants/Colors').Colors.light; t: (key: string) => string; onSeeAll: () => void }) {
