@@ -204,9 +204,9 @@ const fetchOpportunities = async () => {
     const res = await listOpportunities({ ...queryParams, page: page.value, pageSize: pageSize.value })
     opportunities.value = res.data.records
     total.value = res.data.total
-  } catch (e) {
-    console.error('Failed to fetch opportunities:', e)
-    ElMessage.error('Failed to load opportunities')
+  } catch (error: unknown) {
+    console.error('Failed to fetch opportunities:', error)
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
