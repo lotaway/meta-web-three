@@ -1,5 +1,6 @@
 package com.metaweb.datasource.pipeline.consumer;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metaweb.datasource.pipeline.model.OrderEvent;
 import com.metaweb.datasource.pipeline.service.EtlService;
@@ -34,18 +35,31 @@ public class OrderEventConsumer {
             }
             ack.acknowledge();
             log.info("Successfully processed {} order events", records.size());
-        } catch (Exception e) {
-            log.error("Batch processing failed for order events", e);
-            throw e;
+        } catch (Exception error) {
+            log.error("Batch processing failed for order events", error);
+            throw error;
         }
     }
 
     private void processSingleEvent(ConsumerRecord<String, String> record) {
+        OrderEvent event;
         try {
-            OrderEvent event = objectMapper.readValue(record.value(), OrderEvent.class);
-            etlService.processOrderEvent(event);
-        } catch (Exception e) {
-            log.error("Failed to process order event: {}", record.value(), e);
+            event = objectMapper.readValue(record.value(), OrderEvent.class);
+        } catch (JsonProcessingException error) {
+            throw invalidEvent(record, error);
         }
+        if (event == null || event.getEventId() == null || event.getEventId().isBlank()
+            || event.getEventType() == null || event.getEventType().isBlank()
+            || event.getEventTime() == null) {
+            throw invalidEvent(record, null);
+        }
+        etlService.processOrderEvent(event);
+    }
+
+    private IllegalArgumentException invalidEvent(ConsumerRecord<String, String> record, Throwable cause) {
+        return new IllegalArgumentException(
+            "Invalid order event at partition " + record.partition() + " offset " + record.offset(),
+            cause
+        );
     }
 }
