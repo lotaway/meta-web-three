@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { useUserStore } from '@/stores/user'
 import type { Alert, DigitalTwinDevice, ProductionLine, StatsSummary, Workshop } from '@/apis/digitalTwin'
 import {
@@ -202,23 +202,39 @@ export function useDigitalTwinEvents(
     applyEventStats(parsed)
   }
 
+  function scheduleReconnect() {
+    if (!active || reconnectTimer) return
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null
+      connect()
+    }, 3000)
+  }
+
   function connect() {
     if (!active || socket?.readyState === WebSocket.OPEN || socket?.readyState === WebSocket.CONNECTING) return
     const token = userStore.userInfo.token
     if (!token) return
 
-    const currentSocket = new WebSocket(buildWsUrl(token))
+    let currentSocket: WebSocket
+    try {
+      currentSocket = new WebSocket(buildWsUrl(token))
+    } catch (error: unknown) {
+      console.error('Failed to create digital twin WebSocket:', error)
+      scheduleReconnect()
+      return
+    }
     socket = currentSocket
     currentSocket.onopen = () => {
       if (socket === currentSocket) connected.value = true
     }
-    currentSocket.onmessage = (msg) => handleMessage(String(msg.data))
+    currentSocket.onmessage = (msg) => {
+      if (socket === currentSocket) handleMessage(String(msg.data))
+    }
     currentSocket.onclose = () => {
-      if (socket === currentSocket) {
-        socket = null
-        connected.value = false
-      }
-      if (active) reconnectTimer = setTimeout(connect, 3000)
+      if (socket !== currentSocket) return
+      socket = null
+      connected.value = false
+      scheduleReconnect()
     }
     currentSocket.onerror = () => currentSocket.close()
   }
@@ -232,6 +248,16 @@ export function useDigitalTwinEvents(
     connected.value = false
     currentSocket?.close()
   }
+
+  watch(() => userStore.userInfo.token, token => {
+    if (reconnectTimer) clearTimeout(reconnectTimer)
+    reconnectTimer = null
+    const previousSocket = socket
+    socket = null
+    connected.value = false
+    previousSocket?.close()
+    if (token && active) connect()
+  })
 
   onMounted(connect)
   onBeforeUnmount(disconnect)
