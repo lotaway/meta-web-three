@@ -14,7 +14,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class WarehouseStockOutEvent extends BaseEvent {
     private Long warehouseId;
-        private String skuCode;
-        private Integer quantity;
-        private String orderNo;
+    private String skuCode;
+    private Integer quantity;
+    private String orderNo;
 }
