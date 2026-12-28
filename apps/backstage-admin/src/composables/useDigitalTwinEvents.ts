@@ -1,8 +1,11 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { useUserStore } from '@/stores/user'
-import type { Alert, DigitalTwinDevice, StatsSummary } from '@/apis/digitalTwin'
+import type { Alert, DigitalTwinDevice, ProductionLine, StatsSummary, Workshop } from '@/apis/digitalTwin'
 import {
   applyAlertCreated,
+  applyDeviceRegistered,
+  applyWorkshopCreated,
+  applyProductionLineCreated,
   applyAlertAcknowledged,
   applyAlertResolved,
   applyDevicePositionUpdated,
@@ -17,6 +20,9 @@ import {
   type AlertCreatedData,
   type AlertResolvedData,
   type DevicePositionUpdatedData,
+  type DeviceRegisteredData,
+  type ProductionLineCreatedData,
+  type WorkshopCreatedData,
   type DeviceStatusChangedData,
   type ProductionOutputData,
 } from '@/utils/digitalTwinEvents'
@@ -39,6 +45,34 @@ function isDigitalTwinEvent(value: unknown): value is DigitalTwinEvent<Record<st
     && typeof value.data.eventType === 'string'
     && typeof value.data.timestamp === 'number'
     && Number.isFinite(value.data.timestamp)
+}
+
+function isDeviceRegisteredEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<DeviceRegisteredData> {
+  const data = event.data
+  return event.type === DigitalTwinEventType.DEVICE_REGISTERED
+    && typeof data.id === 'number'
+    && ['deviceCode', 'deviceName', 'deviceType', 'workshopId', 'productionLineId', 'status', 'lastHeartbeat', 'source', 'createdAt', 'updatedAt'].every(key => typeof data[key] === 'string')
+    && ['positionX', 'positionY', 'positionZ', 'rotation', 'efficiency'].every(key => typeof data[key] === 'number')
+    && (data.source === 'REAL' || data.source === 'DEMO')
+}
+
+function isWorkshopCreatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<WorkshopCreatedData> {
+  return event.type === DigitalTwinEventType.WORKSHOP_CREATED
+    && typeof event.data.id === 'number'
+    && typeof event.data.workshopCode === 'string'
+    && typeof event.data.workshopName === 'string'
+    && typeof event.data.description === 'string'
+    && typeof event.data.createdAt === 'string'
+}
+
+function isProductionLineCreatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<ProductionLineCreatedData> {
+  return event.type === DigitalTwinEventType.PRODUCTION_LINE_CREATED
+    && typeof event.data.id === 'number'
+    && typeof event.data.lineCode === 'string'
+    && typeof event.data.lineName === 'string'
+    && typeof event.data.workshopId === 'string'
+    && typeof event.data.capacity === 'number'
+    && typeof event.data.createdAt === 'string'
 }
 
 function isDeviceStatusChangedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<DeviceStatusChangedData> {
@@ -93,6 +127,8 @@ function isProductionOutputEvent(event: DigitalTwinEvent<Record<string, unknown>
 
 export function useDigitalTwinEvents(
   devices: Ref<DigitalTwinDevice[]>,
+  workshops: Ref<Workshop[]>,
+  lines: Ref<ProductionLine[]>,
   alerts: Ref<Alert[]>,
   stats: Ref<StatsSummary>,
 ) {
@@ -113,10 +149,16 @@ export function useDigitalTwinEvents(
     if (!isDigitalTwinEvent(parsed) || isStaleEvent(parsed, dedup)) return
     dedup = nextDedupState(parsed, dedup)
 
-    if (isDeviceStatusChangedEvent(parsed)) {
+    if (isDeviceRegisteredEvent(parsed)) {
+      devices.value = applyDeviceRegistered(parsed, devices.value)
+    } else if (isDeviceStatusChangedEvent(parsed)) {
       devices.value = applyDeviceStatusChanged(parsed, devices.value)
     } else if (isDevicePositionUpdatedEvent(parsed)) {
       devices.value = applyDevicePositionUpdated(parsed, devices.value)
+    } else if (isWorkshopCreatedEvent(parsed)) {
+      workshops.value = applyWorkshopCreated(parsed, workshops.value)
+    } else if (isProductionLineCreatedEvent(parsed)) {
+      lines.value = applyProductionLineCreated(parsed, lines.value)
     } else if (isAlertAcknowledgedEvent(parsed)) {
       alerts.value = applyAlertAcknowledged(parsed, alerts.value)
     } else if (isAlertResolvedEvent(parsed)) {
