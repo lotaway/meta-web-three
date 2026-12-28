@@ -62,6 +62,7 @@ function reportBusinessError(res: CommonResult<unknown>, code: string): void {
 
 service.interceptors.response.use(
   (response: AxiosResponse) => {
+    if (response.config.responseType === 'blob' || response.config.responseType === 'arraybuffer') return response
     const res = response.data as CommonResult<unknown>
     const code = String(res.code)
     if (code === '0000') {
@@ -76,6 +77,10 @@ service.interceptors.response.use(
     return Promise.reject(error)
   },
 )
+
+export function downloadBlob(config: AxiosRequestConfig): Promise<Blob> {
+  return service.request<Blob>({ ...config, responseType: 'blob' }).then(response => response.data)
+}
 
 function http<T = unknown>(config: AxiosRequestConfig): Promise<CommonResult<T>> {
   return service.request<CommonResult<T>>(config).then(response => response.data)
