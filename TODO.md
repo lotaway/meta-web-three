@@ -192,6 +192,7 @@
 - 已修复（admin/reporting）：二进制响应绕过 JSON envelope 拦截逻辑，新增 `downloadBlob` 返回真实 Blob；三个财务报表导出不再将 CommonResult 强制断言成 Blob。
 - 已修复（admin/reporting）：报表 composable 恢复完整状态/动作导出，页面重新绑定所有查询、子 Tab、加载状态、报表数据、格式化和导出方法；同时移除 SFC 中重复的 script setup 开标签。
 - 已重构（admin/reporting）：三类报表查询统一通过泛型 `loadReport` 处理校验、loading、响应和错误；三类导出统一走 `exportReport`/`downloadBlob`，消除重复流程并将函数拆短。
+- 已修复：报表 API 查询不再重复包裹 `CommonResult`，三类 Excel 导出统一使用真正返回 `Blob` 的 `downloadBlob`，避免将 `CommonResult<Blob>` 错当作 Blob。
 - 已重构（admin/digital-twin）：WebSocket 消息从 unknown 解析并校验事件元数据及各事件 payload，再调用对应 reducer；移除两个不安全的双重类型断言。
 - 已重构（admin/MES traceability）：追溯链空状态将 root 正确建模为 `TraceRecord | null`，移除通过 `null as unknown as TraceRecord` 构造的伪值。
 - 已修复（admin/SFC）：再次全仓扫描发现 payment、cash/plan、warehouse、settlement、recommendation、blockchain/wallet、PMS ProductAttrDetail 七个 Vue SFC 的 `<script setup>` 起始标签重复，已逐一移除重复标签；reporting 页面此前也已修复同类问题。未执行构建验证。
