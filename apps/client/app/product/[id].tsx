@@ -247,9 +247,8 @@ interface ProductDetailContentProps extends ProductDetailLogic {
 function ProductDetailReadyView(props: ProductDetailContentProps) {
   const { colors, t, contentWidth, productDetails, flashInfo, skuSelectorVisible, skuActionType, handleOpenSKU, handleSKUConfirm } = props;
   const productImages = getProductImages(productDetails);
-  const detailWithSku = productDetails as ProductDetailVM & { specs?: SpecGroup[]; skus?: SKUInfo[] };
-  const mockSpecs: SpecGroup[] = detailWithSku?.specs || getDefaultSpecs();
-  const mockSKUs: SKUInfo[] = detailWithSku?.skus || [];
+  const mockSpecs = getDefaultSpecs();
+  const mockSKUs: SKUInfo[] = [];
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('home.product.detail_title'), headerTransparent: true, headerTitle: '' }} />
