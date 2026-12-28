@@ -203,6 +203,10 @@ export default {
     },
     returnReasonManagement: {
       reasonType: '原因类型',
+      sort: '排序',
+      enabled: '是否可用',
+      createdAt: '添加时间',
+      actions: '操作',
       batchOperation: '批量操作',
       addTitle: '添加退货原因',
       editTitle: '编辑退货原因',
