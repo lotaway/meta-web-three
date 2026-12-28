@@ -14,25 +14,33 @@ import com.metawebthree.order.domain.model.OutboxEventDO;
 @Mapper
 public interface OutboxEventMapper extends BaseMapper<OutboxEventDO> {
 
-    @Select("SELECT * FROM tb_outbox_event "
-            + "WHERE status = 'PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= #{now}) "
+    @Select("SELECT * FROM tb_outbox_event WHERE aggregate_type = 'ORDER' "
+            + "AND ((status = 'PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= #{now})) "
+            + "OR (status = 'SENDING' AND updated_at <= #{staleBefore})) "
             + "ORDER BY id ASC LIMIT #{limit}")
-    List<OutboxEventDO> findPending(@Param("now") LocalDateTime now, @Param("limit") int limit);
+    List<OutboxEventDO> findPending(
+        @Param("now") LocalDateTime now,
+        @Param("staleBefore") LocalDateTime staleBefore,
+        @Param("limit") int limit
+    );
 
-    /**
-     * Atomically claim a pending row so that only one relay instance delivers it.
-     */
     @Update("UPDATE tb_outbox_event SET status = 'SENDING', updated_at = #{now} "
-            + "WHERE id = #{id} AND status = 'PENDING'")
-    int claimPending(@Param("id") Long id, @Param("now") LocalDateTime now);
+            + "WHERE id = #{id} AND aggregate_type = 'ORDER' "
+            + "AND ((status = 'PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= #{now})) "
+            + "OR (status = 'SENDING' AND updated_at <= #{staleBefore}))")
+    int claimPending(
+        @Param("id") Long id,
+        @Param("now") LocalDateTime now,
+        @Param("staleBefore") LocalDateTime staleBefore
+    );
 
     @Update("UPDATE tb_outbox_event SET status = 'SENT', updated_at = #{now} "
-            + "WHERE id = #{id} AND status = 'SENDING'")
+            + "WHERE id = #{id} AND aggregate_type = 'ORDER' AND status = 'SENDING'")
     int markSent(@Param("id") Long id, @Param("now") LocalDateTime now);
 
-    @Update("UPDATE tb_outbox_event SET status = #{status}, attempts = attempts + 1, "
+    @Update("UPDATE tb_outbox_event SET status = #{status}, attempts = COALESCE(attempts, 0) + 1, "
             + "last_error = #{error}, next_attempt_at = #{nextAttemptAt}, updated_at = #{now} "
-            + "WHERE id = #{id} AND status = 'SENDING'")
+            + "WHERE id = #{id} AND aggregate_type = 'ORDER' AND status = 'SENDING'")
     int markAttemptFailed(@Param("id") Long id,
             @Param("status") String status,
             @Param("error") String error,
