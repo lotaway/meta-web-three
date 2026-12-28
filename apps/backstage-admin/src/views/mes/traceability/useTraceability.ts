@@ -1,5 +1,5 @@
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   getTraceRecordListAPI,
@@ -22,6 +22,9 @@ const { t } = useI18n()
 const activeTab = ref('records')
 const listLoading = ref(false)
 const chainLoading = ref(false)
+let disposed = false
+let listRequestId = 0
+let chainRequestId = 0
 
 const listQuery = ref({
   traceCode: '',
@@ -89,6 +92,8 @@ function formatDateTime(dateStr: string) {
 }
 
 async function getList() {
+  if (disposed) return
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const params: { productCode?: string; batchNo?: string; workOrderNo?: string; sn?: string } = {}
@@ -96,11 +101,14 @@ async function getList() {
     if (listQuery.value.productCode) params.productCode = listQuery.value.productCode
     if (listQuery.value.sn) params.sn = listQuery.value.sn
     const res = await getTraceRecordListAPI(params)
-    recordList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.traceability.loadFailed'))
+    if (!disposed && requestId === listRequestId) recordList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load trace records:', error)
+      ElMessage.error(t('mes.traceability.loadFailed'))
+    }
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -146,7 +154,8 @@ async function submitCreate() {
     ElMessage.success(t('mes.traceability.createSuccess'))
     createDialogVisible.value = false
     getList()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to create trace record:', error)
     ElMessage.error(t('common.submitFailed'))
   } finally {
     createSubmitting.value = false
@@ -160,8 +169,11 @@ async function handleDelete(row: TraceRecord) {
     await deleteTraceRecordAPI(row.id!)
     ElMessage.success(t('mes.traceability.deleteSuccess'))
     getList()
-  } catch (error) {
-    if (error !== 'cancel') ElMessage.error(t('common.operationFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete trace record:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
@@ -180,14 +192,18 @@ async function handleChainQuery() {
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
+  const requestId = ++chainRequestId
   chainLoading.value = true
   try {
     const res = await getTraceChainAPI(chainQuery.value.traceCode)
-    chainResult.value = res.data
-  } catch {
-    chainError.value = t('mes.traceability.traceChainQueryFailed')
+    if (!disposed && requestId === chainRequestId) chainResult.value = res.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === chainRequestId) {
+      console.error('Failed to query trace chain:', error)
+      chainError.value = t('mes.traceability.traceChainQueryFailed')
+    }
   } finally {
-    chainLoading.value = false
+    if (!disposed && requestId === chainRequestId) chainLoading.value = false
   }
 }
 
@@ -199,14 +215,18 @@ async function handleForwardChain() {
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
+  const requestId = ++chainRequestId
   chainLoading.value = true
   try {
     const res = await forwardTraceAPI(chainQuery.value.traceCode)
-    forwardList.value = res.data || []
-  } catch {
-    chainError.value = t('mes.traceability.forwardTraceFailed')
+    if (!disposed && requestId === chainRequestId) forwardList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === chainRequestId) {
+      console.error('Failed to query forward trace:', error)
+      chainError.value = t('mes.traceability.forwardTraceFailed')
+    }
   } finally {
-    chainLoading.value = false
+    if (!disposed && requestId === chainRequestId) chainLoading.value = false
   }
 }
 
@@ -218,14 +238,18 @@ async function handleBackwardChain() {
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
   }
+  const requestId = ++chainRequestId
   chainLoading.value = true
   try {
     const res = await backwardTraceAPI(chainQuery.value.traceCode)
-    backwardList.value = res.data || []
-  } catch {
-    chainError.value = t('mes.traceability.backwardTraceFailed')
+    if (!disposed && requestId === chainRequestId) backwardList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === chainRequestId) {
+      console.error('Failed to query backward trace:', error)
+      chainError.value = t('mes.traceability.backwardTraceFailed')
+    }
   } finally {
-    chainLoading.value = false
+    if (!disposed && requestId === chainRequestId) chainLoading.value = false
   }
 }
 
@@ -235,6 +259,12 @@ async function handleFullChain() {
 
 onMounted(() => {
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  chainRequestId += 1
 })
 
   return {
