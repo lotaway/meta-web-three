@@ -62,13 +62,12 @@ const getList = async () => {
   listLoading.value = true
   try {
     const response = await getAfterSaleListAPI(listQuery.value)
-    listLoading.value = false
-    const data = response.data as any
-    list.value = data?.data || []
-    total.value = data?.total || 0
+    list.value = response.data.data || []
+    total.value = response.data.total || 0
   } catch (error) {
-    listLoading.value = false
     ElMessage.error('Failed to load after-sale list')
+  } finally {
+    listLoading.value = false
   }
 }
 
