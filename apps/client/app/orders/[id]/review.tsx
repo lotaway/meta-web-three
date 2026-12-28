@@ -56,8 +56,8 @@ async function submitComment(
     Alert.alert('成功', '评价提交成功', [
       { text: '确定', onPress: () => routerInstance.back() },
     ])
-  } catch (error: any) {
-    Alert.alert('错误', error.message || '评价提交失败')
+  } catch (error: unknown) {
+    Alert.alert('错误', error instanceof Error ? error.message : '评价提交失败')
   } finally {
     setSubmitting(false)
   }
