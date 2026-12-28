@@ -60,7 +60,7 @@ async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefu
   } catch (error: unknown) {
     if (isCurrent()) {
       console.error('Failed to load order:', error)
-      Alert.alert(t('common.error'), t('refundPage.loadOrderFailed'))
+      Alert.alert(t('common.error'), t('refund.loadOrderFailed'))
     }
   } finally {
     if (isCurrent()) setLoading(false)
@@ -90,18 +90,24 @@ async function loadHistoryData(orderId: number | null, setRefundHistory: SetHist
   } catch (error: unknown) {
     if (isCurrent()) {
       console.error('Failed to load refund history:', error)
-      Alert.alert(t('common.error'), t('refundPage.loadHistoryFailed'))
+      Alert.alert(t('common.error'), t('refund.loadHistoryFailed'))
     }
   }
 }
 
 async function requestPhotoPermission(t: Translate): Promise<boolean> {
-  const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
-  if (!permissionResult.granted) {
-    Alert.alert(t('common.error'), t('refundPage.photoPermissionRequired'))
+  try {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permissionResult.granted) {
+      Alert.alert(t('common.error'), t('refund.photo_permission_required'))
+      return false
+    }
+    return true
+  } catch (error: unknown) {
+    console.error('Failed to request photo library permission:', error)
+    Alert.alert(t('common.error'), t('refund.photo_permission_failed'))
     return false
   }
-  return true
 }
 
 async function pickProofImage(
@@ -110,29 +116,34 @@ async function pickProofImage(
   t: Translate
 ): Promise<void> {
   if (proofImages.length >= 5) {
-    Alert.alert(t('common.error'), t('refundPage.maxProofImages'))
+    Alert.alert(t('common.error'), t('refund.max_proof_images'))
     return
   }
   if (!(await requestPhotoPermission(t))) return
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsEditing: false,
-    quality: 0.8,
-  })
-  if (!result.canceled && result.assets.length > 0) {
-    setProofImages(prev => [...prev, result.assets[0].uri])
+  try {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: false,
+      quality: 0.8,
+    })
+    if (!result.canceled && result.assets.length > 0) {
+      setProofImages(prev => [...prev, result.assets[0].uri])
+    }
+  } catch (error: unknown) {
+    console.error('Failed to open photo library:', error)
+    Alert.alert(t('common.error'), t('refund.image_picker_failed'))
   }
 }
 
 function getReasonText(reasonId: number | null, t: Translate) {
   const reasons = [
-    t('refundPage.reasonQuality'),
-    t('refundPage.reasonMismatch'),
-    t('refundPage.reasonShippingDelay'),
-    t('refundPage.reasonSevenDay'),
-    t('refundPage.reasonOther'),
+    t('refund.reasonQuality'),
+    t('refund.reasonMismatch'),
+    t('refund.reasonShippingDelay'),
+    t('refund.reasonSevenDay'),
+    t('refund.reasonOther'),
   ]
-  return reasonId != null ? reasons[reasonId] || t('refundPage.reasonOther') : t('refundPage.reasonOther')
+  return reasonId != null ? reasons[reasonId] || t('refund.reasonOther') : t('refund.reasonOther')
 }
 
 function buildRefundPayload(
@@ -161,7 +172,7 @@ async function callRefundApi(orderId: number, payload: ReturnType<typeof buildRe
 
 function showSubmitSuccess(router: AppRouter, t: Translate) {
   Alert.alert(t('common.success'), t('refund.submit_success'), [
-    { text: t('common.confirm'), onPress: () => router.back() },
+    { text: t('common.ok'), onPress: () => router.back() },
   ])
 }
 
@@ -179,10 +190,10 @@ interface RefundSubmitContext {
 
 function isRefundInputValid(ctx: RefundSubmitContext): boolean {
   if (!ctx.orderId) {
-    Alert.alert(ctx.t('common.error'), ctx.t('refundPage.invalidOrder'))
+    Alert.alert(ctx.t('common.error'), ctx.t('refund.invalidOrder'))
     return false
   }
-  if (!ctx.selectedReason) {
+  if (ctx.selectedReason === null) {
     Alert.alert(ctx.t('common.error'), ctx.t('refund.reason_required'))
     return false
   }
