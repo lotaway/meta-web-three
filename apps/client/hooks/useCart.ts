@@ -69,7 +69,7 @@ export function useCart(): UseCartResult {
   const addItem = useCallback(async (item: CartItemDTO) => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
-    if (!isCurrentUser()) return 0
+    if (!isCurrentUser()) throw new ApiError('Cart account changed', ErrorCodes.USER_TOKEN_INVALID, 401)
     setLoading(true)
     setError(null)
     try {
@@ -94,7 +94,7 @@ export function useCart(): UseCartResult {
   const updateQuantity = useCallback(async (id: number, quantity: number) => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
-    if (!isCurrentUser()) return 0
+    if (!isCurrentUser()) throw new ApiError('Cart account changed', ErrorCodes.USER_TOKEN_INVALID, 401)
     setLoading(true)
     setError(null)
     try {
@@ -117,7 +117,7 @@ export function useCart(): UseCartResult {
   const removeItems = useCallback(async (ids: number[]) => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
-    if (!isCurrentUser()) return 0
+    if (!isCurrentUser()) throw new ApiError('Cart account changed', ErrorCodes.USER_TOKEN_INVALID, 401)
     setLoading(true)
     setError(null)
     try {
@@ -139,7 +139,7 @@ export function useCart(): UseCartResult {
   const clearCart = useCallback(async () => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
-    if (!isCurrentUser()) return 0
+    if (!isCurrentUser()) throw new ApiError('Cart account changed', ErrorCodes.USER_TOKEN_INVALID, 401)
     setLoading(true)
     setError(null)
     try {
