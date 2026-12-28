@@ -11,6 +11,7 @@ import {
   orderDeleteByIdsAPI
 } from '@/apis/order'
 import type { OmsOrder, OmsOrderDetail, OmsReceiverInfoParam } from '@/types/order'
+import { getErrorMessage } from '@/utils/errorBoundary'
 
 export function useOrderDetail() {
   const { t } = useI18n()
@@ -160,12 +161,22 @@ export function useOrderDetail() {
     type: 'warning'
   })
 
+  const handleActionError = (error: unknown) => {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    }
+  }
+
   const handleUpdateReceiverInfo = async () => {
-    await confirmAction(t('oms.order.detail.msgModifyReceiverConfirm'))
-    await orderUpdateReceiverInfoAPI(receiverInfo.value)
-    receiverDialogVisible.value = false
-    ElMessage.success(t('oms.order.detail.msgModifySuccess'))
-    await refreshOrder()
+    try {
+      await confirmAction(t('oms.order.detail.msgModifyReceiverConfirm'))
+      await orderUpdateReceiverInfoAPI(receiverInfo.value)
+      receiverDialogVisible.value = false
+      ElMessage.success(t('oms.order.detail.msgModifySuccess'))
+      await refreshOrder()
+    } catch (error: unknown) {
+      handleActionError(error)
+    }
   }
 
   const showUpdateMoneyDialog = () => {
@@ -179,11 +190,15 @@ export function useOrderDetail() {
   }
 
   const handleUpdateMoneyInfo = async () => {
-    await confirmAction(t('oms.order.detail.msgModifyMoneyConfirm'))
-    await orderUpdateMoneyInfoAPI(moneyInfo.value)
-    moneyDialogVisible.value = false
-    ElMessage.success(t('oms.order.detail.msgModifySuccess'))
-    await refreshOrder()
+    try {
+      await confirmAction(t('oms.order.detail.msgModifyMoneyConfirm'))
+      await orderUpdateMoneyInfoAPI(moneyInfo.value)
+      moneyDialogVisible.value = false
+      ElMessage.success(t('oms.order.detail.msgModifySuccess'))
+      await refreshOrder()
+    } catch (error: unknown) {
+      handleActionError(error)
+    }
   }
 
   const showCloseOrderDialog = () => {
@@ -199,7 +214,7 @@ export function useOrderDetail() {
       ElMessage.success(t('oms.order.detail.msgCloseSuccess'))
       await refreshOrder()
     } catch (error: unknown) {
-      if (error !== 'cancel') console.error('Failed to close order:', error)
+      handleActionError(error)
     }
   }
 
@@ -209,11 +224,15 @@ export function useOrderDetail() {
   }
 
   const handleMarkOrder = async () => {
-    await confirmAction(t('oms.order.detail.msgMarkOrderConfirm'))
-    await orderUpdateNoteAPI({ id: markInfo.value.id, note: markInfo.value.note, status: order.value.status })
-    markOrderDialogVisible.value = false
-    ElMessage.success(t('oms.order.detail.msgMarkSuccess'))
-    await refreshOrder()
+    try {
+      await confirmAction(t('oms.order.detail.msgMarkOrderConfirm'))
+      await orderUpdateNoteAPI({ id: markInfo.value.id, note: markInfo.value.note, status: order.value.status })
+      markOrderDialogVisible.value = false
+      ElMessage.success(t('oms.order.detail.msgMarkSuccess'))
+      await refreshOrder()
+    } catch (error: unknown) {
+      handleActionError(error)
+    }
   }
 
   const handleDeleteOrder = async () => {
@@ -223,7 +242,7 @@ export function useOrderDetail() {
       ElMessage.success({ message: t('oms.order.detail.msgDeleteSuccess'), duration: 1000 })
       router.back()
     } catch (error: unknown) {
-      if (error !== 'cancel') console.error('Failed to delete order:', error)
+      handleActionError(error)
     }
   }
 
