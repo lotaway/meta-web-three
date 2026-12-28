@@ -105,7 +105,7 @@ function LoadingView({ colors, handleBack }: { colors: AppColors; handleBack: ()
         <TouchableOpacity accessibilityRole="button" style={styles.backBtn} onPress={handleBack} accessibilityLabel={t('auth.back')}>
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>品牌详情</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>{t('brand.title')}</Text>
         <View style={styles.headerRight} />
       </View>
       <View style={styles.center}>
@@ -123,11 +123,11 @@ function BrandNotFound({ colors, handleBack }: { colors: AppColors; handleBack: 
         <TouchableOpacity accessibilityRole="button" style={styles.backBtn} onPress={handleBack} accessibilityLabel={t('auth.back')}>
           <IconSymbol name="chevron.left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>品牌详情</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>{t('brand.title')}</Text>
         <View style={styles.headerRight} />
       </View>
       <View style={styles.center}>
-        <Text style={{ color: colors.textSecondary }}>品牌不存在</Text>
+        <Text style={{ color: colors.textSecondary }}>{t('brand.not_found')}</Text>
       </View>
     </SafeAreaView>
   );
@@ -162,7 +162,7 @@ function BrandStorySection({ brand, colors }: { brand: Brand; colors: AppColors 
   if (!brand.story) return null;
   return (
     <>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>品牌故事</Text>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('brand.story')}</Text>
       <View style={[styles.storyCard, { backgroundColor: colors.card }]}>
         <Text style={[styles.storyText, { color: colors.textSecondary }]}>{brand.story}</Text>
       </View>
@@ -186,7 +186,7 @@ function RelatedProductsSection({ products, colors, navigateToProduct }: { produ
   if (products.length === 0) return null;
   return (
     <>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>相关商品</Text>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('brand.related_products')}</Text>
       <View style={styles.productGrid}>
         {products.map((product) => <BrandProductCard key={product.id} product={product} colors={colors} navigateToProduct={navigateToProduct} />)}
       </View>
