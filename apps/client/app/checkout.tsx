@@ -47,6 +47,7 @@ function CheckoutContent(props: CheckoutViewProps) {
         selectedMethod={props.selectedMethod}
         colors={props.colors}
         onSelectMethod={props.onSelectMethod}
+        t={props.t}
       />
     </ScrollView>
   )
