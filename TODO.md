@@ -230,6 +230,7 @@
 - 已重构（client/payment）：支付 SDK 错误统一使用 `unknown` 并安全提取 code/message；支付分发器改用方法名与参数相关联的 tuple union，移除参数强制类型断言。PR #362 已合并。
 - 已重构（admin/qc）：SPC 与缺陷代码管理的启用、停用、删除确认处理将 catch error 从 `any` 改为 `unknown`，保留取消分支和现有错误提示。PR #363 已合并。
 - 已修复（admin/forecasting）：创建预测不再通过本地 `any` raw HTTP wrapper 重复实现 endpoint，改用 `forecasting.ts` 已定义的 `createForecastAPI` 请求类型。PR #364 已合并。
+- 已修复（admin/traceability）：产品列表使用 `ProductInfo[]`；查看追溯时先按 productId 获取真实 traceId，再加载最新 TraceRecord，不再将 productId 冒充数字 traceId；产品 ID 搜索条件已接入 API。移除列表、行和图标的 `any`。PR #367 已合并。
 - 已重构（admin/cash/user-action）：用户行为删除行按 `{ id: number }` 和已登记操作 key 定型；现金计划、转账、银行对账查询直接使用 API 的精确参数类型，移除三个 `Record<string, any>`。PR #365 已合并。
 - 已重构（admin/errors）：新增共享 `getErrorMessage(error, fallback)`；budget/RMA 与 QC trigger rule、non-conformance、inspection type、inspection plan、inspection item 的 catch 均改用 `unknown`，保留原取消处理和错误文案。PR #366 已合并。
 - 已重构（client/flash-checkout）：主题颜色参数改为 `AppColors`，提交错误改为 `unknown` 并安全提取 Error message，移除 `any`。PR #354 已合并。
