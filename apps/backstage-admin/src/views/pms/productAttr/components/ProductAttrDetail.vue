@@ -9,11 +9,9 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route object
 const route = useRoute()
 const router = useRouter()
 
-// Define properties
 const props = defineProps({
   isEdit: {
     type: Boolean,
@@ -21,7 +19,6 @@ const props = defineProps({
   }
 })
 
-// Default product attributes
 const defaultProductAttr: PmsProductAttribute = {
   filterType: 0,
   handAddStatus: 0,
@@ -35,29 +32,22 @@ const defaultProductAttr: PmsProductAttribute = {
   sort: 0,
   type: 0
 }
-// Current product attribute
 const productAttr = ref(Object.assign({}, defaultProductAttr))
-// Product attribute category list
 const productAttrCateList = ref<PmsProductAttributeCategory[]>([])
-// Format attribute value input method
 const inputListFormat = computed({
   get() {
-    // Convert comma-separated string to newline-separated for display
     return productAttr.value.inputList ? productAttr.value.inputList.replace(/,/g, '\n') : ''
   },
   set(value) {
-    // Convert newline-separated string to comma-separated for storage
     productAttr.value.inputList = value ? value.replace(/\n/g, ',') : ''
   }
 })
-// Get category list
 const getCateList = async () => {
   const listQuery = { pageNum: 1, pageSize: 100 }
   const res = await getProductAttributeCategoryListAPI(listQuery)
   productAttrCateList.value = res.data.list
 }
 
-// Load data on mount
 onMounted(async () => {
   if (props.isEdit) {
     const res = await getProductAttributeByIdAPI(Number(route.query.id))
@@ -68,9 +58,7 @@ onMounted(async () => {
   getCateList()
 })
 
-// Product attribute form component ref
 const productAttrFrom = ref<FormInstance>()
-// Product attribute form validation rules
 const rules = reactive<FormRules<typeof productAttr>>({
   name: [
     { required: true, message: '请输入属性名称', trigger: 'blur' },
@@ -78,14 +66,12 @@ const rules = reactive<FormRules<typeof productAttr>>({
   ]
 })
 
-// Reset product attributes
 const resetProductAttr = () => {
   productAttr.value = Object.assign({}, defaultProductAttr)
   productAttr.value.productAttributeCategoryId = Number(route.query.cid)
   productAttr.value.type = Number(route.query.type)
 }
 
-// Handle form submission
 const confirmAndSubmitAttribute = async () => {
   await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
@@ -113,7 +99,6 @@ const onSubmit = async () => {
   await confirmAndSubmitAttribute()
 }
 
-// Reset form
 const resetForm = () => {
   if (productAttrFrom.value) {
     productAttrFrom.value.resetFields()
