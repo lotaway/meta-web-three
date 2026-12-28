@@ -594,6 +594,7 @@
     "selectAll": "Select all",
     "total": "Total",
     "checkout": "Checkout",
+    "selectAddress": "Select a delivery address",
     "selectCoupon": "Select coupon",
     "clearCoupon": "Clear selected coupon",
     "remove_failed": "Unable to remove cart items. Please try again.",
