@@ -355,7 +355,7 @@ function DescriptionSection({ colors, t, description, onSetDescription }: Pick<R
 
 function SubmitButton({ colors, t, submitting, onSubmit }: Pick<RefundViewProps, 'colors' | 't' | 'submitting' | 'onSubmit'>) {
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("refund.submit")} accessibilityState={{ disabled: submitting, busy: submitting }}
       style={[styles.submitBtn, { backgroundColor: colors.primary }]}
       onPress={onSubmit}
       disabled={submitting}
