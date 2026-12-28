@@ -283,6 +283,9 @@ export default {
     monthSales: 'Sales this month',
     weekSales: 'Sales this week',
   },
+  inventoryAlertPage: {
+    ignoreConfirm: 'Are you sure you want to ignore this alert?',
+  },
   recommendationPage: {
     deleteConfirm: 'Delete this recommendation rule?',
     sceneHome: 'Home',
