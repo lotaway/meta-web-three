@@ -119,12 +119,12 @@ function confirmSkuSelection(args: SkuConfirmArgs) {
   openNormalCheckout(args);
 }
 
-function ProductBanner({ images }: { images: string[] }) {
+function ProductBanner({ images, productName, t }: { images: string[]; productName: string; t: Translate }) {
   const { width } = useWindowDimensions();
   return (
     <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={[styles.bannerContainer, { height: width }]}>
       {images.map((uri, index) => (
-        <Image key={index} source={{ uri }} style={[styles.bannerImage, { width, height: width }]} />
+        <Image key={index} accessible accessibilityLabel={t("product.image_alt", { name: productName })} source={{ uri }} style={[styles.bannerImage, { width, height: width }]} />
       ))}
     </ScrollView>
   );
@@ -167,7 +167,7 @@ function ProductDetailBody({ productDetails, colors, t, contentWidth, productIma
 }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false}>
-      <ProductBanner images={productImages} />
+      <ProductBanner images={productImages} productName={productDetails.name} t={t} />
       <ProductInfo productDetails={productDetails} onOpenSKU={onOpenSKU} />
       <CommentPreview productId={productDetails.id} productName={productDetails.name} colors={colors} />
       <ProductDetailHTML contentWidth={contentWidth} html={productDetails.detailMobileHtml} colors={colors} t={t} />
