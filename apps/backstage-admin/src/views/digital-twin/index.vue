@@ -11,7 +11,7 @@ import {
   getAlertRulesAPI, createAlertRuleAPI, updateAlertRuleAPI,
   enableAlertRuleAPI, disableAlertRuleAPI, deleteAlertRuleAPI,
   type DigitalTwinDevice, type StatsSummary,
-  type Workshop, type ProductionLine, type Alert, type AlertRule,
+  type Workshop, type ProductionLine, type Alert, type AlertRule, type AlertRuleForm,
 } from '@/apis/digitalTwin'
 import { useI18n } from 'vue-i18n'
 import { useDigitalTwinEvents } from '@/composables/useDigitalTwinEvents'
@@ -28,7 +28,7 @@ const loadStats = async () => {
 
 const devices = ref<DigitalTwinDevice[]>([])
 const loadDevices = async () => {
-  try { const res = await getDevicesAPI(); devices.value = res.data || [] } catch (e: unknown) { console.error('[loadDevices]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getDevicesAPI(); devices.value = res.data ?? [] } catch (e: unknown) { console.error('[loadDevices]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const deviceDialog = ref(false)
 const deviceForm = ref({ deviceCode: '', deviceName: '', deviceType: 'CNC', workshopId: '', productionLineId: '' })
@@ -38,7 +38,7 @@ const createDevice = async () => {
     await registerDeviceAPI(deviceForm.value)
     ElMessage.success('Device registered')
     deviceDialog.value = false
-    loadDevices()
+    await Promise.all([loadDevices(), loadStats()])
   } catch (_) { ElMessage.error('Failed to register device') }
 }
 
@@ -46,13 +46,13 @@ const updateStatus = async (code: string, status: string) => {
   try {
     await updateDeviceStatusAPI(code, status)
     ElMessage.success('Status updated')
-    loadDevices()
+    await Promise.all([loadDevices(), loadStats()])
   } catch (_) { ElMessage.error('Failed to update status') }
 }
 
 const workshops = ref<Workshop[]>([])
 const loadWorkshops = async () => {
-  try { const res = await getWorkshopsAPI(); workshops.value = res.data || [] } catch (e: unknown) { console.error('[loadWorkshops]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getWorkshopsAPI(); workshops.value = res.data ?? [] } catch (e: unknown) { console.error('[loadWorkshops]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const workshopDialog = ref(false)
 const workshopForm = ref({ workshopCode: '', workshopName: '', description: '' })
@@ -67,7 +67,7 @@ const createWs = async () => {
 
 const lines = ref<ProductionLine[]>([])
 const loadLines = async () => {
-  try { const res = await getProductionLinesAPI(); lines.value = res.data || [] } catch (e: unknown) { console.error('[loadLines]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getProductionLinesAPI(); lines.value = res.data ?? [] } catch (e: unknown) { console.error('[loadLines]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const lineDialog = ref(false)
 const lineForm = ref({ lineCode: '', lineName: '', workshopId: '', capacity: 10 })
@@ -82,7 +82,7 @@ const createPl = async () => {
 
 const alerts = ref<Alert[]>([])
 const loadAlerts = async () => {
-  try { const res = await getActiveAlertsAPI(); alerts.value = res.data || [] } catch (e: unknown) { console.error('[loadAlerts]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getActiveAlertsAPI(); alerts.value = res.data ?? [] } catch (e: unknown) { console.error('[loadAlerts]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const { connected: wsConnected } = useDigitalTwinEvents(alerts, stats)
 const alertDialog = ref(false)
@@ -92,7 +92,7 @@ const createAlert = async () => {
     await createAlertAPI(alertForm.value)
     ElMessage.success('Alert created')
     alertDialog.value = false
-
+    await Promise.all([loadAlerts(), loadStats()])
   } catch (_) { ElMessage.error('Failed to create alert') }
 }
 const ackAlert = async (id: number) => {
@@ -101,7 +101,7 @@ const ackAlert = async (id: number) => {
       if (!value) return
       await acknowledgeAlertAPI(id, value)
       ElMessage.success('Alert acknowledged')
-      loadAlerts()
+      await Promise.all([loadAlerts(), loadStats()])
     })
   } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
@@ -113,7 +113,7 @@ const resolveAlert = async (id: number) => {
         if (!resolvedBy) return
         await resolveAlertAPI(id, solution, resolvedBy)
         ElMessage.success('Alert resolved')
-        loadAlerts()
+        await Promise.all([loadAlerts(), loadStats()])
       })
     })
   } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
@@ -121,13 +121,18 @@ const resolveAlert = async (id: number) => {
 
 const rules = ref<AlertRule[]>([])
 const loadRules = async () => {
-  try { const res = await getAlertRulesAPI(); rules.value = res.data || [] } catch (e: unknown) { console.error('[loadRules]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getAlertRulesAPI(); rules.value = res.data ?? [] } catch (e: unknown) { console.error('[loadRules]', e); ElMessage.error(t('common.loadFailed')) }
 }
 const ruleDialog = ref(false)
-const ruleForm = ref<Record<string, unknown>>({})
+const ruleForm = ref<AlertRuleForm>({
+  ruleCode: '', ruleName: '', description: '', deviceType: '', deviceCode: '',
+  workshopId: '', metricType: 'TEMPERATURE', operator: 'GT', thresholdValue: 80,
+  durationSeconds: 60, level: 'WARNING', alertType: 'PRODUCTION',
+  titleTemplate: '', descriptionTemplate: '', enabled: true,
+})
 const editRuleId = ref<number | undefined>(undefined)
 
-const openRuleForm = async (rule?: AlertRule) => {
+const openRuleForm = (rule?: AlertRule) => {
   editRuleId.value = rule?.id
   ruleForm.value = rule ? { ...rule } : {
     ruleCode: '', ruleName: '', description: '', deviceType: '', deviceCode: '',
@@ -169,8 +174,13 @@ const removeRule = async (id: number) => {
   } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
 
-const refreshAll = () => {
-  loadStats(); loadDevices(); loadWorkshops(); loadLines(); loadAlerts(); loadRules()
+const refreshAll = async () => {
+  loading.value = true
+  try {
+    await Promise.all([loadStats(), loadDevices(), loadWorkshops(), loadLines(), loadAlerts(), loadRules()])
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(refreshAll)
