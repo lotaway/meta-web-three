@@ -150,6 +150,47 @@ export function useDigitalTwinEvents(
   let active = true
   let dedup: EventDedupState = { lastTimestamp: 0, seenIds: [] }
 
+  function applyDeviceEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
+    switch (event.type) {
+      case DigitalTwinEventType.DEVICE_REGISTERED:
+        if (isDeviceRegisteredEvent(event)) devices.value = applyDeviceRegistered(event, devices.value)
+        return
+      case DigitalTwinEventType.DEVICE_STATUS_CHANGED:
+        if (isDeviceStatusChangedEvent(event)) {
+          devices.value = applyDeviceStatusChanged(event, devices.value)
+          if (event.data.stats) stats.value = event.data.stats
+        }
+        return
+      case DigitalTwinEventType.DEVICE_POSITION_UPDATED:
+        if (isDevicePositionUpdatedEvent(event)) devices.value = applyDevicePositionUpdated(event, devices.value)
+        return
+    }
+  }
+
+  function applyEntityEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
+    if (isWorkshopCreatedEvent(event)) workshops.value = applyWorkshopCreated(event, workshops.value)
+    if (isProductionLineCreatedEvent(event)) lines.value = applyProductionLineCreated(event, lines.value)
+  }
+
+  function applyAlertEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
+    switch (event.type) {
+      case DigitalTwinEventType.ALERT_ACKNOWLEDGED:
+        if (isAlertAcknowledgedEvent(event)) alerts.value = applyAlertAcknowledged(event, alerts.value)
+        break
+      case DigitalTwinEventType.ALERT_RESOLVED:
+        if (isAlertResolvedEvent(event)) alerts.value = applyAlertResolved(event, alerts.value)
+        break
+      case DigitalTwinEventType.ALERT_CREATED:
+        if (isAlertCreatedEvent(event)) alerts.value = applyAlertCreated(event, alerts.value)
+        break
+    }
+    if ('stats' in event.data && isStatsSummary(event.data.stats)) stats.value = event.data.stats
+  }
+
+  function applyStatsEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
+    if (isProductionOutputEvent(event)) stats.value = applyProductionOutput(event, stats.value)
+  }
+
   function handleMessage(raw: string) {
     let parsed: unknown
     try {
@@ -159,30 +200,10 @@ export function useDigitalTwinEvents(
     }
     if (!isDigitalTwinEvent(parsed) || isStaleEvent(parsed, dedup)) return
     dedup = nextDedupState(parsed, dedup)
-
-    if (isDeviceRegisteredEvent(parsed)) {
-      devices.value = applyDeviceRegistered(parsed, devices.value)
-    } else if (isDeviceStatusChangedEvent(parsed)) {
-      devices.value = applyDeviceStatusChanged(parsed, devices.value)
-      if (parsed.data.stats) stats.value = parsed.data.stats
-    } else if (isDevicePositionUpdatedEvent(parsed)) {
-      devices.value = applyDevicePositionUpdated(parsed, devices.value)
-    } else if (isWorkshopCreatedEvent(parsed)) {
-      workshops.value = applyWorkshopCreated(parsed, workshops.value)
-    } else if (isProductionLineCreatedEvent(parsed)) {
-      lines.value = applyProductionLineCreated(parsed, lines.value)
-    } else if (isAlertAcknowledgedEvent(parsed)) {
-      alerts.value = applyAlertAcknowledged(parsed, alerts.value)
-      if (parsed.data.stats) stats.value = parsed.data.stats
-    } else if (isAlertResolvedEvent(parsed)) {
-      alerts.value = applyAlertResolved(parsed, alerts.value)
-      if (parsed.data.stats) stats.value = parsed.data.stats
-    } else if (isAlertCreatedEvent(parsed)) {
-      alerts.value = applyAlertCreated(parsed, alerts.value)
-      if (parsed.data.stats) stats.value = parsed.data.stats
-    } else if (isProductionOutputEvent(parsed)) {
-      stats.value = applyProductionOutput(parsed, stats.value)
-    }
+    applyDeviceEvent(parsed)
+    applyEntityEvent(parsed)
+    applyAlertEvent(parsed)
+    applyStatsEvent(parsed)
   }
 
   function connect() {
