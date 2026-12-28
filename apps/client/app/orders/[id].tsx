@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   View,
   Text,
@@ -57,18 +57,27 @@ async function loadOrderDetail(
   orderId: number,
   setOrder: React.Dispatch<React.SetStateAction<OrderDetailViewModel | null>>,
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
-  t: Translate
+  t: Translate,
+  isCurrent: () => boolean
 ): Promise<void> {
   setLoading(true)
   try {
     const response = await apiClient.get<unknown>(`/mall-trade-service/order/${orderId}`)
-    setOrder(normalizeOrderDetail(response))
-  } catch (error) {
-    console.error('Failed to load order:', error)
-    Alert.alert(t('common.error'), t('orders.load_failed'))
+    if (isCurrent()) setOrder(normalizeOrderDetail(response))
+  } catch (error: unknown) {
+    if (isCurrent()) {
+      console.error('Failed to load order:', error)
+      Alert.alert(t('common.error'), t('orders.load_failed'))
+    }
   } finally {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
   }
+}
+
+function parseOrderId(value: string | string[] | undefined): number {
+  const raw = Array.isArray(value) ? value[0] : value
+  const parsed = Number(raw)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0
 }
 
 function contactDelivery(order: OrderDetailViewModel | null) {
@@ -134,14 +143,21 @@ function useOrderDetailController() {
   const colors = Colors[colorScheme]
   const { userId } = useAuth()
   const params = useLocalSearchParams()
-  const orderId = params.id ? parseInt(params.id as string, 10) : 0
+  const orderId = parseOrderId(params.id)
   const state = useDetailState()
-  const loadOrder = () => loadOrderDetail(orderId, state.setOrder, state.setLoading, t)
+  const requestId = useRef(0)
+  const loadOrder = () => {
+    const currentRequestId = ++requestId.current
+    return loadOrderDetail(orderId, state.setOrder, state.setLoading, t, () => currentRequestId === requestId.current)
+  }
   useEffect(() => {
-    if (userId) loadOrder()
+    if (userId && orderId > 0) loadOrder()
     else {
       state.setOrder(null)
       state.setLoading(false)
+    }
+    return () => {
+      requestId.current += 1
     }
   }, [orderId, userId])
   const actions = createDetailActions(router, t, orderId, state.order, loadOrder)
