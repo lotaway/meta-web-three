@@ -248,8 +248,8 @@ const handleRecordInspection = (row: RmaOrder) => {
 const submitInspection = async (form: Omit<RmaInspection, 'rmaId'>) => {
   const rmaId = currentRmaId.value
   if (!isValidId(rmaId) || dialogLoading.value) return
-  if (!form.inspector.trim() || !form.result.trim()) {
-    ElMessage.warning(t('rma.fillInspectionFields'))
+  if (!form.inspector.trim() || !form.result.trim() || !Number.isSafeInteger(form.totalInspected) || form.totalInspected <= 0 || !Number.isSafeInteger(form.totalPassed) || form.totalPassed < 0 || !Number.isSafeInteger(form.totalFailed) || form.totalFailed < 0 || form.totalPassed + form.totalFailed > form.totalInspected) {
+    ElMessage.warning(t('rma.invalidInspectionCounts'))
     return
   }
   dialogLoading.value = true
@@ -280,7 +280,7 @@ const handleMakeDisposition = (row: RmaOrder) => {
 const submitDisposition = async (form: Omit<RmaDisposition, 'rmaId'>) => {
   const rmaId = currentRmaId.value
   if (!isValidId(rmaId) || dialogLoading.value) return
-  if (!form.dispositionType.trim()) {
+  if (!form.dispositionType.trim() || !form.dispositionBy.trim()) {
     ElMessage.warning(t('rma.fillDispositionFields'))
     return
   }
@@ -290,7 +290,8 @@ const submitDisposition = async (form: Omit<RmaDisposition, 'rmaId'>) => {
   }
   dialogLoading.value = true
   try {
-    await makeRmaDispositionAPI(rmaId, { ...form, rmaId })
+    const { dispositionBy, ...payload } = form
+    await makeRmaDispositionAPI(rmaId, { ...payload, dispositionBy: dispositionBy.trim(), rmaId })
     if (disposed) return
     ElMessage.success(t('rma.dispositionSuccess'))
     dispositionVisible.value = false
