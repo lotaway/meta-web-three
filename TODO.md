@@ -190,6 +190,7 @@
 - 已修复（admin/live-comment）：评论查询 loading 状态统一在 `finally` 中复位，避免成功/失败分支分别维护状态。
 - 已修复（admin/PMS 商品）：批量删除不再向 API 数据行写入动态 `selected` 属性；改由独立选择状态接收 Element Plus selection-change，并在列表刷新后清空，修复取消选择后旧商品仍可能被批量删除的问题。
 - 已修复（admin/notifications）：批量删除原先没有表格选择列，且通过未声明的 `selected` 属性读取选择状态，导致无法正常选择记录；新增 selection 列和独立选择状态，刷新后清空。
+- 已清理（admin/MES）：排程订单表单优先级直接使用 `ScheduleOrder` API 契约中的 `SchedulePriority`，非一致性处置类型使用 `DispositionType`，移除两处 `as any` 并让空值只在构建请求时转为 `undefined`。
 - 已清理（admin/developer-portal）：开发者、API Key、订阅、OAuth、用量和文档响应移除不必要的 `as any`；动态记录类型改用 `Record<string, unknown>`，异常捕获改为 `unknown` 并保留取消操作判断。
 - 已清理（client/performance）：`useThrottle`、`useMemoizedFn`、节流回调工厂及 `useCallbackRef/useStableCallback` 的泛型约束由 `any[]/any` 改为 `never[]/unknown`，保留参数与返回类型推导，不再用 any 放宽回调签名。
 - 已修复（client/product）：商品评价请求增加 productId 未就绪保护、切换商品时重置加载状态，并忽略已失效请求的迟到结果，防止旧商品评价覆盖新商品；移除评价组件未使用的商品名称/颜色 props。
