@@ -91,6 +91,7 @@ export default {
       status: 'Status',
       statusPlaceholder: 'Select status',
       workshopPlaceholder: 'Select workshop',
+      workshopRequired: 'Please select a workshop',
       statusPENDING: 'Pending',
       statusSCHEDULED: 'Scheduled',
       statusIN_PROGRESS: 'In Progress',
