@@ -22,7 +22,7 @@ const getRooms = async () => {
     const response = await getLiveRoomListAPI({ pageNum: 1, pageSize: 100 })
     rooms.value = response.data.data || []
   } catch (error) {
-    ElMessage.error('Failed to load rooms')
+    ElMessage.error(t('liveMessages.loadRoomsFailed'))
   }
 }
 
@@ -38,7 +38,7 @@ const handleSearch = async () => {
     loading.value = false
   } catch (error) {
     loading.value = false
-    ElMessage.error('Failed to load orders')
+    ElMessage.error(t('liveMessages.loadOrdersFailed'))
   }
 }
 
