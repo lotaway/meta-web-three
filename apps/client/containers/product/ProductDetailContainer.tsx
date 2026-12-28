@@ -1,5 +1,5 @@
 import React, { ReactNode, useEffect, useState } from 'react';
-import { toProductDetailVM, ProductDetailVM } from '@/adapters/productAdapter';
+import { toProductDetailVM, type ProductDetailVM } from '@/adapters/productAdapter';
 import { productApi } from '@/api/generated';
 
 export interface ProductDetailContainerState {
