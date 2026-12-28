@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Appsdk from 'react-native-appsdk'
 import { passkeyApi, RP_ID } from '@/api/generated'
@@ -13,8 +13,12 @@ import {
 import type { PasskeyHookResult, PasskeyState } from '@/features/passkey/passkey.types'
 import { FEATURE_PASSKEY_ENABLED } from '@/constants/Features'
 
-function parsePasskeyPayload(payload: string) {
-  return JSON.parse(payload)
+function parsePasskeyPayload(payload: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(payload)
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('Invalid Passkey payload')
+  }
+  return parsed as Record<string, unknown>
 }
 
 type PasskeyNativeModule = {
@@ -34,16 +38,20 @@ const passkeyNativeModule = isPasskeyNativeModule(Appsdk) ? Appsdk : null
 export function usePasskey(userId?: number): PasskeyHookResult {
   const { t } = useTranslation()
   const [state, setState] = useState<PasskeyState>(createIdlePasskeyState())
+  const requestId = useRef(0)
   const registerDisabledAction = useCallback(async (_userName: string) => {}, [])
 
   const reset = useCallback(() => {
+    requestId.current += 1
     setState(createIdlePasskeyState())
   }, [])
 
   const registerPasskey = useCallback(
     async (userName: string) => {
+      const currentRequestId = ++requestId.current
+      const isCurrent = () => currentRequestId === requestId.current
       if (!userId) {
-        setState(createErrorPasskeyState(t('passkey.missing_user')))
+        if (isCurrent()) setState(createErrorPasskeyState(t('passkey.missing_user')))
         return
       }
 
@@ -56,7 +64,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
         })
 
         if (!optionsResponse?.data) {
-          setState(createErrorPasskeyState(t('passkey.missing_registration_options')))
+          if (isCurrent()) setState(createErrorPasskeyState(t('passkey.missing_registration_options')))
           return
         }
 
@@ -70,21 +78,20 @@ export function usePasskey(userId?: number): PasskeyHookResult {
           requestBody: attestation,
         })
 
-        setState(createSuccessPasskeyState())
+        if (isCurrent()) setState(createSuccessPasskeyState())
       } catch (error) {
-        setState(
-          createErrorPasskeyState(getPasskeyErrorMessage(error, 'register', t)),
-        )
+        if (isCurrent()) {
+          setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'register', t)))
+        }
       }
     },
     [userId, t],
   )
 
   const loginWithPasskey = useCallback(async () => {
-    if (!FEATURE_PASSKEY_ENABLED) {
-      return
-    }
-
+    if (!FEATURE_PASSKEY_ENABLED) return
+    const currentRequestId = ++requestId.current
+    const isCurrent = () => currentRequestId === requestId.current
     setState(createLoadingPasskeyState())
 
     try {
@@ -92,7 +99,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
       const challenge = optionsResponse?.data?.challenge
 
       if (typeof challenge !== 'string' || challenge.length === 0) {
-        setState(createErrorPasskeyState(t('passkey.missing_authentication_challenge')))
+        if (isCurrent()) setState(createErrorPasskeyState(t('passkey.missing_authentication_challenge')))
         return
       }
 
@@ -105,9 +112,9 @@ export function usePasskey(userId?: number): PasskeyHookResult {
       })
       const token = loginResponse?.data?.token ?? null
 
-      setState(createSuccessPasskeyState(token))
+      if (isCurrent()) setState(createSuccessPasskeyState(token))
     } catch (error) {
-      setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'login', t)))
+      if (isCurrent()) setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'login', t)))
     }
   }, [t])
 
