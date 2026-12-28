@@ -2,15 +2,17 @@ package com.metawebthree.finance.infrastructure.event;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.event.BaseEvent;
+import com.metawebthree.event.EventType;
+import com.metawebthree.event.domain.AccountBalanceChangedEvent;
+import com.metawebthree.event.domain.AccountCreatedEvent;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -21,9 +23,6 @@ public class FinanceDomainEventPublisher {
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
 
-    @Value("${event.kafka.topic.prefix:finance.}")
-    private String topicPrefix;
-
     public FinanceDomainEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
                                          ObjectMapper objectMapper) {
         this.kafkaTemplate = kafkaTemplate;
@@ -31,46 +30,54 @@ public class FinanceDomainEventPublisher {
     }
 
     public void publishAccountCreated(Long accountId, String accountNo, String accountName, String accountType) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("eventId", UUID.randomUUID().toString());
-        data.put("eventType", "ACCOUNT_CREATED");
-        data.put("timestamp", Instant.now().toString());
-        data.put("accountId", accountId);
-        data.put("accountNo", accountNo);
-        data.put("accountName", accountName);
-        data.put("accountType", accountType);
-        publish("account.created", data);
+        AccountCreatedEvent event = AccountCreatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.ACCOUNT_CREATED)
+            .timestamp(Instant.now())
+            .accountId(accountId)
+            .accountNo(accountNo)
+            .accountName(accountName)
+            .accountType(accountType)
+            .build();
+        publish(event, accountId);
     }
 
     public void publishAccountBalanceChanged(Long accountId, String accountNo,
             BigDecimal beforeBalance, BigDecimal afterBalance, String changeType) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("eventId", UUID.randomUUID().toString());
-        data.put("eventType", "BALANCE_CHANGED");
-        data.put("timestamp", Instant.now().toString());
-        data.put("accountId", accountId);
-        data.put("accountNo", accountNo);
-        data.put("beforeBalance", beforeBalance);
-        data.put("afterBalance", afterBalance);
-        data.put("changeType", changeType);
-        publish("balance.changed", data);
+        AccountBalanceChangedEvent event = AccountBalanceChangedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.ACCOUNT_BALANCE_CHANGED)
+            .timestamp(Instant.now())
+            .accountId(accountId)
+            .accountNo(accountNo)
+            .beforeBalance(beforeBalance)
+            .afterBalance(afterBalance)
+            .changeType(changeType)
+            .build();
+        publish(event, accountId);
     }
 
-    private void publish(String eventType, Map<String, Object> data) {
-        String topic = topicPrefix + eventType;
+    private void publish(BaseEvent event, Long aggregateId) {
+        String topic = event.getEventType().getTopic();
+        String key = aggregateId == null ? event.getEventId() : aggregateId.toString();
         try {
-            String message = objectMapper.writeValueAsString(data);
-            String key = data.get("accountId") != null ? data.get("accountId").toString() : null;
-            CompletableFuture<?> future = kafkaTemplate.send(topic, key, message);
-            future.whenComplete((result, ex) -> {
-                if (ex != null) {
-                    log.error("Failed to publish event: topic={}, key={}", topic, key, ex);
-                } else {
-                    log.debug("Event published: topic={}, key={}", topic, key);
-                }
-            });
-        } catch (JsonProcessingException e) {
-            log.error("Failed to serialize event data: topic={}", topic, e);
+            String message = objectMapper.writeValueAsString(event);
+            CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, message);
+            future.whenComplete((result, error) -> logSendResult(topic, event, result, error));
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Failed to serialize finance event: " + topic, error);
         }
+    }
+
+    private void logSendResult(String topic, BaseEvent event,
+                               SendResult<String, String> result, Throwable error) {
+        if (error != null) {
+            log.error("Failed to publish finance event: topic={}, eventId={}",
+                topic, event.getEventId(), error);
+            return;
+        }
+        log.debug("Finance event published: topic={}, eventId={}, partition={}, offset={}",
+            topic, event.getEventId(), result.getRecordMetadata().partition(),
+            result.getRecordMetadata().offset());
     }
 }
