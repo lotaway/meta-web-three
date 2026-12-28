@@ -1,5 +1,7 @@
 package com.metawebthree.aiwarehouse.infrastructure.algorithm;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.aiwarehouse.domain.entity.WarehouseCapability;
 import com.metawebthree.aiwarehouse.infrastructure.router.FallbackRouter.AlgorithmFallback;
 import org.springframework.stereotype.Component;
@@ -7,11 +9,13 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Component
 public class AnomalyDetectionFallback implements AlgorithmFallback {
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private static final double SIGMA_THRESHOLD = 3.0;
 
     @Override
@@ -23,8 +27,8 @@ public class AnomalyDetectionFallback implements AlgorithmFallback {
     public Object execute(String payload) {
         List<Double> sensorData = parseSensorData(payload);
         
-        if (sensorData == null || sensorData.size() < 5) {
-            return buildAnomalyResult(false, AnomalyType.NORMAL, null);
+        if (sensorData.size() < 5) {
+            throw new IllegalArgumentException("At least five sensor readings are required");
         }
         
         double currentValue = getCurrentValue(sensorData);
@@ -45,18 +49,22 @@ public class AnomalyDetectionFallback implements AlgorithmFallback {
     }
 
     private List<Double> parseSensorData(String payload) {
-        if (payload == null || payload.isEmpty()) {
-            return null;
-        }
+        if (payload == null || payload.isBlank()) throw new IllegalArgumentException("Sensor data is required");
         try {
-            String[] parts = payload.replaceAll("[^0-9.,-]", "").split(",");
-            return Arrays.stream(parts)
-                .filter(s -> !s.isEmpty() && !s.equals("."))
-                .map(Double::parseDouble)
-                .collect(Collectors.toList());
-        } catch (Exception e) {
-            return null;
+            Map<String, Object> request = objectMapper.readValue(payload, new TypeReference<>() {});
+            Object values = request.get("sensorData");
+            if (values instanceof List<?> items) return items.stream().map(this::parseValue).toList();
+            if (values instanceof String series) return Arrays.stream(series.split(",")).map(String::trim).map(Double::parseDouble).toList();
+            throw new IllegalArgumentException("Sensor data must be a numeric list");
+        } catch (com.fasterxml.jackson.core.JsonProcessingException error) {
+            throw new IllegalArgumentException("Sensor data payload is invalid", error);
         }
+    }
+
+    private double parseValue(Object value) {
+        double parsed = Double.parseDouble(String.valueOf(value));
+        if (!Double.isFinite(parsed)) throw new IllegalArgumentException("Sensor readings must be finite");
+        return parsed;
     }
 
     private double getCurrentValue(List<Double> data) {
