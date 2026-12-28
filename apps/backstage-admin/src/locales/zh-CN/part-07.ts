@@ -298,6 +298,18 @@ export default {
     todayAmountIcon: '今日金额',
     yesterdayAmountIcon: '昨日金额',
   },
+  tenantMessages: {
+    approveConfirm: '确定通过租户“{name}”吗？',
+    rejectConfirm: '确定驳回租户“{name}”吗？',
+    disableConfirm: '确定停用租户“{name}”吗？',
+  },
+  reviewMessages: {
+    approveConfirm: '确定通过这条评价吗？',
+    rejectConfirm: '确定驳回这条评价吗？',
+  },
+  mediaMessages: {
+    deleteConfirm: '确定删除该存储记录吗？',
+  },
   commissionMessages: {
     cancelConfirm: '确定取消订单 {orderId} 的佣金吗？',
   },
