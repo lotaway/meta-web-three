@@ -187,7 +187,7 @@ const getEditAttrOptions = (id: number) => {
 
 
 const getEditAttrValues = (index: number) => {
-  const skuList = compProductParam.value.skuStockList!
+  const skuList = compProductParam.value.skuStockList ?? []
   const values = new Set<string>()
   for (let i = 0; i < skuList.length; i++) {
     const sku = skuList[i]
@@ -370,7 +370,7 @@ const mergeProductAttrValue = () => {
 
 const mergeProductAttrPics = () => {
   for (let i = 0; i < state.selectProductAttrPics.length; i++) {
-    const skuStockList = compProductParam.value.skuStockList!
+    const skuStockList = compProductParam.value.skuStockList ?? []
     for (let j = 0; j < skuStockList.length; j++) {
       const firstValue = parseSkuSpData(skuStockList[j]?.spData)[0]?.value
       if (firstValue === state.selectProductAttrPics[i]!.name) {
