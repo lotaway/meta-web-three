@@ -112,17 +112,11 @@ public class DigitalTwinEventPublisher {
     }
 
     public void publishProductionOutputUpdated(Map<String, Object> fields) {
-        Map<String, Object> event = new HashMap<>(fields);
-        event.put("eventType", DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED.name());
-        logger.info("Publishing PRODUCTION_OUTPUT_UPDATED: line={}, output={}", fields.get("lineCode"), fields.get("output"));
-        publishToKafka(topicPrefix + ".production.output.updated", event);
+        publishEvent(DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, ".production.output.updated", fields);
     }
 
     public void publishAlertCreated(Map<String, Object> fields) {
-        Map<String, Object> event = new HashMap<>(fields);
-        event.put("eventType", DigitalTwinEventType.ALERT_CREATED.name());
-        logger.info("Publishing ALERT_CREATED: {} [{}]", fields.get("alertCode"), fields.get("level"));
-        publishToKafka(topicPrefix + ".alert.created", event);
+        publishEvent(DigitalTwinEventType.ALERT_CREATED, ".alert.created", fields);
     }
 
     public void publishAlertAcknowledged(Map<String, Object> fields) {
