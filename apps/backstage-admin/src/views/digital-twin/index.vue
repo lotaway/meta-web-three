@@ -205,9 +205,9 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
     </div>
 
     <el-row :gutter="20" class="stat-row" v-if="activeTab === 'dashboard'">
-      <el-col :span="8"><el-card shadow="hover"><div class="stat-value">{{ stats.onlineDeviceCount }}</div><div class="stat-label">Online Devices</div></el-card></el-col>
-      <el-col :span="8"><el-card shadow="hover"><div class="stat-value">{{ stats.activeAlertCount }}</div><div class="stat-label">Active Alerts</div></el-card></el-col>
-      <el-col :span="8"><el-card shadow="hover"><div class="stat-value">{{ (stats.averageEfficiency * 100).toFixed(1) }}%</div><div class="stat-label">Avg Efficiency</div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.onlineDeviceCount }}</div><div class="stat-label">Online Devices</div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.activeAlertCount }}</div><div class="stat-label">Active Alerts</div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ (stats.averageEfficiency * 100).toFixed(1) }}%</div><div class="stat-label">Avg Efficiency</div></el-card></el-col>
     </el-row>
 
     <el-tabs v-model="activeTab" type="border-card">
@@ -393,13 +393,13 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
     <el-dialog v-model="ruleDialog" :title="editRuleId ? 'Edit Rule' : 'Create Rule'" width="550px">
       <el-form :model="ruleForm" label-width="140px">
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="Rule Code"><el-input v-model="ruleForm.ruleCode" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="Rule Name"><el-input v-model="ruleForm.ruleName" /></el-form-item></el-col>
+          <el-col :xs="24" :md="12"><el-form-item label="Rule Code"><el-input v-model="ruleForm.ruleCode" /></el-form-item></el-col>
+          <el-col :xs="24" :md="12"><el-form-item label="Rule Name"><el-input v-model="ruleForm.ruleName" /></el-form-item></el-col>
         </el-row>
         <el-form-item label="Description"><el-input v-model="ruleForm.description" /></el-form-item>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="Device Type"><el-input v-model="ruleForm.deviceType" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="Metric Type">
+          <el-col :xs="24" :md="12"><el-form-item label="Device Type"><el-input v-model="ruleForm.deviceType" /></el-form-item></el-col>
+          <el-col :xs="24" :md="12"><el-form-item label="Metric Type">
             <el-select v-model="ruleForm.metricType" style="width:100%">
               <el-option label="Temperature" value="TEMPERATURE" /><el-option label="Pressure" value="PRESSURE" />
               <el-option label="Speed" value="SPEED" /><el-option label="Vibration" value="VIBRATION" />
@@ -407,24 +407,24 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
           </el-form-item></el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :span="8"><el-form-item label="Operator">
+          <el-col :xs="24" :sm="12" :md="8"><el-form-item label="Operator">
             <el-select v-model="ruleForm.operator" style="width:100%">
               <el-option label=">" value="GT" /><el-option label=">=" value="GE" />
               <el-option label="=" value="EQ" /><el-option label="<" value="LT" />
               <el-option label="<=" value="LE" />
             </el-select>
           </el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="Threshold"><el-input-number v-model="ruleForm.thresholdValue" style="width:100%" /></el-form-item></el-col>
-          <el-col :span="8"><el-form-item label="Duration(s)"><el-input-number v-model="ruleForm.durationSeconds" :min="0" style="width:100%" /></el-form-item></el-col>
+          <el-col :xs="24" :sm="12" :md="8"><el-form-item label="Threshold"><el-input-number v-model="ruleForm.thresholdValue" style="width:100%" /></el-form-item></el-col>
+          <el-col :xs="24" :sm="12" :md="8"><el-form-item label="Duration(s)"><el-input-number v-model="ruleForm.durationSeconds" :min="0" style="width:100%" /></el-form-item></el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="Level">
+          <el-col :xs="24" :md="12"><el-form-item label="Level">
             <el-select v-model="ruleForm.level" style="width:100%">
               <el-option label="Info" value="INFO" /><el-option label="Warning" value="WARNING" />
               <el-option label="Error" value="ERROR" /><el-option label="Critical" value="CRITICAL" />
             </el-select>
           </el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="Alert Type">
+          <el-col :xs="24" :md="12"><el-form-item label="Alert Type">
             <el-select v-model="ruleForm.alertType" style="width:100%">
               <el-option label="Production" value="PRODUCTION" /><el-option label="Quality" value="QUALITY" />
               <el-option label="Equipment" value="EQUIPMENT" /><el-option label="Safety" value="SAFETY" />
