@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { dayjs, ElMessage, ElMessageBox } from 'element-plus'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { dayjs, ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Tickets } from '@element-plus/icons-vue'
 import { resourceCategoryListAllAPI, resourceCategoryCreateAPI, resourceCategoryUpdateAPI, resourceCategoryDeleteByIdAPI } from '@/apis/resourceCategory'
 import type { UmsResourceCategory } from '@/types/resource'
@@ -9,15 +9,31 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 const list = ref<UmsResourceCategory[]>([])
 const listLoading = ref(false)
+const formRef = ref<FormInstance>()
+const dialogLoading = ref(false)
+const rules = computed<FormRules>(() => ({
+  name: [{ required: true, message: t('ums.resourceCategoryManagement.nameRequired'), trigger: 'blur' }],
+  sort: [{ type: 'number', min: 0, message: t('ums.resourceCategoryManagement.invalidSort'), trigger: 'change' }]
+}))
+let disposed = false
+let listRequestId = 0
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
 const getList = async () => {
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const res = await resourceCategoryListAllAPI()
-    listLoading.value = false
+    if (disposed || requestId !== listRequestId) return
     list.value = res.data
-  } catch (error) {
-    listLoading.value = false
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load resource category list:', error)
+    ElMessage.error(t('ums.resourceCategoryManagement.loadFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 onMounted(() => {
@@ -30,65 +46,105 @@ const defaultResourceCategory: UmsResourceCategory = {
 const resourceCategory = ref(Object.assign({}, defaultResourceCategory))
 const dialogVisible = ref(false)
 const isEdit = ref(false)
+const dialogTitle = computed(() => t(isEdit.value ? 'ums.resourceCategoryManagement.editTitle' : 'ums.resourceCategoryManagement.addTitle'))
 const handleAdd = () => {
   dialogVisible.value = true
   isEdit.value = false
   resourceCategory.value = Object.assign({}, defaultResourceCategory)
 }
-const handleUpdate = (index: number, row: UmsResourceCategory) => {
+const handleUpdate = (_index: number, row: UmsResourceCategory) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.warning(t('ums.resourceCategoryManagement.invalidId'))
+    return
+  }
   dialogVisible.value = true
   isEdit.value = true
   resourceCategory.value = Object.assign({}, row)
 }
-const handleDelete = async (index: number, row: UmsResourceCategory) => {
-  await ElMessageBox.confirm(t('dialog.confirmDeleteCategory'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning',
-  })
+const handleDelete = async (_index: number, row: UmsResourceCategory) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('ums.resourceCategoryManagement.invalidId'))
+    return
+  }
   try {
-    await resourceCategoryDeleteByIdAPI(row.id!)
+    await ElMessageBox.confirm(t('dialog.confirmDeleteCategory'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning',
+    })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm resource category deletion:', error)
+      ElMessage.error(t('ums.resourceCategoryManagement.deleteFailed'))
+    }
+    return
+  }
+  try {
+    await resourceCategoryDeleteByIdAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
-    getList()
-  } catch (error) {
+    await getList()
+  } catch (error: unknown) {
     console.error('Failed to delete resource category:', error)
+    ElMessage.error(t('ums.resourceCategoryManagement.deleteFailed'))
   }
 }
 const saveResourceCategory = async () => {
+  if (!resourceCategory.value.name.trim() || !Number.isSafeInteger(resourceCategory.value.sort) || resourceCategory.value.sort < 0) {
+    ElMessage.warning(t('ums.resourceCategoryManagement.invalidForm'))
+    return false
+  }
   if (isEdit.value) {
-    try {
-      await resourceCategoryUpdateAPI(resourceCategory.value.id!, resourceCategory.value)
-      ElMessage.success(t('message.modifySuccess'))
-    } catch (error) {
-      console.error('Failed to update resource category:', error)
+    const id = resourceCategory.value.id
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+      ElMessage.warning(t('ums.resourceCategoryManagement.invalidId'))
       return false
     }
+    await resourceCategoryUpdateAPI(id, resourceCategory.value)
+    ElMessage.success(t('message.modifySuccess'))
   } else {
-    try {
-      await resourceCategoryCreateAPI(resourceCategory.value)
-      ElMessage.success(t('message.operationSuccess'))
-    } catch (error) {
-      console.error('Failed to create resource category:', error)
-      return false
-    }
+    await resourceCategoryCreateAPI(resourceCategory.value)
+    ElMessage.success(t('message.operationSuccess'))
   }
   return true
 }
 
 const handleDialogConfirm = async () => {
-  await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning',
-  })
-  if (await saveResourceCategory()) {
-    dialogVisible.value = false
-    getList()
+  if (dialogLoading.value || !formRef.value) return
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning',
+    })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm resource category save:', error)
+      ElMessage.error(t('ums.resourceCategoryManagement.saveFailed'))
+    }
+    return
+  }
+  dialogLoading.value = true
+  try {
+    if (await saveResourceCategory()) {
+      dialogVisible.value = false
+      await getList()
+    }
+  } catch (error: unknown) {
+    console.error('Failed to save resource category:', error)
+    ElMessage.error(t('ums.resourceCategoryManagement.saveFailed'))
+  } finally {
+    dialogLoading.value = false
   }
 }
 const formatDateTime = (time: string) => {
   if (!time) {
-    return 'N/A'
+    return t('ums.resourceCategoryManagement.notAvailable')
   }
   return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
 }
@@ -108,16 +164,16 @@ const formatDateTime = (time: string) => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="名称" align="center">
+        <el-table-column  :label="t('ums.resourceCategoryManagement.name')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="创建时间" align="center">
+        <el-table-column  :label="t('ums.resourceCategoryManagement.createTime')" align="center">
           <template #default="scope">{{ formatDateTime(scope.row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="排序" align="center">
+        <el-table-column  :label="t('ums.resourceCategoryManagement.sort')" align="center">
           <template #default="scope">{{ scope.row.sort }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column  :label="t('ums.resourceCategoryManagement.actions')" width="180" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleUpdate(scope.$index, scope.row as UmsResourceCategory)">{{ t('common.edit') }}
             </el-button>
@@ -127,19 +183,19 @@ const formatDateTime = (time: string) => {
         </el-table-column>
       </el-table>
     </div>
-    <el-dialog title="添加分类" v-model="dialogVisible" width="40%">
-      <el-form :model="resourceCategory" ref="resourceCategoryForm" label-width="150px" size="small">
-        <el-form-item label="名称：">
+    <el-dialog  :title="dialogTitle" v-model="dialogVisible" width="40%">
+      <el-form :model="resourceCategory" ref="formRef" :rules="rules" label-width="150px" size="small">
+        <el-form-item  :label="t('ums.resourceCategoryManagement.name')">
           <el-input v-model="resourceCategory.name" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="排序：">
-          <el-input v-model="resourceCategory.sort" style="width: 250px"></el-input>
+        <el-form-item  :label="t('ums.resourceCategoryManagement.sort')">
+          <el-input v-model.number="resourceCategory.sort" style="width: 250px"></el-input>
         </el-form-item>
       </el-form>
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleDialogConfirm()">{{ t('common.confirm') }}</el-button>
+          <el-button type="primary" :loading="dialogLoading" @click="handleDialogConfirm()">{{ t('common.confirm') }}</el-button>
         </span>
       </template>
     </el-dialog>
