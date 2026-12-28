@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Tickets } from '@element-plus/icons-vue'
@@ -20,6 +20,8 @@ const listQuery = ref({
 const list = ref<PmsProductCategory[]>([])
 const total = ref(0)
 const listLoading = ref(true)
+let listRequestId = 0
+let disposed = false
 const resetParentId = () => {
   listQuery.value.pageNum = 1
   if (route.query.parentId != null) {
@@ -29,21 +31,33 @@ const resetParentId = () => {
   }
 }
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const categoryParentId = parentId.value
+  const query = { ...listQuery.value }
   listLoading.value = true
   try {
-    const res = await getProductCategoryListAPI(parentId.value, listQuery.value)
+    const res = await getProductCategoryListAPI(categoryParentId, query)
+    if (disposed || requestId !== listRequestId) return
     list.value = res.data.list
     total.value = res.data.total
-  } catch {
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load product categories:', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
 onMounted(() => {
   resetParentId()
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 
 watch(() => route.query, () => {
@@ -71,7 +85,8 @@ const handleNavStatusChange = async (row: PmsProductCategory) => {
   try {
     await productCategoryUpdateNavStatusAPI({ ids: String(row.id), navStatus })
     ElMessage.success(t('message.modifySuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to update category navigation status:', error)
     row.navStatus = navStatus === 1 ? 0 : 1
     ElMessage.error(t('message.modifyFailed'))
   }
@@ -82,7 +97,8 @@ const handleShowStatusChange = async (row: PmsProductCategory) => {
   try {
     await productCategoryUpdateShowStatusAPI({ ids: String(row.id), showStatus })
     ElMessage.success(t('message.modifySuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to update category visibility:', error)
     row.showStatus = showStatus === 1 ? 0 : 1
     ElMessage.error(t('message.modifyFailed'))
   }
@@ -97,20 +113,29 @@ const handleUpdate = (index: number, row: PmsProductCategory) => {
 }
 
 const handleDelete = async (row: PmsProductCategory) => {
+  const categoryId = row.id
+  if (typeof categoryId !== 'number' || !Number.isSafeInteger(categoryId) || categoryId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteCategory'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-  } catch {
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm category deletion:', error)
+    ElMessage.error(t('message.deleteFailed'))
     return
   }
   try {
-    await productCategoryDeleteByIdAPI(row.id!)
+    await productCategoryDeleteByIdAPI(categoryId)
     ElMessage.success(t('message.deleteSuccess'))
     await getList()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to delete product category:', error)
     ElMessage.error(t('message.deleteFailed'))
   }
 }
