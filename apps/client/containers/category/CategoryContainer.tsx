@@ -43,7 +43,7 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
     return (response.data ?? []).map(toCategoryVM).filter((item): item is CategoryVM => item !== null);
   }, [])
 
-  const onMainCategorySelect = (categoryId: number) => {
+  const onMainCategorySelect = useCallback((categoryId: number) => {
     setSelectedMainCategoryId(categoryId);
     const requestId = ++requestIdRef.current
     void fetchChildren(categoryId)
@@ -53,7 +53,7 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
       .catch(() => {
         if (requestId === requestIdRef.current) setSecondaryCategories([])
       });
-  };
+  }, [fetchChildren]);
 
   useEffect(() => {
     const requestId = ++requestIdRef.current
