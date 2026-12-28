@@ -83,14 +83,14 @@
           <el-input v-model="form.title" />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.ticket.type')" prop="type">
               <el-select v-model="form.type" style="width:100%">
                 <el-option v-for="(label, key) in ticketTypeOptions" :key="key" :label="label" :value="key" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.ticket.priority')" prop="priority">
               <el-select v-model="form.priority" style="width:100%">
                 <el-option v-for="(label, key) in priorityOptions" :key="key" :label="label" :value="key" />
