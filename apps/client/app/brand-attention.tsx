@@ -64,17 +64,17 @@ async function loadBrandsData(
   }
 }
 
-async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>, t: Translate, userId: number | null) {
+async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>, t: Translate, userId: number | null, isCurrent: () => boolean) {
   if (!userId) return
   try {
     const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/member/attention', {
       params: { brandId }
     })
     assertSuccess(response, t('brandAttention.deleteFailed'))
-    setBrands(previous => previous.filter(item => item.brandId !== brandId))
+    if (isCurrent()) setBrands(previous => previous.filter(item => item.brandId !== brandId))
   } catch (error: unknown) {
     console.error('Failed to unfollow brand:', error)
-    Alert.alert(t('common.error'), t('brandAttention.deleteFailed'))
+    if (isCurrent()) Alert.alert(t('common.error'), t('brandAttention.deleteFailed'))
   }
 }
 
@@ -121,7 +121,7 @@ function useBrandAttentionActions(state: AttentionState, userId: number | null, 
     if (!userId) return
     Alert.alert(t('brandAttention.removeTitle'), t('brandAttention.removeConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('brandAttention.remove'), style: 'destructive', onPress: () => void deleteBrand(brandId, state.setBrands, t, userId) }
+      { text: t('brandAttention.remove'), style: 'destructive', onPress: () => void deleteBrand(brandId, state.setBrands, t, userId, () => state.activeUserIdRef.current === userId) }
     ])
   }, [state.setBrands, t, userId])
   return { handleDelete, handleBack: () => router.back() }
