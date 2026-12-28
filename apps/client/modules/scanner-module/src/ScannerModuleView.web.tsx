@@ -9,8 +9,10 @@ export default function ScannerModuleView(props: ScannerModuleViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animationRef = useRef<number>(0);
+  const generationRef = useRef(0);
 
   const stopScanning = () => {
+    generationRef.current += 1;
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
       animationRef.current = 0;
@@ -22,19 +24,38 @@ export default function ScannerModuleView(props: ScannerModuleViewProps) {
   };
 
   const startScanning = async () => {
+    const generation = generationRef.current + 1;
+    generationRef.current = generation;
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
       });
-      streamRef.current = stream;
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
+      if (generation !== generationRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+
+      const video = videoRef.current;
+      if (!video) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+
+      streamRef.current = stream;
+      video.srcObject = stream;
+      await video.play();
+
+      if (generation === generationRef.current) {
         scanFrame();
       }
-    } catch (error: any) {
-      props.onError?.({ nativeEvent: { message: error.message } });
+    } catch (error: unknown) {
+      if (generation === generationRef.current) {
+        const message = error instanceof Error ? error.message : String(error);
+        props.onError?.({ nativeEvent: { message } });
+        stopScanning();
+      }
     }
   };
 
