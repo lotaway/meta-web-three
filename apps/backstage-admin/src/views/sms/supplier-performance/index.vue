@@ -296,7 +296,7 @@ onMounted(() => {
     <el-dialog
       v-model="dialogVisible"
       :title="isEdit ? t('sp.editEvaluation') : t('sp.addEvaluation')"
-      width="700px"
+      width="min(700px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form :model="formData" label-width="140px">
