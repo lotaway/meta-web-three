@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Text, View } from 'react-native'
 import { PasskeyActionButton } from '@/features/passkey/PasskeyActionButton'
-import { PASSKEY_MESSAGES } from '@/features/passkey/passkey.messages'
 import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import { usePasskey } from '@/hooks/usePasskey'
 import type { PasskeyStatus } from '@/features/passkey/passkey.types'
@@ -36,24 +36,26 @@ function PasskeyBetaAction({ label, status, onPress }: {
   status: PasskeyStatus
   onPress: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <PasskeyActionButton
       label={label}
       onPress={onPress}
       status={status}
       idleIconName="faceid"
-      successLabel={PASSKEY_MESSAGES.betaSuccessLabel}
-      errorLabel={PASSKEY_MESSAGES.betaRetryLabel}
+      successLabel={t('passkey.beta_success_label')}
+      errorLabel={t('passkey.beta_retry_label')}
       idleBackgroundColor="#fa436a"
     />
   )
 }
 
 export default function PasskeyAuthBeta({
-  label = PASSKEY_MESSAGES.betaDefaultLabel,
+  label,
   onAuthorized,
   onError,
 }: Props) {
+  const { t } = useTranslation()
   const { status, errorMessage, token, loginWithPasskey, reset } = usePasskey()
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function PasskeyAuthBeta({
 
   return (
     <View>
-      <PasskeyBetaAction label={label} status={status} onPress={loginWithPasskey} />
+      <PasskeyBetaAction label={label ?? t('passkey.beta_default_label')} status={status} onPress={loginWithPasskey} />
       {status === 'error' && errorMessage ? (
         <Text style={passkeyStyles.errorHint}>{errorMessage}</Text>
       ) : null}
