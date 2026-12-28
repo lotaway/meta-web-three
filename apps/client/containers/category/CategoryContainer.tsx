@@ -40,6 +40,8 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
   const [selectedMainCategoryId, setSelectedMainCategoryId] = useState<number | null>(null);
   const requestIdRef = useRef(0)
   const { t } = useTranslation()
+  const translateRef = useRef(t)
+  translateRef.current = t
 
   const fetchChildren = useCallback(async (parentId: number) => {
     const response = await categoryApi.viewChildren({ parentId });
@@ -83,14 +85,14 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
         setPrimaryCategories([])
         setSecondaryCategories([])
         setSelectedMainCategoryId(null)
-        Alert.alert(t('common.error'), t('category.load_failed'))
+        Alert.alert(translateRef.current('common.error'), translateRef.current('category.load_failed'))
       }
     }
     void init()
     return () => {
       requestIdRef.current += 1
     }
-  }, [fetchChildren, rootCategoryId, t])
+  }, [fetchChildren, rootCategoryId])
 
   return <>{children({ primaryCategories, secondaryCategories, selectedMainCategoryId, onMainCategorySelect })}</>;
 }
