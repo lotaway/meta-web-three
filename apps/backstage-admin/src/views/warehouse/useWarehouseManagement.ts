@@ -119,15 +119,19 @@ const handleWarehouseEdit = (row: WarehouseDTO) => {
 }
 
 const handleWarehouseDelete = async (row: WarehouseDTO) => {
+  if (!row.id) return
   try {
     await ElMessageBox.confirm(t('warehouse.confirmDelete'), t('common.warning'), {
       type: 'warning'
     })
-    await deleteWarehouseAPI(row.id!)
+    await deleteWarehouseAPI(row.id)
     ElMessage.success(t('common.deleteSuccess'))
     getWarehouseList()
-  } catch {
-    
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete warehouse:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
