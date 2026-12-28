@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { dayjs, ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import { getAdminListAPI, adminRegisterAPI, adminUpdateByIdAPI, adminUpdateStatusByIdAPI, adminDeleteByIdAPI, getRoleByAdminIdAPI, adminRoleUpdateAPI } from '@/apis/admin.ts'
@@ -20,24 +20,32 @@ const list = ref<UmsAdmin[]>([])
 const allRoleList = ref<UmsRole[]>([])
 const listLoading = ref(true)
 const total = ref(0)
+let listRequestId = 0
+let roleRequestId = 0
+let disposed = false
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const query = { ...listQuery.value }
   listLoading.value = true
   try {
-    const res = await getAdminListAPI(listQuery.value)
+    const res = await getAdminListAPI(query)
+    if (disposed || requestId !== listRequestId) return
     list.value = res.data.list
     total.value = res.data.total
-  } catch (error) {
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load admin list:', error)
     ElMessage.error(t('ums.adminManagement.loadListFailed'))
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 const getAllRoleList = async () => {
   try {
     const response = await getRoleListAllAPI()
     allRoleList.value = response.data
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load role list:', error)
     ElMessage.error(t('ums.adminManagement.loadRoleListFailed'))
   }
@@ -46,6 +54,12 @@ const getAllRoleList = async () => {
 onMounted(() => {
   getList()
   getAllRoleList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  roleRequestId += 1
 })
 
 const admin = ref<UmsAdmin>({
@@ -61,12 +75,16 @@ const allocAdminId = ref<number>()
 const allocRoleIds = ref<number[]>([])
 
 const getRoleListByAdmin = async (adminId: number) => {
+  const requestId = ++roleRequestId
   try {
     const res = await getRoleByAdminIdAPI(adminId)
-    const allocRoleList = res.data
-    allocRoleIds.value = []
-    allocRoleList.forEach((item) => allocRoleIds.value.push(item.id!))
-  } catch (error) {
+    if (disposed || requestId !== roleRequestId) return
+    allocRoleIds.value = res.data.flatMap(item => {
+      const id = item.id
+      return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? [id] : []
+    })
+  } catch (error: unknown) {
+    if (disposed || requestId !== roleRequestId) return
     console.error('Failed to load admin role list:', error)
     ElMessage.error(t('ums.adminManagement.loadAdminRolesFailed'))
   }
@@ -75,6 +93,7 @@ const getRoleListByAdmin = async (adminId: number) => {
 const handleResetSearch = () => {
   listQuery.value.pageNum = 1
   listQuery.value.keyword = ''
+  getList()
 }
 
 const handleSearchList = () => {
@@ -104,41 +123,71 @@ const handleAdd = () => {
 }
 
 const handleStatusChange = async (_index: number, row: UmsAdmin) => {
+  const adminId = row.id
+  if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    await getList()
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await adminUpdateStatusByIdAPI(row.id!, { status: row.status })
-    ElMessage.success(t('message.modifySuccess'))
-  } catch (error) {
+  } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update status:', error)
+      console.error('Failed to confirm admin status change:', error)
       ElMessage.error(t('ums.adminManagement.statusUpdateFailed'))
     }
+    await getList()
+    return
+  }
+  try {
+    await adminUpdateStatusByIdAPI(adminId, { status: row.status })
+    ElMessage.success(t('message.modifySuccess'))
+  } catch (error: unknown) {
+    console.error('Failed to update admin status:', error)
+    ElMessage.error(t('ums.adminManagement.statusUpdateFailed'))
+  } finally {
     await getList()
   }
 }
 
 const handleDelete = async (_index: number, row: UmsAdmin) => {
+  const adminId = row.id
+  if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteUser'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await adminDeleteByIdAPI(row.id!)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm admin deletion:', error)
+      ElMessage.error(t('ums.adminManagement.deleteFailed'))
+    }
+    return
+  }
+  try {
+    await adminDeleteByIdAPI(adminId)
+    await getList()
     ElMessage.success(t('common.deleteSuccess'))
-    getList()
-  } catch (error) {
-    if (error === 'cancel' || error === 'close') return
-    console.error('Failed to delete:', error)
+  } catch (error: unknown) {
+    console.error('Failed to delete admin:', error)
     ElMessage.error(t('ums.adminManagement.deleteFailed'))
   }
 }
 
 const handleUpdate = (_index: number, row: UmsAdmin) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   dialogVisible.value = true
   isEdit.value = true
   admin.value = Object.assign({}, row)
@@ -154,7 +203,9 @@ const confirmAdminAction = async () => {
 
 const saveAdmin = async () => {
   if (isEdit.value) {
-    await adminUpdateByIdAPI(admin.value.id!, admin.value)
+    const adminId = admin.value.id
+    if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) throw new Error(t('message.operationFailed'))
+    await adminUpdateByIdAPI(adminId, admin.value)
     ElMessage.success(t('message.modifySuccess'))
     return
   }
@@ -168,7 +219,7 @@ const handleDialogConfirm = async () => {
     await saveAdmin()
     dialogVisible.value = false
     getList()
-  } catch (error) {
+  } catch (error: unknown) {
     if (error === 'cancel' || error === 'close') return
     console.error('Failed to perform operation:', error)
     ElMessage.error(t('ums.adminManagement.saveFailed'))
@@ -182,10 +233,15 @@ const handleAllocDialogConfirm = async () => {
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await adminRoleUpdateAPI({ adminId: allocAdminId.value!, roleIds: allocRoleIds.value.join(',') })
+    const adminId = allocAdminId.value
+    if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) {
+      ElMessage.error(t('message.operationFailed'))
+      return
+    }
+    await adminRoleUpdateAPI({ adminId, roleIds: allocRoleIds.value.join(',') })
     ElMessage.success(t('ums.assignSuccess'))
     allocDialogVisible.value = false
-  } catch (error) {
+  } catch (error: unknown) {
     if (error === 'cancel' || error === 'close') return
     console.error('Failed to assign roles:', error)
     ElMessage.error(t('ums.adminManagement.assignRolesFailed'))
@@ -193,9 +249,14 @@ const handleAllocDialogConfirm = async () => {
 }
 
 const handleSelectRole = (_index: number, row: UmsAdmin) => {
-  allocAdminId.value = row.id!
+  const adminId = row.id
+  if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  allocAdminId.value = adminId
   allocDialogVisible.value = true
-  getRoleListByAdmin(allocAdminId.value)
+  void getRoleListByAdmin(adminId)
 }
 
 const formatDateTime = (time: string) => {
