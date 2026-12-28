@@ -187,7 +187,7 @@
 - 已修复（admin/digital-twin）：设备、车间、产线、告警列表直接使用 API 已声明的数组类型，移除 4 处冗余 `as any`；告警规则表单改用 `Record<string, unknown>`，状态标签映射改为明确联合类型。
 - 已继续清理（admin/digital-twin）：9 处异常捕获从 `any` 收窄为 `unknown`，不再将未知异常隐式视为任意对象。
 - 已修复（admin/mall-supplier）：供应商列表 API 已明确返回 `CommonResult<MallSupplier[]>`，页面改为直接读取 `res.data`，移除 `as any` 及错误的兼容性回退分支。
-- 已清理（client/performance）：`useThrottle`、`useMemoizedFn` 及节流回调工厂的泛型约束由 `any[]/any` 改为 `never[]/unknown`，保留参数与返回类型推导，不再用 any 放宽回调签名。
+- 已清理（client/performance）：`useThrottle`、`useMemoizedFn`、节流回调工厂及 `useCallbackRef/useStableCallback` 的泛型约束由 `any[]/any` 改为 `never[]/unknown`，保留参数与返回类型推导，不再用 any 放宽回调签名。
 - 已修复（client/product）：商品评价请求增加 productId 未就绪保护、切换商品时重置加载状态，并忽略已失效请求的迟到结果，防止旧商品评价覆盖新商品；移除评价组件未使用的商品名称/颜色 props。
 - 已重构（client/product）：商品操作栏与商品信息组件移除 `any` props，使用明确商品/秒杀数据和主题颜色类型；删除未使用的颜色 props 及调用参数。
 - 已继续清理（client/product）：SKU 选择器的主题颜色参数改用应用颜色类型；商品信息行的颜色和文本样式参数分别改用应用颜色类型与 React Native `StyleProp<TextStyle>`，移除剩余宽泛 `any` 样式参数。
