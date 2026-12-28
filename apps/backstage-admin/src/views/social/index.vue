@@ -347,7 +347,7 @@ const formatTime = (time: string | undefined) => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" :title="`Add ${dialogType}`" width="500px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="`Add ${dialogType}`" width="min(500px, calc(100vw - 32px))" :close-on-click-modal="false">
       <el-form v-loading="dialogLoading" label-width="120px">
         <template v-if="dialogType === 'groupBuy'">
           <el-form-item label="Activity Name">
