@@ -108,6 +108,8 @@ function useBrandListController() {
   const colors = Colors[colorScheme];
   const state = useBrandListState();
   const loadBrands = useCallback(async (isRefresh = false) => {
+    if (state.loadingRef.current || state.loadingMoreRef.current) return
+    if (!isRefresh && !state.hasMoreRef.current) return
     const requestId = ++state.requestIdRef.current
     await loadBrandsData(
       isRefresh,
@@ -115,12 +117,16 @@ function useBrandListController() {
       t,
       () => requestId === state.requestIdRef.current
     )
-  }, [state.setBrands, state.setHasMore, state.setLoading, state.setLoadingMore, state.pageNumRef, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.hasMoreRef, t])
+  }, [state.setBrands, state.setHasMore, state.setLoading, state.setLoadingMore, state.pageNumRef, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.hasMoreRef, state.setLoading, state.setLoadingMore, t])
   useFocusEffect(
     useCallback(() => {
       void loadBrands(true)
       return () => {
         state.requestIdRef.current += 1
+        state.loadingRef.current = false
+        state.loadingMoreRef.current = false
+        state.setLoading(false)
+        state.setLoadingMore(false)
       }
     }, [loadBrands, state.requestIdRef])
   );
