@@ -249,8 +249,10 @@ async function loadProductionData(range: [string, string], requestId: number) {
 }
 
 async function loadAll() {
-  const range = dateRange.value
-  if (range.length !== 2 || !range[0] || !range[1]) return
+  const startDate = dateRange.value[0]
+  const endDate = dateRange.value[1]
+  if (!startDate || !endDate) return
+  const range: [string, string] = [startDate, endDate]
   const requestId = ++loadRequestId
   loading.value = true
   try {
