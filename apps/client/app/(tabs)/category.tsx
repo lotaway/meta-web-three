@@ -6,6 +6,7 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -43,16 +44,16 @@ function PrimaryCategoryItem({ category, selectedId, colors, onSelect }: {
   );
 }
 
-function SecondaryCategoryItem({ subCategory, colors }: { subCategory: CategoryVM; colors: AppColors }) {
+function SecondaryCategoryItem({ subCategory, colors, itemWidth, imageSize }: { subCategory: CategoryVM; colors: AppColors; itemWidth: string; imageSize: number }) {
   return (
     <TouchableOpacity
       key={subCategory.id}
-      style={styles.sItem}
+      style={[styles.sItem, { width: itemWidth }]}
       onPress={() => navigateToProductList(subCategory.id, subCategory.name)}
       accessibilityRole="button"
       accessibilityLabel={subCategory.name}
     >
-      <Image source={{ uri: subCategory.icon || 'https://via.placeholder.com/70' }} style={styles.sImage} />
+      <Image accessible={false} source={{ uri: subCategory.icon || 'https://via.placeholder.com/70' }} style={[styles.sImage, { width: imageSize, height: imageSize }]} />
       <Text style={[styles.sItemText, { color: colors.fontColorBase }]}>{subCategory.name}</Text>
     </TouchableOpacity>
   );
@@ -70,12 +71,15 @@ function PrimaryCategoryList({ primaryCategories, selectedMainCategoryId, colors
   );
 }
 
-function SecondaryCategoryList({ secondaryCategories, colors }: { secondaryCategories: CategoryVM[]; colors: AppColors }) {
+function SecondaryCategoryList({ secondaryCategories, colors, screenWidth }: { secondaryCategories: CategoryVM[]; colors: AppColors; screenWidth: number }) {
+  const columns = screenWidth < 360 ? 2 : screenWidth < 600 ? 3 : 4
+  const itemWidth = `${100 / columns}%`
+  const imageSize = Math.min(70, Math.max(40, Math.floor((screenWidth - 100) / columns - 16)))
   return (
     <ScrollView style={styles.rightAside} showsVerticalScrollIndicator={false}>
       <View style={styles.sList}>
         {secondaryCategories.map((subCategory) => (
-          <SecondaryCategoryItem key={subCategory.id} subCategory={subCategory} colors={colors} />
+          <SecondaryCategoryItem key={subCategory.id} subCategory={subCategory} colors={colors} itemWidth={itemWidth} imageSize={imageSize} />
         ))}
       </View>
     </ScrollView>
@@ -83,12 +87,13 @@ function SecondaryCategoryList({ secondaryCategories, colors }: { secondaryCateg
 }
 
 function CategoryContent({ data, colors }: { data: CategoryContainerState; colors: AppColors }) {
+  const { width } = useWindowDimensions()
   const { primaryCategories, secondaryCategories, selectedMainCategoryId, onMainCategorySelect } = data;
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.content}>
         <PrimaryCategoryList primaryCategories={primaryCategories} selectedMainCategoryId={selectedMainCategoryId} colors={colors} onMainCategorySelect={onMainCategorySelect} />
-        <SecondaryCategoryList secondaryCategories={secondaryCategories} colors={colors} />
+        <SecondaryCategoryList secondaryCategories={secondaryCategories} colors={colors} screenWidth={width} />
       </View>
     </SafeAreaView>
   );
