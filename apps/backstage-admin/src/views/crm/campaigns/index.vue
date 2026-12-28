@@ -53,7 +53,7 @@
             <el-button v-if="row.status === 'PLANNING'" size="small" type="success" link @click="handleStatusChange(row as Campaign, 'ACTIVE')">{{ t('crm.campaign.start') }}</el-button>
             <el-button v-if="row.status === 'ACTIVE'" size="small" type="warning" link @click="handleStatusChange(row as Campaign, 'PAUSED')">{{ t('crm.campaign.pause') }}</el-button>
             <el-button v-if="row.status === 'ACTIVE' || row.status === 'PAUSED'" size="small" type="success" link @click="handleStatusChange(row as Campaign, 'COMPLETED')">{{ t('crm.campaign.complete') }}</el-button>
-            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id!)">
+            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button size="small" type="danger" link>{{ t('common.delete') }}</el-button>
               </template>
