@@ -42,8 +42,10 @@ const formatAmount = (amount?: number) => {
         <el-descriptions-item :label="t('rma.rmaNo')">{{ detailData.rmaNo }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.orderNo')">{{ detailData.orderNo }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.returnType')">{{ t(`rma.returnType${detailData.returnType}`) || detailData.returnType }}</el-descriptions-item>
+        <el-descriptions-item :label="t('rma.customerId')">{{ detailData.customerId }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.customerName')">{{ detailData.customerName }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.contactPhone')">{{ detailData.contactPhone || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('rma.warehouseId')">{{ detailData.warehouseId ?? '-' }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.status')">
           <el-tag :type="getStatusType(detailData.status)">{{ getStatusLabel(detailData.status) }}</el-tag>
         </el-descriptions-item>
@@ -52,17 +54,17 @@ const formatAmount = (amount?: number) => {
         <el-descriptions-item :label="t('rma.totalQuantity')">{{ detailData.totalQuantity ?? '-' }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.totalAmount')">{{ formatAmount(detailData.totalAmount) }}</el-descriptions-item>
       </el-descriptions>
-      <el-table :data="detailData.items" border stripe class="detail-items-table">
-        <el-table-column label="SKU Code" prop="skuCode" min-width="120" />
-        <el-table-column label="SKU Name" prop="skuName" min-width="140" />
-        <el-table-column label="Expected Qty" prop="expectedQuantity" min-width="100" />
-        <el-table-column label="Unit Price" min-width="100">
+      <el-table :data="detailData.items || []" border stripe class="detail-items-table">
+        <el-table-column :label="t('rma.skuCode')" prop="skuCode" min-width="120" />
+        <el-table-column :label="t('rma.skuName')" prop="skuName" min-width="140" />
+        <el-table-column :label="t('rma.expectedQuantity')" prop="expectedQuantity" min-width="100" />
+        <el-table-column :label="t('rma.unitPrice')" min-width="100">
           <template #default="{ row }">{{ formatAmount(row.unitPrice) }}</template>
         </el-table-column>
       </el-table>
     </template>
     <template #footer>
-      <el-button @click="emit('update:visible', false)">{{ t('common.close') || 'Close' }}</el-button>
+      <el-button @click="emit('update:visible', false)">{{ t('common.close') }}</el-button>
     </template>
   </el-dialog>
 </template>

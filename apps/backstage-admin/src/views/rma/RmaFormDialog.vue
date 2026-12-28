@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Delete } from '@element-plus/icons-vue'
 import { RETURN_TYPE } from './constants'
@@ -46,11 +46,11 @@ const formData = ref({
   }>
 })
 
-const returnTypeOptions = [
+const returnTypeOptions = computed(() => [
   { label: t('rma.returnTypeREFUND'), value: RETURN_TYPE.REFUND },
   { label: t('rma.returnTypeREPLACEMENT'), value: RETURN_TYPE.REPLACEMENT },
   { label: t('rma.returnTypeREPAIR'), value: RETURN_TYPE.REPAIR }
-]
+])
 
 watch(() => props.visible, (val) => {
   if (val) {
@@ -101,11 +101,17 @@ const removeItem = (index: number) => {
           <el-option v-for="item in returnTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
+      <el-form-item :label="t('rma.customerId')" required>
+        <el-input-number v-model="formData.customerId" :min="1" :precision="0" style="width: 100%" />
+      </el-form-item>
       <el-form-item :label="t('rma.customerName')" required>
         <el-input v-model="formData.customerName" :placeholder="t('common.placeholderSuffix') + t('rma.customerName')" />
       </el-form-item>
       <el-form-item :label="t('rma.contactPhone')">
         <el-input v-model="formData.contactPhone" :placeholder="t('common.placeholderSuffix') + t('rma.contactPhone')" />
+      </el-form-item>
+      <el-form-item :label="t('rma.warehouseId')">
+        <el-input-number v-model="formData.warehouseId" :min="1" :precision="0" style="width: 100%" />
       </el-form-item>
       <el-form-item :label="t('rma.reasonCode')">
         <el-input v-model="formData.reasonCode" :placeholder="t('common.placeholderSuffix') + t('rma.reasonCode')" />
@@ -113,16 +119,16 @@ const removeItem = (index: number) => {
       <el-form-item :label="t('rma.reasonDescription')">
         <el-input v-model="formData.reasonDescription" type="textarea" :rows="2" />
       </el-form-item>
-      <el-form-item label="Items" required>
+      <el-form-item :label="t('rma.items')" required>
         <div class="items-wrapper">
           <div v-for="(item, index) in formData.items" :key="index" class="item-row">
-            <el-input v-model="item.skuCode" placeholder="SKU Code" style="width: 120px" />
-            <el-input v-model="item.skuName" placeholder="SKU Name" style="width: 140px" />
-            <el-input-number v-model="item.expectedQuantity" :min="1" :max="99999" size="small" />
-            <el-input-number v-model="item.unitPrice" :min="0" :precision="2" size="small" />
+            <el-input v-model="item.skuCode" :placeholder="t('rma.skuCode')" style="width: 120px" />
+            <el-input v-model="item.skuName" :placeholder="t('rma.skuName')" style="width: 140px" />
+            <el-input-number v-model="item.expectedQuantity" :min="1" :max="99999" :precision="0" :placeholder="t('rma.expectedQuantity')" size="small" />
+            <el-input-number v-model="item.unitPrice" :min="0" :precision="2" :placeholder="t('rma.unitPrice')" size="small" />
             <el-button type="danger" size="small" :icon="Delete" @click="removeItem(index)" />
           </div>
-          <el-button type="primary" size="small" @click="addItem">+ Add Item</el-button>
+          <el-button type="primary" size="small" @click="addItem">{{ t('rma.addItem') }}</el-button>
         </div>
       </el-form-item>
     </el-form>
