@@ -487,6 +487,7 @@
 - 已实现（admin）：`views/cash/account/index.vue` 新增银行账户表单与创建流程，调用已有 `createBankAccountAPI`，包含必填校验、成功后刷新列表，并将账户操作反馈、状态和表单文案改为中英文 i18n；gateway 对 `/finance-service/api/cash/**` 增加 ADMIN-only 限制，并在 finance `schema.sql` 补充此前缺失的 `bank_account` 表与查询索引。
   - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及非 i18n 用户文案，违反 DEVELOPMENT.md:102；已拆分一批超限页面，仍需继续扫描全量 TS/Vue 源文件并清理剩余注释和硬编码文案。
 - 已清理（admin）：移除 API 模块、stores、utils 及部分首页/商品/SMS 视图中的纯说明性单行注释；保留 ESLint/TypeScript 指令和样式中解释无障碍/对比度约束的必要注释。剩余 Vue/TS 源文件继续扫描。
+- 已继续清理（admin）：移除首页、优惠券详情、商品/商品属性/商品分类、广告详情等 10 个 Vue 文件中的说明性注释；SCADA 仪表盘原先 5 处静默 catch 改为保留异常日志并显示本地化错误反馈；补齐仪表盘缺失的英文指标文案及中英文加载失败提示。
 - 已完成（admin/i18n）：首页品牌推荐和新品/热销商品管理页面的用户可见中文文案改为 `vue-i18n`，补齐中英文翻译；同时补充列表加载、添加、排序、推荐状态更新、删除失败提示，并修复热销商品列表 loading 状态未在请求失败时复位的问题。
 - 已完成（admin/i18n）：BI 销售分析、财务分析和总览页面的表格列标题、空数据提示改用 `vue-i18n`，补齐中英文 `date`、`metric`、`noData` 文案。
 - 已修复（admin/ums）：菜单列表表格列此前错误使用 `label="{{ ... }}"`，改为 Vue 动态 `:label` 绑定；菜单显隐更新失败会刷新列表并提示，删除确认取消不再误报失败，补齐中英文错误文案及未翻译菜单标题回退。
