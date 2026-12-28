@@ -25,6 +25,7 @@ import { ProductInfo } from '@/components/product/ProductInfo';
 import { CommentPreview } from '@/components/product/CommentPreview';
 import { RelatedProducts } from '@/components/product/RelatedProducts';
 import { ActionButtons } from '@/components/product/ActionButtons';
+import type { ProductDetailVM } from '@/adapters/productAdapter';
 
 type RouteId = string | string[] | undefined;
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -43,13 +44,6 @@ function getProductImages(productDetails: ProductDetailVM) {
   if (!productDetails) return [];
   const albumPics = productDetails.albumPics ? productDetails.albumPics.split(',') : [];
   return [productDetails.pic, ...albumPics].filter(Boolean);
-}
-
-function getDefaultSpecs(): SpecGroup[] {
-  return [
-    { id: 'color', name: '颜色', options: [{ id: 'black', name: '黑色' }, { id: 'white', name: '白色' }, { id: 'blue', name: '蓝色' }] },
-    { id: 'size', name: '尺寸', options: [{ id: 's', name: 'S' }, { id: 'm', name: 'M' }, { id: 'l', name: 'L' }] },
-  ];
 }
 
 function isFlashInfo(value: unknown): value is FlashInfo {
@@ -87,14 +81,14 @@ function openFlashCheckout(args: SkuConfirmArgs & { flashInfo: FlashInfo }) {
     pathname: '/flash/checkout',
     params: {
       sessionId: args.flashInfo.sessionId, productId: args.id,
-      skuId: args.sku?.skuId ?? args.id, productName: '', productPic: '',
+      skuId: args.sku?.skuId ?? args.productSkuId, productName: '', productPic: '',
       quantity: args.quantity, flashPrice: args.flashInfo.flashPrice,
     },
   });
 }
 
 function openNormalCheckout(args: SkuConfirmArgs) {
-  router.push({ pathname: '/checkout', params: { productId: args.id, quantity: args.quantity, skuId: args.sku?.skuId } });
+  router.push({ pathname: '/checkout', params: { productId: args.id, quantity: args.quantity, skuId: args.sku?.skuId ?? args.productSkuId } });
 }
 
 function confirmSkuSelection(args: SkuConfirmArgs) {
@@ -148,7 +142,7 @@ function ProductDetailBody({ productDetails, colors, t, contentWidth, productIma
     <ScrollView showsVerticalScrollIndicator={false}>
       <ProductBanner images={productImages} />
       <ProductInfo productDetails={productDetails} onOpenSKU={() => {}} />
-      <CommentPreview productId={productDetails?.id} />
+      <CommentPreview productId={productDetails.id} productName={productDetails.name} colors={colors} />
       <ProductDetailHTML contentWidth={contentWidth} html={productDetails.detailMobileHtml} colors={colors} t={t} />
       <RelatedProducts productId={productDetails?.id} colors={colors} />
       <View style={styles.footerSpacer} />
@@ -253,7 +247,7 @@ function ProductDetailReadyView(props: ProductDetailContentProps) {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('home.product.detail_title'), headerTransparent: true, headerTitle: '' }} />
       <ProductDetailBody productDetails={productDetails} colors={colors} t={t} contentWidth={contentWidth} productImages={productImages} />
-      <ProductDetailFooter productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={handleOpenSKU} skuSelectorVisible={skuSelectorVisible} skuActionType={skuActionType} productImages={productImages} mockSpecs={mockSpecs} mockSKUs={mockSKUs} onSKUConfirm={handleSKUConfirm} />
+      <ProductDetailFooter productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={handleOpenSKU} skuSelectorVisible={skuSelectorVisible} skuActionType={skuActionType} productImages={productImages} specs={specs} skus={skus} onSKUConfirm={handleSKUConfirm} />
     </SafeAreaView>
   );
 }
