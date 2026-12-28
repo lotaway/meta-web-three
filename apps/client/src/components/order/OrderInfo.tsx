@@ -12,11 +12,11 @@ interface OrderInfoProps {
   order: OrderDetailViewModel
 }
 
-function formatOrderDate(date: string) {
+function formatOrderDate(date?: string) {
   return date ? new Date(date).toLocaleString() : '-'
 }
 
-function getPayTypeText(payType: number, t: Translate) {
+function getPayTypeText(payType: number | undefined, t: Translate) {
   const payTypeTexts: Record<number, string> = {
     0: t('orders.pay_type_wechat'),
     1: t('orders.pay_type_alipay'),
@@ -42,7 +42,7 @@ export function OrderInfo({ order }: OrderInfoProps) {
   return (
     <View style={[styles.section, { backgroundColor: colors.card }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('orders.info_title')}</Text>
-      <InfoRow label={t('orders.order_no')} value={order.orderSn || order.id} colors={colors} />
+      <InfoRow label={t('orders.order_no')} value={String(order.orderSn || order.id)} colors={colors} />
       <InfoRow label={t('orders.create_time')} value={formatOrderDate(order.createTime)} colors={colors} />
       <InfoRow label={t('orders.pay_time')} value={formatOrderDate(order.paymentTime)} colors={colors} />
       <InfoRow label={t('orders.pay_type')} value={getPayTypeText(order.payType, t)} colors={colors} />
