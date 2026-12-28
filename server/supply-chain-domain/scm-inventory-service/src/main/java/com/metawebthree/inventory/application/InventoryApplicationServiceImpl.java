@@ -8,15 +8,18 @@ import com.metawebthree.inventory.domain.entity.Inventory;
 import com.metawebthree.inventory.domain.entity.InventoryOperationLog;
 import com.metawebthree.inventory.domain.entity.ReservationRecord;
 import com.metawebthree.inventory.domain.service.InventoryDomainService;
+import lombok.extern.slf4j.Slf4j;
 import com.metawebthree.inventory.infrastructure.persistence.repository.InventoryOperationLogRepository;
 import com.metawebthree.inventory.infrastructure.persistence.repository.InventoryRepository;
 import com.metawebthree.inventory.infrastructure.persistence.repository.ReservationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 @Service
 public class InventoryApplicationServiceImpl implements InventoryApplicationService {
 
@@ -73,10 +76,17 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
                     + ", warehouse=" + record.getWarehouseId() + ", quantity=" + record.getQuantity() + ")");
             }
         }
-        InventoryOperationLog log = buildOperationLog("RESERVE", dto.getSkuCode(),
+        InventoryOperationLog operationLog = buildOperationLog("RESERVE", dto.getSkuCode(),
             dto.getWarehouseId(), -dto.getQuantity(), dto.getBizId());
-        doReserve(log, dto);
-        return InventoryOperationResult.success(dto.getBizId(), dto.getQuantity());
+        try {
+            doReserve(operationLog, dto);
+            return InventoryOperationResult.success(dto.getBizId(), dto.getQuantity());
+        } catch (Exception error) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            log.error("Inventory reservation failed: bizId={}, skuCode={}",
+                dto.getBizId(), dto.getSkuCode(), error);
+            return InventoryOperationResult.fail(error.getMessage());
+        }
     }
 
     @Override
