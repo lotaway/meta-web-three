@@ -422,6 +422,7 @@
 - 已修复（client/product detail）：商品详情请求失败此前与商品不存在都表现为永久 loading；现区分 `load-failed`/`not-found`，补充中英文错误状态，并严格校验路由商品 ID，避免非法 ID 请求或无反馈空转。 商品详情轮播图片同步增加基于商品名的中英文替代文本。
 - 已修复（client/category responsive）：分类二级网格按视口宽度切换 2/3/4 列，并动态计算分类图标尺寸；窄屏不再因固定 70px 图标和三列布局产生内容挤压，分类按钮自身提供语义标签，图标不重复进入读屏焦点。
 - 已修复（client/category data errors）：分类根节点和二级分类加载失败不再静默清空列表，增加 `unknown` 异常日志及本地化错误提示；语言切换不会因此重新初始化分类选择。
+- 已修复（client/home data race）：首页广告、品牌、商品、个性化推荐和限时购请求增加账号切换/卸载失效保护；账号变化时先清空旧首页数据，迟到响应不再覆盖新账号内容；推荐与限时购的可选降级失败保留诊断日志。
 - 已补齐（client/review/refund a11y）：评价提交与退款提交按钮增加本地化 accessibilityLabel，并通过 accessibilityState 暴露 disabled/busy 状态。
 - 已修复（client/product favorite）：商品收藏状态请求在商品切换/组件卸载后不再弹出过期错误提示；收藏切换与商品客服会话失败记录 `unknown` 异常。
 - 已修复（client/orders list）：订单列表切换状态、账号变化和页面失焦时使旧请求失效；同一时刻仅允许一个分页请求，并同步锁定 hasMore 防止重复末页请求，首屏焦点加载不再重复触发；返回订单页重新刷新第一页，账号切换先清空旧订单；请求异常明确使用 `unknown` 并记录错误。 同步将订单状态映射与分页 API 提取到 `orders.helpers.ts`，订单状态映射、分页 API 与状态辅助方法拆分至 `orders.helpers.ts`，订单路由降至 480 行。 订单详情创建客服会话失败也改为 `unknown` 并记录原始异常。
