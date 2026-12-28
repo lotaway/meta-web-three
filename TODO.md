@@ -226,6 +226,7 @@
 - 本轮上述修改均未执行构建或测试，按任务约定留待最终验证。
 - 已修复（admin/live）：直播间、主播、直播订单、直播商品和直播评论页面统一按 `CommonResult<T>` 读取响应；分页列表从 `response.data.data/total` 取值，房间详情从 `response.data` 取值，移除 5 处 `as any` 响应断言，并将直播间/主播列表 loading 状态收敛到 `finally`。本轮仅做静态代码修改，未执行构建或测试。
 - 已修复（admin/AI warehouse）：移除 AI 查询接口硬编码 warehouseId=1，增加仓库 ID 输入与校验；能力 DTO 与后端 `capabilityId/capabilityName/endpoint` 契约对齐，能力启停改用字符串 ID；删除无调用方且类型错误的更新 API；补齐中英文界面文案、分项 loading、请求代次/卸载保护及能力启停防重复操作。
+- 已修复（AI warehouse backend）：AIRequest/AIResponse 改为可跨包使用的独立公开类型；补齐 Map 导入和执行耗时 setter；HTTP client 全部使用 `java.time.Duration`；AI feature 请求将 warehouseId 与查询参数序列化为 JSON，失败返回 503，成功响应按 JSON 节点返回；管理端结果 DTO 与算法 fallback 的实际对象结构对齐；预测/异常检测输入按 JSON 字段解析并拒绝缺少数据的默认结果。
 
 - 已修复（admin/live anchor）：主播管理页面补齐中英文 i18n；列表请求增加代次与卸载保护，搜索时重置页码；移除未使用的详情 API 导入；新增主播前校验正整数 userId 和非空名称，提交期间防止重复请求，异常保留日志并显示错误提示；补齐服务端分页控件和页码/每页数量切换。
 - 已修复（admin/live forms）：直播评论与商品添加阻止重复提交；请求完成后检查组件生命周期，卸载后不再显示消息或写入 loading；商品弹窗取消/提交按钮统一使用 common i18n。
