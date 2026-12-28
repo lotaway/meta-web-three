@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox, type FormRules } from 'element-plus'
+import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { couponCreateAPI, getCouponByIdAPI, couponUpdateByIdAPI } from '@/apis/coupon'
 import { getProductListAPI } from '@/apis/product'
 import { getProductCategoryListWithChildrenAPI } from '@/apis/productCate'
 import { useRoute, useRouter } from 'vue-router'
-import type { CouponSelectProductOptionVo, SmsCouponExt } from '@/types/coupon'
+import type { CouponProductCateRelationVo, CouponSelectProductOptionVo, SmsCouponExt } from '@/types/coupon'
 import { couponPlatforms, couponTypes } from '@/utils/constant'
 import type { ElCascaderDataVo } from '@/types/common'
 import { useI18n } from 'vue-i18n'
@@ -36,33 +36,78 @@ const defaultCoupon: SmsCouponExt = {
   productCategoryRelationList: []
 }
 // Current coupon object
-const coupon = ref(Object.assign({}, defaultCoupon))
+const coupon = ref<SmsCouponExt>({ ...defaultCoupon })
+const couponId = computed(() => {
+  const value = route.query.id
+  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+})
+let disposed = false
+let categoryRequestId = 0
+let productRequestId = 0
 // Product category info when usage type is "specific category"
 const productCateOptions = ref<ElCascaderDataVo[]>([])
 // Selected category IDs when coupon type is "specific category" ([parent, child])
 const selectProductCate = ref<number[]>([])
 // Get category list
 const getProductCateList = async () => {
+  const requestId = ++categoryRequestId
   try {
     const res = await getProductCategoryListWithChildrenAPI()
-    const list = res.data
-    productCateOptions.value = list.map(item => ({
-      label: item.name,
-      value: item.id!,
-      children: item.children?.map(it => ({ label: it.name, value: it.id! }))
-    }))
-  } catch (error) {
+    if (disposed || requestId !== categoryRequestId) return
+    productCateOptions.value = res.data.flatMap(item => {
+      const id = item.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
+      const children = (item.children ?? []).flatMap(child => {
+        const childId = child.id
+        return typeof childId === 'number' && Number.isSafeInteger(childId) && childId > 0
+          ? [{ label: child.name, value: childId }]
+          : []
+      })
+      return [{ label: item.name, value: id, children }]
+    })
+  } catch (error: unknown) {
+    if (disposed || requestId !== categoryRequestId) return
     console.error('Failed to load product category list:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 // Initialize data
 onMounted(async () => {
   if (props.isEdit) {
-    const response = await getCouponByIdAPI(Number(route.query.id))
-    coupon.value = response.data
+    const id = couponId.value
+    if (!id) {
+      ElMessage.error(t('message.operationFailed'))
+      router.back()
+      return
+    }
+    try {
+      const response = await getCouponByIdAPI(id)
+      if (disposed) return
+      coupon.value = {
+        ...defaultCoupon,
+        ...response.data,
+        productRelationList: response.data.productRelationList ?? [],
+        productCategoryRelationList: response.data.productCategoryRelationList ?? []
+      }
+    } catch (error: unknown) {
+      if (!disposed) {
+        console.error('Failed to load coupon detail:', error)
+        ElMessage.error(t('message.operationFailed'))
+        router.back()
+      }
+      return
+    }
   }
   await getProductCateList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  categoryRequestId += 1
+  productRequestId += 1
 })
 
 // Table loading state when coupon type is "specific product"
@@ -74,18 +119,18 @@ const selectProduct = ref<number>()
 
 
 // Form ref
-const couponFrom = ref()
+const couponFrom = ref<FormInstance>()
 // Form validation rules
 const rules = reactive<FormRules>({
   name: [
-    { required: true, message: '请输入优惠券名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('coupon.nameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('coupon.validationNameLength'), trigger: 'blur' }
   ],
   publishCount: [
-    { type: 'number', required: true, message: '只能输入正整数', trigger: 'blur' }
+    { type: 'number', required: true, message: t('coupon.positiveIntOnly'), trigger: 'blur' }
   ],
   amount: [
-    { type: 'number', required: true, message: '面值只能是数值，0.01-10000，限2位小数', trigger: 'blur' }
+    { type: 'number', required: true, message: t('coupon.valueNumeric'), trigger: 'blur' }
   ],
   minPoint: [
     { type: 'number', required: true, message: '只能输入正整数', trigger: 'blur' }
@@ -97,17 +142,20 @@ const showSubmitMessage = (message: string, type: 'success' | 'error') => {
 }
 
 const finishCouponSubmit = (message: string) => {
-  couponFrom.value.resetFields()
+  couponFrom.value?.resetFields()
   showSubmitMessage(message, 'success')
   router.back()
 }
 
 const updateCoupon = async () => {
   try {
-    await couponUpdateByIdAPI(Number(route.query.id), coupon.value)
+    const id = couponId.value
+    if (!id) throw new Error(t('message.operationFailed'))
+    await couponUpdateByIdAPI(id, coupon.value)
     finishCouponSubmit('修改成功')
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to update coupon:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -115,8 +163,9 @@ const createCoupon = async () => {
   try {
     await couponCreateAPI(coupon.value)
     finishCouponSubmit('提交成功')
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to create coupon:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -133,14 +182,21 @@ const onSubmit = async () => {
   if (!couponFrom.value) return
   const isValid = await couponFrom.value.validate().catch(() => false)
   if (!isValid) {
-    showSubmitMessage('验证失败', 'error')
+    showSubmitMessage(t('coupon.validationFailed'), 'error')
     return
   }
-  await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm coupon submission:', error)
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   await submitCoupon()
 }
 
@@ -154,60 +210,72 @@ const resetForm = () => {
 
 // Search products method
 const searchProductMethod = async (query: string) => {
-  if (query) {
-    selectProductLoading.value = true
-    try {
-      const res = await getProductListAPI({ pageNum: 1, pageSize: 10, keyword: query })
-      selectProductLoading.value = false
-      const productList = res.data.list
-      selectProductOptions.value = productList.map(item => ({
-        productId: item.id,
-        productName: item.name,
-        productSn: item.productSn
-      }))
-    } catch (error) {
-      selectProductLoading.value = false
-      console.error('Failed to search products:', error)
-    }
-  } else {
+  const requestId = ++productRequestId
+  if (!query.trim()) {
     selectProductOptions.value = []
+    selectProductLoading.value = false
+    return
+  }
+  selectProductLoading.value = true
+  try {
+    const res = await getProductListAPI({ pageNum: 1, pageSize: 10, keyword: query })
+    if (disposed || requestId !== productRequestId) return
+    selectProductOptions.value = res.data.list.flatMap(item => {
+      const id = item.id
+      return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+        ? [{ productId: id, productName: item.name, productSn: item.productSn }]
+        : []
+    })
+  } catch (error: unknown) {
+    if (!disposed && requestId === productRequestId) {
+      console.error('Failed to search products:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === productRequestId) selectProductLoading.value = false
   }
 }
 
 // Add product association
 const handleAddProductRelation = () => {
-  if (!selectProduct.value) {
-    ElMessage({
-      message: '请先选择商品',
-      type: 'warning'
-    })
+  const productId = selectProduct.value
+  if (typeof productId !== 'number' || !Number.isSafeInteger(productId) || productId <= 0) {
+    ElMessage.warning(t('coupon.selectProductFirst'))
     return
   }
-  coupon.value.productRelationList!.push(getProductById(selectProduct.value)!)
+  const product = getProductById(productId)
+  if (!product) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  coupon.value.productRelationList = [...(coupon.value.productRelationList ?? []), product]
   selectProduct.value = undefined
 }
 
 // Delete product association
 const handleDeleteProductRelation = (index: number) => {
-  coupon.value.productRelationList!.splice(index, 1)
+  coupon.value.productRelationList = (coupon.value.productRelationList ?? []).filter((_, itemIndex) => itemIndex !== index)
 }
 
 // Add category association
 const handleAddProductCategoryRelation = () => {
-  if (selectProductCate.value.length <= 0) {
-    ElMessage({
-      message: '请先选择商品分类',
-      type: 'warning'
-    })
+  const ids = selectProductCate.value
+  if (ids.length !== 2 || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) {
+    ElMessage.warning(t('coupon.selectCategoryFirst'))
     return
   }
-  coupon.value.productCategoryRelationList!.push(getProductCateByIds(selectProductCate.value))
+  const relation = getProductCateByIds(ids)
+  if (!relation) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  coupon.value.productCategoryRelationList = [...(coupon.value.productCategoryRelationList ?? []), relation]
   selectProductCate.value = []
 }
 
 // Delete category association
 const handleDeleteProductCateRelation = (index: number) => {
-  coupon.value.productCategoryRelationList!.splice(index, 1)
+  coupon.value.productCategoryRelationList = (coupon.value.productCategoryRelationList ?? []).filter((_, itemIndex) => itemIndex !== index)
 }
 
 // Get associated product by ID
@@ -216,10 +284,11 @@ const getProductById = (id: number) => {
 }
 
 // Get product categories by IDs
-const getProductCateByIds = (ids: number[]) => {
+const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null => {
   const findParentCate = productCateOptions.value.find(item => item.value === ids[0])
   const findCate = findParentCate?.children?.find(item => item.value === ids[1])
-  return { productCategoryId: ids[1], productCategoryName: findCate?.label, parentCategoryName: findParentCate?.label }
+  if (!findParentCate || !findCate) return null
+  return { productCategoryId: ids[1], productCategoryName: findCate.label, parentCategoryName: findParentCate.label }
 }
 </script>
 
