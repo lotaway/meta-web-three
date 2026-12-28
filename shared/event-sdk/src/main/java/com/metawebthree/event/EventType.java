@@ -3,6 +3,14 @@ package com.metawebthree.event;
 import com.metawebthree.event.domain.InventoryReleasedEvent;
 import com.metawebthree.event.domain.PaymentCompletedEvent;
 import com.metawebthree.event.domain.ShipmentCreatedEvent;
+import com.metawebthree.event.domain.InvoiceCreatedEvent;
+import com.metawebthree.event.domain.InvoiceIssuedEvent;
+import com.metawebthree.event.domain.InvoiceVoidedEvent;
+import com.metawebthree.event.domain.InvoiceRedFlushedEvent;
+import com.metawebthree.event.domain.SettlementCreatedEvent;
+import com.metawebthree.event.domain.SettlementCompletedEvent;
+import com.metawebthree.event.domain.SettlementFailedEvent;
+import com.metawebthree.event.domain.ReconciliationCompletedEvent;
 
 public enum EventType {
 
@@ -41,17 +49,17 @@ public enum EventType {
     VOUCHER_POSTED("finance.voucher_posted"),
     VOUCHER_REVERSED("finance.voucher_reversed"),
 
-    SETTLEMENT_CREATED("settlement.created"),
+    SETTLEMENT_CREATED("settlement.created", SettlementCreatedEvent.class),
     SETTLEMENT_CONFIRMED("settlement.confirmed"),
-    SETTLEMENT_COMPLETED("settlement.completed"),
-    SETTLEMENT_FAILED("settlement.failed"),
+    SETTLEMENT_COMPLETED("settlement.completed", SettlementCompletedEvent.class),
+    SETTLEMENT_FAILED("settlement.failed", SettlementFailedEvent.class),
     SETTLEMENT_CANCELLED("settlement.cancelled"),
-    RECONCILIATION_COMPLETED("settlement.reconciliation_completed"),
+    RECONCILIATION_COMPLETED("settlement.reconciliation_completed", ReconciliationCompletedEvent.class),
 
-    INVOICE_CREATED("invoice.created"),
-    INVOICE_ISSUED("invoice.issued"),
-    INVOICE_VOIDED("invoice.voided"),
-    INVOICE_RED_FLUSHED("invoice.red_flushed"),
+    INVOICE_CREATED("invoice.created", InvoiceCreatedEvent.class),
+    INVOICE_ISSUED("invoice.issued", InvoiceIssuedEvent.class),
+    INVOICE_VOIDED("invoice.voided", InvoiceVoidedEvent.class),
+    INVOICE_RED_FLUSHED("invoice.red_flushed", InvoiceRedFlushedEvent.class),
 
     SALES_REPORT_GENERATED("reporting.sales_report_generated"),
     INVENTORY_REPORT_GENERATED("reporting.inventory_report_generated"),
