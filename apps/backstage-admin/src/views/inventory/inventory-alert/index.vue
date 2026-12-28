@@ -260,7 +260,7 @@ const submitResolve = async () => {
 const handleIgnore = async (row: InventoryAlert) => {
   if (!Number.isSafeInteger(row.id) || row.id <= 0) return
   try {
-    await ElMessageBox.confirm(t('inventoryAlert.ignoreConfirm'), t('common.warning'), {
+    await ElMessageBox.confirm(t('inventoryAlertPage.ignoreConfirm'), t('common.warning'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
