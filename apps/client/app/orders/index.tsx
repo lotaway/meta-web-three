@@ -118,6 +118,7 @@ interface OrdersLoadContext {
   loadingMore: boolean
   hasMore: boolean
   pageNumRef: PageNumRef
+  isCurrent: () => boolean
   setOrders: SetOrders
   setHasMore: SetBoolean
   setLoading: SetBoolean
@@ -127,20 +128,25 @@ interface OrdersLoadContext {
 
 async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
   if (!ctx.userId) {
+    if (ctx.isCurrent()) ctx.setOrders([])
     ctx.setLoading(false)
     ctx.setLoadingMore(false)
     return
   }
-  if (ctx.loading || ctx.loadingMore) return
+  if (!ctx.isRefresh && (ctx.loading || ctx.loadingMore)) return
   if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMore, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef)) return
   try {
     const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
-    if (newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef)
-  } catch {
+    if (ctx.isCurrent() && newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef)
+  } catch (error: unknown) {
+    if (!ctx.isCurrent()) return
+    console.error('Failed to load orders:', error)
     Alert.alert(ctx.t('common.error'), ctx.t('orders.load_failed'))
   } finally {
-    ctx.setLoading(false)
-    ctx.setLoadingMore(false)
+    if (ctx.isCurrent()) {
+      ctx.setLoading(false)
+      ctx.setLoadingMore(false)
+    }
   }
 }
 
@@ -151,16 +157,17 @@ function useListState(initialStatus: OrderStatus) {
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
   const pageNumRef = useRef(1)
-  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef }
+  const requestIdRef = useRef(0)
+  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef }
 }
 
 type ListState = ReturnType<typeof useListState>
 
-function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState, t: Translate): OrdersLoadContext {
+function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState, t: Translate, isCurrent: () => boolean): OrdersLoadContext {
   return {
     userId: userId ?? undefined, status, isRefresh,
     loading: state.loading, loadingMore: state.loadingMore, hasMore: state.hasMore,
-    pageNumRef: state.pageNumRef, setOrders: state.setOrders, setHasMore: state.setHasMore,
+    pageNumRef: state.pageNumRef, isCurrent, setOrders: state.setOrders, setHasMore: state.setHasMore,
     setLoading: state.setLoading, setLoadingMore: state.setLoadingMore, t,
   }
 }
@@ -190,10 +197,19 @@ function useOrdersController() {
   const state = useListState((params.status as OrderStatus) || 'all')
   const stateRef = useRef(state)
   stateRef.current = state
-  const loadOrders = useCallback(
-    (isRefresh = false) => runOrdersLoad(buildLoadContext(userId, STATUS_MAP[stateRef.current.activeTab], isRefresh, stateRef.current, t)),
-    [userId, t]
-  )
+  const loadOrders = useCallback((isRefresh = false) => {
+    const currentState = stateRef.current
+    if (!isRefresh && (currentState.loading || currentState.loadingMore || !currentState.hasMore)) return
+    const requestId = ++currentState.requestIdRef.current
+    void runOrdersLoad(buildLoadContext(
+      userId,
+      STATUS_MAP[currentState.activeTab],
+      isRefresh,
+      currentState,
+      t,
+      () => requestId === currentState.requestIdRef.current
+    ))
+  }, [userId, t])
   useEffect(() => { void loadOrders(true) }, [loadOrders, state.activeTab])
   useFocusEffect(useCallback(() => { void loadOrders() }, [loadOrders]))
   return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders, t) }
