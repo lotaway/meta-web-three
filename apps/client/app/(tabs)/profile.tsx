@@ -242,7 +242,7 @@ function ProfileMenuSection(props: ProfileMenuSectionProps) {
 }
 
 interface ProfileLoadedContentProps extends ProfileMenuSectionProps {
-  currentUser: MallUserAccount | null
+  currentUser: MallUserAccount
   colors: AppColors
   userId: number | null | undefined
   onPasskeyLoginSuccess: (token: string) => Promise<void>
@@ -254,10 +254,10 @@ type ProfileLinksProps = Pick<ProfileLoadedContentProps, 'colors' | 'isAuthentic
 function ProfileIdentitySections({ currentUser, colors, isAuthenticated, userId, onPasskeyLoginSuccess }: ProfileIdentityProps) {
   return (
     <>
-      <ProfileHeader user={currentUser!} />
-      <UserStatsSection user={currentUser!} colors={colors} />
+      <ProfileHeader user={currentUser} />
+      <UserStatsSection user={currentUser} colors={colors} />
       <PasskeyLoginSection
-        userId={isAuthenticated ? userId! : undefined}
+        userId={isAuthenticated && typeof userId === 'number' ? userId : undefined}
         userName={currentUser?.nickname}
         onLoginSuccess={onPasskeyLoginSuccess}
       />
@@ -297,17 +297,19 @@ function LoadingView({ color }: { color: string }) {
   )
 }
 
-function ProfileScreenView({ colors, isLoading, ...contentProps }: {
+function ProfileScreenView({ colors, isLoading, currentUser, ...contentProps }: {
   colors: AppColors;
   isLoading: boolean;
-} & ProfileLoadedContentProps) {
+  currentUser: MallUserAccount | null;
+} & Omit<ProfileLoadedContentProps, 'currentUser'>) {
+  const loadedUser = currentUser ?? buildGuestUser(contentProps.t)
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {isLoading ? (
           <LoadingView color={colors.primary} />
         ) : (
-          <ProfileLoadedContent colors={colors} {...contentProps} />
+          <ProfileLoadedContent colors={colors} currentUser={loadedUser} {...contentProps} />
         )}
         <View style={styles.bottomSpacer} />
       </ScrollView>
