@@ -74,7 +74,8 @@ const collectMenuIds = () => {
 }
 
 const handleSave = async () => {
-  if (saving.value || !isValidId(roleId.value)) return
+  const currentRoleId = roleId.value
+  if (saving.value || !isValidId(currentRoleId)) return
   saving.value = true
   try {
     await ElMessageBox.confirm(t('dialog.confirmAssignMenu'), t('dialog.title'), {
@@ -82,7 +83,7 @@ const handleSave = async () => {
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await roleAllocMenuAPI({ roleId: roleId.value, menuIds: collectMenuIds() })
+    await roleAllocMenuAPI({ roleId: currentRoleId, menuIds: collectMenuIds() })
     ElMessage.success(t('message.operationSuccess'))
     router.back()
   } catch (error: unknown) {
@@ -104,7 +105,7 @@ const handleClear = () => treeRef.value?.setCheckedKeys([])
       highlight-current>
     </el-tree>
     <div style="margin-top: 20px" align="center">
-      <el-button type="primary" :loading="saving" @click="handleSave">{{ t('common.save') }}</el-button>
+      <el-button type="primary" :loading="saving" :disabled="loading" @click="handleSave">{{ t('common.save') }}</el-button>
       <el-button :disabled="loading || saving" @click="handleClear">{{ t('ums.clear') }}</el-button>
     </div>
   </el-card>
