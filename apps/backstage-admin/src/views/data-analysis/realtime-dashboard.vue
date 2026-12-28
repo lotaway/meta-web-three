@@ -102,7 +102,7 @@ onUnmounted(() => {
     </div>
 
     <el-row :gutter="20" class="metrics-row">
-      <el-col :span="6">
+      <el-col :xs="12" :sm="12" :md="6">
         <div class="metric-card">
           <div class="metric-label">Today's Sales</div>
           <div class="metric-value">{{ formatCurrency(dashboardData.todaySales) }}</div>
@@ -111,21 +111,21 @@ onUnmounted(() => {
           </div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="12" :sm="12" :md="6">
         <div class="metric-card">
           <div class="metric-label">Today's Orders</div>
           <div class="metric-value">{{ formatNumber(dashboardData.todayOrders) }}</div>
           <div class="metric-sub">Conversion: {{ dashboardData.conversionRate }}%</div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="12" :sm="12" :md="6">
         <div class="metric-card">
           <div class="metric-label">Today's Visitors</div>
           <div class="metric-value">{{ formatNumber(dashboardData.todayVisitors) }}</div>
           <div class="metric-sub">Active users</div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="12" :sm="12" :md="6">
         <div class="metric-card">
           <div class="metric-label">Today's Profit</div>
           <div class="metric-value profit">{{ formatCurrency(dashboardData.todayProfit) }}</div>
@@ -135,7 +135,7 @@ onUnmounted(() => {
     </el-row>
 
     <el-row :gutter="20" class="alerts-row">
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <div class="alert-card pending-orders">
           <div class="alert-icon">📦</div>
           <div class="alert-content">
@@ -144,7 +144,7 @@ onUnmounted(() => {
           </div>
         </div>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <div class="alert-card low-stock">
           <div class="alert-icon">⚠️</div>
           <div class="alert-content">
@@ -153,7 +153,7 @@ onUnmounted(() => {
           </div>
         </div>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <div class="alert-card pending-payments">
           <div class="alert-icon">💳</div>
           <div class="alert-content">
@@ -165,7 +165,7 @@ onUnmounted(() => {
     </el-row>
 
     <el-row :gutter="20" class="charts-row">
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <div class="chart-card">
           <h3>Sales by Hour</h3>
           <div class="chart-placeholder">
@@ -183,7 +183,7 @@ onUnmounted(() => {
           </div>
         </div>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <div class="chart-card">
           <h3>Order Status Distribution</h3>
           <div class="chart-placeholder">
@@ -209,7 +209,7 @@ onUnmounted(() => {
     </el-row>
 
     <el-row :gutter="20" class="bottom-row">
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <div class="chart-card">
           <h3>Hot Products</h3>
           <el-table :data="dashboardData.hotProducts" style="width: 100%" size="small">
@@ -223,7 +223,7 @@ onUnmounted(() => {
           </el-table>
         </div>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <div class="chart-card">
           <h3>Category Sales Distribution</h3>
           <div class="category-list">
