@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.listener.BatchListenerFailedException;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 
@@ -29,16 +30,18 @@ public class OrderEventConsumer {
     )
     public void consumeOrderEvents(List<ConsumerRecord<String, String>> records, Acknowledgment ack) {
         log.info("Received {} order events", records.size());
-        try {
-            for (ConsumerRecord<String, String> record : records) {
+        for (int index = 0; index < records.size(); index++) {
+            ConsumerRecord<String, String> record = records.get(index);
+            try {
                 processSingleEvent(record);
+            } catch (Exception error) {
+                log.error("Failed order event: topic={}, partition={}, offset={}",
+                    record.topic(), record.partition(), record.offset(), error);
+                throw new BatchListenerFailedException("Failed to process order event", error, index);
             }
-            ack.acknowledge();
-            log.info("Successfully processed {} order events", records.size());
-        } catch (Exception error) {
-            log.error("Batch processing failed for order events", error);
-            throw error;
         }
+        ack.acknowledge();
+        log.info("Successfully processed {} order events", records.size());
     }
 
     private void processSingleEvent(ConsumerRecord<String, String> record) {
