@@ -561,7 +561,11 @@
     "load_failed": "加载品牌详情失败"
   },
   "comment": {
-    "load_failed": "加载商品评论失败"
+    "load_failed": "加载商品评论失败",
+    "title": "商品评价",
+    "no_reviews": "暂无评价",
+    "anonymous_user": "匿名用户",
+    "reviews_count": "{{count}} 条评价"
   },
   "cart": {
     "loading": "正在加载购物车...",
