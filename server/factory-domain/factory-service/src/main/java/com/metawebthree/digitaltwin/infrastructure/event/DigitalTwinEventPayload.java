@@ -15,9 +15,9 @@ public final class DigitalTwinEventPayload {
 
     public static Map<String, Object> of(DigitalTwinEventType type, Map<String, Object> fields) {
         Map<String, Object> data = new HashMap<>(fields);
-        data.put("eventId", UUID.randomUUID().toString());
+        data.putIfAbsent("eventId", UUID.randomUUID().toString());
         data.put("eventType", type.name());
-        data.put("timestamp", System.currentTimeMillis());
+        data.putIfAbsent("timestamp", System.currentTimeMillis());
         return data;
     }
 
