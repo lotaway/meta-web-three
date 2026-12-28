@@ -202,11 +202,9 @@ async function handleRegister() {
 
 <style scoped>
 .register-form-layout {
-  position: absolute;
-  left: 0;
-  right: 0;
-  width: 420px;
-  margin: 80px auto;
+  position: relative;
+  width: min(420px, calc(100vw - 32px));
+  margin: clamp(24px, 8vh, 80px) auto 24px;
   border-top: 10px solid #409EFF;
 }
 .register-title {
