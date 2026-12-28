@@ -93,7 +93,8 @@ async function createOrderConversation(orderId: number, router: AppRouter, t: Tr
     if (typeof data === 'object' && data !== null && 'sessionId' in data && typeof data.sessionId === 'string') {
       router.push(`/cs/${data.sessionId}`)
     }
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to create order conversation:', error)
     Alert.alert(t('common.error'), t('orders.create_conversation_failed'))
   }
 }
