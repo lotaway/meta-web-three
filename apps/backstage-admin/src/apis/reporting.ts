@@ -1,4 +1,4 @@
-import http from '@/utils/http'
+import http, { downloadBlob } from '@/utils/http'
 import type { CommonResult } from '@/types/common'
 
 export interface BalanceSheetReport {
@@ -114,7 +114,7 @@ export const getTrialBalance = (asOfDate: string) => {
 }
 
 export const exportBalanceSheet = (asOfDate: string) => {
-  return http<Blob>({
+  return downloadBlob({
     url: '/api/finance/reports/balance-sheet/export',
     method: 'get',
     params: { asOfDate },
