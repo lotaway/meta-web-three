@@ -39,7 +39,7 @@ const {
   <div class="user-management">
     
     <el-row :gutter="20" class="statistics-row">
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover">
           <div class="statistics-card">
             <div class="statistics-value">{{ statistics.totalUsers }}</div>
@@ -47,7 +47,7 @@ const {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover">
           <div class="statistics-card">
             <div class="statistics-value">{{ statistics.activeUsers }}</div>
@@ -55,7 +55,7 @@ const {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover">
           <div class="statistics-card">
             <div class="statistics-value">{{ statistics.vipUsers }}</div>
