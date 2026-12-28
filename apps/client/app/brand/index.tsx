@@ -173,7 +173,7 @@ function EmptyBrands({ colors, t }: { colors: AppColors; t: Translate }) {
 function BrandItemRow({ item, colors, t, handleBrandPress }: Pick<BrandListViewProps, 'colors' | 't' | 'handleBrandPress'> & { item: BrandWithId }) {
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('brand.item_accessibility', { name: item.name, count: item.productCount ?? 0 })} style={[styles.brandItem, { backgroundColor: colors.card }]} onPress={() => handleBrandPress(item.id)} activeOpacity={0.7}>
-      <Image accessible accessibilityLabel={item.name} source={{ uri: item.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
+      <Image accessible={false} source={{ uri: item.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
       <View style={styles.brandInfo}>
         <Text style={[styles.brandName, { color: colors.text }]}>{item.name}</Text>
         <Text style={[styles.productCount, { color: colors.textSecondary }]}>
