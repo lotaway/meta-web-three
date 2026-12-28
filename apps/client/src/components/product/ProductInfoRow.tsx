@@ -1,13 +1,16 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
+import { Colors } from '@/constants/Colors';
+
+type AppColors = typeof Colors.light;
 
 interface ProductInfoRowProps {
   title: string;
   content: string;
   showArrow?: boolean;
-  colors: any;
-  contentStyle?: any;
+  colors: AppColors;
+  contentStyle?: StyleProp<TextStyle>;
   onPress?: () => void;
 }
 
