@@ -309,6 +309,11 @@ export default {
       back: 'Back',
       participateNow: 'Participate Now',
       claimNow: 'Claim Reward',
+      missingAddress: 'Activity address is missing or invalid',
+      rank: 'Rank',
+      first: '1st',
+      second: '2nd',
+      third: '3rd',
     },
     token: {
       title: 'Token Management',
