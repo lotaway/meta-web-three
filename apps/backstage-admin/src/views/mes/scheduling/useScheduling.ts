@@ -168,7 +168,9 @@ async function loadOverdue() {
   try {
     const res = await getOverdueOrdersAPI()
     overdueOrders.value = res.data || []
-  } catch {
+  } catch (error) {
+    console.error('[loadOverdue]', error)
+    ElMessage.error(t('mes.scheduling.loadFailed'))
   }
 }
 
@@ -307,7 +309,9 @@ async function handleCancel(row: ScheduleOrder) {
     await cancelOrderAPI(row.id!)
     ElMessage.success(t('mes.scheduling.cancelSuccess'))
     getList()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('common.operationFailed'))
+  }
 }
 
 function handleCreateResource() {
