@@ -20,12 +20,12 @@ public class OrderQueryPortImpl implements OrderQueryPort {
     @Override
     public Optional<String> findOrderStatus(Long orderId) {
         try {
-            GetOrderByUserIdRequest request = GetOrderByUserIdRequest.newBuilder()
-                    .setUserId(orderId)
+            GetOrderByIdRequest request = GetOrderByIdRequest.newBuilder()
+                    .setOrderId(orderId)
                     .build();
-            GetOrderByUserIdResponse response = orderService.getOrderByUserId(request);
-            if (response != null && response.getOrdersCount() > 0) {
-                return Optional.of(response.getOrders(0).getOrderStatus().name());
+            GetOrderByIdResponse response = orderService.getOrderById(request);
+            if (response.hasOrder()) {
+                return Optional.of(response.getOrder().getOrderStatus().name());
             }
         } catch (Exception e) {
             log.error("Query order status failed, orderId: {}, error: {}", orderId, e.getMessage());
@@ -36,12 +36,12 @@ public class OrderQueryPortImpl implements OrderQueryPort {
     @Override
     public Optional<String> findOrderJson(Long orderId) {
         try {
-            GetOrderByUserIdRequest request = GetOrderByUserIdRequest.newBuilder()
-                    .setUserId(orderId)
+            GetOrderByIdRequest request = GetOrderByIdRequest.newBuilder()
+                    .setOrderId(orderId)
                     .build();
-            GetOrderByUserIdResponse response = orderService.getOrderByUserId(request);
-            if (response != null && response.getOrdersCount() > 0) {
-                return Optional.of(response.getOrders(0).toString());
+            GetOrderByIdResponse response = orderService.getOrderById(request);
+            if (response.hasOrder()) {
+                return Optional.of(response.getOrder().toString());
             }
         } catch (Exception e) {
             log.error("Query order json failed, orderId: {}, error: {}", orderId, e.getMessage());
