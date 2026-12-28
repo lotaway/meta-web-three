@@ -14,5 +14,5 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class ProcurementRejectedEvent extends BaseEvent {
     private String orderNo;
-        private String reason;
+    private String reason;
 }
