@@ -44,7 +44,7 @@ const STATUS_MAP: Record<OrderStatus, number | undefined> = {
 
 function beginOrdersLoad(
   isRefresh: boolean,
-  hasMore: boolean,
+  hasMoreRef: React.MutableRefObject<boolean>,
   setLoading: SetBoolean,
   setLoadingMore: SetBoolean,
   pageNumRef: PageNumRef,
@@ -59,7 +59,7 @@ function beginOrdersLoad(
     pageNumRef.current = 1
     return true
   }
-  if (!hasMore) return false
+  if (!hasMoreRef.current) return false
   loadingMoreRef.current = true
   setLoadingMore(true)
   return true
@@ -70,14 +70,16 @@ function applyLoadedOrders(
   isRefresh: boolean,
   setOrders: SetOrders,
   setHasMore: SetBoolean,
-  pageNumRef: PageNumRef
+  pageNumRef: PageNumRef,
+  hasMoreRef: React.MutableRefObject<boolean>
 ) {
   if (isRefresh) {
     setOrders(newOrders)
   } else {
     setOrders(prev => [...prev, ...newOrders])
   }
-  setHasMore(newOrders.length >= PAGE_SIZE)
+  hasMoreRef.current = newOrders.length >= PAGE_SIZE
+  setHasMore(hasMoreRef.current)
   pageNumRef.current += 1
 }
 
@@ -85,7 +87,7 @@ interface OrdersLoadContext {
   userId: UserId | undefined
   status: number | undefined
   isRefresh: boolean
-  hasMore: boolean
+  hasMoreRef: React.MutableRefObject<boolean>
   loadingRef: React.MutableRefObject<boolean>
   loadingMoreRef: React.MutableRefObject<boolean>
   pageNumRef: PageNumRef
@@ -107,10 +109,10 @@ async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
     return
   }
   if (!ctx.isRefresh && (ctx.loadingRef.current || ctx.loadingMoreRef.current)) return
-  if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMore, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef, ctx.loadingRef, ctx.loadingMoreRef)) return
+  if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMoreRef, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef, ctx.loadingRef, ctx.loadingMoreRef)) return
   try {
     const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
-    if (ctx.isCurrent() && newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef)
+    if (ctx.isCurrent() && newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef, ctx.hasMoreRef)
   } catch (error: unknown) {
     if (!ctx.isCurrent()) return
     console.error('Failed to load orders:', error)
@@ -135,8 +137,9 @@ function useListState(initialStatus: OrderStatus) {
   const requestIdRef = useRef(0)
   const loadingRef = useRef(false)
   const loadingMoreRef = useRef(false)
+  const hasMoreRef = useRef(true)
   const activeUserIdRef = useRef<number | null | undefined>(undefined)
-  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef, activeUserIdRef }
+  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef, hasMoreRef, activeUserIdRef }
 }
 
 type ListState = ReturnType<typeof useListState>
@@ -144,7 +147,7 @@ type ListState = ReturnType<typeof useListState>
 function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState, t: Translate, isCurrent: () => boolean): OrdersLoadContext {
   return {
     userId: userId ?? undefined, status, isRefresh,
-    hasMore: state.hasMore, loadingRef: state.loadingRef, loadingMoreRef: state.loadingMoreRef,
+    hasMoreRef: state.hasMoreRef, loadingRef: state.loadingRef, loadingMoreRef: state.loadingMoreRef,
     pageNumRef: state.pageNumRef, isCurrent, setOrders: state.setOrders, setHasMore: state.setHasMore,
     setLoading: state.setLoading, setLoadingMore: state.setLoadingMore, t,
   }
@@ -180,10 +183,11 @@ function useOrdersController() {
     if (currentState.activeUserIdRef.current !== userId) {
       currentState.activeUserIdRef.current = userId
       currentState.setOrders([])
+      currentState.hasMoreRef.current = true
       currentState.setHasMore(true)
       currentState.pageNumRef.current = 1
     }
-    if (!isRefresh && (currentState.loadingRef.current || currentState.loadingMoreRef.current || !currentState.hasMore)) return
+    if (!isRefresh && (currentState.loadingRef.current || currentState.loadingMoreRef.current || !currentState.hasMoreRef.current)) return
     const requestId = ++currentState.requestIdRef.current
     void runOrdersLoad(buildLoadContext(
       userId,
