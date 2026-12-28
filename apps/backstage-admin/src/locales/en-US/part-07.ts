@@ -467,6 +467,11 @@ export default {
     disableConfirm: 'Disable tenant "{name}"?',
   },
   reviewMessages: {
+    statusPending: 'Pending',
+    statusApproved: 'Approved',
+    statusRejected: 'Rejected',
+    statusUnknown: 'Unknown',
+    replyRequired: 'Please enter reply content',
     approveConfirm: 'Approve this review?',
     rejectConfirm: 'Reject this review?',
   },
