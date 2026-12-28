@@ -20,7 +20,7 @@ export interface Lead {
 }
 
 export interface Opportunity {
-  id?: number
+  id: number
   opportunityNo: string
   title: string
   leadId: number
@@ -48,7 +48,7 @@ export interface SalesPipeline {
 }
 
 export interface CustomerServiceTicket {
-  id?: number
+  id: number
   ticketNo: string
   title: string
   customerId: number
@@ -64,7 +64,7 @@ export interface CustomerServiceTicket {
 }
 
 export interface Campaign {
-  id?: number
+  id: number
   name: string
   description: string
   type: string
@@ -79,7 +79,7 @@ export interface Campaign {
 }
 
 export interface Contact {
-  id?: number
+  id: number
   firstName: string
   lastName: string
   email: string
