@@ -1,36 +1,58 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
-import { ref, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Tickets } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { getFlashSessionSelectListAPI } from '@/apis/flashSession'
 import type { SmsFlashPromotionSession } from '@/types/flash'
 import { formatTime } from '@/utils/datetime'
 const router = useRouter()
 const route = useRoute()
+const { t } = useI18n()
 const list = ref<SmsFlashPromotionSession[]>([])
 const listLoading = ref(false)
+let disposed = false
+let requestId = 0
+onBeforeUnmount(() => {
+  disposed = true
+  requestId += 1
+})
 const getList = async () => {
+  const promotionId = Number(route.query.flashPromotionId)
+  if (!Number.isSafeInteger(promotionId) || promotionId <= 0) {
+    ElMessage.warning(t('promotion.invalidActivityId'))
+    return
+  }
+  const currentRequestId = ++requestId
   listLoading.value = true
   try {
-    const res = await getFlashSessionSelectListAPI({ flashPromotionId: Number(route.query.flashPromotionId) })
-    listLoading.value = false
+    const res = await getFlashSessionSelectListAPI({ flashPromotionId: promotionId })
+    if (disposed || currentRequestId !== requestId) return
     list.value = res.data
-  } catch (error) {
-    listLoading.value = false
-    console.error('Failed to load flash session list:', error)
+  } catch (error: unknown) {
+    if (disposed || currentRequestId !== requestId) return
+    console.error('Failed to load flash session selection:', error)
+    ElMessage.error(t('promotion.loadFailed'))
+  } finally {
+    if (!disposed && currentRequestId === requestId) listLoading.value = false
   }
 }
 onMounted(() => {
   getList()
 })
-const handleShowRelation = (index: number, row: SmsFlashPromotionSession) => {
+const handleShowRelation = (_index: number, row: SmsFlashPromotionSession) => {
+  const promotionId = Number(route.query.flashPromotionId)
+  const sessionId = row.id
+  if (!Number.isSafeInteger(promotionId) || promotionId <= 0 || typeof sessionId !== 'number' || !Number.isSafeInteger(sessionId) || sessionId <= 0) {
+    ElMessage.warning(t('promotion.invalidActivityId'))
+    return
+  }
   router.push({
     path: '/sms/flashProductRelation',
     query: {
-      flashPromotionId: route.query.flashPromotionId,
-      flashPromotionSessionId: row.id
+      flashPromotionId: promotionId,
+      flashPromotionSessionId: sessionId
     }
   })
 }
@@ -49,19 +71,19 @@ const handleShowRelation = (index: number, row: SmsFlashPromotionSession) => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="秒杀时间段名称" align="center">
+        <el-table-column  :label="t('promotion.sessionName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="每日开始时间" align="center">
+        <el-table-column  :label="t('promotion.dailyStartTime')" align="center">
           <template #default="scope">{{ formatTime(scope.row.startTime) }}</template>
         </el-table-column>
-        <el-table-column label="每日结束时间" align="center">
+        <el-table-column  :label="t('promotion.dailyEndTime')" align="center">
           <template #default="scope">{{ formatTime(scope.row.endTime) }}</template>
         </el-table-column>
-        <el-table-column label="商品数量" align="center">
+        <el-table-column  :label="t('promotion.productCount')" align="center">
           <template #default="scope">{{ scope.row.productCount }}</template>
         </el-table-column>
-        <el-table-column label="操作" align="center">
+        <el-table-column  :label="t('common.actions')" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleShowRelation(scope.$index, scope.row as SmsFlashPromotionSession)">{{ t('product.productList') }}
             </el-button>
