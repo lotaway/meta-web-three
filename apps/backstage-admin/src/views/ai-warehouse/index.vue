@@ -26,6 +26,12 @@ type QueryKey = 'capabilities' | 'requests' | 'location' | 'forecast' | 'restock
 
 const activeTab = ref('dashboard')
 const warehouseId = ref<number>()
+const locationCategory = ref('')
+const locationVelocity = ref<number>()
+const historicalData = ref('')
+const currentStock = ref<number>()
+const dailyConsumption = ref<number>()
+const sensorData = ref('')
 const loading = ref<Record<QueryKey, boolean>>({
   capabilities: false,
   requests: false,
@@ -36,10 +42,10 @@ const loading = ref<Record<QueryKey, boolean>>({
 })
 const capabilities = ref<AICapability[]>([])
 const requests = ref<AIWarehouseRequest[]>([])
-const locResult = ref<LocationRecommendation[]>([])
-const forecastResult = ref<DemandForecast[]>([])
-const restockResult = ref<RestockSuggestion[]>([])
-const anomalyResult = ref<WarehouseAnomaly[]>([])
+const locResult = ref<LocationRecommendation | null>(null)
+const forecastResult = ref<DemandForecast | null>(null)
+const restockResult = ref<RestockSuggestion | null>(null)
+const anomalyResult = ref<WarehouseAnomaly | null>(null)
 const updatingCapabilityIds = ref<string[]>([])
 
 const requestIds: Record<QueryKey, number> = {
@@ -109,9 +115,15 @@ const loadRequests = () => runQuery(
 const loadLocationRecommendations = () => {
   const id = getWarehouseId()
   if (id === null) return
+  const category = locationCategory.value.trim()
+  const velocity = locationVelocity.value
+  if (!category || !Number.isFinite(velocity) || velocity === undefined || velocity < 0) {
+    ElMessage.warning(t('aiWarehouse.validLocationInput'))
+    return
+  }
   return runQuery(
     'location',
-    async () => (await getLocationRecommendationAPI(id, {})).data?.recommendations ?? [],
+    async () => (await getLocationRecommendationAPI(id, { category, velocity })).data?.recommendations ?? null,
     data => { locResult.value = data },
     t('aiWarehouse.loadLocationFailed')
   )
@@ -120,9 +132,14 @@ const loadLocationRecommendations = () => {
 const loadForecast = () => {
   const id = getWarehouseId()
   if (id === null) return
+  const values = parseNumericSeries(historicalData.value, 3)
+  if (!values) {
+    ElMessage.warning(t('aiWarehouse.validHistoricalData'))
+    return
+  }
   return runQuery(
     'forecast',
-    async () => (await getDemandForecastAPI(id, {})).data?.forecasts ?? [],
+    async () => (await getDemandForecastAPI(id, { historicalData: values.join(',') })).data?.forecasts ?? null,
     data => { forecastResult.value = data },
     t('aiWarehouse.loadForecastFailed')
   )
@@ -131,9 +148,15 @@ const loadForecast = () => {
 const loadRestock = () => {
   const id = getWarehouseId()
   if (id === null) return
+  const stock = currentStock.value
+  const consumption = dailyConsumption.value
+  if (!Number.isFinite(stock) || stock === undefined || stock < 0 || !Number.isFinite(consumption) || consumption === undefined || consumption <= 0) {
+    ElMessage.warning(t('aiWarehouse.validRestockInput'))
+    return
+  }
   return runQuery(
     'restock',
-    async () => (await getRestockSuggestionAPI(id, {})).data?.suggestions ?? [],
+    async () => (await getRestockSuggestionAPI(id, { currentStock: stock, dailyConsumption: consumption })).data?.suggestions ?? null,
     data => { restockResult.value = data },
     t('aiWarehouse.loadRestockFailed')
   )
@@ -142,23 +165,26 @@ const loadRestock = () => {
 const loadAnomalies = () => {
   const id = getWarehouseId()
   if (id === null) return
+  const values = parseNumericSeries(sensorData.value, 5)
+  if (!values) {
+    ElMessage.warning(t('aiWarehouse.validSensorData'))
+    return
+  }
   return runQuery(
     'anomalies',
-    async () => (await detectAnomaliesAPI(id, {})).data?.anomalies ?? [],
+    async () => (await detectAnomaliesAPI(id, { sensorData: values.join(',') })).data?.anomalies ?? null,
     data => { anomalyResult.value = data },
     t('aiWarehouse.loadAnomaliesFailed')
   )
 }
 
-const refreshAll = async () => {
-  await Promise.all([loadCapabilities(), loadRequests()])
-  if (!isValidWarehouseId(warehouseId.value)) return
-  await Promise.all([
-    loadLocationRecommendations(),
-    loadForecast(),
-    loadRestock(),
-    loadAnomalies()
-  ])
+const refreshAll = () => Promise.all([loadCapabilities(), loadRequests()])
+
+const parseNumericSeries = (value: string, minimumLength: number) => {
+  const parts = value.split(',').map(item => item.trim())
+  if (parts.length < minimumLength || parts.some(item => !item)) return null
+  const values = parts.map(Number)
+  return values.every(item => Number.isFinite(item) && item >= 0) ? values : null
 }
 
 const toggleCapability = async (capability: AICapability) => {
@@ -175,7 +201,7 @@ const toggleCapability = async (capability: AICapability) => {
     console.error('Failed to update AI capability:', error)
     ElMessage.error(t('aiWarehouse.updateCapabilityFailed'))
   } finally {
-    updatingCapabilityIds.value = updatingCapabilityIds.value.filter(item => item !== id)
+    if (!disposed) updatingCapabilityIds.value = updatingCapabilityIds.value.filter(item => item !== id)
   }
 }
 
@@ -196,8 +222,8 @@ const getStatusLabel = (status: AIWarehouseRequest['status']) =>
 const getUrgencyLabel = (urgency: string) =>
   t(`aiWarehouse.urgency.${urgency.toLowerCase()}`)
 
-const getSeverityLabel = (severity: string) =>
-  t(`aiWarehouse.severity.${severity.toLowerCase()}`)
+const getAnomalyTypeLabel = (type: string) =>
+  t(`aiWarehouse.anomalyTypes.${type.toLowerCase()}`)
 
 const formatPercent = (value: number) =>
   Number.isFinite(value) ? `${(value * 100).toFixed(0)}%` : '-'
@@ -256,7 +282,7 @@ onMounted(refreshAll)
           <el-table-column prop="capabilityName" :label="t('aiWarehouse.capabilityName')" min-width="160" />
           <el-table-column prop="type" :label="t('aiWarehouse.type')" width="150" />
           <el-table-column prop="endpoint" :label="t('aiWarehouse.endpoint')" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="enabled" :label="t('aiWarehouse.status')" width="100">
+          <el-table-column prop="enabled" :label="t('aiWarehouse.statusColumn')" width="100">
             <template #default="{ row }">
               <el-tag :type="row.enabled ? 'success' : 'info'">
                 {{ row.enabled ? t('aiWarehouse.enabled') : t('aiWarehouse.disabled') }}
@@ -285,7 +311,7 @@ onMounted(refreshAll)
           <el-table-column prop="capabilityType" :label="t('aiWarehouse.capability')" width="180" />
           <el-table-column prop="requestData" :label="t('aiWarehouse.request')" min-width="200" show-overflow-tooltip />
           <el-table-column prop="responseData" :label="t('aiWarehouse.response')" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="status" :label="t('aiWarehouse.status')" width="140">
+          <el-table-column prop="status" :label="t('aiWarehouse.statusColumn')" width="140">
             <template #default="{ row }">
               <el-tag :type="getStatusType(row.status)">{{ getStatusLabel(row.status) }}</el-tag>
             </template>
@@ -295,64 +321,94 @@ onMounted(refreshAll)
       </el-tab-pane>
 
       <el-tab-pane :label="t('aiWarehouse.locationRecommendations')" name="location">
-        <div class="section-toolbar">
+        <el-form :inline="true" class="section-toolbar">
+          <el-form-item :label="t('aiWarehouse.category')">
+            <el-input v-model="locationCategory" :placeholder="t('aiWarehouse.enterCategory')" />
+          </el-form-item>
+          <el-form-item :label="t('aiWarehouse.velocity')">
+            <el-input-number v-model="locationVelocity" :min="0" :precision="2" />
+          </el-form-item>
           <el-button type="primary" :loading="loading.location" @click="loadLocationRecommendations">
             {{ t('aiWarehouse.query') }}
           </el-button>
+        </el-form>
+        <div v-loading="loading.location">
+          <el-descriptions v-if="locResult" :column="2" border>
+            <el-descriptions-item :label="t('aiWarehouse.recommendedZone')">{{ locResult.recommendedZone }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.category')">{{ locResult.category }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.velocity')">{{ locResult.velocity }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.method')">{{ locResult.method }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.adjacentCategories')">{{ locResult.adjacentCategories.join(', ') }}</el-descriptions-item>
+          </el-descriptions>
+          <el-empty v-else :description="t('aiWarehouse.noResult')" />
         </div>
-        <el-table :data="locResult" border stripe v-loading="loading.location">
-          <el-table-column prop="locationId" :label="t('aiWarehouse.locationId')" width="120" />
-          <el-table-column prop="score" :label="t('aiWarehouse.score')" width="100">
-            <template #default="{ row }">{{ formatPercent(row.score) }}</template>
-          </el-table-column>
-          <el-table-column prop="reason" :label="t('aiWarehouse.reason')" min-width="300" />
-        </el-table>
       </el-tab-pane>
 
       <el-tab-pane :label="t('aiWarehouse.demandForecast')" name="forecast">
-        <div class="section-toolbar">
+        <el-form :inline="true" class="section-toolbar">
+          <el-form-item :label="t('aiWarehouse.historicalData')">
+            <el-input v-model="historicalData" :placeholder="t('aiWarehouse.historicalDataPlaceholder')" />
+          </el-form-item>
           <el-button type="primary" :loading="loading.forecast" @click="loadForecast">
             {{ t('aiWarehouse.query') }}
           </el-button>
+        </el-form>
+        <div v-loading="loading.forecast">
+          <el-descriptions v-if="forecastResult" :column="2" border>
+            <el-descriptions-item :label="t('aiWarehouse.forecast')">{{ forecastResult.forecast }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.safetyStock')">{{ forecastResult.safetyStock }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.confidence')">{{ formatPercent(forecastResult.confidence) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.method')">{{ forecastResult.method }}</el-descriptions-item>
+          </el-descriptions>
+          <el-empty v-else :description="t('aiWarehouse.noResult')" />
         </div>
-        <el-table :data="forecastResult" border stripe v-loading="loading.forecast">
-          <el-table-column prop="date" :label="t('aiWarehouse.date')" width="140" />
-          <el-table-column prop="quantity" :label="t('aiWarehouse.quantity')" width="120" />
-          <el-table-column prop="confidence" :label="t('aiWarehouse.confidence')" width="120">
-            <template #default="{ row }">{{ formatPercent(row.confidence) }}</template>
-          </el-table-column>
-        </el-table>
       </el-tab-pane>
 
       <el-tab-pane :label="t('aiWarehouse.restockSuggestions')" name="restock">
-        <div class="section-toolbar">
+        <el-form :inline="true" class="section-toolbar">
+          <el-form-item :label="t('aiWarehouse.currentStock')">
+            <el-input-number v-model="currentStock" :min="0" :precision="2" />
+          </el-form-item>
+          <el-form-item :label="t('aiWarehouse.dailyConsumption')">
+            <el-input-number v-model="dailyConsumption" :min="0.01" :precision="2" />
+          </el-form-item>
           <el-button type="primary" :loading="loading.restock" @click="loadRestock">
             {{ t('aiWarehouse.query') }}
           </el-button>
+        </el-form>
+        <div v-loading="loading.restock">
+          <el-descriptions v-if="restockResult" :column="2" border>
+            <el-descriptions-item :label="t('aiWarehouse.currentStock')">{{ restockResult.currentStock }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.dailyConsumption')">{{ restockResult.dailyConsumption }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.reorderPoint')">{{ restockResult.reorderPoint }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.suggestedQuantity')">{{ restockResult.suggestedQuantity }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.urgencyColumn')">{{ getUrgencyLabel(restockResult.urgency) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.leadTimeDays')">{{ restockResult.leadTimeDays }}</el-descriptions-item>
+          </el-descriptions>
+          <el-empty v-else :description="t('aiWarehouse.noResult')" />
         </div>
-        <el-table :data="restockResult" border stripe v-loading="loading.restock">
-          <el-table-column prop="skuCode" :label="t('aiWarehouse.sku')" width="140" />
-          <el-table-column prop="quantity" :label="t('aiWarehouse.quantity')" width="100" />
-          <el-table-column prop="urgency" :label="t('aiWarehouse.urgency')" width="120">
-            <template #default="{ row }">{{ getUrgencyLabel(row.urgency) }}</template>
-          </el-table-column>
-        </el-table>
       </el-tab-pane>
 
       <el-tab-pane :label="t('aiWarehouse.anomalyDetection')" name="anomalies">
-        <div class="section-toolbar">
+        <el-form :inline="true" class="section-toolbar">
+          <el-form-item :label="t('aiWarehouse.sensorData')">
+            <el-input v-model="sensorData" :placeholder="t('aiWarehouse.sensorDataPlaceholder')" />
+          </el-form-item>
           <el-button type="primary" :loading="loading.anomalies" @click="loadAnomalies">
             {{ t('aiWarehouse.query') }}
           </el-button>
+        </el-form>
+        <div v-loading="loading.anomalies">
+          <el-descriptions v-if="anomalyResult" :column="2" border>
+            <el-descriptions-item :label="t('aiWarehouse.isAnomaly')">{{ anomalyResult.isAnomaly ? t('aiWarehouse.enabled') : t('aiWarehouse.disabled') }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.anomalyType')">{{ getAnomalyTypeLabel(anomalyResult.anomalyType) }}</el-descriptions-item>
+            <el-descriptions-item v-if="anomalyResult.lowerBound !== undefined" :label="t('aiWarehouse.lowerBound')">{{ anomalyResult.lowerBound }}</el-descriptions-item>
+            <el-descriptions-item v-if="anomalyResult.upperBound !== undefined" :label="t('aiWarehouse.upperBound')">{{ anomalyResult.upperBound }}</el-descriptions-item>
+            <el-descriptions-item v-if="anomalyResult.confidence !== undefined" :label="t('aiWarehouse.confidence')">{{ formatPercent(anomalyResult.confidence) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('aiWarehouse.method')">{{ anomalyResult.method }}</el-descriptions-item>
+          </el-descriptions>
+          <el-empty v-else :description="t('aiWarehouse.noResult')" />
         </div>
-        <el-table :data="anomalyResult" border stripe v-loading="loading.anomalies">
-          <el-table-column prop="type" :label="t('aiWarehouse.type')" width="140" />
-          <el-table-column prop="description" :label="t('aiWarehouse.description')" min-width="250" />
-          <el-table-column prop="severity" :label="t('aiWarehouse.severity')" width="120">
-            <template #default="{ row }">{{ getSeverityLabel(row.severity) }}</template>
-          </el-table-column>
-          <el-table-column prop="detectedAt" :label="t('aiWarehouse.detectedAt')" width="180" />
-        </el-table>
       </el-tab-pane>
     </el-tabs>
   </div>
