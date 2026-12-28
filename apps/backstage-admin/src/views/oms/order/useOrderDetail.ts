@@ -169,7 +169,7 @@ export function useOrderDetail() {
       closeDialogVisible.value = false
       ElMessage.success(t('oms.order.detail.msgCloseSuccess'))
       await refreshOrder()
-    } catch (error) {
+    } catch (error: unknown) {
       if (error !== 'cancel') console.error('Failed to close order:', error)
     }
   }
@@ -193,7 +193,7 @@ export function useOrderDetail() {
       await orderDeleteByIdsAPI({ ids: id.value!.toString() })
       ElMessage.success({ message: t('oms.order.detail.msgDeleteSuccess'), duration: 1000 })
       router.back()
-    } catch (error) {
+    } catch (error: unknown) {
       if (error !== 'cancel') console.error('Failed to delete order:', error)
     }
   }
