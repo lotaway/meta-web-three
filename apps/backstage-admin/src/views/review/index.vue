@@ -11,7 +11,8 @@ import {
   rejectReviewAPI,
   replyReviewAPI,
   type Review,
-  type ReviewQueryParam
+  type ReviewQueryParam,
+  type ReviewPageResult
 } from '@/apis/review'
 
 const { t } = useI18n()
@@ -66,8 +67,8 @@ const fetchList = async () => {
   try {
     const response = await getReviewListAPI(params)
     if (!disposed && requestId === listRequestId) {
-      list.value = response.data || []
-      total.value = response.data?.length || 0
+      list.value = response.data.records || []
+      total.value = response.data.total || 0
     }
   } catch (error: unknown) {
     if (!disposed && requestId === listRequestId) {
@@ -159,6 +160,7 @@ const handleReply = (row: Review) => {
 }
 
 const submitReply = async () => {
+  if (replyLoading.value) return
   if (!replyContent.value.trim()) {
     ElMessage.warning(t('reviewMessages.replyRequired'))
     return
@@ -168,21 +170,24 @@ const submitReply = async () => {
   try {
     await replyReviewAPI({
       reviewId: currentReview.value.id,
-      content: replyContent.value,
+      content: replyContent.value.trim(),
     })
+    if (disposed) return
     ElMessage.success(t('message.operationSuccess'))
     replyDialogVisible.value = false
     fetchList()
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to reply to review:', error)
     ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
-    replyLoading.value = false
+    if (!disposed) replyLoading.value = false
   }
 }
 
 const handleSizeChange = (val: number) => {
   listQuery.value.pageSize = val
+  listQuery.value.pageNum = 1
   fetchList()
 }
 
@@ -216,55 +221,55 @@ onBeforeUnmount(() => {
   <div class="review-container">
     <el-card class="filter-card">
       <el-form :inline="true" :model="listQuery" class="filter-form">
-        <el-form-item label="Status">
-          <el-select v-model="listQuery.status" placeholder="All" clearable style="width: 150px">
+        <el-form-item :label="t('reviewMessages.status')">
+          <el-select v-model="listQuery.status"  :placeholder="t('reviewMessages.allStatuses')" clearable style="width: 150px">
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Product ID">
-          <el-input v-model="listQuery.productId" placeholder="Product ID" clearable style="width: 150px" />
+        <el-form-item :label="t('reviewMessages.productId')">
+          <el-input-number v-model="listQuery.productId" :min="1" :placeholder="t('reviewMessages.productId')" clearable style="width: 150px" />
         </el-form-item>
-        <el-form-item label="Store ID">
-          <el-input v-model="listQuery.storeId" placeholder="Store ID" clearable style="width: 150px" />
+        <el-form-item :label="t('reviewMessages.storeId')">
+          <el-input-number v-model="listQuery.storeId" :min="1" :placeholder="t('reviewMessages.storeId')" clearable style="width: 150px" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <el-table v-loading="listLoading" :data="list" stripe>
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="productId" label="Product ID" width="100" />
-        <el-table-column prop="userNickname" label="User" width="120" />
-        <el-table-column label="Rating" width="120">
+        <el-table-column prop="id" :label="t('common.id')" width="80" />
+        <el-table-column prop="productId" :label="t('reviewMessages.productId')" width="100" />
+        <el-table-column prop="userNickname" :label="t('reviewMessages.user')" width="120" />
+        <el-table-column :label="t('reviewMessages.rating')" width="120">
           <template #default="{ row }">
             <span class="rating">{{ renderRating(row.rating || 0) }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="content" label="Content" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="likeCount" label="Likes" width="80" />
-        <el-table-column prop="replyCount" label="Replies" width="80" />
-        <el-table-column label="Status" width="100">
+        <el-table-column prop="content" :label="t('reviewMessages.content')" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="likeCount" :label="t('reviewMessages.likes')" width="80" />
+        <el-table-column prop="replyCount" :label="t('reviewMessages.replies')" width="80" />
+        <el-table-column :label="t('reviewMessages.status')" width="100">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status || 0)">
               {{ getStatusLabel(row.status || 0) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Create Time" width="160">
+        <el-table-column :label="t('reviewMessages.createTime')" width="160">
           <template #default="{ row }">
             {{ formatDate(row.createTime) }}
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="200" fixed="right">
+        <el-table-column :label="t('common.actions')" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" :icon="View" @click="handleView(row)">View</el-button>
-            <el-button link type="success" :icon="Check" @click="handleApprove(row)" v-if="row.status === 0">Approve</el-button>
-            <el-button link type="danger" :icon="Close" @click="handleReject(row)" v-if="row.status === 0">Reject</el-button>
-            <el-button link type="warning" :icon="ChatLineRound" @click="handleReply(row)">Reply</el-button>
+            <el-button link type="primary" :icon="View" @click="handleView(row)">{{ t('common.view') }}</el-button>
+            <el-button link type="success" :icon="Check" @click="handleApprove(row)" v-if="row.status === 0">{{ t('reviewMessages.approve') }}</el-button>
+            <el-button link type="danger" :icon="Close" @click="handleReject(row)" v-if="row.status === 0">{{ t('reviewMessages.reject') }}</el-button>
+            <el-button link type="warning" :icon="ChatLineRound" @click="handleReply(row)">{{ t('reviewMessages.reply') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -281,51 +286,51 @@ onBeforeUnmount(() => {
       />
     </el-card>
 
-    <el-dialog v-model="viewDialogVisible" title="Review Details" width="min(600px, calc(100vw - 32px))">
+    <el-dialog v-model="viewDialogVisible"  :title="t('reviewMessages.details')" width="min(600px, calc(100vw - 32px))">
       <div v-loading="viewLoading">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="ID">{{ currentReview.id }}</el-descriptions-item>
-          <el-descriptions-item label="Product ID">{{ currentReview.productId }}</el-descriptions-item>
-          <el-descriptions-item label="User">{{ currentReview.userNickname }}</el-descriptions-item>
-          <el-descriptions-item label="Store">{{ currentReview.storeName }}</el-descriptions-item>
-          <el-descriptions-item label="Rating" :span="2">
+          <el-descriptions-item  :label="t('common.id')">{{ currentReview.id }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.productId')">{{ currentReview.productId }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.user')">{{ currentReview.userNickname }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.store')">{{ currentReview.storeName }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.rating')" :span="2">
             <span class="rating">{{ renderRating(currentReview.rating || 0) }}</span>
           </el-descriptions-item>
-          <el-descriptions-item label="Content" :span="2">{{ currentReview.content }}</el-descriptions-item>
-          <el-descriptions-item label="Images" :span="2">{{ currentReview.images || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="Likes">{{ currentReview.likeCount }}</el-descriptions-item>
-          <el-descriptions-item label="Replies">{{ currentReview.replyCount }}</el-descriptions-item>
-          <el-descriptions-item label="Status">
+          <el-descriptions-item  :label="t('reviewMessages.content')" :span="2">{{ currentReview.content }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.images')" :span="2">{{ currentReview.images || '-' }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.likes')">{{ currentReview.likeCount }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.replies')">{{ currentReview.replyCount }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.status')">
             <el-tag :type="getStatusType(currentReview.status || 0)">
               {{ getStatusLabel(currentReview.status || 0) }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="Create Time">{{ formatDate(currentReview.createTime) }}</el-descriptions-item>
-          <el-descriptions-item label="Reply" :span="2">{{ currentReview.replyContent || '-' }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.createTime')">{{ formatDate(currentReview.createTime) }}</el-descriptions-item>
+          <el-descriptions-item  :label="t('reviewMessages.reply')" :span="2">{{ currentReview.replyContent || '-' }}</el-descriptions-item>
         </el-descriptions>
       </div>
     </el-dialog>
 
-    <el-dialog v-model="replyDialogVisible" title="Reply to Review" width="min(500px, calc(100vw - 32px))">
+    <el-dialog v-model="replyDialogVisible"  :title="t('reviewMessages.replyTitle')" width="min(500px, calc(100vw - 32px))">
       <el-form label-width="100px">
-        <el-form-item label="User">
+        <el-form-item  :label="t('reviewMessages.user')">
           <span>{{ currentReview.userNickname }}</span>
         </el-form-item>
-        <el-form-item label="Original Content">
+        <el-form-item  :label="t('reviewMessages.originalContent')">
           <div class="original-content">{{ currentReview.content }}</div>
         </el-form-item>
-        <el-form-item label="Reply Content">
+        <el-form-item  :label="t('reviewMessages.replyContent')">
           <el-input
             v-model="replyContent"
             type="textarea"
             :rows="4"
-            placeholder="Enter your reply"
+             :placeholder="t('reviewMessages.replyPlaceholder')"
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="replyDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="replyLoading" @click="submitReply">Submit</el-button>
+        <el-button @click="replyDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="replyLoading" @click="submitReply">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
