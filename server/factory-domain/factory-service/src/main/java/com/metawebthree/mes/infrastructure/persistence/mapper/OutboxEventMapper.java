@@ -25,7 +25,8 @@ public interface OutboxEventMapper extends BaseMapper<OutboxEventDO> {
     );
 
     @Update("UPDATE tb_outbox_event SET status = 'SENDING', updated_at = #{now} "
-            + "WHERE id = #{id} AND (status = 'PENDING' "
+            + "WHERE id = #{id} AND ((status = 'PENDING' "
+            + "AND (next_attempt_at IS NULL OR next_attempt_at <= #{now})) "
             + "OR (status = 'SENDING' AND updated_at <= #{staleBefore}))")
     int claimPending(
         @Param("id") Long id,
