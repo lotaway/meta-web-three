@@ -88,7 +88,9 @@
     "correction_apply": "按此搜索",
     "ai_smart_match": "AI 智能匹配",
     "ai_image_searching": "AI 以图搜图中...",
-    "similarity": "相似度"
+    "similarity": "相似度",
+    "history_save_failed": "保存搜索历史失败",
+    "history_clear_failed": "清除搜索历史失败"
   },
   "category": {
     "title": "分类商品",
@@ -98,7 +100,9 @@
     "sales": "已售",
     "no_products": "该分类下暂无商品",
     "filter": "筛选分类",
-    "close_filter": "关闭分类筛选"
+    "close_filter": "关闭分类筛选",
+    "load_failed": "加载分类失败",
+    "products_load_failed": "加载商品失败"
   },
   "product": {
     "sku_stock": "库存",
@@ -552,6 +556,12 @@
     "beta_default_label": "生物识别确认",
     "beta_success_label": "授权成功",
     "beta_retry_label": "点击重试"
+  },
+  "brand": {
+    "load_failed": "加载品牌详情失败"
+  },
+  "comment": {
+    "load_failed": "加载商品评论失败"
   },
   "cart": {
     "loading": "正在加载购物车...",
