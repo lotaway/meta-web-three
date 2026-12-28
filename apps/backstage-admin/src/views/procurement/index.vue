@@ -72,7 +72,7 @@ const getList = async () => {
     total.value = response.data?.length || 0
   } catch (error) {
     listLoading.value = false
-    ElMessage.error('Failed to load procurement orders')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -119,7 +119,7 @@ const handleSubmit = async () => {
     dialogVisible.value = false
     getList()
   } catch (error) {
-    ElMessage.error('Failed to create procurement order')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -137,7 +137,7 @@ const handleApprove = async (row: ProcurementOrder) => {
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to approve order')
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -155,7 +155,7 @@ const handleReject = async (row: ProcurementOrder) => {
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to reject order')
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
