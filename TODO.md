@@ -270,6 +270,7 @@
 - 已补齐（admin/product/CRM/invoice/project responsive）：商品编辑、CRM 联系人/线索、发票详情和项目编辑弹窗宽度改为视口约束，避免固定 600px 弹窗超出窄屏。未执行视口测试。
 - 已补齐（admin/message/procurement/AI warehouse/warehouse/CRM tickets responsive）：消息编辑、采购操作、AI 仓储申请、仓库编辑及 CRM 工单表单弹窗宽度改为视口约束。未执行视口测试。
 - 已补齐（admin/CRM campaigns/risk control/member levels/supplier/group buying responsive）：营销活动、风险事件详情、会员等级、商城供应商和拼团操作弹窗宽度改为视口约束，窄屏可用。未执行视口测试。
+- 已补齐（admin/coupon/blockchain wallet/CRM opportunities/equipment responsive）：优惠券、钱包创建/详情/交易、商机编辑、设备点检与维护计划弹窗宽度改为视口约束。未执行视口测试。
 - 已修复（admin/operations）：DOM 订单、采购订单、物流订单及库存分析页的失败反馈改用本地化通用错误提示，清理硬编码英文操作错误。
 - 已修复（admin/commerce）：现金汇率、购物车、供应商和库存告警页面的成功/失败反馈统一接入中英文通用 locale，清理硬编码英文操作提示。
 - 已修复（admin/AI/tenant/review）：AI 仓储两个入口的操作反馈、租户审批/驳回/停用确认与结果、评价审核/回复反馈均改用 locale；租户取消/关闭确认不再误报失败。
