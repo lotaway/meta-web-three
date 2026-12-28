@@ -43,11 +43,8 @@
 ## 3. RPC 调用（Dubbo）
 
 ### Dubbo（ZK + Triple，gRPC 协议族）
-- 服务间内部调用优先使用 Dubbo（`@DubboReference`）。网关侧的 Dubbo 客户端位于 [`server/gateway/src/main/java/com/metawebthree/gateway/client/`](../server/gateway/src/main/java/com/metawebthree/gateway/client/)：
-  - `InventoryClient` → 调用 `scm-inventory-service`（通过 common 接口定义）
-  - `CategoryClient`、`ProductClient` → `mall-catalog-service`
-  - `OrderClient` → `mall-trade-service`
-  - `UserClient` → `mall-user-service`
+- 服务间内部调用优先使用 Dubbo（`@DubboReference`）。网关保留 `ApiKeyAuthFilter` → `platform-service` 的 `ApiKeyService` 调用，用于 API Key 鉴权。
+- 旧 `GraphQLDataProvider` 与 `gateway/client/*` 直接 Dubbo 数据访问已移除：当前 GraphQL 请求由 `FederationRouter` 通过 HTTP 转发到子图，网关不再重复维护一套未接入的聚合客户端。
 
 - CS 模块 [`platform-domain/platform-service/.../UserQueryPortImpl.java`](../server/platform-domain/platform-service/src/main/java/com/metawebthree/cs/infrastructure/client/UserQueryPortImpl.java)：已改为纯 Dubbo 调用（`@DubboReference`，目标 `mall-user-service`）；旧 HTTP fallback（`http://mall-user-service:10083`）已移除，不再直连。
 
@@ -84,7 +81,7 @@
 ## 5. 小结
 
 - 网关 REST 路由、GraphQL Federation 子图、Dubbo/Feign 客户端、前端 baseURL 映射均已指向 **15 个合后服务**（`gateway/mall-user/mall-trade/mall-catalog/mall-social/platform/scm-inventory/scm-logistics/finance/erp-management/factory/ai/blockchain/data-pipeline`）。
-- 关键跨服务引用点已核对完毕：`UserQueryPortImpl`（platform→mall-user）、`ProcurementServiceClient`（scm-inventory→scm-logistics）、网关 `client/*`（gateway→各域服务）、GraphQL 子图映射等均为合后服务名。
+- 关键跨服务引用点已核对完毕：`UserQueryPortImpl`（platform→mall-user）、`ProcurementServiceClient`（scm-inventory→scm-logistics）、网关 `ApiKeyAuthFilter`（gateway→platform ApiKeyService）、GraphQL 子图映射等均为合后服务名。
 - Phase 6 回归（14/14 STARTED）验证了服务注册/启动拓扑一致。
 
 > 本快照为合并前后依赖的要点梳理，不是全量调用图，但覆盖了路由/聚合/RPC/前端四大入口，足以支撑合并验证要求。
