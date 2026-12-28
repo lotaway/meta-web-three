@@ -131,7 +131,8 @@ async function handleSubmit() {
     await createScheduleOrderAPI(buildSchedulePayload())
     ElMessage.success(t('mes.scheduling.createSuccess'))
     router.push({ name: 'scheduling' })
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to create schedule order:', error)
     ElMessage.error(t('mes.scheduling.submitFailed'))
   } finally {
     submitting.value = false
