@@ -25,22 +25,30 @@ interface HomeContainerProps {
   children: (state: HomeContainerState) => ReactNode
 }
 
-function toCategoryItem(pc: ProductCategory): CategoryItem {
+function toCategoryItem(pc: ProductCategory): CategoryItem | null {
+  const id = pc.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return null
   return {
-    id: pc.id ?? 0,
+    id,
     name: pc.name ?? '',
     parentId: pc.parentId ?? 0,
   }
 }
 
-function toRecommendationProductItem(item: GeneratedRecommendationItem): ProductItem {
+function toRecommendationProductItem(item: GeneratedRecommendationItem): ProductItem | null {
+  const id = Number(item.skuCode)
+  if (!Number.isSafeInteger(id) || id <= 0) return null
   return {
-    id: Number(item.skuCode ?? 0),
+    id,
     name: item.skuName || `Product #${item.skuCode}`,
     pic: '',
     price: 0,
     subTitle: item.score != null ? `Score: ${item.score.toFixed(2)}` : item.reason || undefined,
   }
+}
+
+function isPresent<T>(value: T | null): value is T {
+  return value !== null
 }
 
 export function HomeContainer({ children }: HomeContainerProps) {
@@ -51,7 +59,7 @@ export function HomeContainer({ children }: HomeContainerProps) {
 
   const fetchProductCategoryList = async (parentId: number): Promise<{ data: CategoryItem[] }> => {
     const response = await categoryApi.viewChildren({ parentId })
-    return { data: response.data?.map(toCategoryItem) ?? [] }
+    return { data: (response.data ?? []).map(toCategoryItem).filter(isPresent) }
   }
 
   useEffect(() => {
@@ -72,11 +80,12 @@ export function HomeContainer({ children }: HomeContainerProps) {
           recommendedProductList = items
             .filter((item): item is GeneratedRecommendationItem => item !== null)
             .map(toRecommendationProductItem)
+            .filter(isPresent)
           recommendationHooks.recordBehavior(userId, 'home', 'VIEW').catch(() => {})
         } catch {
           try {
             const fallbackRes = await productApi.listProducts({ keyword: 'hot' })
-            recommendedProductList = (fallbackRes.data ?? []).map(toProductItem)
+            recommendedProductList = (fallbackRes.data ?? []).map(toProductItem).filter(isPresent)
           } catch {
             recommendedProductList = []
           }
@@ -96,11 +105,11 @@ export function HomeContainer({ children }: HomeContainerProps) {
         }
 
         setMallHomeData({
-          advertiseList: (advertiseRes.data ?? []).map(toAdvertiseItem),
-          brandList: (brandRes.data ?? []).map(toBrandItem),
+          advertiseList: (advertiseRes.data ?? []).map(toAdvertiseItem).filter(isPresent),
+          brandList: (brandRes.data ?? []).map(toBrandItem).filter(isPresent),
           homeFlashPromotion: flashPromotion,
-          newProductList: (newRes.data ?? []).map(toProductItem),
-          hotProductList: (hotRes.data ?? []).map(toProductItem),
+          newProductList: (newRes.data ?? []).map(toProductItem).filter(isPresent),
+          hotProductList: (hotRes.data ?? []).map(toProductItem).filter(isPresent),
           recommendedProductList,
           subjectList: [],
         })
