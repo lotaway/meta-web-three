@@ -181,7 +181,7 @@ function ItemActionButton({
   onPress: () => void
 }) {
   return (
-    <TouchableOpacity accessibilityRole="button" style={styles.actionBtn} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} style={styles.actionBtn} onPress={onPress}>
       <IconSymbol name={icon} size={18} color={color} />
       <Text style={[styles.actionText, { color }]}>{label}</Text>
     </TouchableOpacity>
@@ -190,7 +190,7 @@ function ItemActionButton({
 
 function DefaultButton({ colors, t, item, onSetDefault }: Pick<CardProps, 'colors' | 't' | 'item' | 'onSetDefault'>) {
   return (
-    <TouchableOpacity accessibilityRole="button" style={styles.defaultBtn} onPress={() => onSetDefault(item)}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("address.set_default")} style={styles.defaultBtn} onPress={() => onSetDefault(item)}>
       <Text style={[styles.defaultBtnText, { color: colors.primary }]}>
         {t('address.set_default')}
       </Text>
@@ -213,16 +213,13 @@ function AddressActions({ item, colors, t, onEdit, onDelete, onSetDefault }: Car
 
 function AddressCard({ item, colors, t, onEdit, onDelete, onSetDefault }: CardProps) {
   return (
-    <TouchableOpacity accessibilityRole="button"
-      style={[styles.addressCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-      onPress={() => onEdit(item)}
-    >
+    <View style={[styles.addressCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <AddressCardHeader item={item} colors={colors} t={t} />
       <Text style={[styles.addressText, { color: colors.text }]}>
         {item.province}{item.city}{item.region}{item.detailAddress}
       </Text>
       <AddressActions item={item} colors={colors} t={t} onEdit={onEdit} onDelete={onDelete} onSetDefault={onSetDefault} />
-    </TouchableOpacity>
+    </View>
   )
 }
 
@@ -239,7 +236,7 @@ function EmptyState({ colors, t, onAdd }: ListViewProps) {
     <View style={styles.emptyContainer}>
       <IconSymbol name="mappin.and.ellipse" size={60} color={colors.textSecondary} />
       <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('address.no_addresses')}</Text>
-      <TouchableOpacity accessibilityRole="button" style={[styles.addBtn, { backgroundColor: colors.primary }]} onPress={onAdd}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("address.add")} style={[styles.addBtn, { backgroundColor: colors.primary }]} onPress={onAdd}>
         <Text style={styles.addBtnText}>{t('address.add')}</Text>
       </TouchableOpacity>
     </View>
@@ -268,7 +265,7 @@ function AddressListRows({
 
 function BottomAddButton({ colors, t, onAdd }: ListViewProps) {
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("address.add_new")}
       style={[styles.bottomAddBtn, { backgroundColor: colors.primary }]}
       onPress={onAdd}
     >
