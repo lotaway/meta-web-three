@@ -256,7 +256,7 @@ const formatType = (type: number) => {
         </el-option>
       </el-select>
       <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate()" type="primary">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </div>
     <div class="pagination-container">
