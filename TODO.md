@@ -190,6 +190,7 @@
 - 已清理（client/performance）：`useThrottle`、`useMemoizedFn` 及节流回调工厂的泛型约束由 `any[]/any` 改为 `never[]/unknown`，保留参数与返回类型推导，不再用 any 放宽回调签名。
 - 已修复（client/product）：商品评价请求增加 productId 未就绪保护、切换商品时重置加载状态，并忽略已失效请求的迟到结果，防止旧商品评价覆盖新商品；移除评价组件未使用的商品名称/颜色 props。
 - 已重构（client/product）：商品操作栏与商品信息组件移除 `any` props，使用明确商品/秒杀数据和主题颜色类型；删除未使用的颜色 props 及调用参数。
+- 已继续清理（client/product）：SKU 选择器的主题颜色参数改用应用颜色类型；商品信息行的颜色和文本样式参数分别改用应用颜色类型与 React Native `StyleProp<TextStyle>`，移除剩余宽泛 `any` 样式参数。
   - 已重构（client）：品牌关注页 controller 拆分为加载 Hook 与动作 Hook，函数长度限制通过静态扫描。
   - 已重构（client）：拆分物流分享/拨号动作、Passkey 页面 controller、扫码事件 handlers、优惠券加载 Hook、浏览历史加载/清理/动作 Hook、收藏加载/动作 Hook；注册密码字段组件压缩到 20 行以内。以上 7 个文件静态扫描均无超过 20 行的函数，且小于 500 行。
   - 已重构（client）：拆分 checkout action/context 构建与初始化/聚焦刷新 Hook，缩短 checkout screen 和 review payload builder；扫描 `checkout.controller.ts`、`checkout.tsx`、`orders/[id]/review.tsx` 后，函数均不超过 20 行，文件均小于 500 行。
