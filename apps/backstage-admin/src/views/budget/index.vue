@@ -108,9 +108,9 @@ const handleDelete = async (row: Budget) => {
     await deleteBudgetAPI(row.id)
     ElMessage.success(t('messages.deleteSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || t('messages.deleteFailed'))
+      ElMessage.error(getErrorMessage(error, t('messages.deleteFailed')))
     }
   }
 }
@@ -120,8 +120,8 @@ const handleSubmit = async (row: Budget) => {
     await submitBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
     getList()
-  } catch (error: any) {
-    ElMessage.error(error.message || t('messages.operationFailed'))
+  } catch (error: unknown) {
+    ElMessage.error(getErrorMessage(error, t('messages.operationFailed')))
   }
 }
 
@@ -130,7 +130,7 @@ const handleApprove = async (row: Budget) => {
     await approveBudgetAPI(row.id, 1, 'Admin')
     ElMessage.success(t('messages.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     ElMessage.error(error.message || t('messages.operationFailed'))
   }
 }
@@ -140,7 +140,7 @@ const handleReject = async (row: Budget) => {
     await rejectBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     ElMessage.error(error.message || t('messages.operationFailed'))
   }
 }
@@ -150,7 +150,7 @@ const handleClose = async (row: Budget) => {
     await closeBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     ElMessage.error(error.message || t('messages.operationFailed'))
   }
 }
