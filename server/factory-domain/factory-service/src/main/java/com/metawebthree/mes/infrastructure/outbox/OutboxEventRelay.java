@@ -47,7 +47,7 @@ public class OutboxEventRelay {
         List<OutboxEventDO> pending = outboxEventMapper.findPending(now, staleBefore, batchSize);
         for (OutboxEventDO event : pending) {
             try {
-                deliver(event, now, staleBefore);
+                deliver(event);
             } catch (Exception error) {
                 log.error("Unexpected failure while delivering outbox event: eventId={}",
                     event.getEventId(), error);
@@ -55,8 +55,10 @@ public class OutboxEventRelay {
         }
     }
 
-    private void deliver(OutboxEventDO event, LocalDateTime now, LocalDateTime staleBefore) throws Exception {
-        if (outboxEventMapper.claimPending(event.getId(), now, staleBefore) == 0) return;
+    private void deliver(OutboxEventDO event) throws Exception {
+        LocalDateTime claimedAt = LocalDateTime.now();
+        LocalDateTime staleBefore = claimedAt.minusSeconds(sendingLeaseSeconds);
+        if (outboxEventMapper.claimPending(event.getId(), claimedAt, staleBefore) == 0) return;
         try {
             if (event.getTopic() == null || event.getTopic().isBlank()) {
                 throw new IllegalArgumentException("Outbox event topic is required");
