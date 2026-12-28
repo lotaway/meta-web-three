@@ -233,24 +233,24 @@ const formatTime = (time: string | undefined) => {
     >
       <el-form v-loading="dialogLoading" :model="formData" label-width="120px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item label="Room Name">
               <el-input v-model="formData.roomName" :disabled="viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item label="Anchor ID">
               <el-input-number v-model="formData.anchorId" :min="1" :disabled="viewMode" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item label="Cover Image">
               <el-input v-model="formData.coverImage" :disabled="viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item label="Status">
               <el-select v-model="formData.status" :disabled="viewMode" style="width: 100%">
                 <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
