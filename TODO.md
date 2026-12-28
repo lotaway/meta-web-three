@@ -187,7 +187,7 @@
 - 已修复（admin/traceability）：产品和追溯 DTO 与后端实际返回字段对齐；查看追溯通过 productId 查询真实 traceId，按 traceId 读取记录和事件；验证商品时从追溯记录读取 batchNumber，不再使用列表中不存在的字段；状态筛选调整为后端支持的 ACTIVE/INACTIVE。
 - 已修复（client/home）：首页内容 props 从 `any` 改为 `MallHomeContent | null`，适配器模型使用 type-only import。
 - 已修复（client/product ids）：新增 `withRequiredId(s)` API 边界收窄工具；品牌列表、品牌详情、分类商品、搜索商品在进入 UI 前过滤无效 ID，移除对应导航路径中的非空断言；首页广告/品牌/商品/分类适配器不再用 `0` 伪造缺失 ID，商品详情缺少有效 ID 时返回空状态。
-- 已修复（client identity safety）：地址列表在 API 边界过滤缺失 ID；注册推荐人 ID 使用显式解析校验；个人中心在 `currentUser` 为空时回退访客模型，已加载子组件接收非空用户类型，passkey 登录 ID 不再使用非空断言。
+- 已修复（client identity safety）：地址列表在 API 边界过滤缺失 ID；注册推荐人 ID 使用显式解析校验；个人中心在 `currentUser` 为空时回退访客模型，已加载子组件接收非空用户类型，passkey 登录 ID 不再使用非空断言。 个人中心用户信息、未读通知和优惠券请求增加认证状态请求序号，账号切换或卸载后忽略旧响应。
 - 已修复（client invalid-id fallbacks）：分类容器和购物车列表不再把缺失 ID 转成 `0`；相关商品卡片校验 productId 后才允许导航，推荐点击事件也校验推荐记录 ID。 `useCart.addItem` 对服务端返回的 cartItemId 做正数校验，缺失或无效时抛错，不再返回 `0` 作为伪 ID。
 - 已修复（client cart race）：`useCart.fetchCart` 增加请求序号和卸载失效保护，较早的购物车请求不能覆盖后续操作后的状态，也不会在组件卸载后回写 loading/error/items。
 - 已修复（client category flow）：分类容器和商品列表均使用请求序号隔离过期响应；分类筛选列表实际加载，筛选/排序变更后自动刷新；商品列表改走后端 `/search`，传递正确的 sort 值、pageNum、pageSize，修复原先只请求第一页导致无限滚动重复数据的问题；异步错误提示使用明确的翻译参数。
