@@ -120,7 +120,7 @@ const rules = reactive<FormRules>({
     { type: 'number', required: true, message: t('coupon.valueNumeric'), trigger: 'blur' }
   ],
   minPoint: [
-    { type: 'number', required: true, message: '只能输入正整数', trigger: 'blur' }
+    { type: 'number', required: true, message: t('promotion.positiveIntOnly'), trigger: 'blur' }
   ]
 })
 
@@ -139,7 +139,7 @@ const updateCoupon = async () => {
     const id = couponId.value
     if (!id) throw new Error(t('message.operationFailed'))
     await couponUpdateByIdAPI(id, coupon.value)
-    finishCouponSubmit('修改成功')
+    finishCouponSubmit(t('promotion.updateSuccess'))
   } catch (error: unknown) {
     console.error('Failed to update coupon:', error)
     ElMessage.error(t('message.operationFailed'))
@@ -149,7 +149,7 @@ const updateCoupon = async () => {
 const createCoupon = async () => {
   try {
     await couponCreateAPI(coupon.value)
-    finishCouponSubmit('提交成功')
+    finishCouponSubmit(t('promotion.addSuccess'))
   } catch (error: unknown) {
     console.error('Failed to create coupon:', error)
     ElMessage.error(t('message.operationFailed'))
@@ -296,42 +296,42 @@ const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null 
           <template #append>{{ t('promotion.yuan') }}</template>
         </el-input>
       </el-form-item>
-      <el-form-item label="每人限领：">
-        <el-input v-model="coupon.perLimit" placeholder="只能输入正整数" class="input-width">
+      <el-form-item  :label="t('promotion.perLimit')">
+        <el-input v-model.number="coupon.perLimit"  :placeholder="t('promotion.positiveIntOnly')" class="input-width">
           <template #append>{{ t('promotion.sheet') }}</template>
         </el-input>
       </el-form-item>
-      <el-form-item label="使用门槛：" prop="minPoint">
+      <el-form-item  :label="t('promotion.minPoint')" prop="minPoint">
         <el-input v-model.number="coupon.minPoint" placeholder="只能输入正整数" class="input-width">
           <template #prepend>{{ t('promotion.spend') }}</template>
           <template #append>{{ t('promotion.yuanOff') }}</template>
         </el-input>
       </el-form-item>
-      <el-form-item label="领取日期：" prop="enableTime">
-        <el-date-picker type="date" placeholder="选择日期" v-model="coupon.enableTime" class="input-width"></el-date-picker>
+      <el-form-item  :label="t('promotion.claimDate')" prop="enableTime">
+        <el-date-picker type="date"  :placeholder="t('promotion.selectDate')" v-model="coupon.enableTime" class="input-width"></el-date-picker>
       </el-form-item>
-      <el-form-item label="有效期：">
+      <el-form-item  :label="t('promotion.validity')">
         <el-date-picker type="date" placeholder="选择日期" v-model="coupon.startTime" style="width: 150px"></el-date-picker>
-        <span style="margin-left: 20px;margin-right: 20px">至</span>
+        <span style="margin-left: 20px;margin-right: 20px">{{ t('promotion.to') }}</span>
         <el-date-picker type="date" placeholder="选择日期" v-model="coupon.endTime" style="width: 150px"></el-date-picker>
       </el-form-item>
-      <el-form-item label="可使用商品：">
+      <el-form-item  :label="t('promotion.applicableProducts')">
         <el-radio-group v-model="coupon.useType">
-          <el-radio-button :label="0">全场通用</el-radio-button>
-          <el-radio-button :label="1">指定分类</el-radio-button>
-          <el-radio-button :label="2">指定商品</el-radio-button>
+          <el-radio-button :label="0">{{ t('promotion.useTypeAll') }}</el-radio-button>
+          <el-radio-button :label="1">{{ t('promotion.useTypeCategory') }}</el-radio-button>
+          <el-radio-button :label="2">{{ t('promotion.useTypeProduct') }}</el-radio-button>
         </el-radio-group>
       </el-form-item>
       <el-form-item v-show="coupon.useType === 1">
-        <el-cascader clearable placeholder="请选择分类名称" v-model="selectProductCate" :options="productCateOptions">
+        <el-cascader clearable  :placeholder="t('promotion.selectCategory')" v-model="selectProductCate" :options="productCateOptions">
         </el-cascader>
-        <el-button @click="handleAddProductCategoryRelation()">添加</el-button>
+        <el-button @click="handleAddProductCategoryRelation()">{{ t('common.add') }}</el-button>
         <el-table ref="productCateRelationTable" :data="coupon.productCategoryRelationList"
           style="width: 100%;margin-top: 20px" border>
-          <el-table-column label="分类名称" align="center">
+          <el-table-column :label="t('promotion.categoryName')" align="center">
             <template #default="scope">{{ scope.row.parentCategoryName }}>{{ scope.row.productCategoryName }}</template>
           </el-table-column>
-          <el-table-column label="操作" align="center" width="100">
+          <el-table-column :label="t('common.actions')" align="center" width="100">
             <template #default="scope">
               <el-button size="small" type="primary" link @click="handleDeleteProductCateRelation(scope.$index)">{{ t('common.delete') }}
               </el-button>
@@ -340,7 +340,7 @@ const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null 
         </el-table>
       </el-form-item>
       <el-form-item v-show="coupon.useType === 2">
-        <el-select v-model="selectProduct" filterable remote reserve-keyword placeholder="商品名称/商品货号"
+        <el-select v-model="selectProduct" filterable remote reserve-keyword  :placeholder="t('promotion.productSearchPlaceholder')"
           :remote-method="searchProductMethod" :loading="selectProductLoading" style="width: 300px;">
           <el-option v-for="item in selectProductOptions" :key="item.productId" :label="item.productName"
             :value="item.productId!">
@@ -350,13 +350,13 @@ const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null 
             </template>
           </el-option>
         </el-select>
-        <el-button @click="handleAddProductRelation()">添加</el-button>
+        <el-button @click="handleAddProductRelation()">{{ t('common.add') }}</el-button>
         <el-table ref="productRelationTable" :data="coupon.productRelationList" style="width: 100%;margin-top: 20px"
           border>
-          <el-table-column label="商品名称" align="center">
+          <el-table-column :label="t('promotion.productName')" align="center">
             <template #default="scope">{{ scope.row.productName }}</template>
           </el-table-column>
-          <el-table-column label="货号" align="center" width="120">
+          <el-table-column :label="t('promotion.productCode')" align="center" width="120">
             <template #default="scope">NO.{{ scope.row.productSn }}</template>
           </el-table-column>
           <el-table-column label="操作" align="center" width="100">
@@ -367,13 +367,13 @@ const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null 
           </el-table-column>
         </el-table>
       </el-form-item>
-      <el-form-item label="备注：">
-        <el-input class="input-width" type="textarea" :rows="5" placeholder="请输入内容" v-model="coupon.note">
+      <el-form-item  :label="t('promotion.note')">
+        <el-input class="input-width" type="textarea" :rows="5"  :placeholder="t('promotion.contentPlaceholder')" v-model="coupon.note">
         </el-input>
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" @click="onSubmit()">提交</el-button>
-        <el-button v-if="!isEdit" @click="resetForm()">重置</el-button>
+        <el-button type="primary" @click="onSubmit()">{{ t('common.submit') }}</el-button>
+        <el-button v-if="!isEdit" @click="resetForm()">{{ t('common.reset') }}</el-button>
       </el-form-item>
     </el-form>
   </el-card>
