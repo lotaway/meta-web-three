@@ -22,7 +22,7 @@ public class WalletQueryService {
 
     public WalletDTO getById(Long id, String userId) {
         Wallet wallet = walletRepository.findById(id)
-            .filter(value -> userId == null || value.getUserId().equals(userId))
+            .filter(value -> userId == null || userId.equals(value.getUserId()))
             .orElse(null);
         return wallet == null ? null : toDTO(wallet);
     }
