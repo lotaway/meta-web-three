@@ -35,7 +35,9 @@ public class DigitalTwinCommandService {
     }
 
     private void broadcast(DigitalTwinEventType type, Map<String, Object> fields) {
-        webSocketHandler.broadcast(Map.of("type", type.name(), "data", DigitalTwinEventPayload.of(type, fields)));
+        Map<String, Object> eventData = DigitalTwinEventPayload.of(type, fields);
+        fields.putAll(eventData);
+        webSocketHandler.broadcast(Map.of("type", type.name(), "data", eventData));
     }
 
     public Long registerDevice(String deviceCode, String deviceName, String deviceType,
@@ -43,8 +45,8 @@ public class DigitalTwinCommandService {
         Device device = domainService.registerDevice(
             deviceCode, deviceName, deviceType, workshopId, productionLineId);
         Map<String, Object> fields = deviceFields(device);
-        eventPublisher.publishDeviceRegistered(fields);
         broadcast(DigitalTwinEventType.DEVICE_REGISTERED, fields);
+        eventPublisher.publishDeviceRegistered(fields);
         return device.getId();
     }
 
@@ -54,8 +56,8 @@ public class DigitalTwinCommandService {
         fields.put("deviceCode", deviceCode);
         fields.put("status", status.name());
         fields = withStats(fields);
-        eventPublisher.publishDeviceStatusChanged(fields);
         broadcast(DigitalTwinEventType.DEVICE_STATUS_CHANGED, fields);
+        eventPublisher.publishDeviceStatusChanged(fields);
     }
 
     public void deviceHeartbeat(String deviceCode) {
@@ -64,7 +66,6 @@ public class DigitalTwinCommandService {
 
     public void updateDevicePosition(String deviceCode, Double x, Double y, Double z, Double rotation) {
         domainService.updateDevicePosition(deviceCode, x, y, z, rotation);
-        eventPublisher.publishDevicePositionUpdated(deviceCode, x, y, z, rotation);
         Map<String, Object> position = new HashMap<>();
         position.put("x", x);
         position.put("y", y);
@@ -74,13 +75,14 @@ public class DigitalTwinCommandService {
         fields.put("position", position);
         fields.put("rotation", rotation);
         broadcast(DigitalTwinEventType.DEVICE_POSITION_UPDATED, fields);
+        eventPublisher.publishDevicePositionUpdated(fields);
     }
 
     public Long createWorkshop(String workshopCode, String workshopName, String description) {
         var workshop = domainService.createWorkshop(workshopCode, workshopName, description);
         Map<String, Object> fields = workshopFields(workshop);
-        eventPublisher.publishWorkshopCreated(fields);
         broadcast(DigitalTwinEventType.WORKSHOP_CREATED, fields);
+        eventPublisher.publishWorkshopCreated(fields);
         return workshop.getId();
     }
 
@@ -88,8 +90,8 @@ public class DigitalTwinCommandService {
                                      String workshopId, Integer capacity) {
         var line = domainService.createProductionLine(lineCode, lineName, workshopId, capacity);
         Map<String, Object> fields = productionLineFields(line);
-        eventPublisher.publishProductionLineCreated(fields);
         broadcast(DigitalTwinEventType.PRODUCTION_LINE_CREATED, fields);
+        eventPublisher.publishProductionLineCreated(fields);
         return line.getId();
     }
 
@@ -99,16 +101,16 @@ public class DigitalTwinCommandService {
         fields.put("lineCode", lineCode);
         fields.put("output", output);
         fields = withStats(fields);
-        eventPublisher.publishProductionOutputUpdated(fields);
         broadcast(DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, fields);
+        eventPublisher.publishProductionOutputUpdated(fields);
     }
 
     public Long createAlert(String deviceCode, String workshopId, Alert.AlertLevel level,
                             Alert.AlertType type, String title, String description) {
         Alert alert = domainService.createAlert(deviceCode, workshopId, level, type, title, description);
         Map<String, Object> fields = withStats(alertFields(alert));
-        eventPublisher.publishAlertCreated(fields);
         broadcast(DigitalTwinEventType.ALERT_CREATED, fields);
+        eventPublisher.publishAlertCreated(fields);
         return alert.getId();
     }
 
@@ -191,8 +193,8 @@ public class DigitalTwinCommandService {
         Alert alert = queryService.getAlertById(alertId)
             .orElseThrow(() -> new IllegalStateException("Alert not found: " + alertId));
         Map<String, Object> fields = withStats(alertFields(alert));
-        eventPublisher.publishAlertAcknowledged(fields);
         broadcast(DigitalTwinEventType.ALERT_ACKNOWLEDGED, fields);
+        eventPublisher.publishAlertAcknowledged(fields);
     }
 
     public void resolveAlert(Long alertId, String solution, String resolvedBy) {
@@ -200,7 +202,7 @@ public class DigitalTwinCommandService {
         Alert alert = queryService.getAlertById(alertId)
             .orElseThrow(() -> new IllegalStateException("Alert not found: " + alertId));
         Map<String, Object> fields = alertFields(alert);
-        eventPublisher.publishAlertResolved(fields);
         broadcast(DigitalTwinEventType.ALERT_RESOLVED, fields);
+        eventPublisher.publishAlertResolved(fields);
     }
 }
