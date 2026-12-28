@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Tickets } from '@element-plus/icons-vue'
@@ -21,30 +21,43 @@ const list = ref<UmsMenu[]>([])
 const parentId = ref(0)
 const total = ref<number>()
 const listLoading = ref(true)
+let disposed = false
+let listRequestId = 0
 const resetParentId = () => {
   listQuery.value.pageNum = 1
-  if (route.query.parentId) {
-    parentId.value = Number(route.query.parentId)
-  } else {
-    parentId.value = 0
-  }
+  const routeId = Array.isArray(route.query.parentId) ? route.query.parentId[0] : route.query.parentId
+  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : 0
+  parentId.value = Number.isSafeInteger(id) && id > 0 ? id : 0
 }
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const response = await getMenuListByParentIdAPI(parentId.value, listQuery.value)
-    listLoading.value = false
-    list.value = response.data.list
-    total.value = response.data.total
-  } catch (error) {
-    listLoading.value = false
-    ElMessage.error(t('menu.loadFailed'))
+    const response = await getMenuListByParentIdAPI(parentId.value, params)
+    if (!disposed && requestId === listRequestId) {
+      list.value = response.data.list
+      total.value = response.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load menu entries:', error)
+      ElMessage.error(t('menu.loadFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
 onMounted(() => {
   resetParentId()
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 
 const handleAddMenu = () => {
@@ -63,43 +76,51 @@ const handleCurrentChange = (val: number) => {
 }
 
 const handleHiddenChange = async (_value: number, row: UmsMenu) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
   try {
-    await menuUpdateHiddenByIdAPI(row.id!, { hidden: row.hidden })
+    await menuUpdateHiddenByIdAPI(row.id, { hidden: row.hidden })
     ElMessage.success(i18n('updateSuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to update menu visibility:', error)
     ElMessage.error(t('menu.updateFailed'))
     await getList()
   }
 }
 
 const handleShowNextLevel = (index: number, row: UmsMenu) => {
-  router.push({ path: '/ums/menu', query: { parentId: row.id } })
+  if (row.id && Number.isSafeInteger(row.id) && row.id > 0) {
+    router.push({ path: '/ums/menu', query: { parentId: row.id } })
+  }
 }
 
 const handleUpdate = (index: number, row: UmsMenu) => {
-  router.push({ path: '/ums/updateMenu', query: { id: row.id } })
+  if (row.id && Number.isSafeInteger(row.id) && row.id > 0) {
+    router.push({ path: '/ums/updateMenu', query: { id: row.id } })
+  }
 }
 
 const handleDelete = async (_index: number, row: UmsMenu) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
   try {
     await ElMessageBox.confirm(i18n('confirmDeleteMenu'), i18n('prompt'), {
       confirmButtonText: i18n('confirm'),
       cancelButtonText: i18n('cancel'),
       type: 'warning'
     })
-    await deleteMenuByIdAPI(row.id!)
+    await deleteMenuByIdAPI(row.id)
     ElMessage.success(i18n('deleteSuccess'))
     await getList()
-  } catch (error) {
+  } catch (error: unknown) {
     if (error === 'cancel' || error === 'close') return
+    console.error('Failed to delete menu entry:', error)
     ElMessage.error(t('menu.deleteFailed'))
   }
 }
 
-watch(() => route, () => {
+watch(() => route.query.parentId, () => {
   resetParentId()
   getList()
-}, { deep: true })
+})
 
 const getMenuTitle = (title: string) => {
   const translated = t(`menu.${title}`)
