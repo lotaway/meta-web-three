@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getErrorMessage } from '@/utils/errorBoundary'
@@ -24,6 +24,9 @@ const listQuery = ref<ReviewQueryParam>({
 const list = ref<Review[]>([])
 const listLoading = ref(true)
 const total = ref(0)
+let disposed = false
+let listRequestId = 0
+let detailRequestId = 0
 
 const viewDialogVisible = ref(false)
 const replyDialogVisible = ref(false)
@@ -31,18 +34,18 @@ const viewLoading = ref(false)
 const replyLoading = ref(false)
 const currentReview = ref<Review>({})
 
-const statusOptions = [
-  { value: 0, label: 'Pending' },
-  { value: 1, label: 'Approved' },
-  { value: 2, label: 'Rejected' },
-]
+const statusOptions = computed(() => [
+  { value: 0, label: t('reviewMessages.statusPending') },
+  { value: 1, label: t('reviewMessages.statusApproved') },
+  { value: 2, label: t('reviewMessages.statusRejected') },
+])
 
 const getStatusLabel = (status: number) => {
   switch (status) {
-    case 0: return 'Pending'
-    case 1: return 'Approved'
-    case 2: return 'Rejected'
-    default: return 'Unknown'
+    case 0: return t('reviewMessages.statusPending')
+    case 1: return t('reviewMessages.statusApproved')
+    case 2: return t('reviewMessages.statusRejected')
+    default: return t('reviewMessages.statusUnknown')
   }
 }
 
@@ -56,15 +59,23 @@ const getStatusType = (status: number) => {
 }
 
 const fetchList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const response = await getReviewListAPI(listQuery.value)
-    listLoading.value = false
-    list.value = response.data || []
-    total.value = response.data?.length || 0
+    const response = await getReviewListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      list.value = response.data || []
+      total.value = response.data?.length || 0
+    }
   } catch (error: unknown) {
-    listLoading.value = false
-    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load reviews:', error)
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    }
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -82,30 +93,38 @@ const handleReset = () => {
 }
 
 const handleView = async (row: Review) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
+  const requestId = ++detailRequestId
   viewLoading.value = true
   viewDialogVisible.value = true
   try {
-    const response = await getReviewByIdAPI(row.id!)
-    viewLoading.value = false
-    currentReview.value = response.data || {}
+    const response = await getReviewByIdAPI(row.id)
+    if (!disposed && requestId === detailRequestId) currentReview.value = response.data || {}
   } catch (error: unknown) {
-    viewLoading.value = false
-    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    if (!disposed && requestId === detailRequestId) {
+      console.error('Failed to load review detail:', error)
+      viewDialogVisible.value = false
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    }
+  } finally {
+    if (!disposed && requestId === detailRequestId) viewLoading.value = false
   }
 }
 
 const handleApprove = async (row: Review) => {
   try {
+    if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
     await ElMessageBox.confirm(t('reviewMessages.approveConfirm'), t('common.confirm'), {
-      confirmButtonText: 'Yes',
-      cancelButtonText: 'Cancel',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning',
     })
-    await approveReviewAPI(row.id!)
+    await approveReviewAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     fetchList()
   } catch (error: unknown) {
-    if (error !== 'cancel') {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to approve review:', error)
       ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
@@ -113,16 +132,18 @@ const handleApprove = async (row: Review) => {
 
 const handleReject = async (row: Review) => {
   try {
+    if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
     await ElMessageBox.confirm(t('reviewMessages.rejectConfirm'), t('common.confirm'), {
-      confirmButtonText: 'Yes',
-      cancelButtonText: 'Cancel',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning',
     })
-    await rejectReviewAPI(row.id!)
+    await rejectReviewAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     fetchList()
   } catch (error: unknown) {
-    if (error !== 'cancel') {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to reject review:', error)
       ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
@@ -131,6 +152,7 @@ const handleReject = async (row: Review) => {
 const replyContent = ref('')
 
 const handleReply = (row: Review) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
   currentReview.value = { ...row }
   replyContent.value = row.replyContent || ''
   replyDialogVisible.value = true
@@ -138,19 +160,21 @@ const handleReply = (row: Review) => {
 
 const submitReply = async () => {
   if (!replyContent.value.trim()) {
-    ElMessage.warning('Please enter reply content')
+    ElMessage.warning(t('reviewMessages.replyRequired'))
     return
   }
+  if (!currentReview.value.id || !Number.isSafeInteger(currentReview.value.id) || currentReview.value.id <= 0) return
   replyLoading.value = true
   try {
     await replyReviewAPI({
-      reviewId: currentReview.value.id!,
+      reviewId: currentReview.value.id,
       content: replyContent.value,
     })
     ElMessage.success(t('message.operationSuccess'))
     replyDialogVisible.value = false
     fetchList()
   } catch (error: unknown) {
+    console.error('Failed to reply to review:', error)
     ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
     replyLoading.value = false
@@ -179,6 +203,12 @@ const renderRating = (rating: number) => {
 
 onMounted(() => {
   fetchList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  detailRequestId += 1
 })
 </script>
 
