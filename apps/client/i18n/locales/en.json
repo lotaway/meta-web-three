@@ -195,6 +195,7 @@
     "pay_type_wechat": "WeChat Pay",
     "pay_type_alipay": "Alipay",
     "pay_type_stripe": "Stripe",
+    "payment_method_unavailable": "Not available yet",
     "note": "Notes",
     "product_amount": "Product Amount",
     "freight": "Shipping Fee",
