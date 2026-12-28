@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
@@ -9,71 +9,69 @@ import type { OmsOrderReturnApply, ReturnApplyQueryParam } from '@/types/returnA
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
 const router = useRouter()
 
-const defaultStatusOptions = [
-  {
-    label: '待处理',
-    value: 0
-  },
-  {
-    label: '退货中',
-    value: 1
-  },
-  {
-    label: '已完成',
-    value: 2
-  },
-  {
-    label: '已拒绝',
-    value: 3
-  }
-]
-
-const listQuery = ref<ReturnApplyQueryParam>({
-  pageNum: 1,
-  pageSize: 10
-})
-const statusOptions = ref(Object.assign({}, defaultStatusOptions))
+const listQuery = ref<ReturnApplyQueryParam>({ pageNum: 1, pageSize: 10 })
+const statusOptions = computed(() => [
+  { label: t('returnApplyList.statusPending'), value: 0 },
+  { label: t('returnApplyList.statusReturning'), value: 1 },
+  { label: t('returnApplyList.statusCompleted'), value: 2 },
+  { label: t('returnApplyList.statusRejected'), value: 3 }
+])
+const operateOptions = computed(() => [
+  { label: t('returnApplyList.batchDelete'), value: 1 }
+])
 const list = ref<OmsOrderReturnApply[]>([])
 const total = ref(0)
 const listLoading = ref(false)
+const deleteLoading = ref(false)
 const multipleSelection = ref<OmsOrderReturnApply[]>([])
-const getList = async () => {
-  listLoading.value = true
-  const res = await getReturnApplyListAPI(listQuery.value)
-  listLoading.value = false
-  list.value = res.data.list
-  total.value = res.data.total
-}
+const operateType = ref<number | undefined>()
+let disposed = false
+let listRequestId = 0
 
-onMounted(() => {
-  getList()
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 
-const operateType = ref()
-const operateOptions = ref([
-  {
-    label: "批量删除",
-    value: 1
+const getList = async () => {
+  const requestId = ++listRequestId
+  listLoading.value = true
+  try {
+    const response = await getReturnApplyListAPI({ ...listQuery.value })
+    if (disposed || requestId !== listRequestId) return
+    list.value = response.data.records || []
+    total.value = response.data.total || 0
+    const lastPage = Math.max(1, Math.ceil(total.value / listQuery.value.pageSize))
+    if (listQuery.value.pageNum > lastPage) {
+      listQuery.value.pageNum = lastPage
+      await getList()
+    }
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load return applications:', error)
+    ElMessage.error(t('returnApplyList.loadFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
-])
-
-const formatStatus = (status: number) => {
-  return defaultStatusOptions.find(item => item.value === status)?.label
 }
 
-const formatReturnAmount = (row: OmsOrderReturnApply) => {
-  return row.productRealPrice * row.productCount
-}
+onMounted(getList)
 
-const handleSelectionChange = (val: OmsOrderReturnApply[]) => {
-  multipleSelection.value = val
+const formatStatus = (status: number) =>
+  statusOptions.value.find(item => item.value === status)?.label || t('returnApplyList.statusUnknown')
+
+const formatReturnAmount = (row: OmsOrderReturnApply) =>
+  row.productRealPrice * row.productCount
+
+const handleSelectionChange = (selection: OmsOrderReturnApply[]) => {
+  multipleSelection.value = selection
 }
 
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
+  getList()
 }
 
 const handleSearchList = () => {
@@ -81,49 +79,53 @@ const handleSearchList = () => {
   getList()
 }
 
-const handleViewDetail = (index: number, row: OmsOrderReturnApply) => {
+const handleViewDetail = (row: OmsOrderReturnApply) => {
+  if (!Number.isSafeInteger(row.id) || row.id <= 0) return
   router.push({ path: '/oms/returnApplyDetail', query: { id: row.id } })
 }
 
 const batchDeleteReturnApply = async () => {
-  await ElMessageBox.confirm(t('dialog.confirmDelete'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await returnApplyDeleteByIdsAPI({ ids: multipleSelection.value.map(item => item.id).join(',') })
-  getList()
-  ElMessage({
-    type: 'success',
-    message: '删除成功!'
-  })
+  if (deleteLoading.value) return
+  const ids = multipleSelection.value.map(item => item.id)
+  if (!ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) {
+    ElMessage.warning(t('returnApplyList.selectApplications'))
+    return
+  }
+  deleteLoading.value = true
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmDelete'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await returnApplyDeleteByIdsAPI({ ids: ids.join(',') })
+    if (disposed) return
+    multipleSelection.value = []
+    ElMessage.success(t('returnApplyList.deleteSuccess'))
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to delete return applications:', error)
+    ElMessage.error(t('returnApplyList.deleteFailed'))
+  } finally {
+    if (!disposed) deleteLoading.value = false
+  }
 }
 
 const handleBatchOperate = async () => {
-  if (!multipleSelection.value || multipleSelection.value.length < 1) {
-    ElMessage({
-      message: '请选择要操作的申请',
-      type: 'warning',
-      duration: 1000
-    })
-    return
-  }
-  if (operateType.value === 1) {
-    await batchDeleteReturnApply()
-  }
+  if (operateType.value === 1) await batchDeleteReturnApply()
 }
 
-const handleSizeChange = (val: number) => {
+const handleSizeChange = (pageSize: number) => {
   listQuery.value.pageNum = 1
-  listQuery.value.pageSize = val
+  listQuery.value.pageSize = pageSize
   getList()
 }
 
-const handleCurrentChange = (val: number) => {
-  listQuery.value.pageNum = val
+const handleCurrentChange = (pageNum: number) => {
+  listQuery.value.pageNum = pageNum
   getList()
 }
-
 </script>
 
 <template>
@@ -134,36 +136,28 @@ const handleCurrentChange = (val: number) => {
           <Search />
         </el-icon>
         <span>{{ t('role.page.filterSearch') }}</span>
-        <el-button style="float:right" type="primary" @click="handleSearchList()">
+        <el-button style="float:right" type="primary" @click="handleSearchList">
           {{ t('role.page.querySearch') }}
         </el-button>
-        <el-button style="float:right;margin-right: 15px" @click="handleResetSearch()">
+        <el-button style="float:right;margin-right: 15px" @click="handleResetSearch">
           {{ t('common.reset') }}
         </el-button>
       </div>
       <div style="margin-top: 20px">
         <el-form :inline="true" :model="listQuery" label-width="140px">
-          <el-form-item :label="t('role.page.inputSearch')">
-            <el-input v-model="listQuery.id" class="input-width" :placeholder="t('oms.serviceNo')"></el-input>
+          <el-form-item :label="t('oms.serviceNo')">
+            <el-input-number v-model="listQuery.id" :min="1" class="input-width" :placeholder="t('oms.serviceNo')" clearable />
+          </el-form-item>
+          <el-form-item :label="t('returnApplyList.orderId')">
+            <el-input-number v-model="listQuery.orderId" :min="1" class="input-width" :placeholder="t('returnApplyList.orderId')" clearable />
+          </el-form-item>
+          <el-form-item :label="t('returnApplyList.orderSn')">
+            <el-input v-model="listQuery.orderSn" class="input-width" :placeholder="t('returnApplyList.orderSn')" clearable />
           </el-form-item>
           <el-form-item :label="t('oms.processStatus')">
             <el-select v-model="listQuery.status" :placeholder="t('product.all')" clearable class="input-width">
-              <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value">
-              </el-option>
+              <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
-          </el-form-item>
-          <el-form-item :label="t('payment.refund.list.createTime')">
-            <el-date-picker class="input-width" v-model="listQuery.createTime" value-format="yyyy-MM-dd" type="date"
-              :placeholder="t('oms.order.list.createTimePlaceholder')">
-            </el-date-picker>
-          </el-form-item>
-          <el-form-item :label="t('oms.operator')">
-            <el-input v-model="listQuery.handleMan" class="input-width" :placeholder="t('product.all')"></el-input>
-          </el-form-item>
-          <el-form-item :label="t('oms.processTime')">
-            <el-date-picker class="input-width" v-model="listQuery.handleTime" value-format="yyyy-MM-dd" type="date"
-              :placeholder="t('oms.order.list.createTimePlaceholder')">
-            </el-date-picker>
           </el-form-item>
         </el-form>
       </div>
@@ -175,48 +169,52 @@ const handleCurrentChange = (val: number) => {
       <span>{{ t('role.page.dataList') }}</span>
     </el-card>
     <div class="table-container">
-      <el-table ref="returnApplyTable" :data="list" style="width: 100%;" @selection-change="handleSelectionChange"
-        v-loading="listLoading" border>
-        <el-table-column type="selection" width="60" align="center"></el-table-column>
+      <el-table :data="list" style="width: 100%" @selection-change="handleSelectionChange" v-loading="listLoading" border>
+        <el-table-column type="selection" width="60" align="center" />
         <el-table-column :label="t('oms.serviceNo')" width="180" align="center">
-          <template #default="scope">{{ scope.row.id }}</template>
+          <template #default="{ row }">{{ row.id }}</template>
         </el-table-column>
-        <el-table-column label="申请时间" width="180" align="center">
-          <template #default="scope">{{ formatDateTime(scope.row.createTime) }}</template>
+        <el-table-column :label="t('returnApplyList.applyTime')" width="180" align="center">
+          <template #default="{ row }">{{ formatDateTime(row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="用户账号" align="center">
-          <template #default="scope">{{ scope.row.memberUsername }}</template>
+        <el-table-column :label="t('returnApplyList.userAccount')" align="center">
+          <template #default="{ row }">{{ row.memberUsername }}</template>
         </el-table-column>
-        <el-table-column label="退款金额" width="180" align="center">
-          <template #default="scope">￥{{ formatReturnAmount(scope.row as OmsOrderReturnApply) }}</template>
+        <el-table-column :label="t('returnApplyList.refundAmount')" width="180" align="center">
+          <template #default="{ row }">￥{{ formatReturnAmount(row as OmsOrderReturnApply) }}</template>
         </el-table-column>
-        <el-table-column label="申请状态" width="180" align="center">
-          <template #default="scope">{{ formatStatus(scope.row.status) }}</template>
+        <el-table-column :label="t('returnApplyList.applicationStatus')" width="180" align="center">
+          <template #default="{ row }">{{ formatStatus(row.status) }}</template>
         </el-table-column>
-        <el-table-column label="处理时间" width="180" align="center">
-          <template #default="scope">{{ formatDateTime(scope.row.handleTime) }}</template>
+        <el-table-column :label="t('returnApplyList.handleTime')" width="180" align="center">
+          <template #default="{ row }">{{ formatDateTime(row.handleTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
-          <template #default="scope">
-            <el-button size="small" @click="handleViewDetail(scope.$index, scope.row as OmsOrderReturnApply)">{{ t('oms.viewDetail') }}</el-button>
+        <el-table-column :label="t('common.actions')" width="180" align="center">
+          <template #default="{ row }">
+            <el-button size="small" @click="handleViewDetail(row as OmsOrderReturnApply)">{{ t('oms.viewDetail') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
     </div>
     <div class="batch-operate-container">
-      <el-select v-model="operateType" placeholder="批量操作">
-        <el-option v-for="item in operateOptions" :key="item.value" :label="item.label" :value="item.value">
-        </el-option>
+      <el-select v-model="operateType" :placeholder="t('returnApplyList.batchOperation')">
+        <el-option v-for="item in operateOptions" :key="item.value" :label="item.label" :value="item.value" />
       </el-select>
-      <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate()" type="primary">
-        确定
+      <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate" :loading="deleteLoading" type="primary">
+        {{ t('common.confirm') }}
       </el-button>
     </div>
     <div class="pagination-container">
-      <el-pagination background @size-change="handleSizeChange" @current-change="handleCurrentChange"
-        layout="total, sizes,prev, pager, next,jumper" v-model:current-page="listQuery.pageNum"
-        :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
-      </el-pagination>
+      <el-pagination
+        background
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+        layout="total, sizes, prev, pager, next, jumper"
+        v-model:current-page="listQuery.pageNum"
+        :page-size="listQuery.pageSize"
+        :page-sizes="[5, 10, 15]"
+        :total="total"
+      />
     </div>
   </div>
 </template>
