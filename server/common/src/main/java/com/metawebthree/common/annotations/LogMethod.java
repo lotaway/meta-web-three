@@ -8,15 +8,15 @@ import java.lang.annotation.Target;
 /**
  * Annotation for logging method execution and auditing operations
  * @param value Operation description for audit trail (e.g., "Create User", "Update Order")
- * @param param Whether to log method parameters
- * @param result Whether to log method return value
+ * @param param Whether to log method parameters; disabled by default to avoid exposing sensitive values
+ * @param result Whether to log method return value; disabled by default to avoid exposing sensitive values
  * @param timeCost Whether to log method execution time
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface LogMethod {
     String value() default "";  // Operation description for audit
-    boolean param() default true;
-    boolean result() default true;
+    boolean param() default false;
+    boolean result() default false;
     boolean timeCost() default false;
 }
