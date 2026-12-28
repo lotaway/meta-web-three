@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   View,
   Text,
@@ -95,7 +95,8 @@ function mapLogisticsResponse(value: unknown): { available: boolean; logisticsIn
 
 function normalizeOrderId(orderId: OrderId): string | undefined {
   const value = Array.isArray(orderId) ? orderId[0] : orderId
-  return typeof value === 'string' && value.trim() ? value : undefined
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? String(parsed) : undefined
 }
 
 async function loadLogisticsData(
@@ -104,13 +105,15 @@ async function loadLogisticsData(
   setLogisticsInfo: SetLogisticsInfo,
   setAvailable: SetBoolean,
   setLoading: SetBoolean,
-  t: Translate
+  t: Translate,
+  isCurrent: () => boolean
 ): Promise<void> {
   const id = normalizeOrderId(orderId)
   if (!id) {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
     return
   }
+  if (!isCurrent()) return
   setAvailable(false)
   setLogisticsInfo({ company: '', trackingNo: '', phone: '' })
   setTraces([])
@@ -118,13 +121,14 @@ async function loadLogisticsData(
   try {
     const response = await apiClient.get<unknown>(`/mall-trade-service/order/${encodeURIComponent(id)}/logistics`)
     const data = mapLogisticsResponse(response)
+    if (!isCurrent()) return
     setLogisticsInfo(data.logisticsInfo)
     setAvailable(data.available)
     setTraces(data.traces)
   } catch {
-    Alert.alert(t('common.error'), t('logistics.load_failed'))
+    if (isCurrent()) Alert.alert(t('common.error'), t('logistics.load_failed'))
   } finally {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
   }
 }
 
@@ -180,8 +184,15 @@ function useLogisticsController() {
   const params = useLocalSearchParams()
   const orderId = params.id
   const state = useLogisticsState()
-  const loadLogistics = () => loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setAvailable, state.setLoading, t)
-  useEffect(() => { loadLogistics() }, [orderId])
+  const requestId = useRef(0)
+  useEffect(() => {
+    const currentRequestId = ++requestId.current
+    const isCurrent = () => currentRequestId === requestId.current
+    loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setAvailable, state.setLoading, t, isCurrent)
+    return () => {
+      requestId.current += 1
+    }
+  }, [orderId])
   return { t, colors, ...state, ...createLogisticsActions(router, state, t) }
 }
 
