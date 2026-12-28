@@ -1,4 +1,4 @@
-import { ref, onMounted } from 'vue'
+import { ref, onBeforeUnmount, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TagType } from '@/types/ui'
 import {
@@ -52,6 +52,16 @@ interface FinanceDashboardData {
 
 const activeTab = ref('dashboard')
 const loading = ref(false)
+let disposed = false
+const requestIds = {
+  dashboard: 0,
+  subjects: 0,
+  accounts: 0,
+  vouchers: 0,
+  arAp: 0,
+  cost: 0,
+  ratios: 0,
+}
 const dashData = ref<FinanceDashboardData>({
   accounts: 0,
   vouchers: 0,
@@ -80,12 +90,15 @@ const reportLoadFailure = (results: readonly { status: 'fulfilled' | 'rejected' 
 const reportOperationFailure = () => ElMessage.error(t('message.operationFailed'))
 
 const loadDashboard = async () => {
+  if (disposed) return
+  const requestId = ++requestIds.dashboard
   const results = await Promise.allSettled([
     listCashPlansAPI({}),
     listBudgetsAPI({}),
     listAccountsAPI({}),
     listVouchersAPI({})
   ])
+  if (disposed || requestId !== requestIds.dashboard) return
   const [cashPlans, budgets, financeAccounts, financeVouchers] = results
   if (cashPlans.status === 'fulfilled') dashData.value.cashPlans = cashPlans.value.data?.length || 0
   if (budgets.status === 'fulfilled') dashData.value.budgets = budgets.value.data?.length || 0
@@ -95,14 +108,19 @@ const loadDashboard = async () => {
 }
 
 const loadSubjects = async () => {
+  if (disposed) return
+  const requestId = ++requestIds.subjects
   loading.value = true
   try {
     const res = await listSubjectsAPI({})
-    subjects.value = res.data || []
-  } catch {
-    ElMessage.error(t('common.loadFailed'))
+    if (!disposed && requestId === requestIds.subjects) subjects.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.subjects) {
+      console.error('Failed to load account subjects:', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === requestIds.subjects) loading.value = false
   }
 }
 
@@ -132,11 +150,16 @@ const toggleSubject = async (id: number, enable: boolean) => {
 }
 
 const loadFinanceAccounts = async () => {
+  if (disposed) return
+  const requestId = ++requestIds.accounts
   try {
     const res = await listAccountsAPI({})
-    accounts.value = res.data || []
-  } catch {
-    ElMessage.error(t('common.loadFailed'))
+    if (!disposed && requestId === requestIds.accounts) accounts.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.accounts) {
+      console.error('Failed to load finance accounts:', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
   }
 }
 
@@ -168,11 +191,16 @@ const unfreezeAccount = (id: number) => runAccountAction(() => unfreezeAccountAP
 const closeAccount = (id: number) => runAccountAction(() => closeAccountAPI(id))
 
 const loadVouchers = async () => {
+  if (disposed) return
+  const requestId = ++requestIds.vouchers
   try {
     const res = await listVouchersAPI({})
-    vouchers.value = res.data || []
-  } catch {
-    ElMessage.error(t('common.loadFailed'))
+    if (!disposed && requestId === requestIds.vouchers) vouchers.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.vouchers) {
+      console.error('Failed to load vouchers:', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
   }
 }
 
@@ -223,12 +251,15 @@ const postV = async (id: number) => {
 }
 
 const loadArAp = async () => {
+  if (disposed) return
+  const requestId = ++requestIds.arAp
   const results = await Promise.allSettled([
     listArAPI(),
     listApAPI(),
     getOverdueArAPI(),
     getOverdueApAPI()
   ])
+  if (disposed || requestId !== requestIds.arAp) return
   const [ar, ap, overdueAr, overdueAp] = results
   if (ar.status === 'fulfilled') arRecords.value = ar.value.data || []
   if (ap.status === 'fulfilled') apRecords.value = ap.value.data || []
@@ -266,11 +297,14 @@ const createAp = async () => {
 }
 
 const loadCost = async () => {
+  if (disposed) return
+  const requestId = ++requestIds.cost
   const results = await Promise.allSettled([
     listCostCentersAPI(),
     listStandardCostsAPI(),
     listCostVariancesAPI()
   ])
+  if (disposed || requestId !== requestIds.cost) return
   const [centers, standard, variances] = results
   if (centers.status === 'fulfilled') costCenters.value = centers.value.data || []
   if (standard.status === 'fulfilled') standardCosts.value = standard.value.data || []
@@ -279,15 +313,21 @@ const loadCost = async () => {
 }
 
 const loadRatios = async () => {
+  if (disposed) return
+  const requestId = ++requestIds.ratios
   try {
     const res = await listRatiosAPI()
-    ratios.value = res.data || []
-  } catch {
-    ElMessage.error(t('common.loadFailed'))
+    if (!disposed && requestId === requestIds.ratios) ratios.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.ratios) {
+      console.error('Failed to load financial ratios:', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
   }
 }
 
 const refreshAll = () => {
+  if (disposed) return
   void loadDashboard()
   void loadSubjects()
   void loadFinanceAccounts()
@@ -369,6 +409,13 @@ const statusTag = (status?: string): TagType => {
 }
 
 onMounted(refreshAll)
+
+onBeforeUnmount(() => {
+  disposed = true
+  Object.keys(requestIds).forEach(key => {
+    requestIds[key as keyof typeof requestIds] += 1
+  })
+})
 
   return {
     activeTab,
