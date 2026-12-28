@@ -28,6 +28,8 @@ export default {
     useTypeAll: 'General',
     useTypeCategory: 'Specific Category',
     useTypeProduct: 'Specific Product',
+    notExpired: 'Not expired',
+    expired: 'Expired',
     startTime: 'Start Time',
     endTime: 'End Time',
     selectTime: 'Select Time',
