@@ -1,6 +1,5 @@
 import { reactive, computed, onBeforeUnmount, onMounted, type Ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance } from 'element-plus'
 import { getProductAttributeCategoryListAPI as fetchProductAttrCateList } from '@/apis/productAttrCate'
 import { getProductAttributeListAPI } from '@/apis/productAttr'
 import type { PmsProductParam } from '@/types/product'
@@ -31,7 +30,7 @@ function parseSkuSpData(value: string | undefined): SkuSpPair[] {
   }
 }
 
-export const useProductAttrDetail = (isEdit: boolean, emit: (event: 'prev-step' | 'next-step') => void, compProductParam: Ref<PmsProductParam>, productAttrForm: Ref<FormInstance | undefined>) => {
+export const useProductAttrDetail = (isEdit: boolean, emit: (event: 'prev-step' | 'next-step') => void, compProductParam: Ref<PmsProductParam>) => {
   const { t } = useI18n()
   let productAttrRequestId = 0
   const handleConfirmationError = (error: unknown, action: string) => {
@@ -418,34 +417,16 @@ const handleNext = () => {
   return {
     t,
     state,
-    productId,
-    getProductAttrCateList,
     hasAttrPic,
     selectProductPics,
-    handleEditCreated,
-    buildSelectProductAttr,
-    buildSelectProductParam,
-    getEditAttrOptions,
-    getEditAttrValues,
-    getEditParamValue,
     handleProductAttrChange,
     getInputListArr,
-    showAttrWarning,
     handleAddProductAttrValue,
     handleRemoveProductAttrValue,
     getProductSkuSp,
     handleRefreshProductSkuList,
-    syncSkuPrice,
-    syncSkuStock,
     handleSyncProductSkuPrice,
     handleSyncProductSkuStock,
-    makeSkuPair,
-    refreshProductSkuList,
-    refreshProductAttrPics,
-    getProductSkuPic,
-    mergeProductAttrValue,
-    mergeProductAttrPics,
-    getOptionStr,
     handleRemoveProductSku,
     getParamInputList,
     handlePrev,

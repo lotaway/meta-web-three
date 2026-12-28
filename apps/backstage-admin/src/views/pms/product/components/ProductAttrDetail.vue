@@ -20,39 +20,21 @@ const productAttrForm = ref<FormInstance>()
 const {
   t,
   state,
-  productId,
-  getProductAttrCateList,
   hasAttrPic,
   selectProductPics,
-  handleEditCreated,
-  buildSelectProductAttr,
-  buildSelectProductParam,
-  getEditAttrOptions,
-  getEditAttrValues,
-  getEditParamValue,
   handleProductAttrChange,
   getInputListArr,
-  showAttrWarning,
   handleAddProductAttrValue,
   handleRemoveProductAttrValue,
   getProductSkuSp,
   handleRefreshProductSkuList,
-  syncSkuPrice,
-  syncSkuStock,
   handleSyncProductSkuPrice,
   handleSyncProductSkuStock,
-  makeSkuPair,
-  refreshProductSkuList,
-  refreshProductAttrPics,
-  getProductSkuPic,
-  mergeProductAttrValue,
-  mergeProductAttrPics,
-  getOptionStr,
   handleRemoveProductSku,
   getParamInputList,
   handlePrev,
   handleNext
-} = useProductAttrDetail(props.isEdit, emit, compProductParam, productAttrForm)
+} = useProductAttrDetail(props.isEdit, emit, compProductParam)
 </script>
 
 <template>
