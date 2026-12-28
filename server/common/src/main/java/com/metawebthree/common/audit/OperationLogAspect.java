@@ -9,6 +9,8 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -17,7 +19,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import jakarta.servlet.http.HttpServletRequest;
 import java.lang.reflect.Method;
 import java.time.LocalDateTime;
-import java.util.Arrays;
+import java.util.Map;
 
 @Aspect
 public class OperationLogAspect {
@@ -25,7 +27,6 @@ public class OperationLogAspect {
     private static final Logger log = LoggerFactory.getLogger(OperationLogAspect.class);
     private static final ObjectMapper objectMapper = new ObjectMapper();
     private static final int MAX_PARAMS_LENGTH = 2000;
-    private static final int MAX_ERROR_MSG_LENGTH = 500;
     private static final String STATUS_SUCCESS = "SUCCESS";
     private static final String STATUS_FAILURE = "FAILURE";
     private static final String UNKNOWN_ERROR = "Unknown error";
@@ -38,12 +39,15 @@ public class OperationLogAspect {
         long startTime = System.currentTimeMillis();
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         Method method = signature.getMethod();
-        com.metawebthree.common.annotations.LogMethod logMethod = method.getAnnotation(
-                com.metawebthree.common.annotations.LogMethod.class);
+        Method targetMethod = AopUtils.getMostSpecificMethod(method, joinPoint.getTarget().getClass());
+        com.metawebthree.common.annotations.LogMethod logMethod = AnnotatedElementUtils.findMergedAnnotation(
+                targetMethod,
+                com.metawebthree.common.annotations.LogMethod.class
+        );
 
         OperationLog operationLog = initOperationLog(logMethod, signature, method);
         setUserInfoFromAuth(operationLog);
-        setRequestInfoFromContext(joinPoint, operationLog);
+        setRequestInfoFromContext(joinPoint, operationLog, logMethod.param());
         extractEntityInfo(joinPoint.getArgs(), operationLog);
 
         return executeWithLogging(joinPoint, operationLog, startTime);
@@ -54,10 +58,10 @@ public class OperationLogAspect {
             Object result = joinPoint.proceed();
             operationLog.setStatus(STATUS_SUCCESS);
             return result;
-        } catch (Exception e) {
+        } catch (Throwable error) {
             operationLog.setStatus(STATUS_FAILURE);
-            operationLog.setErrorMessage(truncateErrorMessage(e));
-            throw e;
+            operationLog.setErrorMessage(error.getClass().getSimpleName());
+            throw error;
         } finally {
             operationLog.setExecutionTime(System.currentTimeMillis() - startTime);
             saveOperationLog(operationLog);
@@ -88,28 +92,22 @@ public class OperationLogAspect {
         }
     }
 
-    private void setRequestInfoFromContext(ProceedingJoinPoint joinPoint, OperationLog operationLog) {
+    private void setRequestInfoFromContext(ProceedingJoinPoint joinPoint, OperationLog operationLog, boolean includeParams) {
         try {
             ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attributes != null) {
-                HttpServletRequest request = attributes.getRequest();
-                operationLog.setIp(getClientIp(request));
-                try {
-                    String params = objectMapper.writeValueAsString(joinPoint.getArgs());
-                    operationLog.setParams(params.length() > MAX_PARAMS_LENGTH ? params.substring(0, MAX_PARAMS_LENGTH) : params);
-                } catch (JsonProcessingException e) {
-                    operationLog.setParams(Arrays.toString(joinPoint.getArgs()));
-                }
+            if (attributes == null) return;
+            HttpServletRequest request = attributes.getRequest();
+            operationLog.setIp(getClientIp(request));
+            if (!includeParams) return;
+            try {
+                String params = objectMapper.writeValueAsString(joinPoint.getArgs());
+                operationLog.setParams(params.length() > MAX_PARAMS_LENGTH ? params.substring(0, MAX_PARAMS_LENGTH) : params);
+            } catch (JsonProcessingException error) {
+                log.warn("Failed to serialize operation parameters: {}", error.getClass().getSimpleName());
             }
-        } catch (Exception e) {
-            log.error("Failed to extract request info", e);
+        } catch (Exception error) {
+            log.warn("Failed to extract operation request metadata: {}", error.getClass().getSimpleName());
         }
-    }
-
-    private String truncateErrorMessage(Exception e) {
-        String msg = e.getMessage();
-        if (msg == null) return UNKNOWN_ERROR;
-        return msg.length() > MAX_ERROR_MSG_LENGTH ? msg.substring(0, MAX_ERROR_MSG_LENGTH) : msg;
     }
 
     private void saveOperationLog(OperationLog operationLog) {
@@ -121,7 +119,41 @@ public class OperationLogAspect {
     }
 
     private Long tryExtractUserId(Authentication authentication) {
+        Long userId = extractNumericId(authentication.getPrincipal());
+        if (userId != null) return userId;
+        userId = extractNumericId(authentication.getDetails());
+        if (userId != null) return userId;
+        return parsePositiveLong(authentication.getName());
+    }
+
+    private Long extractNumericId(Object source) {
+        if (source == null) return null;
+        if (source instanceof Number number) return parsePositiveLong(number);
+        if (source instanceof Map<?, ?> values) {
+            for (String key : new String[]{"userId", "user_id", "id", "sub"}) {
+                Long userId = parsePositiveLong(values.get(key));
+                if (userId != null) return userId;
+            }
+        }
+        for (String methodName : new String[]{"getUserId", "getId"}) {
+            try {
+                Object value = source.getClass().getMethod(methodName).invoke(source);
+                Long userId = parsePositiveLong(value);
+                if (userId != null) return userId;
+            } catch (ReflectiveOperationException ignored) {
+            }
+        }
         return null;
+    }
+
+    private Long parsePositiveLong(Object value) {
+        if (value == null) return null;
+        try {
+            long id = Long.parseLong(value.toString());
+            return id > 0 ? id : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private void extractEntityInfo(Object[] args, OperationLog operationLog) {
