@@ -59,7 +59,7 @@
             <el-button v-if="row.stage !== 'CLOSED_WON' && row.stage !== 'CLOSED_LOST'" size="small" link @click="handleAdvance(row as Opportunity)">{{ t('crm.opportunity.advance') }}</el-button>
             <el-button size="small" type="success" link @click="openCloseWon(row as Opportunity)">{{ t('crm.opportunity.closeWon') }}</el-button>
             <el-button size="small" type="danger" link @click="openCloseLost(row as Opportunity)">{{ t('crm.opportunity.closeLost') }}</el-button>
-            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id!)">
+            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button size="small" type="danger" link>{{ t('common.delete') }}</el-button>
               </template>
@@ -290,7 +290,7 @@ const handleDelete = async (id: number) => {
 
 const handleAdvance = async (row: Opportunity) => {
   try {
-    await advanceStage(row.id!)
+    await advanceStage(row.id)
     ElMessage.success(t('crm.opportunity.advanceSuccess'))
     fetchOpportunities()
   } catch (e) {
@@ -309,7 +309,7 @@ const openCloseWon = (row: Opportunity) => {
 const handleCloseWon = async () => {
   if (!closeWonTarget.value) return
   try {
-    await closeWon(closeWonTarget.value.id!, { actualCloseDate: closeWonDate.value, description: closeWonDesc.value })
+    await closeWon(closeWonTarget.value.id, { actualCloseDate: closeWonDate.value, description: closeWonDesc.value })
     ElMessage.success(t('crm.opportunity.closeWonSuccess'))
     closeWonVisible.value = false
     fetchOpportunities()
@@ -328,7 +328,7 @@ const openCloseLost = (row: Opportunity) => {
 const handleCloseLost = async () => {
   if (!closeLostTarget.value) return
   try {
-    await closeLost(closeLostTarget.value.id!, { reason: closeLostReason.value })
+    await closeLost(closeLostTarget.value.id, { reason: closeLostReason.value })
     ElMessage.success(t('crm.opportunity.closeLostSuccess'))
     closeLostVisible.value = false
     fetchOpportunities()
