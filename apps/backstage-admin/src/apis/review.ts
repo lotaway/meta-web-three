@@ -32,13 +32,18 @@ export interface ReviewQueryParam {
   status?: number
 }
 
+export interface ReviewPageResult {
+  records: Review[]
+  total: number
+}
+
 export interface ReviewReplyParam {
   reviewId: number
   content: string
 }
 
 export function getReviewListAPI(params: ReviewQueryParam) {
-  return http<Review[]>({
+  return http<ReviewPageResult>({
     url: '/api/review/list',
     method: 'get',
     params: params,

@@ -10,7 +10,8 @@ public interface ReviewRepository {
     List<ReviewDO> findByUserId(Long userId);
     List<ReviewDO> findByStoreId(Long storeId);
     List<ReviewDO> findByOrderId(Long orderId);
-    List<ReviewDO> findAll();
+    List<ReviewDO> findPage(long offset, int pageSize, Long productId, Long storeId, Integer status);
+    long countAll(Long productId, Long storeId, Integer status);
     boolean updateStatus(Long id, Integer status);
     boolean deleteById(Long id);
     boolean incrementLikeCount(Long id);
