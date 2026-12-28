@@ -121,11 +121,10 @@ public class KafkaEventConsumer implements EventConsumer {
         }
 
         EventHandler<BaseEvent> handler = handlers.get(eventType.getTopic());
-        if (handler != null) {
-            handler.handle(event);
-        } else {
-            log.debug("No handler registered for topic: {}", eventType.getTopic());
+        if (handler == null) {
+            throw new IllegalStateException("No handler registered for topic: " + eventType.getTopic());
         }
+        handler.handle(event);
     }
 
     @DltHandler
