@@ -93,16 +93,10 @@ public class DigitalTwinCommandService {
 
     public void updateProductionLineOutput(String lineCode, Integer output) {
         domainService.updateProductionLineOutput(lineCode, output);
-        Map<String, Object> stats = Map.of(
-            "onlineDeviceCount", queryService.getOnlineDeviceCount(),
-            "activeAlertCount", queryService.getActiveAlertCount(),
-            "averageEfficiency", queryService.getAverageEfficiency()
-        );
-        Map<String, Object> fields = Map.of(
-            "lineCode", lineCode,
-            "output", output,
-            "stats", stats
-        );
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("lineCode", lineCode);
+        fields.put("output", output);
+        fields = withStats(fields);
         eventPublisher.publishProductionOutputUpdated(fields);
         broadcast(DigitalTwinEventType.PRODUCTION_OUTPUT_UPDATED, fields);
     }
@@ -194,7 +188,7 @@ public class DigitalTwinCommandService {
         domainService.acknowledgeAlert(alertId, acknowledgedBy);
         Alert alert = queryService.getAlertById(alertId)
             .orElseThrow(() -> new IllegalStateException("Alert not found: " + alertId));
-        Map<String, Object> fields = alertFields(alert);
+        Map<String, Object> fields = withStats(alertFields(alert));
         eventPublisher.publishAlertAcknowledged(fields);
         broadcast(DigitalTwinEventType.ALERT_ACKNOWLEDGED, fields);
     }
