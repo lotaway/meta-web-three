@@ -223,6 +223,15 @@ public class OrderRpcService implements OrderService {
     }
 
     @Override
+    public GetOrderByIdResponse getOrderById(GetOrderByIdRequest request) {
+        OrderDO order = orderMapper.selectById(request.getOrderId());
+        if (order == null) {
+            return GetOrderByIdResponse.newBuilder().build();
+        }
+        return GetOrderByIdResponse.newBuilder().setOrder(toDto(order)).build();
+    }
+
+    @Override
     public GetOrderByOrderNoResponse getOrderByOrderNo(GetOrderByOrderNoRequest request) {
         try {
             OrderDO order = orderMapper.selectOne(
