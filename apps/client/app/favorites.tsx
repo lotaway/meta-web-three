@@ -84,7 +84,8 @@ function useFavoritesState() {
   const [favorites, setFavorites] = useState<ProductCollectionItem[]>([])
   const [loading, setLoading] = useState(true)
   const requestIdRef = useRef(0)
-  return { favorites, setFavorites, loading, setLoading, requestIdRef }
+  const activeUserIdRef = useRef<number | null | undefined>(undefined)
+  return { favorites, setFavorites, loading, setLoading, requestIdRef, activeUserIdRef }
 }
 
 type FavoritesState = ReturnType<typeof useFavoritesState>
@@ -92,6 +93,10 @@ type FavoritesState = ReturnType<typeof useFavoritesState>
 function useFavoritesLoader(authLoading: boolean, userId: number | null, state: FavoritesState, t: Translate) {
   const loadFavorites = useCallback(async () => {
     if (authLoading) return
+    if (state.activeUserIdRef.current !== userId) {
+      state.setFavorites([])
+      state.activeUserIdRef.current = userId
+    }
     if (!userId) {
       state.setFavorites([])
       state.setLoading(false)
@@ -104,7 +109,7 @@ function useFavoritesLoader(authLoading: boolean, userId: number | null, state: 
       t,
       () => requestId === state.requestIdRef.current
     )
-  }, [authLoading, state.setFavorites, state.setLoading, state.requestIdRef, t, userId])
+  }, [authLoading, state.setFavorites, state.setLoading, state.requestIdRef, state.activeUserIdRef, t, userId])
   useFocusEffect(useCallback(() => {
     void loadFavorites()
     return () => {
