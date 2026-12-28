@@ -92,28 +92,34 @@ export function toFlashPromotion(value: unknown): FlashPromotion | null {
   }
 }
 
-export function toBrandItem(brand: Brand): BrandItem {
+export function toBrandItem(brand: Brand): BrandItem | null {
+  const id = brand.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return null
   return {
-    id: brand.id ?? 0,
+    id,
     name: brand.name ?? '',
     logo: brand.logo ?? '',
     productCount: brand.productCount ?? 0,
   };
 }
 
-export function toAdvertiseItem(input: unknown): AdvertiseItem {
+export function toAdvertiseItem(input: unknown): AdvertiseItem | null {
   const advertise = asRecord(input)
+  const id = Number(advertise?.id)
+  if (!Number.isSafeInteger(id) || id <= 0) return null
   return {
-    id: Number(advertise?.id ?? 0),
+    id,
     name: typeof advertise?.name === 'string' ? advertise.name : '',
     pic: typeof advertise?.pic === 'string' ? advertise.pic : '',
     link: typeof advertise?.url === 'string' ? advertise.url : undefined,
   };
 }
 
-export function toProductItem(dto: ProductDTO): ProductItem {
+export function toProductItem(dto: ProductDTO): ProductItem | null {
+  const id = dto.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return null
   return {
-    id: dto.id ?? 0,
+    id,
     name: dto.name ?? '',
     pic: dto.imageUrl ?? '',
     price: parseFloat(dto.price ?? '0'),
