@@ -12,14 +12,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
-import { IconSymbol } from '@/components/ui/IconSymbol';
+import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { AdvertiseItem, BrandItem, FlashPromotion, ProductItem } from '@/adapters/homeAdapter';
 import { HomeContainer } from '@/containers/home/HomeContainer';
 
-const CATE_ITEMS = [
+const CATE_ITEMS: { nameKey: string; icon: IconSymbolName }[] = [
   { nameKey: 'home.categories.topic', icon: 'star.fill' },
   { nameKey: 'home.categories.talk', icon: 'bubble.left.fill' },
   { nameKey: 'home.categories.selected', icon: 'checkmark.seal.fill' },
@@ -93,7 +93,7 @@ function CategorySection({ colors }: { colors: AppColors }) {
       {CATE_ITEMS.map(item => (
         <View key={item.nameKey} style={styles.cateItem}>
           <View style={[styles.cateIconBox, { backgroundColor: colors.primary + '20' }]}>
-            <IconSymbol name={item.icon as any} size={32} color={colors.primary} />
+            <IconSymbol name={item.icon} size={32} color={colors.primary} />
           </View>
           <Text style={[styles.cateName, { color: colors.fontColorDark }]}>{t(item.nameKey)}</Text>
         </View>
