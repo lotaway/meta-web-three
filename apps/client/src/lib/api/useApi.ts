@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { apiClient } from './client'
 import { ApiError, isApiError, getErrorMessage } from "./errors"
 
@@ -63,7 +63,7 @@ function useApiExecute<T>(
   apiCall: (...args: unknown[]) => Promise<T>,
   options: UseApiOptions<T>,
   setState: Dispatch<SetStateAction<UseApiState<T>>>,
-  requestId: React.MutableRefObject<number>
+  requestId: MutableRefObject<number>
 ) {
   return useCallback(
     async (...args: unknown[]): Promise<T | null> => {
