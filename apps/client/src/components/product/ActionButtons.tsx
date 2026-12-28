@@ -42,15 +42,18 @@ interface ApiResponse<T> {
   data: T
 }
 
-async function fetchFavoriteState(productId: number | undefined, t: Translate) {
+async function fetchFavoriteState(productId: number | undefined, t: Translate, isCurrent: () => boolean) {
   if (!productId) return { isFav: false, failed: false }
   try {
     const response = await apiClient.get<ApiResponse<ProductCollectionItem[]>>('/mall-user-service/action/productCollection/list')
     assertSuccess(response, t('favorites.load_failed'))
     const isFav = response.data?.some(item => item.productId === productId)
     return { isFav: !!isFav, failed: false }
-  } catch {
-    Alert.alert(t('favorites.load_failed_title'), t('favorites.load_failed'))
+  } catch (error: unknown) {
+    if (isCurrent()) {
+      console.error('Failed to load product favorite state:', error)
+      Alert.alert(t('favorites.load_failed_title'), t('favorites.load_failed'))
+    }
     return { isFav: false, failed: true }
   }
 }
@@ -87,7 +90,8 @@ async function toggleFavoriteRequest(
     } else {
       await addFavoriteRequest(productDetails, t, setIsFavorite);
     }
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to toggle product favorite:', error)
     Alert.alert(t('common.error'), t('favorites.toggle_failed'));
   }
 }
@@ -106,7 +110,7 @@ function useProductFavorite(productDetails: ProductDetails, t: Translate, userId
         active = false
       }
     }
-    fetchFavoriteState(productDetails?.id, t).then(result => {
+    fetchFavoriteState(productDetails?.id, t, () => active).then(result => {
       if (active && !result.failed) setIsFavorite(result.isFav)
     })
     return () => {
@@ -138,7 +142,8 @@ function createServiceHandler(productId: number | undefined, t: Translate, userI
       })
       assertSuccess(response, t('home.product.chat_failed'))
       if (response.data?.sessionId) router.push(`/cs/${response.data.sessionId}`)
-    } catch {
+    } catch (error: unknown) {
+      console.error('Failed to create product conversation:', error)
       Alert.alert(t('common.tip'), t('home.product.chat_failed'))
     }
   }
