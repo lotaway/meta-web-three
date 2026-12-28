@@ -115,8 +115,7 @@ const handleExportBalanceSheet = async () => {
     return
   }
   try {
-    const res = await exportBalanceSheet(balanceDate.value)
-    const blob = new Blob([res as unknown as Blob], { type: 'application/vnd.ms-excel' })
+    const blob = await exportBalanceSheet(balanceDate.value)
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -135,8 +134,7 @@ const handleExportIncomeStatement = async () => {
     return
   }
   try {
-    const res = await exportIncomeStatement(incomeStartDate.value, incomeEndDate.value)
-    const blob = new Blob([res as unknown as Blob], { type: 'application/vnd.ms-excel' })
+    const blob = await exportIncomeStatement(incomeStartDate.value, incomeEndDate.value)
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -155,8 +153,7 @@ const handleExportTrialBalance = async () => {
     return
   }
   try {
-    const res = await exportTrialBalance(trialDate.value)
-    const blob = new Blob([res as unknown as Blob], { type: 'application/vnd.ms-excel' })
+    const blob = await exportTrialBalance(trialDate.value)
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
