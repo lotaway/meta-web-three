@@ -277,6 +277,7 @@ function createCategoryHandlers(state: CategoryState) {
       state.setProducts([])
       state.pageNumRef.current = 1
       state.hasMoreRef.current = true
+      state.setHasMore(true)
     },
     handleSortChange: (type: SortType) => {
       const nextSortType = resolveNextSortType(type, state.sortType)
