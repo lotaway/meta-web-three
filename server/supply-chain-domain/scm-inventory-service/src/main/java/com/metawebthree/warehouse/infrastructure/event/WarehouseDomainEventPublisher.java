@@ -53,7 +53,7 @@ public class WarehouseDomainEventPublisher {
             .quantity(quantity)
             .orderNo(orderNo)
             .build();
-        publish(event, warehouseId == null ? orderNo : warehouseId.toString());
+        publish(event, inventoryKey(warehouseId, skuCode));
     }
 
     public void publishStockOut(Long warehouseId, String skuCode, Integer quantity, String orderNo) {
@@ -88,6 +88,13 @@ public class WarehouseDomainEventPublisher {
             .orderNo(orderNo)
             .build();
         publish(event, orderNo);
+    }
+
+    private String inventoryKey(Long warehouseId, String skuCode) {
+        if (warehouseId == null) return skuCode;
+        return skuCode == null || skuCode.isBlank()
+            ? warehouseId.toString()
+            : warehouseId + ":" + skuCode;
     }
 
     private void publish(BaseEvent event, String aggregateKey) {
