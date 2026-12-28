@@ -86,7 +86,7 @@
               link
               @click="handleResolve(row as InventoryAlert)" :loading="processingAlertId === row.id"
             >
-              Resolve
+              {{ t('inventoryAlertPage.resolve') }}
             </el-button>
             <el-button
               v-if="row.alertStatus === 0 || row.alertStatus === 1"
@@ -94,7 +94,7 @@
               link
               @click="handleIgnore(row as InventoryAlert)" :loading="processingAlertId === row.id"
             >
-              Ignore
+              {{ t('inventoryAlertPage.ignore') }}
             </el-button>
           </template>
         </el-table-column>
@@ -103,7 +103,7 @@
     </el-card>
 
     <el-dialog v-model="resolveDialogVisible"  :title="t('inventoryAlertPage.resolveTitle')" width="400px">
-      <el-form ref="resolveFormRef" :model="resolveForm" label-width="100px">
+      <el-form :model="resolveForm" label-width="100px">
         <el-form-item  :label="t('inventoryAlertPage.alertId')">
           <el-input :value="resolveForm.alertId" disabled />
         </el-form-item>
@@ -240,6 +240,7 @@ const resetQuery = () => {
 const loadHighPriority = async () => {
   if (disposed) return
   const requestId = ++listRequestId
+  listLoading.value = true
   try {
     const response = await getHighPriorityAlertsAPI()
     if (!disposed && requestId === listRequestId) {
@@ -251,6 +252,8 @@ const loadHighPriority = async () => {
       console.error('Failed to load high-priority inventory alerts:', error)
       ElMessage.error(t('inventoryAlertPage.loadFailed'))
     }
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
