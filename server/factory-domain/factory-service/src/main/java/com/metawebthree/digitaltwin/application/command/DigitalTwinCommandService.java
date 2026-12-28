@@ -39,7 +39,9 @@ public class DigitalTwinCommandService {
                                String workshopId, String productionLineId) {
         Device device = domainService.registerDevice(
             deviceCode, deviceName, deviceType, workshopId, productionLineId);
-        eventPublisher.publishDeviceRegistered(device.getDeviceCode());
+        Map<String, Object> fields = deviceFields(device);
+        eventPublisher.publishDeviceRegistered(fields);
+        broadcast(DigitalTwinEventType.DEVICE_REGISTERED, fields);
         return device.getId();
     }
 
@@ -58,7 +60,7 @@ public class DigitalTwinCommandService {
 
     public void updateDevicePosition(String deviceCode, Double x, Double y, Double z, Double rotation) {
         domainService.updateDevicePosition(deviceCode, x, y, z, rotation);
-        eventPublisher.publishDevicePositionUpdated(deviceCode, x, y, z);
+        eventPublisher.publishDevicePositionUpdated(deviceCode, x, y, z, rotation);
         broadcast(DigitalTwinEventType.DEVICE_POSITION_UPDATED, Map.of(
             "deviceCode", deviceCode,
             "position", Map.of("x", x, "y", y, "z", z),
@@ -68,14 +70,18 @@ public class DigitalTwinCommandService {
 
     public Long createWorkshop(String workshopCode, String workshopName, String description) {
         var workshop = domainService.createWorkshop(workshopCode, workshopName, description);
-        eventPublisher.publishWorkshopCreated(workshop.getWorkshopCode());
+        Map<String, Object> fields = workshopFields(workshop);
+        eventPublisher.publishWorkshopCreated(fields);
+        broadcast(DigitalTwinEventType.WORKSHOP_CREATED, fields);
         return workshop.getId();
     }
 
     public Long createProductionLine(String lineCode, String lineName,
                                      String workshopId, Integer capacity) {
         var line = domainService.createProductionLine(lineCode, lineName, workshopId, capacity);
-        eventPublisher.publishProductionLineCreated(line.getLineCode());
+        Map<String, Object> fields = productionLineFields(line);
+        eventPublisher.publishProductionLineCreated(fields);
+        broadcast(DigitalTwinEventType.PRODUCTION_LINE_CREATED, fields);
         return line.getId();
     }
 
@@ -104,6 +110,48 @@ public class DigitalTwinCommandService {
         return alert.getId();
     }
 
+    private Map<String, Object> deviceFields(Device device) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("id", device.getId());
+        fields.put("deviceCode", device.getDeviceCode());
+        fields.put("deviceName", device.getDeviceName());
+        fields.put("deviceType", device.getDeviceType());
+        fields.put("workshopId", device.getWorkshopId());
+        fields.put("productionLineId", device.getProductionLineId());
+        fields.put("status", device.getStatus().name());
+        fields.put("positionX", device.getPositionX());
+        fields.put("positionY", device.getPositionY());
+        fields.put("positionZ", device.getPositionZ());
+        fields.put("rotation", device.getRotationY());
+        fields.put("efficiency", 0D);
+        fields.put("lastHeartbeat", DigitalTwinEventPayload.format(device.getLastHeartbeat()));
+        fields.put("source", device.getSource().name());
+        fields.put("createdAt", DigitalTwinEventPayload.format(device.getCreatedAt()));
+        fields.put("updatedAt", DigitalTwinEventPayload.format(device.getUpdatedAt()));
+        return fields;
+    }
+
+    private Map<String, Object> workshopFields(Workshop workshop) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("id", workshop.getId());
+        fields.put("workshopCode", workshop.getWorkshopCode());
+        fields.put("workshopName", workshop.getWorkshopName());
+        fields.put("description", workshop.getDescription());
+        fields.put("createdAt", DigitalTwinEventPayload.format(workshop.getCreatedAt()));
+        return fields;
+    }
+
+    private Map<String, Object> productionLineFields(ProductionLine line) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("id", line.getId());
+        fields.put("lineCode", line.getLineCode());
+        fields.put("lineName", line.getLineName());
+        fields.put("workshopId", line.getWorkshopId());
+        fields.put("capacity", line.getCapacity());
+        fields.put("createdAt", DigitalTwinEventPayload.format(line.getCreatedAt()));
+        return fields;
+    }
+
     private Map<String, Object> alertFields(Alert alert) {
         Map<String, Object> fields = new HashMap<>();
         fields.put("alertId", alert.getId());
@@ -122,11 +170,19 @@ public class DigitalTwinCommandService {
 
     public void acknowledgeAlert(Long alertId, String acknowledgedBy) {
         domainService.acknowledgeAlert(alertId, acknowledgedBy);
-        eventPublisher.publishAlertAcknowledged(alertId);
+        Alert alert = queryService.getAlertById(alertId)
+            .orElseThrow(() -> new IllegalStateException("Alert not found: " + alertId));
+        Map<String, Object> fields = alertFields(alert);
+        eventPublisher.publishAlertAcknowledged(fields);
+        broadcast(DigitalTwinEventType.ALERT_ACKNOWLEDGED, fields);
     }
 
     public void resolveAlert(Long alertId, String solution, String resolvedBy) {
         domainService.resolveAlert(alertId, solution, resolvedBy);
-        eventPublisher.publishAlertResolved(alertId);
+        Alert alert = queryService.getAlertById(alertId)
+            .orElseThrow(() -> new IllegalStateException("Alert not found: " + alertId));
+        Map<String, Object> fields = alertFields(alert);
+        eventPublisher.publishAlertResolved(fields);
+        broadcast(DigitalTwinEventType.ALERT_RESOLVED, fields);
     }
 }
