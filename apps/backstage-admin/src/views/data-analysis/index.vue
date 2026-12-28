@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import {
   getInventoryOverviewAPI,
@@ -13,6 +14,7 @@ import {
 } from '@/apis/dataAnalysis'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 
+const { t } = useI18n()
 const loading = ref(false)
 const statistics = ref<InventoryOverviewDTO>({
   totalProducts: 0,
@@ -39,7 +41,7 @@ const getStatistics = async () => {
       statistics.value = res.data
     }
   } catch (error) {
-    ElMessage.error('Failed to load inventory overview')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -49,7 +51,7 @@ const getLowStockList = async () => {
     const res = await getLowStockProductsAPI()
     lowStockList.value = res.data || []
   } catch (error) {
-    ElMessage.error('Failed to load low stock products')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
@@ -61,7 +63,7 @@ const getOverstockList = async () => {
     const res = await getOverstockProductsAPI()
     overstockList.value = res.data || []
   } catch (error) {
-    ElMessage.error('Failed to load overstock products')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
@@ -77,7 +79,7 @@ const getCategorySales = async () => {
     )
     categorySalesList.value = res.data || []
   } catch (error) {
-    ElMessage.error('Failed to load category sales')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
