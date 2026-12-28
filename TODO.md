@@ -199,6 +199,7 @@
 - 已重构（client/types）：无限滚动列表的 keyExtractor 改为安全检查对象 `id`，不再将泛型数据强制断言为 `any`；虚拟列表项和取值接口改用 `unknown`。对应 PR #341 已合并。
 - 已重构（admin/types）：AI Warehouse 页面按 API envelope 使用明确的能力、库位推荐、需求预测、补货建议和异常结果类型，移除响应 `as any` 和未声明的 `capabilityId` 回退；Pokayoke store 使用独立 `CreateRuleRequest`/`UpdateRuleRequest`，移除 API 调用 `as any`。对应 PR #344–#345 已合并。
 - 已修复（client/auth）：首页与商品关联推荐不再以固定用户 ID `1` 代替游客身份；未登录时首页回退普通热销商品，关联推荐不发起要求 userId 的个性化 GraphQL 请求，点击行为也仅对真实登录用户记录。PR #347 已合并。
+- 已重构（client/icons）：`ProfileMenuCell` 图标参数改用 `IconSymbolName`，移除 `as any`；补齐 profile/home/category、搜索、购物车、Passkey、位置、评分等 Android Material Icons 映射，使 Android 与 iOS 使用的 SF Symbol 名称保持一致。PR #348 已合并。
 - 已修复（client/icons）：通知页使用的 `gear`、`shippingbox`、`tag.fill`、`bell`、`bell.fill`、`bell.slash`、`chevron.left` 增加明确 Material Icons 映射；通知图标改用 `IconSymbolName`，服务端传入未知图标时回退到通知类型默认图标，移除两处 `as any`。PR #343 已合并；重复 PR #342 已关闭。
   - 已完成：删除 8 个无引用文件（死组件 `components/product/SKUSelector.tsx` 旧版 + 5 个 Expo 模板残留 Collapsible/ExternalLink/HelloWave/ParallaxScrollView + 2 个 OrderSignature Demo/Beta + 引用旧组件的 `[id].tsx.backup`）；client tsc 0 错误、Jest 14 suites/125 tests 全通过。（e49a6beb）
   - 已完成（client）：端口与阈值配置化——`baseUrl.ts` 的端口改由 `EXPO_PUBLIC_API_PORT` 覆盖（非法值回退 10081）、`client.ts` 的 timeout/retryTimes/retryDelay 改由 `EXPO_PUBLIC_*` 覆盖，均登记到 `.env.example`，补 2 个端口回退测试；tsc 0 错误、Jest 14 suites/127 tests 通过。（d6a15e45）
