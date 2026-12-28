@@ -79,7 +79,7 @@ const {
           </el-table>
         </el-card>
 
-        <el-dialog v-model="deptDialogVisible" :title="isDeptEdit ? t('hrm.editDepartment') : t('hrm.addDepartment')" width="600px">
+        <el-dialog v-model="deptDialogVisible" :title="isDeptEdit ? t('hrm.editDepartment') : t('hrm.addDepartment')" width="min(600px, calc(100vw - 32px))">
           <el-form v-loading="deptDialogLoading" :model="deptFormData" label-width="140px">
             <el-form-item :label="t('hrm.departmentCode')">
               <el-input v-model="deptFormData.departmentCode" :disabled="isDeptEdit" />
@@ -176,7 +176,7 @@ const {
           </el-table>
         </el-card>
 
-        <el-dialog v-model="empDialogVisible" :title="isEmpEdit ? t('hrm.editEmployee') : t('hrm.addEmployee')" width="700px">
+        <el-dialog v-model="empDialogVisible" :title="isEmpEdit ? t('hrm.editEmployee') : t('hrm.addEmployee')" width="min(700px, calc(100vw - 32px))">
           <el-form v-loading="empDialogLoading" :model="empFormData" label-width="120px">
             <el-row :gutter="20">
               <el-col :xs="24" :md="12">
