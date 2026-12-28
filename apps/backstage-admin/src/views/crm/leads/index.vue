@@ -220,7 +220,7 @@ const fetchLeads = async () => {
     total.value = res.data.total
   } catch (e) {
     console.error('Failed to fetch leads:', e)
-    ElMessage.error('Failed to load leads')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
