@@ -117,6 +117,7 @@ import { ref, onMounted } from 'vue'
 import { t } from '@/locales'
 import type { TagType } from '@/types/ui'
 import { ElMessage } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { listLeads, listOpportunities, listTickets, listCampaigns, getPipelineSummary } from '@/apis/crm'
 import type { Lead, Opportunity, CustomerServiceTicket, PipelineSummary } from '@/apis/crm'
 
@@ -171,9 +172,9 @@ const fetchDashboardData = async () => {
       getPipelineSummary(),
     ])
     applyDashboardData(responses)
-  } catch (e) {
-    console.error('Failed to fetch dashboard data:', e)
-    ElMessage.error('Failed to load CRM dashboard data')
+  } catch (error: unknown) {
+    console.error('Failed to fetch dashboard data:', error)
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   }
 }
 
