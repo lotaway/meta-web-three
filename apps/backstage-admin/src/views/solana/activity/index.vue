@@ -160,7 +160,7 @@ async function handleClaim() {
       </el-table>
     </el-card>
 
-    <el-dialog v-model="createDialogVisible" :title="t('solana.activity.create')" width="500px">
+    <el-dialog v-model="createDialogVisible" :title="t('solana.activity.create')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="140px">
         <el-form-item :label="t('solana.activity.authority')" required>
           <el-input v-model="formData.authority" />
@@ -181,7 +181,7 @@ async function handleClaim() {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="participateDialogVisible" :title="t('solana.activity.participate')" width="500px">
+    <el-dialog v-model="participateDialogVisible" :title="t('solana.activity.participate')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="participateForm" label-width="120px">
         <el-form-item :label="t('solana.activity.participant')" required>
           <el-input v-model="participateForm.participant" />
@@ -193,7 +193,7 @@ async function handleClaim() {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="claimDialogVisible" :title="t('solana.activity.claim')" width="500px">
+    <el-dialog v-model="claimDialogVisible" :title="t('solana.activity.claim')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="claimForm" label-width="120px">
         <el-form-item :label="t('solana.activity.winner')" required>
           <el-input v-model="claimForm.winner" />
