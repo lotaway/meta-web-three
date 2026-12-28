@@ -434,6 +434,7 @@
 - 已补齐（event-sdk/finance）：新增发票创建/开具/作废/红冲及结算创建/完成/失败/对账完成 8 个专用 payload DTO；`EventType` 映射到对应类型，Finance 两个 publisher 删除重复的内部 DTO，改用共享事件类；Kafka 默认 topic 列表纳入上述 8 个事件。共享事件 SDK 专用 payload 类型由 5 个增加到 13 个，剩余事件仍需依据实际 publisher 契约逐类补齐。
 - 事件契约审计：当前 `EventPublisher` 的真实生产端仅覆盖订单创建、发票四类和结算四类；其他 `EventType` 常量尚未找到对应共享 SDK publisher，不能根据名称臆造 payload 字段。下一步应先核对这些常量是否仍是有效契约，再按真实发布端补 DTO，而不是机械创建 52 个空壳类。
 - 已修复（factory/production events）：生产事件不再用 `String.format` 拼接 JSON，改由 ObjectMapper 序列化结构化字段，并统一附加 eventId/timestamp；MES 消费端校验事件类型和必需字段，JSON/业务处理失败向 Kafka listener 传播，不再记录后吞掉异常，避免消息被错误 ACK。
+- 已修复：新增独立 `ProductionEventType` 枚举，生产域事件不再误用共享 `EventType` 中不存在的常量；生产 topic 仍使用共享 topic 常量。
 - 已补齐（factory/production events）：MES 生产事件 listener 增加 3 次有界重试和 DLT handler；DLT 只记录 topic、错误、payload hash/长度，不输出完整业务 payload。
 - 已补充：生产事件异步发送结果增加 completion callback，成功才记录 Published，失败记录事件类型、key、eventId 和异常，不再在发送尚未确认时提前记录成功。
 - 已修复：MES 处理 `ORDER_CREATED` 时按 `WO-{orderCode}` 检查已有工单；相同 productCode 的重复事件幂等成功，已存在工单与事件 productCode 不一致则抛错进入重试/DLT，避免新增重试后重复创建工单。
