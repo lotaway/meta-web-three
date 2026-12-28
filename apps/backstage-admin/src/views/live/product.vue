@@ -47,7 +47,7 @@ const getRooms = async () => {
   try {
     const response = await getLiveRoomListAPI({ pageNum: 1, pageSize: 100 })
     if (disposed || requestId !== roomsRequestId) return
-    rooms.value = response.data.data || []
+    rooms.value = (response.data.data || []).filter(room => isValidRoomId(room.id))
   } catch (error: unknown) {
     if (disposed || requestId !== roomsRequestId) return
     console.error('Failed to load live rooms:', error)
@@ -99,15 +99,15 @@ const handleSubmit = async () => {
     ElMessage.warning(t('liveMessages.validProductId'))
     return
   }
-  if (!Number.isSafeInteger(price) || price < 0) {
+  if (!formData.value.price.trim() || !Number.isSafeInteger(price) || price < 0) {
     ElMessage.warning(t('liveMessages.validPrice'))
     return
   }
-  if (!Number.isSafeInteger(discountPrice) || discountPrice < 0 || discountPrice > price) {
+  if (!formData.value.discountPrice.trim() || !Number.isSafeInteger(discountPrice) || discountPrice < 0 || discountPrice > price) {
     ElMessage.warning(t('liveMessages.validDiscountPrice'))
     return
   }
-  if (!Number.isSafeInteger(stock) || stock < 0) {
+  if (!formData.value.stock.trim() || !Number.isSafeInteger(stock) || stock < 0) {
     ElMessage.warning(t('liveMessages.validStock'))
     return
   }
@@ -152,7 +152,7 @@ const formatTime = (time: string | undefined) => {
 
     <el-card class="table-card">
       <div class="toolbar">
-        <el-button type="primary" :icon="Plus" :disabled="roomId === undefined" @click="handleAdd">{{ t('liveMessages.attachProduct') }}</el-button>
+        <el-button type="primary" :icon="Plus" :disabled="!isValidRoomId(roomId)" @click="handleAdd">{{ t('liveMessages.attachProduct') }}</el-button>
       </div>
 
       <el-table v-loading="loading" :data="products" border stripe>
