@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Modal, StyleSheet, ScrollView } from 'rea
 import { useTranslation } from 'react-i18next';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
+type AppColors = typeof Colors.light;
 import { useColorScheme } from '@/hooks/useColorScheme';
 
 export interface SpecOption {
@@ -39,7 +40,7 @@ interface SkuSelectorProps {
 function SpecOptionButton({ option, selected, colors, onSelect }: {
   option: SpecOption;
   selected: boolean;
-  colors: any;
+  colors: AppColors;
   onSelect: () => void;
 }) {
   return (
@@ -63,7 +64,7 @@ function SpecOptionButton({ option, selected, colors, onSelect }: {
 function SpecGroupView({ group, selectedSpecs, colors, onSelectSpec }: {
   group: SpecGroup;
   selectedSpecs: Record<string, string>;
-  colors: any;
+  colors: AppColors;
   onSelectSpec: (groupId: string, optionId: string) => void;
 }) {
   return (
@@ -88,7 +89,7 @@ function ProductHeader({ productImage, productPrice, productName, colors, onClos
   productImage?: string;
   productPrice?: string;
   productName?: string;
-  colors: any;
+  colors: AppColors;
   onClose: () => void;
 }) {
   const { t } = useTranslation()
@@ -112,7 +113,7 @@ function ProductHeader({ productImage, productPrice, productName, colors, onClos
 
 function ConfirmFooter({ actionType, colors, onConfirm }: {
   actionType: 'cart' | 'buy';
-  colors: any;
+  colors: AppColors;
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
@@ -166,7 +167,7 @@ function useSkuSelectorState(skus: SKUInfo[], onConfirm: SkuSelectorProps['onCon
 function SpecsGroupList({ specs, selectedSpecs, colors, onSelectSpec }: {
   specs: SpecGroup[];
   selectedSpecs: Record<string, string>;
-  colors: any;
+  colors: AppColors;
   onSelectSpec: (groupId: string, optionId: string) => void;
 }) {
   return (
@@ -195,7 +196,7 @@ function SkuSelectorContent({
   productPrice?: string;
   specs: SpecGroup[];
   selectedSpecs: Record<string, string>;
-  colors: any;
+  colors: AppColors;
   onClose: () => void;
   onSelectSpec: (groupId: string, optionId: string) => void;
   actionType: 'cart' | 'buy';
@@ -218,7 +219,7 @@ function SkuSelectorContent({
 
 type SkuSelectorModalProps = Pick<SkuSelectorProps, 'visible' | 'productImage' | 'productName' | 'productPrice' | 'specs'> & {
   actionType: 'cart' | 'buy';
-  colors: any;
+  colors: AppColors;
   onClose: () => void;
   selectedSpecs: Record<string, string>;
   onSelectSpec: (groupId: string, optionId: string) => void;
