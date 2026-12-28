@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, Check, Close } from '@element-plus/icons-vue'
@@ -14,6 +14,16 @@ import {
 import { formatDateTime } from '@/utils/datetime'
 
 const { t } = useI18n()
+
+let disposed = false
+let listRequestId = 0
+const submitting = ref(false)
+const processingOrderNo = ref<string | null>(null)
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
 
 const listQuery = ref<ProcurementQueryParam>({
   pageNum: 1,
@@ -31,9 +41,7 @@ const isEdit = ref(false)
 const formData = ref<ProcurementOrder>({
   orderNo: '',
   supplierCode: '',
-  supplierName: '',
   warehouseId: undefined,
-  warehouseName: '',
   purchaseType: '',
   status: 'PENDING',
   totalAmount: 0,
@@ -43,19 +51,19 @@ const formData = ref<ProcurementOrder>({
   remark: ''
 })
 
-const statusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Approved', value: 'APPROVED' },
-  { label: 'Rejected', value: 'REJECTED' },
-  { label: 'Completed', value: 'COMPLETED' },
-  { label: 'Cancelled', value: 'CANCELLED' }
-]
+const statusOptions = computed(() => [
+  { label: t('procurementMessages.statusPending'), value: 'PENDING' },
+  { label: t('procurementMessages.statusApproved'), value: 'APPROVED' },
+  { label: t('procurementMessages.statusRejected'), value: 'REJECTED' },
+  { label: t('procurementMessages.statusCompleted'), value: 'COMPLETED' },
+  { label: t('procurementMessages.statusCancelled'), value: 'CANCELLED' }
+])
 
-const purchaseTypeOptions = [
-  { label: 'Standard Purchase', value: 'STANDARD' },
-  { label: 'Urgent Purchase', value: 'URGENT' },
-  { label: 'Contract Purchase', value: 'CONTRACT' }
-]
+const purchaseTypeOptions = computed(() => [
+  { label: t('procurementMessages.typeStandard'), value: 'STANDARD' },
+  { label: t('procurementMessages.typeUrgent'), value: 'URGENT' },
+  { label: t('procurementMessages.typeContract'), value: 'CONTRACT' }
+])
 
 const currencyOptions = [
   { label: 'CNY', value: 'CNY' },
@@ -64,15 +72,19 @@ const currencyOptions = [
 ]
 
 const getList = async () => {
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
-    const response = await getProcurementListAPI(listQuery.value)
-    listLoading.value = false
-    list.value = response.data || []
-    total.value = response.data?.length || 0
-  } catch (error) {
-    listLoading.value = false
-    ElMessage.error(t('message.operationFailed'))
+    const response = await getProcurementListAPI({ ...listQuery.value })
+    if (disposed || requestId !== listRequestId) return
+    list.value = response.data.records || []
+    total.value = response.data.total || 0
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load procurement orders:', error)
+    ElMessage.error(t('procurementMessages.loadFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -81,6 +93,7 @@ onMounted(() => {
 })
 
 const handleSearch = () => {
+  listQuery.value.pageNum = 1
   getList()
 }
 
@@ -97,10 +110,8 @@ const handleAdd = () => {
   formData.value = {
     orderNo: '',
     supplierCode: '',
-    supplierName: '',
-    warehouseId: undefined,
-    warehouseName: '',
-    purchaseType: 'STANDARD',
+      warehouseId: undefined,
+      purchaseType: 'STANDARD',
     status: 'PENDING',
     totalAmount: 0,
     currency: 'CNY',
@@ -112,56 +123,85 @@ const handleAdd = () => {
 }
 
 const handleSubmit = async () => {
+  if (dialogLoading.value) return
+  if (!formData.value.supplierCode.trim()) {
+    ElMessage.warning(t('procurementMessages.supplierCodeRequired'))
+    return
+  }
+  if (!Number.isSafeInteger(formData.value.warehouseId) || !formData.value.warehouseId || formData.value.warehouseId <= 0) {
+    ElMessage.warning(t('procurementMessages.validWarehouseId'))
+    return
+  }
+  if (!formData.value.purchaseType || !Number.isFinite(formData.value.totalAmount) || formData.value.totalAmount <= 0) {
+    ElMessage.warning(t('procurementMessages.validAmountAndType'))
+    return
+  }
   dialogLoading.value = true
   try {
-    await createProcurementOrderAPI(formData.value)
-    ElMessage.success('Procurement order created successfully')
+    await createProcurementOrderAPI({
+      ...formData.value,
+      supplierCode: formData.value.supplierCode.trim(),
+      orderNo: formData.value.orderNo.trim()
+    })
+    if (disposed) return
+    ElMessage.success(t('procurementMessages.createSuccess'))
     dialogVisible.value = false
-    getList()
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
+    await getList()
+  } catch (error: unknown) {
+    if (disposed) return
+    console.error('Failed to create procurement order:', error)
+    ElMessage.error(t('procurementMessages.createFailed'))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
 const handleApprove = async (row: ProcurementOrder) => {
+  if (!row.orderNo || processingOrderNo.value) return
+  processingOrderNo.value = row.orderNo
   try {
-    await ElMessageBox.confirm('Approve this procurement order?', 'Confirm', {
-      confirmButtonText: 'Approve',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('procurementMessages.approveConfirm', { orderNo: row.orderNo }), t('common.confirm'), {
+      confirmButtonText: t('procurementMessages.approve'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await approveProcurementOrderAPI(row.orderNo, 'Admin')
-    ElMessage.success('Order approved successfully')
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('message.operationFailed'))
-    }
+    await approveProcurementOrderAPI(row.orderNo)
+    if (disposed) return
+    ElMessage.success(t('procurementMessages.approveSuccess'))
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to approve procurement order:', error)
+    ElMessage.error(t('procurementMessages.approveFailed'))
+  } finally {
+    if (!disposed) processingOrderNo.value = null
   }
 }
 
 const handleReject = async (row: ProcurementOrder) => {
+  if (!row.orderNo || processingOrderNo.value) return
+  processingOrderNo.value = row.orderNo
   try {
-    const { value: reason } = await ElMessageBox.prompt('Enter rejection reason:', 'Reject Order', {
-      confirmButtonText: 'Reject',
-      cancelButtonText: 'Cancel',
-      inputPattern: /.+/,
-      inputErrorMessage: 'Reason is required'
+    const { value: reason } = await ElMessageBox.prompt(t('procurementMessages.rejectPrompt'), t('procurementMessages.rejectTitle'), {
+      confirmButtonText: t('procurementMessages.reject'),
+      cancelButtonText: t('common.cancel'),
+      inputValidator: value => Boolean(value.trim()) || t('procurementMessages.reasonRequired')
     })
-    await rejectProcurementOrderAPI(row.orderNo, reason)
-    ElMessage.success('Order rejected successfully')
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('message.operationFailed'))
-    }
+    await rejectProcurementOrderAPI(row.orderNo, reason.trim())
+    if (disposed) return
+    ElMessage.success(t('procurementMessages.rejectSuccess'))
+    await getList()
+  } catch (error: unknown) {
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to reject procurement order:', error)
+    ElMessage.error(t('procurementMessages.rejectFailed'))
+  } finally {
+    if (!disposed) processingOrderNo.value = null
   }
 }
 
 const getStatusLabel = (status: string) => {
-  const option = statusOptions.find(s => s.value === status)
+  const option = statusOptions.value.find(s => s.value === status)
   return option?.label || status
 }
 
@@ -179,23 +219,36 @@ const getStatusType = (status: string): StatusTagType => {
 }
 
 const formatAmount = (amount?: number, currency?: string) => {
-  if (!amount) return '-'
-  return currency ? `${currency} ${amount.toFixed(2)}` : `$${amount.toFixed(2)}`
+  if (amount === undefined || amount === null) return '-'
+  return currency ? `${currency} ${amount.toFixed(2)}` : amount.toFixed(2)
+
+const handlePageChange = (pageNum: number) => {
+  listQuery.value.pageNum = pageNum
+  getList()
 }
+
+const handlePageSizeChange = (pageSize: number) => {
+  listQuery.value.pageSize = pageSize
+  listQuery.value.pageNum = 1
+  getList()
+}
+
+const purchaseTypeLabel = (type?: string) =>
+  purchaseTypeOptions.value.find(option => option.value === type)?.label || t('procurementMessages.typeUnknown')
 </script>
 
 <template>
   <div class="procurement-container">
     <el-card class="search-card">
       <el-form :inline="true" :model="listQuery" class="search-form">
-        <el-form-item label="Order No">
-          <el-input v-model="listQuery.orderNo" placeholder="Enter order number" clearable />
+        <el-form-item  :label="t('procurementMessages.orderNo')">
+          <el-input v-model="listQuery.orderNo"  :placeholder="t('procurementMessages.orderNoPlaceholder')" clearable />
         </el-form-item>
-        <el-form-item label="Supplier Code">
-          <el-input v-model="listQuery.supplierCode" placeholder="Enter supplier code" clearable />
+        <el-form-item  :label="t('procurementMessages.supplierCode')">
+          <el-input v-model="listQuery.supplierCode"  :placeholder="t('procurementMessages.supplierCodePlaceholder')" clearable />
         </el-form-item>
-        <el-form-item label="Status">
-          <el-select v-model="listQuery.status" placeholder="Select status" clearable>
+        <el-form-item  :label="t('procurementMessages.status')">
+          <el-select v-model="listQuery.status"  :placeholder="t('procurementMessages.selectStatus')" clearable>
             <el-option
               v-for="item in statusOptions"
               :key="item.value"
@@ -205,51 +258,46 @@ const formatAmount = (amount?: number, currency?: string) => {
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
-          <el-button type="success" :icon="Plus" @click="handleAdd">Create Order</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
+          <el-button type="success" :icon="Plus" @click="handleAdd">{{ t('procurementMessages.createOrder') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <el-table v-loading="listLoading" :data="list" border stripe>
-        <el-table-column label="Order No" prop="orderNo" min-width="140" />
-        <el-table-column label="Supplier" min-width="150">
+        <el-table-column  :label="t('procurementMessages.orderNo')" prop="orderNo" min-width="140" />
+        <el-table-column  :label="t('procurementMessages.supplierCode')" prop="supplierCode" min-width="150" />
+        <el-table-column  :label="t('procurementMessages.warehouseId')" prop="warehouseId" min-width="120" />
+        <el-table-column  :label="t('procurementMessages.purchaseType')" prop="purchaseType" min-width="120">
           <template #default="{ row }">
-            <div>{{ row.supplierName }}</div>
-            <div class="text-xs text-gray-500">{{ row.supplierCode }}</div>
+            {{ purchaseTypeLabel(row.purchaseType) }}
           </template>
         </el-table-column>
-        <el-table-column label="Warehouse" prop="warehouseName" min-width="120" />
-        <el-table-column label="Purchase Type" prop="purchaseType" min-width="120">
-          <template #default="{ row }">
-            {{ row.purchaseType || '-' }}
-          </template>
-        </el-table-column>
-        <el-table-column label="Status" min-width="100">
+        <el-table-column  :label="t('procurementMessages.status')" min-width="100">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">
               {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Total Amount" min-width="120">
+        <el-table-column  :label="t('procurementMessages.totalAmount')" min-width="120">
           <template #default="{ row }">
             {{ formatAmount(row.totalAmount, row.currency) }}
           </template>
         </el-table-column>
-        <el-table-column label="Expected Delivery" min-width="160">
+        <el-table-column  :label="t('procurementMessages.expectedDelivery')" min-width="160">
           <template #default="{ row }">
             {{ row.expectedDeliveryDate ? formatDateTime(row.expectedDeliveryDate) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="Create Time" min-width="160">
+        <el-table-column  :label="t('procurementMessages.createdAt')" min-width="160">
           <template #default="{ row }">
             {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="180" fixed="right">
+        <el-table-column  :label="t('common.actions')" width="180" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row.status === 'PENDING'"
@@ -272,29 +320,30 @@ const formatAmount = (amount?: number, currency?: string) => {
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination v-model:current-page="listQuery.pageNum" v-model:page-size="listQuery.pageSize" :page-sizes="[10, 20, 50, 100]" :total="total" layout="total, sizes, prev, pager, next, jumper" @current-change="handlePageChange" @size-change="handlePageSizeChange" />
     </el-card>
 
     <el-dialog
       v-model="dialogVisible"
-      title="Create Procurement Order"
+       :title="t('procurementMessages.createTitle')"
       width="min(600px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form :model="formData" label-width="140px">
-        <el-form-item label="Order No" required>
-          <el-input v-model="formData.orderNo" placeholder="Auto-generated if empty" />
+        <el-form-item  :label="t('procurementMessages.orderNo')" required>
+          <el-input v-model="formData.orderNo"  :placeholder="t('procurementMessages.orderNoAuto')" />
         </el-form-item>
-        <el-form-item label="Supplier Code" required>
-          <el-input v-model="formData.supplierCode" placeholder="Enter supplier code" />
+        <el-form-item  :label="t('procurementMessages.supplierCode')" required>
+          <el-input v-model="formData.supplierCode"  :placeholder="t('procurementMessages.supplierCodePlaceholder')" />
         </el-form-item>
-        <el-form-item label="Supplier Name" required>
-          <el-input v-model="formData.supplierName" placeholder="Enter supplier name" />
+        <el-form-item  :label="t('procurementMessages.supplierName')" required>
+          <el-input v-model="formData.supplierName"  :placeholder="t('procurementMessages.supplierNamePlaceholder')" />
         </el-form-item>
-        <el-form-item label="Warehouse">
-          <el-input v-model="formData.warehouseName" placeholder="Enter warehouse name" />
+        <el-form-item  :label="t('procurementMessages.warehouseId')">
+          <el-input-number v-model="formData.warehouseId" :min="1" :placeholder="t('procurementMessages.warehouseIdPlaceholder')" />
         </el-form-item>
-        <el-form-item label="Purchase Type">
-          <el-select v-model="formData.purchaseType" placeholder="Select type">
+        <el-form-item  :label="t('procurementMessages.purchaseType')">
+          <el-select v-model="formData.purchaseType"  :placeholder="t('procurementMessages.selectPurchaseType')">
             <el-option
               v-for="item in purchaseTypeOptions"
               :key="item.value"
@@ -303,8 +352,8 @@ const formatAmount = (amount?: number, currency?: string) => {
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Currency">
-          <el-select v-model="formData.currency" placeholder="Select currency">
+        <el-form-item  :label="t('procurementMessages.currency')">
+          <el-select v-model="formData.currency"  :placeholder="t('procurementMessages.selectCurrency')">
             <el-option
               v-for="item in currencyOptions"
               :key="item.value"
@@ -313,22 +362,22 @@ const formatAmount = (amount?: number, currency?: string) => {
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Total Amount">
+        <el-form-item  :label="t('procurementMessages.totalAmount')">
           <el-input-number v-model="formData.totalAmount" :min="0" :precision="2" />
         </el-form-item>
-        <el-form-item label="Payment Terms">
-          <el-input v-model="formData.paymentTerms" placeholder="e.g., Net 30" />
+        <el-form-item  :label="t('procurementMessages.paymentTerms')">
+          <el-input v-model="formData.paymentTerms"  :placeholder="t('procurementMessages.paymentTermsPlaceholder')" />
         </el-form-item>
-        <el-form-item label="Delivery Terms">
-          <el-input v-model="formData.deliveryTerms" placeholder="e.g., FOB Shanghai" />
+        <el-form-item  :label="t('procurementMessages.deliveryTerms')">
+          <el-input v-model="formData.deliveryTerms"  :placeholder="t('procurementMessages.deliveryTermsPlaceholder')" />
         </el-form-item>
-        <el-form-item label="Remark">
+        <el-form-item  :label="t('procurementMessages.remark')">
           <el-input v-model="formData.remark" type="textarea" :rows="3" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">Submit</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleSubmit">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
