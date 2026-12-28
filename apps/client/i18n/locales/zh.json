@@ -17,7 +17,8 @@
     },
     "ok": "确定",
     "no_more_data": "没有更多数据了",
-    "back": "返回"
+    "back": "返回",
+    "more": "更多"
   },
   "auth": {
     "login_title": "登录",
