@@ -228,6 +228,7 @@
 - 已修复（client/icons）：补齐 `house`、`cart`、`message`、`heart`、`wand.and.stars`、`lock.shield.fill` 和 `apple.logo` 的 Android 映射；登录页不再使用不受支持的 WeChat/Apple 图标名称或 `as any`。PR #352 已合并，重复 PR #351 已关闭。
 - 已重构（client/query）：移除 React Query AsyncStorage persister 配置中不必要的 `as any`，直接使用 AsyncStorage 的原生存储类型。PR #353 已合并。
 - 已重构（client/payment）：支付 SDK 错误统一使用 `unknown` 并安全提取 code/message；支付分发器改用方法名与参数相关联的 tuple union，移除参数强制类型断言。PR #362 已合并。
+- 已重构（admin/qc）：SPC 与缺陷代码管理的启用、停用、删除确认处理将 catch error 从 `any` 改为 `unknown`，保留取消分支和现有错误提示。PR #363 已合并。
 - 已重构（client/flash-checkout）：主题颜色参数改为 `AppColors`，提交错误改为 `unknown` 并安全提取 Error message，移除 `any`。PR #354 已合并。
 - 已重构（client/refund）：退款页订单状态/视图 props 改用 `OrderDetailViewModel`，退款历史使用明确模型；API 返回值从 `unknown` 校验并过滤无效记录后再进入 UI。PR #355 已合并。
 - 已修复（client/product）：产品详情映射真实 `goodsEntityId` 为 SKU ID，购物车和普通/秒杀结算不再错误回退商品 ID；当前详情 API 未提供规格选项，因此移除伪造颜色/尺寸，缺少有效 SKU 时阻止加入购物车。加入购物车现在等待 API 完成并处理失败。PR #356 已合并。 另补充：购物车 API 返回非正数 ID 时按失败处理，不再误报加入成功（PR #358 已合并）。
