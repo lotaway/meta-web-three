@@ -195,7 +195,7 @@ const {
         <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
-    <el-dialog v-model="detailVisible" :title="t('cash.plan.detailTitle')" width="800px">
+    <el-dialog v-model="detailVisible" :title="t('cash.plan.detailTitle')" width="min(800px, calc(100vw - 32px))">
       <el-descriptions v-if="selectedPlan" :column="2" border>
         <el-descriptions-item :label="t('cash.plan.planCode')">{{ selectedPlan.planCode }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.plan.planName')">{{ selectedPlan.planName }}</el-descriptions-item>
