@@ -15,7 +15,7 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useCart } from '@/hooks/useCart';
 import { API_BASE_URL } from '@/api/generated';
-import { ProductDetailContainer, type ProductDetailContainerState } from '@/containers/product/ProductDetailContainer';
+import { ProductDetailContainer } from '@/containers/product/ProductDetailContainer';
 import type { ProductDetailVM } from '@/adapters/productAdapter';
 import { recommendationHooks } from '@/lib/api/graphql-hooks';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,7 +25,6 @@ import { ProductInfo } from '@/components/product/ProductInfo';
 import { CommentPreview } from '@/components/product/CommentPreview';
 import { RelatedProducts } from '@/components/product/RelatedProducts';
 import { ActionButtons } from '@/components/product/ActionButtons';
-import type { ProductDetailVM } from '@/adapters/productAdapter';
 
 type RouteId = string | string[] | undefined;
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -37,7 +36,13 @@ interface FlashInfo {
   flashPrice: number | string;
 }
 type SetFlashInfo = React.Dispatch<React.SetStateAction<FlashInfo | null>>;
-type SKUConfirmHandler = (selectedSpecs: Record<string, string> | null, sku: SKUInfo | null, quantity: number, closeOnly: boolean) => void;
+type SKUConfirmHandler = (
+  selectedSpecs: Record<string, string>,
+  sku: SKUInfo | null,
+  quantity: number,
+  closeOnly: boolean,
+  productSkuId: number
+) => void | Promise<void>;
 type SkuActionType = 'cart' | 'buy';
 
 function getProductImages(productDetails: ProductDetailVM) {
@@ -66,14 +71,28 @@ async function loadFlashInfo(id: RouteId): Promise<FlashInfo | null> {
   }
 }
 
-function addSelectedSkuToCart(args: SkuConfirmArgs) {
+async function addSelectedSkuToCart(args: SkuConfirmArgs): Promise<void> {
   if (!args.userId) {
-    router.push('/auth/login');
-    return;
+    router.push('/auth/login')
+    return
   }
-  args.addItem({ productId: Number(args.id), quantity: args.quantity, productSkuId: Number(args.sku?.skuId ?? args.id) } satisfies Parameters<typeof args.addItem>[0]);
-  recommendationHooks.recordBehavior(args.userId, String(args.id), 'CART').catch(() => {});
-  Alert.alert(args.t('common.success'), args.t('home.product.added_to_cart'));
+  const productSkuId = args.sku ? Number(args.sku.skuId) : args.productSkuId
+  if (!productSkuId) {
+    Alert.alert(args.t('common.error'), args.t('home.product.sku_unavailable'))
+    return
+  }
+  try {
+    await args.addItem({
+      productId: Number(args.id),
+      quantity: args.quantity,
+      productSkuId,
+    })
+    recommendationHooks.recordBehavior(args.userId, String(args.id), 'CART').catch(() => {})
+    Alert.alert(args.t('common.success'), args.t('home.product.added_to_cart'))
+  } catch (error) {
+    const message = error instanceof Error ? error.message : args.t('common.error')
+    Alert.alert(args.t('common.error'), message)
+  }
 }
 
 function openFlashCheckout(args: SkuConfirmArgs & { flashInfo: FlashInfo }) {
@@ -137,11 +156,18 @@ function LoadingView({ t }: { t: Translate }) {
   );
 }
 
-function ProductDetailBody({ productDetails, colors, t, contentWidth, productImages }: { productDetails: ProductDetailVM; colors: AppColors; t: Translate; contentWidth: number; productImages: string[] }) {
+function ProductDetailBody({ productDetails, colors, t, contentWidth, productImages, onOpenSKU }: {
+  productDetails: ProductDetailVM
+  colors: AppColors
+  t: Translate
+  contentWidth: number
+  productImages: string[]
+  onOpenSKU: (type: SkuActionType) => void
+}) {
   return (
     <ScrollView showsVerticalScrollIndicator={false}>
       <ProductBanner images={productImages} />
-      <ProductInfo productDetails={productDetails} onOpenSKU={() => {}} />
+      <ProductInfo productDetails={productDetails} onOpenSKU={onOpenSKU} />
       <CommentPreview productId={productDetails.id} productName={productDetails.name} colors={colors} />
       <ProductDetailHTML contentWidth={contentWidth} html={productDetails.detailMobileHtml} colors={colors} t={t} />
       <RelatedProducts productId={productDetails?.id} colors={colors} />
@@ -150,7 +176,17 @@ function ProductDetailBody({ productDetails, colors, t, contentWidth, productIma
   );
 }
 
-function ProductDetailFooter({ productDetails, flashInfo, onOpenSKU, skuSelectorVisible, skuActionType, productImages, mockSpecs, mockSKUs, onSKUConfirm }: { productDetails: ProductDetailVM; flashInfo: FlashInfo | null; onOpenSKU: (type: SkuActionType) => void; skuSelectorVisible: boolean; skuActionType: SkuActionType; productImages: string[]; mockSpecs: SpecGroup[]; mockSKUs: SKUInfo[]; onSKUConfirm: SKUConfirmHandler }) {
+function ProductDetailFooter({ productDetails, flashInfo, onOpenSKU, skuSelectorVisible, skuActionType, productImages, specs, skus, onSKUConfirm }: {
+  productDetails: ProductDetailVM
+  flashInfo: FlashInfo | null
+  onOpenSKU: (type: SkuActionType) => void
+  skuSelectorVisible: boolean
+  skuActionType: SkuActionType
+  productImages: string[]
+  specs: SpecGroup[]
+  skus: SKUInfo[]
+  onSKUConfirm: SKUConfirmHandler
+}) {
   return (
     <>
       <ActionButtons productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={onOpenSKU} />
@@ -160,10 +196,10 @@ function ProductDetailFooter({ productDetails, flashInfo, onOpenSKU, skuSelector
         productName={productDetails?.name}
         productPrice={String(productDetails.price)}
         productOriginalPrice={String(productDetails.originalPrice)}
-        specs={mockSpecs}
-        skus={mockSKUs}
-        onClose={() => onSKUConfirm(null, null, 0, true)}
-        onConfirm={(sel, sku, qty) => onSKUConfirm(sel, sku, qty, false)}
+        specs={specs}
+        skus={skus}
+        onClose={() => onSKUConfirm({}, null, 0, true, productDetails.skuId)}
+        onConfirm={(selectedSpecs, sku, quantity) => onSKUConfirm(selectedSpecs, sku, quantity, false, productDetails.skuId)}
         actionType={skuActionType}
       />
     </>
@@ -203,6 +239,7 @@ function useProductDetailEffects(id: RouteId, userId: ProductDetailState['userId
 interface SkuConfirmArgs {
   t: Translate;
   id: RouteId;
+  productSkuId: number;
   sku: SKUInfo | null;
   quantity: number;
   closeOnly: boolean;
@@ -219,8 +256,8 @@ function createProductDetailHandlers(t: Translate, id: RouteId, state: ProductDe
       state.setSkuActionType(actionType);
       state.setSkuSelectorVisible(true);
     },
-    handleSKUConfirm: (selectedSpecs: Record<string, string> | null, sku: SKUInfo | null, quantity: number, closeOnly: boolean) =>
-      confirmSkuSelection({ t, id, sku, quantity, closeOnly, ...state }),
+    handleSKUConfirm: (selectedSpecs: Record<string, string>, sku: SKUInfo | null, quantity: number, closeOnly: boolean, productSkuId: number) =>
+      confirmSkuSelection({ t, id, productSkuId, sku, quantity, closeOnly, ...state }),
   };
 }
 
@@ -241,12 +278,12 @@ interface ProductDetailContentProps extends ProductDetailLogic {
 function ProductDetailReadyView(props: ProductDetailContentProps) {
   const { colors, t, contentWidth, productDetails, flashInfo, skuSelectorVisible, skuActionType, handleOpenSKU, handleSKUConfirm } = props;
   const productImages = getProductImages(productDetails);
-  const mockSpecs = getDefaultSpecs();
-  const mockSKUs: SKUInfo[] = [];
+  const specs: SpecGroup[] = []
+  const skus: SKUInfo[] = []
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: t('home.product.detail_title'), headerTransparent: true, headerTitle: '' }} />
-      <ProductDetailBody productDetails={productDetails} colors={colors} t={t} contentWidth={contentWidth} productImages={productImages} />
+      <ProductDetailBody productDetails={productDetails} colors={colors} t={t} contentWidth={contentWidth} productImages={productImages} onOpenSKU={handleOpenSKU} />
       <ProductDetailFooter productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={handleOpenSKU} skuSelectorVisible={skuSelectorVisible} skuActionType={skuActionType} productImages={productImages} specs={specs} skus={skus} onSKUConfirm={handleSKUConfirm} />
     </SafeAreaView>
   );
