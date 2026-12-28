@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -27,6 +27,12 @@ const listQuery = reactive({
 const list = ref<Budget[]>([])
 const total = ref(0)
 const listLoading = ref(true)
+let disposed = false
+let listRequestId = 0
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
 
 const statusOptions = [
   { label: 'Draft', value: 'DRAFT' },
@@ -56,20 +62,24 @@ const typeOptions = [
 ]
 
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const params: { departmentId?: number; status?: string; period?: string } = {}
     if (listQuery.departmentId) params.departmentId = listQuery.departmentId
     if (listQuery.status) params.status = listQuery.status
     if (listQuery.period) params.period = listQuery.period
-    
     const response = await listBudgetsAPI(params)
-    listLoading.value = false
+    if (disposed || requestId !== listRequestId) return
     list.value = response.data || []
     total.value = response.data?.length || 0
-  } catch (error) {
-    listLoading.value = false
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load budget list:', error)
+    ElMessage.error(t('messages.operationFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -98,60 +108,86 @@ const handleView = (row: Budget) => {
   router.push(`/budget/detail/${row.id}`)
 }
 
+const isValidBudgetId = (id: number | undefined): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+
 const handleDelete = async (row: Budget) => {
+  if (!isValidBudgetId(row.id)) {
+    ElMessage.warning(t('messages.operationFailed'))
+    return
+  }
   try {
-    await ElMessageBox.confirm(
-      t('dialogs.deleteConfirm'),
-      t('dialogs.warning'),
-      { type: 'warning' }
-    )
+    await ElMessageBox.confirm(t('dialogs.deleteConfirm'), t('dialogs.warning'), { type: 'warning' })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm budget deletion:', error)
+      ElMessage.error(t('messages.deleteFailed'))
+    }
+    return
+  }
+  try {
     await deleteBudgetAPI(row.id)
     ElMessage.success(t('messages.deleteSuccess'))
-    getList()
+    await getList()
   } catch (error: unknown) {
-    if (error !== 'cancel') {
-      ElMessage.error(getErrorMessage(error, t('messages.deleteFailed')))
-    }
+    console.error('Failed to delete budget:', error)
+    ElMessage.error(t('messages.deleteFailed'))
   }
 }
 
 const handleSubmit = async (row: Budget) => {
+  if (!isValidBudgetId(row.id)) {
+    ElMessage.warning(t('messages.operationFailed'))
+    return
+  }
   try {
     await submitBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
     getList()
   } catch (error: unknown) {
-    ElMessage.error(getErrorMessage(error, t('messages.operationFailed')))
+    ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
 }
 
 const handleApprove = async (row: Budget) => {
+  if (!isValidBudgetId(row.id)) {
+    ElMessage.warning(t('messages.operationFailed'))
+    return
+  }
   try {
     await approveBudgetAPI(row.id, 1, 'Admin')
     ElMessage.success(t('messages.operationSuccess'))
     getList()
   } catch (error: unknown) {
-    ElMessage.error(error.message || t('messages.operationFailed'))
+    ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
 }
 
 const handleReject = async (row: Budget) => {
+  if (!isValidBudgetId(row.id)) {
+    ElMessage.warning(t('messages.operationFailed'))
+    return
+  }
   try {
     await rejectBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
     getList()
   } catch (error: unknown) {
-    ElMessage.error(error.message || t('messages.operationFailed'))
+    ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
 }
 
 const handleClose = async (row: Budget) => {
+  if (!isValidBudgetId(row.id)) {
+    ElMessage.warning(t('messages.operationFailed'))
+    return
+  }
   try {
     await closeBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
     getList()
   } catch (error: unknown) {
-    ElMessage.error(error.message || t('messages.operationFailed'))
+    ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
 }
 
