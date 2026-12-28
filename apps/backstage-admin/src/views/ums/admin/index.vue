@@ -44,7 +44,7 @@ const getList = async () => {
 const getAllRoleList = async () => {
   try {
     const response = await getRoleListAllAPI()
-    allRoleList.value = response.data
+    if (!disposed) allRoleList.value = response.data
   } catch (error: unknown) {
     console.error('Failed to load role list:', error)
     ElMessage.error(t('ums.adminManagement.loadRoleListFailed'))
@@ -255,6 +255,7 @@ const handleSelectRole = (_index: number, row: UmsAdmin) => {
     return
   }
   allocAdminId.value = adminId
+  allocRoleIds.value = []
   allocDialogVisible.value = true
   void getRoleListByAdmin(adminId)
 }
