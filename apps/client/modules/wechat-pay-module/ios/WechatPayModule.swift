@@ -16,8 +16,12 @@ public class WechatPayModule: Module {
       return false
     }
 
-    AsyncFunction("pay") { (params: [String: Any]) in
-      NSLog("WechatPayModule pay: %@", params)
+    AsyncFunction("pay") { (_: [String: Any]) in
+      throw NSError(
+        domain: "WechatPayModule",
+        code: 1,
+        userInfo: [NSLocalizedDescriptionKey: "WeChat Pay SDK is not integrated on iOS"]
+      )
     }
 
     Function("emitFinalConfirmEvent") { (message: String) in
