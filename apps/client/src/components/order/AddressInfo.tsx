@@ -2,6 +2,7 @@ import React from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
+type AppColors = typeof Colors.light
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 
@@ -14,7 +15,7 @@ interface AddressInfoProps {
   receiverDetailAddress: string
 }
 
-function AddressHeader({ colors, title }: { colors: any; title: string }) {
+function AddressHeader({ colors, title }: { colors: AppColors; title: string }) {
   return (
     <View style={styles.addressHeader}>
       <IconSymbol name="location.fill" size={18} color={colors.primary} />
@@ -31,7 +32,7 @@ function AddressContent({
   receiverRegion,
   receiverDetailAddress,
   colors,
-}: AddressInfoProps & { colors: any }) {
+}: AddressInfoProps & { colors: AppColors }) {
   return (
     <View style={styles.addressContent}>
       <Text style={[styles.addressName, { color: colors.text }]}>
