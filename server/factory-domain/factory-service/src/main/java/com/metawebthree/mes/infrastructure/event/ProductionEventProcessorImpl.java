@@ -100,7 +100,7 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
         String workOrderNo = "WO-" + order.orderCode();
         if (isDuplicateOrder(order, workOrderNo)) return;
 
-        Workshop workshop = requireOperatingWorkshop(order.workshopCode());
+        Workshop workshop = requireWorkshop(order.workshopCode());
         ProcessRoute route = requireActiveProcessRoute(order.productCode());
         mesDomainService.createWorkOrder(
             workOrderNo,
@@ -137,13 +137,9 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
         return true;
     }
 
-    private Workshop requireOperatingWorkshop(String workshopCode) {
-        Workshop workshop = workshopRepository.findByWorkshopCode(workshopCode)
+    private Workshop requireWorkshop(String workshopCode) {
+        return workshopRepository.findByWorkshopCode(workshopCode)
             .orElseThrow(() -> new IllegalStateException("MES workshop not found: " + workshopCode));
-        if (workshop.getStatus() != Workshop.WorkshopStatus.OPERATING) {
-            throw new IllegalStateException("MES workshop is not operating: " + workshopCode);
-        }
-        return workshop;
     }
 
     private ProcessRoute requireActiveProcessRoute(String productCode) {
