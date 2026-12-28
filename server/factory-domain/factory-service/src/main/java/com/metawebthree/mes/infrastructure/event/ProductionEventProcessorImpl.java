@@ -8,7 +8,14 @@ import com.metawebthree.mes.application.event.ProductionEventProcessor;
 import com.metawebthree.mes.domain.service.MesDomainService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.DltStrategy;
+import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -27,6 +34,11 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
         this.objectMapper = objectMapper;
     }
 
+    @RetryableTopic(
+        attempts = "3",
+        backoff = @Backoff(delay = 1000, multiplier = 2.0),
+        dltStrategy = DltStrategy.FAIL_ON_ERROR
+    )
     @KafkaListener(topics = EventType.PRODUCTION_EVENTS_TOPIC, groupId = "mes-service")
     public void onProductionEvent(String message) {
         Map<String, Object> eventData;
@@ -75,6 +87,16 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     public void handleOrderCancelled(Map<String, Object> eventData) {
         String orderCode = requireString(eventData, "orderCode");
         log.info("Production order cancelled: orderCode={}", orderCode);
+    }
+
+    @DltHandler
+    public void handleDlt(
+        @Payload String message,
+        @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
+        @Header(value = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String exceptionMessage
+    ) {
+        log.error("Production event exhausted retries: topic={}, error={}, payloadHash={}, payloadLength={}",
+            topic, exceptionMessage, message == null ? 0 : message.hashCode(), message == null ? 0 : message.length());
     }
 
     private String requireString(Map<String, Object> eventData, String field) {
