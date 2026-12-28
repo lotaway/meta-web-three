@@ -158,6 +158,30 @@ const getRiskLevelTagType = (level: string): 'success' | 'warning' | 'danger' | 
   return map[level] || 'info'
 }
 
+const getRiskLevelText = (level?: string) => {
+  const labels: Record<string, string> = {
+    HIGH: t('riskControl.levelHigh'),
+    MEDIUM: t('riskControl.levelMedium'),
+    LOW: t('riskControl.levelLow')
+  }
+  return labels[level ?? ''] ?? t('common.unknown')
+}
+
+const getDecisionText = (decision?: string) => {
+  const labels: Record<string, string> = {
+    PASS: t('riskControl.decisionPass'),
+    REVIEW: t('riskControl.decisionReview'),
+    REJECT: t('riskControl.decisionReject')
+  }
+  return labels[decision ?? ''] ?? t('common.unknown')
+}
+
+const getStatusText = (status?: number) => {
+  if (status === 1) return t('riskControl.processed')
+  if (status === 2) return t('riskControl.ignored')
+  return t('riskControl.pending')
+}
+
 const getDecisionTagType = (decision: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
     PASS: 'success',
@@ -193,7 +217,7 @@ onBeforeUnmount(() => {
             <el-card class="stat-card">
               <div class="stat-content">
                 <div class="stat-value">{{ statistics.total }}</div>
-                <div class="stat-label">Total Events</div>
+                <div class="stat-label">{{ t('riskControl.totalEvents') }}</div>
               </div>
             </el-card>
           </el-col>
@@ -202,7 +226,7 @@ onBeforeUnmount(() => {
               <div class="stat-content">
                 <el-icon><Warning /></el-icon>
                 <div class="stat-value">{{ statistics.high }}</div>
-                <div class="stat-label">High Risk</div>
+                <div class="stat-label">{{ t('riskControl.highRisk') }}</div>
               </div>
             </el-card>
           </el-col>
@@ -210,7 +234,7 @@ onBeforeUnmount(() => {
             <el-card class="stat-card medium">
               <div class="stat-content">
                 <div class="stat-value">{{ statistics.medium }}</div>
-                <div class="stat-label">Medium Risk</div>
+                <div class="stat-label">{{ t('riskControl.mediumRisk') }}</div>
               </div>
             </el-card>
           </el-col>
@@ -218,7 +242,7 @@ onBeforeUnmount(() => {
             <el-card class="stat-card review">
               <div class="stat-content">
                 <div class="stat-value">{{ statistics.reviewPending }}</div>
-                <div class="stat-label">Pending Review</div>
+                <div class="stat-label">{{ t('riskControl.pendingReview') }}</div>
               </div>
             </el-card>
           </el-col>
@@ -254,28 +278,28 @@ onBeforeUnmount(() => {
         <el-card class="table-card">
           <el-table :data="eventList" v-loading="loading" stripe>
             <el-table-column prop="eventId"  :label="t('riskControl.eventId')" width="180" />
-            <el-table-column prop="userId" label="User ID" width="120" />
-            <el-table-column prop="scene" label="Scene" width="100" />
+            <el-table-column prop="userId"  :label="t('riskControl.userId')" width="120" />
+            <el-table-column prop="scene"  :label="t('riskControl.scene')" width="100" />
             <el-table-column prop="eventType"  :label="t('riskControl.eventType')" width="120" />
             <el-table-column prop="riskScore"  :label="t('riskControl.score')" width="80" />
-            <el-table-column prop="riskLevel" label="Risk Level" width="100">
+            <el-table-column prop="riskLevel"  :label="t('riskControl.riskLevel')" width="100">
               <template #default="{ row }">
                 <el-tag :type="getRiskLevelTagType(row.riskLevel)">
-                  {{ row.riskLevel }}
+                  {{ getRiskLevelText(row.riskLevel) }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="decision" label="Decision" width="100">
+            <el-table-column prop="decision"  :label="t('riskControl.decision')" width="100">
               <template #default="{ row }">
                 <el-tag :type="getDecisionTagType(row.decision)">
-                  {{ row.decision }}
+                  {{ getDecisionText(row.decision) }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="status"  :label="t('riskControl.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="row.status === 1 ? 'success' : row.status === 2 ? 'info' : 'warning'">
-                  {{ row.status === 1 ? t('riskControl.processed') : row.status === 2 ? t('riskControl.ignored') : t('riskControl.pending') }}
+                  {{ getStatusText(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -307,24 +331,24 @@ onBeforeUnmount(() => {
 
     <el-dialog v-model="eventDialogVisible"  :title="t('riskControl.eventDetails')" width="min(600px, calc(100vw - 32px))">
       <el-descriptions v-if="eventDetail" :column="2" border>
-        <el-descriptions-item label="Event ID">{{ eventDetail?.eventId }}</el-descriptions-item>
-        <el-descriptions-item label="User ID">{{ eventDetail?.userId }}</el-descriptions-item>
-        <el-descriptions-item label="Scene">{{ eventDetail?.scene }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('riskControl.eventId')">{{ eventDetail?.eventId }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('riskControl.userId')">{{ eventDetail?.userId }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('riskControl.scene')">{{ eventDetail?.scene }}</el-descriptions-item>
         <el-descriptions-item  :label="t('riskControl.eventType')">{{ eventDetail?.eventType }}</el-descriptions-item>
         <el-descriptions-item  :label="t('riskControl.score')">{{ eventDetail?.riskScore }}</el-descriptions-item>
-        <el-descriptions-item label="Risk Level">
+        <el-descriptions-item  :label="t('riskControl.riskLevel')">
           <el-tag :type="getRiskLevelTagType(eventDetail?.riskLevel ?? '')">
-            {{ eventDetail?.riskLevel }}
+            {{ getRiskLevelText(eventDetail?.riskLevel) }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="Decision">
+        <el-descriptions-item  :label="t('riskControl.decision')">
           <el-tag :type="getDecisionTagType(eventDetail?.decision ?? '')">
-            {{ eventDetail?.decision }}
+            {{ getDecisionText(eventDetail?.decision) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item  :label="t('riskControl.description')" :span="2">{{ eventDetail?.description }}</el-descriptions-item>
         <el-descriptions-item  :label="t('riskControl.details')" :span="2">{{ eventDetail?.details }}</el-descriptions-item>
-        <el-descriptions-item label="Create Time">{{ formatTime(eventDetail?.createTime ?? 0) }}</el-descriptions-item>
+        <el-descriptions-item  :label="t('riskControl.createTime')">{{ formatTime(eventDetail?.createTime ?? 0) }}</el-descriptions-item>
         <el-descriptions-item  :label="t('riskControl.updateTime')">{{ formatTime(eventDetail?.updateTime ?? 0) }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
