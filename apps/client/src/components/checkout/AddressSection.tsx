@@ -8,6 +8,7 @@ interface AddressSectionProps {
   selectedAddress: MemberAddress | null
   colors: typeof Colors.light
   onPress: () => void
+  selectAddressLabel: string
 }
 
 function AddressTopRow({ address, colors }: {
@@ -38,30 +39,30 @@ function SelectedAddressContent({ address, colors }: {
   )
 }
 
-function EmptyAddressContent({ colors }: { colors: typeof Colors.light }) {
+function EmptyAddressContent({ colors, label }: { colors: typeof Colors.light; label: string }) {
   return (
     <View style={styles.addressContent}>
       <IconSymbol name="location" size={24} color={colors.fontColorDisabled} />
       <Text style={[styles.addressPlaceholder, { color: colors.fontColorDisabled }]}>
-        请选择收货地址
+        {label}
       </Text>
       <IconSymbol name="chevron.right" size={20} color={colors.fontColorDisabled} />
     </View>
   )
 }
 
-export default function AddressSection({ selectedAddress, colors, onPress }: AddressSectionProps) {
+export default function AddressSection({ selectedAddress, colors, onPress, selectAddressLabel }: AddressSectionProps) {
   return (
     <TouchableOpacity
       style={[styles.addressSection, { backgroundColor: colors.background }]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={selectedAddress ? `${selectedAddress.name}, ${selectedAddress.phoneNumber}, ${selectedAddress.province} ${selectedAddress.city} ${selectedAddress.region} ${selectedAddress.detailAddress}` : '请选择收货地址'}
+      accessibilityLabel={selectedAddress ? `${selectedAddress.name}, ${selectedAddress.phoneNumber}, ${selectedAddress.province} ${selectedAddress.city} ${selectedAddress.region} ${selectedAddress.detailAddress}` : selectAddressLabel}
     >
       {selectedAddress ? (
         <SelectedAddressContent address={selectedAddress} colors={colors} />
       ) : (
-        <EmptyAddressContent colors={colors} />
+        <EmptyAddressContent colors={colors} label={selectAddressLabel} />
       )}
     </TouchableOpacity>
   )
