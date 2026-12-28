@@ -2,27 +2,28 @@ package com.metawebthree.warehouse.infrastructure.event;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.event.BaseEvent;
+import com.metawebthree.event.EventType;
+import com.metawebthree.event.domain.InboundOrderCompletedEvent;
+import com.metawebthree.event.domain.InboundOrderCreatedEvent;
+import com.metawebthree.event.domain.WarehouseCreatedEvent;
+import com.metawebthree.event.domain.WarehouseStockInEvent;
+import com.metawebthree.event.domain.WarehouseStockOutEvent;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.time.Instant;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Warehouse domain event publisher using Kafka.
- */
 @Slf4j
 @Component
 public class WarehouseDomainEventPublisher {
 
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
-
-    @Value("${event.kafka.topic.prefix:warehouse.}")
-    private String topicPrefix;
 
     public WarehouseDomainEventPublisher(KafkaTemplate<String, String> kafkaTemplate,
                                           ObjectMapper objectMapper) {
@@ -31,59 +32,85 @@ public class WarehouseDomainEventPublisher {
     }
 
     public void publishCreated(Long warehouseId, String warehouseCode, String name) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("warehouseId", warehouseId);
-        data.put("warehouseCode", warehouseCode);
-        data.put("name", name);
-        publish("warehouse.created", data);
+        WarehouseCreatedEvent event = WarehouseCreatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.WAREHOUSE_CREATED)
+            .timestamp(Instant.now())
+            .warehouseId(warehouseId)
+            .warehouseCode(warehouseCode)
+            .name(name)
+            .build();
+        publish(event, warehouseId == null ? null : warehouseId.toString());
     }
 
     public void publishStockIn(Long warehouseId, String skuCode, Integer quantity, String orderNo) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("warehouseId", warehouseId);
-        data.put("skuCode", skuCode);
-        data.put("quantity", quantity);
-        data.put("orderNo", orderNo);
-        publish("warehouse.stock.in", data);
+        WarehouseStockInEvent event = WarehouseStockInEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.WAREHOUSE_STOCK_IN)
+            .timestamp(Instant.now())
+            .warehouseId(warehouseId)
+            .skuCode(skuCode)
+            .quantity(quantity)
+            .orderNo(orderNo)
+            .build();
+        publish(event, warehouseId == null ? orderNo : warehouseId.toString());
     }
 
     public void publishStockOut(Long warehouseId, String skuCode, Integer quantity, String orderNo) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("warehouseId", warehouseId);
-        data.put("skuCode", skuCode);
-        data.put("quantity", quantity);
-        data.put("orderNo", orderNo);
-        publish("warehouse.stock.out", data);
+        WarehouseStockOutEvent event = WarehouseStockOutEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.WAREHOUSE_STOCK_OUT)
+            .timestamp(Instant.now())
+            .warehouseId(warehouseId)
+            .skuCode(skuCode)
+            .quantity(quantity)
+            .orderNo(orderNo)
+            .build();
+        publish(event, warehouseId == null ? orderNo : warehouseId.toString());
     }
 
     public void publishInboundOrderCreated(String orderNo, Long warehouseId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("orderNo", orderNo);
-        data.put("warehouseId", warehouseId);
-        publish("inbound.order.created", data);
+        InboundOrderCreatedEvent event = InboundOrderCreatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.INBOUND_ORDER_CREATED)
+            .timestamp(Instant.now())
+            .orderNo(orderNo)
+            .warehouseId(warehouseId)
+            .build();
+        publish(event, orderNo);
     }
 
     public void publishInboundOrderCompleted(String orderNo) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("orderNo", orderNo);
-        publish("inbound.order.completed", data);
+        InboundOrderCompletedEvent event = InboundOrderCompletedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.INBOUND_ORDER_COMPLETED)
+            .timestamp(Instant.now())
+            .orderNo(orderNo)
+            .build();
+        publish(event, orderNo);
     }
 
-    private void publish(String eventType, Map<String, Object> data) {
-        String topic = topicPrefix + eventType;
+    private void publish(BaseEvent event, String aggregateKey) {
+        String topic = event.getEventType().getTopic();
+        String key = aggregateKey == null || aggregateKey.isBlank() ? event.getEventId() : aggregateKey;
         try {
-            String message = objectMapper.writeValueAsString(data);
-            String key = data.get("warehouseId") != null ? data.get("warehouseId").toString() : null;
-            CompletableFuture<?> future = kafkaTemplate.send(topic, key, message);
-            future.whenComplete((result, ex) -> {
-                if (ex != null) {
-                    log.error("Failed to publish event: topic={}, key={}", topic, key, ex);
-                } else {
-                    log.debug("Event published: topic={}, key={}", topic, key);
-                }
-            });
-        } catch (JsonProcessingException e) {
-            log.error("Failed to serialize event data: topic={}", topic, e);
+            String message = objectMapper.writeValueAsString(event);
+            CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, message);
+            future.whenComplete((result, error) -> logSendResult(topic, event, result, error));
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Failed to serialize warehouse event: " + topic, error);
         }
+    }
+
+    private void logSendResult(String topic, BaseEvent event,
+                               SendResult<String, String> result, Throwable error) {
+        if (error != null) {
+            log.error("Failed to publish warehouse event: topic={}, eventId={}",
+                topic, event.getEventId(), error);
+            return;
+        }
+        log.debug("Warehouse event published: topic={}, eventId={}, partition={}, offset={}",
+            topic, event.getEventId(), result.getRecordMetadata().partition(),
+            result.getRecordMetadata().offset());
     }
 }
