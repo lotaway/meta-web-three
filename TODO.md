@@ -498,6 +498,10 @@
   - 已修复（gateway）：API Key 验证 Dubbo RPC 不可用时不再返回 null 并伪装成 401 凭据错误，改为 HTTP 503；明确区分服务不可用与 API Key/Secret 无效。
   - 已修复（gateway）：CategoryClient 和 InventoryClient 的 Dubbo 查询失败不再返回空 map/list/connection 伪装成无数据，改为抛出带原始 cause 的 `BusinessException(SYSTEM_ERROR)`，与 UserClient、OrderClient、ProductClient 的错误传播行为保持一致。
   - 已修复（common/data-pipeline）：LogQueryService 在 RocksDB 打开、查询或统计失败时不再返回空列表/零统计，启用功能后初始化失败会直接终止启动；LineageRepository 的节点/边/列血缘读写和 JSON 序列化/反序列化失败不再吞异常或返回空数据，统一保留原始 cause 并向调用方抛出。
+- 已修复（inventory/order event）：消费端改用共享 `OrderCreatedEvent` DTO，按 `skuId` 而不是 `productId` 预占库存；验证 eventType/eventId/orderId/items/SKU/数量，任一预占失败均抛出异常并触发 3 次 Kafka 重试及 DLT。ProcessedEventStore 改为先查询处理状态、完成所有幂等库存操作后再登记 eventId，避免失败事件提前标记导致永久丢失；日志不再输出原始 payload。
+- 已修复（logistics/finance event）：物流发布端统一补充 eventId/eventType/timestamp，运费缺失不再伪装为零，序列化失败向调用方传播；结算监听端校验物流单号、订单号、承运商和运费，不再使用 carrierId=1、Unknown Carrier 等伪默认值，处理失败传播并配置 3 次重试及 DLT，日志不再输出完整 payload。
+- 遗留（data-pipeline/Kafka）：`OrderEventConsumer.processSingleEvent` 仍捕获异常后只记录日志，导致失败记录随整个 batch 被 ACK；不能直接改为抛异常，因为 ClickHouse 当前使用普通 MergeTree 且批量部分成功后重投可能产生重复分析记录。需先确定按 eventId 的可靠去重/批次写入方案，再调整 ACK 与重试语义。
+
   - 已修复：demo profile 的数字孪生种子初始化不再捕获异常后跳过步骤；每个初始化步骤失败时抛出带步骤名称和原始 cause 的 `IllegalStateException`，使 CommandLineRunner 启动失败并保留完整异常链。
 - 已补齐：demo 种子初始化为车间、产线、设备、告警四个步骤记录开始/完成/失败日志和耗时；失败日志保留完整堆栈，且仍 fail-fast 终止启动。
   - 已完成设计评估：demo seed 只应对明确的瞬时数据库异常重试；命令服务步骤可能包含多次持久化和事件发布，整步盲目重试可能重复发布事件或覆盖已存在数据。当前保留非瞬时异常 fail-fast 并终止 demo 启动，避免在部分初始化后继续提供不完整演示环境；待把各步骤改成可重复执行且明确区分 DEMO/REAL 数据后，再在持久化边界增加有界瞬时重试。测试任务：现有 `DigitalTwinDevDataInitializerTest` 仍断言异常被吞掉并继续启动，与当前 fail-fast 实现相反；在最终测试阶段修正测试契约并补充瞬时/非瞬时异常分类测试。
