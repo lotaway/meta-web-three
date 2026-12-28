@@ -5,13 +5,20 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { commentApi } from '@/api/generated';
 
+type ProductComment = NonNullable<Awaited<ReturnType<typeof commentApi.listCommentsByProduct>>['data']>[number]
+type AppColors = typeof Colors.light
+
 interface CommentPreviewProps {
-  productId: number;
-  productName: string;
-  colors: any;
+  productId: number
+  productName: string
+  colors: AppColors
 }
 
-async function fetchComments(productId: number, setComments: (comments: any[]) => void, setLoading: (loading: boolean) => void) {
+async function fetchComments(
+  productId: number,
+  setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>
+) {
   try {
     const response = await commentApi.listCommentsByProduct({ productId });
     if (response.data && Array.isArray(response.data)) {
@@ -25,7 +32,7 @@ async function fetchComments(productId: number, setComments: (comments: any[]) =
   }
 }
 
-function CommentHeader({ countText, themeColors }: { countText: string; themeColors: any }) {
+function CommentHeader({ countText, themeColors }: { countText: string; themeColors: AppColors }) {
   return (
     <View style={styles.commentHeader}>
       <Text style={[styles.commentTitle, { color: themeColors.fontColorDark }]}>商品评价</Text>
@@ -34,12 +41,12 @@ function CommentHeader({ countText, themeColors }: { countText: string; themeCol
   );
 }
 
-function EmptyComments({ themeColors }: { themeColors: any }) {
+function EmptyComments({ themeColors }: { themeColors: AppColors }) {
   return (
     <View style={[styles.commentSection, { backgroundColor: '#fff' }]}>
       <CommentHeader countText="暂无评价" themeColors={themeColors} />
       <View style={styles.commentEmpty}>
-        <IconSymbol name={'chatbubble' as any} size={40} color={themeColors.fontColorDisabled} />
+        <IconSymbol name="chatbubble" size={40} color={themeColors.fontColorDisabled} />
         <Text style={[styles.commentEmptyText, { color: themeColors.fontColorDisabled }]}>
           暂无用户评价
         </Text>
@@ -48,7 +55,7 @@ function EmptyComments({ themeColors }: { themeColors: any }) {
   );
 }
 
-function CommentStars({ star, themeColors }: { star: number; themeColors: any }) {
+function CommentStars({ star, themeColors }: { star: number; themeColors: AppColors }) {
   return (
     <View style={styles.commentStars}>
       {[1, 2, 3, 4, 5].map((starValue) => (
@@ -63,7 +70,7 @@ function CommentStars({ star, themeColors }: { star: number; themeColors: any })
   );
 }
 
-function CommentUserRow({ comment, themeColors }: { comment: any; themeColors: any }) {
+function CommentUserRow({ comment, themeColors }: { comment: ProductComment; themeColors: AppColors }) {
   return (
     <View style={styles.commentUserRow}>
       <View style={[styles.commentAvatar, { backgroundColor: themeColors.primary }]}>
@@ -81,7 +88,7 @@ function CommentUserRow({ comment, themeColors }: { comment: any; themeColors: a
   );
 }
 
-function CommentItem({ comment, themeColors }: { comment: any; themeColors: any }) {
+function CommentItem({ comment, themeColors }: { comment: ProductComment; themeColors: AppColors }) {
   return (
     <View style={styles.commentItem}>
       <CommentUserRow comment={comment} themeColors={themeColors} />
@@ -98,7 +105,7 @@ function CommentItem({ comment, themeColors }: { comment: any; themeColors: any 
 }
 
 export function CommentPreview({ productId, productName, colors }: CommentPreviewProps) {
-  const [comments, setComments] = useState<any[]>([]);
+  const [comments, setComments] = useState<ProductComment[]>([]);
   const [loading, setLoading] = useState(true);
   const colorScheme = useColorScheme() ?? 'light';
   const themeColors = Colors[colorScheme];

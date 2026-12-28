@@ -28,6 +28,9 @@ const MAPPING = {
   bell: 'notifications',
   'bell.fill': 'notifications-active',
   'bell.slash': 'notifications-off',
+  chatbubble: 'chat-bubble-outline',
+  'star.fill': 'star',
+  star: 'star-border',
 } as IconMapping;
 
 export function IconSymbol({
