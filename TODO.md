@@ -194,6 +194,7 @@
 - 已重构（client/product-detail）：商品详情页的商品模型、主题颜色、HTML 内容、SKU 选择回调、秒杀信息及容器状态改用明确类型；移除详情页多处 `any` props 与状态断言，秒杀结算参数要求有效的 FlashInfo。
 - 已修复（client/product-detail）：秒杀商品接口响应增加运行时结构校验、HTTP 状态检查和路由 ID 归一化；商品切换时清空旧秒杀信息，并忽略已失效请求的迟到结果。
 - 已清理（client/product-detail）：加入购物车 payload 使用 `addItem` 参数类型的 `satisfies` 校验，移除最后一处 `as any`；SKU 选项直接使用当前明确的默认数据，不再通过类型断言读取 `ProductDetailVM` 未声明的 `specs/skus` 字段。本轮修改未执行构建或测试。
+- 已清理（client/recommendations）：移除 RelatedProducts 未使用的 productId/colors props 及调用参数，组件接口仅保留实际参与推荐查询的 userId/scene。
 - 已清理（client/errors）：登录、注册、密码重置和订单评价提交的异常捕获由 `any` 收窄为 `unknown`，只在 `instanceof Error` 后读取 message。
 - 已修复（client/icons）：登录页不再通过 `as any` 使用 IconSymbol 未支持的 `logo.wechat` 名称，改用已注册的消息图标；首页分类图标数组显式使用 `IconSymbolName`，移除图标强制断言。
 - 已继续清理（client/order/profile/refund）：订单地址和个人统计组件的主题颜色参数改为应用颜色类型，移除个人统计组件未使用的主题状态；退款历史列表及其子组件改用明确记录类型，移除 `any[]/any`。
