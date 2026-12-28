@@ -121,6 +121,7 @@ const runEquipmentAction = async (
   errorMessage: string,
   confirmMessage?: string
 ) => {
+  if (disposed) return
   const id = getEquipmentId()
   if (!id) return
   if (confirmMessage) {
