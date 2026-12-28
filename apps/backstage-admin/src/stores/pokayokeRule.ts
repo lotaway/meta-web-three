@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { t } from '@/locales'
 import type {
   PokayokeRule,
   RuleStatus,
@@ -25,36 +26,48 @@ export const usePokayokeRuleStore = defineStore('pokayokeRule', () => {
   const currentRule = ref<PokayokeRule | null>(null)
   const loading = ref(false)
   const total = ref(0)
+  let listRequestId = 0
+  let detailRequestId = 0
 
   async function fetchRules(params?: { status?: RuleStatus; ruleType?: RuleType }) {
+    const requestId = ++listRequestId
     loading.value = true
     try {
       const res = await getRuleListAPI(params)
+      if (requestId !== listRequestId) return
       const data = res.data
       rules.value = data || []
       total.value = data?.length || 0
-    } catch (error) {
-      ElMessage.error('Failed to fetch rules')
-      rules.value = []
-      total.value = 0
+    } catch (error: unknown) {
+      if (requestId === listRequestId) {
+        console.error('Failed to fetch poka-yoke rules:', error)
+        ElMessage.error(t('common.queryFailed'))
+        rules.value = []
+        total.value = 0
+      }
     } finally {
-      loading.value = false
+      if (requestId === listRequestId) loading.value = false
     }
   }
 
   async function fetchRuleById(id: number) {
+    const requestId = ++detailRequestId
     loading.value = true
     try {
       const res = await getRuleByIdAPI(id)
+      if (requestId !== detailRequestId) return null
       const data = res.data
       currentRule.value = data
       return data
-    } catch (error) {
-      ElMessage.error('Failed to fetch rule')
-      currentRule.value = null
+    } catch (error: unknown) {
+      if (requestId === detailRequestId) {
+        console.error('Failed to fetch poka-yoke rule detail:', error)
+        ElMessage.error(t('common.queryFailed'))
+        currentRule.value = null
+      }
       return null
     } finally {
-      loading.value = false
+      if (requestId === detailRequestId) loading.value = false
     }
   }
 
