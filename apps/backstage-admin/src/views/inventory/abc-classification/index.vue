@@ -24,13 +24,10 @@ const totalValue = computed(() => {
 const getList = async () => {
   listLoading.value = true
   try {
-    const params: Record<string, any> = {
-      periodDays: periodDays.value
-    }
-    if (warehouseId.value) {
-      params.warehouseId = warehouseId.value
-    }
-    const response = await classifyInventoryAPI(params)
+    const response = await classifyInventoryAPI({
+      periodDays: periodDays.value,
+      warehouseId: warehouseId.value || undefined,
+    })
     listLoading.value = false
     list.value = response.data || []
   } catch (error) {

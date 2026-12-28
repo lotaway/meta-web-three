@@ -2,6 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { Search, View, Check, Close, ChatLineRound } from '@element-plus/icons-vue'
 import {
   getReviewListAPI,
@@ -61,9 +62,9 @@ const fetchList = async () => {
     listLoading.value = false
     list.value = response.data || []
     total.value = response.data?.length || 0
-  } catch (error: any) {
+  } catch (error: unknown) {
     listLoading.value = false
-    ElMessage.error(error.message || 'Failed to fetch reviews')
+    ElMessage.error(getErrorMessage(error, 'Failed to fetch reviews'))
   }
 }
 
@@ -87,9 +88,9 @@ const handleView = async (row: Review) => {
     const response = await getReviewByIdAPI(row.id!)
     viewLoading.value = false
     currentReview.value = response.data || {}
-  } catch (error: any) {
+  } catch (error: unknown) {
     viewLoading.value = false
-    ElMessage.error(error.message || 'Failed to fetch review details')
+    ElMessage.error(getErrorMessage(error, 'Failed to fetch review details'))
   }
 }
 
@@ -103,9 +104,9 @@ const handleApprove = async (row: Review) => {
     await approveReviewAPI(row.id!)
     ElMessage.success('Review approved')
     fetchList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Failed to approve review')
+      ElMessage.error(getErrorMessage(error, 'Failed to approve review'))
     }
   }
 }
@@ -120,9 +121,9 @@ const handleReject = async (row: Review) => {
     await rejectReviewAPI(row.id!)
     ElMessage.success('Review rejected')
     fetchList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Failed to reject review')
+      ElMessage.error(getErrorMessage(error, 'Failed to reject review'))
     }
   }
 }
@@ -149,8 +150,8 @@ const submitReply = async () => {
     ElMessage.success('Reply submitted')
     replyDialogVisible.value = false
     fetchList()
-  } catch (error: any) {
-    ElMessage.error(error.message || 'Failed to submit reply')
+  } catch (error: unknown) {
+    ElMessage.error(getErrorMessage(error, 'Failed to submit reply'))
   } finally {
     replyLoading.value = false
   }

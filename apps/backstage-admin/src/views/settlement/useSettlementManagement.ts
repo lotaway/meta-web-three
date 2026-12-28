@@ -171,7 +171,7 @@ const handleProcess = async (row: SettlementOrder | null) => {
     await processSettlementAPI(row.id)
     ElMessage.success(t('common.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to process settlement:', error)
       ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
@@ -190,7 +190,7 @@ const handleComplete = async (row: SettlementOrder | null) => {
     await completeSettlementAPI(row.id)
     ElMessage.success(t('common.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to complete settlement:', error)
       ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
@@ -210,7 +210,7 @@ const handleFail = async (row: SettlementOrder | null) => {
     await failSettlementAPI(row.id, reason)
     ElMessage.success(t('common.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to fail settlement:', error)
       ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
@@ -229,7 +229,7 @@ const handleCancel = async (row: SettlementOrder | null) => {
     await cancelSettlementAPI(row.id)
     ElMessage.success(t('common.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to cancel settlement:', error)
       ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
@@ -249,7 +249,7 @@ const handleRefund = async (row: SettlementOrder | null) => {
     await refundSettlementAPI(row.id, parseFloat(amount))
     ElMessage.success(t('common.operationSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to refund settlement:', error)
       ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
