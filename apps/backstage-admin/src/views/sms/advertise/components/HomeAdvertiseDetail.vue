@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import SingleUpload from '@/components/Upload/singleUpload.vue'
@@ -30,15 +30,22 @@ const defaultHomeAdvertise: SmsHomeAdvertise = {
   sort: 0
 }
 // Define carousel ad object
-const homeAdvertise = ref<SmsHomeAdvertise>(Object.assign({}, defaultHomeAdvertise))
+const homeAdvertise = ref<SmsHomeAdvertise>({ ...defaultHomeAdvertise })
+const advertiseId = computed(() => {
+  const value = route.query.id
+  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+})
+let disposed = false
 // Carousel ad position
-const typeOptions = ref([
+const typeOptions = computed(() => [
   {
-    label: 'PC首页轮播',
+    label: t('promotion.adTypePcHome'),
     value: 0
   },
   {
-    label: 'APP首页轮播',
+    label: t('promotion.adTypeAppHome'),
     value: 1
   }
 ])
@@ -47,67 +54,99 @@ const homeAdvertiseFrom = ref<FormInstance>()
 // Carousel ad form validation rules
 const rules = reactive<FormRules<SmsHomeAdvertise>>({
   name: [
-    { required: true, message: '请输入广告名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('promotion.adNameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('promotion.adNameLength'), trigger: 'blur' }
   ],
   url: [
-    { required: true, message: '请输入广告链接', trigger: 'blur' }
+    { required: true, message: t('promotion.adLinkRequired'), trigger: 'blur' }
   ],
   startTime: [
-    { required: true, message: '请选择开始时间', trigger: 'blur' }
+    { required: true, message: t('promotion.adStartTimeRequired'), trigger: 'blur' }
   ],
   endTime: [
-    { required: true, message: '请选择到期时间', trigger: 'blur' }
+    { required: true, message: t('promotion.adEndTimeRequired'), trigger: 'blur' }
   ],
   pic: [
-    { required: true, message: '请选择广告图片', trigger: 'blur' }
+    { required: true, message: t('promotion.adImageRequired'), trigger: 'blur' }
   ]
 })
 
 // Fetch data on page load
 onMounted(async () => {
-  if (props.isEdit) {
-    const res = await getHomeAdvertiseByIdAPI(Number(route.query.id))
-    homeAdvertise.value = res.data
-  } else {
-    homeAdvertise.value = Object.assign({}, defaultHomeAdvertise)
+  if (!props.isEdit) {
+    homeAdvertise.value = { ...defaultHomeAdvertise }
+    return
   }
+  const id = advertiseId.value
+  if (!id) {
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+    return
+  }
+  try {
+    const res = await getHomeAdvertiseByIdAPI(id)
+    if (!disposed) homeAdvertise.value = res.data
+  } catch (error: unknown) {
+    if (!disposed) {
+      console.error('Failed to load home advertisement:', error)
+      ElMessage.error(t('message.operationFailed'))
+      router.back()
+    }
+  }
+})
+
+onBeforeUnmount(() => {
+  disposed = true
 })
 
 const saveHomeAdvertise = async () => {
   if (props.isEdit) {
-    await homeAdvertiseUpdateAPI(Number(route.query.id), homeAdvertise.value)
-    homeAdvertiseFrom.value!.resetFields()
-    return '修改成功'
+    const id = advertiseId.value
+    if (!id) throw new Error(t('message.operationFailed'))
+    await homeAdvertiseUpdateAPI(id, homeAdvertise.value)
+    homeAdvertiseFrom.value?.resetFields()
+    return t('message.modifySuccess')
   }
   await homeAdvertiseCreateAPI(homeAdvertise.value)
-  homeAdvertiseFrom.value!.resetFields()
-  homeAdvertise.value = Object.assign({}, defaultHomeAdvertise)
-  return '提交成功'
+  homeAdvertiseFrom.value?.resetFields()
+  homeAdvertise.value = { ...defaultHomeAdvertise }
+  return t('message.createSuccess')
 }
 
 // Submit form
 const onSubmit = async () => {
-  homeAdvertiseFrom.value!.validate(async (valid) => {
-    if (!valid) {
-      ElMessage({ message: '验证失败', type: 'error', duration: 1000 })
-      return
-    }
+  if (!homeAdvertiseFrom.value) return
+  const valid = await homeAdvertiseFrom.value.validate().catch(() => false)
+  if (!valid) {
+    ElMessage.error(t('promotion.validationFailed'))
+    return
+  }
+  try {
     await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    ElMessage({ message: await saveHomeAdvertise(), type: 'success', duration: 1000 })
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm advertisement submission:', error)
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  try {
+    ElMessage.success(await saveHomeAdvertise())
     if (props.isEdit) router.back()
-  })
+  } catch (error: unknown) {
+    console.error('Failed to save home advertisement:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 // Reset form
 const resetForm = () => {
   if (homeAdvertiseFrom.value) {
     homeAdvertiseFrom.value.resetFields()
-    homeAdvertise.value = Object.assign({}, defaultHomeAdvertise)
+    homeAdvertise.value = { ...defaultHomeAdvertise }
   }
 }
 </script>
