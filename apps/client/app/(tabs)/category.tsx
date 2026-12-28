@@ -44,7 +44,7 @@ function PrimaryCategoryItem({ category, selectedId, colors, onSelect }: {
   );
 }
 
-function SecondaryCategoryItem({ subCategory, colors, itemWidth, imageSize }: { subCategory: CategoryVM; colors: AppColors; itemWidth: string; imageSize: number }) {
+function SecondaryCategoryItem({ subCategory, colors, itemWidth, imageSize }: { subCategory: CategoryVM; colors: AppColors; itemWidth: `${number}%`; imageSize: number }) {
   return (
     <TouchableOpacity
       key={subCategory.id}
@@ -73,7 +73,7 @@ function PrimaryCategoryList({ primaryCategories, selectedMainCategoryId, colors
 
 function SecondaryCategoryList({ secondaryCategories, colors, screenWidth }: { secondaryCategories: CategoryVM[]; colors: AppColors; screenWidth: number }) {
   const columns = screenWidth < 360 ? 2 : screenWidth < 600 ? 3 : 4
-  const itemWidth = `${100 / columns}%`
+  const itemWidth = `${100 / columns}%` as `${number}%`
   const imageSize = Math.min(70, Math.max(40, Math.floor((screenWidth - 100) / columns - 16)))
   return (
     <ScrollView style={styles.rightAside} showsVerticalScrollIndicator={false}>
