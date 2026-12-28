@@ -85,9 +85,9 @@ const initOptions = {
   plugins: props.plugins,
   toolbar: props.toolbar,
   placeholder: props.placeholder,
-  branding: false, // Hide the TinyMCE brand logo.
-  resize: true, // Allow manual resizing.
-  elementpath: false, // Hide the element path in the status bar.
+  branding: false,
+  resize: true,
+  elementpath: false,
   content_style: `
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
