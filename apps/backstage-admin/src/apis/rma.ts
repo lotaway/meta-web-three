@@ -59,6 +59,7 @@ export interface RmaInspection {
 export interface RmaDisposition {
   id?: number
   rmaId: number
+  dispositionBy?: string
   rmaNo?: string
   dispositionType: string
   refundAmount?: number
