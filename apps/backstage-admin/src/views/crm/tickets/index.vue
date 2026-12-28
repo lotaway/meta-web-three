@@ -56,10 +56,10 @@
         </el-table-column>
         <el-table-column :label="t('common.operations')" width="280" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" type="primary" link @click="openEdit(row as CustomerServiceTicket)">{{ t('common.edit') }}</el-button>
-            <el-button size="small" link @click="openAssign(row as CustomerServiceTicket)">{{ t('crm.ticket.assign') }}</el-button>
-            <el-button v-if="row.status === 'OPEN' || row.status === 'ASSIGNED'" size="small" type="primary" link @click="handleStatusUpdate(row as CustomerServiceTicket, 'IN_PROGRESS')">{{ t('crm.ticket.start') }}</el-button>
-            <el-button v-if="row.status === 'IN_PROGRESS'" size="small" type="success" link @click="openResolve(row as CustomerServiceTicket)">{{ t('crm.ticket.resolve') }}</el-button>
+            <el-button size="small" type="primary" link @click="openEdit(row)">{{ t('common.edit') }}</el-button>
+            <el-button size="small" link @click="openAssign(row)">{{ t('crm.ticket.assign') }}</el-button>
+            <el-button v-if="row.status === 'OPEN' || row.status === 'ASSIGNED'" size="small" type="primary" link @click="handleStatusUpdate(row, 'IN_PROGRESS')">{{ t('crm.ticket.start') }}</el-button>
+            <el-button v-if="row.status === 'IN_PROGRESS'" size="small" type="success" link @click="openResolve(row)">{{ t('crm.ticket.resolve') }}</el-button>
             <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button size="small" type="danger" link>{{ t('common.delete') }}</el-button>
@@ -135,7 +135,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { t } from '@/locales'
 import type { TagType } from '@/types/ui'
 import { ElMessage } from 'element-plus'
@@ -143,6 +143,8 @@ import { listTickets, createTicket, updateTicket, deleteTicket, assignTicket, up
 import type { CustomerServiceTicket } from '@/apis/crm'
 
 const tickets = ref<CustomerServiceTicket[]>([])
+let fetchSequence = 0
+let disposed = false
 const loading = ref(false)
 const total = ref(0)
 const page = ref(1)
@@ -211,16 +213,23 @@ const ticketStatusType = (s: string): TagType => {
 }
 
 const fetchTickets = async () => {
+  const sequence = ++fetchSequence
   loading.value = true
   try {
     const res = await listTickets({ ...queryParams, page: page.value, pageSize: pageSize.value })
+    if (disposed || sequence !== fetchSequence) return
     tickets.value = res.data.records
     total.value = res.data.total
   } catch (error: unknown) {
     console.error('Failed to fetch tickets:', error)
     ElMessage.error(t('message.operationFailed'))
+
+    if (!disposed && sequence === fetchSequence) {
+      console.error('Failed to fetch tickets:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && sequence === fetchSequence) loading.value = false
   }
 }
 
@@ -336,6 +345,10 @@ const handleResolve = async () => {
 }
 
 onMounted(fetchTickets)
+onBeforeUnmount(() => {
+  disposed = true
+  fetchSequence += 1
+})
 </script>
 
 <style scoped>
