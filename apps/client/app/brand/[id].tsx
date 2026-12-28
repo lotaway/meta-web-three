@@ -18,20 +18,22 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { brandApi } from '@/api/generated';
 import { Brand } from '@/src/generated/api/models/Brand';
-import { ProductDTO } from '@/src/generated/api/models/ProductDTO';
+import type { ProductDTO } from '@/src/generated/api/models/ProductDTO';
+import { withRequiredIds, type WithRequiredId } from '@/adapters/requiredId';
 
 type AppColors = typeof Colors.light;
 type AppRouter = ReturnType<typeof useRouter>;
 type Translate = ReturnType<typeof useTranslation>['t'];
+type ProductDTOWithId = WithRequiredId<ProductDTO>;
 
-async function loadBrandDetailData(brandId: number): Promise<{ brand: Brand | null; products: ProductDTO[] | null }> {
+async function loadBrandDetailData(brandId: number): Promise<{ brand: Brand | null; products: ProductDTOWithId[] | null }> {
   const [detailRes, productsRes] = await Promise.all([
     brandApi.details({ id: brandId }),
     brandApi.listProducts1({ id: brandId }),
   ]);
   return {
     brand: detailRes.data ? detailRes.data as Brand : null,
-    products: productsRes.data && Array.isArray(productsRes.data) ? productsRes.data as ProductDTO[] : null,
+    products: Array.isArray(productsRes.data) ? withRequiredIds(productsRes.data) : null,
   };
 }
 
@@ -51,7 +53,7 @@ async function loadBrandDetailFlow(brandId: number, state: BrandDetailState) {
 
 function useBrandDetailState() {
   const [brand, setBrand] = useState<Brand | null>(null);
-  const [products, setProducts] = useState<ProductDTO[]>([]);
+  const [products, setProducts] = useState<ProductDTOWithId[]>([]);
   const [loading, setLoading] = useState(true);
   return { brand, setBrand, products, setProducts, loading, setLoading };
 }
@@ -170,11 +172,11 @@ function BrandStorySection({ brand, colors }: { brand: Brand; colors: AppColors 
   );
 }
 
-function BrandProductCard({ product, colors, navigateToProduct }: { product: ProductDTO; colors: AppColors; navigateToProduct: (id: number) => void }) {
+function BrandProductCard({ product, colors, navigateToProduct }: { product: ProductDTOWithId; colors: AppColors; navigateToProduct: (id: number) => void }) {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 36) / 2;
   return (
-    <TouchableOpacity accessibilityRole="button" style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id!)} activeOpacity={0.7}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id)} activeOpacity={0.7}>
       <Image source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
       <Text style={[styles.productName, { color: colors.text }]} numberOfLines={2}>{product.name}</Text>
       <Text style={styles.productPrice}>¥{product.price}</Text>
@@ -182,7 +184,7 @@ function BrandProductCard({ product, colors, navigateToProduct }: { product: Pro
   );
 }
 
-function RelatedProductsSection({ products, colors, navigateToProduct }: { products: ProductDTO[]; colors: AppColors; navigateToProduct: (id: number) => void }) {
+function RelatedProductsSection({ products, colors, navigateToProduct }: { products: ProductDTOWithId[]; colors: AppColors; navigateToProduct: (id: number) => void }) {
   if (products.length === 0) return null;
   return (
     <>
