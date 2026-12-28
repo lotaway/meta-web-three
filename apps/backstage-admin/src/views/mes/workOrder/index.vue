@@ -89,7 +89,7 @@
 <script setup lang="ts">
 import { Search, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -105,6 +105,8 @@ const router = useRouter()
 const list = ref<WorkOrder[]>([])
 const listLoading = ref(false)
 const total = ref(0)
+let disposed = false
+let listRequestId = 0
 const listQuery = ref({
   workOrderNo: '',
   status: '' as WorkOrderStatus | '',
@@ -134,6 +136,8 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
 }
 
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const params: Record<string, unknown> = {}
@@ -141,12 +145,17 @@ const getList = async () => {
     if (listQuery.value.status) params.status = listQuery.value.status
 
     const response = await getWorkOrderListAPI(params)
-    list.value = response.data || []
-    total.value = list.value.length
-  } catch (error) {
-    ElMessage.error(t('mes.workOrder.loadFailed'))
+    if (!disposed && requestId === listRequestId) {
+      list.value = response.data || []
+      total.value = list.value.length
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load work orders:', error)
+      ElMessage.error(t('mes.workOrder.loadFailed'))
+    }
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -168,22 +177,31 @@ const handleView = (row: WorkOrder) => {
 }
 
 const handleDelete = async (row: WorkOrder) => {
+  if (!row.id) return
   try {
     await ElMessageBox.confirm(
       t('mes.workOrder.confirmDelete'),
       t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
     )
-    await deleteWorkOrderAPI(row.id!)
+    await deleteWorkOrderAPI(row.id)
     ElMessage.success(t('mes.workOrder.deleteSuccess'))
     getList()
-  } catch {
-    // user cancel
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete work order:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
 onMounted(() => {
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 </script>
 
