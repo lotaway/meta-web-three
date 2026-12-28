@@ -96,6 +96,7 @@ const sortDialogData = ref({ sort: 0, id: 0 })
 
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
+  getList()
 };
 
 const handleSearchList = () => {
@@ -226,21 +227,25 @@ const handleEditSort = (index: number, row: SmsHomeNewProduct) => {
 };
 
 const handleUpdateSort = async () => {
+  if (!Number.isSafeInteger(sortDialogData.value.id) || sortDialogData.value.id <= 0) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await homeNewProductUpdateSortByIdAPI(sortDialogData.value);
+    await homeNewProductUpdateSortByIdAPI(sortDialogData.value)
     sortDialogVisible.value = false
-    getList()
-    ElMessage.success({
-      type: 'success',
-      message: t('promotion.updateSuccess')
-    })
-  } catch {
-    ElMessage.info(t('message.cancelled'))
+    await getList()
+    ElMessage.success({ type: 'success', message: t('promotion.updateSuccess') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update home new product sort:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
