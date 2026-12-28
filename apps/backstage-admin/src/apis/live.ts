@@ -7,7 +7,7 @@ export interface LiveRoom {
   roomName: string
   coverImage?: string
   description?: string
-  status: 'PENDING' | 'LIVE' | 'ENDED' | 'CANCELLED'
+  status: 1 | 2
   viewerCount: number
   startTime?: string
   endTime?: string
