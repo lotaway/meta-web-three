@@ -1,6 +1,6 @@
 import React from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
-import { IconSymbol } from '@/components/ui/IconSymbol'
+import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
 
 type PayMethod = 'wechat' | 'alipay' | 'stripe'
@@ -8,12 +8,12 @@ type PayMethod = 'wechat' | 'alipay' | 'stripe'
 interface PayMethodOption {
   id: PayMethod
   name: string
-  icon: string
+  icon: IconSymbolName
 }
 
 const PAY_METHODS: PayMethodOption[] = [
-  { id: 'wechat', name: '微信支付', icon: 'weixin' },
-  { id: 'alipay', name: '支付宝', icon: 'alipay' },
+  { id: 'wechat', name: '微信支付', icon: 'message.fill' },
+  { id: 'alipay', name: '支付宝', icon: 'wallet.pass' },
   { id: 'stripe', name: '银行卡', icon: 'creditcard' },
 ]
 
@@ -45,7 +45,7 @@ function MethodLabel({ method, isSelected, colors }: {
   return (
     <View style={styles.methodLeft}>
       <IconSymbol
-        name={method.icon as any}
+        name={method.icon}
         size={24}
         color={isSelected ? colors.primary : colors.fontColorBase}
       />
