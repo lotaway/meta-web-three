@@ -1,14 +1,13 @@
 package com.metawebthree.invoice.infrastructure.event;
 
-import com.metawebthree.event.BaseEvent;
 import com.metawebthree.event.EventPublisher;
 import com.metawebthree.event.EventType;
+import com.metawebthree.event.domain.InvoiceCreatedEvent;
+import com.metawebthree.event.domain.InvoiceIssuedEvent;
+import com.metawebthree.event.domain.InvoiceVoidedEvent;
+import com.metawebthree.event.domain.InvoiceRedFlushedEvent;
 import org.springframework.stereotype.Component;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 
@@ -70,43 +69,4 @@ public class InvoiceEventPublisher {
         eventPublisher.publish(event, invoiceNo);
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class InvoiceCreatedEvent extends BaseEvent {
-        private String invoiceId;
-        private String invoiceNo;
-        private String customerId;
-        private BigDecimal amount;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class InvoiceIssuedEvent extends BaseEvent {
-        private String invoiceId;
-        private String invoiceNo;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class InvoiceVoidedEvent extends BaseEvent {
-        private String invoiceId;
-        private String invoiceNo;
-        private String reason;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @SuperBuilder
-    public static class InvoiceRedFlushedEvent extends BaseEvent {
-        private String invoiceId;
-        private String invoiceNo;
-        private String reason;
-    }
 }
