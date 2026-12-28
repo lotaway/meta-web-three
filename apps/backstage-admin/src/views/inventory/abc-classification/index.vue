@@ -33,6 +33,7 @@ const getList = async () => {
   } catch (error) {
     listLoading.value = false
     console.error('Failed to load ABC classification:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
