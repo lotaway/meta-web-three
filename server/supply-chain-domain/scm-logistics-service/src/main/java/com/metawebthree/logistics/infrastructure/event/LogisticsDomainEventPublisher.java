@@ -101,13 +101,11 @@ public class LogisticsDomainEventPublisher {
     }
 
     private String eventKey(BaseEvent event) {
-        String key = switch (event) {
-            case LogisticsCreatedEvent created -> created.getTrackingNo();
-            case LogisticsTrackingUpdatedEvent updated -> updated.getTrackingNo();
-            case LogisticsDispatchedEvent dispatched -> dispatched.getTrackingNo();
-            case LogisticsDeliveredEvent delivered -> delivered.getTrackingNo();
-            default -> event.getEventId();
-        };
+        String key = null;
+        if (event instanceof LogisticsCreatedEvent created) key = created.getTrackingNo();
+        if (event instanceof LogisticsTrackingUpdatedEvent updated) key = updated.getTrackingNo();
+        if (event instanceof LogisticsDispatchedEvent dispatched) key = dispatched.getTrackingNo();
+        if (event instanceof LogisticsDeliveredEvent delivered) key = delivered.getTrackingNo();
         return key == null || key.isBlank() ? event.getEventId() : key;
     }
 
