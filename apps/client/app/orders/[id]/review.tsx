@@ -190,7 +190,7 @@ function ReviewHeader({ colors, onBack }: Pick<ReviewViewProps, 'colors' | 'onBa
 function ProductInfoSection({ productPic, productName, colors }: Pick<ReviewViewProps, 'productPic' | 'productName' | 'colors'>) {
   return (
     <View style={[styles.productSection, { backgroundColor: colors.background }]}>
-      <Image source={{ uri: productPic }} style={styles.productImage} />
+      <Image source={{ uri: productPic }} style={styles.productImage} accessibilityLabel={productName} />
       <View style={styles.productInfo}>
         <Text style={[styles.productName, { color: colors.fontColorDark }]} numberOfLines={2}>
           {productName}
