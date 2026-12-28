@@ -4,8 +4,8 @@ import com.metawebthree.common.annotations.RequirePermission;
 import com.metawebthree.common.SupplyChainPermissions;
 import com.metawebthree.procurement.application.ProcurementApplicationService;
 import com.metawebthree.procurement.application.dto.ProcurementOrderDTO;
+import com.metawebthree.procurement.application.dto.ProcurementOrderPageDTO;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 /**
  * 采购管理 REST API
@@ -37,8 +37,8 @@ public class ProcurementController {
     @RequirePermission(SupplyChainPermissions.PROCUREMENT_APPROVE)
     public ProcurementOrderDTO approveOrder(
             @PathVariable String orderNo,
-            @RequestParam String approver) {
-        return procurementService.approveOrder(orderNo, approver);
+            @RequestHeader("X-User-Id") Long approverId) {
+        return procurementService.approveOrder(orderNo, String.valueOf(approverId));
     }
 
     @PostMapping("/orders/{orderNo}/reject")
@@ -51,7 +51,14 @@ public class ProcurementController {
 
     @GetMapping("/orders")
     @RequirePermission(SupplyChainPermissions.PROCUREMENT_READ)
-    public List<ProcurementOrderDTO> listOrders(@RequestParam(required = false) String status) {
-        return procurementService.listOrders(status);
+    public ProcurementOrderPageDTO listOrders(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String orderNo,
+            @RequestParam(required = false) String supplierCode) {
+        int safePageNum = Math.max(pageNum, 1);
+        int safePageSize = Math.min(Math.max(pageSize, 1), 100);
+        return procurementService.pageOrders(safePageNum, safePageSize, status, orderNo, supplierCode);
     }
 }
