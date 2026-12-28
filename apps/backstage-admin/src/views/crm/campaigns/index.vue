@@ -49,10 +49,10 @@
         <el-table-column prop="convertedCustomers" :label="t('crm.campaign.convertedCustomers')" width="100" />
         <el-table-column :label="t('common.operations')" width="240" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" type="primary" link @click="openEdit(row as Campaign)">{{ t('common.edit') }}</el-button>
-            <el-button v-if="row.status === 'PLANNING'" size="small" type="success" link @click="handleStatusChange(row as Campaign, 'ACTIVE')">{{ t('crm.campaign.start') }}</el-button>
-            <el-button v-if="row.status === 'ACTIVE'" size="small" type="warning" link @click="handleStatusChange(row as Campaign, 'PAUSED')">{{ t('crm.campaign.pause') }}</el-button>
-            <el-button v-if="row.status === 'ACTIVE' || row.status === 'PAUSED'" size="small" type="success" link @click="handleStatusChange(row as Campaign, 'COMPLETED')">{{ t('crm.campaign.complete') }}</el-button>
+            <el-button size="small" type="primary" link @click="openEdit(row)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="row.status === 'PLANNING'" size="small" type="success" link @click="handleStatusChange(row, 'ACTIVE')">{{ t('crm.campaign.start') }}</el-button>
+            <el-button v-if="row.status === 'ACTIVE'" size="small" type="warning" link @click="handleStatusChange(row, 'PAUSED')">{{ t('crm.campaign.pause') }}</el-button>
+            <el-button v-if="row.status === 'ACTIVE' || row.status === 'PAUSED'" size="small" type="success" link @click="handleStatusChange(row, 'COMPLETED')">{{ t('crm.campaign.complete') }}</el-button>
             <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button size="small" type="danger" link>{{ t('common.delete') }}</el-button>
@@ -114,7 +114,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { t } from '@/locales'
 import type { TagType } from '@/types/ui'
 import { ElMessage } from 'element-plus'
@@ -122,6 +122,8 @@ import { listCampaigns, createCampaign, updateCampaign, deleteCampaign } from '@
 import type { Campaign } from '@/apis/crm'
 
 const campaigns = ref<Campaign[]>([])
+let fetchSequence = 0
+let disposed = false
 const loading = ref(false)
 const total = ref(0)
 const page = ref(1)
@@ -172,16 +174,23 @@ const campaignStatusType = (s: string): TagType => {
 }
 
 const fetchCampaigns = async () => {
+  const sequence = ++fetchSequence
   loading.value = true
   try {
     const res = await listCampaigns({ ...queryParams, page: page.value, pageSize: pageSize.value })
+    if (disposed || sequence !== fetchSequence) return
     campaigns.value = res.data.records
     total.value = res.data.total
   } catch (error: unknown) {
     console.error('Failed to fetch campaigns:', error)
     ElMessage.error(t('message.operationFailed'))
+
+    if (!disposed && sequence === fetchSequence) {
+      console.error('Failed to fetch campaigns:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && sequence === fetchSequence) loading.value = false
   }
 }
 
@@ -261,6 +270,10 @@ const handleStatusChange = async (row: Campaign, status: string) => {
 }
 
 onMounted(fetchCampaigns)
+onBeforeUnmount(() => {
+  disposed = true
+  fetchSequence += 1
+})
 </script>
 
 <style scoped>
