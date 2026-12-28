@@ -33,6 +33,7 @@ export interface ProductionLineCreatedData extends ProductionLine {}
 export interface DeviceStatusChangedData {
   deviceCode: string
   status: string
+  stats?: StatsSummary
 }
 
 export interface DevicePositionUpdatedData {
@@ -46,11 +47,13 @@ export interface AlertAcknowledgedData {
   status: string
   acknowledgedBy: string
   acknowledgedAt: string
+  stats?: StatsSummary
 }
 
 export interface AlertResolvedData {
   id: number
   status: string
+  stats?: StatsSummary
 }
 
 export interface AlertCreatedData {
@@ -65,6 +68,7 @@ export interface AlertCreatedData {
   status: string
   occurredAt: string
   createdAt: string
+  stats?: StatsSummary
 }
 
 export interface ProductionOutputData {
