@@ -28,6 +28,8 @@ export default {
     useTypeAll: '全场通用',
     useTypeCategory: '指定分类',
     useTypeProduct: '指定商品',
+    notExpired: '未过期',
+    expired: '已过期',
     startTime: '开始时间',
     endTime: '结束时间',
     selectTime: '选择时间',
