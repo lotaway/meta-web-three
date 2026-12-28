@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
+  Alert,
   StyleSheet,
   FlatList,
   TouchableOpacity,
@@ -29,42 +30,46 @@ type SetBrands = React.Dispatch<React.SetStateAction<BrandWithId[]>>;
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>;
 type PageRef = React.MutableRefObject<number>;
 
-async function fetchBrandsData(pageNum: number): Promise<BrandWithId[] | null> {
-  try {
-    const response = await brandApi.recommendList({ pageNum, pageSize: PAGE_SIZE });
-    if (Array.isArray(response.data)) return withRequiredIds(response.data);
-    return null;
-  } catch (error) {
-    return null;
-  }
+async function fetchBrandsData(pageNum: number): Promise<BrandWithId[]> {
+  const response = await brandApi.recommendList({ pageNum, pageSize: PAGE_SIZE })
+  if (!Array.isArray(response.data)) throw new Error('Invalid brand list response')
+  return withRequiredIds(response.data)
 }
 
-function applyBrandsPage(newBrands: BrandWithId[] | null, isRefresh: boolean, state: BrandListState) {
-  if (!newBrands) {
-    state.setHasMore(false);
-    return;
-  }
-  if (isRefresh) state.setBrands(newBrands);
-  else state.setBrands(prev => [...prev, ...newBrands]);
-  state.setHasMore(newBrands.length >= PAGE_SIZE);
-  state.pageNumRef.current += 1;
+function applyBrandsPage(newBrands: BrandWithId[], isRefresh: boolean, state: BrandListState) {
+  if (isRefresh) state.setBrands(newBrands)
+  else state.setBrands(prev => [...prev, ...newBrands])
+  state.setHasMore(newBrands.length >= PAGE_SIZE)
+  state.pageNumRef.current += 1
 }
 
-async function loadBrandsData(isRefresh: boolean, state: BrandListState) {
-  if (state.loading || state.loadingMore) return;
-  if (!isRefresh && !state.hasMore) return;
+async function loadBrandsData(
+  isRefresh: boolean,
+  state: BrandListState,
+  t: Translate,
+  requestId: number,
+  isCurrent: () => boolean
+) {
+  if (state.loading || state.loadingMore) return
+  if (!isRefresh && !state.hasMore) return
   if (isRefresh) {
-    state.setLoading(true);
-    state.pageNumRef.current = 1;
+    state.setLoading(true)
+    state.pageNumRef.current = 1
   } else {
-    state.setLoadingMore(true);
+    state.setLoadingMore(true)
   }
   try {
-    const newBrands = await fetchBrandsData(state.pageNumRef.current);
-    applyBrandsPage(newBrands, isRefresh, state);
+    const newBrands = await fetchBrandsData(state.pageNumRef.current)
+    if (isCurrent()) applyBrandsPage(newBrands, isRefresh, state)
+  } catch (error: unknown) {
+    if (!isCurrent()) return
+    console.error('Failed to load brands:', error)
+    Alert.alert(t('common.error'), t('brand.load_failed'))
   } finally {
-    state.setLoading(false);
-    state.setLoadingMore(false);
+    if (isCurrent()) {
+      state.setLoading(false)
+      state.setLoadingMore(false)
+    }
   }
 }
 
@@ -74,7 +79,8 @@ function useBrandListState() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const pageNumRef = useRef(1);
-  return { brands, setBrands, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef };
+  const requestIdRef = useRef(0);
+  return { brands, setBrands, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef };
 }
 
 type BrandListState = ReturnType<typeof useBrandListState>;
@@ -95,12 +101,22 @@ function useBrandListController() {
   const colors = Colors[colorScheme];
   const state = useBrandListState();
   const loadBrands = useCallback(async (isRefresh = false) => {
-    await loadBrandsData(isRefresh, state);
-  }, [state.loading, state.loadingMore, state.hasMore]);
+    const requestId = ++state.requestIdRef.current
+    await loadBrandsData(
+      isRefresh,
+      state,
+      t,
+      requestId,
+      () => requestId === state.requestIdRef.current
+    )
+  }, [state, t])
   useFocusEffect(
     useCallback(() => {
-      loadBrands(true);
-    }, [loadBrands])
+      void loadBrands(true)
+      return () => {
+        state.requestIdRef.current += 1
+      }
+    }, [loadBrands, state.requestIdRef])
   );
   return { t, router, colors, ...state, loadBrands, ...createBrandListActions(state, router) };
 }
