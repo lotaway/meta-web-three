@@ -180,7 +180,7 @@
 
 <script setup lang="ts">
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import {
@@ -204,6 +204,8 @@ const route = useRoute()
 const loading = ref(false)
 const workOrder = ref<WorkOrder | null>(null)
 const childOrders = ref<WorkOrder[]>([])
+let disposed = false
+let loadRequestId = 0
 
 const splitDialogVisible = ref(false)
 const splitForm = ref({
@@ -242,80 +244,59 @@ const formatDateTime = (dateStr?: string) => {
   return date.toLocaleString()
 }
 
-const loadChildOrders = async (workOrderId: number) => {
+const loadChildOrders = async (workOrderId: number, isCurrent: () => boolean) => {
   const childResponse = await getChildWorkOrdersAPI(workOrderId)
-  childOrders.value = childResponse.data || []
+  if (isCurrent()) childOrders.value = childResponse.data || []
 }
 
 const loadData = async () => {
-  const id = Number(route.query.id)
-  if (!id) {
+  const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  if (!Number.isSafeInteger(id) || id <= 0) {
     handleBack()
     return
   }
+  const requestId = ++loadRequestId
+  const isCurrent = () => !disposed && requestId === loadRequestId
   loading.value = true
   try {
     const response = await getWorkOrderByIdAPI(id)
+    if (!isCurrent()) return
     workOrder.value = response.data || null
-    if (workOrder.value?.id) {
-      await loadChildOrders(workOrder.value.id)
+    childOrders.value = []
+    if (workOrder.value?.id) await loadChildOrders(workOrder.value.id, isCurrent)
+  } catch (error: unknown) {
+    if (isCurrent()) {
+      console.error('Failed to load work order detail:', error)
+      ElMessage.error(t('mes.workOrder.loadFailed'))
     }
-  } catch (error) {
-    ElMessage.error(t('mes.workOrder.loadFailed'))
   } finally {
-    loading.value = false
+    if (isCurrent()) loading.value = false
   }
 }
 
-const handleRelease = async () => {
+const runWorkOrderAction = async (
+  action: (id: number) => Promise<unknown>,
+  successKey: string,
+  failureKey: string,
+) => {
+  const id = workOrder.value?.id
+  if (!id) return
   try {
-    await releaseWorkOrderAPI(workOrder.value!.id!)
-    ElMessage.success(t('mes.workOrder.releaseSuccess'))
-    loadData()
-  } catch {
-    ElMessage.error(t('mes.workOrder.releaseFailed'))
+    await action(id)
+    ElMessage.success(t(successKey))
+    await loadData()
+  } catch (error: unknown) {
+    console.error('Failed to update work order:', error)
+    ElMessage.error(t(failureKey))
   }
 }
 
-const handleStart = async () => {
-  try {
-    await startWorkOrderAPI(workOrder.value!.id!)
-    ElMessage.success(t('mes.workOrder.startSuccess'))
-    loadData()
-  } catch {
-    ElMessage.error(t('mes.workOrder.startFailed'))
-  }
-}
-
-const handlePause = async () => {
-  try {
-    await pauseWorkOrderAPI(workOrder.value!.id!)
-    ElMessage.success(t('mes.workOrder.pauseSuccess'))
-    loadData()
-  } catch {
-    ElMessage.error(t('mes.workOrder.pauseFailed'))
-  }
-}
-
-const handleResume = async () => {
-  try {
-    await resumeWorkOrderAPI(workOrder.value!.id!)
-    ElMessage.success(t('mes.workOrder.resumeSuccess'))
-    loadData()
-  } catch {
-    ElMessage.error(t('mes.workOrder.resumeFailed'))
-  }
-}
-
-const handleComplete = async () => {
-  try {
-    await completeWorkOrderAPI(workOrder.value!.id!)
-    ElMessage.success(t('mes.workOrder.completeSuccess'))
-    loadData()
-  } catch {
-    ElMessage.error(t('mes.workOrder.completeFailed'))
-  }
-}
+const handleRelease = () => runWorkOrderAction(releaseWorkOrderAPI, 'mes.workOrder.releaseSuccess', 'mes.workOrder.releaseFailed')
+const handleStart = () => runWorkOrderAction(startWorkOrderAPI, 'mes.workOrder.startSuccess', 'mes.workOrder.startFailed')
+const handlePause = () => runWorkOrderAction(pauseWorkOrderAPI, 'mes.workOrder.pauseSuccess', 'mes.workOrder.pauseFailed')
+const handleResume = () => runWorkOrderAction(resumeWorkOrderAPI, 'mes.workOrder.resumeSuccess', 'mes.workOrder.resumeFailed')
+const handleComplete = () => runWorkOrderAction(completeWorkOrderAPI, 'mes.workOrder.completeSuccess', 'mes.workOrder.completeFailed')
 
 const handleCancel = () => {
   cancelForm.value.reason = ''
@@ -324,11 +305,14 @@ const handleCancel = () => {
 
 const confirmCancel = async () => {
   try {
-    await cancelWorkOrderAPI(workOrder.value!.id!, { reason: cancelForm.value.reason })
+    const id = workOrder.value?.id
+    if (!id) return
+    await cancelWorkOrderAPI(id, { reason: cancelForm.value.reason })
     ElMessage.success(t('mes.workOrder.cancelSuccess'))
     cancelDialogVisible.value = false
     loadData()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to cancel work order:', error)
     ElMessage.error(t('mes.workOrder.cancelFailed'))
   }
 }
@@ -343,14 +327,17 @@ const handleSplit = () => {
 
 const confirmSplit = async () => {
   try {
-    await splitWorkOrderAPI(workOrder.value!.id!, {
+    const id = workOrder.value?.id
+    if (!id) return
+    await splitWorkOrderAPI(id, {
       splitType: splitForm.value.splitType,
       splitCount: splitForm.value.splitCount,
     })
     ElMessage.success(t('mes.workOrder.splitSuccess'))
     splitDialogVisible.value = false
     loadData()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to split work order:', error)
     ElMessage.error(t('mes.workOrder.splitFailed'))
   }
 }
@@ -365,6 +352,11 @@ const handleBack = () => {
 
 onMounted(() => {
   loadData()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
 })
 </script>
 
