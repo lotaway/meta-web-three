@@ -108,6 +108,9 @@ const handleSizeChange = (size: number) => {
 
 const handleAdd = () => {
   detailRequestId += 1
+  detailLoading.value = false
+  detailVisible.value = false
+  detailData.value = null
   dialogLoading.value = false
   dialogTitle.value = t('dom.createDom')
   formData.value = {
@@ -179,6 +182,8 @@ const handleView = async (row: DomOrder) => {
     return
   }
   const requestId = ++detailRequestId
+  detailVisible.value = false
+  detailData.value = null
   detailLoading.value = true
   try {
     const response = await getDomByIdAPI(row.id)
@@ -429,13 +434,13 @@ onMounted(getList)
           <el-descriptions-item :label="t('dom.originalOrderNo')">{{ detailData.originalOrderNo }}</el-descriptions-item>
           <el-descriptions-item :label="t('dom.customerName')">{{ detailData.customerName }}</el-descriptions-item>
           <el-descriptions-item :label="t('dom.region')">{{ detailData.region || '-' }}</el-descriptions-item>
-          <el-descriptions-item :label="t('dom.sourcingStrategy')">{{ t(`dom.strategy${detailData.sourcingStrategy}`) || detailData.sourcingStrategy }}</el-descriptions-item>
+          <el-descriptions-item :label="t('dom.sourcingStrategy')">{{ t(`dom.strategy${detailData.sourcingStrategy}`) || detailData.sourcingStrategy || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('dom.status')">
             <el-tag :type="getStatusType(detailData.status)">{{ getStatusLabel(detailData.status) }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item :label="t('dom.totalAmount')">{{ formatAmount(detailData.totalAmount) }}</el-descriptions-item>
         </el-descriptions>
-        <el-table :data="detailData.lines" border stripe class="detail-items-table">
+        <el-table :data="detailData.lines || []" border stripe class="detail-items-table">
           <el-table-column :label="t('dom.skuCode')" prop="skuCode" min-width="120" />
           <el-table-column :label="t('dom.skuName')" prop="skuName" min-width="140" />
           <el-table-column :label="t('dom.quantity')" prop="quantity" min-width="80" />
