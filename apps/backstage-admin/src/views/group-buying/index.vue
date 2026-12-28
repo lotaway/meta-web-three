@@ -228,31 +228,31 @@ onMounted(() => {
   <div class="group-buying-container">
 
     <el-row :gutter="20" class="statistics-row">
-      <el-col :span="5">
+      <el-col :xs="24" :sm="12" :md="5" :span="5">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-value">{{ statistics.totalActivities }}</div>
           <div class="stat-label">{{ t('groupBuying.totalActivities') }}</div>
         </el-card>
       </el-col>
-      <el-col :span="5">
+      <el-col :xs="24" :sm="12" :md="5" :span="5">
         <el-card shadow="hover" class="stat-card active">
           <div class="stat-value">{{ statistics.activeActivities }}</div>
           <div class="stat-label">{{ t('groupBuying.activeActivities') }}</div>
         </el-card>
       </el-col>
-      <el-col :span="5">
+      <el-col :xs="24" :sm="12" :md="5" :span="5">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-value">{{ statistics.totalTeams }}</div>
           <div class="stat-label">{{ t('groupBuying.totalTeams') }}</div>
         </el-card>
       </el-col>
-      <el-col :span="5">
+      <el-col :xs="24" :sm="12" :md="5" :span="5">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-value">{{ statistics.successTeams }}</div>
           <div class="stat-label">{{ t('groupBuying.successTeams') }}</div>
         </el-card>
       </el-col>
-      <el-col :span="4">
+      <el-col :xs="24" :sm="12" :md="4" :span="4">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-value">{{ statistics.totalOrders }}</div>
           <div class="stat-label">{{ t('groupBuying.totalOrders') }}</div>
