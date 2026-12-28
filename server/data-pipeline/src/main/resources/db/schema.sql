@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS meta_web_analytics.order_analytics (
     event_id String, event_type String, order_id UInt64, user_id UInt64,
     total_amount Decimal(10, 2), status String, event_time DateTime,
     product_info String, payment_method String, merchant_id UInt64,
-    processed_time DateTime, year_month String, day_of_week UInt8, hour_of_day UInt8
+    processed_time DateTime, year_month String, day_of_week UInt8, hour_of_day UInt8,
+    INDEX idx_order_event_id event_id TYPE bloom_filter(0.01) GRANULARITY 1
 ) ENGINE = MergeTree()
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_time, order_id)
@@ -14,7 +15,8 @@ SETTINGS index_granularity = 8192;
 CREATE TABLE IF NOT EXISTS meta_web_analytics.inventory_analytics (
     event_id String, event_type String, product_id UInt64, product_name String,
     quantity Int32, available_qty UInt32, reserved_qty UInt32, warehouse_id String,
-    event_time DateTime, operator String, remark String, processed_time DateTime
+    event_time DateTime, operator String, remark String, processed_time DateTime,
+    INDEX idx_inventory_event_id event_id TYPE bloom_filter(0.01) GRANULARITY 1
 ) ENGINE = MergeTree()
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_time, product_id)
@@ -25,7 +27,8 @@ CREATE TABLE IF NOT EXISTS meta_web_analytics.user_behavior_analytics (
     page_url String, referrer String, product_id UInt64, search_keyword String,
     category String, duration UInt32, device_type String, browser String,
     os String, ip_address String, event_time DateTime, extra_data String,
-    processed_time DateTime, browser_family String
+    processed_time DateTime, browser_family String,
+    INDEX idx_user_behavior_event_id event_id TYPE bloom_filter(0.01) GRANULARITY 1
 ) ENGINE = MergeTree()
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_time, user_id, session_id)
