@@ -22,6 +22,7 @@ import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { productApi } from '@/api/generated'
 import type { ProductDTO } from '@/src/generated/api/models'
+import { withRequiredIds, type WithRequiredId } from '@/adapters/requiredId'
 import {
   aiShoppingApi,
   type AiProductMatch,
@@ -50,7 +51,8 @@ type AppRouter = ReturnType<typeof useRouter>
 type Translate = ReturnType<typeof useTranslation>['t']
 type SetStringArray = React.Dispatch<React.SetStateAction<string[]>>
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
-type SetSearchResults = React.Dispatch<React.SetStateAction<ProductDTO[]>>
+type ProductDTOWithId = WithRequiredId<ProductDTO>
+type SetSearchResults = React.Dispatch<React.SetStateAction<ProductDTOWithId[]>>
 type SetAiMatches = React.Dispatch<React.SetStateAction<AiProductMatch[]>>
 type SetCorrection = React.Dispatch<React.SetStateAction<TextCorrection | null>>
 type ProductSearchResult = PromiseSettledResult<Awaited<ReturnType<typeof productApi.listProducts>>>
@@ -90,7 +92,7 @@ async function clearSearchHistoryData(setHistory: SetStringArray) {
 
 function applyProductResult(result: ProductSearchResult, setResults: SetSearchResults) {
   if (result.status === 'fulfilled' && result.value.data) {
-    setResults(result.value.data as ProductDTO[])
+    setResults(withRequiredIds(result.value.data))
     return
   }
   console.error('Search failed:', result)
@@ -182,7 +184,7 @@ function useSearchState() {
   const params = useLocalSearchParams()
   const [keyword, setKeyword] = useState(getRouteString(params.keyword))
   const [searchHistory, setSearchHistory] = useState<string[]>([])
-  const [searchResults, setSearchResults] = useState<ProductDTO[]>([])
+  const [searchResults, setSearchResults] = useState<ProductDTOWithId[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [aiMatches, setAiMatches] = useState<AiProductMatch[]>([])
@@ -408,9 +410,9 @@ function SearchStartContent(props: SearchViewProps) {
   )
 }
 
-function ProductCard({ item, colors, handleProductPress }: SearchViewProps & { item: ProductDTO }) {
+function ProductCard({ item, colors, handleProductPress }: SearchViewProps & { item: ProductDTOWithId }) {
   return (
-    <TouchableOpacity style={styles.productCard} onPress={() => handleProductPress(item.id!)} accessibilityRole="button" accessibilityLabel={item.name}>
+    <TouchableOpacity style={styles.productCard} onPress={() => handleProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
       <Image source={{ uri: item.imageUrl || '' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
