@@ -105,6 +105,8 @@
     "products_load_failed": "Unable to load products."
   },
   "product": {
+    "not_found": "Product not found",
+    "load_failed": "Unable to load product details. Please try again.",
     "sku_stock": "Stock",
     "sku_quantity": "Quantity"
   },
