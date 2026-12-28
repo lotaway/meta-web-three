@@ -54,36 +54,36 @@
     <el-dialog v-model="dialogVisible" :title="isEdit ? t('crm.contact.edit') : t('crm.contact.add')" width="600px">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.contact.firstName')" prop="firstName">
               <el-input v-model="form.firstName" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.contact.lastName')" prop="lastName">
               <el-input v-model="form.lastName" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.contact.email')" prop="email">
               <el-input v-model="form.email" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.contact.phone')" prop="phone">
               <el-input v-model="form.phone" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.contact.position')" prop="position">
               <el-input v-model="form.position" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.contact.department')" prop="department">
               <el-input v-model="form.department" />
             </el-form-item>
