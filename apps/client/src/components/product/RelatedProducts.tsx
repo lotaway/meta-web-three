@@ -63,9 +63,12 @@ function RecommendationCard({ item, colors }: { item: RecommendationItem; colors
   const { width } = useWindowDimensions();
   const { t } = useTranslation();
   const cardWidth = (width - 50) / 2;
-  const productIdNum = Number(item.productId ?? 0);
+  const productIdNum = Number(item.productId);
+  if (!Number.isSafeInteger(productIdNum) || productIdNum <= 0) return null;
   const handlePress = () => {
-    if (item.id) recommendationHooks.markClicked(Number(item.id)).catch(() => {});
+    if (item.id != null && Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0) {
+      recommendationHooks.markClicked(Number(item.id)).catch(() => undefined);
+    }
     router.push({ pathname: '/product/[id]', params: { id: productIdNum } });
   };
   return (
