@@ -185,6 +185,11 @@
 - 已修复（admin/settlement）：结算确认、处理、完成、失败、取消和退款操作将异常统一收窄为 `unknown`；用户取消不提示错误，真实失败通过共享 `getErrorMessage` 显示操作失败信息。
 - 已修复（client/scanner）：Web 扫码器增加媒体请求代次控制；停止扫描或组件卸载后，迟到的 getUserMedia 结果会立即释放媒体轨道，play 失败也会清理资源；异常按 `unknown` 处理。
 - 已修复（admin/traceability）：产品和追溯 DTO 与后端实际返回字段对齐；查看追溯通过 productId 查询真实 traceId，按 traceId 读取记录和事件；验证商品时从追溯记录读取 batchNumber，不再使用列表中不存在的字段；状态筛选调整为后端支持的 ACTIVE/INACTIVE。
+- 已修复（client/home）：首页内容 props 从 `any` 改为 `MallHomeContent | null`，适配器模型使用 type-only import。
+- 已修复（admin/reporting）：二进制响应绕过 JSON envelope 拦截逻辑，新增 `downloadBlob` 返回真实 Blob；三个财务报表导出不再将 CommonResult 强制断言成 Blob。
+- 已修复（admin/reporting）：报表 composable 恢复完整状态/动作导出，页面重新绑定所有查询、子 Tab、加载状态、报表数据、格式化和导出方法；同时移除 SFC 中重复的 script setup 开标签。
+- 已重构（admin/digital-twin）：WebSocket 消息从 unknown 解析并校验事件元数据及各事件 payload，再调用对应 reducer；移除两个不安全的双重类型断言。
+- 已重构（admin/MES traceability）：追溯链空状态将 root 正确建模为 `TraceRecord | null`，移除通过 `null as unknown as TraceRecord` 构造的伪值。
 - 已修复（blockchain/traceability）：产品列表增加 productId 模糊筛选，列表查询与总数统计共用筛选条件；分页参数在服务端进行正数与最大 pageSize 校验。
 - 本轮上述修改均未执行构建或测试，按任务约定留待最终验证。
 - 已修复（admin/live）：直播间、主播、直播订单、直播商品和直播评论页面统一按 `CommonResult<T>` 读取响应；分页列表从 `response.data.data/total` 取值，房间详情从 `response.data` 取值，移除 5 处 `as any` 响应断言，并将直播间/主播列表 loading 状态收敛到 `finally`。本轮仅做静态代码修改，未执行构建或测试。
