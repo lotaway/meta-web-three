@@ -189,7 +189,7 @@ onMounted(() => {
 
       <el-tab-pane :label="t('aiShopping.providerConfig')" name="config">
         <el-row :gutter="16">
-          <el-col :span="10">
+          <el-col :xs="24" :sm="10" :span="10">
             <el-card shadow="never" class="mb-16">
               <template #header>
                 <span>{{ t('aiShopping.configHint') }}</span>
@@ -216,7 +216,7 @@ onMounted(() => {
               </el-form>
             </el-card>
           </el-col>
-          <el-col :span="14">
+          <el-col :xs="24" :sm="14" :span="14">
             <el-card shadow="never">
               <template #header>
                 <span>{{ t('aiShopping.configuredItems') }}</span>
