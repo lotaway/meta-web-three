@@ -223,7 +223,7 @@ const {
       </div>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="120px">
         <el-form-item :label="t('settlement.settlementNo')">
           <el-input v-model="formData.settlementNo" disabled />
