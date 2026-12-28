@@ -17,29 +17,9 @@ import { styles } from './orders.styles'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
-import { fetchOrderPage, getStatusColor, getStatusText, PAGE_SIZE } from './orders.helpers'
+import { fetchOrderPage, getStatusColor, getStatusText, PAGE_SIZE, STATUS_MAP, STATUS_TABS, type OrderStatus } from './orders.helpers'
 import { useAuth } from '@/contexts/AuthContext'
 import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
-
-type OrderStatus = 'all' | 'unpaid' | 'undelivered' | 'received' | 'completed' | 'refund'
-type Translate = ReturnType<typeof useTranslation>['t']
-type AppColors = typeof Colors.light
-type AppRouter = ReturnType<typeof useRouter>
-type UserId = NonNullable<ReturnType<typeof useAuth>['userId']>
-type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
-type SetOrders = React.Dispatch<React.SetStateAction<OrderDetailViewModel[]>>
-type PageNumRef = React.MutableRefObject<number>
-
-const STATUS_TABS: OrderStatus[] = ['all', 'unpaid', 'undelivered', 'received', 'completed', 'refund']
-
-const STATUS_MAP: Record<OrderStatus, number | undefined> = {
-  all: undefined,
-  unpaid: 0,
-  undelivered: 1,
-  received: 2,
-  completed: 3,
-  refund: 4,
-}
 
 function beginOrdersLoad(
   isRefresh: boolean,
