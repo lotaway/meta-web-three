@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onBeforeUnmount, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, View, Check, Close } from '@element-plus/icons-vue'
@@ -18,6 +18,18 @@ import {
 import { formatDateTime } from '@/utils/datetime'
 
 const { t } = useI18n()
+
+let disposed = false
+let listRequestId = 0
+let statisticsRequestId = 0
+let detailRequestId = 0
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  statisticsRequestId += 1
+  detailRequestId += 1
+})
 
 const listQuery = ref<AfterSaleQueryParam>({
   pageNum: 1,
@@ -59,24 +71,30 @@ const processForm = ref<AfterSaleProcessParam>({
 })
 
 const getList = async () => {
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const response = await getAfterSaleListAPI(listQuery.value)
+    if (disposed || requestId !== listRequestId) return
     list.value = response.data.data || []
     total.value = response.data.total || 0
   } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load after-sale list:', error)
     ElMessage.error(t('afterSaleManagement.loadListFailed'))
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
 const getStatistics = async () => {
+  const requestId = ++statisticsRequestId
   try {
     const response = await getAfterSaleStatisticsAPI()
+    if (disposed || requestId !== statisticsRequestId) return
     statistics.value = response.data
   } catch (error: unknown) {
+    if (disposed || requestId !== statisticsRequestId) return
     console.error('Failed to load after-sale statistics:', error)
     ElMessage.error(t('afterSaleManagement.loadStatisticsFailed'))
   }
@@ -106,21 +124,30 @@ const handleSelectionChange = (val: AfterSale[]) => {
 
 const handleView = async (row: AfterSale) => {
   if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
+  const requestId = ++detailRequestId
+  dialogLoading.value = true
   try {
     const response = await getAfterSaleByIdAPI(row.id)
+    if (disposed || requestId !== detailRequestId) return
     currentAfterSale.value = response.data
     detailMode.value = true
     dialogVisible.value = true
   } catch (error: unknown) {
+    if (disposed || requestId !== detailRequestId) return
     console.error('Failed to load after-sale details:', error)
     ElMessage.error(t('afterSaleManagement.loadDetailsFailed'))
+  } finally {
+    if (!disposed && requestId === detailRequestId) dialogLoading.value = false
   }
 }
 
 const handleProcess = async (row: AfterSale) => {
   if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
+  const requestId = ++detailRequestId
+  dialogLoading.value = true
   try {
     const response = await getAfterSaleByIdAPI(row.id)
+    if (disposed || requestId !== detailRequestId) return
     currentAfterSale.value = response.data
     processForm.value = {
       id: row.id,
@@ -131,8 +158,11 @@ const handleProcess = async (row: AfterSale) => {
     detailMode.value = false
     dialogVisible.value = true
   } catch (error: unknown) {
+    if (disposed || requestId !== detailRequestId) return
     console.error('Failed to load after-sale details:', error)
     ElMessage.error(t('afterSaleManagement.loadDetailsFailed'))
+  } finally {
+    if (!disposed && requestId === detailRequestId) dialogLoading.value = false
   }
 }
 
