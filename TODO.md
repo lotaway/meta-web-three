@@ -214,6 +214,7 @@
 - 已继续清理（admin/digital-twin）：9 处异常捕获从 `any` 收窄为 `unknown`，不再将未知异常隐式视为任意对象。
 - 已修复（admin/mall-supplier）：供应商列表 API 已明确返回 `CommonResult<MallSupplier[]>`，页面改为直接读取 `res.data`，移除 `as any` 及错误的兼容性回退分支。
 - 已修复（admin/solana/activity）：活动地址 query 参数按 string/string[] 安全收窄，缺失或非法地址显示本地化提示；详情、参与和领奖失败统一使用共享错误信息；参与/领奖成功后等待详情刷新；排名和序号改为中英文 i18n。
+- 已修复（client/address-edit）：地址 ID 按 string/string[] 严格解析正整数，非法参数使用独立无效标记，不再被误判为新增地址；地址记录不存在或用户身份缺失时正确结束初始 loading，保存时阻止对无效 ID 发起新增/更新请求。
 - 已修复（admin/live-comment）：评论查询 loading 状态统一在 `finally` 中复位，避免成功/失败分支分别维护状态。
 - 已修复（admin/PMS 商品）：批量删除不再向 API 数据行写入动态 `selected` 属性；改由独立选择状态接收 Element Plus selection-change，并在列表刷新后清空，修复取消选择后旧商品仍可能被批量删除的问题。
 - 已修复（admin/notifications）：批量删除原先没有表格选择列，且通过未声明的 `selected` 属性读取选择状态，导致无法正常选择记录；新增 selection 列和独立选择状态，刷新后清空。
