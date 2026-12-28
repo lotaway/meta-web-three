@@ -108,14 +108,21 @@ const handleAdd = () => {
 }
 
 const handleView = async (row: LiveRoom) => {
-  if (!row.id) return
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
+  const requestId = ++detailRequestId
+  dialogLoading.value = true
   try {
     const response = await getLiveRoomByIdAPI(row.id)
+    if (disposed || requestId !== detailRequestId) return
     formData.value = response.data || row
-      viewMode.value = true
+    viewMode.value = true
     dialogVisible.value = true
-  } catch (error) {
+  } catch (error: unknown) {
+    if (disposed || requestId !== detailRequestId) return
+    console.error('Failed to load live room details:', error)
     ElMessage.error(t('liveMessages.loadRoomDetailsFailed'))
+  } finally {
+    if (!disposed && requestId === detailRequestId) dialogLoading.value = false
   }
 }
 
@@ -175,6 +182,9 @@ const getStatusType = (status: number): 'success' | 'warning' | 'info' | 'danger
   return map[status]
 }
 
+const formatStatus = (status: number) =>
+  statusOptions.value.find(item => item.value === status)?.label || t('liveMessages.unknownStatus')
+
 const formatTime = (time: string | undefined) => {
   if (!time) return '-'
   return formatDateTime(time)
@@ -212,7 +222,7 @@ const formatTime = (time: string | undefined) => {
         <el-table-column prop="viewerCount"  :label="t('liveMessages.viewers')" width="100" />
         <el-table-column prop="status"  :label="t('liveMessages.status')" width="100">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status || '')">{{ row.status }}</el-tag>
+            <el-tag :type="getStatusType(row.status)">{{ formatStatus(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="startTime"  :label="t('liveMessages.startTime')" width="180">
@@ -265,10 +275,8 @@ const formatTime = (time: string | undefined) => {
             </el-form-item>
           </el-col>
           <el-col :xs="24" :md="12">
-            <el-form-item  :label="t('liveMessages.status')">
-              <el-select v-model="formData.status" :disabled="viewMode" style="width: 100%">
-                <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
+            <el-form-item v-if="viewMode" :label="t('liveMessages.status')">
+              <el-tag :type="getStatusType(formData.status)">{{ formatStatus(formData.status) }}</el-tag>
             </el-form-item>
           </el-col>
         </el-row>
