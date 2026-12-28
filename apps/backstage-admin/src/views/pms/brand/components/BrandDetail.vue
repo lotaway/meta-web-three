@@ -29,6 +29,7 @@ const defaultBrand: PmsBrand = {
 }
 const brand = ref<PmsBrand>(Object.assign({}, defaultBrand))
 const brandFromRef = ref<FormInstance>()
+const submitLoading = ref(false)
 const rules = computed<FormRules>(() => ({
   name: [
     { required: true, message: t('pms.brand.nameRequired'), trigger: 'blur' },
@@ -42,11 +43,22 @@ const rules = computed<FormRules>(() => ({
   ],
 }))
 onMounted(async () => {
-  if (props.isEdit) {
+  if (!props.isEdit) {
+    brand.value = Object.assign({}, defaultBrand)
+    return
+  }
+  if (!Number.isSafeInteger(brandId.value) || brandId.value <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+    return
+  }
+  try {
     const res = await getBrandAPI(brandId.value)
     brand.value = res.data
-  } else {
-    brand.value = Object.assign({}, defaultBrand)
+  } catch (error: unknown) {
+    console.error('Failed to load brand:', error)
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
   }
 })
 
@@ -67,42 +79,54 @@ const confirmBrandSubmit = async () => {
 }
 
 const submitBrandUpdate = async () => {
+  if (!Number.isSafeInteger(brandId.value) || brandId.value <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
   await updateBrandAPI(brandId.value, brand.value)
-  brandFromRef.value!.resetFields()
-  ElMessage({
-    message: t('pms.brand.modifySuccess'),
-    type: 'success',
-    duration: 1000
-  })
+  brandFromRef.value?.resetFields()
+  ElMessage.success(t('pms.brand.modifySuccess'))
   router.back()
 }
 
 const submitBrandCreate = async () => {
   await createBrandAPI(brand.value)
-  brandFromRef.value!.resetFields()
+  brandFromRef.value?.resetFields()
   brand.value = Object.assign({}, defaultBrand)
-  ElMessage({
-    message: t('pms.brand.createSuccess'),
-    type: 'success',
-    duration: 1000
-  })
+  ElMessage.success(t('pms.brand.createSuccess'))
 }
-const handleBrandSubmit = () => {
-  brandFromRef.value!.validate(async (valid) => {
-    if (!valid) {
-      showValidationError()
-      return
-    }
+const handleBrandSubmit = async () => {
+  if (submitLoading.value || !brandFromRef.value) return
+  try {
+    await brandFromRef.value.validate()
+  } catch {
+    showValidationError()
+    return
+  }
+  try {
     await confirmBrandSubmit()
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm brand submission:', error)
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  submitLoading.value = true
+  try {
     if (props.isEdit) {
       await submitBrandUpdate()
-      return
+    } else {
+      await submitBrandCreate()
     }
-    await submitBrandCreate()
-  })
+  } catch (error: unknown) {
+    console.error('Failed to save brand:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    submitLoading.value = false
+  }
 }
 const handleBrandReset = () => {
-  brandFromRef.value!.resetFields()
+  brandFromRef.value?.resetFields()
   brand.value = Object.assign({}, defaultBrand)
 }
 </script>
