@@ -43,25 +43,25 @@ const {
         <span class="dashboard-title">Recommendation Dashboard</span>
       </div>
       <el-row :gutter="20">
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalRules }}</div>
             <div class="metric-label">Total Rules</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box active">
             <div class="metric-value">{{ statistics.activeRules }}</div>
             <div class="metric-label">Active Rules</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalRecommendations }}</div>
             <div class="metric-label">Total Recommendations</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalClicks }}</div>
             <div class="metric-label">Total Clicks</div>
@@ -69,25 +69,25 @@ const {
         </el-col>
       </el-row>
       <el-row :gutter="20" class="second-row">
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalConversions }}</div>
             <div class="metric-label">Total Conversions</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box highlight">
             <div class="metric-value">{{ statistics.avgClickThroughRate }}%</div>
             <div class="metric-label">Avg Click-Through Rate</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box highlight">
             <div class="metric-value">{{ statistics.avgConversionRate }}%</div>
             <div class="metric-label">Avg Conversion Rate</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">
               <el-tag v-if="statistics.avgClickThroughRate > 3.5" type="success">Good</el-tag>
@@ -101,7 +101,7 @@ const {
     </el-card>
 
     <el-row :gutter="20" class="distribution-row">
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card class="distribution-card">
           <template #header>
             <span>Scene Distribution</span>
@@ -116,7 +116,7 @@ const {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card class="distribution-card">
           <template #header>
             <span>Algorithm Distribution</span>
