@@ -244,7 +244,7 @@ const getStatusType = (status: string): StatusTagType => {
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="t('ai.routeOptimizer.createRoutePlan')" width="500px">
+    <el-dialog v-model="dialogVisible" :title="t('ai.routeOptimizer.createRoutePlan')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="120px">
         <el-form-item :label="t('ai.routeOptimizer.planName')" required>
           <el-input v-model="formData.planName" :placeholder="t('ai.routeOptimizer.enterPlanName')" />
