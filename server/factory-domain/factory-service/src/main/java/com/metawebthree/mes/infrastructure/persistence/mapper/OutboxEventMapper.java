@@ -15,8 +15,8 @@ import com.metawebthree.mes.domain.model.OutboxEventDO;
 public interface OutboxEventMapper extends BaseMapper<OutboxEventDO> {
 
     @Select("SELECT * FROM tb_outbox_event "
-            + "WHERE (status = 'PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= #{now})) "
-            + "OR (status = 'SENDING' AND updated_at <= #{staleBefore}) "
+            + "WHERE aggregate_type IN ('WORK_ORDER', 'TASK', 'EQUIPMENT') AND ((status = 'PENDING' AND (next_attempt_at IS NULL OR next_attempt_at <= #{now})) "
+            + "OR (status = 'SENDING' AND updated_at <= #{staleBefore})) "
             + "ORDER BY id ASC LIMIT #{limit}")
     List<OutboxEventDO> findPending(
         @Param("now") LocalDateTime now,
@@ -25,7 +25,7 @@ public interface OutboxEventMapper extends BaseMapper<OutboxEventDO> {
     );
 
     @Update("UPDATE tb_outbox_event SET status = 'SENDING', updated_at = #{now} "
-            + "WHERE id = #{id} AND ((status = 'PENDING' "
+            + "WHERE id = #{id} AND aggregate_type IN ('WORK_ORDER', 'TASK', 'EQUIPMENT') AND ((status = 'PENDING' "
             + "AND (next_attempt_at IS NULL OR next_attempt_at <= #{now})) "
             + "OR (status = 'SENDING' AND updated_at <= #{staleBefore}))")
     int claimPending(
@@ -35,7 +35,7 @@ public interface OutboxEventMapper extends BaseMapper<OutboxEventDO> {
     );
 
     @Update("UPDATE tb_outbox_event SET status = 'SENT', updated_at = #{now} "
-            + "WHERE id = #{id} AND status = 'SENDING'")
+            + "WHERE id = #{id} AND aggregate_type IN ('WORK_ORDER', 'TASK', 'EQUIPMENT') AND status = 'SENDING'")
     int markSent(@Param("id") Long id, @Param("now") LocalDateTime now);
 
     @Update("UPDATE tb_outbox_event SET status = #{status}, attempts = COALESCE(attempts, 0) + 1, "
