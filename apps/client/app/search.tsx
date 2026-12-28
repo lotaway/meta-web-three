@@ -149,6 +149,7 @@ async function runKeywordSearchFlow(keywordInput: string | undefined, state: Sea
   const keyword = (keywordInput || state.keyword).trim()
   if (!keyword) return
   const requestId = ++state.searchRequestIdRef.current
+  state.setIsImageSearching(false)
   Keyboard.dismiss()
   state.setKeyword(keyword)
   state.setIsSearching(true)
@@ -162,6 +163,7 @@ async function runKeywordSearchFlow(keywordInput: string | undefined, state: Sea
 }
 
 function prepareImageSearch(state: SearchState) {
+  state.setIsSearching(false)
   Keyboard.dismiss()
   state.setHasSearched(true)
   state.setIsImageSearching(true)
