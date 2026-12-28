@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Alert } from 'react-native';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useTranslation } from 'react-i18next';
 import { commentApi } from '@/api/generated';
 
 type ProductComment = NonNullable<Awaited<ReturnType<typeof commentApi.listCommentsByProduct>>['data']>[number]
@@ -12,13 +13,13 @@ interface CommentPreviewProps {
   productId?: number
 }
 
-async function fetchComments(productId: number): Promise<ProductComment[]> {
+async function fetchComments(productId: number, t: ReturnType<typeof useTranslation>['t']): Promise<ProductComment[]> {
   try {
     const response = await commentApi.listCommentsByProduct({ productId });
     return Array.isArray(response.data) ? response.data.slice(0, 3) : [];
   } catch (error) {
     console.error('Failed to load comments:', error);
-    Alert.alert('Error', 'Failed to load comments.');
+    Alert.alert(t('common.error'), t('comment.load_failed'));
     return [];
   }
 }
@@ -111,7 +112,7 @@ export function CommentPreview({ productId, productName, colors }: CommentPrevie
       }
     }
     setLoading(true)
-    fetchComments(productId).then(result => {
+    fetchComments(productId, t).then(result => {
       if (!active) return
       setComments(result)
       setLoading(false)
