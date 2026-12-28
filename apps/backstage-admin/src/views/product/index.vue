@@ -57,6 +57,7 @@ const getList = async () => {
   try {
     const res = await getProductListAPI(queryParams)
     productList.value = res.data.list
+    selectedProducts.value = []
     total.value = res.data.total
   } catch {
     ElMessage.error(t('common.queryFailed'))
