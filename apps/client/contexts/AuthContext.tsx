@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const session = await restoreAuthSession();
       if (session) applySession(session);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to restore auth state:', error);
       await clearAuthState();
     } finally {
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await persistSession(result.session);
       applySession(result.session);
       return result.response;
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to login with credentials:', error);
       throw error;
     }
@@ -93,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await persistSession(session);
       applySession(session);
       return { token: session.token.slice(session.tokenHead.length), tokenHead: session.tokenHead };
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to login with SSO:', error);
       throw error;
     }
@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const session = await requestPhoneLogin(phone, authCode);
       await persistSession(session);
       applySession(session);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to login with phone:', error);
       throw error;
     }
@@ -113,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function register(email: string, password: string, referrerId?: number) {
     try {
       await registerUser(email, password, referrerId);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to register:', error);
       throw error;
     }
@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function registerWithSso(username: string, password: string) {
     try {
       await requestSsoRegistration(username, password);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to register with SSO:', error);
       throw error;
     }
@@ -131,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function clearAuthState() {
     try {
       await clearStoredAuthSession();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to clear auth state:', error);
     } finally {
       setUser(null);
@@ -150,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const profile = await loadUserProfile(userId);
       if (profile) setUser(profile);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to refresh user:', error);
       throw error;
     }
