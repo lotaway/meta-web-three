@@ -310,6 +310,11 @@ export default {
       back: '返回',
       participateNow: '立即参与',
       claimNow: '领取奖励',
+      missingAddress: '活动地址缺失或无效',
+      rank: '排名',
+      first: '第 1 名',
+      second: '第 2 名',
+      third: '第 3 名',
     },
     token: {
       title: '代币管理',
