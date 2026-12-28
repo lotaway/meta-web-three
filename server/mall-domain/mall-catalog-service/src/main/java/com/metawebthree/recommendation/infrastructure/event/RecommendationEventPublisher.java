@@ -1,55 +1,72 @@
 package com.metawebthree.recommendation.infrastructure.event;
 
-import com.metawebthree.common.event.DomainEventPublisher;
+import com.metawebthree.event.EventPublisher;
+import com.metawebthree.event.EventType;
+import com.metawebthree.event.domain.RecommendationBehaviorRecordedEvent;
+import com.metawebthree.event.domain.RecommendationGeneratedEvent;
+import com.metawebthree.event.domain.RecommendationRuleActivatedEvent;
+import com.metawebthree.event.domain.RecommendationRuleCreatedEvent;
 import org.springframework.stereotype.Component;
-import java.util.HashMap;
-import java.util.Map;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Component
 public class RecommendationEventPublisher {
 
-    private static final String EVENT_RECOMMENDATION_GENERATED = "recommendation.generated";
-    private static final String EVENT_BEHAVIOR_RECORDED = "recommendation.behavior.recorded";
-    private static final String EVENT_RULE_CREATED = "recommendation.rule.created";
-    private static final String EVENT_RULE_ACTIVATED = "recommendation.rule.activated";
+    private final EventPublisher eventPublisher;
 
-    private final DomainEventPublisher domainEventPublisher;
-
-    public RecommendationEventPublisher(DomainEventPublisher domainEventPublisher) {
-        this.domainEventPublisher = domainEventPublisher;
+    public RecommendationEventPublisher(EventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
     }
 
     public void publishRecommendationGenerated(Long recommendationId, Long userId, String scene) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", recommendationId);
-        data.put("userId", userId);
-        data.put("scene", scene);
-        data.put("eventType", EVENT_RECOMMENDATION_GENERATED);
-        domainEventPublisher.publish(EVENT_RECOMMENDATION_GENERATED, data);
+        RecommendationGeneratedEvent event = RecommendationGeneratedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.RECOMMENDATION_GENERATED)
+            .timestamp(Instant.now())
+            .recommendationId(recommendationId)
+            .userId(userId)
+            .scene(scene)
+            .build();
+        eventPublisher.publish(event, aggregateKey(recommendationId));
     }
 
     public void publishUserBehaviorRecorded(Long userId, String skuCode, String behaviorType) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("userId", userId);
-        data.put("skuCode", skuCode);
-        data.put("behaviorType", behaviorType);
-        data.put("eventType", EVENT_BEHAVIOR_RECORDED);
-        domainEventPublisher.publish(EVENT_BEHAVIOR_RECORDED, data);
+        RecommendationBehaviorRecordedEvent event = RecommendationBehaviorRecordedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.RECOMMENDATION_BEHAVIOR_RECORDED)
+            .timestamp(Instant.now())
+            .userId(userId)
+            .skuCode(skuCode)
+            .behaviorType(behaviorType)
+            .build();
+        eventPublisher.publish(event, aggregateKey(userId));
     }
 
     public void publishRuleCreated(Long ruleId, String ruleName, String scene) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", ruleId);
-        data.put("ruleName", ruleName);
-        data.put("scene", scene);
-        data.put("eventType", EVENT_RULE_CREATED);
-        domainEventPublisher.publish(EVENT_RULE_CREATED, data);
+        RecommendationRuleCreatedEvent event = RecommendationRuleCreatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.RECOMMENDATION_RULE_CREATED)
+            .timestamp(Instant.now())
+            .ruleId(ruleId)
+            .ruleName(ruleName)
+            .scene(scene)
+            .build();
+        eventPublisher.publish(event, aggregateKey(ruleId));
     }
 
     public void publishRuleActivated(Long ruleId) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("id", ruleId);
-        data.put("eventType", EVENT_RULE_ACTIVATED);
-        domainEventPublisher.publish(EVENT_RULE_ACTIVATED, data);
+        RecommendationRuleActivatedEvent event = RecommendationRuleActivatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.RECOMMENDATION_RULE_ACTIVATED)
+            .timestamp(Instant.now())
+            .ruleId(ruleId)
+            .build();
+        eventPublisher.publish(event, aggregateKey(ruleId));
+    }
+
+    private String aggregateKey(Long id) {
+        return id == null ? null : id.toString();
     }
 }
