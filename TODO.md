@@ -190,6 +190,7 @@
 - 已修复（client identity safety）：地址列表在 API 边界过滤缺失 ID；注册推荐人 ID 使用显式解析校验；个人中心在 `currentUser` 为空时回退访客模型，已加载子组件接收非空用户类型，passkey 登录 ID 不再使用非空断言。
 - 已修复（client invalid-id fallbacks）：分类容器和购物车列表不再把缺失 ID 转成 `0`；相关商品卡片校验 productId 后才允许导航，推荐点击事件也校验推荐记录 ID。 `useCart.addItem` 对服务端返回的 cartItemId 做正数校验，缺失或无效时抛错，不再返回 `0` 作为伪 ID。
 - 已修复（client category race）：分类根节点加载和二级分类切换共用请求序号；用户快速切换或 rootCategoryId 变化时，旧请求结果不再覆盖当前选择，卸载后也不会回写状态。
+- 已修复（client brand detail race）：品牌路由 ID 按 string/string[] 校验正整数；品牌切换时清空旧详情，使用请求序号忽略迟到响应，卸载后不再回写 loading、品牌或商品状态；移除不必要的 Brand 响应断言。
 - 已修复（client/types）：性能监控的 lazy observer 参数从 `any` 改为 `Element | null`；Alipay/WeChat 支付事件 data 从 `any` 改为 `unknown`，保留 native provider 原始数据但要求调用方显式收窄。
 - 已复核（type safety）：对本轮涉及的 apps/client 与 backstage-admin TS/TSX 命中项复查后，已清理显式 `any`、`any[]` 和不必要的双重断言；剩余原生桥接边界保留 `unknown`，完整代码原则审计仍需继续检查命名、函数长度和复杂度。
 - 已重构（event code principles）：订单事件构建/Outbox 持久化、通用领域事件发布、数字孪生 Kafka 发送拆分为单一职责短函数；WebSocket 消费端按事件类型 switch 分发，移除连续长 if/else 链。仍需继续审计其他模块函数长度、共享状态和错误处理。
