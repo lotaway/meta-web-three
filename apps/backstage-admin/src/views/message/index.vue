@@ -35,6 +35,7 @@ const query = reactive<NotificationQueryParam>({
 })
 
 const notificationList = ref<Notification[]>([])
+const selectedNotifications = ref<Notification[]>([])
 const notificationTotal = ref(0)
 
 // Dialog state
@@ -104,6 +105,7 @@ const getList = async () => {
     const res = await getNotificationListAPI(query)
     if (res.data) {
       notificationList.value = res.data.list || []
+      selectedNotifications.value = []
       notificationTotal.value = res.data.total || 0
     }
   } catch (error) {
@@ -231,7 +233,7 @@ const confirmBatchDelete = async (count: number) => {
 }
 
 const handleBatchDelete = async () => {
-  const selectedRows = notificationList.value.filter((item: Notification) => (item as any).selected)
+  const selectedRows = selectedNotifications.value
   if (selectedRows.length === 0) {
     ElMessage.warning('Please select at least one notification')
     return
@@ -248,6 +250,10 @@ const handleBatchDelete = async () => {
       console.error('Failed to batch delete notifications:', error)
     }
   }
+}
+
+const handleSelectionChange = (rows: Notification[]) => {
+  selectedNotifications.value = rows
 }
 
 const formatDate = (date: string) => {
@@ -340,7 +346,8 @@ onMounted(() => {
     </div>
 
     <el-card shadow="never" class="table-card">
-      <el-table v-loading="loading" :data="notificationList" stripe style="width: 100%">
+      <el-table v-loading="loading" :data="notificationList" stripe style="width: 100%" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="55" />
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="userId" label="User ID" width="100" />
         <el-table-column prop="title" label="Title" min-width="150" show-overflow-tooltip />
