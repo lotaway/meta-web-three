@@ -1,15 +1,23 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { useUserStore } from '@/stores/user'
-import type { Alert, StatsSummary } from '@/apis/digitalTwin'
+import type { Alert, DigitalTwinDevice, StatsSummary } from '@/apis/digitalTwin'
 import {
   applyAlertCreated,
+  applyAlertAcknowledged,
+  applyAlertResolved,
+  applyDevicePositionUpdated,
+  applyDeviceStatusChanged,
   applyProductionOutput,
   DigitalTwinEventType,
   isStaleEvent,
   nextDedupState,
   type DigitalTwinEvent,
   type EventDedupState,
+  type AlertAcknowledgedData,
   type AlertCreatedData,
+  type AlertResolvedData,
+  type DevicePositionUpdatedData,
+  type DeviceStatusChangedData,
   type ProductionOutputData,
 } from '@/utils/digitalTwinEvents'
 
@@ -33,6 +41,37 @@ function isDigitalTwinEvent(value: unknown): value is DigitalTwinEvent<Record<st
     && Number.isFinite(value.data.timestamp)
 }
 
+function isDeviceStatusChangedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<DeviceStatusChangedData> {
+  return event.type === DigitalTwinEventType.DEVICE_STATUS_CHANGED
+    && typeof event.data.deviceCode === 'string'
+    && typeof event.data.status === 'string'
+}
+
+function isDevicePositionUpdatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<DevicePositionUpdatedData> {
+  const position = event.data.position
+  return event.type === DigitalTwinEventType.DEVICE_POSITION_UPDATED
+    && typeof event.data.deviceCode === 'string'
+    && isRecord(position)
+    && typeof position.x === 'number'
+    && typeof position.y === 'number'
+    && typeof position.z === 'number'
+    && (event.data.rotation === undefined || event.data.rotation === null || typeof event.data.rotation === 'number')
+}
+
+function isAlertAcknowledgedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<AlertAcknowledgedData> {
+  return event.type === DigitalTwinEventType.ALERT_ACKNOWLEDGED
+    && typeof event.data.id === 'number'
+    && typeof event.data.status === 'string'
+    && typeof event.data.acknowledgedBy === 'string'
+    && typeof event.data.acknowledgedAt === 'string'
+}
+
+function isAlertResolvedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<AlertResolvedData> {
+  return event.type === DigitalTwinEventType.ALERT_RESOLVED
+    && typeof event.data.id === 'number'
+    && typeof event.data.status === 'string'
+}
+
 function isAlertCreatedEvent(event: DigitalTwinEvent<Record<string, unknown>>): event is DigitalTwinEvent<AlertCreatedData> {
   const data = event.data
   return event.type === DigitalTwinEventType.ALERT_CREATED
@@ -53,6 +92,7 @@ function isProductionOutputEvent(event: DigitalTwinEvent<Record<string, unknown>
 }
 
 export function useDigitalTwinEvents(
+  devices: Ref<DigitalTwinDevice[]>,
   alerts: Ref<Alert[]>,
   stats: Ref<StatsSummary>,
 ) {
@@ -73,7 +113,15 @@ export function useDigitalTwinEvents(
     if (!isDigitalTwinEvent(parsed) || isStaleEvent(parsed, dedup)) return
     dedup = nextDedupState(parsed, dedup)
 
-    if (isAlertCreatedEvent(parsed)) {
+    if (isDeviceStatusChangedEvent(parsed)) {
+      devices.value = applyDeviceStatusChanged(parsed, devices.value)
+    } else if (isDevicePositionUpdatedEvent(parsed)) {
+      devices.value = applyDevicePositionUpdated(parsed, devices.value)
+    } else if (isAlertAcknowledgedEvent(parsed)) {
+      alerts.value = applyAlertAcknowledged(parsed, alerts.value)
+    } else if (isAlertResolvedEvent(parsed)) {
+      alerts.value = applyAlertResolved(parsed, alerts.value)
+    } else if (isAlertCreatedEvent(parsed)) {
       alerts.value = applyAlertCreated(parsed, alerts.value)
     } else if (isProductionOutputEvent(parsed)) {
       stats.value = applyProductionOutput(parsed, stats.value)
