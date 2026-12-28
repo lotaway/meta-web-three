@@ -228,7 +228,7 @@ const formatTime = (time: string | undefined) => {
     <el-dialog
       v-model="dialogVisible"
       :title="viewMode ? 'Room Details' : (isEdit ? 'Edit Room' : 'Add Room')"
-      width="600px"
+      width="min(600px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form v-loading="dialogLoading" :model="formData" label-width="120px">
