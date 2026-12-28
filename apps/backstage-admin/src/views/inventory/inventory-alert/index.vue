@@ -29,25 +29,25 @@
     <el-card>
       <div class="stats-cards">
         <el-row :gutter="20">
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <div class="stat-card pending">
               <div class="stat-value">{{ stats.pending }}</div>
               <div class="stat-label">Pending</div>
             </div>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <div class="stat-card notified">
               <div class="stat-value">{{ stats.notified }}</div>
               <div class="stat-label">Notified</div>
             </div>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <div class="stat-card resolved">
               <div class="stat-value">{{ stats.resolved }}</div>
               <div class="stat-label">Resolved</div>
             </div>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <div class="stat-card critical">
               <div class="stat-value">{{ stats.critical }}</div>
               <div class="stat-label">Critical</div>
