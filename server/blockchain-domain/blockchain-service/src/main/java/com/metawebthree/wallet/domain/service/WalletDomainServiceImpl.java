@@ -11,10 +11,6 @@ import java.math.BigDecimal;
 @Slf4j
 public class WalletDomainServiceImpl implements WalletDomainService {
 
-    // In a full implementation, this would be a WalletRepository
-    // For now, we use an in-memory map with userId-based access control
-    // TODO: Replace with actual MyBatisPlus repository integration
-
     @Override
     @Transactional
     public Wallet createWallet(String userId, String chainType, String address) {
@@ -30,8 +26,8 @@ public class WalletDomainServiceImpl implements WalletDomainService {
         }
 
         Wallet wallet = new Wallet(userId, chainType, address);
-        log.info("Wallet created: id={}, userId={}, chainType={}, address={}", 
-                wallet.getId(), userId, chainType, address);
+        log.info("Wallet created: id={}, userId={}, chainType={}",
+                wallet.getId(), userId, chainType);
         return wallet;
     }
 
@@ -45,7 +41,7 @@ public class WalletDomainServiceImpl implements WalletDomainService {
         if (userId == null || userId.isBlank()) {
             throw new IllegalArgumentException("User ID must not be null/blank");
         }
-        if (!wallet.getUserId().equals(userId)) {
+        if (!userId.equals(wallet.getUserId())) {
             throw new SecurityException("Wallet userId " + wallet.getUserId() 
                     + " does not match provided userId " + userId);
         }
@@ -79,14 +75,4 @@ public class WalletDomainServiceImpl implements WalletDomainService {
                 wallet.getId(), userId, amount);
     }
 
-    @Override
-    public boolean hasEnoughBalance(Wallet wallet, BigDecimal amount) {
-        if (wallet == null) {
-            throw new IllegalArgumentException("Wallet must not be null");
-        }
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Amount must be positive");
-        }
-        return wallet.getBalance().compareTo(amount) >= 0;
-    }
 }
