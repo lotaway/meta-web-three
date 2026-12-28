@@ -229,7 +229,7 @@ const formatAmount = (amount: number | undefined): string => {
   <div class="after-sale-container">
 
     <el-row :gutter="20" class="statistics-row">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card">
           <div class="stat-content">
             <div class="stat-value">{{ statistics?.totalCount || 0 }}</div>
@@ -237,7 +237,7 @@ const formatAmount = (amount: number | undefined): string => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card stat-pending">
           <div class="stat-content">
             <div class="stat-value">{{ statistics?.pendingCount || 0 }}</div>
@@ -245,7 +245,7 @@ const formatAmount = (amount: number | undefined): string => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card stat-processing">
           <div class="stat-content">
             <div class="stat-value">{{ statistics?.processingCount || 0 }}</div>
@@ -253,7 +253,7 @@ const formatAmount = (amount: number | undefined): string => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="stat-card stat-refund">
           <div class="stat-content">
             <div class="stat-value">{{ formatAmount(statistics?.totalRefundAmount) }}</div>
