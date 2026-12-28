@@ -36,154 +36,203 @@ const runPortalAction = async (
   }
 }
 
+const runPromptAction = async (
+  message: string,
+  title: string,
+  action: (value: string) => Promise<unknown>,
+  refresh: () => Promise<void>,
+  successMessage: string
+) => {
+  try {
+    const { value } = await ElMessageBox.prompt(message, title)
+    if (!value) return
+    await action(value)
+    ElMessage.success(successMessage)
+    await refresh()
+  } catch (error: unknown) {
+    if (error === 'cancel') return
+    console.error(error)
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+  }
+}
+
 const activeTab = ref('developers')
 const loading = ref(false)
+let developersRequest = 0
 
 const pendingDevs = ref<Developer[]>([])
 const approvedDevs = ref<Developer[]>([])
 const loadDevelopers = async () => {
+  const requestId = ++developersRequest
   loading.value = true
   try {
-    const [p, a] = await Promise.allSettled([listPendingDevelopersAPI(), listApprovedDevelopersAPI()])
-    if (p.status === 'fulfilled') pendingDevs.value = p.value.data ?? []
-    else console.error('[loadPendingDevelopers]', p.reason)
-    if (a.status === 'fulfilled') approvedDevs.value = a.value.data ?? []
-    else console.error('[loadApprovedDevelopers]', a.reason)
-    if (p.status === 'rejected' || a.status === 'rejected') ElMessage.error(t('common.loadFailed'))
+    const [pending, approved] = await Promise.allSettled([listPendingDevelopersAPI(), listApprovedDevelopersAPI()])
+    if (requestId !== developersRequest) return
+    pendingDevs.value = pending.status === 'fulfilled' ? pending.value.data ?? [] : []
+    approvedDevs.value = approved.status === 'fulfilled' ? approved.value.data ?? [] : []
+    if (pending.status === 'rejected') console.error('[loadPendingDevelopers]', pending.reason)
+    if (approved.status === 'rejected') console.error('[loadApprovedDevelopers]', approved.reason)
+    if (pending.status === 'rejected' || approved.status === 'rejected') ElMessage.error(t('common.loadFailed'))
   } finally {
-    loading.value = false
+    if (requestId === developersRequest) loading.value = false
   }
 }
 
-const approveDev = async (id: string) => {
-  try {
-    const { value } = await ElMessageBox.prompt('Reviewer name:', 'Approve Developer')
-    if (!value) return
-    await approveDeveloperAPI(id, value)
-    ElMessage.success('Approved')
-    loadDevelopers()
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
+const approveDev = (id: string) => runPromptAction(
+  'Reviewer name:',
+  'Approve Developer',
+  value => approveDeveloperAPI(id, value),
+  loadDevelopers,
+  'Approved'
+)
 
-const rejectDev = async (id: string) => {
-  try {
-    const { value } = await ElMessageBox.prompt('Reason:', 'Reject Developer')
-    if (!value) return
-    await rejectDeveloperAPI(id, 'admin', value)
-    ElMessage.success('Rejected')
-    loadDevelopers()
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
+const rejectDev = (id: string) => runPromptAction(
+  'Reason:',
+  'Reject Developer',
+  value => rejectDeveloperAPI(id, 'admin', value),
+  loadDevelopers,
+  'Rejected'
+)
 
-const suspendDev = async (id: string) => {
-  try {
-    const { value } = await ElMessageBox.prompt('Reason:', 'Suspend Developer')
-    if (!value) return
-    await suspendDeveloperAPI(id, value)
-    ElMessage.success('Suspended')
-    loadDevelopers()
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
+const suspendDev = (id: string) => runPromptAction(
+  'Reason:',
+  'Suspend Developer',
+  value => suspendDeveloperAPI(id, value),
+  loadDevelopers,
+  'Suspended'
+)
 
 const selectedDevId = ref('')
 const apiKeys = ref<ApiKey[]>([])
+let apiKeysRequest = 0
 const loadApiKeys = async (devId: string) => {
   selectedDevId.value = devId
-  if (!devId) { apiKeys.value = []; return }
-  try { const res = await listDeveloperApiKeysAPI(devId); apiKeys.value = res.data ?? [] } catch (e: unknown) { console.error('[loadApiKeys]', e); ElMessage.error(t('common.loadFailed')) }
+  apiKeys.value = []
+  const requestId = ++apiKeysRequest
+  if (!devId) return
+  try {
+    const res = await listDeveloperApiKeysAPI(devId)
+    if (requestId === apiKeysRequest && selectedDevId.value === devId) apiKeys.value = res.data ?? []
+  } catch (error: unknown) {
+    if (requestId !== apiKeysRequest || selectedDevId.value !== devId) return
+    console.error('[loadApiKeys]', error)
+    ElMessage.error(t('common.loadFailed'))
+  }
 }
 
 const keyDialog = ref(false)
 const keyForm = ref({ developerId: '', keyName: '', scopes: '' })
 const createKey = async () => {
   try {
-    await createApiKeyAPI(keyForm.value.developerId, { keyName: keyForm.value.keyName, scopes: keyForm.value.scopes?.split(',').map(s => s.trim()) || [] })
+    await createApiKeyAPI(keyForm.value.developerId, { keyName: keyForm.value.keyName, scopes: keyForm.value.scopes.split(',').map(scope => scope.trim()).filter(Boolean) })
     ElMessage.success('Key created')
     keyDialog.value = false
-    loadApiKeys(keyForm.value.developerId)
-  } catch (error: unknown) { ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+    await loadApiKeys(keyForm.value.developerId)
+  } catch (error: unknown) {
+    console.error('[createKey]', error)
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+  }
 }
 
 const pendingSubs = ref<Subscription[]>([])
 const activeSubs = ref<Subscription[]>([])
+let subscriptionsRequest = 0
 const loadSubscriptions = async () => {
-  try {
-    const [p, a] = await Promise.allSettled([listPendingSubscriptionsAPI(), listActiveSubscriptionsAPI()])
-    if (p.status === 'fulfilled') pendingSubs.value = p.value.data ?? []
-    else console.error('[loadPendingSubscriptions]', p.reason)
-    if (a.status === 'fulfilled') activeSubs.value = a.value.data ?? []
-    else console.error('[loadActiveSubscriptions]', a.reason)
-    if (p.status === 'rejected' || a.status === 'rejected') ElMessage.error(t('common.loadFailed'))
-  } catch (error: unknown) {
-    console.error('[loadSubscriptions]', error)
-    ElMessage.error(t('common.loadFailed'))
-  }
+  const requestId = ++subscriptionsRequest
+  pendingSubs.value = []
+  activeSubs.value = []
+  const [pending, active] = await Promise.allSettled([listPendingSubscriptionsAPI(), listActiveSubscriptionsAPI()])
+  if (requestId !== subscriptionsRequest) return
+  pendingSubs.value = pending.status === 'fulfilled' ? pending.value.data ?? [] : []
+  activeSubs.value = active.status === 'fulfilled' ? active.value.data ?? [] : []
+  if (pending.status === 'rejected') console.error('[loadPendingSubscriptions]', pending.reason)
+  if (active.status === 'rejected') console.error('[loadActiveSubscriptions]', active.reason)
+  if (pending.status === 'rejected' || active.status === 'rejected') ElMessage.error(t('common.loadFailed'))
 }
 
-const approveSub = async (id: string) => {
-  try {
-    const { value } = await ElMessageBox.prompt('Reviewer:', 'Approve')
-    if (!value) return
-    await approveSubscriptionAPI(id, value)
-    ElMessage.success('Approved')
-    loadSubscriptions()
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
+const approveSub = (id: string) => runPromptAction(
+  'Reviewer:',
+  'Approve',
+  value => approveSubscriptionAPI(id, value),
+  loadSubscriptions,
+  'Approved'
+)
 
-const rejectSub = async (id: string) => {
-  try {
-    const { value } = await ElMessageBox.prompt('Reason:', 'Reject')
-    if (!value) return
-    await rejectSubscriptionAPI(id, 'admin', value)
-    ElMessage.success('Rejected')
-    loadSubscriptions()
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
+const rejectSub = (id: string) => runPromptAction(
+  'Reason:',
+  'Reject',
+  value => rejectSubscriptionAPI(id, 'admin', value),
+  loadSubscriptions,
+  'Rejected'
+)
 
 const selectedOAuthDevId = ref('')
 const oauthApps = ref<OAuthApp[]>([])
+let oauthAppsRequest = 0
 const loadOAuthApps = async (devId: string) => {
   selectedOAuthDevId.value = devId
-  if (!devId) { oauthApps.value = []; return }
-  try { const res = await listDeveloperOAuthAppsAPI(devId); oauthApps.value = res.data ?? [] } catch (e: unknown) { console.error('[loadOAuthApps]', e); ElMessage.error(t('common.loadFailed')) }
+  oauthApps.value = []
+  const requestId = ++oauthAppsRequest
+  if (!devId) return
+  try {
+    const res = await listDeveloperOAuthAppsAPI(devId)
+    if (requestId === oauthAppsRequest && selectedOAuthDevId.value === devId) oauthApps.value = res.data ?? []
+  } catch (error: unknown) {
+    if (requestId !== oauthAppsRequest || selectedOAuthDevId.value !== devId) return
+    console.error('[loadOAuthApps]', error)
+    ElMessage.error(t('common.loadFailed'))
+  }
 }
 
 const oauthDialog = ref(false)
 const oauthForm = ref({ developerId: '', appName: '', redirectUris: '' })
 const createOAuth = async () => {
   try {
-    await createOAuthAppAPI(oauthForm.value.developerId, { appName: oauthForm.value.appName, redirectUris: oauthForm.value.redirectUris.split(',').map(s => s.trim()) })
+    await createOAuthAppAPI(oauthForm.value.developerId, { appName: oauthForm.value.appName, redirectUris: oauthForm.value.redirectUris.split(',').map(uri => uri.trim()).filter(Boolean) })
     ElMessage.success('OAuth app created')
     oauthDialog.value = false
-    loadOAuthApps(oauthForm.value.developerId)
-  } catch (error: unknown) { ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+    await loadOAuthApps(oauthForm.value.developerId)
+  } catch (error: unknown) {
+    console.error('[createOAuth]', error)
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+  }
 }
 
 const currentUsage = ref<Record<string, unknown>>({})
 const usageDevId = ref('')
+let usageRequest = 0
 const loadUsage = async (devId: string) => {
   usageDevId.value = devId
-  if (!devId) { currentUsage.value = {}; return }
-  try { const res = await getCurrentUsageAPI(devId); currentUsage.value = res.data ?? {} } catch (e: unknown) { console.error('[loadUsage]', e); ElMessage.error(t('common.loadFailed')) }
-}
-
-const docsOpenApi = ref<Record<string, unknown>>({})
-const sdkSamples = ref<Record<string, string>>({})
-const loadDocs = async () => {
+  currentUsage.value = {}
+  const requestId = ++usageRequest
+  if (!devId) return
   try {
-    const [d, s] = await Promise.allSettled([getDocsOpenAPIAPI(), getSDKSamplesAPI()])
-    if (d.status === 'fulfilled') docsOpenApi.value = d.value.data ?? {}
-    else console.error('[loadOpenApiDocs]', d.reason)
-    if (s.status === 'fulfilled') sdkSamples.value = s.value.data ?? {}
-    else console.error('[loadSdkSamples]', s.reason)
-    if (d.status === 'rejected' || s.status === 'rejected') ElMessage.error(t('common.loadFailed'))
+    const res = await getCurrentUsageAPI(devId)
+    if (requestId === usageRequest && usageDevId.value === devId) currentUsage.value = res.data ?? {}
   } catch (error: unknown) {
-    console.error('[loadDocs]', error)
+    if (requestId !== usageRequest || usageDevId.value !== devId) return
+    console.error('[loadUsage]', error)
     ElMessage.error(t('common.loadFailed'))
   }
 }
 
-const refreshAll = () => { loadDevelopers(); loadSubscriptions(); loadDocs() }
+const docsOpenApi = ref<Record<string, unknown>>({})
+const sdkSamples = ref<Record<string, string>>({})
+let docsRequest = 0
+const loadDocs = async () => {
+  const requestId = ++docsRequest
+  const [docs, samples] = await Promise.allSettled([getDocsOpenAPIAPI(), getSDKSamplesAPI()])
+  if (requestId !== docsRequest) return
+  docsOpenApi.value = docs.status === 'fulfilled' ? docs.value.data ?? {} : {}
+  sdkSamples.value = samples.status === 'fulfilled' ? samples.value.data ?? {} : {}
+  if (docs.status === 'rejected') console.error('[loadOpenApiDocs]', docs.reason)
+  if (samples.status === 'rejected') console.error('[loadSdkSamples]', samples.reason)
+  if (docs.status === 'rejected' || samples.status === 'rejected') ElMessage.error(t('common.loadFailed'))
+}
+
+const refreshAll = async () => {
+  await Promise.all([loadDevelopers(), loadSubscriptions(), loadDocs()])
+}
 
 const statusTag = (s?: string): TagType => {
   const m: Record<string, TagType> = { PENDING: 'info', APPROVED: 'success', REJECTED: 'danger', ACTIVE: 'success', SUSPENDED: 'warning', INACTIVE: 'info', CANCELLED: 'info' }
