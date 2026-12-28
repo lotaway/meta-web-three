@@ -377,6 +377,7 @@
 - 已修复（admin/UMS menu detail）：编辑路由 ID 校验为正安全整数，菜单详情与父级菜单列表并行加载；父级选项过滤无效 ID，卸载后忽略迟到响应；移除表单非空断言，验证规则/无上级菜单提示接入中英文 i18n；提交流程区分取消/关闭与真实失败并记录异常。未执行构建或测试。
 - 已修复（admin/SMS coupon detail）：编辑路由 ID 校验、优惠券详情异常处理与关系列表空值归一化；分类级联选项过滤无效 ID，商品搜索请求增加序号/卸载保护；商品/分类关联操作校验选中 ID 和目标对象，移除非空断言；保存确认区分取消与失败，表单验证和关联选择提示接入中英文 i18n。未执行构建或测试。
 - 已修复（admin/SMS coupon list）：列表请求增加请求序号与卸载保护，筛选/翻页旧响应不再覆盖当前数据；重置搜索现在会实际刷新；查看/编辑/删除操作校验持久化 ID，删除区分确认取消与真实失败并等待列表刷新；使用类型、过期状态和操作提示接入 i18n。未执行构建或测试。
+- 已修复（admin/SMS home advertisement detail）：编辑路由 ID 校验，详情加载失败显示错误并返回；保存流程移除表单非空断言、区分取消与真实失败；广告类型及验证规则接入中英文 i18n，卸载后忽略迟到详情响应。未执行构建或测试。
 - 已修复（admin/CRM opportunities/tickets/contacts/campaigns）：移除列表操作中冗余的 `as Opportunity`、`as CustomerServiceTicket`、`as Contact`、`as Campaign`；四类列表均增加请求序号与卸载失效保护，旧请求不再覆盖新筛选/翻页结果或在卸载后更新状态；商机阶段统计也增加卸载保护。未执行构建或测试。
 - 已清理（admin/supplier/asset disposal）：供应商表格操作移除冗余 `as MallSupplier`；固定资产处置审批表单直接声明 `ApproveDisposalParams`，移除 approve/reject payload 强制断言，处置表格操作移除冗余 `as FixedAssetDisposal`。未执行构建或测试。
 - 已修复（admin/tenant）：持久化 `Tenant.id` 改为必填类型，移除租户详情、审核、禁用和店铺操作中的 ID 非空断言；店铺查询结果缺少 tenantId 时使用当前租户 ID 归一化，保存前显式校验 tenantId，移除默认店铺对象的类型断言。未执行构建或测试。
