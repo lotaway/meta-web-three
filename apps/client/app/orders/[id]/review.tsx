@@ -181,10 +181,11 @@ function ProductInfoSection({ productPic, productName, colors }: Pick<ReviewView
 }
 
 function StarRow({ rating, colors, onRate }: { rating: number; colors: AppColors; onRate: (star: number) => void }) {
+  const { t } = useTranslation()
   return (
     <>
       {[1, 2, 3, 4, 5].map((star) => (
-        <TouchableOpacity accessibilityRole="button" key={star} onPress={() => onRate(star)} style={styles.starButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('orders.rating_value', { count: star })} accessibilityState={{ selected: star === rating }} key={star} onPress={() => onRate(star)} style={styles.starButton}>
           <IconSymbol
             name={star <= rating ? 'star.fill' : 'star'}
             size={36}
@@ -243,10 +244,11 @@ function CommentInputSection({ colors, content, onContentChange }: Pick<ReviewVi
 }
 
 function ReviewImageItem({ uri, colors, onRemove }: { uri: string; colors: AppColors; onRemove: () => void }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.imageItem}>
-      <Image source={{ uri }} style={styles.previewImage} />
-      <TouchableOpacity accessibilityRole="button" style={styles.removeBtn} onPress={onRemove}>
+      <Image source={{ uri }} style={styles.previewImage} accessibilityLabel={t('orders.review_image')} />
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('orders.remove_review_image')} style={styles.removeBtn} onPress={onRemove}>
         <IconSymbol name="xmark.circle.fill" size={20} color="#fff" />
       </TouchableOpacity>
     </View>
@@ -254,8 +256,9 @@ function ReviewImageItem({ uri, colors, onRemove }: { uri: string; colors: AppCo
 }
 
 function AddReviewImageButton({ colors, onPress }: { colors: AppColors; onPress: () => void }) {
+  const { t } = useTranslation()
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('orders.add_image')}
       style={[styles.addImageBtn, { borderColor: colors.border }]}
       onPress={onPress}
     >
