@@ -174,6 +174,7 @@
 - 已完成静态 HTTP 调用审计：生产服务间业务调用使用 Dubbo；其余 HTTP 客户端为外部钱包/银行/支付/通知/LLM/向量库/链 RPC，或 gateway 明确豁免的 GraphQL Federation 与 OpenAPI 文档读取。移除 catalog/trade 未使用的 WebClient Bean 和 WebFlux starter，catalog 未使用的 RestTemplate 配置，finance/DOM 重复的 RestTemplate Bean；trade 外部支付 API 继续使用 common 提供的 RestTemplate。AI capability provider 原先将 `DEMAND_FORECASTING*` 回调 `localhost:8082`，实际对应本服务内的 ForecastingController；现改为直接调用 ForecastingCommandService/ForecastingQueryService，不再 HTTP 自调用。其他 AI runtime URL 取消 localhost 默认值，只有显式配置 `AI_*_URL` 时才启用外部 HTTP endpoint。
   - 已完成迁移验收静态核对：生产环境没有发现未迁移的跨服务业务 HTTP 调用；保留项均为外部集成或 gateway Federation/OpenAPI 特例。仓库距离占位依赖坐标与地理编码数据模型，通知 URL/收件人属于部署配置，不属于内部服务调用迁移范围，分别保留在对应任务中。
 - 已修复（order RPC）：新增按订单 ID 查询的独立 Dubbo RPC 契约和服务端实现；商城评价、售后、风控、Gateway GraphQL 及客服 AI/工单分组/订单状态查询不再把 orderId 错当 userId 查询用户订单列表并误取第一条记录。
+- 已修复（gateway/order amount）：GraphQL 订单映射将 Google Money 的 units 与 nanos 合并为完整金额，避免丢失小数部分。
 - 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；库存预警与对账通知的收件人 ID 需配置有效用户 ID。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
