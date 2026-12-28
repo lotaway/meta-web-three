@@ -311,69 +311,18 @@ const handleSyncProductSkuStock = async () => {
 
 const makeSkuPair = (attr: ProductAttrVo, index: number): SkuSpPair => ({
   key: attr.name,
-  value: attr.values![index]
+  value: attr.values?.[index]
 })
 
-const pushSkuCombination = (skuList: PmsSkuStock[], pairs: SkuSpPair[]) => {
-  skuList.push({ spData: JSON.stringify(pairs) })
-}
-
-const fillSkuListForOneAttr = (skuList: PmsSkuStock[], attr0: ProductAttrVo) => {
-  for (let i = 0; i < attr0.values!.length; i++) {
-    pushSkuCombination(skuList, [makeSkuPair(attr0, i)])
-  }
-}
-
-const fillSkuListForTwoAttrs = (skuList: PmsSkuStock[], attr0: ProductAttrVo, attr1: ProductAttrVo) => {
-  for (let i = 0; i < attr0.values!.length; i++) {
-    if (attr1.values!.length === 0) {
-      pushSkuCombination(skuList, [makeSkuPair(attr0, i)])
-      continue
-    }
-    for (let j = 0; j < attr1.values!.length; j++) {
-      pushSkuCombination(skuList, [makeSkuPair(attr0, i), makeSkuPair(attr1, j)])
-    }
-  }
-}
-
-const appendThirdAttrSkus = (skuList: PmsSkuStock[], pairs: SkuSpPair[], attr2: ProductAttrVo) => {
-  if (attr2.values!.length === 0) {
-    pushSkuCombination(skuList, pairs)
-    return
-  }
-  for (let k = 0; k < attr2.values!.length; k++) {
-    pushSkuCombination(skuList, [...pairs, makeSkuPair(attr2, k)])
-  }
-}
-
-const fillSkuListForThreeAttrs = (
-  skuList: PmsSkuStock[],
-  attr0: ProductAttrVo,
-  attr1: ProductAttrVo,
-  attr2: ProductAttrVo
-) => {
-  for (let i = 0; i < attr0.values!.length; i++) {
-    if (attr1.values!.length === 0) {
-      pushSkuCombination(skuList, [makeSkuPair(attr0, i)])
-      continue
-    }
-    for (let j = 0; j < attr1.values!.length; j++) {
-      appendThirdAttrSkus(skuList, [makeSkuPair(attr0, i), makeSkuPair(attr1, j)], attr2)
-    }
-  }
-}
-
 const refreshProductSkuList = () => {
-  compProductParam.value.skuStockList = []
-  const skuList = compProductParam.value.skuStockList
-  const attrs = state.selectProductAttr
-  if (attrs.length === 1) {
-    fillSkuListForOneAttr(skuList, attrs[0]!)
-  } else if (attrs.length === 2) {
-    fillSkuListForTwoAttrs(skuList, attrs[0]!, attrs[1]!)
-  } else {
-    fillSkuListForThreeAttrs(skuList, attrs[0]!, attrs[1]!, attrs[2]!)
-  }
+  const combinations = state.selectProductAttr.reduce<SkuSpPair[][]>((current, attr) => {
+    const values = attr.values ?? []
+    if (values.length === 0) return current
+    return current.flatMap(pairs => values.map((_, index) => [...pairs, makeSkuPair(attr, index)]))
+  }, [[]])
+  compProductParam.value.skuStockList = combinations
+    .filter(pairs => pairs.length > 0)
+    .map(pairs => ({ spData: JSON.stringify(pairs) }))
 }
 
 const refreshProductAttrPics = () => {
@@ -491,11 +440,6 @@ const handleNext = () => {
     handleSyncProductSkuPrice,
     handleSyncProductSkuStock,
     makeSkuPair,
-    pushSkuCombination,
-    fillSkuListForOneAttr,
-    fillSkuListForTwoAttrs,
-    appendThirdAttrSkus,
-    fillSkuListForThreeAttrs,
     refreshProductSkuList,
     refreshProductAttrPics,
     getProductSkuPic,
