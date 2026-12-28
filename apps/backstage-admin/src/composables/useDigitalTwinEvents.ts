@@ -152,10 +152,7 @@ export function useDigitalTwinEvents(
         if (isDeviceRegisteredEvent(event)) devices.value = applyDeviceRegistered(event, devices.value)
         return
       case DigitalTwinEventType.DEVICE_STATUS_CHANGED:
-        if (isDeviceStatusChangedEvent(event)) {
-          devices.value = applyDeviceStatusChanged(event, devices.value)
-          if (event.data.stats) stats.value = event.data.stats
-        }
+        if (isDeviceStatusChangedEvent(event)) devices.value = applyDeviceStatusChanged(event, devices.value)
         return
       case DigitalTwinEventType.DEVICE_POSITION_UPDATED:
         if (isDevicePositionUpdatedEvent(event)) devices.value = applyDevicePositionUpdated(event, devices.value)
@@ -180,11 +177,14 @@ export function useDigitalTwinEvents(
         if (isAlertCreatedEvent(event)) alerts.value = applyAlertCreated(event, alerts.value)
         break
     }
-    if ('stats' in event.data && isStatsSummary(event.data.stats)) stats.value = event.data.stats
   }
 
-  function applyStatsEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
-    if (isProductionOutputEvent(event)) stats.value = applyProductionOutput(event, stats.value)
+  function applyEventStats(event: DigitalTwinEvent<Record<string, unknown>>) {
+    if (isProductionOutputEvent(event)) {
+      stats.value = applyProductionOutput(event, stats.value)
+      return
+    }
+    if ('stats' in event.data && isStatsSummary(event.data.stats)) stats.value = event.data.stats
   }
 
   function handleMessage(raw: string) {
@@ -199,7 +199,7 @@ export function useDigitalTwinEvents(
     applyDeviceEvent(parsed)
     applyEntityEvent(parsed)
     applyAlertEvent(parsed)
-    applyStatsEvent(parsed)
+    applyEventStats(parsed)
   }
 
   function connect() {
