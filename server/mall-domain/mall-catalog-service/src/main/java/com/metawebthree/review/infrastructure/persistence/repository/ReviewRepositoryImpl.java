@@ -57,6 +57,16 @@ public class ReviewRepositoryImpl implements ReviewRepository {
     }
 
     @Override
+    public List<ReviewDO> findPage(long offset, int pageSize, Long productId, Long storeId, Integer status) {
+        return reviewMapper.selectPage(offset, pageSize, productId, storeId, status);
+    }
+
+    @Override
+    public long countAll(Long productId, Long storeId, Integer status) {
+        return reviewMapper.countAll(productId, storeId, status);
+    }
+
+    @Override
     public boolean updateStatus(Long id, Integer status) {
         return reviewMapper.updateStatus(id, status) > 0;
     }
