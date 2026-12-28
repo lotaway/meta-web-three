@@ -19,7 +19,7 @@ import {
   type RmaDisposition
 } from '@/apis/rma'
 import { formatDateTime } from '@/utils/datetime'
-import { RMA_STATUS, STATUS_TAG_TYPE_MAP, type TagType } from './constants'
+import { DISPOSITION_TYPE, RMA_STATUS, STATUS_TAG_TYPE_MAP, type TagType } from './constants'
 import RmaFormDialog from './RmaFormDialog.vue'
 import RmaDetailDialog from './RmaDetailDialog.vue'
 import RmaInspectionDialog from './RmaInspectionDialog.vue'
@@ -136,7 +136,7 @@ const validateRmaForm = (form: RmaFormData) => {
     !form.returnType ||
     !isValidId(form.customerId) ||
     !form.customerName.trim() ||
-    (form.warehouseId !== undefined && !isValidId(form.warehouseId)) ||
+    (form.warehouseId !== undefined && form.warehouseId !== null && !isValidId(form.warehouseId)) ||
     !validItems
   ) {
     ElMessage.warning(t('rma.fillRequiredFields'))
@@ -153,7 +153,7 @@ const buildRmaPayload = (form: RmaFormData) => ({
   contactPhone: form.contactPhone.trim() || undefined,
   reasonCode: form.reasonCode.trim(),
   reasonDescription: form.reasonDescription.trim() || undefined,
-  warehouseId: form.warehouseId,
+  warehouseId: form.warehouseId ?? undefined,
   items: form.items.map(item => ({
     ...item,
     skuCode: item.skuCode.trim(),
@@ -248,7 +248,22 @@ const handleRecordInspection = (row: RmaOrder) => {
 const submitInspection = async (form: Omit<RmaInspection, 'rmaId'>) => {
   const rmaId = currentRmaId.value
   if (!isValidId(rmaId) || dialogLoading.value) return
-  if (!form.inspector.trim() || !form.result.trim() || !Number.isSafeInteger(form.totalInspected) || form.totalInspected <= 0 || !Number.isSafeInteger(form.totalPassed) || form.totalPassed < 0 || !Number.isSafeInteger(form.totalFailed) || form.totalFailed < 0 || form.totalPassed + form.totalFailed > form.totalInspected) {
+  if (!form.inspector.trim() || !form.result.trim()) {
+    ElMessage.warning(t('rma.fillInspectionFields'))
+    return
+  }
+  const totalInspected = form.totalInspected ?? 0
+  const totalPassed = form.totalPassed ?? 0
+  const totalFailed = form.totalFailed ?? 0
+  if (
+    !Number.isSafeInteger(totalInspected) ||
+    totalInspected <= 0 ||
+    !Number.isSafeInteger(totalPassed) ||
+    totalPassed < 0 ||
+    !Number.isSafeInteger(totalFailed) ||
+    totalFailed < 0 ||
+    totalPassed + totalFailed > totalInspected
+  ) {
     ElMessage.warning(t('rma.invalidInspectionCounts'))
     return
   }
@@ -280,7 +295,8 @@ const handleMakeDisposition = (row: RmaOrder) => {
 const submitDisposition = async (form: Omit<RmaDisposition, 'rmaId'>) => {
   const rmaId = currentRmaId.value
   if (!isValidId(rmaId) || dialogLoading.value) return
-  if (!form.dispositionType.trim() || !form.dispositionBy.trim()) {
+  const dispositionBy = form.dispositionBy?.trim()
+  if (!form.dispositionType.trim() || !dispositionBy) {
     ElMessage.warning(t('rma.fillDispositionFields'))
     return
   }
@@ -288,10 +304,16 @@ const submitDisposition = async (form: Omit<RmaDisposition, 'rmaId'>) => {
     ElMessage.warning(t('rma.invalidRefundAmount'))
     return
   }
+  if (
+    form.dispositionType === DISPOSITION_TYPE.REPLACEMENT &&
+    (!form.replacementSkuCode?.trim() || !Number.isSafeInteger(form.replacementQuantity) || (form.replacementQuantity ?? 0) <= 0)
+  ) {
+    ElMessage.warning(t('rma.invalidReplacementData'))
+    return
+  }
   dialogLoading.value = true
   try {
-    const { dispositionBy, ...payload } = form
-    await makeRmaDispositionAPI(rmaId, { ...payload, dispositionBy: dispositionBy.trim(), rmaId })
+    await makeRmaDispositionAPI(rmaId, { ...form, dispositionBy, rmaId })
     if (disposed) return
     ElMessage.success(t('rma.dispositionSuccess'))
     dispositionVisible.value = false
@@ -318,7 +340,173 @@ const getStatusLabel = (status: string) =>
   t(`rma.status${status}`)
 
 const formatAmount = (amount?: number) =>
-  amount === undefined || amount === null ? '-' : `${amount.toFixed(2)}`
+  amount === undefined || amount === null ? '-' : '
+
+onMounted(getList)
+</script>
+
+
+<template>
+  <div class="rma-container">
+    <el-card class="search-card">
+      <el-form :inline="true" :model="listQuery" class="search-form">
+        <el-form-item :label="t('rma.rmaNo')">
+          <el-input v-model="listQuery.rmaNo" :placeholder="t('common.placeholderSuffix') + t('rma.rmaNo')" clearable />
+        </el-form-item>
+        <el-form-item :label="t('rma.orderNo')">
+          <el-input v-model="listQuery.orderNo" :placeholder="t('common.placeholderSuffix') + t('rma.orderNo')" clearable />
+        </el-form-item>
+        <el-form-item :label="t('rma.status')">
+          <el-select v-model="listQuery.status" :placeholder="t('common.selectPlaceholder')" clearable>
+            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
+          <el-button type="success" :icon="Plus" @click="handleAdd">{{ t('rma.createRma') }}</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+
+    <el-card class="table-card">
+      <el-table v-loading="listLoading" :data="list" border stripe>
+        <el-table-column :label="t('rma.rmaNo')" prop="rmaNo" min-width="140" />
+        <el-table-column :label="t('rma.orderNo')" prop="orderNo" min-width="140" />
+        <el-table-column :label="t('rma.returnType')" min-width="100">
+          <template #default="{ row }">
+            {{ t(`rma.returnType${row.returnType}`) || row.returnType || '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('rma.customerName')" prop="customerName" min-width="120" />
+        <el-table-column :label="t('rma.status')" min-width="130">
+          <template #default="{ row }">
+            <el-tag :type="getStatusType(row.status)">
+              {{ getStatusLabel(row.status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('rma.totalQuantity')" min-width="90">
+          <template #default="{ row }">
+            {{ row.totalQuantity ?? '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('rma.createdAt')" min-width="160">
+          <template #default="{ row }">
+            {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('common.operations')" width="300" fixed="right">
+          <template #default="{ row }">
+            <el-button type="primary" size="small" :icon="View" @click="handleView(row as RmaOrder)">
+              {{ t('common.detail') }}
+            </el-button>
+            <el-button
+              v-if="row.status === RMA_STATUS.PENDING"
+              type="warning"
+              size="small"
+              :icon="Check"
+              :loading="actionLoading" :loading="actionLoading" @click="handleSubmitInspection(row as RmaOrder)"
+            >
+              {{ t('rma.submitInspection') }}
+            </el-button>
+            <el-button
+              v-if="row.status === RMA_STATUS.AWAITING_INSPECTION"
+              type="primary"
+              size="small"
+              :icon="Edit"
+              @click="handleRecordInspection(row as RmaOrder)"
+            >
+              {{ t('rma.recordInspection') }}
+            </el-button>
+            <el-button
+              v-if="row.status === RMA_STATUS.INSPECTED"
+              type="warning"
+              size="small"
+              :icon="Edit"
+              @click="handleMakeDisposition(row as RmaOrder)"
+            >
+              {{ t('rma.makeDisposition') }}
+            </el-button>
+            <el-button
+              v-if="row.status === RMA_STATUS.AWAITING_DISPOSITION"
+              type="success"
+              size="small"
+              :icon="Check"
+              :loading="actionLoading" :loading="actionLoading" @click="handleExecuteDisposition(row as RmaOrder)"
+            >
+              {{ t('rma.executeDisposition') }}
+            </el-button>
+            <el-button
+              v-if="row.status === RMA_STATUS.PENDING || row.status === RMA_STATUS.AWAITING_INSPECTION"
+              type="danger"
+              size="small"
+              :icon="Close"
+              :loading="actionLoading" :loading="actionLoading" @click="handleCancel(row as RmaOrder)"
+            >
+              {{ t('rma.cancelRma') }}
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-model:current-page="listQuery.pageNum"
+        v-model:page-size="listQuery.pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="handlePageChange"
+        @size-change="handleSizeChange"
+      />
+    </el-card>
+
+    <RmaFormDialog
+      v-model:visible="dialogVisible"
+      :title="dialogTitle"
+      :loading="dialogLoading"
+      @submit="handleSubmit"
+    />
+
+    <RmaDetailDialog
+      v-model:visible="detailVisible"
+      :detail-data="detailData"
+      v-loading="detailLoading"
+    />
+
+    <RmaInspectionDialog
+      v-model:visible="inspectionVisible"
+      :loading="dialogLoading"
+      @submit="submitInspection"
+    />
+
+    <RmaDispositionDialog
+      v-model:visible="dispositionVisible"
+      :loading="dialogLoading"
+      @submit="submitDisposition"
+    />
+  </div>
+</template>
+
+<style scoped>
+.rma-container {
+  padding: 20px;
+}
+
+.search-card {
+  margin-bottom: 20px;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.table-card {
+  min-height: 400px;
+}
+</style>
+ + amount.toFixed(2)
 
 onMounted(getList)
 </script>
