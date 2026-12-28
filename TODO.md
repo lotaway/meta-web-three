@@ -289,6 +289,7 @@
 - 已修复（admin/traceability）：产品列表使用 `ProductInfo[]`；查看追溯时先按 productId 获取真实 traceId，再加载最新 TraceRecord，不再将 productId 冒充数字 traceId；产品 ID 搜索条件已接入 API。移除列表、行和图标的 `any`。PR #367 已合并。
 - 已重构（admin/dashboard）：BI 安全库存和生产分析状态改用 API 返回类型；客服聊天滚动容器使用 Element Plus `ElScrollbar` 实例类型与 `setScrollTop` 方法，移除 `any`。PR #368 已合并。
 - 已修复（admin/CRM dashboard）：仪表盘加载失败改用共享 `getErrorMessage` 与 `message.operationFailed`，移除硬编码英文错误提示；异常按 `unknown` 收窄。
+- 已修复（admin/CRM leads）：表格行已由 `Lead[]` 提供明确类型，移除 edit/convert/disqualify 三处冗余 `as Lead`；列表请求增加序号与卸载失效保护，快速搜索、筛选或翻页时旧响应不能覆盖当前结果，也不会在卸载后回写 loading。未执行构建或测试。
 - 已修复（admin/OMS delivery）：批量发货请求原先将订单号 `orderSn` 错传为物流单号 `deliverySn`，现使用表单编辑后的 `item.deliverySn`；收货地址按非空字段拼接，避免出现 `undefined`；确认取消与真实请求失败分流，真实失败显示规范化错误。未执行构建或测试。
 - 已修复（admin/developer-portal）：API Key、OAuth App、订阅和开发者重新激活操作统一等待请求成功后再提示并刷新；请求失败统一显示规范化错误，避免原先 Promise rejection 未处理且提前提示成功。开发者、订阅和文档批量加载改为显式报告 Promise.allSettled 的部分失败，开发者列表 loading 状态正确复位；删除未使用的订阅创建 API import。未执行构建或测试。
 - 已继续修复（admin/developer-portal）：开发者、订阅、文档、API Key、OAuth App 和用量请求增加请求代次校验，忽略过期响应，避免快速切换开发者或连续刷新时旧数据覆盖新数据；新请求开始时清空对应列表/详情，失败时不保留其他开发者的旧数据；审批/拒绝/暂停操作统一复用 prompt action 并等待刷新，创建 API Key/OAuth App 也等待详情刷新；清理空 scope/redirect URI 项。未执行构建或测试。
