@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { INSPECTION_RESULT } from './constants'
 
@@ -39,17 +39,17 @@ const inspectionForm = ref({
   remark: ''
 })
 
-const inspectionResultOptions = [
-  { label: 'PASS', value: INSPECTION_RESULT.PASS },
-  { label: 'FAIL', value: INSPECTION_RESULT.FAIL },
-  { label: 'PARTIAL', value: INSPECTION_RESULT.PARTIAL }
-]
+const inspectionResultOptions = computed(() => [
+  { label: t('rma.resultPass'), value: INSPECTION_RESULT.PASS },
+  { label: t('rma.resultFail'), value: INSPECTION_RESULT.FAIL },
+  { label: t('rma.resultPartial'), value: INSPECTION_RESULT.PARTIAL }
+])
 
-const inspectionConclusionOptions = [
+const inspectionConclusionOptions = computed(() => [
   { label: t('rma.conclusionNoIssue'), value: INSPECTION_CONCLUSION.NO_ISSUE },
   { label: t('rma.conclusionMinorDefect'), value: INSPECTION_CONCLUSION.MINOR_DEFECT },
   { label: t('rma.conclusionMajorDefect'), value: INSPECTION_CONCLUSION.MAJOR_DEFECT }
-]
+])
 
 watch(() => props.visible, (val) => {
   if (val) {
@@ -75,29 +75,29 @@ watch(() => props.visible, (val) => {
     @update:model-value="emit('update:visible', $event)"
   >
     <el-form :model="inspectionForm" label-width="120px">
-      <el-form-item :label="t('rma.inspector') || 'Inspector'" required>
-        <el-input v-model="inspectionForm.inspector" placeholder="Enter inspector" />
+      <el-form-item :label="t('rma.inspector')" required>
+        <el-input v-model="inspectionForm.inspector" :placeholder="t('rma.enterInspector')" />
       </el-form-item>
-      <el-form-item :label="t('rma.result') || 'Result'" required>
+      <el-form-item :label="t('rma.result')" required>
         <el-select v-model="inspectionForm.result">
           <el-option v-for="item in inspectionResultOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item :label="t('rma.totalInspected') || 'Total Inspected'" required>
-        <el-input-number v-model="inspectionForm.totalInspected" :min="0" />
+      <el-form-item :label="t('rma.totalInspected')" required>
+        <el-input-number v-model="inspectionForm.totalInspected" :min="0" :precision="0" />
       </el-form-item>
-      <el-form-item :label="t('rma.totalPassed') || 'Total Passed'" required>
-        <el-input-number v-model="inspectionForm.totalPassed" :min="0" />
+      <el-form-item :label="t('rma.totalPassed')" required>
+        <el-input-number v-model="inspectionForm.totalPassed" :min="0" :precision="0" />
       </el-form-item>
-      <el-form-item :label="t('rma.totalFailed') || 'Total Failed'" required>
-        <el-input-number v-model="inspectionForm.totalFailed" :min="0" />
+      <el-form-item :label="t('rma.totalFailed')" required>
+        <el-input-number v-model="inspectionForm.totalFailed" :min="0" :precision="0" />
       </el-form-item>
-      <el-form-item :label="t('rma.conclusion') || 'Conclusion'">
+      <el-form-item :label="t('rma.conclusion')">
         <el-select v-model="inspectionForm.conclusion">
           <el-option v-for="item in inspectionConclusionOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="Remark">
+      <el-form-item :label="t('rma.remark')">
         <el-input v-model="inspectionForm.remark" type="textarea" :rows="2" />
       </el-form-item>
     </el-form>
