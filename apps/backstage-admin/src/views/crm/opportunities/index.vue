@@ -219,8 +219,8 @@ const fetchPipelineSummary = async () => {
       label: t('crm.stage.' + s),
       count: res.data.counts[i] ?? 0,
     }))
-  } catch (e) {
-    console.error('Failed to fetch pipeline summary:', e)
+  } catch (error: unknown) {
+    console.error('Failed to fetch pipeline summary:', error)
   }
 }
 
@@ -271,8 +271,8 @@ const handleSave = async () => {
     }
     dialogVisible.value = false
     fetchOpportunities()
-  } catch (e) {
-    console.error('Failed to save opportunity:', e)
+  } catch (error: unknown) {
+    console.error('Failed to save opportunity:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -282,8 +282,8 @@ const handleDelete = async (id: number) => {
     await deleteOpportunity(id)
     ElMessage.success(t('message.deleteSuccess'))
     fetchOpportunities()
-  } catch (e) {
-    console.error('Failed to delete opportunity:', e)
+  } catch (error: unknown) {
+    console.error('Failed to delete opportunity:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -293,8 +293,8 @@ const handleAdvance = async (row: Opportunity) => {
     await advanceStage(row.id)
     ElMessage.success(t('crm.opportunity.advanceSuccess'))
     fetchOpportunities()
-  } catch (e) {
-    console.error('Failed to advance opportunity:', e)
+  } catch (error: unknown) {
+    console.error('Failed to advance opportunity:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -313,8 +313,8 @@ const handleCloseWon = async () => {
     ElMessage.success(t('crm.opportunity.closeWonSuccess'))
     closeWonVisible.value = false
     fetchOpportunities()
-  } catch (e) {
-    console.error('Failed to close won:', e)
+  } catch (error: unknown) {
+    console.error('Failed to close won:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -332,8 +332,8 @@ const handleCloseLost = async () => {
     ElMessage.success(t('crm.opportunity.closeLostSuccess'))
     closeLostVisible.value = false
     fetchOpportunities()
-  } catch (e) {
-    console.error('Failed to close lost:', e)
+  } catch (error: unknown) {
+    console.error('Failed to close lost:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
