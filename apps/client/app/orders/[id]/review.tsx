@@ -233,11 +233,7 @@ function CommentTextInput({ colors, content, onContentChange }: Pick<ReviewViewP
   const { t } = useTranslation()
   return (
     <TextInput
-      style={[styles.textInput, {
-        color: colors.fontColorDark,
-        borderColor: colors.border,
-        backgroundColor: colors.background,
-      }]}
+      style={[styles.textInput, { color: colors.fontColorDark, borderColor: colors.border, backgroundColor: colors.background }]}
       multiline
       numberOfLines={6}
       placeholder={t('orders.review_content_placeholder')}
@@ -311,10 +307,7 @@ function SubmitBar({ colors, submitting, onSubmit }: Pick<ReviewViewProps, 'colo
   return (
     <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
       <TouchableOpacity accessibilityRole="button"
-        style={[
-          styles.submitBtn,
-          { backgroundColor: submitting ? colors.fontColorDisabled : colors.primary },
-        ]}
+        style={[styles.submitBtn, { backgroundColor: submitting ? colors.fontColorDisabled : colors.primary }]}
         onPress={onSubmit}
         disabled={submitting}
       >
