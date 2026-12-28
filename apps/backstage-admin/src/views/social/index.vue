@@ -204,14 +204,14 @@ const validateForm = () => {
     const form = groupBuyFormData.value
     const validDates = !form.startTime || !form.endTime || new Date(form.startTime) < new Date(form.endTime)
     return Boolean(form.activityName.trim()) && Number.isSafeInteger(form.productId) && form.productId > 0 &&
-      Number.isFinite(form.groupPrice) && form.groupPrice > 0 && form.originalPrice >= form.groupPrice &&
+      Number.isSafeInteger(form.groupPrice) && form.groupPrice > 0 && Number.isSafeInteger(form.originalPrice) && form.originalPrice >= form.groupPrice &&
       Number.isSafeInteger(form.requiredCount) && form.requiredCount >= 2 && validDates
   }
   if (dialogType.value === 'share') {
     const form = shareFormData.value
-    const validReward = form.rewardType === 1 ? form.fixedAmount > 0 : form.percentage > 0 && form.percentage <= 1
+    const validReward = form.rewardType === 1 ? Number.isFinite(form.fixedAmount) && form.fixedAmount > 0 : Number.isFinite(form.percentage) && form.percentage > 0 && form.percentage <= 1
     const validDates = !form.validFrom || !form.validTo || new Date(form.validFrom) < new Date(form.validTo)
-    return Boolean(form.name.trim()) && validReward && form.maxRewardCount >= 0 && form.maxRewardAmount >= 0 && validDates
+    return Boolean(form.name.trim()) && validReward && Number.isSafeInteger(form.maxRewardCount) && form.maxRewardCount >= 0 && Number.isFinite(form.maxRewardAmount) && form.maxRewardAmount >= 0 && validDates
   }
   return Boolean(communityFormData.value.name.trim()) &&
     Number.isSafeInteger(communityFormData.value.ownerId) && communityFormData.value.ownerId > 0 &&
@@ -219,24 +219,30 @@ const validateForm = () => {
 }
 
 const createHandlers: Record<DialogType, () => Promise<void>> = {
-  groupBuy: () => createGroupBuyActivityAPI({
-    ...groupBuyFormData.value,
-    activityName: groupBuyFormData.value.activityName.trim(),
-    startTime: groupBuyFormData.value.startTime || undefined,
-    endTime: groupBuyFormData.value.endTime || undefined
-  }),
-  share: () => createShareRewardConfigAPI({
-    ...shareFormData.value,
-    name: shareFormData.value.name.trim(),
-    validFrom: shareFormData.value.validFrom || undefined,
-    validTo: shareFormData.value.validTo || undefined
-  }),
-  community: () => createCommunityAPI({
-    ...communityFormData.value,
-    name: communityFormData.value.name.trim(),
-    description: communityFormData.value.description.trim() || undefined,
-    avatarUrl: communityFormData.value.avatarUrl.trim() || undefined
-  })
+  groupBuy: async () => {
+    await createGroupBuyActivityAPI({
+      ...groupBuyFormData.value,
+      activityName: groupBuyFormData.value.activityName.trim(),
+      startTime: groupBuyFormData.value.startTime || undefined,
+      endTime: groupBuyFormData.value.endTime || undefined
+    })
+  },
+  share: async () => {
+    await createShareRewardConfigAPI({
+      ...shareFormData.value,
+      name: shareFormData.value.name.trim(),
+      validFrom: shareFormData.value.validFrom || undefined,
+      validTo: shareFormData.value.validTo || undefined
+    })
+  },
+  community: async () => {
+    await createCommunityAPI({
+      ...communityFormData.value,
+      name: communityFormData.value.name.trim(),
+      description: communityFormData.value.description.trim() || undefined,
+      avatarUrl: communityFormData.value.avatarUrl.trim() || undefined
+    })
+  }
 }
 
 const handleSubmit = async () => {
@@ -282,6 +288,9 @@ const getRewardTypeLabel = (type: number) =>
 
 const formatMoney = (amount: number | undefined) =>
   `${((amount ?? 0) / 100).toFixed(2)}`
+
+const formatRewardAmount = (amount: number | undefined) =>
+  `${(amount ?? 0).toFixed(2)}`
 
 const formatTime = (time: string | undefined) => {
   if (!time) return '-'
@@ -337,7 +346,7 @@ onMounted(getGroupBuyList)
             <el-table-column prop="rewardType"  :label="t('socialCommerce.rewardType')" width="100" />
             <el-table-column prop="fixedAmount"  :label="t('socialCommerce.fixedAmount')" width="120">
               <template #default="{ row }">
-                ${{ formatMoney(row.fixedAmount) }}
+                ${{ formatRewardAmount(row.fixedAmount) }}
               </template>
             </el-table-column>
             <el-table-column prop="percentage"  :label="t('socialCommerce.percentage')" width="100">
@@ -464,7 +473,7 @@ onMounted(getGroupBuyList)
           <el-row :gutter="20">
             <el-col :xs="24" :md="12">
               <el-form-item  :label="t('socialCommerce.fixedAmount')">
-                <el-input-number v-model="shareFormData.fixedAmount" :min="0" style="width: 100%" />
+                <el-input-number v-model="shareFormData.fixedAmount" :min="0" :precision="2" :step="0.01" style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :md="12">
@@ -477,7 +486,7 @@ onMounted(getGroupBuyList)
             <el-input-number v-model="shareFormData.maxRewardCount" :min="0" style="width: 100%" />
           </el-form-item>
           <el-form-item :label="t('socialCommerce.maxRewardAmount')">
-            <el-input-number v-model="shareFormData.maxRewardAmount" :min="0" style="width: 100%" />
+            <el-input-number v-model="shareFormData.maxRewardAmount" :min="0" :precision="2" :step="0.01" style="width: 100%" />
           </el-form-item>
           <el-form-item :label="t('socialCommerce.validFrom')">
             <el-date-picker v-model="shareFormData.validFrom" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
