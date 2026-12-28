@@ -4,7 +4,7 @@
 
     <el-card class="pipeline-summary">
       <el-row :gutter="10">
-        <el-col v-for="(item, index) in pipelineData" :key="index" :span="4">
+        <el-col v-for="(item, index) in pipelineData" :key="index" :xs="12" :sm="8" :span="4">
           <div class="pipeline-stage-card">
             <div class="stage-count">{{ item.count }}</div>
             <div class="stage-label">{{ item.label }}</div>
@@ -82,12 +82,12 @@
           <el-input v-model="form.title" />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.opportunity.amount')" prop="amount">
               <el-input-number v-model="form.amount" :min="0" style="width:100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('crm.opportunity.probability')" prop="probability">
               <el-input-number v-model="form.probability" :min="0" :max="100" style="width:100%" />
             </el-form-item>
