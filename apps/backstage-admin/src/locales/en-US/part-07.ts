@@ -1080,7 +1080,7 @@ export default {
     capabilityName: 'Capability name',
     type: 'Type',
     endpoint: 'Endpoint',
-    status: 'Status',
+    statusColumn: 'Status',
     enabled: 'Enabled',
     disabled: 'Disabled',
     actions: 'Actions',
@@ -1127,7 +1127,8 @@ export default {
     urgency: {
       low: 'Low',
       medium: 'Medium',
-      high: 'High'
+      high: 'High',
+      normal: 'Normal'
     },
     recommendedZone: 'Recommended zone',
     category: 'Category',
