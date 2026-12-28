@@ -356,6 +356,10 @@ export default {
     durationSeconds: 'Duration (s)',
     editRule: 'Edit Rule',
     createRule: 'Create Rule',
+    createWorkshop: 'Create Workshop',
+    createProductionLine: 'Create Production Line',
+    createAlert: 'Create Alert',
+    alertType: 'Alert Type',
   },
   digitalTwin: {
     live: 'Live',
