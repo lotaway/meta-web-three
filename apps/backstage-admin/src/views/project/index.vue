@@ -125,7 +125,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import { getProjectList, getProjectById, createProject, updateProject, deleteProject } from '@/apis/project'
@@ -143,6 +143,9 @@ const viewProject = ref<Project>()
 const dialogTitle = ref('')
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
+let disposed = false
+let listRequestId = 0
+let detailRequestId = 0
 
 const queryParams = reactive({
   pageNum: 1,
@@ -196,19 +199,26 @@ const getStatusText = (status: string) => {
 }
 
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...queryParams }
   loading.value = true
   try {
-    const res = await getProjectList(queryParams)
+    const res = await getProjectList(params)
+    if (disposed || requestId !== listRequestId) return
     if (res.data.code === 200) {
       projectList.value = res.data.data.list
       total.value = res.data.data.total
     } else {
       ElMessage.error(t('project.loadFailed'))
     }
-  } catch {
-    ElMessage.error(t('project.loadFailed'))
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load projects:', error)
+      ElMessage.error(t('project.loadFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === listRequestId) loading.value = false
   }
 }
 
@@ -264,19 +274,24 @@ const handleEdit = (row: Project) => {
 }
 
 const handleView = async (row: Project) => {
+  const requestId = ++detailRequestId
   viewProject.value = undefined
   viewDialogVisible.value = true
   try {
     const res = await getProjectById(row.id)
+    if (disposed || requestId !== detailRequestId || !viewDialogVisible.value) return
     if (res.data.code !== 200 || !res.data.data) {
       viewDialogVisible.value = false
       ElMessage.error(t('project.loadDetailFailed'))
       return
     }
     viewProject.value = res.data.data
-  } catch {
-    viewDialogVisible.value = false
-    ElMessage.error(t('project.loadDetailFailed'))
+  } catch (error: unknown) {
+    if (!disposed && requestId === detailRequestId) {
+      console.error('Failed to load project detail:', error)
+      viewDialogVisible.value = false
+      ElMessage.error(t('project.loadDetailFailed'))
+    }
   }
 }
 
@@ -290,8 +305,11 @@ const handleDelete = async (row: Project) => {
     } else {
       ElMessage.error(t('project.deleteFailed'))
     }
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('project.deleteFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete project:', error)
+      ElMessage.error(t('project.deleteFailed'))
+    }
   }
 }
 
@@ -314,19 +332,44 @@ const submitForm = async () => {
   }
   try {
     if (isEdit.value) {
-      const res = await updateProject(form as ProjectUpdateCommand)
+      const id = form.id
+      if (!id) {
+        ElMessage.error(t('project.submitFailed'))
+        return
+      }
+      const updateCommand: ProjectUpdateCommand = {
+        id,
+        projectName: form.projectName,
+        description: form.description,
+        departmentId: form.departmentId,
+        departmentName: form.departmentName,
+        managerId: form.managerId,
+        managerName: form.managerName,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        budgetAmount: form.budgetAmount,
+        remark: form.remark
+      }
+      const res = await updateProject(updateCommand)
       applySubmitResult(res.data.code, 'common.updateSuccess')
       return
     }
     const res = await createProject(form)
     applySubmitResult(res.data.code, 'common.createSuccess')
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to save project:', error)
     ElMessage.error(t('project.submitFailed'))
   }
 }
 
 onMounted(() => {
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  detailRequestId += 1
 })
 </script>
 
