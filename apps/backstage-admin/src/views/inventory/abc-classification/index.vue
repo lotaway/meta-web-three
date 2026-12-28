@@ -92,21 +92,21 @@ onMounted(() => {
     </div>
 
     <el-row :gutter="20" class="stats-row">
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card class="stats-card stats-card-a">
           <div class="stats-title">{{ t('abc.categoryA') }}</div>
           <div class="stats-value">{{ categoryStats.A }}</div>
           <div class="stats-desc">{{ t('abc.highValue') }}</div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card class="stats-card stats-card-b">
           <div class="stats-title">{{ t('abc.categoryB') }}</div>
           <div class="stats-value">{{ categoryStats.B }}</div>
           <div class="stats-desc">{{ t('abc.mediumValue') }}</div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card class="stats-card stats-card-c">
           <div class="stats-title">{{ t('abc.categoryC') }}</div>
           <div class="stats-value">{{ categoryStats.C }}</div>
