@@ -50,7 +50,7 @@ const getList = async () => {
   listLoading.value = true
   try {
     const res = await getMallSupplierListAPI()
-    list.value = (res as any)?.data || (res as any) || []
+    list.value = res.data || []
   } catch (error) {
     ElMessage.error('Failed to load suppliers')
   } finally {
