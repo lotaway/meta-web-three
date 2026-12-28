@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, Edit, Delete, Refresh, Upload, Warning } from '@element-plus/icons-vue'
 import {
@@ -17,6 +17,8 @@ const loading = ref(false)
 const productList = ref<PmsProduct[]>([])
 const selectedProducts = ref<PmsProduct[]>([])
 const total = ref(0)
+let disposed = false
+let listRequestId = 0
 
 const queryParams = reactive<ProductQueryParam>({
   pageNum: 1,
@@ -53,16 +55,24 @@ const recommandStatusOptions = [
 ]
 
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...queryParams }
   loading.value = true
   try {
-    const res = await getProductListAPI(queryParams)
-    productList.value = res.data.list
-    selectedProducts.value = []
-    total.value = res.data.total
-  } catch {
-    ElMessage.error(t('common.queryFailed'))
+    const res = await getProductListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      productList.value = res.data.list
+      selectedProducts.value = []
+      total.value = res.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load products:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === listRequestId) loading.value = false
   }
 }
 
@@ -94,20 +104,30 @@ const handleEdit = (row: PmsProduct) => {
 }
 
 const handleDelete = async (row: PmsProduct) => {
+  if (!row.id || !Number.isSafeInteger(row.id)) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('product.confirmDelete'), t('common.warning'), {
       type: 'warning'
     })
-    await productUpdateDeleteStatusAPI({ ids: row.id!.toString(), deleteStatus: 1 })
+    await productUpdateDeleteStatusAPI({ ids: row.id.toString(), deleteStatus: 1 })
     ElMessage.success(t('common.deleteSuccess'))
     getList()
-  } catch {
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete product:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
 const handleBatchDelete = async () => {
-  const selected = selectedProducts.value
-  if (selected.length === 0) {
+  const selectedIds = selectedProducts.value.flatMap(product =>
+    typeof product.id === 'number' && Number.isSafeInteger(product.id) && product.id > 0 ? [product.id] : []
+  )
+  if (selectedIds.length === 0) {
     ElMessage.warning(t('product.selectProducts'))
     return
   }
@@ -116,41 +136,63 @@ const handleBatchDelete = async () => {
       type: 'warning'
     })
     await productUpdateDeleteStatusAPI({
-      ids: selected.map(p => p.id!.toString()).join(','),
+      ids: selectedIds.join(','),
       deleteStatus: 1
     })
     ElMessage.success(t('common.deleteSuccess'))
     getList()
-  } catch {
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to batch delete products:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
 const handleUpdatePublishStatus = async (row: PmsProduct, status: number) => {
+  const id = row.id
+  if (!id || !Number.isSafeInteger(id)) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
-    await productUpdatePublishStatusAPI({ ids: row.id!.toString(), publishStatus: status })
+    await productUpdatePublishStatusAPI({ ids: id.toString(), publishStatus: status })
     ElMessage.success(t('common.updateSuccess'))
-    getList()
-  } catch {
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to update product publishStatus:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
 
 const handleUpdateNewStatus = async (row: PmsProduct, status: number) => {
+  const id = row.id
+  if (!id || !Number.isSafeInteger(id)) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
-    await productUpdateNewStatusAPI({ ids: row.id!.toString(), newStatus: status })
+    await productUpdateNewStatusAPI({ ids: id.toString(), newStatus: status })
     ElMessage.success(t('common.updateSuccess'))
-    getList()
-  } catch {
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to update product newStatus:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
 
 const handleUpdateRecommendStatus = async (row: PmsProduct, status: number) => {
+  const id = row.id
+  if (!id || !Number.isSafeInteger(id)) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
-    await productUpdateRecommendStatusAPI({ ids: row.id!.toString(), recommendStatus: status })
+    await productUpdateRecommendStatusAPI({ ids: id.toString(), recommendStatus: status })
     ElMessage.success(t('common.updateSuccess'))
-    getList()
-  } catch {
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to update product recommendStatus:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
@@ -176,6 +218,11 @@ const handleSelectionChange = (rows: PmsProduct[]) => {
 
 onMounted(() => {
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 </script>
 
