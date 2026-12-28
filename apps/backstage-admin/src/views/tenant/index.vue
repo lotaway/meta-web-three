@@ -108,6 +108,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import type { TagType } from '@/types/ui'
 import {
   getTenantListAPI, getTenantByIdAPI,
@@ -115,6 +116,8 @@ import {
   getShopByTenantAPI, updateShopAPI,
   type Tenant, type TenantShop, type TenantQueryParam,
 } from '@/apis/tenant'
+
+const { t } = useI18n()
 
 const listQuery = ref<TenantQueryParam>({ pageNum: 1, pageSize: 10 })
 const list = ref<Tenant[]>([])
@@ -136,9 +139,9 @@ const statusType = (status?: string): TagType | undefined => {
   }
 }
 
-function showOperationError(error: unknown, fallback: string) {
+function showOperationError(error: unknown) {
   if (error === 'cancel' || error === 'close') return
-  ElMessage.error(error instanceof Error ? error.message : fallback)
+  ElMessage.error(error instanceof Error ? error.message : t('message.operationFailed'))
 }
 
 const formatDate = (date?: string) => {
@@ -153,7 +156,7 @@ const fetchList = async () => {
     list.value = res.data?.records ?? []
     total.value = res.data?.total ?? 0
   } catch (error) {
-    showOperationError(error, 'Failed to fetch tenants')
+    showOperationError(error)
   } finally {
     listLoading.value = false
   }
@@ -175,40 +178,40 @@ const handleView = async (row: Tenant) => {
     currentTenant.value = res.data
     viewDialogVisible.value = true
   } catch (error) {
-    showOperationError(error, 'Failed to fetch tenant details')
+    showOperationError(error)
   }
 }
 
 const handleApprove = async (row: Tenant) => {
   try {
-    await ElMessageBox.confirm(`Approve tenant "${row.name}"?`, 'Confirm')
+    await ElMessageBox.confirm(t('tenantMessages.approveConfirm', { name: row.name }), t('common.confirm'))
     await approveTenantAPI(row.id!)
-    ElMessage.success('Tenant approved')
+    ElMessage.success(t('message.operationSuccess'))
     await fetchList()
   } catch (error) {
-    showOperationError(error, 'Tenant operation failed')
+    showOperationError(error)
   }
 }
 
 const handleReject = async (row: Tenant) => {
   try {
-    await ElMessageBox.confirm(`Reject tenant "${row.name}"?`, 'Confirm')
+    await ElMessageBox.confirm(t('tenantMessages.rejectConfirm', { name: row.name }), t('common.confirm'))
     await rejectTenantAPI(row.id!)
-    ElMessage.success('Tenant rejected')
+    ElMessage.success(t('message.operationSuccess'))
     await fetchList()
   } catch (error) {
-    showOperationError(error, 'Tenant operation failed')
+    showOperationError(error)
   }
 }
 
 const handleDisable = async (row: Tenant) => {
   try {
-    await ElMessageBox.confirm(`Disable tenant "${row.name}"?`, 'Confirm')
+    await ElMessageBox.confirm(t('tenantMessages.disableConfirm', { name: row.name }), t('common.confirm'))
     await disableTenantAPI(row.id!)
-    ElMessage.success('Tenant disabled')
+    ElMessage.success(t('message.operationSuccess'))
     await fetchList()
   } catch (error) {
-    showOperationError(error, 'Tenant operation failed')
+    showOperationError(error)
   }
 }
 
@@ -218,7 +221,7 @@ const handleShop = async (row: Tenant) => {
     currentShop.value = res.data || { tenantId: row.id, name: '', status: 'CLOSED', sortOrder: 0 } as TenantShop
     shopDialogVisible.value = true
   } catch (error) {
-    showOperationError(error, 'Failed to fetch shop info')
+    showOperationError(error)
   }
 }
 
@@ -226,10 +229,10 @@ const handleSaveShop = async () => {
   if (!currentShop.value) return
   try {
     await updateShopAPI(currentShop.value.tenantId!, currentShop.value)
-    ElMessage.success('Shop updated')
+    ElMessage.success(t('message.operationSuccess'))
     shopDialogVisible.value = false
   } catch (error) {
-    showOperationError(error, 'Failed to update shop')
+    showOperationError(error)
   }
 }
 
