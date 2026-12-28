@@ -70,7 +70,7 @@ async function runAddressLoad(
     await fetchUserAddresses(userId, setAddresses)
   } catch (error) {
     console.error('Failed to load addresses:', error)
-    Alert.alert('Error', 'Failed to load addresses.')
+    Alert.alert(t('common.error'), t('address.load_failed'))
   } finally {
     setLoading(false)
   }
