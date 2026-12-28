@@ -177,7 +177,7 @@ const buildNotificationPayload = () => ({
 
 const handleSubmit = async () => {
   if (dialogLoading.value) return
-  if (!isValidId(notificationForm.userId)) {
+  if (notificationForm.userId !== undefined && !isValidId(notificationForm.userId)) {
     ElMessage.warning(t('notificationPage.validUserId'))
     return
   }
@@ -311,7 +311,7 @@ onMounted(() => {
     <el-card shadow="never" class="query-card">
       <el-form :inline="true" :model="query" class="query-form">
         <el-form-item  :label="t('notificationPage.userId')">
-          <el-input-number v-model="query.userId" :min="1" :precision="0" :placeholder="t('notificationPage.userId')" clearable />
+          <el-input v-model.number="query.userId" :placeholder="t('notificationPage.userId')" clearable />
         </el-form-item>
         <el-form-item  :label="t('notificationPage.title')">
           <el-input v-model="query.title"  :placeholder="t('notificationPage.title')" clearable style="width: 150px" />
@@ -399,9 +399,9 @@ onMounted(() => {
     </el-card>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
-      <el-form ref="notificationFormRef" :model="notificationForm" label-width="120px">
-        <el-form-item  :label="t('notificationPage.userId')" required>
-          <el-input-number v-model="notificationForm.userId" :min="1" :precision="0" :placeholder="t('notificationPage.enterUserId')" />
+      <el-form :model="notificationForm" label-width="120px">
+        <el-form-item :label="t('notificationPage.userId')">
+          <el-input v-model.number="notificationForm.userId" :placeholder="t('notificationPage.enterUserId')" clearable />
         </el-form-item>
         <el-form-item  :label="t('notificationPage.title')" required>
           <el-input v-model="notificationForm.title"  :placeholder="t('notificationPage.enterTitle')" />
