@@ -570,6 +570,7 @@ export default {
     validStock: 'Enter a valid stock quantity',
     statusLive: 'Live',
     statusEnded: 'Ended',
+    unknownStatus: 'Unknown',
     selectStatus: 'Select status',
     reset: 'Reset',
     roomName: 'Room Name',
