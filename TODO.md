@@ -459,7 +459,8 @@
   - 遗留（MEDIUM）：旧 `FaultTolerantZookeeperDiscoveryClient` 实现已移除，需清理或重写其过时测试；当前没有 Zookeeper 故障降级实现。
   - 建议：在最终验证阶段增加 Zookeeper + gateway + factory-service 的 Compose/Testcontainers 真链路冒烟，并验证失效 token、普通 USER、ADMIN/MANAGER 的握手行为。
 
-- [ ] 补齐服务端事件 payload 并让前端无需回查。
+- [x] 补齐仓库内真实 publisher 的服务端事件 payload，并让数字孪生前端按结构化事件直接更新状态，无需为已覆盖事件回查。
+- 关闭依据：订单、财务、MES、物流、供应商、仓储、采购、采购退货、财务账户、推荐、DOM 履约及生产/数字孪生等仓库内真实发布端均已对齐专用 DTO、EventType/topic、eventId 和稳定 key；前端 10 类数字孪生事件已做 payload 校验并直接更新设备、车间、产线、告警和统计状态。未找到仓库内 publisher 的剩余 EventType 常量不臆造 payload；后续仅在新增真实 publisher 或外部契约明确时扩展。事件契约测试与 Kafka/DLT 运行验证留待最终测试阶段。
   - 已完成：发布端 `publishToKafka` 统一经 `DigitalTwinEventPayload.of()` 注入 eventId/eventType/timestamp；消费端 12 个 listener 同时监听带/不带 `digital-twin.` 前缀的 topic 并归一化分发，广播改为结构化 payload（补齐 eventId/`eventType`/timestamp），补 2 个消费端 + 1 个发布端断言测试。
   - 已完成：`EventType` 增加事件类型到 payload 类的映射；`KafkaEventConsumer` 按 `eventType` 反序列化为具体子类、移除无检查强转，畸形/未知类型抛 `EventDeserializationException`，新增 4 项 sdk 测试；全量 server 编译通过。（13414491）
   - 已修复：`ALERT_CREATED` Kafka payload 复用完整领域告警字段（alertId/code/device/workshop/level/type/title/description/status/occurredAt/createdAt）；`PRODUCTION_OUTPUT_UPDATED` Kafka payload 与 WebSocket 共用完整 lineCode/output/stats 数据，前端可直接消费而无需回查。
