@@ -283,6 +283,10 @@ export default {
     monthSales: '本月销售总额',
     weekSales: '本周销售总额',
   },
+  homeAdvertisePage: {
+    pcCarousel: 'PC 首页轮播',
+    appCarousel: 'APP 首页轮播',
+  },
   inventoryAlertPage: {
     ignoreConfirm: '确定忽略此告警吗？',
   },
