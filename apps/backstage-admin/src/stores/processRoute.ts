@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import type { ProcessRoute, ProcessStep } from '@/apis/processRoute'
+import { t } from '@/locales'
+import type { ProcessRoute } from '@/apis/processRoute'
 import {
   getProcessRouteListAPI,
   getProcessRouteByIdAPI,
@@ -13,6 +14,8 @@ import {
   activateProcessRouteAPI,
   archiveProcessRouteAPI,
   validateProcessRouteAPI,
+  getFirstStepAPI,
+  getNextStepAPI,
   type CreateProcessRouteRequest,
   type UpdateProcessRouteRequest
 } from '@/apis/processRoute'
@@ -22,6 +25,8 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
   const currentRoute = ref<ProcessRoute | null>(null)
   const loading = ref(false)
   const total = ref(0)
+  let listRequestId = 0
+  let detailRequestId = 0
 
   const queryParams = ref({
     routeCode: '',
@@ -32,42 +37,53 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
   })
 
   const fetchRouteList = async (status?: string) => {
+    const requestId = ++listRequestId
     loading.value = true
     try {
       const res = await getProcessRouteListAPI(status)
+      if (requestId !== listRequestId) return
       const data = res.data
       routeList.value = data || []
       total.value = data?.length || 0
-    } catch (error) {
-      ElMessage.error('Failed to fetch route list')
-      routeList.value = []
-      total.value = 0
+    } catch (error: unknown) {
+      if (requestId === listRequestId) {
+        console.error('Failed to fetch process route list:', error)
+        ElMessage.error(t('common.queryFailed'))
+        routeList.value = []
+        total.value = 0
+      }
     } finally {
-      loading.value = false
+      if (requestId === listRequestId) loading.value = false
     }
   }
 
   const fetchRouteById = async (id: number) => {
+    const requestId = ++detailRequestId
     loading.value = true
     try {
       const res = await getProcessRouteByIdAPI(id)
+      if (requestId !== detailRequestId) return null
       const data = res.data
       currentRoute.value = data
       return data
-    } catch (error) {
-      ElMessage.error('Failed to fetch route details')
-      currentRoute.value = null
+    } catch (error: unknown) {
+      if (requestId === detailRequestId) {
+        console.error('Failed to fetch process route detail:', error)
+        ElMessage.error(t('common.queryFailed'))
+        currentRoute.value = null
+      }
       return null
     } finally {
-      loading.value = false
+      if (requestId === detailRequestId) loading.value = false
     }
   }
 
   const fetchRouteByCode = async (routeCode: string) => {
     try {
       return await getProcessRouteByCodeAPI(routeCode)
-    } catch (error) {
-      ElMessage.error('Failed to fetch route by code')
+    } catch (error: unknown) {
+      console.error('Failed to fetch process route by code:', error)
+      ElMessage.error(t('common.queryFailed'))
       return null
     }
   }
@@ -75,8 +91,9 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
   const fetchRouteByProduct = async (productCode: string) => {
     try {
       return await getProcessRouteByProductAPI(productCode)
-    } catch (error) {
-      ElMessage.error('Failed to fetch route by product')
+    } catch (error: unknown) {
+      console.error('Failed to fetch process route by product:', error)
+      ElMessage.error(t('common.queryFailed'))
       return []
     }
   }
@@ -110,8 +127,9 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
     try {
       await deleteProcessRouteAPI(id)
       return true
-    } catch (error) {
-      ElMessage.error('Failed to delete route')
+    } catch (error: unknown) {
+      console.error('Failed to delete process route:', error)
+      ElMessage.error(t('common.operationFailed'))
       return false
     } finally {
       loading.value = false
@@ -147,25 +165,27 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
 
   const getFirstStep = async (id: number) => {
     try {
-      const { getFirstStepAPI } = await import('@/apis/processRoute')
       return await getFirstStepAPI(id)
-    } catch (error) {
-      ElMessage.error('Failed to fetch first step')
+    } catch (error: unknown) {
+      console.error('Failed to fetch first process step:', error)
+      ElMessage.error(t('common.queryFailed'))
       return null
     }
   }
 
   const getNextStep = async (id: number, stepNo: number) => {
     try {
-      const { getNextStepAPI } = await import('@/apis/processRoute')
       return await getNextStepAPI(id, stepNo)
-    } catch (error) {
-      ElMessage.error('Failed to fetch next step')
+    } catch (error: unknown) {
+      console.error('Failed to fetch next process step:', error)
+      ElMessage.error(t('common.queryFailed'))
       return null
     }
   }
 
   const reset = () => {
+    listRequestId += 1
+    detailRequestId += 1
     routeList.value = []
     currentRoute.value = null
     loading.value = false
