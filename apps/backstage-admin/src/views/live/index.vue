@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onBeforeUnmount, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Plus, Edit, View, VideoPlay, VideoPause } from '@element-plus/icons-vue'
+import { Search, Plus, View, VideoPause } from '@element-plus/icons-vue'
 import {
   getLiveRoomListAPI,
   getLiveRoomByIdAPI,
-  startLiveRoomAPI,
+  createAndStartLiveRoomAPI,
   endLiveRoomAPI,
   type LiveRoom,
   type LiveQueryParam
@@ -24,9 +24,18 @@ const list = ref<LiveRoom[]>([])
 const listLoading = ref(true)
 const total = ref(0)
 
+let disposed = false
+let listRequestId = 0
+let detailRequestId = 0
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  detailRequestId += 1
+})
+
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
-const isEdit = ref(false)
 const viewMode = ref(false)
 
 const formData = ref<LiveRoom>({
@@ -36,29 +45,31 @@ const formData = ref<LiveRoom>({
   roomName: '',
   coverImage: '',
   description: '',
-  status: 'PENDING',
+  status: 1,
   viewerCount: 0,
   startTime: '',
   endTime: ''
 })
 
-const statusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Live', value: 'LIVE' },
-  { label: 'Ended', value: 'ENDED' },
-  { label: 'Cancelled', value: 'CANCELLED' }
-]
+const statusOptions = computed(() => [
+  { label: t('liveMessages.statusLive'), value: 1 },
+  { label: t('liveMessages.statusEnded'), value: 2 }
+])
 
 const getList = async () => {
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const response = await getLiveRoomListAPI(listQuery.value)
+    if (disposed || requestId !== listRequestId) return
     list.value = response.data.data || []
     total.value = response.data.total || 0
-  } catch (error) {
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
+    console.error('Failed to load live rooms:', error)
     ElMessage.error(t('liveMessages.loadRoomsFailed'))
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -67,6 +78,7 @@ onMounted(() => {
 })
 
 const handleSearch = () => {
+  listQuery.value.pageNum = 1
   getList()
 }
 
@@ -79,7 +91,6 @@ const handleReset = () => {
 }
 
 const handleAdd = () => {
-  isEdit.value = false
   viewMode.value = false
   formData.value = {
     id: undefined,
@@ -88,7 +99,7 @@ const handleAdd = () => {
     roomName: '',
     coverImage: '',
     description: '',
-    status: 'PENDING',
+    status: 1,
     viewerCount: 0,
     startTime: '',
     endTime: ''
@@ -97,68 +108,82 @@ const handleAdd = () => {
 }
 
 const handleView = async (row: LiveRoom) => {
-  if (!row.id) return
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
+  const requestId = ++detailRequestId
+  dialogLoading.value = true
   try {
     const response = await getLiveRoomByIdAPI(row.id)
+    if (disposed || requestId !== detailRequestId) return
     formData.value = response.data || row
-    isEdit.value = false
     viewMode.value = true
     dialogVisible.value = true
-  } catch (error) {
+  } catch (error: unknown) {
+    if (disposed || requestId !== detailRequestId) return
+    console.error('Failed to load live room details:', error)
     ElMessage.error(t('liveMessages.loadRoomDetailsFailed'))
+  } finally {
+    if (!disposed && requestId === detailRequestId) dialogLoading.value = false
   }
 }
 
 const confirmRoomAction = (message: string) => ElMessageBox.confirm(message, t('liveMessages.confirm'), {
-  confirmButtonText: 'Confirm',
-  cancelButtonText: 'Cancel',
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
   type: 'warning'
 })
 
-const buildStartRoomPayload = (row: LiveRoom) => ({
-  anchorId: row.anchorId,
-  roomName: row.roomName,
-  coverImage: row.coverImage,
-  description: row.description
-})
-
-const handleStartLive = async (row: LiveRoom) => {
-  if (!row.id || !row.anchorId) return
+const handleSubmit = async () => {
+  if (!Number.isSafeInteger(formData.value.anchorId) || formData.value.anchorId <= 0) {
+    ElMessage.warning(t('liveMessages.validAnchorId'))
+    return
+  }
+  if (!formData.value.roomName.trim()) {
+    ElMessage.warning(t('liveMessages.roomNameRequired'))
+    return
+  }
+  dialogLoading.value = true
   try {
-    await confirmRoomAction(`Start live streaming for ${row.roomName}?`)
-    await startLiveRoomAPI(buildStartRoomPayload(row))
+    await createAndStartLiveRoomAPI({
+      anchorId: formData.value.anchorId,
+      roomName: formData.value.roomName.trim(),
+      coverImage: formData.value.coverImage?.trim() || undefined,
+      description: formData.value.description?.trim() || undefined
+    })
     ElMessage.success(t('liveMessages.startRoomSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('liveMessages.startRoomFailed'))
-    }
+    dialogVisible.value = false
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to create and start live room:', error)
+    ElMessage.error(t('liveMessages.startRoomFailed'))
+  } finally {
+    dialogLoading.value = false
   }
 }
 
 const handleEndLive = async (row: LiveRoom) => {
-  if (!row.id) return
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0 || row.status !== 1) return
   try {
-    await confirmRoomAction(`End live streaming for ${row.roomName}?`)
+    await confirmRoomAction(t('liveMessages.endRoomConfirm', { roomName: row.roomName }))
     await endLiveRoomAPI(row.id)
     ElMessage.success(t('liveMessages.endRoomSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error(t('liveMessages.endRoomFailed'))
-    }
+    await getList()
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to end live room:', error)
+    ElMessage.error(t('liveMessages.endRoomFailed'))
   }
 }
 
-const getStatusType = (status: string): 'success' | 'warning' | 'info' | 'danger' | undefined => {
-  const map: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
-    'PENDING': 'info',
-    'LIVE': 'success',
-    'ENDED': 'warning',
-    'CANCELLED': 'danger'
+const getStatusType = (status: number): 'success' | 'warning' | 'info' | 'danger' | undefined => {
+  const map: Record<number, 'success' | 'warning' | 'info' | 'danger'> = {
+    1: 'success',
+    2: 'warning'
   }
   return map[status]
 }
+
+const formatStatus = (status: number) =>
+  statusOptions.value.find(item => item.value === status)?.label || t('liveMessages.unknownStatus')
 
 const formatTime = (time: string | undefined) => {
   if (!time) return '-'
@@ -170,56 +195,55 @@ const formatTime = (time: string | undefined) => {
   <div class="live-room-container">
     <el-card class="search-card">
       <el-form :inline="true" :model="listQuery" class="search-form">
-        <el-form-item label="Status">
-          <el-select v-model="listQuery.status" placeholder="Select status" clearable>
+        <el-form-item  :label="t('liveMessages.status')">
+          <el-select v-model="listQuery.status"  :placeholder="t('liveMessages.selectStatus')" clearable>
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Room Name">
-          <el-input v-model="listQuery.roomName" placeholder="Room name" clearable />
+        <el-form-item  :label="t('liveMessages.roomName')">
+          <el-input v-model="listQuery.roomName"  :placeholder="t('liveMessages.enterRoomName')" clearable />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('liveMessages.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('liveMessages.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <div class="toolbar">
-        <el-button type="primary" :icon="Plus" @click="handleAdd">Add Room</el-button>
+        <el-button type="primary" :icon="Plus" @click="handleAdd">{{ t('liveMessages.addRoom') }}</el-button>
       </div>
 
       <el-table v-loading="listLoading" :data="list" border stripe>
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="roomName" label="Room Name" min-width="150" />
-        <el-table-column prop="anchorName" label="Anchor" width="120" />
-        <el-table-column prop="viewerCount" label="Viewers" width="100" />
-        <el-table-column prop="status" label="Status" width="100">
+        <el-table-column prop="id"  :label="t('liveMessages.id')" width="80" />
+        <el-table-column prop="roomName"  :label="t('liveMessages.roomName')" min-width="150" />
+        <el-table-column prop="anchorName"  :label="t('liveMessages.anchor')" width="120" />
+        <el-table-column prop="viewerCount"  :label="t('liveMessages.viewers')" width="100" />
+        <el-table-column prop="status"  :label="t('liveMessages.status')" width="100">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status || '')">{{ row.status }}</el-tag>
+            <el-tag :type="getStatusType(row.status)">{{ formatStatus(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="startTime" label="Start Time" width="180">
+        <el-table-column prop="startTime"  :label="t('liveMessages.startTime')" width="180">
           <template #default="{ row }">
             {{ formatTime(row.startTime) }}
           </template>
         </el-table-column>
-        <el-table-column prop="endTime" label="End Time" width="180">
+        <el-table-column prop="endTime"  :label="t('liveMessages.endTime')" width="180">
           <template #default="{ row }">
             {{ formatTime(row.endTime) }}
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="Created" width="180">
+        <el-table-column prop="createdAt"  :label="t('liveMessages.created')" width="180">
           <template #default="{ row }">
             {{ formatTime(row.createdAt) }}
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="200" fixed="right">
+        <el-table-column  :label="t('liveMessages.actions')" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="handleView(row as LiveRoom)">View</el-button>
-            <el-button v-if="row.status === 'PENDING'" link type="success" size="small" :icon="VideoPlay" @click="handleStartLive(row as LiveRoom)">Start</el-button>
-            <el-button v-if="row.status === 'LIVE'" link type="warning" size="small" :icon="VideoPause" @click="handleEndLive(row as LiveRoom)">End</el-button>
+            <el-button link type="primary" size="small" @click="handleView(row as LiveRoom)">{{ t('liveMessages.view') }}</el-button>
+            <el-button v-if="row.status === 1" link type="warning" size="small" :icon="VideoPause" @click="handleEndLive(row as LiveRoom)">{{ t('liveMessages.end') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -227,43 +251,44 @@ const formatTime = (time: string | undefined) => {
 
     <el-dialog
       v-model="dialogVisible"
-      :title="viewMode ? 'Room Details' : (isEdit ? 'Edit Room' : 'Add Room')"
+      :title="viewMode ? t('liveMessages.roomDetails') : t('liveMessages.addRoom')"
       width="min(600px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form v-loading="dialogLoading" :model="formData" label-width="120px">
         <el-row :gutter="20">
           <el-col :xs="24" :md="12">
-            <el-form-item label="Room Name">
+            <el-form-item  :label="t('liveMessages.roomName')">
               <el-input v-model="formData.roomName" :disabled="viewMode" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :md="12">
-            <el-form-item label="Anchor ID">
+            <el-form-item  :label="t('liveMessages.anchorId')">
               <el-input-number v-model="formData.anchorId" :min="1" :disabled="viewMode" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :xs="24" :md="12">
-            <el-form-item label="Cover Image">
+            <el-form-item  :label="t('liveMessages.coverImage')">
               <el-input v-model="formData.coverImage" :disabled="viewMode" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :md="12">
-            <el-form-item label="Status">
-              <el-select v-model="formData.status" :disabled="viewMode" style="width: 100%">
-                <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
+            <el-form-item v-if="viewMode" :label="t('liveMessages.status')">
+              <el-tag :type="getStatusType(formData.status)">{{ formatStatus(formData.status) }}</el-tag>
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="Description">
+        <el-form-item  :label="t('liveMessages.description')">
           <el-input v-model="formData.description" type="textarea" :rows="3" :disabled="viewMode" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Close</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.close') }}</el-button>
+        <el-button v-if="!viewMode" type="primary" :loading="dialogLoading" @click="handleSubmit">
+          {{ t('liveMessages.addAndStartRoom') }}
+        </el-button>
       </template>
     </el-dialog>
   </div>
