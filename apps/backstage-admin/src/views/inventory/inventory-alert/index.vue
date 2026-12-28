@@ -125,7 +125,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import type { FormInstance } from 'element-plus'
@@ -144,6 +144,8 @@ const queryParams = reactive({
 })
 
 const alertList = ref<InventoryAlert[]>([])
+let disposed = false
+let listRequestId = 0
 const resolveDialogVisible = ref(false)
 const resolveFormRef = ref<FormInstance>()
 
@@ -187,24 +189,24 @@ const updateStats = (list: InventoryAlert[]) => {
 }
 
 const loadAlertList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...queryParams }
   try {
-    const response = await getInventoryAlertListAPI(queryParams)
-    alertList.value = response.data?.list || []
-    updateStats(alertList.value)
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
+    const response = await getInventoryAlertListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      alertList.value = response.data?.list || []
+      updateStats(alertList.value)
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load inventory alerts:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   }
 }
 
-const handleQuery = async () => {
-  try {
-    const response = await getInventoryAlertListAPI(queryParams)
-    alertList.value = response.data?.list || []
-    updateStats(alertList.value)
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
-  }
-}
+const handleQuery = () => loadAlertList()
 
 const resetQuery = () => {
   queryParams.status = undefined
@@ -213,49 +215,74 @@ const resetQuery = () => {
 }
 
 const loadHighPriority = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
   try {
     const response = await getHighPriorityAlertsAPI()
-    alertList.value = response.data || []
-    updateStats(alertList.value)
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed && requestId === listRequestId) {
+      alertList.value = response.data || []
+      updateStats(alertList.value)
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load high-priority inventory alerts:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   }
 }
 
 const handleResolve = (row: InventoryAlert) => {
+  if (!Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   resolveForm.alertId = row.id
   resolveForm.remark = ''
   resolveDialogVisible.value = true
 }
 
 const submitResolve = async () => {
+  if (!Number.isSafeInteger(resolveForm.alertId) || resolveForm.alertId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   try {
     await resolveInventoryAlertAPI(resolveForm.alertId, resolveForm.remark)
     ElMessage.success(t('message.operationSuccess'))
     resolveDialogVisible.value = false
-    loadAlertList()
-  } catch (error) {
+    await loadAlertList()
+  } catch (error: unknown) {
+    console.error('Failed to resolve inventory alert:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleIgnore = async (row: InventoryAlert) => {
+  if (!Number.isSafeInteger(row.id) || row.id <= 0) return
   try {
-    await ElMessageBox.confirm('Are you sure to ignore this alert?', 'Warning', {
-      confirmButtonText: 'Confirm',
-      cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('inventoryAlert.ignoreConfirm'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
     await ignoreInventoryAlertAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
-    loadAlertList()
-  } catch {
-
+    await loadAlertList()
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to ignore inventory alert:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   }
 }
 
 onMounted(() => {
   loadAlertList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 </script>
 
