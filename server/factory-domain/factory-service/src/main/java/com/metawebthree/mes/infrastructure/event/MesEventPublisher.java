@@ -2,12 +2,8 @@ package com.metawebthree.mes.infrastructure.event;
 
 import com.metawebthree.common.event.DomainEventPublisher;
 import com.metawebthree.mes.domain.event.*;
-import com.metawebthree.mes.domain.model.OutboxEventDO;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.HashMap;
 import java.util.Map;
