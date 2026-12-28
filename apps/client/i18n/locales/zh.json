@@ -558,6 +558,9 @@
     "beta_retry_label": "点击重试"
   },
   "brand": {
+    "list_title": "品牌列表",
+    "empty": "暂无品牌数据",
+    "item_accessibility": "{{name}}，{{count}} 件商品",
     "load_failed": "加载品牌详情失败",
     "title": "品牌详情",
     "not_found": "品牌不存在",
