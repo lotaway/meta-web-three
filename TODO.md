@@ -439,6 +439,7 @@
 - 已补充：生产事件异步发送结果增加 completion callback，成功才记录 Published，失败记录事件类型、key、eventId 和异常，不再在发送尚未确认时提前记录成功。
 - 已修复：MES 处理 `ORDER_CREATED` 时按 `WO-{orderCode}` 检查已有工单；相同 productCode 的重复事件幂等成功，已存在工单与事件 productCode 不一致则抛错进入重试/DLT，避免新增重试后重复创建工单。
 - 已修复：订单创建事件补齐 productName、quantityPlanned、workshopCode；MES 消费端按 workshopCode 解析车间 ID，并从商品工艺路线中选择 ACTIVE 且版本最高的路线，使用真实数量/车间/路线创建工单，移除此前固定传入的 0/null/null。缺少车间或有效工艺路线时明确失败并进入重试/DLT。
+- 已重构：MES 通过 `WorkshopLookupPort` 查询车间 ID，由 infrastructure adapter 对接数字孪生 WorkshopRepository，避免 MES event processor 直接依赖数字孪生领域仓储。
 - 已修复：生产订单取消事件不再只写日志；按 `WO-{orderCode}` 查找 MES 工单，未创建时幂等忽略，已完成工单拒绝取消，其他非终态工单调用领域服务取消，重复取消不重复执行。
 - 已修复（common/domain events）：`KafkaDomainEventPublisher` 为缺失的 eventId/eventType/timestamp 补齐元数据，Kafka key 优先使用聚合 id、否则回退 eventId；序列化失败不再只记录日志并吞掉，而是向调用方抛出异常。异步 broker 发送失败仍由 future 回调记录，持久 outbox/重试机制不在本次改动范围。
 - 已实现（event-sdk）：通用 `KafkaEventConsumer` 增加 3 次有界消费尝试、指数退避和同类 listener 的 DLT handler；DLT 日志仅记录 topic、错误和 payload hash，避免将事件正文中的用户数据写入日志。
