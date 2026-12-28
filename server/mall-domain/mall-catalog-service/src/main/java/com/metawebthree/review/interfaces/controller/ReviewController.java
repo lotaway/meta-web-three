@@ -3,6 +3,7 @@ package com.metawebthree.review.interfaces.controller;
 import com.metawebthree.review.application.dto.ReviewCreateDTO;
 import com.metawebthree.review.application.dto.ReviewDTO;
 import com.metawebthree.review.application.dto.ReviewReplyDTO;
+import com.metawebthree.review.application.dto.ReviewPageDTO;
 import com.metawebthree.review.application.service.ReviewApplicationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -113,8 +114,21 @@ public class ReviewController {
      * Get all reviews (admin)
      */
     @GetMapping("/list")
-    public ResponseEntity<List<ReviewDTO>> getAll() {
-        List<ReviewDTO> result = reviewService.getAll();
+    public ResponseEntity<ReviewPageDTO> getAll(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) Long productId,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false) Integer status) {
+        int safePageNum = Math.max(pageNum, 1);
+        int safePageSize = Math.min(Math.max(pageSize, 1), 100);
+        long offset = (long) (safePageNum - 1) * safePageSize;
+        ReviewPageDTO result = reviewService.getAll(
+                offset,
+                safePageSize,
+                productId != null && productId > 0 ? productId : null,
+                storeId != null && storeId > 0 ? storeId : null,
+                status);
         return ResponseEntity.ok(result);
     }
 }
