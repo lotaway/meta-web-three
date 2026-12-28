@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Tickets } from '@element-plus/icons-vue'
 import { orderUpdateDeliveryAPI } from '@/apis/order'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import type { OmsOrder, OmsOrderDeliveryParam } from '@/types/order'
 import { useOrderStore } from '@/stores/order'
 import { useI18n } from 'vue-i18n'
@@ -14,9 +15,10 @@ const orderStore = useOrderStore()
 const defaultLogisticsCompanies = ["顺丰快递", "圆通快递", "中通快递", "韵达快递"]
 const list = ref<OmsOrder[]>([])
 const companyOptions = ref<string[]>(defaultLogisticsCompanies)
-const formatAddress = (order: OmsOrder) => {
-  return order.receiverProvince + order.receiverCity + order.receiverRegion + order.receiverDetailAddress
-}
+const formatAddress = (order: OmsOrder) =>
+  [order.receiverProvince, order.receiverCity, order.receiverRegion, order.receiverDetailAddress]
+    .filter((part): part is string => Boolean(part))
+    .join('')
 onMounted(() => {
   list.value = orderStore.deliverOrderList
   orderStore.setDeliverOrderList([])
@@ -27,7 +29,7 @@ const cancel = () => {
 const buildDeliveryParams = (): OmsOrderDeliveryParam[] =>
   list.value.map(item => ({
     orderId: item.id,
-    deliverySn: item.orderSn,
+    deliverySn: item.deliverySn,
     deliveryCompany: item.deliveryCompany,
     deliveryPhone: item.deliveryPhone
   }))
@@ -46,9 +48,9 @@ const confirmDeliver = async () => {
 const confirm = async () => {
   try {
     await confirmDeliver()
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage({ type: 'info', message: t('oms.deliveryCancelled') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
