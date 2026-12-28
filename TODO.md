@@ -222,6 +222,7 @@
 - 已修复（client/orders）：订单列表文件存在重复 React import，合并为单一 import；将 21 行 `OrderTabBar` 拆为独立 `OrderTab` 与映射容器，控制组件函数长度。
 - 已修复（client/order-review）：评价页所有用户可见中文文案改用中英文 i18n，评分标签与图片上传/提交按钮本地化；订单商品参数改为 string/string[] 安全解析并校验正整数，缺失商品 ID 阻止提交；图片选择异常增加错误提示，移除 `MediaTypeOptions` 旧枚举用法。页面 474 行，未超过单文件限制。
 - 已修复（client/cart）：删除购物车失败和更新数量失败增加本地化错误反馈；购物车商品默认名称改用 locale；购物车 controller 统一提供翻译函数，移除硬编码中文提示。页面静态复核未发现剩余中文硬编码。
+- 已修复（client/error i18n）：搜索历史保存/清理、分类列表与商品加载、品牌详情、地址列表和商品评论失败提示改为中英文 locale，移除页面内硬编码英文错误标题及说明。
 - 已修复（admin/live-comment）：评论查询 loading 状态统一在 `finally` 中复位，避免成功/失败分支分别维护状态。
 - 已修复（admin/PMS 商品）：批量删除不再向 API 数据行写入动态 `selected` 属性；改由独立选择状态接收 Element Plus selection-change，并在列表刷新后清空，修复取消选择后旧商品仍可能被批量删除的问题。
 - 已修复（admin/notifications）：批量删除原先没有表格选择列，且通过未声明的 `selected` 属性读取选择状态，导致无法正常选择记录；新增 selection 列和独立选择状态，刷新后清空。
