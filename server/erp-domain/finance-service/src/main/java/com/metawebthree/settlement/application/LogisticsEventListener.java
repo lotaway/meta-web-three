@@ -31,7 +31,7 @@ public class LogisticsEventListener {
         backoff = @Backoff(delay = 1000, multiplier = 2.0),
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
-    @KafkaListener(topics = "logistics.logistics.delivered", groupId = "settlement-service")
+    @KafkaListener(topics = "${event.kafka.topic.prefix:logistics.}logistics.delivered", groupId = "settlement-service")
     public void onLogisticsDelivered(String message) {
         try {
             Map<String, Object> event = objectMapper.readValue(message, new TypeReference<>() {});
