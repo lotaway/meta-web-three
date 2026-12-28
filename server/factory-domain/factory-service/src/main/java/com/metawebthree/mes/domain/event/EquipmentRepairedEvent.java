@@ -4,7 +4,11 @@ public class EquipmentRepairedEvent extends MesEvent {
     private final Long equipmentId;
 
     public EquipmentRepairedEvent(Long equipmentId) {
-        super(MesEventType.EQUIPMENT_REPAIRED);
+        this(equipmentId, java.util.UUID.randomUUID().toString());
+    }
+
+    public EquipmentRepairedEvent(Long equipmentId, String eventId) {
+        super(MesEventType.EQUIPMENT_REPAIRED, eventId);
         this.equipmentId = equipmentId;
     }
 
