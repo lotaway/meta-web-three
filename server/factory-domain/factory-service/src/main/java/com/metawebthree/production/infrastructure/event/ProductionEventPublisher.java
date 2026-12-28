@@ -76,8 +76,17 @@ public class ProductionEventPublisher {
         event.putAll(payload);
 
         try {
-            kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, key, objectMapper.writeValueAsString(event));
-            logger.info("Published production event: type={}, key={}, eventId={}", eventType, key, event.get("eventId"));
+            String message = objectMapper.writeValueAsString(event);
+            kafkaTemplate.send(EventType.PRODUCTION_EVENTS_TOPIC, key, message)
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        logger.error("Failed to publish production event: type={}, key={}, eventId={}",
+                            eventType, key, event.get("eventId"), error);
+                    } else {
+                        logger.info("Published production event: type={}, key={}, eventId={}",
+                            eventType, key, event.get("eventId"));
+                    }
+                });
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("Failed to serialize production event: " + eventType, error);
         }
