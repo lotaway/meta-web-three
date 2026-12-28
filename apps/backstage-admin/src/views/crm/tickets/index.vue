@@ -77,7 +77,7 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? t('crm.ticket.edit') : t('crm.ticket.add')" width="600px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? t('crm.ticket.edit') : t('crm.ticket.add')" width="min(600px, calc(100vw - 32px))">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item :label="t('crm.ticket.titleLabel')" prop="title">
           <el-input v-model="form.title" />
