@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -73,27 +73,84 @@ const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
 const equipment = ref<Equipment | null>(null)
+const equipmentId = computed(() => {
+  const value = route.query.id
+  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+})
+let disposed = false
 
 const loadData = async () => {
-  if (!route.query.id) return
-  
-  const id = Number(route.query.id)
+  const id = equipmentId.value
+  if (!id) {
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+    return
+  }
   loading.value = true
   try {
     const res = await getEquipmentByIdAPI(id)
-    equipment.value = res.data
-  } catch (error) {
-    ElMessage.error(t('mes.equipment.detail.loadError'))
+    if (!disposed) equipment.value = res.data
+  } catch (error: unknown) {
+    if (!disposed) {
+      console.error('Failed to load equipment detail:', error)
+      ElMessage.error(t('mes.equipment.detail.loadError'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed) loading.value = false
   }
 }
 
+const getEquipmentId = () => {
+  const id = equipment.value?.id
+  if (typeof id === 'number' && Number.isSafeInteger(id) && id > 0) return id
+  ElMessage.error(t('message.operationFailed'))
+  return null
+}
+
 const handleEdit = () => {
-  router.push({ path: '/mes/equipment/form', query: { id: route.query.id } })
+  const id = getEquipmentId()
+  if (!id) return
+  router.push({ path: '/mes/equipment/form', query: { id } })
+}
+
+const runEquipmentAction = async (
+  action: (id: number) => Promise<{ data: Equipment }>,
+  successMessage: string,
+  errorMessage: string,
+  confirmMessage?: string
+) => {
+  const id = getEquipmentId()
+  if (!id) return
+  if (confirmMessage) {
+    try {
+      await ElMessageBox.confirm(confirmMessage, t('common.warning'), { type: 'warning' })
+    } catch (error: unknown) {
+      if (error !== 'cancel' && error !== 'close') {
+        console.error('Failed to confirm equipment action:', error)
+        ElMessage.error(errorMessage)
+      }
+      return
+    }
+  }
+  try {
+    const response = await action(id)
+    if (!disposed) {
+      equipment.value = response.data
+      ElMessage.success(successMessage)
+    }
+  } catch (error: unknown) {
+    if (!disposed) {
+      console.error('Failed to perform equipment action:', error)
+      ElMessage.error(errorMessage)
+    }
+  }
 }
 
 const handleStartTask = async () => {
+  const id = getEquipmentId()
+  if (!id) return
   try {
     const taskNo = await ElMessageBox.prompt(t('mes.equipment.detail.enterTaskNo'), t('mes.equipment.detail.startTaskTitle'), {
       confirmButtonText: t('common.confirm'),
@@ -101,92 +158,54 @@ const handleStartTask = async () => {
       inputPattern: /.+/,
       inputErrorMessage: t('mes.equipment.detail.enterTaskNo')
     })
-    if (taskNo.value && equipment.value) {
-      const res = await startTaskAPI(equipment.value.id!, taskNo.value)
-      equipment.value = res.data
-      ElMessage.success(t('mes.equipment.detail.taskStarted'))
-    }
-  } catch (error) {
+    if (!taskNo.value) return
+    await runEquipmentAction(
+      equipmentId => startTaskAPI(equipmentId, taskNo.value),
+      t('mes.equipment.detail.taskStarted'),
+      t('mes.equipment.detail.taskStartFailed')
+    )
+  } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to start equipment task:', error)
       ElMessage.error(t('mes.equipment.detail.taskStartFailed'))
     }
   }
 }
 
-const handleCompleteTask = async () => {
-  try {
-    await ElMessageBox.confirm(t('mes.equipment.detail.confirmCompleteTask'), t('common.warning'), { type: 'warning' })
-    if (equipment.value) {
-      const res = await completeTaskAPI(equipment.value.id!)
-      equipment.value = res.data
-      ElMessage.success(t('mes.equipment.detail.taskCompleted'))
-    }
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error(t('mes.equipment.detail.taskCompleteFailed'))
-    }
-  }
-}
+const handleCompleteTask = () => runEquipmentAction(
+  completeTaskAPI,
+  t('mes.equipment.detail.taskCompleted'),
+  t('mes.equipment.detail.taskCompleteFailed'),
+  t('mes.equipment.detail.confirmCompleteTask')
+)
 
-const handleReportBreakdown = async () => {
-  try {
-    await ElMessageBox.confirm(t('mes.equipment.detail.confirmBreakdown'), t('common.warning'), { type: 'warning' })
-    if (equipment.value) {
-      const res = await reportBreakdownAPI(equipment.value.id!)
-      equipment.value = res.data
-      ElMessage.success(t('mes.equipment.detail.breakdownReported'))
-    }
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error(t('mes.equipment.detail.breakdownReportFailed'))
-    }
-  }
-}
+const handleReportBreakdown = () => runEquipmentAction(
+  reportBreakdownAPI,
+  t('mes.equipment.detail.breakdownReported'),
+  t('mes.equipment.detail.breakdownReportFailed'),
+  t('mes.equipment.detail.confirmBreakdown')
+)
 
-const handleRepair = async () => {
-  try {
-    await ElMessageBox.confirm(t('mes.equipment.detail.confirmRepair'), t('common.warning'), { type: 'warning' })
-    if (equipment.value) {
-      const res = await repairEquipmentAPI(equipment.value.id!)
-      equipment.value = res.data
-      ElMessage.success(t('mes.equipment.detail.repairCompleted'))
-    }
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error(t('mes.equipment.detail.repairFailed'))
-    }
-  }
-}
+const handleRepair = () => runEquipmentAction(
+  repairEquipmentAPI,
+  t('mes.equipment.detail.repairCompleted'),
+  t('mes.equipment.detail.repairFailed'),
+  t('mes.equipment.detail.confirmRepair')
+)
 
-const handleStartMaintenance = async () => {
-  try {
-    await ElMessageBox.confirm(t('mes.equipment.detail.confirmMaintenance'), t('common.warning'), { type: 'warning' })
-    if (equipment.value) {
-      const res = await startMaintenanceAPI(equipment.value.id!)
-      equipment.value = res.data
-      ElMessage.success(t('mes.equipment.detail.maintenanceStarted'))
-    }
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error(t('mes.equipment.detail.maintenanceStartFailed'))
-    }
-  }
-}
+const handleStartMaintenance = () => runEquipmentAction(
+  startMaintenanceAPI,
+  t('mes.equipment.detail.maintenanceStarted'),
+  t('mes.equipment.detail.maintenanceStartFailed'),
+  t('mes.equipment.detail.confirmMaintenance')
+)
 
-const handleCompleteMaintenance = async () => {
-  try {
-    await ElMessageBox.confirm(t('mes.equipment.detail.confirmCompleteMaintenance'), t('common.warning'), { type: 'warning' })
-    if (equipment.value) {
-      const res = await completeMaintenanceAPI(equipment.value.id!)
-      equipment.value = res.data
-      ElMessage.success(t('mes.equipment.detail.maintenanceCompleted'))
-    }
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error(t('mes.equipment.detail.maintenanceCompleteFailed'))
-    }
-  }
-}
+const handleCompleteMaintenance = () => runEquipmentAction(
+  completeMaintenanceAPI,
+  t('mes.equipment.detail.maintenanceCompleted'),
+  t('mes.equipment.detail.maintenanceCompleteFailed'),
+  t('mes.equipment.detail.confirmCompleteMaintenance')
+)
 
 const handleBack = () => {
   router.back()
@@ -229,7 +248,11 @@ const formatDuration = (seconds?: number) => {
 }
 
 onMounted(() => {
-  loadData()
+  void loadData()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
 })
 </script>
 
