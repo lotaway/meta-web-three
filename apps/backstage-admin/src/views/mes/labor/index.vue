@@ -216,7 +216,7 @@
 <script setup lang="ts">
 import { Search, Plus, Top, Bottom } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -247,7 +247,12 @@ const operatorQuery = ref({ operatorCode: '', department: '', status: '' })
 const timeRecordQuery = ref({ operatorId: '', status: '' })
 const showAssignDialog = ref(false)
 const assignSubmitting = ref(false)
-const assignForm = ref({ operatorId: 1, workCenterId: '', workCenterName: '', shiftType: 'DAY' as const })
+const assignForm = ref({ operatorId: 0, workCenterId: '', workCenterName: '', shiftType: 'DAY' as const })
+let disposed = false
+let operatorRequestId = 0
+let attendanceRequestId = 0
+let timeRecordRequestId = 0
+let assignmentRequestId = 0
 
 const operatorStatusOptions = [
   { value: 'ACTIVE', label: 'mes.labor.operatorStatusACTIVE' },
@@ -281,46 +286,77 @@ function getRecStatusType(s: string): 'primary' | 'success' | 'warning' | 'info'
 function formatDT(dt: string) { return dt ? new Date(dt).toLocaleString() : '-' }
 
 async function loadOperators() {
+  if (disposed) return
+  const requestId = ++operatorRequestId
   operatorLoading.value = true
   try {
-    const params: Record<string, unknown> = {}
-    if (operatorQuery.value.operatorCode) params.operatorCode = operatorQuery.value.operatorCode
+    const params: { department?: string; status?: Operator['status'] } = {}
     if (operatorQuery.value.department) params.department = operatorQuery.value.department
-    if (operatorQuery.value.status) params.status = operatorQuery.value.status
+    if (operatorQuery.value.status) params.status = operatorQuery.value.status as Operator['status']
     const res = await getOperatorListAPI(params)
-    operatorList.value = res.data || []
-  } catch { ElMessage.error(t('mes.labor.loadFailed'))
-  } finally { operatorLoading.value = false }
+    if (!disposed && requestId === operatorRequestId) operatorList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === operatorRequestId) {
+      console.error('Failed to load operators:', error)
+      ElMessage.error(t('mes.labor.loadFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === operatorRequestId) operatorLoading.value = false
+  }
 }
 async function loadAttendance() {
+  if (disposed) return
+  const requestId = ++attendanceRequestId
   attendanceLoading.value = true
   try {
     const res = await getAttendanceListAPI()
-    attendanceList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.labor.loadFailed'))
-  } finally { attendanceLoading.value = false }
+    if (!disposed && requestId === attendanceRequestId) attendanceList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === attendanceRequestId) {
+      console.error('Failed to load attendance:', error)
+      ElMessage.error(t('mes.labor.loadFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === attendanceRequestId) attendanceLoading.value = false
+  }
 }
 async function loadTimeRecords() {
+  if (disposed) return
+  const requestId = ++timeRecordRequestId
   timeRecordLoading.value = true
   try {
-    const params: Record<string, unknown> = {}
-    if (timeRecordQuery.value.operatorId) params.operatorId = Number(timeRecordQuery.value.operatorId)
-    if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status
+    const params: { operatorId?: number; status?: TimeRecord['status'] } = {}
+    if (timeRecordQuery.value.operatorId) {
+      const operatorId = Number(timeRecordQuery.value.operatorId)
+      if (Number.isSafeInteger(operatorId) && operatorId > 0) params.operatorId = operatorId
+    }
+    if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status as TimeRecord['status']
     const res = await getTimeRecordListAPI(params)
-    timeRecordList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.labor.loadFailed'))
-  } finally { timeRecordLoading.value = false }
+    if (!disposed && requestId === timeRecordRequestId) timeRecordList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === timeRecordRequestId) {
+      console.error('Failed to load time records:', error)
+      ElMessage.error(t('mes.labor.loadFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === timeRecordRequestId) timeRecordLoading.value = false
+  }
 }
 async function loadAssignments() {
+  if (disposed) return
+  const requestId = ++assignmentRequestId
   assignmentLoading.value = true
   try {
     const res = await getAssignmentListAPI()
-    assignmentList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.labor.loadFailed'))
-  } finally { assignmentLoading.value = false }
+    if (!disposed && requestId === assignmentRequestId) assignmentList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === assignmentRequestId) {
+      console.error('Failed to load work center assignments:', error)
+      ElMessage.error(t('mes.labor.loadFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === assignmentRequestId) assignmentLoading.value = false
+  }
 }
 
 function handleFilter() { loadOperators() }
@@ -428,6 +464,17 @@ async function submitAssignment() {
 }
 
 onMounted(() => {
-  loadOperators(); loadAttendance(); loadTimeRecords(); loadAssignments()
+  loadOperators()
+  loadAttendance()
+  loadTimeRecords()
+  loadAssignments()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  operatorRequestId += 1
+  attendanceRequestId += 1
+  timeRecordRequestId += 1
+  assignmentRequestId += 1
 })
 </script>
