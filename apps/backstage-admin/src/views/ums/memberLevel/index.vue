@@ -56,7 +56,7 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑会员等级' : '添加会员等级'" width="600px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑会员等级' : '添加会员等级'" width="min(600px, calc(100vw - 32px))">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-form-item label="等级名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入等级名称" />
