@@ -210,22 +210,11 @@ public class OrderRpcService implements OrderService {
 
     @Override
     public QueryLogisticsResponse queryLogistics(QueryLogisticsRequest request) {
-        try {
-            OrderDO order = orderMapper.selectById(request.getOrderId());
-            if (order == null) {
-                return QueryLogisticsResponse.newBuilder().build();
-            }
-            return QueryLogisticsResponse.newBuilder()
-                    .setLogisticsCompany("SF Express")
-                    .setTrackingNumber("SF" + request.getOrderId())
-                    .addTraces("Order created")
-                    .addTraces("Shipped")
-                    .addTraces("In transit")
-                    .build();
-        } catch (Exception e) {
-            log.error("Failed to query logistics", e);
+        OrderDO order = orderMapper.selectById(request.getOrderId());
+        if (order == null) {
             return QueryLogisticsResponse.newBuilder().build();
         }
+        return QueryLogisticsResponse.newBuilder().build();
     }
 
     @Override

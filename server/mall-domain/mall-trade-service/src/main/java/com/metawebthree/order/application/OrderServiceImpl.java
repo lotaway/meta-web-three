@@ -246,13 +246,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public QueryLogisticsResponse queryLogistics(QueryLogisticsRequest request) {
-        return QueryLogisticsResponse.newBuilder()
-                .setLogisticsCompany("SF Express")
-                .setTrackingNumber("SF" + request.getOrderId())
-                .addTraces("Order created")
-                .addTraces("Shipped")
-                .addTraces("In transit")
-                .build();
+        return QueryLogisticsResponse.newBuilder().build();
     }
 
     @Override

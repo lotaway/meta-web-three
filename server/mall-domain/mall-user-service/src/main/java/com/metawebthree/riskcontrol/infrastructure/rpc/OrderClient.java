@@ -50,6 +50,10 @@ public class OrderClient {
         
         try {
             QueryLogisticsResponse response = orderService.queryLogistics(request);
+            if (response.getLogisticsCompany().isBlank() && response.getTrackingNumber().isBlank()
+                    && response.getTracesCount() == 0) {
+                return null;
+            }
             return response.getLogisticsCompany() + ":" + response.getTrackingNumber();
         } catch (Exception e) {
             throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to query logistics: " + e.getMessage());
