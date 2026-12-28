@@ -9,26 +9,17 @@ type ProductComment = NonNullable<Awaited<ReturnType<typeof commentApi.listComme
 type AppColors = typeof Colors.light
 
 interface CommentPreviewProps {
-  productId: number
-  productName: string
-  colors: AppColors
+  productId?: number
 }
 
-async function fetchComments(
-  productId: number,
-  setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>,
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>
-) {
+async function fetchComments(productId: number): Promise<ProductComment[]> {
   try {
     const response = await commentApi.listCommentsByProduct({ productId });
-    if (response.data && Array.isArray(response.data)) {
-      setComments(response.data.slice(0, 3));
-    }
+    return Array.isArray(response.data) ? response.data.slice(0, 3) : [];
   } catch (error) {
     console.error('Failed to load comments:', error);
     Alert.alert('Error', 'Failed to load comments.');
-  } finally {
-    setLoading(false);
+    return [];
   }
 }
 
@@ -111,7 +102,23 @@ export function CommentPreview({ productId, productName, colors }: CommentPrevie
   const themeColors = Colors[colorScheme];
 
   useEffect(() => {
-    fetchComments(productId, setComments, setLoading);
+    let active = true
+    setComments([])
+    if (productId === undefined || productId === null) {
+      setLoading(false)
+      return () => {
+        active = false
+      }
+    }
+    setLoading(true)
+    fetchComments(productId).then(result => {
+      if (!active) return
+      setComments(result)
+      setLoading(false)
+    })
+    return () => {
+      active = false
+    }
   }, [productId]);
 
   if (loading) return null;
