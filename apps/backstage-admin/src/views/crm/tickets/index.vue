@@ -216,9 +216,9 @@ const fetchTickets = async () => {
     const res = await listTickets({ ...queryParams, page: page.value, pageSize: pageSize.value })
     tickets.value = res.data.records
     total.value = res.data.total
-  } catch (e) {
-    console.error('Failed to fetch tickets:', e)
-    ElMessage.error('Failed to load tickets')
+  } catch (error: unknown) {
+    console.error('Failed to fetch tickets:', error)
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
