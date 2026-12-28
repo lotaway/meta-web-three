@@ -1,4 +1,4 @@
-import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import {
@@ -62,32 +62,32 @@ const ruleForm = reactive<CreateRecommendationRuleParams>({
 const ruleFormRef = ref<FormInstance>()
 const editingId = ref<number | undefined>()
 
-const sceneOptions = [
-  { label: 'Home', value: 'HOME' },
-  { label: 'Product Detail', value: 'PRODUCT_DETAIL' },
-  { label: 'Cart', value: 'CART' },
-  { label: 'Search', value: 'SEARCH' },
-  { label: 'Category', value: 'CATEGORY' },
-  { label: 'Order Complete', value: 'ORDER_COMPLETE' }
-]
+const sceneOptions = computed(() => [
+  { label: t('recommendationPage.sceneHome'), value: 'HOME' },
+  { label: t('recommendationPage.sceneProductDetail'), value: 'PRODUCT_DETAIL' },
+  { label: t('recommendationPage.sceneCart'), value: 'CART' },
+  { label: t('recommendationPage.sceneSearch'), value: 'SEARCH' },
+  { label: t('recommendationPage.sceneCategory'), value: 'CATEGORY' },
+  { label: t('recommendationPage.sceneOrderComplete'), value: 'ORDER_COMPLETE' }
+])
 
-const ruleTypeOptions = [
-  { label: 'BOOST', value: 'BOOST' },
-  { label: 'FILTER', value: 'FILTER' },
-  { label: 'RE_RANK', value: 'RE_RANK' },
-  { label: 'EXCLUDE', value: 'EXCLUDE' },
-  { label: 'COLLABORATIVE', value: 'COLLABORATIVE' },
-  { label: 'CONTENT_BASED', value: 'CONTENT_BASED' },
-  { label: 'HYBRID', value: 'HYBRID' },
-  { label: 'POPULARITY', value: 'POPULARITY' }
-]
+const ruleTypeOptions = computed(() => [
+  { label: t('recommendationPage.ruleTypeBoost'), value: 'BOOST' },
+  { label: t('recommendationPage.ruleTypeFilter'), value: 'FILTER' },
+  { label: t('recommendationPage.ruleTypeRerank'), value: 'RE_RANK' },
+  { label: t('recommendationPage.ruleTypeExclude'), value: 'EXCLUDE' },
+  { label: t('recommendationPage.ruleTypeCollaborative'), value: 'COLLABORATIVE' },
+  { label: t('recommendationPage.ruleTypeContentBased'), value: 'CONTENT_BASED' },
+  { label: t('recommendationPage.ruleTypeHybrid'), value: 'HYBRID' },
+  { label: t('recommendationPage.ruleTypePopularity'), value: 'POPULARITY' }
+])
 
-const statusOptions = [
-  { label: 'DRAFT', value: 'DRAFT' },
-  { label: 'ACTIVE', value: 'ACTIVE' },
-  { label: 'PAUSED', value: 'PAUSED' },
-  { label: 'ARCHIVED', value: 'ARCHIVED' }
-]
+const statusOptions = computed(() => [
+  { label: t('recommendationPage.statusDraft'), value: 'DRAFT' },
+  { label: t('recommendationPage.statusActive'), value: 'ACTIVE' },
+  { label: t('recommendationPage.statusPaused'), value: 'PAUSED' },
+  { label: t('recommendationPage.statusArchived'), value: 'ARCHIVED' }
+])
 
 const getStatusTagType = (status: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
