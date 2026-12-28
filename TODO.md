@@ -260,6 +260,7 @@
 - 已清理（client/recommendations）：移除 RelatedProducts 未使用的 productId/colors props 及调用参数，组件接口仅保留实际参与推荐查询的 userId/scene。
 - 已修复（client/passkey）：Passkey 原生模块返回的 JSON 先按 `unknown` 解析并验证为对象，拒绝数组/原始值；注册与登录请求增加序号隔离，reset、账号切换和卸载会使未完成请求失效，避免旧操作覆盖当前状态；异常捕获明确收窄为 `unknown`。未执行构建或测试。
 - 已修复（client/order-detail/logistics）：联系物流的 `Linking.openURL` 改为 await 并捕获失败，新增中英文本地化错误提示；客服会话仅在返回非空 sessionId 时导航。物流加载、分享运单和拨打电话的异常统一明确收窄为 `unknown`，增加日志及原有本地化反馈。未执行构建或测试。
+- 已修复（client/api/useApi）：通用 API hook 增加请求序号隔离，连续 execute 时仅最后一次请求更新 hook 状态和回调；reset 与组件卸载会使未完成请求失效，避免旧结果覆盖新状态或卸载后回写；异常收窄为 `unknown`。未执行构建或测试。
 - 已清理（client/errors）：登录、注册、密码重置和订单评价提交的异常捕获由 `any` 收窄为 `unknown`，只在 `instanceof Error` 后读取 message。
 - 已修复（client/icons）：登录页不再通过 `as any` 使用 IconSymbol 未支持的 `logo.wechat` 名称，改用已注册的消息图标；首页分类图标数组显式使用 `IconSymbolName`，移除图标强制断言。
 - 已重构（client/home）：广告与闪购内容映射统一接受 `unknown` 并进行对象/数组/字段校验；闪购响应增加 HTTP 状态检查，非法商品记录被过滤，移除 HomeContainer 中的 `any[]/any` 数据映射。
