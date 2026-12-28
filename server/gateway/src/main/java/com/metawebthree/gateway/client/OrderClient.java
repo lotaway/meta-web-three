@@ -51,7 +51,11 @@ public class OrderClient {
         result.put("id", order.getId());
         result.put("orderNo", order.getOrderNo());
         result.put("status", order.getOrderStatus());
-        result.put("totalAmount", order.getOrderAmount() != null ? order.getOrderAmount().getUnits() : 0);
+        result.put("totalAmount", order.getOrderAmount() != null
+                ? BigDecimal.valueOf(order.getOrderAmount().getUnits())
+                        .add(BigDecimal.valueOf(order.getOrderAmount().getNanos(), 9))
+                        .doubleValue()
+                : 0D);
         result.put("userId", order.getUserId());
         return result;
     }
