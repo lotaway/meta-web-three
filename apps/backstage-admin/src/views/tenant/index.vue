@@ -55,7 +55,7 @@
       />
     </el-card>
 
-    <el-dialog v-model="viewDialogVisible" title="Tenant Detail" width="600px">
+    <el-dialog v-model="viewDialogVisible" title="Tenant Detail" width="min(600px, calc(100vw - 32px))">
       <el-descriptions v-if="currentTenant" :column="2" border>
         <el-descriptions-item label="ID" :span="1">{{ currentTenant.id }}</el-descriptions-item>
         <el-descriptions-item label="Status" :span="1">
@@ -72,7 +72,7 @@
       </el-descriptions>
     </el-dialog>
 
-    <el-dialog v-model="shopDialogVisible" title="Shop Management" width="500px">
+    <el-dialog v-model="shopDialogVisible" title="Shop Management" width="min(500px, calc(100vw - 32px))">
       <el-form v-if="currentShop" ref="shopFormRef" :model="currentShop" label-width="100px">
         <el-form-item label="Shop Name">
           <el-input v-model="currentShop.name" />
