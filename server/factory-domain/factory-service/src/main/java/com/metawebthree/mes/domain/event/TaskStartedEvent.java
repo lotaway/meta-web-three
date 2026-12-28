@@ -4,7 +4,11 @@ public class TaskStartedEvent extends MesEvent {
     private final Long taskId;
 
     public TaskStartedEvent(Long taskId) {
-        super(MesEventType.TASK_STARTED);
+        this(taskId, java.util.UUID.randomUUID().toString());
+    }
+
+    public TaskStartedEvent(Long taskId, String eventId) {
+        super(MesEventType.TASK_STARTED, eventId);
         this.taskId = taskId;
     }
 
