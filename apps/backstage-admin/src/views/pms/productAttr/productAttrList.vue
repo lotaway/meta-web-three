@@ -8,26 +8,17 @@ import type { PmsProductAttribute } from '@/types/productAttr'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Get route object
 const router = useRouter()
-
-// Attribute category ID
 const cid = Number(router.currentRoute.value.query.cid)
-// Attribute type
 const type = Number(router.currentRoute.value.query.type)
-// List query data
 const listQuery = ref({
   pageNum: 1,
   pageSize: 5,
   type: type
 })
 const list = ref<PmsProductAttribute[]>([])
-// List data
 const total = ref(0)
-// Loading state
 const listLoading = ref(true)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -40,35 +31,23 @@ const getList = async () => {
     console.error(error)
   }
 }
-
-// Run after component mounts
 onMounted(() => {
   getList()
 })
-
-// Current batch operation type
 const operateType = ref<string>()
-// Batch operation selected items
 const multipleSelection = ref<PmsProductAttribute[]>([])
-// Batch operation type set
 const operates = ref([
   {
     label: "删除",
     value: "deleteProductAttr"
   }
 ])
-
-// Add product attribute
 const addProductAttr = () => {
   router.push({ path: '/pms/addProductAttr', query: { cid: router.currentRoute.value.query.cid, type: router.currentRoute.value.query.type } })
 }
-
-// Handle table selection state change
 const handleSelectionChange = (val: PmsProductAttribute[]) => {
   multipleSelection.value = val
 }
-
-// Handle batch operations
 const handleBatchOperate = async () => {
   if (multipleSelection.value.length < 1) {
     ElMessage.warning(t('message.selectOneRecord'))
@@ -80,26 +59,18 @@ const handleBatchOperate = async () => {
   }
   await handleDeleteProductAttr(multipleSelection.value.map(item => item.id!))
 }
-
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
-
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
-
-// Handle update operation
 const handleUpdate = (index: number, row: PmsProductAttribute) => {
   router.push({ path: '/pms/updateProductAttr', query: { id: row.id } })
 }
-
-// Handle delete product attribute
 const handleDeleteProductAttr = async (ids: number[]) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteAttribute'), t('dialog.title'), {
@@ -114,13 +85,9 @@ const handleDeleteProductAttr = async (ids: number[]) => {
     console.error(error)
   }
 }
-
-// Handle delete operation
 const handleDelete = async (index: number, row: PmsProductAttribute) => {
   await handleDeleteProductAttr([row.id!])
 }
-
-// Attribute value input method
 const inputTypeFilter = (value: number) => {
   if (value === 1) {
     return '从列表中选取'
@@ -128,8 +95,6 @@ const inputTypeFilter = (value: number) => {
     return '手工录入'
   }
 }
-
-// Whether the attribute is optional
 const selectTypeFilter = (value: number) => {
   if (value === 1) {
     return '单选'
