@@ -214,7 +214,21 @@
     "payment_processing": "Processing payment...",
     "review": "Review",
     "points_discount": "Points discount",
-    "status_cancelled": "Cancelled"
+    "status_cancelled": "Cancelled",
+    "review_submit_success": "Your review was submitted.",
+    "review_submit_failed": "Unable to submit your review. Please try again.",
+    "review_image_limit": "You can upload up to 5 images.",
+    "review_login_required": "Sign in before submitting a review.",
+    "review_content_required": "Enter your review content.",
+    "review_image_pick_failed": "Unable to open the photo library.",
+    "review_rating_1": "Very dissatisfied",
+    "review_rating_2": "Dissatisfied",
+    "review_rating_3": "Neutral",
+    "review_rating_4": "Satisfied",
+    "review_rating_5": "Very satisfied",
+    "review_upload_images_optional": "Upload images (optional)",
+    "review_overall_rating": "Overall rating",
+    "review_submit": "Submit review"
   },
   "logistics": {
     "title": "Logistics Info",
