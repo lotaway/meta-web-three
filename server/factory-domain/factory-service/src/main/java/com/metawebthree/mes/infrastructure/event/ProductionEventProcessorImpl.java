@@ -146,7 +146,7 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     private ProcessRoute requireActiveProcessRoute(String productCode) {
         return processRouteRepository.findByProductCode(productCode).stream()
             .filter(route -> route.getStatus() == ProcessRoute.RouteStatus.ACTIVE)
-            .max(Comparator.comparing(route -> Objects.requireNonNullElse(route.getVersion(), 0)))
+            .max(Comparator.comparingInt(route -> Objects.requireNonNullElse(route.getVersion(), 0)))
             .orElseThrow(() -> new IllegalStateException("Active MES process route not found for product: " + productCode));
     }
 
