@@ -1,4 +1,4 @@
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { Search, Plus, Refresh, Edit, Delete, Check, Close, Money, Warning, CircleCheck, CircleClose } from '@element-plus/icons-vue'
 import type { SettlementOrder } from '@/apis/settlement'
 import { formatDateTime, formatNumber } from '@/utils/format'
