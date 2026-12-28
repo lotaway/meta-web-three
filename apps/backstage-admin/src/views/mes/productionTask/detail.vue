@@ -115,7 +115,7 @@
 <script setup lang="ts">
 import { Edit } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { 
@@ -135,6 +135,8 @@ const task = ref<ProductionTask>()
 const loading = ref(false)
 const completeDialogVisible = ref(false)
 const completeForm = ref({ qualified: 0, defective: 0 })
+let disposed = false
+let loadRequestId = 0
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
   const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
@@ -159,31 +161,51 @@ const goBack = () => {
 }
 
 const loadTask = async () => {
+  const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.error(t('mes.productionTask.loadFailed'))
+    goBack()
+    return
+  }
+  const requestId = ++loadRequestId
   loading.value = true
   try {
-    const id = Number(route.query.id)
     const response = await getTaskByIdAPI(id)
-    task.value = response.data
-  } catch (error) {
-    ElMessage.error(t('mes.productionTask.loadFailed'))
+    if (!disposed && requestId === loadRequestId) task.value = response.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load production task:', error)
+      ElMessage.error(t('mes.productionTask.loadFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === loadRequestId) loading.value = false
   }
 }
 
 const handleUpdate = () => {
-  router.push({ name: 'productionTaskForm', query: { id: task.value?.id } })
+  const id = task.value?.id
+  if (id) router.push({ name: 'productionTaskForm', query: { id } })
 }
 
-const handleStart = async () => {
+const runTaskAction = async (
+  action: (id: number) => Promise<{ data: ProductionTask }>,
+  successKey: string,
+  failureKey: string,
+) => {
+  const id = task.value?.id
+  if (!id) return
   try {
-    const response = await startTaskAPI(task.value!.id!)
+    const response = await action(id)
     task.value = response.data
-    ElMessage.success(t('mes.productionTask.startSuccess'))
-  } catch {
-    ElMessage.error(t('mes.productionTask.startFailed'))
+    ElMessage.success(t(successKey))
+  } catch (error: unknown) {
+    console.error('Failed to update production task:', error)
+    ElMessage.error(t(failureKey))
   }
 }
+
+const handleStart = () => runTaskAction(startTaskAPI, 'mes.productionTask.startSuccess', 'mes.productionTask.startFailed')
 
 const handleComplete = () => {
   completeForm.value = { qualified: task.value?.quantity || 0, defective: 0 }
@@ -191,38 +213,30 @@ const handleComplete = () => {
 }
 
 const confirmComplete = async () => {
+  const id = task.value?.id
+  if (!id) return
   try {
-    const response = await completeTaskAPI(task.value!.id!, completeForm.value)
+    const response = await completeTaskAPI(id, completeForm.value)
     task.value = response.data
     completeDialogVisible.value = false
     ElMessage.success(t('mes.productionTask.completeSuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to complete production task:', error)
     ElMessage.error(t('mes.productionTask.completeFailed'))
   }
 }
 
-const handlePassQc = async () => {
-  try {
-    const response = await passQualityCheckAPI(task.value!.id!)
-    task.value = response.data
-    ElMessage.success(t('mes.productionTask.passQcSuccess'))
-  } catch {
-    ElMessage.error(t('mes.productionTask.passQcFailed'))
-  }
-}
+const handlePassQc = () => runTaskAction(passQualityCheckAPI, 'mes.productionTask.passQcSuccess', 'mes.productionTask.passQcFailed')
 
-const handleFailQc = async () => {
-  try {
-    const response = await failQualityCheckAPI(task.value!.id!)
-    task.value = response.data
-    ElMessage.success(t('mes.productionTask.failQcSuccess'))
-  } catch {
-    ElMessage.error(t('mes.productionTask.failQcFailed'))
-  }
-}
+const handleFailQc = () => runTaskAction(failQualityCheckAPI, 'mes.productionTask.failQcSuccess', 'mes.productionTask.failQcFailed')
 
 onMounted(() => {
   loadTask()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
 })
 </script>
 
