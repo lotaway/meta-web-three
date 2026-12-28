@@ -82,14 +82,20 @@ function beginOrdersLoad(
   hasMore: boolean,
   setLoading: SetBoolean,
   setLoadingMore: SetBoolean,
-  pageNumRef: PageNumRef
+  pageNumRef: PageNumRef,
+  loadingRef: React.MutableRefObject<boolean>,
+  loadingMoreRef: React.MutableRefObject<boolean>
 ): boolean {
   if (isRefresh) {
+    loadingRef.current = true
+    loadingMoreRef.current = false
     setLoading(true)
+    setLoadingMore(false)
     pageNumRef.current = 1
     return true
   }
   if (!hasMore) return false
+  loadingMoreRef.current = true
   setLoadingMore(true)
   return true
 }
@@ -114,9 +120,9 @@ interface OrdersLoadContext {
   userId: UserId | undefined
   status: number | undefined
   isRefresh: boolean
-  loading: boolean
-  loadingMore: boolean
   hasMore: boolean
+  loadingRef: React.MutableRefObject<boolean>
+  loadingMoreRef: React.MutableRefObject<boolean>
   pageNumRef: PageNumRef
   isCurrent: () => boolean
   setOrders: SetOrders
@@ -129,12 +135,14 @@ interface OrdersLoadContext {
 async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
   if (!ctx.userId) {
     if (ctx.isCurrent()) ctx.setOrders([])
+    ctx.loadingRef.current = false
+    ctx.loadingMoreRef.current = false
     ctx.setLoading(false)
     ctx.setLoadingMore(false)
     return
   }
-  if (!ctx.isRefresh && (ctx.loading || ctx.loadingMore)) return
-  if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMore, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef)) return
+  if (!ctx.isRefresh && (ctx.loadingRef.current || ctx.loadingMoreRef.current)) return
+  if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMore, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef, ctx.loadingRef, ctx.loadingMoreRef)) return
   try {
     const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
     if (ctx.isCurrent() && newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef)
@@ -144,6 +152,8 @@ async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
     Alert.alert(ctx.t('common.error'), ctx.t('orders.load_failed'))
   } finally {
     if (ctx.isCurrent()) {
+      ctx.loadingRef.current = false
+      ctx.loadingMoreRef.current = false
       ctx.setLoading(false)
       ctx.setLoadingMore(false)
     }
@@ -158,7 +168,9 @@ function useListState(initialStatus: OrderStatus) {
   const [hasMore, setHasMore] = useState(true)
   const pageNumRef = useRef(1)
   const requestIdRef = useRef(0)
-  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef }
+  const loadingRef = useRef(false)
+  const loadingMoreRef = useRef(false)
+  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef }
 }
 
 type ListState = ReturnType<typeof useListState>
@@ -166,7 +178,7 @@ type ListState = ReturnType<typeof useListState>
 function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState, t: Translate, isCurrent: () => boolean): OrdersLoadContext {
   return {
     userId: userId ?? undefined, status, isRefresh,
-    loading: state.loading, loadingMore: state.loadingMore, hasMore: state.hasMore,
+    hasMore: state.hasMore, loadingRef: state.loadingRef, loadingMoreRef: state.loadingMoreRef,
     pageNumRef: state.pageNumRef, isCurrent, setOrders: state.setOrders, setHasMore: state.setHasMore,
     setLoading: state.setLoading, setLoadingMore: state.setLoadingMore, t,
   }
@@ -199,7 +211,7 @@ function useOrdersController() {
   stateRef.current = state
   const loadOrders = useCallback((isRefresh = false) => {
     const currentState = stateRef.current
-    if (!isRefresh && (currentState.loading || currentState.loadingMore || !currentState.hasMore)) return
+    if (!isRefresh && (currentState.loadingRef.current || currentState.loadingMoreRef.current || !currentState.hasMore)) return
     const requestId = ++currentState.requestIdRef.current
     void runOrdersLoad(buildLoadContext(
       userId,
