@@ -170,7 +170,9 @@ const handleTabChange = (name: TabPaneName) => {
   getList()
 }
 
-const deleteByType: Record<string, (id: number) => Promise<unknown>> = {
+type UserActionType = 'collection' | 'history' | 'attention' | 'comment'
+
+const deleteByType: Record<UserActionType, (id: number) => Promise<unknown>> = {
   collection: deleteCollectionAPI,
   history: deleteHistoryAPI,
   attention: deleteAttentionAPI,
@@ -185,7 +187,7 @@ const confirmDelete = async () => {
   })
 }
 
-const handleDelete = async (row: { id: number }, type: keyof typeof deleteByType) => {
+const handleDelete = async (row: { id: number }, type: UserActionType) => {
   try {
     await confirmDelete()
     await deleteByType[type](row.id)
