@@ -38,7 +38,7 @@ export function PasskeyStatusNotice({
       <IconSymbol name="exclamationmark.triangle.fill" size={16} color="#dd524d" />
       <Text style={[passkeyStyles.statusText, { color: '#dd524d' }]}>{errorMessage}</Text>
       <TouchableOpacity onPress={onReset} style={passkeyStyles.retryButton} accessibilityRole="button" accessibilityLabel={t('passkey.retry_button')}>
-        <Text style={passkeyStyles.retryText}>{PASSKEY_MESSAGES.retryButton}</Text>
+        <Text style={passkeyStyles.retryText}>{t('passkey.retry_button')}</Text>
       </TouchableOpacity>
     </View>
   )
