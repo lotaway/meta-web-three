@@ -88,7 +88,7 @@ const getList = async () => {
     total.value = response.data?.length || 0
   } catch (error) {
     listLoading.value = false
-    ElMessage.error('Failed to load suppliers')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -146,7 +146,7 @@ const handleEdit = async (row: Supplier) => {
     viewMode.value = false
     dialogVisible.value = true
   } catch (error) {
-    ElMessage.error('Failed to load supplier details')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -159,7 +159,7 @@ const handleView = async (row: Supplier) => {
     viewMode.value = true
     dialogVisible.value = true
   } catch (error) {
-    ElMessage.error('Failed to load supplier details')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -168,15 +168,15 @@ const handleSubmit = async () => {
   try {
     if (isEdit.value && formData.value.id) {
       await updateSupplierAPI(formData.value.id, formData.value)
-      ElMessage.success('Supplier updated successfully')
+      ElMessage.success(t('message.operationSuccess'))
     } else {
       await createSupplierAPI(formData.value)
-      ElMessage.success('Supplier created successfully')
+      ElMessage.success(t('message.operationSuccess'))
     }
     dialogVisible.value = false
     getList()
   } catch (error) {
-    ElMessage.error(isEdit.value ? 'Failed to update supplier' : 'Failed to create supplier')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -191,11 +191,11 @@ const handleAssessment = async (row: Supplier, level: string) => {
       type: 'warning'
     })
     await updateSupplierAssessmentAPI(row.id, level)
-    ElMessage.success('Assessment updated successfully')
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to update assessment')
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
