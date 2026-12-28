@@ -8,11 +8,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-/**
- * Consumer side de-duplication keyed by the event id. Because the producer only
- * guarantees at-least-once delivery, every consumer must ignore events it has
- * already handled.
- */
 @Component
 public class ProcessedEventStore {
 
@@ -22,19 +17,13 @@ public class ProcessedEventStore {
         this.processedEventMapper = processedEventMapper;
     }
 
-    /**
-     * @return true when this event id has not been handled by the given consumer
-     *         yet; false when it is a redelivery that must be skipped
-     */
-    public boolean markFirstProcessing(String eventId, String consumerGroup) {
-        if (eventId == null || eventId.isBlank()) {
-            // Events without an id cannot be de-duplicated; process them so that
-            // valid events are never dropped.
-            return true;
-        }
-        if (processedEventMapper.countByEvent(eventId, consumerGroup) > 0) {
-            return false;
-        }
+    public boolean isProcessed(String eventId, String consumerGroup) {
+        requireIdentity(eventId, consumerGroup);
+        return processedEventMapper.countByEvent(eventId, consumerGroup) > 0;
+    }
+
+    public void markProcessed(String eventId, String consumerGroup) {
+        requireIdentity(eventId, consumerGroup);
         ProcessedEvent record = new ProcessedEvent();
         record.setId(IdWorker.getId());
         record.setEventId(eventId);
@@ -42,10 +31,13 @@ public class ProcessedEventStore {
         record.setProcessedAt(LocalDateTime.now());
         try {
             processedEventMapper.insert(record);
-            return true;
-        } catch (DuplicateKeyException e) {
-            // Concurrent handling of the same event won the insert race.
-            return false;
+        } catch (DuplicateKeyException ignored) {
+        }
+    }
+
+    private void requireIdentity(String eventId, String consumerGroup) {
+        if (eventId == null || eventId.isBlank() || consumerGroup == null || consumerGroup.isBlank()) {
+            throw new IllegalArgumentException("Event ID and consumer group are required");
         }
     }
 }
