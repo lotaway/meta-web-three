@@ -51,7 +51,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
 import { getOperatorByIdAPI, type Operator, type OperatorStatus, type SkillLevel } from '@/apis/labor'
@@ -62,6 +62,8 @@ const router = useRouter()
 const route = useRoute()
 const loading = ref(false)
 const operator = ref<Operator | null>(null)
+let disposed = false
+let loadRequestId = 0
 
 function getStatusType(status: OperatorStatus): 'success' | 'warning' | 'info' | 'danger' {
   const map: Record<OperatorStatus, 'success' | 'warning' | 'info' | 'danger'> = {
@@ -84,15 +86,35 @@ function getSkillLevelType(level: SkillLevel): 'primary' | 'success' | 'warning'
 }
 
 async function load(id: number) {
+  const requestId = ++loadRequestId
   loading.value = true
-  try { const res = await getOperatorByIdAPI(id); operator.value = res.data }
-  catch (error) {
-    console.error('[loadOperator]', error)
-    ElMessage.error(t('common.loadFailed'))
+  try {
+    const res = await getOperatorByIdAPI(id)
+    if (!disposed && requestId === loadRequestId) operator.value = res.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load operator detail:', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === loadRequestId) loading.value = false
   }
-  finally { loading.value = false }
 }
 function handleBack() { router.push({ name: 'labor' }) }
 
-onMounted(() => { if (route.query.id) load(Number(route.query.id)) })
+onMounted(() => {
+  const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.error(t('common.loadFailed'))
+    handleBack()
+    return
+  }
+  void load(id)
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
+})
 </script>
