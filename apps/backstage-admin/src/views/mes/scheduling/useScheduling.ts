@@ -1,5 +1,5 @@
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -30,6 +30,10 @@ const router = useRouter()
 const activeTab = ref('orders')
 const listLoading = ref(false)
 const resourceLoading = ref(false)
+let disposed = false
+let listRequestId = 0
+let overdueRequestId = 0
+let resourceRequestId = 0
 
 const listQuery = ref({
   scheduleNo: '',
@@ -150,39 +154,53 @@ function formatDate(dateStr: string) {
 }
 
 async function getList() {
+  if (disposed) return
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const params: { status?: ScheduleOrder['status']; workshopId?: string } = {}
     if (listQuery.value.status) params.status = listQuery.value.status as ScheduleOrder['status']
     if (listQuery.value.workshopId) params.workshopId = listQuery.value.workshopId
     const res = await getScheduleOrderListAPI(params)
-    orderList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.scheduling.loadFailed'))
+    if (!disposed && requestId === listRequestId) orderList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load schedule orders:', error)
+      ElMessage.error(t('mes.scheduling.loadFailed'))
+    }
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
 async function loadOverdue() {
+  if (disposed) return
+  const requestId = ++overdueRequestId
   try {
     const res = await getOverdueOrdersAPI()
-    overdueOrders.value = res.data || []
-  } catch (error) {
-    console.error('[loadOverdue]', error)
-    ElMessage.error(t('mes.scheduling.loadFailed'))
+    if (!disposed && requestId === overdueRequestId) overdueOrders.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === overdueRequestId) {
+      console.error('Failed to load overdue schedule orders:', error)
+      ElMessage.error(t('mes.scheduling.loadFailed'))
+    }
   }
 }
 
 async function loadResources() {
+  if (disposed) return
+  const requestId = ++resourceRequestId
   resourceLoading.value = true
   try {
     const res = await getResourceListAPI()
-    resourceList.value = res.data || []
-  } catch {
-    ElMessage.error(t('mes.scheduling.loadFailed'))
+    if (!disposed && requestId === resourceRequestId) resourceList.value = res.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === resourceRequestId) {
+      console.error('Failed to load scheduling resources:', error)
+      ElMessage.error(t('mes.scheduling.loadFailed'))
+    }
   } finally {
-    resourceLoading.value = false
+    if (!disposed && requestId === resourceRequestId) resourceLoading.value = false
   }
 }
 
@@ -231,7 +249,8 @@ async function submitOperations() {
     ElMessage.success(t('mes.scheduling.opsAdded'))
     opsDialogVisible.value = false
     getList()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to add schedule operations:', error)
     ElMessage.error(t('mes.scheduling.opsAddFailed'))
   } finally {
     opsSubmitting.value = false
@@ -255,7 +274,8 @@ async function runForwardSchedule() {
       : res.data.status === 'PARTIAL' ? 'warning' : 'error'
     getList()
     loadResources()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to run schedule:', error)
     ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
   } finally {
     schedulingForward.value = false
@@ -279,7 +299,8 @@ async function runBackwardSchedule() {
       : res.data.status === 'PARTIAL' ? 'warning' : 'error'
     getList()
     loadResources()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to run schedule:', error)
     ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
   } finally {
     schedulingBackward.value = false
@@ -293,8 +314,11 @@ async function handleStart(row: ScheduleOrder) {
     await startOrderAPI(row.id!)
     ElMessage.success(t('mes.scheduling.startSuccess'))
     getList()
-  } catch (error) {
-    if (error !== 'cancel') ElMessage.error(t('common.operationFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update schedule order:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
@@ -305,8 +329,11 @@ async function handleComplete(row: ScheduleOrder) {
     await completeOrderAPI(row.id!)
     ElMessage.success(t('mes.scheduling.completeSuccess'))
     getList()
-  } catch (error) {
-    if (error !== 'cancel') ElMessage.error(t('common.operationFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update schedule order:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
@@ -317,8 +344,11 @@ async function handleCancel(row: ScheduleOrder) {
     await cancelOrderAPI(row.id!)
     ElMessage.success(t('mes.scheduling.cancelSuccess'))
     getList()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('common.operationFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update scheduling resource:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
@@ -356,8 +386,11 @@ async function handleDeleteResource(row: ScheduleResource) {
     await deleteResourceAPI(row.id!)
     ElMessage.success(t('common.deleteSuccess'))
     loadResources()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('common.operationFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update scheduling resource:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
@@ -389,7 +422,8 @@ async function submitResource() {
     }
     resourceDialogVisible.value = false
     await loadResources()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to save scheduling resource:', error)
     ElMessage.error(t('common.submitFailed'))
   } finally {
     resourceSubmitting.value = false
@@ -400,6 +434,13 @@ onMounted(() => {
   getList()
   loadOverdue()
   loadResources()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  overdueRequestId += 1
+  resourceRequestId += 1
 })
 
   return {
