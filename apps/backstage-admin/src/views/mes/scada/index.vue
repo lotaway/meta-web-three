@@ -143,7 +143,7 @@
 <script setup lang="ts">
 import { Refresh, Monitor, DataLine, Connection } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   getTelemetryListAPI,
@@ -170,6 +170,11 @@ const telemetryHistory = ref<TelemetryRecord[]>([])
 const cmdSending = ref(false)
 const cmdLoading = ref(false)
 const recentCommands = ref<DeviceCommand[]>([])
+
+let equipmentRequestId = 0
+let telemetryRequestId = 0
+let commandRequestId = 0
+let disposed = false
 
 const commandForm = ref({
   commandType: 'CUSTOM' as CommandType,
@@ -206,11 +211,16 @@ function getCmdStatusType(s: string): 'primary' | 'success' | 'warning' | 'info'
 }
 
 async function loadEquipment() {
+  const requestId = ++equipmentRequestId
   try {
     const res = await getEquipmentListAPI()
+    if (disposed || requestId !== equipmentRequestId) return
     equipmentList.value = res.data || []
-  } catch {
-
+  } catch (error: unknown) {
+    if (!disposed && requestId === equipmentRequestId) {
+      console.error('Failed to load SCADA equipment:', error)
+      ElMessage.error(t('mes.scada.loadFailed'))
+    }
   }
 }
 
@@ -227,32 +237,57 @@ function collectLatestMetrics() {
 }
 
 async function loadTelemetry() {
-  if (!selectedEquipment.value) return
+  const requestId = ++telemetryRequestId
+  const equipmentCode = selectedEquipment.value
+  if (!equipmentCode) {
+    telemetryHistory.value = []
+    latestMetrics.value = []
+    latestTelemetry.value = []
+    metricsLoading.value = false
+    historyLoading.value = false
+    return
+  }
   metricsLoading.value = true
   historyLoading.value = true
   try {
-    const res = await getTelemetryListAPI(selectedEquipment.value, 20)
+    const res = await getTelemetryListAPI(equipmentCode, 20)
+    if (disposed || requestId !== telemetryRequestId || equipmentCode !== selectedEquipment.value) return
     telemetryHistory.value = res.data || []
     latestMetrics.value = collectLatestMetrics()
     latestTelemetry.value = telemetryHistory.value.slice(0, 5)
-  } catch {
-    ElMessage.error(t('mes.scada.loadFailed'))
+  } catch (error: unknown) {
+    if (!disposed && requestId === telemetryRequestId && equipmentCode === selectedEquipment.value) {
+      console.error('Failed to load SCADA telemetry:', error)
+      ElMessage.error(t('mes.scada.loadFailed'))
+    }
   } finally {
-    metricsLoading.value = false
-    historyLoading.value = false
+    if (!disposed && requestId === telemetryRequestId) {
+      metricsLoading.value = false
+      historyLoading.value = false
+    }
   }
 }
 
 async function loadCommands() {
-  if (!selectedEquipment.value) return
+  const requestId = ++commandRequestId
+  const equipmentCode = selectedEquipment.value
+  if (!equipmentCode) {
+    recentCommands.value = []
+    cmdLoading.value = false
+    return
+  }
   cmdLoading.value = true
   try {
-    const res = await getCommandListAPI(selectedEquipment.value)
+    const res = await getCommandListAPI(equipmentCode)
+    if (disposed || requestId !== commandRequestId || equipmentCode !== selectedEquipment.value) return
     recentCommands.value = (res.data || []).slice(0, 10)
-  } catch {
-
+  } catch (error: unknown) {
+    if (!disposed && requestId === commandRequestId && equipmentCode === selectedEquipment.value) {
+      console.error('Failed to load SCADA commands:', error)
+      ElMessage.error(t('mes.scada.loadFailed'))
+    }
   } finally {
-    cmdLoading.value = false
+    if (!disposed && requestId === commandRequestId) cmdLoading.value = false
   }
 }
 
@@ -276,7 +311,8 @@ function buildCommandPayload() {
 }
 
 async function sendCommand() {
-  if (!selectedEquipment.value) {
+  const equipmentCode = selectedEquipment.value
+  if (!equipmentCode) {
     ElMessage.warning(t('mes.scada.selectEquipmentHint'))
     return
   }
@@ -284,9 +320,12 @@ async function sendCommand() {
   try {
     await dispatchCommandAPI(buildCommandPayload())
     ElMessage.success(t('mes.scada.commandSent'))
-    commandForm.value.payload = ''
-    loadCommands()
-  } catch {
+    if (equipmentCode === selectedEquipment.value) {
+      commandForm.value.payload = ''
+      await loadCommands()
+    }
+  } catch (error: unknown) {
+    console.error('Failed to dispatch SCADA command:', error)
     ElMessage.error(t('mes.scada.commandFailed'))
   } finally {
     cmdSending.value = false
@@ -295,6 +334,13 @@ async function sendCommand() {
 
 onMounted(() => {
   loadEquipment()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  equipmentRequestId += 1
+  telemetryRequestId += 1
+  commandRequestId += 1
 })
 </script>
 
