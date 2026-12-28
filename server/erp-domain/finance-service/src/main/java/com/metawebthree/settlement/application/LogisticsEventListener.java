@@ -56,6 +56,7 @@ public class LogisticsEventListener {
             throw new IllegalArgumentException("Unexpected logistics event type");
         }
         required(event.getEventId(), "eventId");
+        if (event.getTimestamp() == null) throw new IllegalArgumentException("timestamp is required");
         required(event.getTrackingNo(), "trackingNo");
         required(event.getOrderNo(), "orderNo");
         required(event.getCarrierName(), "carrierName");
