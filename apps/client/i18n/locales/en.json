@@ -541,6 +541,7 @@
     "missing_user": "Sign in before registering a Passkey.",
     "missing_registration_options": "Unable to get Passkey registration options.",
     "missing_authentication_challenge": "Unable to get the Passkey authentication challenge.",
+    "invalid_payload": "The Passkey provider returned invalid data.",
     "register_prompt": "Enter a username before registering a Passkey.",
     "register_input_label": "Username used to identify this credential",
     "unsupported": "Passkeys are not supported on this device. iOS 16 or later is required.",
