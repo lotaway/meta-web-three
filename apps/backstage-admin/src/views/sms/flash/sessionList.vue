@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Tickets } from '@element-plus/icons-vue'
 import { getFlashSessionListAPI, flashSessionUpdateStatusByIdAPI, flashSessionDeleteByIdAPI, flashSessionCreateAPI, flashSessionUpdateByIdAPI } from '@/apis/flashSession'
@@ -10,19 +10,31 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 const list = ref<SmsFlashPromotionSession[]>([])
 const listLoading = ref(false)
+let listRequestId = 0
+let disposed = false
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const res = await getFlashSessionListAPI()
-    listLoading.value = false
+    if (disposed || requestId !== listRequestId) return
     list.value = res.data
-  } catch (error) {
-    listLoading.value = false
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load flash session list:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 onMounted(() => {
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 const defaultFlashSession: SmsFlashPromotionSession = {
   name: '',
@@ -37,20 +49,34 @@ const handleAdd = () => {
   flashSession.value = Object.assign({}, defaultFlashSession)
 }
 const handleStatusChange = async (index: number, row: SmsFlashPromotionSession) => {
+  const sessionId = row.id
+  if (typeof sessionId !== 'number' || !Number.isSafeInteger(sessionId) || sessionId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    await getList()
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await flashSessionUpdateStatusByIdAPI(row.id!, { status: row.status })
-    ElMessage.success(t('message.modifySuccess'))
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to update status:', error)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm flash session status change:', error)
+      ElMessage.error(t('message.operationFailed'))
     }
-    ElMessage.info(t('message.cancelled'))
-    getList()
+    await getList()
+    return
+  }
+  try {
+    await flashSessionUpdateStatusByIdAPI(sessionId, { status: row.status })
+    ElMessage.success(t('message.modifySuccess'))
+  } catch (error: unknown) {
+    console.error('Failed to update flash session status:', error)
+    ElMessage.error(t('message.modifyFailed'))
+  } finally {
+    await getList()
   }
 }
 const handleUpdate = (index: number, row: SmsFlashPromotionSession) => {
@@ -65,25 +91,39 @@ const handleUpdate = (index: number, row: SmsFlashPromotionSession) => {
   }
 }
 const handleDelete = async (index: number, row: SmsFlashPromotionSession) => {
+  const sessionId = row.id
+  if (typeof sessionId !== 'number' || !Number.isSafeInteger(sessionId) || sessionId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteTimeSlot'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await flashSessionDeleteByIdAPI(row.id!)
-    ElMessage.success(t('common.deleteSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete time slot:', error)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm flash session deletion:', error)
+      ElMessage.error(t('message.deleteFailed'))
     }
+    return
+  }
+  try {
+    await flashSessionDeleteByIdAPI(sessionId)
+    await getList()
+    ElMessage.success(t('common.deleteSuccess'))
+  } catch (error: unknown) {
+    console.error('Failed to delete flash session:', error)
+    ElMessage.error(t('message.deleteFailed'))
   }
 }
 
 const saveFlashSession = async () => {
   if (isEdit.value) {
-    await flashSessionUpdateByIdAPI(flashSession.value.id!, flashSession.value)
+    const sessionId = flashSession.value.id
+    if (typeof sessionId !== 'number' || !Number.isSafeInteger(sessionId) || sessionId <= 0) throw new Error(t('message.operationFailed'))
+    await flashSessionUpdateByIdAPI(sessionId, flashSession.value)
     return t('message.modifySuccess')
   }
   await flashSessionCreateAPI(flashSession.value)
@@ -96,13 +136,20 @@ const handleDialogConfirm = async () => {
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm flash session save:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+    return
+  }
+  try {
     ElMessage.success(await saveFlashSession())
     dialogVisible.value = false
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to process time slot:', error)
-    }
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to save flash session:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 </script>
