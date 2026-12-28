@@ -6,7 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 @Slf4j
@@ -27,9 +30,14 @@ public class KafkaDomainEventPublisher implements DomainEventPublisher {
     @Override
     public void publish(String eventType, Map<String, Object> data) {
         String topic = topicPrefix + eventType;
+        Map<String, Object> eventData = new LinkedHashMap<>(data);
+        eventData.putIfAbsent("eventId", UUID.randomUUID().toString());
+        eventData.putIfAbsent("eventType", eventType);
+        eventData.putIfAbsent("timestamp", Instant.now().toString());
         try {
-            String message = objectMapper.writeValueAsString(data);
-            String key = data.containsKey("id") ? data.get("id").toString() : null;
+            String message = objectMapper.writeValueAsString(eventData);
+            Object aggregateId = eventData.get("id");
+            String key = aggregateId == null ? eventData.get("eventId").toString() : aggregateId.toString();
             CompletableFuture<?> future = kafkaTemplate.send(topic, key, message);
             future.whenComplete((result, ex) -> {
                 if (ex != null) {
@@ -39,7 +47,7 @@ public class KafkaDomainEventPublisher implements DomainEventPublisher {
                 }
             });
         } catch (JsonProcessingException e) {
-            log.error("Failed to serialize event data: topic={}", topic, e);
+            throw new IllegalStateException("Failed to serialize event data: " + topic, e);
         }
     }
 }
