@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getErrorMessage } from '@/utils/errorBoundary'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -14,7 +14,9 @@ import {
   executeRmaDispositionAPI,
   cancelRmaAPI,
   type RmaOrder,
-  type RmaQueryParam
+  type RmaQueryParam,
+  type RmaInspection,
+  type RmaDisposition
 } from '@/apis/rma'
 import { formatDateTime } from '@/utils/datetime'
 import { RMA_STATUS, STATUS_TAG_TYPE_MAP, type TagType } from './constants'
@@ -24,31 +26,21 @@ import RmaInspectionDialog from './RmaInspectionDialog.vue'
 import RmaDispositionDialog from './RmaDispositionDialog.vue'
 
 const { t } = useI18n()
-
-const listQuery = ref<RmaQueryParam>({
-  pageNum: 1,
-  pageSize: 10
-})
-
+const listQuery = ref<RmaQueryParam>({ pageNum: 1, pageSize: 10 })
 const list = ref<RmaOrder[]>([])
 const listLoading = ref(true)
 const total = ref(0)
-
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const dialogLoading = ref(false)
-
 const detailVisible = ref(false)
+const detailLoading = ref(false)
 const detailData = ref<RmaOrder | null>(null)
-
 const inspectionVisible = ref(false)
-
 const dispositionVisible = ref(false)
-
-const currentAction = ref('')
 const currentRmaId = ref<number | null>(null)
-
-const statusOptions = [
+const actionLoading = ref(false)
+const statusOptions = computed(() => [
   { label: t('rma.statusPENDING'), value: RMA_STATUS.PENDING },
   { label: t('rma.statusAWAITING_INSPECTION'), value: RMA_STATUS.AWAITING_INSPECTION },
   { label: t('rma.statusINSPECTED'), value: RMA_STATUS.INSPECTED },
@@ -56,25 +48,40 @@ const statusOptions = [
   { label: t('rma.statusDISPOSED'), value: RMA_STATUS.DISPOSED },
   { label: t('rma.statusCOMPLETED'), value: RMA_STATUS.COMPLETED },
   { label: t('rma.statusCANCELLED'), value: RMA_STATUS.CANCELLED }
-]
+])
+
+let disposed = false
+let listRequestId = 0
+let detailRequestId = 0
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  detailRequestId += 1
+})
+
+const isValidId = (id: unknown): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+
+const isDismissed = (error: unknown) => error === 'cancel' || error === 'close'
 
 const getList = async () => {
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const response = await getRmaListAPI(listQuery.value)
-    list.value = response.data.records || []
-    total.value = response.data.total || 0
+    const response = await getRmaListAPI(params)
+    if (disposed || requestId !== listRequestId) return
+    list.value = response.data.records ?? []
+    total.value = response.data.total ?? 0
   } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load RMA orders:', error)
-    ElMessage.error(getErrorMessage(error, 'Failed to load RMA orders'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
-
-onMounted(() => {
-  getList()
-})
 
 const handleSearch = () => {
   listQuery.value.pageNum = 1
@@ -82,10 +89,7 @@ const handleSearch = () => {
 }
 
 const handleReset = () => {
-  listQuery.value = {
-    pageNum: 1,
-    pageSize: 10
-  }
+  listQuery.value = { pageNum: 1, pageSize: 10 }
   getList()
 }
 
@@ -95,13 +99,13 @@ const handlePageChange = (page: number) => {
 }
 
 const handleSizeChange = (size: number) => {
-  listQuery.value.pageSize = size
   listQuery.value.pageNum = 1
+  listQuery.value.pageSize = size
   getList()
 }
 
 const handleAdd = () => {
-  currentAction.value = 'create'
+  currentRmaId.value = null
   dialogTitle.value = t('rma.createRma')
   dialogVisible.value = true
 }
@@ -118,153 +122,206 @@ type RmaFormData = {
   items: Array<{ skuCode: string; skuName: string; expectedQuantity: number; unitPrice: number }>
 }
 
+const validateRmaForm = (form: RmaFormData) => {
+  const validItems = form.items.length > 0 && form.items.every(item =>
+    item.skuCode.trim() &&
+    item.skuName.trim() &&
+    Number.isSafeInteger(item.expectedQuantity) &&
+    item.expectedQuantity > 0 &&
+    Number.isFinite(item.unitPrice) &&
+    item.unitPrice >= 0
+  )
+  if (
+    !form.orderNo.trim() ||
+    !form.returnType ||
+    !isValidId(form.customerId) ||
+    !form.customerName.trim() ||
+    (form.warehouseId !== undefined && !isValidId(form.warehouseId)) ||
+    !validItems
+  ) {
+    ElMessage.warning(t('rma.fillRequiredFields'))
+    return false
+  }
+  return true
+}
+
 const buildRmaPayload = (form: RmaFormData) => ({
-  orderNo: form.orderNo,
+  orderNo: form.orderNo.trim(),
   returnType: form.returnType,
-  customerId: String(form.customerId ?? ''),
-  customerName: form.customerName,
-  contactPhone: form.contactPhone,
-  reasonCode: form.reasonCode,
-  reasonDescription: form.reasonDescription,
+  customerId: String(form.customerId),
+  customerName: form.customerName.trim(),
+  contactPhone: form.contactPhone.trim() || undefined,
+  reasonCode: form.reasonCode.trim(),
+  reasonDescription: form.reasonDescription.trim() || undefined,
   warehouseId: form.warehouseId,
-  items: form.items
+  items: form.items.map(item => ({
+    ...item,
+    skuCode: item.skuCode.trim(),
+    skuName: item.skuName.trim()
+  }))
 })
 
 const handleSubmit = async (form: RmaFormData) => {
+  if (dialogLoading.value || !validateRmaForm(form)) return
   dialogLoading.value = true
   try {
     await createRmaAPI(buildRmaPayload(form))
+    if (disposed) return
     ElMessage.success(t('rma.createSuccess'))
     dialogVisible.value = false
-    getList()
+    await getList()
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to create RMA order:', error)
-    ElMessage.error(getErrorMessage(error, 'Failed to create RMA order'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
 const handleView = async (row: RmaOrder) => {
+  if (!isValidId(row.id)) {
+    ElMessage.warning(t('rma.invalidRmaId'))
+    return
+  }
+  const requestId = ++detailRequestId
+  detailVisible.value = false
+  detailData.value = null
+  detailLoading.value = true
   try {
-    const response = await getRmaByIdAPI(row.id!)
+    const response = await getRmaByIdAPI(row.id)
+    if (disposed || requestId !== detailRequestId) return
     detailData.value = response.data
     detailVisible.value = true
   } catch (error: unknown) {
+    if (disposed || requestId !== detailRequestId) return
     console.error('Failed to load RMA detail:', error)
-    ElMessage.error(getErrorMessage(error, 'Failed to load RMA detail'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+  } finally {
+    if (!disposed && requestId === detailRequestId) detailLoading.value = false
   }
 }
 
-const handleSubmitInspection = async (row: RmaOrder) => {
+const runRmaAction = async (
+  row: RmaOrder,
+  confirmKey: string,
+  successKey: string,
+  action: (id: number) => Promise<unknown>
+) => {
+  if (!isValidId(row.id) || actionLoading.value) {
+    if (!isValidId(row.id)) ElMessage.warning(t('rma.invalidRmaId'))
+    return
+  }
+  const id = row.id
+  actionLoading.value = true
   try {
-    await ElMessageBox.confirm(t('rma.confirmSubmitInspection') || 'Submit this RMA for inspection?', t('common.confirm'), {
+    await ElMessageBox.confirm(t(confirmKey), t('common.confirm'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await submitRmaForInspectionAPI(row.id!)
-    ElMessage.success(t('rma.submitSuccess'))
-    getList()
+    await action(id)
+    if (disposed) return
+    ElMessage.success(t(successKey))
+    await getList()
   } catch (error: unknown) {
-    if (error !== 'cancel') {
-      console.error('Failed to submit for inspection:', error)
-      ElMessage.error(getErrorMessage(error, 'Failed to submit for inspection'))
-    }
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to process RMA order:', error)
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+  } finally {
+    if (!disposed) actionLoading.value = false
   }
 }
 
+const handleSubmitInspection = (row: RmaOrder) =>
+  runRmaAction(row, 'rma.confirmSubmitInspection', 'rma.submitSuccess', submitRmaForInspectionAPI)
+
 const handleRecordInspection = (row: RmaOrder) => {
-  currentAction.value = 'inspection'
-  currentRmaId.value = row.id ?? null
+  if (!isValidId(row.id)) {
+    ElMessage.warning(t('rma.invalidRmaId'))
+    return
+  }
+  currentRmaId.value = row.id
   inspectionVisible.value = true
 }
 
-const submitInspection = async (form: { inspector: string; result: string; conclusion: string; totalInspected: number; totalPassed: number; totalFailed: number; remark: string }) => {
+const submitInspection = async (form: Omit<RmaInspection, 'rmaId'>) => {
+  const rmaId = currentRmaId.value
+  if (!isValidId(rmaId) || dialogLoading.value) return
+  if (!form.inspector.trim() || !form.result.trim()) {
+    ElMessage.warning(t('rma.fillInspectionFields'))
+    return
+  }
   dialogLoading.value = true
   try {
-    await recordRmaInspectionAPI(currentRmaId.value!, { ...form, rmaId: currentRmaId.value! })
+    await recordRmaInspectionAPI(rmaId, { ...form, rmaId })
+    if (disposed) return
     ElMessage.success(t('rma.recordSuccess'))
     inspectionVisible.value = false
-    getList()
+    await getList()
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to record inspection:', error)
-    ElMessage.error(getErrorMessage(error, 'Failed to record inspection'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
 const handleMakeDisposition = (row: RmaOrder) => {
-  currentAction.value = 'disposition'
-  currentRmaId.value = row.id ?? null
+  if (!isValidId(row.id)) {
+    ElMessage.warning(t('rma.invalidRmaId'))
+    return
+  }
+  currentRmaId.value = row.id
   dispositionVisible.value = true
 }
 
-const submitDisposition = async (form: { dispositionType: string; dispositionBy: string; refundAmount: number; replacementSkuCode: string; replacementQuantity: number; remark: string }) => {
+const submitDisposition = async (form: Omit<RmaDisposition, 'rmaId'>) => {
+  const rmaId = currentRmaId.value
+  if (!isValidId(rmaId) || dialogLoading.value) return
+  if (!form.dispositionType.trim()) {
+    ElMessage.warning(t('rma.fillDispositionFields'))
+    return
+  }
+  if (form.refundAmount !== undefined && (!Number.isFinite(form.refundAmount) || form.refundAmount < 0)) {
+    ElMessage.warning(t('rma.invalidRefundAmount'))
+    return
+  }
   dialogLoading.value = true
   try {
-    await makeRmaDispositionAPI(currentRmaId.value!, { ...form, rmaId: currentRmaId.value! })
+    await makeRmaDispositionAPI(rmaId, { ...form, rmaId })
+    if (disposed) return
     ElMessage.success(t('rma.dispositionSuccess'))
     dispositionVisible.value = false
-    getList()
+    await getList()
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to make disposition:', error)
-    ElMessage.error(getErrorMessage(error, 'Failed to make disposition'))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
-const handleExecuteDisposition = async (row: RmaOrder) => {
-  try {
-    await ElMessageBox.confirm(t('rma.confirmExecuteDisposition') || 'Execute this disposition?', t('common.confirm'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await executeRmaDispositionAPI(row.id!)
-    ElMessage.success(t('rma.executeSuccess'))
-    getList()
-  } catch (error: unknown) {
-    if (error !== 'cancel') {
-      console.error('Failed to execute disposition:', error)
-      ElMessage.error(getErrorMessage(error, 'Failed to execute disposition'))
-    }
-  }
-}
+const handleExecuteDisposition = (row: RmaOrder) =>
+  runRmaAction(row, 'rma.confirmExecuteDisposition', 'rma.executeSuccess', executeRmaDispositionAPI)
 
-const handleCancel = async (row: RmaOrder) => {
-  try {
-    await ElMessageBox.confirm(t('rma.confirmCancel'), t('common.confirm'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await cancelRmaAPI(row.id!)
-    ElMessage.success(t('rma.cancelSuccess'))
-    getList()
-  } catch (error: unknown) {
-    if (error !== 'cancel') {
-      console.error('Failed to cancel RMA:', error)
-      ElMessage.error(getErrorMessage(error, 'Failed to cancel RMA'))
-    }
-  }
-}
+const handleCancel = (row: RmaOrder) =>
+  runRmaAction(row, 'rma.confirmCancel', 'rma.cancelSuccess', cancelRmaAPI)
 
-const getStatusType = (status: string): TagType => {
-  return STATUS_TAG_TYPE_MAP[status] || 'info'
-}
+const getStatusType = (status: string): TagType =>
+  STATUS_TAG_TYPE_MAP[status] || 'info'
 
-const getStatusLabel = (status: string) => {
-  return t(`rma.status${status}`)
-}
+const getStatusLabel = (status: string) =>
+  t(`rma.status${status}`)
 
-const formatAmount = (amount?: number) => {
-  if (amount === null || amount === undefined) return '-'
-  return `$${amount.toFixed(2)}`
-}
+const formatAmount = (amount?: number) =>
+  amount === undefined || amount === null ? '-' : `${amount.toFixed(2)}`
+
+onMounted(getList)
 </script>
+
 
 <template>
   <div class="rma-container">
@@ -311,7 +368,7 @@ const formatAmount = (amount?: number) => {
             {{ row.totalQuantity ?? '-' }}
           </template>
         </el-table-column>
-        <el-table-column :label="t('rma.createdAt') || 'Created At'" min-width="160">
+        <el-table-column :label="t('rma.createdAt')" min-width="160">
           <template #default="{ row }">
             {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
           </template>
@@ -326,7 +383,7 @@ const formatAmount = (amount?: number) => {
               type="warning"
               size="small"
               :icon="Check"
-              @click="handleSubmitInspection(row as RmaOrder)"
+              :loading="actionLoading" @click="handleSubmitInspection(row as RmaOrder)"
             >
               {{ t('rma.submitInspection') }}
             </el-button>
@@ -353,7 +410,7 @@ const formatAmount = (amount?: number) => {
               type="success"
               size="small"
               :icon="Check"
-              @click="handleExecuteDisposition(row as RmaOrder)"
+              :loading="actionLoading" @click="handleExecuteDisposition(row as RmaOrder)"
             >
               {{ t('rma.executeDisposition') }}
             </el-button>
@@ -362,7 +419,7 @@ const formatAmount = (amount?: number) => {
               type="danger"
               size="small"
               :icon="Close"
-              @click="handleCancel(row as RmaOrder)"
+              :loading="actionLoading" @click="handleCancel(row as RmaOrder)"
             >
               {{ t('rma.cancelRma') }}
             </el-button>
