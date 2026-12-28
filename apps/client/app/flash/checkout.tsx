@@ -6,7 +6,9 @@ import { router, useLocalSearchParams, Stack } from 'expo-router';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useAuth } from '@/contexts/AuthContext';
-import { createFlashOrder } from '@/adapters/flashAdapter';
+import { createFlashOrder } from '@/adapters/flashAdapter'
+
+type AppColors = typeof Colors.light;
 
 function buildFlashOrderPayload(
   params: ReturnType<typeof useLocalSearchParams>,
@@ -38,8 +40,9 @@ function createSubmitHandler(token: string | null, payload: ReturnType<typeof bu
     try {
       const { orderId } = await createFlashOrder(token, payload)
       router.replace(`/orders/${orderId}`)
-    } catch (e: any) {
-      Alert.alert(t('flashCheckout.orderFailed'), e.message || t('flashCheckout.retry'))
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : t('flashCheckout.retry')
+      Alert.alert(t('flashCheckout.orderFailed'), message)
     } finally {
       setSubmitting(false)
     }
@@ -47,7 +50,7 @@ function createSubmitHandler(token: string | null, payload: ReturnType<typeof bu
 }
 
 function OrderSummary({ themeColors, quantity, flashPrice, totalAmount, t }: {
-  themeColors: any;
+  themeColors: AppColors;
   quantity: number;
   flashPrice: number;
   totalAmount: number;
@@ -110,7 +113,7 @@ function parseFlashParams(params: ReturnType<typeof useLocalSearchParams>): Flas
 }
 
 function FlashCheckoutView({ themeColors, quantity, flashPrice, totalAmount, submitting, onPress, t }: {
-  themeColors: any;
+  themeColors: AppColors;
   quantity: number;
   flashPrice: number;
   totalAmount: number;
