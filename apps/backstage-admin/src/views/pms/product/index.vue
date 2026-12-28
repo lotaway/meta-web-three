@@ -83,13 +83,15 @@ const getProductCateList = async () => {
     const res = await getProductCategoryListWithChildrenAPI()
     if (disposed || requestId !== categoryRequestId) return
     productCateOptions.value = res.data.flatMap(item => {
-      if (!Number.isSafeInteger(item.id) || Number(item.id) <= 0) return []
-      const children = item.children?.flatMap(child =>
-        Number.isSafeInteger(child.id) && Number(child.id) > 0
-          ? [{ label: child.name, value: child.id }]
+      const id = item.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
+      const children = item.children?.flatMap(child => {
+        const childId = child.id
+        return typeof childId === 'number' && Number.isSafeInteger(childId) && childId > 0
+          ? [{ label: child.name, value: childId }]
           : []
-      )
-      return [{ label: item.name, value: item.id, children }]
+      })
+      return [{ label: item.name, value: id, children }]
     })
   } catch (error: unknown) {
     if (!disposed && requestId === categoryRequestId) {
@@ -175,6 +177,7 @@ const handleShowSkuEditDialog = async (index: number, row: PmsProduct) => {
     return
   }
   const requestId = ++skuRequestId
+  skuSearchRequestId += 1
   editSkuInfo.dialogVisible = true
   editSkuInfo.productId = productId
   editSkuInfo.productSn = row.productSn
@@ -201,8 +204,9 @@ const handleShowSkuEditDialog = async (index: number, row: PmsProduct) => {
 }
 
 const handleSearchEditSku = async () => {
-  const requestId = ++skuSearchRequestId
   const productId = editSkuInfo.productId
+  if (!Number.isSafeInteger(productId) || productId <= 0) return
+  const requestId = ++skuSearchRequestId
   try {
     const response = await getSkuListByPidAPI(productId, { keyword: editSkuInfo.keyword })
     if (!disposed && requestId === skuSearchRequestId && productId === editSkuInfo.productId) {
@@ -221,18 +225,29 @@ const showOperationMessage = (message: string, type: 'warning' | 'success') => {
 }
 
 const handleEditSkuConfirm = async () => {
-  if (!editSkuInfo.stockList || editSkuInfo.stockList.length <= 0) {
+  if (!editSkuInfo.stockList.length) {
     showOperationMessage(t('message.noSkuInfo'), 'warning')
     return
   }
-  await ElMessageBox.confirm(t('message.confirmModify'), t('common.warning'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await skuUpdateByPidAPI(editSkuInfo.productId, editSkuInfo.stockList)
-  showOperationMessage(t('message.modifySuccess'), 'success')
-  editSkuInfo.dialogVisible = false
+  if (!Number.isSafeInteger(editSkuInfo.productId) || editSkuInfo.productId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  try {
+    await ElMessageBox.confirm(t('message.confirmModify'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await skuUpdateByPidAPI(editSkuInfo.productId, editSkuInfo.stockList)
+    showOperationMessage(t('message.modifySuccess'), 'success')
+    editSkuInfo.dialogVisible = false
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update product SKUs:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 
 const handleSearchList = () => {
@@ -260,7 +275,13 @@ const confirmBatchOperation = () => ElMessageBox.confirm(t('message.confirmBatch
   type: 'warning'
 })
 
-const getSelectedProductIds = () => multipleSelection.value.map(item => item.id!)
+const getProductIds = (products: PmsProduct[]) => products.flatMap(product =>
+  typeof product.id === 'number' && Number.isSafeInteger(product.id) && product.id > 0 ? [product.id] : []
+)
+
+const getSelectedProductIds = () => multipleSelection.value.flatMap(item =>
+  typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : []
+)
 
 const executeBatchOperation = async (ids: number[]) => {
   const handler = batchOperationHandlers[operateType.value]
@@ -295,15 +316,18 @@ const handleSelectionChange = (val: PmsProduct[]) => {
 }
 
 const handlePublishStatusChange = async (index: number, row: PmsProduct) => {
-  await updatePublishStatus(row.publishStatus!, [row.id!])
+  const ids = getProductIds([row])
+  if (ids.length && row.publishStatus !== undefined) await updatePublishStatus(row.publishStatus, ids)
 }
 
 const handleNewStatusChange = async (index: number, row: PmsProduct) => {
-  await updateNewStatus(row.newStatus!, [row.id!])
+  const ids = getProductIds([row])
+  if (ids.length && row.newStatus !== undefined) await updateNewStatus(row.newStatus, ids)
 }
 
 const handleRecommendStatusChange = async (index: number, row: PmsProduct) => {
-  await updateRecommendStatus(row.recommandStatus!, [row.id!])
+  const ids = getProductIds([row])
+  if (ids.length && row.recommandStatus !== undefined) await updateRecommendStatus(row.recommandStatus, ids)
 }
 
 const handleResetSearch = () => {
@@ -312,48 +336,62 @@ const handleResetSearch = () => {
 }
 
 const handleDelete = async (index: number, row: PmsProduct) => {
-  await updateDeleteStatus(1, [row.id!])
+  const ids = getProductIds([row])
+  if (!ids.length) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  await updateDeleteStatus(1, ids)
   await getList()
 }
 
 const handleUpdateProduct = (index: number, row: PmsProduct) => {
-  router.push({ path: '/pms/updateProduct', query: { id: row.id } })
+  const ids = getProductIds([row])
+  if (ids.length) router.push({ path: '/pms/updateProduct', query: { id: ids[0] } })
 }
 
 const updatePublishStatus = async (publishStatus: number, ids: number[]) => {
-  await productUpdatePublishStatusAPI({ ids: ids.join(','), publishStatus: publishStatus })
-  ElMessage({
-    message: t('message.modifySuccess'),
-    type: 'success',
-    duration: MESSAGE_DURATION_SHORT
-  })
+  if (!ids.length) return
+  try {
+    await productUpdatePublishStatusAPI({ ids: ids.join(','), publishStatus })
+    ElMessage({ message: t('message.modifySuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
+  } catch (error: unknown) {
+    console.error('Failed to update product publish status:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 const updateNewStatus = async (newStatus: number, ids: number[]) => {
-  await productUpdateNewStatusAPI({ ids: ids.join(','), newStatus: newStatus })
-  ElMessage({
-    message: t('message.modifySuccess'),
-    type: 'success',
-    duration: MESSAGE_DURATION_SHORT
-  })
+  if (!ids.length) return
+  try {
+    await productUpdateNewStatusAPI({ ids: ids.join(','), newStatus })
+    ElMessage({ message: t('message.modifySuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
+  } catch (error: unknown) {
+    console.error('Failed to update product new status:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 const updateRecommendStatus = async (recommendStatus: number, ids: number[]) => {
-  await productUpdateRecommendStatusAPI({ ids: ids.join(','), recommendStatus: recommendStatus })
-  ElMessage({
-    message: t('message.modifySuccess'),
-    type: 'success',
-    duration: MESSAGE_DURATION_SHORT
-  })
+  if (!ids.length) return
+  try {
+    await productUpdateRecommendStatusAPI({ ids: ids.join(','), recommendStatus })
+    ElMessage({ message: t('message.modifySuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
+  } catch (error: unknown) {
+    console.error('Failed to update product recommendation status:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 const updateDeleteStatus = async (deleteStatus: number, ids: number[]) => {
-  await productUpdateDeleteStatusAPI({ ids: ids.join(','), deleteStatus: deleteStatus })
-  ElMessage({
-    message: t('message.deleteSuccess'),
-    type: 'success',
-    duration: MESSAGE_DURATION_SHORT
-  })
+  if (!ids.length) return
+  try {
+    await productUpdateDeleteStatusAPI({ ids: ids.join(','), deleteStatus })
+    ElMessage({ message: t('message.deleteSuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
+  } catch (error: unknown) {
+    console.error('Failed to update product delete status:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 const verifyStatusFilter = (value: number) => {
