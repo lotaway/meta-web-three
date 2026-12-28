@@ -18,22 +18,24 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 import { addressApi } from '@/api/generated'
 import { useAuth } from '@/contexts/AuthContext'
 import type { MemberAddress } from '@/src/generated/api/models'
+import { withRequiredIds, type WithRequiredId } from '@/adapters/requiredId'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppRouter = ReturnType<typeof useRouter>
 type AuthContextValue = ReturnType<typeof useAuth>
 type UserId = NonNullable<AuthContextValue['userId']>
-type SetAddresses = React.Dispatch<React.SetStateAction<MemberAddress[]>>
+type MemberAddressWithId = WithRequiredId<MemberAddress>
+type SetAddresses = React.Dispatch<React.SetStateAction<MemberAddressWithId[]>>
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 
 interface AddressInfoProps {
-  item: MemberAddress
+  item: MemberAddressWithId
   colors: typeof Colors.light
   t: Translate
 }
 
 interface CardProps extends AddressInfoProps {
-  onEdit: (address: MemberAddress) => void
+  onEdit: (address: MemberAddressWithId) => void
   onDelete: (id: number) => void
   onSetDefault: (address: MemberAddress) => void
 }
@@ -41,7 +43,7 @@ interface CardProps extends AddressInfoProps {
 interface ListViewProps {
   t: Translate
   colors: typeof Colors.light
-  addresses: MemberAddress[]
+  addresses: MemberAddressWithId[]
   loading: boolean
   onAdd: () => void
   onEdit: (address: MemberAddress) => void
@@ -55,7 +57,7 @@ async function fetchUserAddresses(
 ): Promise<void> {
   const response = await addressApi.list3({ xUserId: userId })
   if (response.data) {
-    setAddresses(response.data)
+    setAddresses(withRequiredIds(response.data))
   }
 }
 
@@ -77,7 +79,7 @@ async function runAddressLoad(
 }
 
 function useAddressLoader(userId: AuthContextValue['userId']) {
-  const [addresses, setAddresses] = useState<MemberAddress[]>([])
+  const [addresses, setAddresses] = useState<MemberAddressWithId[]>([])
   const [loading, setLoading] = useState(true)
   const loadAddresses = useCallback(
     () => runAddressLoad(userId, setAddresses, setLoading),
@@ -103,7 +105,7 @@ async function updateDefaultAddress(
 ): Promise<void> {
   try {
     await addressApi.update7({
-      id: address.id!,
+      id: address.id,
       memberAddress: { ...address, defaultStatus: true },
     })
     reload()
@@ -203,7 +205,7 @@ function AddressActions({ item, colors, t, onEdit, onDelete, onSetDefault }: Car
       {!isDefault && <DefaultButton colors={colors} t={t} item={item} onSetDefault={onSetDefault} />}
       <View style={styles.actions}>
         <ItemActionButton icon="pencil" color={colors.primary} label={t('address.edit')} onPress={() => onEdit(item)} />
-        <ItemActionButton icon="trash" color="#FF3B30" label={t('address.delete')} onPress={() => onDelete(item.id!)} />
+        <ItemActionButton icon="trash" color="#FF3B30" label={t('address.delete')} onPress={() => onDelete(item.id)} />
       </View>
     </View>
   )
