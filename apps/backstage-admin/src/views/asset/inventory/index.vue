@@ -320,7 +320,7 @@ onMounted(() => {
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(700px, calc(100vw - 32px))" destroy-on-close>
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
           <el-col :xs="24" :md="12">
