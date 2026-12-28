@@ -3,6 +3,7 @@ package com.metawebthree.production.infrastructure.event;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
+import com.metawebthree.production.domain.event.ProductionEventType;
 import com.metawebthree.production.domain.entity.ProductionOrder;
 import com.metawebthree.production.domain.entity.WorkStation;
 import org.slf4j.Logger;
@@ -28,43 +29,43 @@ public class ProductionEventPublisher {
     }
 
     public void publishOrderCreated(ProductionOrder order) {
-        publish(EventType.ORDER_CREATED.name(), order.getOrderCode(),
+        publish(ProductionEventType.ORDER_CREATED.name(), order.getOrderCode(),
             payload("orderCode", order.getOrderCode(), "productCode", order.getProductCode(), "productName", order.getProductName(), "quantity", order.getQuantityPlanned(), "workshopCode", order.getWorkshopCode()));
     }
 
     public void publishOrderScheduled(ProductionOrder order) {
-        publish(EventType.ORDER_SCHEDULED.name(), order.getOrderCode(),
+        publish(ProductionEventType.ORDER_SCHEDULED.name(), order.getOrderCode(),
             payload("orderCode", order.getOrderCode(), "line", order.getProductionLineCode()));
     }
 
     public void publishProductionStarted(ProductionOrder order) {
-        publish(EventType.PRODUCTION_STARTED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
+        publish(ProductionEventType.PRODUCTION_STARTED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionPaused(ProductionOrder order) {
-        publish(EventType.PRODUCTION_PAUSED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
+        publish(ProductionEventType.PRODUCTION_PAUSED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionResumed(ProductionOrder order) {
-        publish(EventType.PRODUCTION_RESUMED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
+        publish(ProductionEventType.PRODUCTION_RESUMED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionCompleted(ProductionOrder order) {
-        publish(EventType.PRODUCTION_COMPLETED.name(), order.getOrderCode(),
+        publish(ProductionEventType.PRODUCTION_COMPLETED.name(), order.getOrderCode(),
             payload("orderCode", order.getOrderCode(), "quantity", order.getQuantityCompleted()));
     }
 
     public void publishOrderCancelled(ProductionOrder order) {
-        publish(EventType.ORDER_CANCELLED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
+        publish(ProductionEventType.ORDER_CANCELLED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishWorkStationCreated(WorkStation station) {
-        publish(EventType.STATION_CREATED.name(), station.getStationCode(),
+        publish(ProductionEventType.STATION_CREATED.name(), station.getStationCode(),
             payload("stationCode", station.getStationCode(), "type", station.getStationType()));
     }
 
     public void publishOrderAssignedToStation(WorkStation station, String orderCode) {
-        publish(EventType.ORDER_ASSIGNED_TO_STATION.name(), orderCode,
+        publish(ProductionEventType.ORDER_ASSIGNED_TO_STATION.name(), orderCode,
             payload("stationCode", station.getStationCode(), "orderCode", orderCode));
     }
 
