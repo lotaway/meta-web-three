@@ -261,6 +261,7 @@
 - 已修复（admin/CRM dashboard）：仪表盘加载失败改用共享 `getErrorMessage` 与 `message.operationFailed`，移除硬编码英文错误提示；异常按 `unknown` 收窄。
 - 已修复（admin/OMS delivery）：批量发货请求原先将订单号 `orderSn` 错传为物流单号 `deliverySn`，现使用表单编辑后的 `item.deliverySn`；收货地址按非空字段拼接，避免出现 `undefined`；确认取消与真实请求失败分流，真实失败显示规范化错误。未执行构建或测试。
 - 已修复（admin/developer-portal）：API Key、OAuth App、订阅和开发者重新激活操作统一等待请求成功后再提示并刷新；请求失败统一显示规范化错误，避免原先 Promise rejection 未处理且提前提示成功。开发者、订阅和文档批量加载改为显式报告 Promise.allSettled 的部分失败，开发者列表 loading 状态正确复位；删除未使用的订阅创建 API import。未执行构建或测试。
+- 已继续修复（admin/developer-portal）：开发者、订阅、文档、API Key、OAuth App 和用量请求增加请求代次校验，忽略过期响应，避免快速切换开发者或连续刷新时旧数据覆盖新数据；新请求开始时清空对应列表/详情，失败时不保留其他开发者的旧数据；审批/拒绝/暂停操作统一复用 prompt action 并等待刷新，创建 API Key/OAuth App 也等待详情刷新；清理空 scope/redirect URI 项。未执行构建或测试。
 - 已重构（admin/sidebar）：新增递归 SidebarRoute 类型，显式规范化 route metadata，移除嵌套菜单的 `child as any`。PR #371 已合并，过期 PR #370 已关闭。
 - 已修复（admin/scheduling）：移除排程和资源表单的硬编码 `Workshop-001`，前/后向排程与资源保存必须显式选择车间，并补充中英文错误提示。PR #372 已合并。
 - 已重构（admin/review/settlement）：review 和 settlement 错误处理统一使用 `unknown`，review 使用共享错误消息规范化器；库存 ABC 查询参数改用 `classifyInventoryAPI` 的精确字段类型。PR #369 已合并。
