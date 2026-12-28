@@ -175,7 +175,7 @@ const toggleCapability = async (capability: AICapability) => {
     console.error('Failed to update AI capability:', error)
     ElMessage.error(t('aiWarehouse.updateCapabilityFailed'))
   } finally {
-    updatingCapabilityIds.value = updatingCapabilityIds.value.filter(item => item !== id)
+    if (!disposed) updatingCapabilityIds.value = updatingCapabilityIds.value.filter(item => item !== id)
   }
 }
 
@@ -285,7 +285,7 @@ onMounted(refreshAll)
           <el-table-column prop="capabilityType" :label="t('aiWarehouse.capability')" width="180" />
           <el-table-column prop="requestData" :label="t('aiWarehouse.request')" min-width="200" show-overflow-tooltip />
           <el-table-column prop="responseData" :label="t('aiWarehouse.response')" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="status" :label="t('aiWarehouse.status')" width="140">
+          <el-table-column prop="status" :label="t('aiWarehouse.statusColumn')" width="140">
             <template #default="{ row }">
               <el-tag :type="getStatusType(row.status)">{{ getStatusLabel(row.status) }}</el-tag>
             </template>
@@ -300,7 +300,7 @@ onMounted(refreshAll)
             {{ t('aiWarehouse.query') }}
           </el-button>
         </div>
-        <el-table :data="locResult" border stripe v-loading="loading.location">
+        <div v-loading="loading.location">
           <el-descriptions v-if="locResult" :column="2" border>
             <el-descriptions-item :label="t('aiWarehouse.recommendedZone')">{{ locResult.recommendedZone }}</el-descriptions-item>
             <el-descriptions-item :label="t('aiWarehouse.category')">{{ locResult.category }}</el-descriptions-item>
@@ -309,7 +309,7 @@ onMounted(refreshAll)
             <el-descriptions-item :label="t('aiWarehouse.adjacentCategories')">{{ locResult.adjacentCategories.join(', ') }}</el-descriptions-item>
           </el-descriptions>
           <el-empty v-else :description="t('aiWarehouse.noResult')" />
-        </el-table>
+        </div>
       </el-tab-pane>
 
       <el-tab-pane :label="t('aiWarehouse.demandForecast')" name="forecast">
@@ -318,7 +318,7 @@ onMounted(refreshAll)
             {{ t('aiWarehouse.query') }}
           </el-button>
         </div>
-        <el-table :data="forecastResult" border stripe v-loading="loading.forecast">
+        <div v-loading="loading.forecast">
           <el-descriptions v-if="forecastResult" :column="2" border>
             <el-descriptions-item :label="t('aiWarehouse.forecast')">{{ forecastResult.forecast }}</el-descriptions-item>
             <el-descriptions-item :label="t('aiWarehouse.safetyStock')">{{ forecastResult.safetyStock }}</el-descriptions-item>
@@ -326,7 +326,7 @@ onMounted(refreshAll)
             <el-descriptions-item :label="t('aiWarehouse.method')">{{ forecastResult.method }}</el-descriptions-item>
           </el-descriptions>
           <el-empty v-else :description="t('aiWarehouse.noResult')" />
-        </el-table>
+        </div>
       </el-tab-pane>
 
       <el-tab-pane :label="t('aiWarehouse.restockSuggestions')" name="restock">
@@ -335,7 +335,7 @@ onMounted(refreshAll)
             {{ t('aiWarehouse.query') }}
           </el-button>
         </div>
-        <el-table :data="restockResult" border stripe v-loading="loading.restock">
+        <div v-loading="loading.restock">
           <el-descriptions v-if="restockResult" :column="2" border>
             <el-descriptions-item :label="t('aiWarehouse.currentStock')">{{ restockResult.currentStock }}</el-descriptions-item>
             <el-descriptions-item :label="t('aiWarehouse.dailyConsumption')">{{ restockResult.dailyConsumption }}</el-descriptions-item>
@@ -345,7 +345,7 @@ onMounted(refreshAll)
             <el-descriptions-item :label="t('aiWarehouse.leadTimeDays')">{{ restockResult.leadTimeDays }}</el-descriptions-item>
           </el-descriptions>
           <el-empty v-else :description="t('aiWarehouse.noResult')" />
-        </el-table>
+        </div>
       </el-tab-pane>
 
       <el-tab-pane :label="t('aiWarehouse.anomalyDetection')" name="anomalies">
@@ -354,7 +354,7 @@ onMounted(refreshAll)
             {{ t('aiWarehouse.query') }}
           </el-button>
         </div>
-        <el-table :data="anomalyResult" border stripe v-loading="loading.anomalies">
+        <div v-loading="loading.anomalies">
           <el-descriptions v-if="anomalyResult" :column="2" border>
             <el-descriptions-item :label="t('aiWarehouse.isAnomaly')">{{ anomalyResult.isAnomaly ? t('aiWarehouse.enabled') : t('aiWarehouse.disabled') }}</el-descriptions-item>
             <el-descriptions-item :label="t('aiWarehouse.anomalyType')">{{ getAnomalyTypeLabel(anomalyResult.anomalyType) }}</el-descriptions-item>
@@ -364,7 +364,7 @@ onMounted(refreshAll)
             <el-descriptions-item :label="t('aiWarehouse.method')">{{ anomalyResult.method }}</el-descriptions-item>
           </el-descriptions>
           <el-empty v-else :description="t('aiWarehouse.noResult')" />
-        </el-table>
+        </div>
       </el-tab-pane>
     </el-tabs>
   </div>
