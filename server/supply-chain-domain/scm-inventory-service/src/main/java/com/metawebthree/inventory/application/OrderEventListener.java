@@ -1,23 +1,17 @@
 package com.metawebthree.inventory.application;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.event.EventType;
+import com.metawebthree.event.OrderCreatedEvent;
 import com.metawebthree.inventory.application.dto.InventoryOperationResult;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.DltStrategy;
+import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.Map;
-
-/**
- * Event listener for order domain events.
- * Listens to order.created events and triggers inventory reservation.
- *
- * <p>Events are delivered at least once, so the listener de-duplicates on the
- * event id before doing any work. Reservations are keyed by the order id, the
- * same business key the order service uses for its synchronous reservation,
- * so re-processing can never consume inventory twice.</p>
- */
 @Slf4j
 @Component
 public class OrderEventListener {
@@ -36,49 +30,71 @@ public class OrderEventListener {
         this.objectMapper = objectMapper;
     }
 
-    /**
-     * Listen to order created events and reserve inventory.
-     */
+    @RetryableTopic(
+        attempts = "3",
+        backoff = @Backoff(delay = 1000, multiplier = 2.0),
+        dltStrategy = DltStrategy.FAIL_ON_ERROR
+    )
     @KafkaListener(topics = "order.created", groupId = CONSUMER_GROUP)
     public void onOrderCreated(String message) {
+        String eventId = null;
+        String orderId = null;
         try {
-            Map<String, Object> event = objectMapper.readValue(message, Map.class);
-            String eventId = (String) event.get("eventId");
-            if (!processedEventStore.markFirstProcessing(eventId, CONSUMER_GROUP)) {
+            OrderCreatedEvent event = objectMapper.readValue(message, OrderCreatedEvent.class);
+            validate(event);
+            eventId = event.getEventId();
+            orderId = event.getOrderId();
+            if (processedEventStore.isProcessed(eventId, CONSUMER_GROUP)) {
                 log.info("Ignoring already processed order.created event: eventId={}", eventId);
                 return;
             }
-
-            String orderId = (String) event.get("orderId");
-            List<Map<String, Object>> items = (List<Map<String, Object>>) event.get("items");
-
-            log.info("Received order created event: orderId={}, itemCount={}",
-                    orderId, items != null ? items.size() : 0);
-
-            if (items != null) {
-                for (Map<String, Object> item : items) {
-                    String productId = (String) item.get("productId");
-                    Integer quantity = (Integer) item.get("quantity");
-
-                    // Reserve inventory for each item. The business id is the order id
-                    // so this is idempotent with the order service's own reservation.
-                    InventoryOperationResult result = inventoryService.reserveInventory(
-                            Long.parseLong(productId),
-                            quantity,
-                            orderId
-                    );
-
-                    if (result != null && result.isSuccess()) {
-                        log.info("Inventory reserved: productId={}, quantity={}, orderId={}",
-                                productId, quantity, orderId);
-                    } else {
-                        log.warn("Failed to reserve inventory: productId={}, quantity={}, reason={}",
-                                productId, quantity, result != null ? result.getMessage() : "unknown");
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.error("Failed to process order created event: {}", message, e);
+            reserveItems(event);
+            processedEventStore.markProcessed(eventId, CONSUMER_GROUP);
+        } catch (Exception error) {
+            log.error("Failed to process order.created event: eventId={}, orderId={}",
+                eventId, orderId, error);
+            throw new IllegalStateException("Order created event processing failed", error);
         }
+    }
+
+    private void validate(OrderCreatedEvent event) {
+        if (event.getEventType() != EventType.ORDER_CREATED) {
+            throw new IllegalArgumentException("Unexpected order event type");
+        }
+        if (event.getEventId() == null || event.getEventId().isBlank()) {
+            throw new IllegalArgumentException("eventId is required");
+        }
+        if (event.getOrderId() == null || event.getOrderId().isBlank()) {
+            throw new IllegalArgumentException("orderId is required");
+        }
+        if (event.getItems() == null || event.getItems().isEmpty()) {
+            throw new IllegalArgumentException("Order items are required");
+        }
+        for (OrderCreatedEvent.OrderItem item : event.getItems()) {
+            if (item.getSkuId() == null || item.getSkuId().isBlank()
+                || item.getQuantity() == null || item.getQuantity() <= 0) {
+                throw new IllegalArgumentException("Order item SKU and positive quantity are required");
+            }
+        }
+    }
+
+    private void reserveItems(OrderCreatedEvent event) {
+        for (OrderCreatedEvent.OrderItem item : event.getItems()) {
+            InventoryOperationResult result = inventoryService.reserveInventory(
+                Long.parseLong(item.getSkuId()),
+                item.getQuantity(),
+                event.getOrderId()
+            );
+            if (result == null || !result.isSuccess()) {
+                throw new IllegalStateException(
+                    "Inventory reservation failed for SKU " + item.getSkuId()
+                    + ": " + (result == null ? "no result" : result.getMessage()));
+            }
+        }
+    }
+
+    @DltHandler
+    public void onDeadLetter(String message) {
+        log.error("order.created event moved to DLT: payloadLength={}", message == null ? 0 : message.length());
     }
 }
