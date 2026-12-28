@@ -96,43 +96,61 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
 
     @Override
     public void handleOrderCreated(Map<String, Object> eventData) {
-        String orderCode = requireString(eventData, "orderCode");
-        String productCode = requireString(eventData, "productCode");
-        String productName = requireString(eventData, "productName");
-        int quantity = requireInteger(eventData, "quantity");
-        String workshopCode = requireString(eventData, "workshopCode");
-        String workOrderNo = "WO-" + orderCode;
-        var existing = workOrderRepository.findByWorkOrderNo(workOrderNo);
-        if (existing.isPresent()) {
-            var workOrder = existing.get();
-            if (!Objects.equals(workOrder.getProductCode(), productCode)
-                || !Objects.equals(workOrder.getProductName(), productName)
-                || !Objects.equals(workOrder.getQuantity(), quantity)) {
-                throw new IllegalStateException("Existing MES work order does not match production event: " + orderCode);
-            }
-            log.info("MES work order already exists for production order: {}", orderCode);
-            return;
-        }
+        var order = readOrderCreatedData(eventData);
+        String workOrderNo = "WO-" + order.orderCode();
+        if (isDuplicateOrder(order, workOrderNo)) return;
 
+        Workshop workshop = requireOperatingWorkshop(order.workshopCode());
+        ProcessRoute route = requireActiveProcessRoute(order.productCode());
+        mesDomainService.createWorkOrder(
+            workOrderNo,
+            order.productCode(),
+            order.productName(),
+            order.quantity(),
+            workshop.getId().toString(),
+            route.getId().toString()
+        );
+        log.info("Auto-created MES work order from production order: {}", order.orderCode());
+    }
+
+    private OrderCreatedData readOrderCreatedData(Map<String, Object> eventData) {
+        return new OrderCreatedData(
+            requireString(eventData, "orderCode"),
+            requireString(eventData, "productCode"),
+            requireString(eventData, "productName"),
+            requireInteger(eventData, "quantity"),
+            requireString(eventData, "workshopCode")
+        );
+    }
+
+    private boolean isDuplicateOrder(OrderCreatedData order, String workOrderNo) {
+        var existing = workOrderRepository.findByWorkOrderNo(workOrderNo);
+        if (existing.isEmpty()) return false;
+
+        var workOrder = existing.get();
+        if (!Objects.equals(workOrder.getProductCode(), order.productCode())
+            || !Objects.equals(workOrder.getProductName(), order.productName())
+            || !Objects.equals(workOrder.getQuantity(), order.quantity())) {
+            throw new IllegalStateException("Existing MES work order does not match production event: " + order.orderCode());
+        }
+        log.info("MES work order already exists for production order: {}", order.orderCode());
+        return true;
+    }
+
+    private Workshop requireOperatingWorkshop(String workshopCode) {
         Workshop workshop = workshopRepository.findByWorkshopCode(workshopCode)
             .orElseThrow(() -> new IllegalStateException("MES workshop not found: " + workshopCode));
         if (workshop.getStatus() != Workshop.WorkshopStatus.OPERATING) {
             throw new IllegalStateException("MES workshop is not operating: " + workshopCode);
         }
-        ProcessRoute route = processRouteRepository.findByProductCode(productCode).stream()
-            .filter(item -> item.getStatus() == ProcessRoute.RouteStatus.ACTIVE)
-            .max(Comparator.comparing(item -> Objects.requireNonNullElse(item.getVersion(), 0)))
-            .orElseThrow(() -> new IllegalStateException("Active MES process route not found for product: " + productCode));
+        return workshop;
+    }
 
-        mesDomainService.createWorkOrder(
-            workOrderNo,
-            productCode,
-            productName,
-            quantity,
-            workshop.getId().toString(),
-            route.getId().toString()
-        );
-        log.info("Auto-created MES work order from production order: {}", orderCode);
+    private ProcessRoute requireActiveProcessRoute(String productCode) {
+        return processRouteRepository.findByProductCode(productCode).stream()
+            .filter(route -> route.getStatus() == ProcessRoute.RouteStatus.ACTIVE)
+            .max(Comparator.comparing(route -> Objects.requireNonNullElse(route.getVersion(), 0)))
+            .orElseThrow(() -> new IllegalStateException("Active MES process route not found for product: " + productCode));
     }
 
     @Override
@@ -173,6 +191,8 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
             throw new IllegalStateException("SHA-256 is unavailable", error);
         }
     }
+
+    private record OrderCreatedData(String orderCode, String productCode, String productName, int quantity, String workshopCode) {}
 
     private int requireInteger(Map<String, Object> eventData, String field) {
         Object value = eventData.get(field);
