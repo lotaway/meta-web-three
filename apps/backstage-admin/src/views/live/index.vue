@@ -6,7 +6,7 @@ import { Search, Plus, View, VideoPause } from '@element-plus/icons-vue'
 import {
   getLiveRoomListAPI,
   getLiveRoomByIdAPI,
-  startLiveRoomAPI,
+  createAndStartLiveRoomAPI,
   endLiveRoomAPI,
   type LiveRoom,
   type LiveQueryParam
@@ -136,7 +136,7 @@ const handleSubmit = async () => {
   }
   dialogLoading.value = true
   try {
-    await startLiveRoomAPI({
+    await createAndStartLiveRoomAPI({
       anchorId: formData.value.anchorId,
       roomName: formData.value.roomName.trim(),
       coverImage: formData.value.coverImage?.trim() || undefined,
