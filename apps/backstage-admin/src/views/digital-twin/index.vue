@@ -38,7 +38,7 @@ const createDevice = async () => {
     await registerDeviceAPI(deviceForm.value)
     ElMessage.success('Device registered')
     deviceDialog.value = false
-    await Promise.all([loadDevices(), loadStats()])
+    if (!wsConnected.value) await loadDevices()
   } catch (_) { ElMessage.error('Failed to register device') }
 }
 
@@ -46,7 +46,7 @@ const updateStatus = async (code: string, status: string) => {
   try {
     await updateDeviceStatusAPI(code, status)
     ElMessage.success('Status updated')
-    await Promise.all([loadDevices(), loadStats()])
+    if (!wsConnected.value) await Promise.all([loadDevices(), loadStats()])
   } catch (_) { ElMessage.error('Failed to update status') }
 }
 
@@ -61,7 +61,7 @@ const createWs = async () => {
     await createWorkshopAPI(workshopForm.value)
     ElMessage.success('Workshop created')
     workshopDialog.value = false
-    loadWorkshops()
+    if (!wsConnected.value) loadWorkshops()
   } catch (_) { ElMessage.error('Failed to create workshop') }
 }
 
@@ -76,7 +76,7 @@ const createPl = async () => {
     await createProductionLineAPI(lineForm.value)
     ElMessage.success('Production line created')
     lineDialog.value = false
-    loadLines()
+    if (!wsConnected.value) loadLines()
   } catch (_) { ElMessage.error('Failed to create production line') }
 }
 
@@ -92,7 +92,7 @@ const createAlert = async () => {
     await createAlertAPI(alertForm.value)
     ElMessage.success('Alert created')
     alertDialog.value = false
-    await Promise.all([loadAlerts(), loadStats()])
+    if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
   } catch (_) { ElMessage.error('Failed to create alert') }
 }
 const ackAlert = async (id: number) => {
@@ -101,7 +101,7 @@ const ackAlert = async (id: number) => {
       if (!value) return
       await acknowledgeAlertAPI(id, value)
       ElMessage.success('Alert acknowledged')
-      await Promise.all([loadAlerts(), loadStats()])
+      if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
     })
   } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
 }
@@ -113,7 +113,7 @@ const resolveAlert = async (id: number) => {
         if (!resolvedBy) return
         await resolveAlertAPI(id, solution, resolvedBy)
         ElMessage.success('Alert resolved')
-        await Promise.all([loadAlerts(), loadStats()])
+        if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
       })
     })
   } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
