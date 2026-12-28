@@ -80,7 +80,8 @@ function useBrowseHistoryState() {
   const [products, setProducts] = useState<ReadHistoryItem[]>([])
   const [loading, setLoading] = useState(true)
   const requestIdRef = useRef(0)
-  return { products, setProducts, loading, setLoading, requestIdRef }
+  const activeUserIdRef = useRef<number | null | undefined>(undefined)
+  return { products, setProducts, loading, setLoading, requestIdRef, activeUserIdRef }
 }
 
 type BrowseHistoryState = ReturnType<typeof useBrowseHistoryState>
@@ -99,6 +100,10 @@ async function clearBrowseHistoryData(setProducts: BrowseHistoryState['setProduc
 function useBrowseHistoryLoader(authLoading: boolean, userId: number | null, state: BrowseHistoryState, t: Translate) {
   const loadHistory = useCallback(async () => {
     if (authLoading) return
+    if (state.activeUserIdRef.current !== userId) {
+      state.setProducts([])
+      state.activeUserIdRef.current = userId
+    }
     if (!userId) {
       state.setProducts([])
       state.setLoading(false)
@@ -111,7 +116,7 @@ function useBrowseHistoryLoader(authLoading: boolean, userId: number | null, sta
       t,
       () => requestId === state.requestIdRef.current
     )
-  }, [authLoading, state.setProducts, state.setLoading, state.requestIdRef, t, userId])
+  }, [authLoading, state.setProducts, state.setLoading, state.requestIdRef, state.activeUserIdRef, t, userId])
   useFocusEffect(useCallback(() => {
     void loadHistory()
     return () => {
