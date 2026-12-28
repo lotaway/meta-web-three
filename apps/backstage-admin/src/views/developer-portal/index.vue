@@ -11,7 +11,7 @@ import {
   listDeveloperApiKeysAPI, createApiKeyAPI, disableApiKeyAPI, enableApiKeyAPI, revokeApiKeyAPI,
   type ApiKey,
   listPendingSubscriptionsAPI, listActiveSubscriptionsAPI,
-  createSubscriptionAPI, approveSubscriptionAPI, rejectSubscriptionAPI, cancelSubscriptionAPI,
+  approveSubscriptionAPI, rejectSubscriptionAPI, cancelSubscriptionAPI,
   type Subscription,
   listDeveloperOAuthAppsAPI, createOAuthAppAPI, disableOAuthAppAPI, enableOAuthAppAPI, deleteOAuthAppAPI,
   type OAuthApp,
@@ -110,8 +110,14 @@ const loadSubscriptions = async () => {
   try {
     const [p, a] = await Promise.allSettled([listPendingSubscriptionsAPI(), listActiveSubscriptionsAPI()])
     if (p.status === 'fulfilled') pendingSubs.value = p.value.data ?? []
+    else console.error('[loadPendingSubscriptions]', p.reason)
     if (a.status === 'fulfilled') activeSubs.value = a.value.data ?? []
-  } catch (e: unknown) { console.error('[loadSubscriptions]', e); ElMessage.error(t('common.loadFailed')) }
+    else console.error('[loadActiveSubscriptions]', a.reason)
+    if (p.status === 'rejected' || a.status === 'rejected') ElMessage.error(t('common.loadFailed'))
+  } catch (error: unknown) {
+    console.error('[loadSubscriptions]', error)
+    ElMessage.error(t('common.loadFailed'))
+  }
 }
 
 const approveSub = async (id: string) => {
@@ -167,8 +173,14 @@ const loadDocs = async () => {
   try {
     const [d, s] = await Promise.allSettled([getDocsOpenAPIAPI(), getSDKSamplesAPI()])
     if (d.status === 'fulfilled') docsOpenApi.value = d.value.data ?? {}
+    else console.error('[loadOpenApiDocs]', d.reason)
     if (s.status === 'fulfilled') sdkSamples.value = s.value.data ?? {}
-  } catch (e: unknown) { console.error('[loadDocs]', e); ElMessage.error(t('common.loadFailed')) }
+    else console.error('[loadSdkSamples]', s.reason)
+    if (d.status === 'rejected' || s.status === 'rejected') ElMessage.error(t('common.loadFailed'))
+  } catch (error: unknown) {
+    console.error('[loadDocs]', error)
+    ElMessage.error(t('common.loadFailed'))
+  }
 }
 
 const refreshAll = () => { loadDevelopers(); loadSubscriptions(); loadDocs() }
