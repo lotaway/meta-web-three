@@ -4,9 +4,7 @@ export interface ProcurementOrder {
   id?: number
   orderNo: string
   supplierCode: string
-  supplierName: string
   warehouseId?: number
-  warehouseName?: string
   purchaseType?: string
   status: string
   totalAmount?: number
@@ -29,8 +27,13 @@ export interface ProcurementQueryParam {
   supplierCode?: string
 }
 
+export interface ProcurementPageResult {
+  records: ProcurementOrder[]
+  total: number
+}
+
 export function getProcurementListAPI(params: ProcurementQueryParam) {
-  return http<ProcurementOrder[]>({
+  return http<ProcurementPageResult>({
     url: '/api/procurement/orders',
     method: 'get',
     params: params,
@@ -52,11 +55,10 @@ export function createProcurementOrderAPI(data: ProcurementOrder) {
   })
 }
 
-export function approveProcurementOrderAPI(orderNo: string, approver: string) {
+export function approveProcurementOrderAPI(orderNo: string) {
   return http<ProcurementOrder>({
     url: '/api/procurement/orders/' + orderNo + '/approve',
     method: 'post',
-    params: { approver },
   })
 }
 
