@@ -558,7 +558,11 @@
     "beta_retry_label": "Try again"
   },
   "brand": {
-    "load_failed": "Unable to load brand details."
+    "load_failed": "Unable to load brand details.",
+    "title": "Brand details",
+    "not_found": "Brand not found",
+    "story": "Brand story",
+    "related_products": "Related products"
   },
   "comment": {
     "load_failed": "Unable to load product comments.",
