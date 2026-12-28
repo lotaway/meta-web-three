@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import {
   View,
   Text,
@@ -40,17 +40,26 @@ type AppRouter = ReturnType<typeof useRouter>
 async function fetchHistoryData(t: Translate): Promise<ReadHistoryItem[]> {
   const response = await apiClient.get<ApiResponse<ReadHistoryItem[]>>('/mall-user-service/member/readHistory/list')
   assertSuccess(response, t('browseHistory.loadFailed'))
-  return Array.isArray(response.data) ? response.data : []
+  if (!Array.isArray(response.data)) throw new Error('Invalid browsing history response')
+  return response.data
 }
 
-async function loadHistoryData(setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>, setLoading: React.Dispatch<React.SetStateAction<boolean>>, t: Translate) {
+async function loadHistoryData(
+  setProducts: React.Dispatch<React.SetStateAction<ReadHistoryItem[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+  t: Translate,
+  isCurrent: () => boolean
+) {
   setLoading(true)
   try {
-    setProducts(await fetchHistoryData(t))
-  } catch {
+    const products = await fetchHistoryData(t)
+    if (isCurrent()) setProducts(products)
+  } catch (error: unknown) {
+    if (!isCurrent()) return
+    console.error('Failed to load browsing history:', error)
     Alert.alert(t('common.error'), t('browseHistory.loadFailed'))
   } finally {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
   }
 }
 
@@ -70,7 +79,8 @@ async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<
 function useBrowseHistoryState() {
   const [products, setProducts] = useState<ReadHistoryItem[]>([])
   const [loading, setLoading] = useState(true)
-  return { products, setProducts, loading, setLoading }
+  const requestIdRef = useRef(0)
+  return { products, setProducts, loading, setLoading, requestIdRef }
 }
 
 type BrowseHistoryState = ReturnType<typeof useBrowseHistoryState>
@@ -94,9 +104,20 @@ function useBrowseHistoryLoader(authLoading: boolean, userId: number | null, sta
       state.setLoading(false)
       return
     }
-    await loadHistoryData(state.setProducts, state.setLoading, t)
-  }, [authLoading, state.setProducts, state.setLoading, t, userId])
-  useFocusEffect(useCallback(() => void loadHistory(), [loadHistory]))
+    const requestId = ++state.requestIdRef.current
+    await loadHistoryData(
+      state.setProducts,
+      state.setLoading,
+      t,
+      () => requestId === state.requestIdRef.current
+    )
+  }, [authLoading, state.setProducts, state.setLoading, state.requestIdRef, t, userId])
+  useFocusEffect(useCallback(() => {
+    void loadHistory()
+    return () => {
+      state.requestIdRef.current += 1
+    }
+  }, [loadHistory, state.requestIdRef]))
 }
 
 function useBrowseHistoryActions(state: BrowseHistoryState, userId: number | null, t: Translate, router: AppRouter) {
