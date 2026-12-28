@@ -266,27 +266,27 @@ onMounted(() => {
     <el-dialog v-model="dialogVisible" :title="editingSourceId === null ? t('cash.forecast.createTitle') : t('cash.forecast.newVersion')" width="900px">
       <el-form :model="forecastForm" label-width="140px">
         <el-row :gutter="16">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.forecast.forecastDate')">
               <el-date-picker v-model="forecastForm.forecastDate" type="date" value-format="YYYY-MM-DD" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.forecast.currency')">
               <el-input v-model="forecastForm.currency" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.forecast.startDate')">
               <el-date-picker v-model="forecastForm.startDate" type="date" value-format="YYYY-MM-DD" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.forecast.endDate')">
               <el-date-picker v-model="forecastForm.endDate" type="date" value-format="YYYY-MM-DD" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('cash.forecast.openingBalance')">
               <el-input-number v-model="forecastForm.openingBalance" :min="0" :precision="2" />
             </el-form-item>
