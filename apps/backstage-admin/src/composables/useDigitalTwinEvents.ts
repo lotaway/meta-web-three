@@ -26,7 +26,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isDigitalTwinEvent(value: unknown): value is DigitalTwinEvent<Record<string, unknown>> {
   if (!isRecord(value) || !isRecord(value.data)) return false
-  return Object.values(DigitalTwinEventType).includes(String(value.type) as DigitalTwinEventTypeName)
+  return Object.values(DigitalTwinEventType).some(eventType => eventType === value.type)
     && typeof value.data.eventId === 'string'
     && typeof value.data.eventType === 'string'
     && typeof value.data.timestamp === 'number'
