@@ -70,7 +70,7 @@ async function loadUnreadCount(userId: number): Promise<number> {
   try {
     const response = await notificationApi.getUnreadCount({ xUserId: userId })
     return response.data ?? 0
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load unread count:', error)
     return 0
   }
@@ -80,7 +80,7 @@ async function loadCouponCount(): Promise<number> {
   try {
     const response = await couponApi.listCoupons({})
     return response.data?.length ?? 0
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load coupon count:', error)
     return 0
   }
