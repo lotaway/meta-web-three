@@ -90,10 +90,12 @@ interface ProfileLoaderSetters {
   setCurrentUser: (user: MallUserAccount) => void
   setIsLoading: (loading: boolean) => void
   setUnreadNotifications: (count: number) => void
+  isCurrent: () => boolean
 }
 
 async function loadAuthenticatedProfile(userId: number, t: Translate, setters: ProfileLoaderSetters) {
   const response = await userApi.info({ xUserId: userId })
+  if (!setters.isCurrent()) return
   if (!response.data) {
     setters.setCurrentUser(buildGuestUser(t))
     return
@@ -102,6 +104,7 @@ async function loadAuthenticatedProfile(userId: number, t: Translate, setters: P
     loadUnreadCount(userId),
     loadCouponCount()
   ])
+  if (!setters.isCurrent()) return
   setters.setCurrentUser(buildAuthenticatedUser(response.data, t, couponCount))
   setters.setUnreadNotifications(unreadNotifications)
 }
@@ -112,6 +115,7 @@ async function loadProfileData(
   t: Translate,
   setters: ProfileLoaderSetters,
 ) {
+  if (!setters.isCurrent()) return
   setters.setIsLoading(true)
   try {
     if (isAuthenticated && userId) {
@@ -119,11 +123,12 @@ async function loadProfileData(
     } else {
       setters.setCurrentUser(buildGuestUser(t))
     }
-  } catch (error) {
+  } catch (error: unknown) {
+    if (!setters.isCurrent()) return
     console.error('Failed to load user profile:', error)
     setters.setCurrentUser(buildGuestUser(t))
   } finally {
-    setters.setIsLoading(false)
+    if (setters.isCurrent()) setters.setIsLoading(false)
   }
 }
 
@@ -132,9 +137,19 @@ function useProfileData(isAuthenticated: boolean, userId: number | null | undefi
   const [currentUser, setCurrentUser] = useState<MallUserAccount | null>(null)
   const [unreadNotifications, setUnreadNotifications] = useState(0)
 
+  const requestIdRef = useRef(0)
   useEffect(() => {
-    const setters = { setCurrentUser, setIsLoading, setUnreadNotifications }
-    loadProfileData(isAuthenticated, userId, t, setters)
+    const requestId = ++requestIdRef.current
+    const setters = {
+      setCurrentUser,
+      setIsLoading,
+      setUnreadNotifications,
+      isCurrent: () => requestId === requestIdRef.current
+    }
+    void loadProfileData(isAuthenticated, userId, t, setters)
+    return () => {
+      requestIdRef.current += 1
+    }
   }, [isAuthenticated, userId, t])
 
   return { isLoading, currentUser, unreadNotifications }
