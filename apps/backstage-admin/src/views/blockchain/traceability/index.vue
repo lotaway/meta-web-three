@@ -10,12 +10,7 @@ import {
   getProductTraceIdsAPI,
   getTraceRecordAPI,
   getTraceEventsAPI,
-  createTraceRecordAPI,
   addTraceEventAPI,
-  recordProductionAPI,
-  recordTransportationAPI,
-  recordDeliveryAPI,
-  recordSaleAPI,
   verifyProductAPI,
   type ProductInfo,
   type TraceRecord,
@@ -45,11 +40,6 @@ const formData = ref({
   productionDate: '',
   expirationDate: '',
   manufacturer: ''
-})
-
-const traceFormData = ref({
-  productId: '',
-  batchNumber: ''
 })
 
 const eventFormData = ref({
@@ -230,8 +220,8 @@ const getEventIcon = (type: string): Component => {
         <el-table-column label="Category" prop="category" min-width="130" />
         <el-table-column label="Status" min-width="120">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)">
-              {{ getStatusLabel(row.status) }}
+            <el-tag :type="getStatusType(row.isActive)">
+              {{ getStatusLabel(row.isActive) }}
             </el-tag>
           </template>
         </el-table-column>
