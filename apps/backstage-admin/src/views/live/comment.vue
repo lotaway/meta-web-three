@@ -24,11 +24,13 @@ const dialogLoading = ref(false)
 let disposed = false
 let roomsRequestId = 0
 let commentsRequestId = 0
+let disposed = false
 
 onBeforeUnmount(() => {
   disposed = true
   roomsRequestId += 1
   commentsRequestId += 1
+  disposed = true
 })
 
 const isValidRoomId = (id: number | undefined): id is number =>
@@ -89,6 +91,7 @@ const handleAdd = () => {
 }
 
 const handleSubmit = async () => {
+  if (dialogLoading.value) return
   if (!Number.isSafeInteger(formData.value.userId) || formData.value.userId <= 0) {
     ElMessage.warning(t('liveMessages.validUserId'))
     return
@@ -104,14 +107,16 @@ const handleSubmit = async () => {
   dialogLoading.value = true
   try {
     await postCommentAPI(formData.value)
+    if (disposed) return
     ElMessage.success(t('liveMessages.postCommentSuccess'))
     dialogVisible.value = false
     await handleSearch()
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to post live comment:', error)
     ElMessage.error(t('liveMessages.postCommentFailed'))
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 
