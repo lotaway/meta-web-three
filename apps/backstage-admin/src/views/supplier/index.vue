@@ -294,26 +294,26 @@ const getLevelType = (level: string): 'success' | 'warning' | 'info' | 'danger' 
     >
       <el-form v-loading="dialogLoading" :model="formData" label-width="120px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.code')">
               <el-input v-model="formData.supplierCode" :disabled="isEdit || viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.name')">
               <el-input v-model="formData.supplierName" :disabled="viewMode" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.type')">
               <el-select v-model="formData.supplierType" :disabled="viewMode" style="width: 100%">
                 <el-option v-for="item in supplierTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.category')">
               <el-select v-model="formData.category" :disabled="viewMode" style="width: 100%">
                 <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -322,67 +322,67 @@ const getLevelType = (level: string): 'success' | 'warning' | 'info' | 'danger' 
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.contactPerson')">
               <el-input v-model="formData.contactPerson" :disabled="viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.contactPhone')">
               <el-input v-model="formData.contactPhone" :disabled="viewMode" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.phone')">
               <el-input v-model="formData.phone" :disabled="viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.email')">
               <el-input v-model="formData.email" :disabled="viewMode" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <el-form-item :label="t('supplier.province')">
               <el-input v-model="formData.province" :disabled="viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <el-form-item :label="t('supplier.city')">
               <el-input v-model="formData.city" :disabled="viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <el-form-item :label="t('supplier.address')">
               <el-input v-model="formData.address" :disabled="viewMode" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.status')">
               <el-select v-model="formData.status" :disabled="viewMode" style="width: 100%">
                 <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.creditLimit')">
               <el-input-number v-model="formData.creditLimit" :min="0" :disabled="viewMode" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.paymentTerms')">
               <el-input v-model="formData.paymentTerms" :disabled="viewMode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('supplier.level')">
               <el-select v-model="formData.level" :disabled="viewMode" style="width: 100%">
                 <el-option v-for="item in levelOptions" :key="item.value" :label="item.label" :value="item.value" />
