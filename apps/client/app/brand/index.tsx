@@ -47,15 +47,16 @@ async function loadBrandsData(
   isRefresh: boolean,
   state: BrandListState,
   t: Translate,
-  requestId: number,
   isCurrent: () => boolean
 ) {
-  if (state.loading || state.loadingMore) return
+  if (state.loadingRef.current || state.loadingMoreRef.current) return
   if (!isRefresh && !state.hasMore) return
   if (isRefresh) {
+    state.loadingRef.current = true
     state.setLoading(true)
     state.pageNumRef.current = 1
   } else {
+    state.loadingMoreRef.current = true
     state.setLoadingMore(true)
   }
   try {
@@ -67,6 +68,8 @@ async function loadBrandsData(
     Alert.alert(t('common.error'), t('brand.load_failed'))
   } finally {
     if (isCurrent()) {
+      state.loadingRef.current = false
+      state.loadingMoreRef.current = false
       state.setLoading(false)
       state.setLoadingMore(false)
     }
@@ -80,7 +83,9 @@ function useBrandListState() {
   const [hasMore, setHasMore] = useState(true);
   const pageNumRef = useRef(1);
   const requestIdRef = useRef(0);
-  return { brands, setBrands, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef };
+  const loadingRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  return { brands, setBrands, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef };
 }
 
 type BrandListState = ReturnType<typeof useBrandListState>;
@@ -106,10 +111,9 @@ function useBrandListController() {
       isRefresh,
       state,
       t,
-      requestId,
       () => requestId === state.requestIdRef.current
     )
-  }, [state, t])
+  }, [state.setBrands, state.setHasMore, state.setLoading, state.setLoadingMore, state.pageNumRef, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.hasMore, t])
   useFocusEffect(
     useCallback(() => {
       void loadBrands(true)
