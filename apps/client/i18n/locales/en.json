@@ -201,6 +201,8 @@
     "payment_error": "Unable to complete payment. Please try again.",
     "sign_in_to_pay": "Sign in before paying.",
     "sign_in_to_checkout": "Sign in before checkout.",
+    "review_content_title": "Review content",
+    "review_content_placeholder": "Share your honest experience with this product...",
     "review_product": "Review product",
     "contact_service": "Contact support",
     "open_order": "Open order {{orderNo}}",
