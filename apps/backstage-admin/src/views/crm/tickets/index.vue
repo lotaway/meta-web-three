@@ -269,8 +269,8 @@ const handleSave = async () => {
     }
     dialogVisible.value = false
     fetchTickets()
-  } catch (e) {
-    console.error('Failed to save ticket:', e)
+  } catch (error: unknown) {
+    console.error('Failed to save ticket:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -280,8 +280,8 @@ const handleDelete = async (id: number) => {
     await deleteTicket(id)
     ElMessage.success(t('message.deleteSuccess'))
     fetchTickets()
-  } catch (e) {
-    console.error('Failed to delete ticket:', e)
+  } catch (error: unknown) {
+    console.error('Failed to delete ticket:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -299,8 +299,8 @@ const handleAssign = async () => {
     ElMessage.success(t('crm.ticket.assignSuccess'))
     assignVisible.value = false
     fetchTickets()
-  } catch (e) {
-    console.error('Failed to assign ticket:', e)
+  } catch (error: unknown) {
+    console.error('Failed to assign ticket:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -310,8 +310,8 @@ const handleStatusUpdate = async (row: CustomerServiceTicket, status: string) =>
     await updateTicketStatus(row.id, status)
     ElMessage.success(t('crm.ticket.statusUpdateSuccess'))
     fetchTickets()
-  } catch (e) {
-    console.error('Failed to update ticket status:', e)
+  } catch (error: unknown) {
+    console.error('Failed to update ticket status:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -329,8 +329,8 @@ const handleResolve = async () => {
     ElMessage.success(t('crm.ticket.resolveSuccess'))
     resolveVisible.value = false
     fetchTickets()
-  } catch (e) {
-    console.error('Failed to resolve ticket:', e)
+  } catch (error: unknown) {
+    console.error('Failed to resolve ticket:', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
