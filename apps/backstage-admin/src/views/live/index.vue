@@ -112,13 +112,14 @@ const handleAdd = () => {
 const handleView = async (row: LiveRoom) => {
   if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
   const requestId = ++detailRequestId
+  formData.value = row
+  viewMode.value = true
+  dialogVisible.value = true
   dialogLoading.value = true
   try {
     const response = await getLiveRoomByIdAPI(row.id)
     if (disposed || requestId !== detailRequestId) return
     formData.value = response.data || row
-    viewMode.value = true
-    dialogVisible.value = true
   } catch (error: unknown) {
     if (disposed || requestId !== detailRequestId) return
     console.error('Failed to load live room details:', error)
