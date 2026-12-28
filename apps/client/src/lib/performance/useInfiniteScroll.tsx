@@ -77,7 +77,10 @@ function createListProps<T>(
     maxToRenderPerBatch,
     windowSize,
     removeClippedSubviews: true,
-    keyExtractor: (item, index) => `${(item as any).id ?? index}`,
+    keyExtractor: (item, index) => {
+      const itemId = typeof item === 'object' && item !== null && 'id' in item ? item.id : index
+      return String(itemId)
+    },
     ListFooterComponent: isLoadingMore ? () => <LoadingIndicator /> : null,
   }
 }
@@ -105,7 +108,7 @@ function LoadingIndicator() {
 
 interface UseVirtualizedListOptions {
   getItemCount: () => number
-  getItem: (index: number) => any
+  getItem: (index: number) => unknown
 }
 
 function toVisibleRange(viewableItems: ViewToken[], getItemCount: () => number) {
@@ -126,7 +129,7 @@ export function useVirtualizedList({ getItemCount, getItem }: UseVirtualizedList
   }, [getItemCount])
 
   const renderItem = useCallback(
-    ({ item, index }: { item: any; index: number }) => {
+    ({ item, index }: { item: unknown; index: number }) => {
       if (index < visibleRange.start || index > visibleRange.end) return null
       return { item }
     },
