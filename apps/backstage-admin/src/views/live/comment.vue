@@ -88,20 +88,24 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleSubmit = async () => {
-  if (dialogLoading.value) return
+const validateComment = () => {
   if (!Number.isSafeInteger(formData.value.userId) || formData.value.userId <= 0) {
     ElMessage.warning(t('liveMessages.validUserId'))
-    return
+    return false
   }
   if (!formData.value.userName.trim()) {
     ElMessage.warning(t('liveMessages.usernameRequired'))
-    return
+    return false
   }
   if (!formData.value.content.trim()) {
     ElMessage.warning(t('liveMessages.contentRequired'))
-    return
+    return false
   }
+  return true
+}
+
+const handleSubmit = async () => {
+  if (dialogLoading.value || !validateComment()) return
   dialogLoading.value = true
   try {
     await postCommentAPI(formData.value)
