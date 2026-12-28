@@ -12,7 +12,6 @@ import org.springframework.retry.annotation.Backoff;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -24,7 +23,6 @@ import java.util.Map;
  * Kafka implementation of EventConsumer.
  */
 @Slf4j
-@Component
 public class KafkaEventConsumer implements EventConsumer {
 
     private final ObjectMapper objectMapper;
@@ -92,6 +90,7 @@ public class KafkaEventConsumer implements EventConsumer {
     @KafkaListener(topics = "${event.consumer.topics:order.created,inventory.reserved,payment.completed,shipment.created,inventory.released,invoice.created,invoice.issued,invoice.voided,invoice.red_flushed,settlement.created,settlement.completed,settlement.failed,settlement.reconciliation_completed,mes.work_order_completed,mes.task_completed,logistics.created,logistics.tracking_updated,logistics.dispatched,logistics.delivered,finance.account_created,finance.account_balance_changed,supplier.created,supplier.updated,supplier.assessment_changed,supplier.status_changed,warehouse.created,warehouse.stock_in,warehouse.stock_out,warehouse.inbound_created,warehouse.inbound_completed,procurement.created,procurement.approved,procurement.rejected,procurement.completed,procurement.cancelled,procurement.return.created,procurement.return.submitted,procurement.return.approved,procurement.return.rejected,procurement.return.shipped,procurement.return.confirmed,procurement.return.completed,procurement.return.cancelled}",
                    groupId = "${spring.kafka.consumer.group-id:meta-web-three}")
     public void consume(String message) {
+        if (!started) return;
         JsonNode node;
         try {
             node = objectMapper.readTree(message);
