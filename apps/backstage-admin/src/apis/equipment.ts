@@ -199,8 +199,6 @@ export function getOEEAPI(id: number, params?: {
     params,
   })
 }
-
-// Maintenance Plan
 export interface MaintenancePlan {
   id?: number
   equipmentId: number
@@ -285,8 +283,6 @@ export function executeMaintenancePlanAPI(id: number, result?: string) {
     data: { result },
   })
 }
-
-// Equipment Checklist
 export interface EquipmentChecklist {
   id?: number
   equipmentId: number

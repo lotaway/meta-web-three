@@ -8,12 +8,8 @@ import { formatTime } from '@/utils/datetime'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Flash sale time slot list data
 const list = ref<SmsFlashPromotionSession[]>([])
-// Loading state
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -25,32 +21,21 @@ const getList = async () => {
     console.error('Failed to load flash session list:', error)
   }
 }
-
-// Fetch data on mount
 onMounted(() => {
   getList()
 })
-
-// Default flash sale session object
 const defaultFlashSession: SmsFlashPromotionSession = {
   name: '',
   status: 0
 }
-// Current flash sale session
 const flashSession = ref(Object.assign({}, defaultFlashSession))
-// Edit dialog display state
 const dialogVisible = ref(false)
-// Whether in edit mode
 const isEdit = ref(false)
-
-// Add time slot
 const handleAdd = () => {
   dialogVisible.value = true
   isEdit.value = false
   flashSession.value = Object.assign({}, defaultFlashSession)
 }
-
-// Status change
 const handleStatusChange = async (index: number, row: SmsFlashPromotionSession) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
@@ -68,8 +53,6 @@ const handleStatusChange = async (index: number, row: SmsFlashPromotionSession) 
     getList()
   }
 }
-
-// Update time slot
 const handleUpdate = (index: number, row: SmsFlashPromotionSession) => {
   dialogVisible.value = true
   isEdit.value = true
@@ -81,8 +64,6 @@ const handleUpdate = (index: number, row: SmsFlashPromotionSession) => {
     flashSession.value.endTime = row.endTime
   }
 }
-
-// Delete time slot
 const handleDelete = async (index: number, row: SmsFlashPromotionSession) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteTimeSlot'), t('dialog.title'), {
@@ -108,8 +89,6 @@ const saveFlashSession = async () => {
   await flashSessionCreateAPI(flashSession.value)
   return t('message.operationSuccess')
 }
-
-// Handle dialog confirmation
 const handleDialogConfirm = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {

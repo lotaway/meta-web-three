@@ -7,20 +7,14 @@ import type { UmsMenu } from '@/types/menu'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Get route object
 const route = useRoute()
 const router = useRouter()
-
-// Define properties
 const props = defineProps({
   isEdit: {
     type: Boolean,
     default: false
   }
 })
-
-// Default menu object
 const defaultMenu: UmsMenu = {
   title: '',
   parentId: 0,
@@ -29,14 +23,9 @@ const defaultMenu: UmsMenu = {
   hidden: 0,
   sort: 0
 }
-
-// Menu data
 const menu = ref(Object.assign({}, defaultMenu))
-// Select menu list
 const selectMenuList = ref<UmsMenu[]>([])
-// Menu form component ref
 const menuFromRef = ref<FormInstance>()
-// Menu form validation rules
 const rules = reactive<FormRules>({
   title: [
     { required: true, message: '请输入菜单名称', trigger: 'blur' },
@@ -51,8 +40,6 @@ const rules = reactive<FormRules>({
     { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
   ]
 })
-
-// Get select menu list
 const getSelectMenuList = async () => {
   const res = await getMenuListByParentIdAPI(0, { pageSize: 100, pageNum: 1 })
   selectMenuList.value = res.data.list
@@ -61,8 +48,6 @@ const getSelectMenuList = async () => {
   noParentMenu.title = '无上级菜单'
   selectMenuList.value.unshift(noParentMenu)
 }
-
-// Load data on mount
 onMounted(async () => {
   if (props.isEdit) {
     const res = await getMenuByIdAPI(Number(route.query.id))
@@ -84,8 +69,6 @@ const saveMenu = async () => {
   resetForm()
   return '提交成功'
 }
-
-// Handle menu form submission
 const onSubmit = () => {
   menuFromRef.value!.validate(async (valid) => {
     if (!valid) {
@@ -101,8 +84,6 @@ const onSubmit = () => {
     router.back()
   })
 }
-
-// Handle menu form reset
 const resetForm = () => {
   menuFromRef.value!.resetFields()
   menu.value = Object.assign({}, defaultMenu)

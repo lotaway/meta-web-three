@@ -18,10 +18,10 @@ import {
 } from 'echarts/components'
 
 use([
-  CanvasRenderer, // Canvas renderer
-  LineChart, // Line chart drawing capability
-  GridComponent, // Cartesian grid component
-  TooltipComponent, // Show data details on hover
+  CanvasRenderer,
+  LineChart,
+  GridComponent,
+  TooltipComponent,
   LegendComponent, // Legend component
   TitleComponent // Show chart title
 ])

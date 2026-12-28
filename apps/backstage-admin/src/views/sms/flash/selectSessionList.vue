@@ -7,17 +7,10 @@ import { Tickets } from '@element-plus/icons-vue'
 import { getFlashSessionSelectListAPI } from '@/apis/flashSession'
 import type { SmsFlashPromotionSession } from '@/types/flash'
 import { formatTime } from '@/utils/datetime'
-
-// Get route
 const router = useRouter()
 const route = useRoute()
-
-// Flash sale time slots
 const list = ref<SmsFlashPromotionSession[]>([])
-// Loading state
 const listLoading = ref(false)
-
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -29,13 +22,9 @@ const getList = async () => {
     console.error('Failed to load flash session list:', error)
   }
 }
-
-// Fetch data on mount
 onMounted(() => {
   getList()
 })
-
-// Show associated products
 const handleShowRelation = (index: number, row: SmsFlashPromotionSession) => {
   router.push({
     path: '/sms/flashProductRelation',

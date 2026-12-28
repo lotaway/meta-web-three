@@ -10,22 +10,14 @@ import type { PmsProductAttributeCategory } from '@/types/productAttr'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Get route object
 const router = useRouter()
-
-// List query params
 const listQuery = ref<PageParam>({
   pageNum: 1,
   pageSize: 10
 })
-// List data
 const list = ref<PmsProductAttributeCategory[]>([])
-// Total count
 const total = ref(0)
-// Loading state
 const listLoading = ref(true)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -38,49 +30,33 @@ const getList = async () => {
     console.error(error)
   }
 }
-
-// Run after component mounts
 onMounted(() => {
   getList()
 })
-
-// Current attribute category
 const productAttrCate = ref<PmsProductAttributeCategory>({
   name: ''
 })
-// Whether the edit dialog is visible
 const dialogVisible = ref(false)
-// Edit dialog title
 const dialogTitle = ref('')
-// Form ref in the edit dialog
 const productAttrCatForm = ref<FormInstance>()
-// Validation rules in the edit dialog
 const rules = ref({
   name: [
     { required: true, message: '请输入类型名称', trigger: 'blur' }
   ]
 })
-
-// Add product attribute category
 const addProductAttrCate = () => {
   dialogVisible.value = true
   dialogTitle.value = "添加类型"
 }
-
-// Handle page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
-
-// Handle current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
-
-// Handle delete operation
 const handleDelete = async (index: number, row: PmsProductAttributeCategory) => {
   await ElMessageBox.confirm(t('dialog.confirmDeleteBrand'), t('dialog.title'), {
     confirmButtonText: t('common.confirm'),
@@ -91,26 +67,18 @@ const handleDelete = async (index: number, row: PmsProductAttributeCategory) => 
   ElMessage.success(t('common.deleteSuccess'))
   getList()
 }
-
-// Handle update operation
 const handleUpdate = (index: number, row: PmsProductAttributeCategory) => {
   dialogVisible.value = true
   dialogTitle.value = "编辑类型"
   productAttrCate.value.name = row.name
   productAttrCate.value.id = row.id
 }
-
-// Get attribute list
 const getAttrList = (index: number, row: PmsProductAttributeCategory) => {
   router.push({ path: '/pms/productAttrList', query: { cid: row.id, cname: row.name, type: 0 } })
 }
-
-// Get parameter list
 const getParamList = (index: number, row: PmsProductAttributeCategory) => {
   router.push({ path: '/pms/productAttrList', query: { cid: row.id, cname: row.name, type: 1 } })
 }
-
-// Confirm dialog operation
 const handleConfirm = async () => {
   if (!productAttrCatForm.value) return
   const valid = await productAttrCatForm.value.validate().catch(() => false)
@@ -130,8 +98,6 @@ const handleConfirm = async () => {
     return false
   }
 }
-
-// Handle close dialog
 const handleClose = () => {
   dialogVisible.value = false
 }

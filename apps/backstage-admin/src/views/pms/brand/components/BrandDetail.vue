@@ -8,24 +8,15 @@ import type { PmsBrand } from '@/types/brand'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Get route object
 const route = useRoute()
 const router = useRouter()
-
-// Define properties
 const props = defineProps({
-  // Whether in edit mode
   isEdit: {
     type: Boolean,
     default: false
   }
 })
-
-// Define brand ID
 const brandId = computed(() => Number(route.query.id))
-
-// Default brand, used when creating
 const defaultBrand: PmsBrand = {
   bigPic: '',
   brandStory: '',
@@ -36,11 +27,8 @@ const defaultBrand: PmsBrand = {
   showStatus: 0,
   sort: 0
 }
-// Define brand object
 const brand = ref<PmsBrand>(Object.assign({}, defaultBrand))
-// Brand form component ref
 const brandFromRef = ref<FormInstance>()
-// Brand form validation rules
 const rules = reactive<FormRules<typeof brand>>({
   name: [
     { required: true, message: '请输入品牌名称', trigger: 'blur' },
@@ -53,15 +41,11 @@ const rules = reactive<FormRules<typeof brand>>({
     { type: 'number', message: '排序必须为数字' }
   ],
 })
-
-// Load data on mount
 onMounted(async () => {
   if (props.isEdit) {
-    // In edit mode, fetch brand details via API
     const res = await getBrandAPI(brandId.value)
     brand.value = res.data
   } else {
-    // In create mode, use the default brand
     brand.value = Object.assign({}, defaultBrand)
   }
 })
@@ -103,8 +87,6 @@ const submitBrandCreate = async () => {
     duration: 1000
   })
 }
-
-// Handle brand form submission
 const handleBrandSubmit = () => {
   brandFromRef.value!.validate(async (valid) => {
     if (!valid) {
@@ -119,8 +101,6 @@ const handleBrandSubmit = () => {
     await submitBrandCreate()
   })
 }
-
-// Handle brand form reset
 const handleBrandReset = () => {
   brandFromRef.value!.resetFields()
   brand.value = Object.assign({}, defaultBrand)

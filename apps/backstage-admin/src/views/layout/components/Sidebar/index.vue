@@ -5,20 +5,14 @@ import SidebarItem from './SidebarItem.vue'
 import ScrollBar from '@/components/ScrollBar/index.vue'
 import { useAppStore } from '@/stores/app'
 import usePermissionStore from '@/stores/permission'
-
-// Define component name
 defineOptions({
   name: 'Sidebar'
 })
-
-// Use Pinia stores
 const appStore = useAppStore()
 const permissionStore = usePermissionStore()
 
 const route = useRoute()
-// All routes
 const routes = computed(() => permissionStore.routers)
-// Sidebar open state
 const isCollapse = computed(() => !appStore.sidebar.opened)
 </script>
 

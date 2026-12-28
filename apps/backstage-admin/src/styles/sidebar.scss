@@ -1,14 +1,11 @@
 @use './variables.scss' as vars;
 
 #app {
-  // Main area
   .main-container {
     min-height: 100%;
     transition: margin-left 0.28s;
     margin-left: vars.$sidebar-width;
   }
-
-  // Sidebar
   .sidebar-container {
     .horizontal-collapse-transition {
       transition:
@@ -56,7 +53,6 @@
     .el-sub-menu {
       & > .el-sub-menu__title {
         padding-left: 10px !important;
-        // Fix SVG icons not rendering in div.el-sub-menu__title
         display: block;
         & > span {
           height: 0;
@@ -83,8 +79,6 @@
   .el-menu--collapse .el-menu .el-sub-menu {
     min-width: vars.$sidebar-width !important;
   }
-
-  // Mobile adaptation
   .mobile {
     .main-container {
       margin-left: 0px;
