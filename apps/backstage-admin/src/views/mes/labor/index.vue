@@ -450,60 +450,88 @@ async function handleSubmitRecord(row: TimeRecord) {
   }
 }
 async function handleApproveRecord(row: TimeRecord) {
+  const id = getRequiredId(row.id)
+  if (!id) return
   try {
     const { value } = await ElMessageBox.prompt(t('mes.labor.approvedByPrompt'), t('mes.labor.approve'),
       { inputPattern: /.+/, inputErrorMessage: t('mes.labor.approvedByRequired') })
-    await approveTimeRecordAPI(row.id!, value)
+    await approveTimeRecordAPI(id, value)
     ElMessage.success(t('mes.labor.approveSuccess'))
     loadTimeRecords()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.approveFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to approve time record:', error)
+      ElMessage.error(t('mes.labor.approveFailed'))
+    }
   }
 }
 async function handleRejectRecord(row: TimeRecord) {
+  const id = getRequiredId(row.id)
+  if (!id) return
   try {
     const { value } = await ElMessageBox.prompt(t('mes.labor.approvedByPrompt'), t('mes.labor.reject'),
       { inputPattern: /.+/, inputErrorMessage: t('mes.labor.approvedByRequired') })
-    await rejectTimeRecordAPI(row.id!, value)
+    await rejectTimeRecordAPI(id, value)
     ElMessage.success(t('mes.labor.rejectSuccess'))
     loadTimeRecords()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.rejectFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to reject time record:', error)
+      ElMessage.error(t('mes.labor.rejectFailed'))
+    }
   }
 }
 async function handleDeleteRecord(row: TimeRecord) {
+  const id = getRequiredId(row.id)
+  if (!id) return
   try {
     await ElMessageBox.confirm(t('mes.labor.confirmDeleteRecord'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await deleteTimeRecordAPI(row.id!)
+    await deleteTimeRecordAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     loadTimeRecords()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.deleteRecordFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete time record:', error)
+      ElMessage.error(t('mes.labor.deleteRecordFailed'))
+    }
   }
 }
 
 async function handleEndAssignment(row: WorkCenterAssignment) {
+  const id = getRequiredId(row.id)
+  if (!id) return
   try {
     await ElMessageBox.confirm(t('mes.labor.confirmEndAssignment'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await endAssignmentAPI(row.id!)
+    await endAssignmentAPI(id)
     ElMessage.success(t('mes.labor.endAssignmentSuccess'))
     loadAssignments()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.endAssignmentFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to end work center assignment:', error)
+      ElMessage.error(t('mes.labor.endAssignmentFailed'))
+    }
   }
 }
 
 async function submitAssignment() {
+  if (!Number.isSafeInteger(assignForm.value.operatorId) || assignForm.value.operatorId <= 0 || !assignForm.value.workCenterId.trim()) {
+    ElMessage.warning(t('mes.labor.operatorIdInvalid'))
+    return
+  }
   assignSubmitting.value = true
   try {
     await createAssignmentAPI(assignForm.value)
     ElMessage.success(t('mes.labor.createAssignmentSuccess'))
     showAssignDialog.value = false
     loadAssignments()
-  } catch { ElMessage.error(t('common.submitFailed'))
-  } finally { assignSubmitting.value = false }
+  } catch (error: unknown) {
+    console.error('Failed to create work center assignment:', error)
+    ElMessage.error(t('common.submitFailed'))
+  } finally {
+    assignSubmitting.value = false
+  }
 }
 
 onMounted(() => {
