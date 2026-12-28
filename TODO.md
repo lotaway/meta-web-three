@@ -191,6 +191,7 @@
 - 已修复（client/product）：商品评价请求增加 productId 未就绪保护、切换商品时重置加载状态，并忽略已失效请求的迟到结果，防止旧商品评价覆盖新商品；移除评价组件未使用的商品名称/颜色 props。
 - 已重构（client/product）：商品操作栏与商品信息组件移除 `any` props，使用明确商品/秒杀数据和主题颜色类型；删除未使用的颜色 props 及调用参数。
 - 已继续清理（client/product）：SKU 选择器的主题颜色参数改用应用颜色类型；商品信息行的颜色和文本样式参数分别改用应用颜色类型与 React Native `StyleProp<TextStyle>`，移除剩余宽泛 `any` 样式参数。
+- 已重构（client/product-detail）：商品详情页的商品模型、主题颜色、HTML 内容、SKU 选择回调、秒杀信息及容器状态改用明确类型；移除详情页多处 `any` props 与状态断言，秒杀结算参数要求有效的 FlashInfo。
 - 已继续清理（client/order/profile/refund）：订单地址和个人统计组件的主题颜色参数改为应用颜色类型，移除个人统计组件未使用的主题状态；退款历史列表及其子组件改用明确记录类型，移除 `any[]/any`。
 - 已继续清理（client/order）：订单商品列表使用 `OrderItemViewModel` 约束商品数组、回调和行组件；订单信息组件直接使用 `OrderDetailViewModel`，移除订单展示路径中的 `any`。
 - 已修复（client/order）：订单商品行原先直接引用未定义的 `t`，现由列表组件传入已翻译的 review label；列表 key 使用 `productId` 与索引组合，符合 `OrderItemViewModel` 实际字段。
