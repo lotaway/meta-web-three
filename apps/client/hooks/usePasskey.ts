@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import Appsdk from 'react-native-appsdk'
+import Appsdk, { type AppsdkSpec } from 'react-native-appsdk'
 import { passkeyApi, RP_ID } from '@/api/generated'
 import { getPasskeyErrorMessage } from '@/features/passkey/passkey.errors'
 import { PASSKEY_MESSAGES } from '@/features/passkey/passkey.messages'
@@ -17,12 +17,7 @@ function parsePasskeyPayload(payload: string) {
   return JSON.parse(payload)
 }
 
-type PasskeyNativeModule = {
-  createPasskey: (rpId: string, userName: string) => Promise<string>
-  authenticatePasskey: (rpId: string, challenge: string) => Promise<string>
-}
-
-const passkeyNativeModule = Appsdk as unknown as PasskeyNativeModule
+const passkeyNativeModule: Pick<AppsdkSpec, 'createPasskey' | 'authenticatePasskey'> = Appsdk
 
 export function usePasskey(userId?: number): PasskeyHookResult {
   const [state, setState] = useState<PasskeyState>(createIdlePasskeyState())
