@@ -356,6 +356,10 @@ export default {
     durationSeconds: '持续时间（秒）',
     editRule: '编辑规则',
     createRule: '创建规则',
+    createWorkshop: '创建车间',
+    createProductionLine: '创建产线',
+    createAlert: '创建告警',
+    alertType: '告警类型',
   },
   digitalTwin: {
     live: '实时',
