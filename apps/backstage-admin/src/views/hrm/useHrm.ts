@@ -1,4 +1,4 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -79,6 +79,10 @@ export function useHrm() {
   }
   const createEmptyEmployeeForm = (departmentId: number): Employee => ({ ...emptyEmployee, departmentId })
   const empFormData = ref<Employee>({ ...emptyEmployee })
+  let disposed = false
+  let departmentRequestId = 0
+  let departmentTreeRequestId = 0
+  let employeeRequestId = 0
 
   const statusOptions = computed(() => [
     { label: t('hrm.statusActive'), value: 1 },
@@ -103,26 +107,34 @@ export function useHrm() {
   ])
 
   const loadDepartments = async () => {
+    const requestId = ++departmentRequestId
     deptLoading.value = true
     try {
       const response = await getAllDepartments()
-      deptList.value = response.data || []
-    } catch {
-      ElMessage.error(t('hrm.loadDepartmentsFailed'))
+      if (!disposed && requestId === departmentRequestId) deptList.value = response.data || []
+    } catch (error: unknown) {
+      if (!disposed && requestId === departmentRequestId) {
+        console.error('Failed to load departments:', error)
+        ElMessage.error(t('hrm.loadDepartmentsFailed'))
+      }
     } finally {
-      deptLoading.value = false
+      if (!disposed && requestId === departmentRequestId) deptLoading.value = false
     }
   }
 
   const loadDepartmentTree = async () => {
+    const requestId = ++departmentTreeRequestId
     deptLoading.value = true
     try {
       const response = await getDepartmentTree()
-      deptTree.value = response.data || []
-    } catch {
-      ElMessage.error(t('hrm.loadDepartmentTreeFailed'))
+      if (!disposed && requestId === departmentTreeRequestId) deptTree.value = response.data || []
+    } catch (error: unknown) {
+      if (!disposed && requestId === departmentTreeRequestId) {
+        console.error('Failed to load department tree:', error)
+        ElMessage.error(t('hrm.loadDepartmentTreeFailed'))
+      }
     } finally {
-      deptLoading.value = false
+      if (!disposed && requestId === departmentTreeRequestId) deptLoading.value = false
     }
   }
 
@@ -155,8 +167,8 @@ export function useHrm() {
     }
   }
 
-  const buildDepartmentUpdateCommand = (): DepartmentUpdateCommand => ({
-    id: deptFormData.value.id!,
+  const buildDepartmentUpdateCommand = (id: number): DepartmentUpdateCommand => ({
+    id,
     departmentName: deptFormData.value.departmentName,
     parentId: deptFormData.value.parentId,
     level: deptFormData.value.level,
@@ -185,7 +197,7 @@ export function useHrm() {
 
   const submitDepartment = async () => {
     if (isDeptEdit.value && deptFormData.value.id) {
-      await updateDepartment(buildDepartmentUpdateCommand())
+      await updateDepartment(buildDepartmentUpdateCommand(deptFormData.value.id))
       ElMessage.success(t('hrm.departmentUpdated'))
     } else {
       await createDepartment(buildDepartmentCreateCommand())
@@ -207,16 +219,23 @@ export function useHrm() {
   }
 
   const loadEmployees = async () => {
+    const requestId = ++employeeRequestId
+    const departmentId = selectedDeptId.value
     empLoading.value = true
     try {
-      const response = selectedDeptId.value
-        ? await getEmployeesByDepartment(selectedDeptId.value)
+      const response = departmentId
+        ? await getEmployeesByDepartment(departmentId)
         : await getAllEmployees()
-      empList.value = response.data || []
-    } catch {
-      ElMessage.error(t('hrm.loadEmployeesFailed'))
+      if (!disposed && requestId === employeeRequestId && departmentId === selectedDeptId.value) {
+        empList.value = response.data || []
+      }
+    } catch (error: unknown) {
+      if (!disposed && requestId === employeeRequestId && departmentId === selectedDeptId.value) {
+        console.error('Failed to load employees:', error)
+        ElMessage.error(t('hrm.loadEmployeesFailed'))
+      }
     } finally {
-      empLoading.value = false
+      if (!disposed && requestId === employeeRequestId) empLoading.value = false
     }
   }
 
@@ -278,8 +297,8 @@ export function useHrm() {
     remark: empFormData.value.remark
   })
 
-  const buildEmployeeUpdateCommand = (): EmployeeUpdateCommand => ({
-    id: empFormData.value.id!,
+  const buildEmployeeUpdateCommand = (id: number): EmployeeUpdateCommand => ({
+    id,
     ...buildEmployeeIdentityFields(),
     ...buildEmployeeContactFields(),
     ...buildEmployeeEmploymentFields(),
@@ -296,7 +315,7 @@ export function useHrm() {
 
   const submitEmployee = async () => {
     if (isEmpEdit.value && empFormData.value.id) {
-      await updateEmployee(buildEmployeeUpdateCommand())
+      await updateEmployee(buildEmployeeUpdateCommand(empFormData.value.id))
       ElMessage.success(t('hrm.employeeUpdated'))
     } else {
       await createEmployee(buildEmployeeCreateCommand())
@@ -358,7 +377,14 @@ export function useHrm() {
 
   onMounted(async () => {
     await refreshDepartments()
-    await loadEmployees()
+    if (!disposed) await loadEmployees()
+  })
+
+  onBeforeUnmount(() => {
+    disposed = true
+    departmentRequestId += 1
+    departmentTreeRequestId += 1
+    employeeRequestId += 1
   })
 
   return {
