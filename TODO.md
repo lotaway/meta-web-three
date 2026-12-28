@@ -502,7 +502,7 @@
   - 已修复（gateway）：API Key 验证 Dubbo RPC 不可用时不再返回 null 并伪装成 401 凭据错误，改为 HTTP 503；明确区分服务不可用与 API Key/Secret 无效。
   - 已修复（gateway）：CategoryClient 和 InventoryClient 的 Dubbo 查询失败不再返回空 map/list/connection 伪装成无数据，改为抛出带原始 cause 的 `BusinessException(SYSTEM_ERROR)`，与 UserClient、OrderClient、ProductClient 的错误传播行为保持一致。
   - 已修复（common/data-pipeline）：LogQueryService 在 RocksDB 打开、查询或统计失败时不再返回空列表/零统计，启用功能后初始化失败会直接终止启动；LineageRepository 的节点/边/列血缘读写和 JSON 序列化/反序列化失败不再吞异常或返回空数据，统一保留原始 cause 并向调用方抛出。
-- 已修复（inventory/order event）：消费端改用共享 `OrderCreatedEvent` DTO，按 `skuId` 而不是 `productId` 预占库存；验证 eventType/eventId/orderId/items/SKU/数量，任一预占失败均抛出异常并触发 3 次 Kafka 重试及 DLT。ProcessedEventStore 改为先查询处理状态、完成所有幂等库存操作后再登记 eventId，避免失败事件提前标记导致永久丢失；日志不再输出原始 payload。 `InventoryApplicationServiceImpl.reserve` 不再在 `@Transactional` 方法内部捕获并吞掉持久化异常，异常向外传播以触发完整回滚；Dubbo 边界仍将异常转换为失败响应，Kafka listener 则进入重试。
+- 已修复（inventory/order event）：消费端改用共享 `OrderCreatedEvent` DTO，按 `skuId` 而不是 `productId` 预占库存；验证 eventType/eventId/orderId/items/SKU/数量，任一预占失败均抛出异常并触发 3 次 Kafka 重试及 DLT。ProcessedEventStore 改为先查询处理状态、完成所有幂等库存操作后再登记 eventId，避免失败事件提前标记导致永久丢失；日志不再输出原始 payload。 `InventoryApplicationServiceImpl.reserve` 在捕获持久化异常时显式标记当前事务 rollback-only，记录带业务键的异常日志并返回原有失败结果，确保 REST API 语义不变且不会提交部分库存变更；Kafka listener 检查失败结果后抛错进入重试，Dubbo 边界仍保持失败响应。
 - 已修复（logistics/finance event）：物流发布端统一补充 eventId/eventType/timestamp，运费缺失不再伪装为零，序列化失败向调用方传播；结算监听端校验物流单号、订单号、承运商和运费，不再使用 carrierId=1、Unknown Carrier 等伪默认值，处理失败传播并配置 3 次重试及 DLT，日志不再输出完整 payload。
 - 遗留（data-pipeline/Kafka）：`OrderEventConsumer.processSingleEvent` 仍捕获异常后只记录日志，导致失败记录随整个 batch 被 ACK；不能直接改为抛异常，因为 ClickHouse 当前使用普通 MergeTree 且批量部分成功后重投可能产生重复分析记录。需先确定按 eventId 的可靠去重/批次写入方案，再调整 ACK 与重试语义。
 
