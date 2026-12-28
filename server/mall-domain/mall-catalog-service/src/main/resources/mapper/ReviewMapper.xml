@@ -81,6 +81,26 @@
         SELECT * FROM review ORDER BY create_time DESC
     </select>
 
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT * FROM review
+        <where>
+            <if test="productId != null">AND product_id = #{productId}</if>
+            <if test="storeId != null">AND store_id = #{storeId}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM review
+        <where>
+            <if test="productId != null">AND product_id = #{productId}</if>
+            <if test="storeId != null">AND store_id = #{storeId}</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+    </select>
+
     <update id="updateStatus">
         UPDATE review SET status = #{status}, update_time = NOW() WHERE id = #{id}
     </update>
