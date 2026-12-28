@@ -214,7 +214,21 @@
     "payment_processing": "支付中...",
     "review": "评价",
     "points_discount": "积分抵扣",
-    "status_cancelled": "已取消"
+    "status_cancelled": "已取消",
+    "review_submit_success": "评价提交成功",
+    "review_submit_failed": "评价提交失败，请重试",
+    "review_image_limit": "最多上传 5 张图片",
+    "review_login_required": "请先登录再提交评价",
+    "review_content_required": "请输入评价内容",
+    "review_image_pick_failed": "无法打开相册",
+    "review_rating_1": "非常不满意",
+    "review_rating_2": "不满意",
+    "review_rating_3": "一般",
+    "review_rating_4": "满意",
+    "review_rating_5": "非常满意",
+    "review_upload_images_optional": "上传图片（可选）",
+    "review_overall_rating": "整体评分",
+    "review_submit": "提交评价"
   },
   "logistics": {
     "title": "物流信息",
