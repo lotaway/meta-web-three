@@ -56,6 +56,7 @@ export function HomeContainer({ children }: HomeContainerProps) {
   const userId = authUserId
   const [mallHomeData, setMallHomeData] = useState<MallHomeContent | null>(null)
   const [isDataLoaded, setIsDataLoaded] = useState(false)
+  const requestIdRef = useRef(0)
 
   const fetchProductCategoryList = async (parentId: number): Promise<{ data: CategoryItem[] }> => {
     const response = await categoryApi.viewChildren({ parentId })
@@ -63,6 +64,10 @@ export function HomeContainer({ children }: HomeContainerProps) {
   }
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current
+    const isCurrent = () => requestId === requestIdRef.current
+    setMallHomeData(null)
+    setIsDataLoaded(false)
     const loadMallContent = async () => {
       try {
         const [advertiseRes, brandRes, newRes, hotRes] = await Promise.all([
@@ -81,12 +86,16 @@ export function HomeContainer({ children }: HomeContainerProps) {
             .filter((item): item is GeneratedRecommendationItem => item !== null)
             .map(toRecommendationProductItem)
             .filter(isPresent)
-          recommendationHooks.recordBehavior(userId, 'home', 'VIEW').catch(() => {})
-        } catch {
+          recommendationHooks.recordBehavior(userId, 'home', 'VIEW').catch((error: unknown) => {
+            console.warn('Failed to record home recommendation view:', error)
+          })
+        } catch (error: unknown) {
+          console.warn('Personalized recommendations unavailable:', error)
           try {
             const fallbackRes = await productApi.listProducts({ keyword: 'hot' })
             recommendedProductList = (fallbackRes.data ?? []).map(toProductItem).filter(isPresent)
-          } catch {
+          } catch (fallbackError: unknown) {
+            console.error('Failed to load fallback recommendations:', fallbackError)
             recommendedProductList = []
           }
         }
@@ -100,10 +109,12 @@ export function HomeContainer({ children }: HomeContainerProps) {
               flashPromotion = toFlashPromotion(payload.data)
             }
           }
-        } catch {
+        } catch (error: unknown) {
+          console.warn('Failed to load flash promotion:', error)
           flashPromotion = null
         }
 
+        if (!isCurrent()) return
         setMallHomeData({
           advertiseList: (advertiseRes.data ?? []).map(toAdvertiseItem).filter(isPresent),
           brandList: (brandRes.data ?? []).map(toBrandItem).filter(isPresent),
@@ -113,7 +124,9 @@ export function HomeContainer({ children }: HomeContainerProps) {
           recommendedProductList,
           subjectList: [],
         })
-      } catch {
+      } catch (error: unknown) {
+        if (!isCurrent()) return
+        console.error('Failed to load home content:', error)
         setMallHomeData({
           advertiseList: [],
           brandList: [],
@@ -124,15 +137,20 @@ export function HomeContainer({ children }: HomeContainerProps) {
           subjectList: [],
         })
       } finally {
-        setIsDataLoaded(true)
+        if (isCurrent()) setIsDataLoaded(true)
       }
     }
 
-    loadMallContent()
+    void loadMallContent()
+    return () => {
+      requestIdRef.current += 1
+    }
   }, [userId])
 
   const onRecommendProductPress = useCallback((productId: number) => {
-    if (userId) recommendationHooks.recordBehavior(userId, String(productId), 'CLICK').catch(() => {})
+    if (userId) recommendationHooks.recordBehavior(userId, String(productId), 'CLICK').catch((error: unknown) => {
+      console.warn('Failed to record recommendation click:', error)
+    })
     router.push({ pathname: '/product/[id]', params: { id: productId } })
   }, [userId])
 
