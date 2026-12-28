@@ -22,14 +22,14 @@ use([
   LineChart,
   GridComponent,
   TooltipComponent,
-  LegendComponent, // Legend component
-  TitleComponent // Show chart title
+  LegendComponent,
+  TitleComponent
 ])
 
 type LineChartDataItem = {
-  date: string, // Transaction date
-  orderCount: number, // Order count
-  orderAmount: number // Order amount
+  date: string,
+  orderCount: number,
+  orderAmount: number
 }
 
 const defaultLineChartData: LineChartDataItem[] = [
