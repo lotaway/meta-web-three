@@ -101,7 +101,7 @@ const resourceForm = ref<{
   resourceCode: '',
   resourceName: '',
   resourceType: 'EQUIPMENT',
-  workshopId: 'Workshop-001',
+  workshopId: '',
   capacityPerShift: 0,
   description: '',
   status: 'AVAILABLE',
@@ -239,7 +239,11 @@ async function submitOperations() {
 }
 
 async function runForwardSchedule() {
-  const workshopId = listQuery.value.workshopId || 'Workshop-001'
+  const workshopId = listQuery.value.workshopId
+  if (!workshopId) {
+    ElMessage.warning(t('mes.scheduling.workshopRequired'))
+    return
+  }
   schedulingForward.value = true
   try {
     const res = await runForwardScheduleAPI(workshopId)
@@ -259,7 +263,11 @@ async function runForwardSchedule() {
 }
 
 async function runBackwardSchedule() {
-  const workshopId = listQuery.value.workshopId || 'Workshop-001'
+  const workshopId = listQuery.value.workshopId
+  if (!workshopId) {
+    ElMessage.warning(t('mes.scheduling.workshopRequired'))
+    return
+  }
   schedulingBackward.value = true
   try {
     const res = await runBackwardScheduleAPI(workshopId)
@@ -319,7 +327,7 @@ function handleCreateResource() {
     resourceCode: '',
     resourceName: '',
     resourceType: 'EQUIPMENT',
-    workshopId: 'Workshop-001',
+    workshopId: '',
     capacityPerShift: 0,
     description: '',
     status: 'AVAILABLE',
@@ -354,8 +362,8 @@ async function handleDeleteResource(row: ScheduleResource) {
 }
 
 async function submitResource() {
-  if (!resourceForm.value.resourceCode || !resourceForm.value.resourceName) {
-    ElMessage.warning(t('mes.scheduling.resourceRequired'))
+  if (!resourceForm.value.resourceCode || !resourceForm.value.resourceName || !resourceForm.value.workshopId) {
+    ElMessage.warning(resourceForm.value.workshopId ? t('mes.scheduling.resourceRequired') : t('mes.scheduling.workshopRequired'))
     return
   }
   resourceSubmitting.value = true

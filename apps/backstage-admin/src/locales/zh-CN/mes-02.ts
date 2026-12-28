@@ -91,6 +91,7 @@ export default {
       status: '状态',
       statusPlaceholder: '请选择状态',
       workshopPlaceholder: '请选择车间',
+      workshopRequired: '请选择车间',
       statusPENDING: '待排程',
       statusSCHEDULED: '已排程',
       statusIN_PROGRESS: '进行中',
