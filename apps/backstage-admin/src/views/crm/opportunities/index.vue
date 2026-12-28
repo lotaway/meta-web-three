@@ -221,12 +221,13 @@ const fetchOpportunities = async () => {
 const fetchPipelineSummary = async () => {
   try {
     const res = await getPipelineSummary()
+    if (disposed) return
     pipelineData.value = res.data.stages.map((s, i) => ({
       label: t('crm.stage.' + s),
       count: res.data.counts[i] ?? 0,
     }))
   } catch (error: unknown) {
-    console.error('Failed to fetch pipeline summary:', error)
+    if (!disposed) console.error('Failed to fetch pipeline summary:', error)
   }
 }
 
