@@ -238,13 +238,17 @@ const attendanceLoading = ref(false)
 const timeRecordLoading = ref(false)
 const assignmentLoading = ref(false)
 
-const operatorList = ref<Operator[]>([])
+const allOperators = ref<Operator[]>([])
+const operatorList = computed(() => {
+  const keyword = operatorQuery.value.operatorCode.trim().toLowerCase()
+  return allOperators.value.filter(operator => !keyword || operator.operatorCode.toLowerCase().includes(keyword))
+})
 const attendanceList = ref<Attendance[]>([])
 const timeRecordList = ref<TimeRecord[]>([])
 const assignmentList = ref<WorkCenterAssignment[]>([])
 
-const operatorQuery = ref({ operatorCode: '', department: '', status: '' })
-const timeRecordQuery = ref({ operatorId: '', status: '' })
+const operatorQuery = ref<{ operatorCode: string; department: string; status: Operator['status'] | '' }>({ operatorCode: '', department: '', status: '' })
+const timeRecordQuery = ref<{ operatorId: string; status: TimeRecord['status'] | '' }>({ operatorId: '', status: '' })
 const showAssignDialog = ref(false)
 const assignSubmitting = ref(false)
 const assignForm = ref({ operatorId: 0, workCenterId: '', workCenterName: '', shiftType: 'DAY' as const })
@@ -292,9 +296,9 @@ async function loadOperators() {
   try {
     const params: { department?: string; status?: Operator['status'] } = {}
     if (operatorQuery.value.department) params.department = operatorQuery.value.department
-    if (operatorQuery.value.status) params.status = operatorQuery.value.status as Operator['status']
+    if (operatorQuery.value.status) params.status = operatorQuery.value.status
     const res = await getOperatorListAPI(params)
-    if (!disposed && requestId === operatorRequestId) operatorList.value = res.data || []
+    if (!disposed && requestId === operatorRequestId) allOperators.value = res.data || []
   } catch (error: unknown) {
     if (!disposed && requestId === operatorRequestId) {
       console.error('Failed to load operators:', error)
@@ -330,7 +334,7 @@ async function loadTimeRecords() {
       const operatorId = Number(timeRecordQuery.value.operatorId)
       if (Number.isSafeInteger(operatorId) && operatorId > 0) params.operatorId = operatorId
     }
-    if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status as TimeRecord['status']
+    if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status
     const res = await getTimeRecordListAPI(params)
     if (!disposed && requestId === timeRecordRequestId) timeRecordList.value = res.data || []
   } catch (error: unknown) {
