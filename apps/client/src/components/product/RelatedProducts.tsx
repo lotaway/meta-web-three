@@ -12,6 +12,10 @@ type RecommendationsBySceneQuery = Pick<Query, 'recommendationsByScene'>
 type RecommendationItem = NonNullable<NonNullable<RecommendationsBySceneQuery['recommendationsByScene']>[number]>
 type AppColors = typeof Colors.light
 
+function getRecommendationCardWidth(width: number) {
+  return Math.min((width - 50) / 2, 220)
+}
+
 interface RelatedProductsProps {
   userId?: number;
   scene?: string;
@@ -39,7 +43,7 @@ function EmptyState({ colors }: { colors: AppColors }) {
 function CardContent({ item, productIdNum, colors }: { item: RecommendationItem; productIdNum: number; colors: AppColors }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const cardWidth = (width - 50) / 2;
+  const cardWidth = getRecommendationCardWidth(width);
   return (
     <>
       <View style={[styles.imagePlaceholder, { width: cardWidth, height: cardWidth, backgroundColor: colors.primary + '15' }]}>
@@ -65,6 +69,7 @@ function RecommendationCard({ item, colors }: { item: RecommendationItem; colors
   const cardWidth = (width - 50) / 2;
   const productIdNum = Number(item.productId);
   if (!Number.isSafeInteger(productIdNum) || productIdNum <= 0) return null;
+  const accessibilityLabel = item.reason?.trim() || t('home.product.related.title');
   const handlePress = () => {
     if (item.id != null && Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0) {
       recommendationHooks.markClicked(Number(item.id)).catch(() => undefined);
@@ -76,7 +81,7 @@ function RecommendationCard({ item, colors }: { item: RecommendationItem; colors
       style={[styles.card, { width: cardWidth, backgroundColor: colors.background }]}
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={item.reason ?? t('home.product.related.title')}
+      accessibilityLabel={accessibilityLabel}
     >
       <CardContent item={item} productIdNum={productIdNum} colors={colors} />
     </TouchableOpacity>
@@ -112,7 +117,11 @@ function useRecommendations(userId: number | null, scene: string) {
         )
         if (mounted) setRecommendations(items)
       })
-      .catch(() => { if (mounted) setRecommendations([]); })
+      .catch((error: unknown) => {
+        if (!mounted) return
+        console.error('Failed to load related product recommendations:', error)
+        setRecommendations([])
+      })
       .finally(() => { if (mounted) setLoading(false); });
     return () => { mounted = false; };
   }, [userId, scene]);
