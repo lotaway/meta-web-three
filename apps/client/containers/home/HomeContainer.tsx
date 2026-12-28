@@ -1,5 +1,5 @@
 import React, { ReactNode, useEffect, useState, useCallback } from 'react'
-import { toBrandItem, toProductItem, toAdvertiseItem, MallHomeContent, ProductItem } from '@/adapters/homeAdapter'
+import { toBrandItem, toProductItem, toAdvertiseItem, toFlashPromotion, MallHomeContent, ProductItem } from '@/adapters/homeAdapter'
 import { brandApi, categoryApi, productApi, advertiseApi, API_BASE_URL } from '@/api/generated'
 import { ProductCategory } from '@/src/generated/api/models/ProductCategory'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
@@ -84,30 +84,15 @@ export function HomeContainer({ children }: HomeContainerProps) {
 
         let flashPromotion = null
         try {
-          const flashRes = await fetch(`${API_BASE_URL}/mall-trade-service/flash/current`)
-          const flashData = await flashRes.json()
-          const promotions: any[] = flashData?.data ?? []
-          if (promotions.length > 0) {
-            const sessions: any[] = promotions[0]?.sessions ?? []
-            const productList = sessions.flatMap((s: any) =>
-              (s.products ?? []).map((p: any) => ({
-                id: p.productId,
-                productId: p.productId,
-                name: p.productName ?? '',
-                pic: p.productPic ?? '',
-                price: p.flashPromotionPrice ?? 0,
-              }))
-            )
-            if (productList.length > 0) {
-              const firstSession = sessions[0]
-              flashPromotion = {
-                productList,
-                startTime: firstSession?.startTime,
-                endTime: firstSession?.endTime,
-              }
+          const flashResponse = await fetch(`${API_BASE_URL}/mall-trade-service/flash/current`)
+          if (flashResponse.ok) {
+            const payload: unknown = await flashResponse.json()
+            if (typeof payload === 'object' && payload !== null && 'data' in payload) {
+              flashPromotion = toFlashPromotion(payload.data)
             }
           }
         } catch {
+          flashPromotion = null
         }
 
         setMallHomeData({
