@@ -134,11 +134,12 @@ public class TraceabilityController {
 
     @GetMapping("/product/list")
     public ResponseEntity<Map<String, Object>> listProducts(
+            @RequestParam(required = false) String productId,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize) {
-        List<ProductInfoDTO> products = queryService.listProducts(status, pageNum, pageSize);
-        long total = queryService.countProducts(status);
+        List<ProductInfoDTO> products = queryService.listProducts(productId, status, pageNum, pageSize);
+        long total = queryService.countProducts(productId, status);
         return ResponseEntity.ok(Map.of(
             "list", products,
             "total", total,
