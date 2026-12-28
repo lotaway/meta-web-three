@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getBrandListAPI, brandUpdateShowStatusAPI, brandUpdateFactoryStatusAPI, brandDeleteByIdAPI } from '@/apis/brand'
@@ -21,16 +21,27 @@ const list = ref<PmsBrand[]>([])
 const multipleSelection = ref<PmsBrand[]>([])
 const listLoading = ref(true)
 const total = ref(0)
+let disposed = false
+let listRequestId = 0
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const res = await getBrandListAPI(listQuery.value)
-    list.value = res.data.list
-    total.value = res.data.total
-  } catch {
-    ElMessage.error(t('message.operationFailed'))
+    const res = await getBrandListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      list.value = res.data.list
+      total.value = res.data.total
+      multipleSelection.value = []
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load brands:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -48,24 +59,34 @@ const handleAddBrand = () => {
 }
 
 const handleUpdateBrand = (index: number, row: PmsBrand) => {
-  router.push({ path: '/pms/updateBrand', query: { id: row.id } })
+  if (row.id && Number.isSafeInteger(row.id) && row.id > 0) {
+    router.push({ path: '/pms/updateBrand', query: { id: row.id } })
+  }
 }
 
 const handleDeleteBrand = async (row: PmsBrand) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.error(t('common.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteBrand'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-  } catch {
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm brand deletion:', error)
+    ElMessage.error(t('common.deleteFailed'))
     return
   }
   try {
-    await brandDeleteByIdAPI(row.id!)
+    await brandDeleteByIdAPI(row.id)
     ElMessage.success(t('common.deleteSuccess'))
     await getList()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to delete brand:', error)
     ElMessage.error(t('common.deleteFailed'))
   }
 }
@@ -79,27 +100,24 @@ const getProductList = (row: PmsBrand) => {
 }
 
 const handleFactoryStatusChange = async (index: number, row: PmsBrand) => {
-
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
   try {
-    await brandUpdateFactoryStatusAPI({
-      ids: row.id!.toString(),
-      factoryStatus: row.factoryStatus
-    })
+    await brandUpdateFactoryStatusAPI({ ids: row.id.toString(), factoryStatus: row.factoryStatus })
     ElMessage.success(t('message.modifySuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to update brand factory status:', error)
     row.factoryStatus = row.factoryStatus === 0 ? 1 : 0
     ElMessage.error(t('message.modifyFailed'))
   }
 }
 
 const handleShowStatusChange = async (index: number, row: PmsBrand) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
   try {
-    await brandUpdateShowStatusAPI({
-      ids: row.id!.toString(),
-      showStatus: row.showStatus
-    })
+    await brandUpdateShowStatusAPI({ ids: row.id.toString(), showStatus: row.showStatus })
     ElMessage.success(t('message.modifySuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to update brand show status:', error)
     row.showStatus = row.showStatus === 0 ? 1 : 0
     ElMessage.error(t('message.modifyFailed'))
   }
@@ -145,7 +163,14 @@ const handleBatchOperate = async () => {
     ElMessage.warning(t('message.selectOperationType'))
     return
   }
-  const ids = multipleSelection.value.map(item => item.id).join(',')
+  const selectedIds = multipleSelection.value.flatMap(item =>
+    typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : []
+  )
+  if (!selectedIds.length) {
+    ElMessage.warning(t('message.selectOneRecord'))
+    return
+  }
+  const ids = selectedIds.join(',')
   try {
     await brandUpdateShowStatusAPI({ ids, showStatus })
     getList()
