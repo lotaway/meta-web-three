@@ -99,17 +99,16 @@ function CommentItem({ comment, themeColors }: { comment: ProductComment; themeC
   );
 }
 
-export function CommentPreview({ productId }: CommentPreviewProps) {
-  const { t } = useTranslation()
-  const [comments, setComments] = useState<ProductComment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const colorScheme = useColorScheme() ?? 'light';
-  const themeColors = Colors[colorScheme];
-
+function useCommentLoadEffect(
+  productId: number | undefined,
+  t: ReturnType<typeof useTranslation>['t'],
+  setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>
+) {
   useEffect(() => {
     let active = true
     setComments([])
-    if (productId === undefined || productId === null) {
+    if (productId === undefined) {
       setLoading(false)
       return () => {
         active = false
@@ -124,19 +123,30 @@ export function CommentPreview({ productId }: CommentPreviewProps) {
     return () => {
       active = false
     }
-  }, [productId, t]);
+  }, [productId, t])
+}
 
-  if (loading) return null;
-  if (comments.length === 0) return <EmptyComments themeColors={themeColors} />;
+function useCommentState(productId: number | undefined, t: ReturnType<typeof useTranslation>['t']) {
+  const [comments, setComments] = useState<ProductComment[]>([])
+  const [loading, setLoading] = useState(true)
+  useCommentLoadEffect(productId, t, setComments, setLoading)
+  return { comments, loading }
+}
 
+export function CommentPreview({ productId }: CommentPreviewProps) {
+  const { t } = useTranslation()
+  const { comments, loading } = useCommentState(productId, t)
+  const themeColors = Colors[useColorScheme() ?? 'light']
+  if (loading) return null
+  if (comments.length === 0) return <EmptyComments themeColors={themeColors} />
   return (
     <View style={[styles.commentSection, { backgroundColor: '#fff' }]}>
       <CommentHeader countText={t('comment.reviews_count', { count: comments.length })} themeColors={themeColors} />
-      {comments.map((comment) => (
+      {comments.map(comment => (
         <CommentItem key={comment.id} comment={comment} themeColors={themeColors} />
       ))}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
