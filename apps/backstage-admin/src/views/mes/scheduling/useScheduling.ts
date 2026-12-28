@@ -348,7 +348,9 @@ async function handleDeleteResource(row: ScheduleResource) {
     await deleteResourceAPI(row.id!)
     ElMessage.success(t('common.deleteSuccess'))
     loadResources()
-  } catch { /* cancel */ }
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('common.operationFailed'))
+  }
 }
 
 async function submitResource() {
