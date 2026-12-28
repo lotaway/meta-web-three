@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import { getHomeNewProductListAPI, homeNewProductUpdateRecommendStatusAPI, homeNewProductDeleteByIdsAPI, homeNewProductCreateAPI, homeNewProductUpdateSortByIdAPI } from '@/apis/newProduct';
@@ -14,7 +14,7 @@ const listQuery = ref<NewProductQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-const recommendOptions = ref([
+const recommendOptions = computed(() => [
   {
     label: t('promotion.notRecommended'),
     value: 0
@@ -75,7 +75,7 @@ const dialogData = ref({
 const selectDialogVisible = ref(false)
 
 const multipleSelection = ref<SmsHomeNewProduct[]>([])
-const operates = ref([
+const operates = computed(() => [
   {
     label: t('promotion.setRecommended'),
     value: 0
@@ -92,7 +92,11 @@ const operates = ref([
 const operateType = ref()
 
 const sortDialogVisible = ref(false)
-const sortDialogData = ref({ sort: 0, id: 0 })
+const sortDialogData = ref<{ sort: number; id: number | null }>({ sort: 0, id: null })
+const dialogListLoading = ref(false)
+const dialogSubmitLoading = ref(false)
+const sortLoading = ref(false)
+const operationLoading = ref(false)
 
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
@@ -119,20 +123,29 @@ const handleCurrentChange = (val: number) => {
   getList()
 }
 
-const handleRecommendStatusStatusChange = (index: number, row: SmsHomeNewProduct) => {
-  if (row.id && Number.isSafeInteger(row.id) && row.id > 0 && row.recommendStatus !== undefined) {
-    void updateRecommendStatusStatus([row.id], row.recommendStatus)
+const isValidId = (id: unknown): id is number =>
+  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+
+const handleRecommendStatusChange = async (row: SmsHomeNewProduct, status: number) => {
+  if (!isValidId(row.id) || (status !== 0 && status !== 1)) {
+    await getList()
+    return
   }
+  await updateRecommendStatus([row.id], status)
 }
 
-const handleDelete = async (index: number, row: SmsHomeNewProduct) => {
-  if (row.id && Number.isSafeInteger(row.id) && row.id > 0) await deleteNewProduct([row.id])
+const handleDelete = (row: SmsHomeNewProduct) => {
+  if (!isValidId(row.id)) {
+    ElMessage.warning(t('promotion.selectRecord'))
+    return
+  }
+  return deleteNewProducts([row.id])
 }
 
 const batchOperateHandlers: Record<number, (ids: number[]) => Promise<void>> = {
-  0: ids => updateRecommendStatusStatus(ids, 1),
-  1: ids => updateRecommendStatusStatus(ids, 0),
-  2: ids => deleteNewProduct(ids)
+  0: ids => updateRecommendStatus(ids, 1),
+  1: ids => updateRecommendStatus(ids, 0),
+  2: ids => deleteNewProducts(ids)
 }
 
 const handleBatchOperate = async () => {
@@ -160,13 +173,17 @@ const handleBatchOperate = async () => {
 }
 
 const handleSelectProduct = () => {
-  selectDialogVisible.value = true;
+  dialogData.value.listQuery.keyword = ''
+  dialogData.value.listQuery.pageNum = 1
+  dialogData.value.multipleSelection = []
+  selectDialogVisible.value = true
   getDialogList()
 }
 
 const handleSelectSearch = () => {
-  getDialogList();
-};
+  dialogData.value.listQuery.pageNum = 1
+  getDialogList()
+}
 
 const handleDialogSizeChange = (val: number) => {
   dialogData.value.listQuery.pageNum = 1
@@ -196,6 +213,7 @@ const confirmAddNewProduct = () => ElMessageBox.confirm(t('dialog.confirmAdd'), 
 })
 
 const handleSelectDialogConfirm = async () => {
+  if (dialogSubmitLoading.value) return
   const products = buildSelectedProducts()
   if (!products.length) {
     ElMessage.warning({
@@ -204,86 +222,101 @@ const handleSelectDialogConfirm = async () => {
     })
     return
   }
+  dialogSubmitLoading.value = true
   try {
     await confirmAddNewProduct()
     await homeNewProductCreateAPI(products)
+    if (disposed) return
     selectDialogVisible.value = false
     dialogData.value.multipleSelection = []
     await getList()
-    ElMessage.success({ type: 'success', message: t('promotion.addSuccess') })
+    ElMessage.success(t('promotion.addSuccess'))
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
+    if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to add home new products:', error)
       ElMessage.error(t('common.submitFailed'))
     }
+  } finally {
+    if (!disposed) dialogSubmitLoading.value = false
   }
 }
 
-const handleEditSort = (index: number, row: SmsHomeNewProduct) => {
-  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
+const handleEditSort = (row: SmsHomeNewProduct) => {
+  if (!isValidId(row.id)) return
   sortDialogVisible.value = true
-  sortDialogData.value.sort = row.sort ?? 0
-  sortDialogData.value.id = row.id
+  sortDialogData.value = { sort: row.sort ?? 0, id: row.id }
 };
 
 const handleUpdateSort = async () => {
-  if (!Number.isSafeInteger(sortDialogData.value.id) || sortDialogData.value.id <= 0) {
-    ElMessage.error(t('common.operationFailed'))
-    return
-  }
+  const { id, sort } = sortDialogData.value
+  if (!isValidId(id) || !Number.isSafeInteger(sort) || sort < 0 || sortLoading.value) return
+  sortLoading.value = true
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await homeNewProductUpdateSortByIdAPI(sortDialogData.value)
+    await homeNewProductUpdateSortByIdAPI({ id, sort })
+    if (disposed) return
     sortDialogVisible.value = false
     await getList()
-    ElMessage.success({ type: 'success', message: t('promotion.updateSuccess') })
+    ElMessage.success(t('promotion.updateSuccess'))
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
+    if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to update home new product sort:', error)
       ElMessage.error(t('common.operationFailed'))
     }
+  } finally {
+    if (!disposed) sortLoading.value = false
   }
 }
 
-const updateRecommendStatusStatus = async (ids: number[], status: number) => {
-  if (!ids.length) return
+const updateRecommendStatus = async (ids: number[], status: number) => {
+  const validIds = ids.filter(isValidId)
+  if (!validIds.length || (status !== 0 && status !== 1) || operationLoading.value) return
+  operationLoading.value = true
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await homeNewProductUpdateRecommendStatusAPI({ ids: ids.join(','), recommendStatus: status })
-    await getList()
-    ElMessage.success({ type: 'success', message: t('promotion.updateSuccess') })
+    await homeNewProductUpdateRecommendStatusAPI({ ids: validIds.join(','), recommendStatus: status })
+    if (disposed) return
+    ElMessage.success(t('promotion.updateSuccess'))
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
+    if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to update home new product recommendation:', error)
       ElMessage.error(t('common.operationFailed'))
     }
+  } finally {
+    if (!disposed) operationLoading.value = false
   }
-};
+  await getList()
+}
 
-const deleteNewProduct = async (ids: number[]) => {
-  if (!ids.length) return
+const deleteNewProducts = async (ids: number[]) => {
+  const validIds = ids.filter(isValidId)
+  if (!validIds.length || operationLoading.value) return
+  operationLoading.value = true
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteRecommend'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await homeNewProductDeleteByIdsAPI({ ids: ids.join(',') })
+    await homeNewProductDeleteByIdsAPI({ ids: validIds.join(',') })
+    if (disposed) return
+    ElMessage.success(t('promotion.deleteSuccess'))
     await getList()
-    ElMessage.success({ type: 'success', message: t('promotion.deleteSuccess') })
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
+    if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete home new products:', error)
       ElMessage.error(t('common.operationFailed'))
     }
+  } finally {
+    if (!disposed) operationLoading.value = false
   }
 }
 
@@ -291,6 +324,7 @@ const getDialogList = async () => {
   if (disposed) return
   const requestId = ++dialogRequestId
   const params = { ...dialogData.value.listQuery }
+  dialogListLoading.value = true
   try {
     const res = await getProductListAPI(params)
     if (!disposed && requestId === dialogRequestId) {
@@ -302,10 +336,12 @@ const getDialogList = async () => {
       console.error('Failed to load product selection list:', error)
       ElMessage.error(t('common.queryFailed'))
     }
+  } finally {
+    if (!disposed && requestId === dialogRequestId) dialogListLoading.value = false
   }
-};
+}
 
-const formatRecommendStatus = (status: number) => {
+const formatRecommendStatus = (status: number | undefined) => {
   if (status === 1) {
     return t('promotion.recommended')
   } else {
@@ -363,7 +399,7 @@ const formatRecommendStatus = (status: number) => {
         </el-table-column>
         <el-table-column :label="t('promotion.recommendStatus')" width="200" align="center">
           <template #default="scope">
-            <el-switch @change="handleRecommendStatusStatusChange(scope.$index, scope.row as SmsHomeNewProduct)" :active-value="1"
+            <el-switch :disabled="operationLoading" @change="handleRecommendStatusChange(scope.row as SmsHomeNewProduct, Number($event))" :active-value="1"
               :inactive-value="0" v-model="scope.row.recommendStatus">
             </el-switch>
           </template>
@@ -376,9 +412,9 @@ const formatRecommendStatus = (status: number) => {
         </el-table-column>
         <el-table-column :label="t('common.operations')" width="180" align="center">
           <template #default="scope">
-            <el-button size="small" type="primary" link @click="handleEditSort(scope.$index, scope.row as SmsHomeNewProduct)">{{ t('promotion.setSort') }}
+            <el-button size="small" type="primary" link @click="handleEditSort(scope.row as SmsHomeNewProduct)">{{ t('promotion.setSort') }}
             </el-button>
-            <el-button size="small" type="primary" link @click="handleDelete(scope.$index, scope.row as SmsHomeNewProduct)">{{ t('common.delete') }}
+            <el-button size="small" type="primary" link :loading="operationLoading" @click="handleDelete(scope.row as SmsHomeNewProduct)">{{ t('common.delete') }}
             </el-button>
           </template>
         </el-table-column>
@@ -389,7 +425,7 @@ const formatRecommendStatus = (status: number) => {
         <el-option v-for="item in operates" :key="item.value" :label="item.label" :value="item.value">
         </el-option>
       </el-select>
-      <el-button style="margin-left: 20px" class="search-button" @click="handleBatchOperate()" type="primary">
+      <el-button style="margin-left: 20px" class="search-button" :loading="operationLoading" @click="handleBatchOperate()" type="primary">
         {{ t('common.confirm') }}
       </el-button>
     </div>
@@ -405,7 +441,7 @@ const formatRecommendStatus = (status: number) => {
           <el-button :icon="Search" @click="handleSelectSearch()"></el-button>
         </template>
       </el-input>
-      <el-table :data="dialogData.list" @selection-change="handleDialogSelectionChange" border>
+      <el-table :data="dialogData.list" @selection-change="handleDialogSelectionChange" v-loading="dialogListLoading" border>
         <el-table-column type="selection" width="60" align="center"></el-table-column>
         <el-table-column :label="t('product.productName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
@@ -427,20 +463,20 @@ const formatRecommendStatus = (status: number) => {
       <template #footer>
         <div>
           <el-button @click="selectDialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleSelectDialogConfirm()">{{ t('common.confirm') }}</el-button>
+          <el-button type="primary" :loading="dialogSubmitLoading" @click="handleSelectDialogConfirm()">{{ t('common.confirm') }}</el-button>
         </div>
       </template>
     </el-dialog>
     <el-dialog v-model="sortDialogVisible" :title="t('promotion.setSort')" width="40%">
       <el-form :model="sortDialogData" label-width="150px">
         <el-form-item :label="t('promotion.sort')">
-          <el-input v-model="sortDialogData.sort" style="width: 200px"></el-input>
+          <el-input v-model.number="sortDialogData.sort" style="width: 200px"></el-input>
         </el-form-item>
       </el-form>
       <template #footer>
         <span>
           <el-button @click="sortDialogVisible = false" size="small">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleUpdateSort" size="small">{{ t('common.confirm') }}</el-button>
+          <el-button type="primary" :loading="sortLoading" @click="handleUpdateSort" size="small">{{ t('common.confirm') }}</el-button>
         </span>
       </template>
     </el-dialog>
