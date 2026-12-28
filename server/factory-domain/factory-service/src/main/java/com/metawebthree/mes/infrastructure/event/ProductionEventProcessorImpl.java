@@ -81,9 +81,9 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     }
 
     private void dispatchEvent(String event, Map<String, Object> eventData) {
-        if (EventType.ORDER_CREATED.name().equals(event)) {
+        if (ProductionEventType.ORDER_CREATED.name().equals(event)) {
             handleOrderCreated(eventData);
-        } else if (EventType.ORDER_CANCELLED.name().equals(event)) {
+        } else if (ProductionEventType.ORDER_CANCELLED.name().equals(event)) {
             handleOrderCancelled(eventData);
         } else {
             log.info("Ignoring production event type: {}", event);
