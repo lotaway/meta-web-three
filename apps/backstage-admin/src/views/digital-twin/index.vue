@@ -279,7 +279,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
 
     <el-row :gutter="20" class="stat-row" v-if="activeTab === 'dashboard'">
       <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.onlineDeviceCount }}</div><div class="stat-label">{{ t('digitalTwinPage.onlineDevices') }}</div></el-card></el-col>
-      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.activeAlertCount }}</div><div class="stat-label">{{ t('digitalTwinPage.activeAlerts') }}</div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.activeAlertCount }}</div><div class="stat-label">{{ t('digitalTwinPage.createAlert') }}</div></el-card></el-col>
       <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ (stats.averageEfficiency * 100).toFixed(1) }}%</div><div class="stat-label">{{ t('digitalTwinPage.averageEfficiency') }}</div></el-card></el-col>
     </el-row>
 
@@ -315,9 +315,9 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane :label="t('digitalTwinPage.workshops')" name="workshops">
+      <el-tab-pane :label="t('digitalTwinPage.createWorkshop')" name="workshops">
         <div class="section-toolbar">
-          <el-button type="primary" @click="workshopDialog = true">{{ t('digitalTwinPage.workshops') }}</el-button>
+          <el-button type="primary" @click="workshopDialog = true">{{ t('digitalTwinPage.createWorkshop') }}</el-button>
         </div>
         <el-table :data="workshops" border stripe>
           <el-table-column prop="workshopCode" :label="t('digitalTwinPage.code')" width="130" />
@@ -326,9 +326,9 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane :label="t('digitalTwinPage.productionLines')" name="lines">
+      <el-tab-pane :label="t('digitalTwinPage.createProductionLine')" name="lines">
         <div class="section-toolbar">
-          <el-button type="primary" @click="lineDialog = true">{{ t('digitalTwinPage.productionLines') }}</el-button>
+          <el-button type="primary" @click="lineDialog = true">{{ t('digitalTwinPage.createProductionLine') }}</el-button>
         </div>
         <el-table :data="lines" border stripe>
           <el-table-column prop="lineCode" :label="t('digitalTwinPage.code')" width="130" />
@@ -338,7 +338,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane label="Active Alerts" name="alerts">
+      <el-tab-pane :label="t('digitalTwinPage.activeAlerts')" name="alerts">
         <div class="section-toolbar">
           <el-button type="primary" @click="alertDialog = true">{{ t('digitalTwinPage.create') }}</el-button>
         </div>
@@ -413,7 +413,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="workshopDialog"  :title="t('digitalTwinPage.workshops')" width="450px">
+    <el-dialog v-model="workshopDialog"  :title="t('digitalTwinPage.createWorkshop')" width="450px">
       <el-form :model="workshopForm" label-width="140px">
         <el-form-item :label="t('digitalTwinPage.workshopCode')"><el-input v-model="workshopForm.workshopCode" /></el-form-item>
         <el-form-item :label="t('digitalTwinPage.workshopName')"><el-input v-model="workshopForm.workshopName" /></el-form-item>
@@ -425,7 +425,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="lineDialog"  :title="t('digitalTwinPage.productionLines')" width="450px">
+    <el-dialog v-model="lineDialog"  :title="t('digitalTwinPage.createProductionLine')" width="450px">
       <el-form :model="lineForm" label-width="140px">
         <el-form-item :label="t('digitalTwinPage.lineCode')"><el-input v-model="lineForm.lineCode" /></el-form-item>
         <el-form-item :label="t('digitalTwinPage.lineName')"><el-input v-model="lineForm.lineName" /></el-form-item>
@@ -438,7 +438,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="alertDialog"  :title="t('digitalTwinPage.activeAlerts')" width="450px">
+    <el-dialog v-model="alertDialog"  :title="t('digitalTwinPage.createAlert')" width="450px">
       <el-form :model="alertForm" label-width="140px">
         <el-form-item :label="t('digitalTwinPage.deviceCode')"><el-input v-model="alertForm.deviceCode" /></el-form-item>
         <el-form-item :label="t('digitalTwinPage.workshopId')"><el-input v-model="alertForm.workshopId" /></el-form-item>
@@ -480,7 +480,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
           </el-form-item></el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :xs="24" :sm="12" :md="8"><el-form-item label="Operator">
+          <el-col :xs="24" :sm="12" :md="8"><el-form-item :label="t('digitalTwinPage.operator')">
             <el-select v-model="ruleForm.operator" style="width:100%">
               <el-option label=">" value="GT" /><el-option label=">=" value="GE" />
               <el-option label="=" value="EQ" /><el-option label="<" value="LT" />
@@ -497,7 +497,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
               <el-option :label="t('digitalTwinPage.error')" value="ERROR" /><el-option :label="t('digitalTwinPage.critical')" value="CRITICAL" />
             </el-select>
           </el-form-item></el-col>
-          <el-col :xs="24" :md="12"><el-form-item label="Alert Type">
+          <el-col :xs="24" :md="12"><el-form-item :label="t('digitalTwinPage.alertType')">
             <el-select v-model="ruleForm.alertType" style="width:100%">
               <el-option :label="t('digitalTwinPage.production')" value="PRODUCTION" /><el-option :label="t('digitalTwinPage.quality')" value="QUALITY" />
               <el-option :label="t('digitalTwinPage.equipment')" value="EQUIPMENT" /><el-option :label="t('digitalTwinPage.safety')" value="SAFETY" />
