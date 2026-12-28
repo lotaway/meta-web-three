@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { type FormInstance, type FormRules } from 'element-plus'
@@ -14,6 +14,15 @@ const loading = ref(false)
 const sendingCode = ref(false)
 const countdown = ref(0)
 const captcha = ref<CaptchaChallenge | null>(null)
+let disposed = false
+let captchaRequestId = 0
+let countdownTimer: number | undefined
+
+onBeforeUnmount(() => {
+  disposed = true
+  captchaRequestId += 1
+  if (countdownTimer !== undefined) window.clearInterval(countdownTimer)
+})
 
 const registerForm = reactive({
   name: '',
@@ -25,72 +34,77 @@ const registerForm = reactive({
   emailCode: '',
 })
 
-const emailRule = { required: true, trigger: 'blur', message: '请输入公司邮箱' }
-const registerRules = reactive<FormRules<typeof registerForm>>({
+const registerRules = computed<FormRules<typeof registerForm>>(() => ({
   name: [
-    { required: true, trigger: 'blur', message: '请输入姓名' },
-    { min: 2, max: 128, trigger: 'blur', message: '姓名长度在 2 到 128 个字符之间' },
+    { required: true, trigger: 'blur', message: t('register.nameRequired') },
+    { min: 2, max: 128, trigger: 'blur', message: t('register.nameLength') },
   ],
   email: [
-    emailRule,
-    { type: 'email', trigger: 'blur', message: '邮箱格式不正确' },
+    { required: true, trigger: 'blur', message: t('register.emailRequired') },
+    { type: 'email', trigger: 'blur', message: t('register.emailInvalid') },
   ],
   phone: [
-    { pattern: /^[0-9+\-\s]{6,32}$/, trigger: 'blur', message: '手机号格式不正确' },
+    { pattern: /^[0-9+\-\s]{6,32}$/, trigger: 'blur', message: t('register.phoneInvalid') },
   ],
   description: [
-    { max: 1000, trigger: 'blur', message: '简介不能超过 1000 个字符' },
+    { max: 1000, trigger: 'blur', message: t('register.descriptionTooLong') },
   ],
   captchaAnswer: [
-    { required: true, trigger: 'blur', message: '请输入图形验证码' },
-    { max: 8, trigger: 'blur', message: '验证码不能超过 8 个字符' },
+    { required: true, trigger: 'blur', message: t('register.captchaRequired') },
+    { max: 8, trigger: 'blur', message: t('register.captchaTooLong') },
   ],
   emailCode: [
-    { required: true, trigger: 'blur', message: '请输入邮箱验证码' },
-    { len: 6, trigger: 'blur', message: '邮箱验证码为 6 位数字' },
+    { required: true, trigger: 'blur', message: t('register.emailCodeRequired') },
+    { len: 6, trigger: 'blur', message: t('register.emailCodeLength') },
   ],
-})
+}))
 
 onMounted(() => {
   refreshCaptcha()
 })
 
 async function refreshCaptcha() {
+  const requestId = ++captchaRequestId
   try {
     const res = await generateCaptchaAPI()
+    if (disposed || requestId !== captchaRequestId) return
     captcha.value = res.data
     registerForm.captchaToken = res.data.token
     registerForm.captchaAnswer = ''
-  } catch (e) {
-    // Interceptor already showed the error
-    console.error(e)
+  } catch (error: unknown) {
+    if (!disposed && requestId === captchaRequestId) console.error('Failed to refresh registration captcha:', error)
   }
 }
 
 function startCountdown() {
+  if (countdownTimer !== undefined) window.clearInterval(countdownTimer)
   countdown.value = 60
-  const timer = window.setInterval(() => {
+  countdownTimer = window.setInterval(() => {
     countdown.value -= 1
-    if (countdown.value <= 0) {
-      window.clearInterval(timer)
+    if (countdown.value <= 0 && countdownTimer !== undefined) {
+      window.clearInterval(countdownTimer)
+      countdownTimer = undefined
     }
   }, 1000)
 }
 
 async function sendVerificationCode() {
-  if (!registerForm.email) {
-    ElMessage.warning(t('register.enterEmail'))
+  if (sendingCode.value || countdown.value > 0 || !registerFormRef.value) return
+  try {
+    await registerFormRef.value.validateField('email')
+  } catch {
     return
   }
   sendingCode.value = true
   try {
     await sendVerificationCodeAPI(registerForm.email.trim())
+    if (disposed) return
     ElMessage.success(t('register.codeSent'))
     startCountdown()
-  } catch (e) {
-    console.error(e)
+  } catch (error: unknown) {
+    if (!disposed) console.error('Failed to send developer registration code:', error)
   } finally {
-    sendingCode.value = false
+    if (!disposed) sendingCode.value = false
   }
 }
 
@@ -113,20 +127,23 @@ async function submitRegistration() {
 }
 
 async function handleRegister() {
-  registerFormRef.value!.validate(async (valid) => {
-    if (!valid) {
-      return
+  if (loading.value || !registerFormRef.value) return
+  try {
+    await registerFormRef.value.validate()
+  } catch {
+    return
+  }
+  loading.value = true
+  try {
+    await submitRegistration()
+  } catch (error: unknown) {
+    if (!disposed) {
+      void refreshCaptcha()
+      console.error('Failed to submit developer registration:', error)
     }
-    loading.value = true
-    try {
-      await submitRegistration()
-    } catch (e) {
-      refreshCaptcha()
-      console.error(e)
-    } finally {
-      loading.value = false
-    }
-  })
+  } finally {
+    if (!disposed) loading.value = false
+  }
 }
 </script>
 
@@ -138,25 +155,25 @@ async function handleRegister() {
       </template>
       <el-form :model="registerForm" :rules="registerRules" ref="registerFormRef" label-position="left">
         <el-form-item prop="name">
-          <el-input name="name" v-model="registerForm.name" placeholder="姓名 / 联系人" />
+          <el-input name="name" v-model="registerForm.name"  :placeholder="t('register.namePlaceholder')" />
         </el-form-item>
         <el-form-item prop="email">
-          <el-input name="email" v-model="registerForm.email" placeholder="公司邮箱" />
+          <el-input name="email" v-model="registerForm.email"  :placeholder="t('register.emailPlaceholder')" />
         </el-form-item>
         <el-form-item prop="phone">
-          <el-input name="phone" v-model="registerForm.phone" placeholder="联系电话（选填）" />
+          <el-input name="phone" v-model="registerForm.phone"  :placeholder="t('register.phonePlaceholder')" />
         </el-form-item>
         <el-form-item prop="description">
-          <el-input name="description" type="textarea" :rows="2" v-model="registerForm.description" placeholder="开发者简介（选填）" />
+          <el-input name="description" type="textarea" :rows="2" v-model="registerForm.description"  :placeholder="t('register.descriptionPlaceholder')" />
         </el-form-item>
         <el-form-item prop="captchaAnswer">
-          <el-input name="captchaAnswer" v-model="registerForm.captchaAnswer" placeholder="图形验证码" @keyup.enter="handleRegister">
+          <el-input name="captchaAnswer" v-model="registerForm.captchaAnswer"  :placeholder="t('register.captchaPlaceholder')" @keyup.enter="handleRegister">
             <template #append>
               <img
                 v-if="captcha"
                 class="captcha-image"
                 :src="captcha.image"
-                alt="captcha"
+                 :alt="t('register.captchaImageAlt')"
                 :title="t('common.clickRefresh')"
                 @click="refreshCaptcha"
               />
@@ -164,7 +181,7 @@ async function handleRegister() {
           </el-input>
         </el-form-item>
         <el-form-item prop="emailCode">
-          <el-input name="emailCode" v-model="registerForm.emailCode" placeholder="邮箱验证码" @keyup.enter="handleRegister">
+          <el-input name="emailCode" v-model="registerForm.emailCode"  :placeholder="t('register.emailCodePlaceholder')" @keyup.enter="handleRegister">
             <template #append>
               <el-button :loading="sendingCode" :disabled="countdown > 0" @click="sendVerificationCode">
                 {{ countdown > 0 ? `${countdown}s` : t('common.getCode') }}
@@ -174,9 +191,9 @@ async function handleRegister() {
         </el-form-item>
         <el-form-item>
           <el-button style="width: 45%" type="primary" :loading="loading" @click="handleRegister">
-            提交注册
+            {{ t('register.submit') }}
           </el-button>
-          <el-button style="width: 30%" @click="router.push({ path: '/login' })">返回登录</el-button>
+          <el-button style="width: 30%" @click="router.push({ path: '/login' })">{{ t('register.backToLogin') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
