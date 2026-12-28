@@ -141,7 +141,7 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="splitDialogVisible" :title="t('mes.workOrder.split')" width="400px">
+    <el-dialog v-model="splitDialogVisible" :title="t('mes.workOrder.split')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="splitForm" label-width="100px">
         <el-form-item :label="t('mes.workOrder.splitType')">
           <el-select v-model="splitForm.splitType">
@@ -160,7 +160,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="cancelDialogVisible" :title="t('mes.workOrder.cancelAction')" width="400px">
+    <el-dialog v-model="cancelDialogVisible" :title="t('mes.workOrder.cancelAction')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="cancelForm" label-width="100px">
         <el-form-item :label="t('mes.workOrder.cancelReason')">
           <el-input
@@ -391,5 +391,25 @@ onBeforeUnmount(() => {
   margin-bottom: 15px;
   font-size: 16px;
   color: #303133;
+}
+@media (max-width: 767px) {
+  .detail-content {
+    padding: 12px;
+  }
+  .card-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .action-buttons .el-button {
+    margin: 0;
+  }
+  :deep(.el-descriptions__body .el-descriptions__table) {
+    table-layout: fixed;
+  }
 }
 </style>
