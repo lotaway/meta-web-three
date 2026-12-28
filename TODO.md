@@ -31,7 +31,7 @@
  `JwtUtil` 启动时校验 HS512 key 至少 64 UTF-8 bytes，签名和校验统一使用 UTF-8，避免短密钥延迟到请求时才失败。 继续审计宽组件扫描路径时发现 `LogQueryController` 虽由自动配置方法提供 missing-bean 回退，但类自身缺少该条件；已补充 class-level `@ConditionalOnMissingBean`，防止服务自定义控制器时被扫描出默认实现。
     - 删除旧 `WebConfig`/`SecurityInterceptor`：它们会全局拦截 URL 中包含 `/config` 的请求，误伤 `/configuration` 等合法业务路由。
     - `JwtUtil`、`UserJwtUtil`、`PageConfigVO` 已由安全自动配置显式导入，移除其 stereotype，避免宽扫描重复注册；未使用的 `ProjectAuthorVO` 移除 stereotype。
-    - `LoggerAop` 与 `LogMethodAspect` 改由独立自动配置和默认关闭开关注册；mall-trade 因使用 `@LogMethod` 显式启用 `method-logging`。另修复默认记录方法参数/返回值的敏感数据风险：两者现在默认关闭，controller logging 只记录方法、耗时和异常类型。
+    - `LoggerAop` 与 `LogMethodAspect` 改由独立自动配置和默认关闭开关注册；mall-trade 因使用 `@LogMethod` 显式启用 `method-logging`。另修复默认记录方法参数/返回值的敏感数据风险：两者现在默认关闭，controller logging 只记录方法、耗时和异常类型。OperationLogAspect 同步遵循 `param=false` 默认值，不再无条件持久化所有请求参数，失败记录只保存异常类型，并从 Authentication principal/details 提取数值用户 ID。
     - `RocksDBManager` 将 RocksDB native library 加载从静态初始化移至启用后的 `init()`，避免仅加载类时触发 native 初始化。
     - 修复 `common/pom.xml` 中 8 处把字面量 `\\n` 写入 XML 的格式错误，恢复为合法换行。
     - 本轮扫描又发现 `ServiceGovernanceAutoConfiguration` 使用 `matchIfMissing=true`，会在所有引用 common 的服务默认创建 Resilience4j Registry、Aspect、HealthIndicator 和治理 Controller；现已改为 `meta.common.features.service-governance.enabled=true` 才启用，并限制治理 Controller 只在 Servlet 服务注册；补充 Controller 自身的 classpath/property 条件，防止宽组件扫描绕过 feature 开关，并增加宽扫描默认关闭测试。
