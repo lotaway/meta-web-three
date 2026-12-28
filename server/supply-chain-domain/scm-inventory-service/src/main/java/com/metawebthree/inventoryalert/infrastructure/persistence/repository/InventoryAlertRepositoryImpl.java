@@ -57,6 +57,16 @@ public class InventoryAlertRepositoryImpl implements InventoryAlertRepository {
     }
 
     @Override
+    public List<InventoryAlertDO> findPage(long offset, int pageSize, Long productId, String productName, Integer alertStatus, Integer alertLevel) {
+        return alertMapper.selectPage(offset, pageSize, productId, productName, alertStatus, alertLevel);
+    }
+
+    @Override
+    public long count(Long productId, String productName, Integer alertStatus, Integer alertLevel) {
+        return alertMapper.count(productId, productName, alertStatus, alertLevel);
+    }
+
+    @Override
     public boolean updateStatus(Long id, Integer status) {
         return alertMapper.updateStatus(id, status) > 0;
     }
