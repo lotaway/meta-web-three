@@ -1,11 +1,11 @@
 import React from 'react'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
-import { IconSymbol } from '@/components/ui/IconSymbol'
+import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 
 interface ProfileMenuCellProps {
-  icon: string
+  icon: IconSymbolName
   title: string
   color: string
   onPress?: () => void
@@ -19,7 +19,7 @@ export default function ProfileMenuCell({ icon, title, color, onPress, showBorde
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={title} style={[styles.menuCell, showBorder && styles.bottomBorder]} onPress={onPress}>
       <View style={styles.menuLeft}>
-        <IconSymbol name={icon as any} size={20} color={color} />
+        <IconSymbol name={icon} size={20} color={color} />
         <Text style={[styles.menuTitle, { color: colors.fontColorDark }]}>{title}</Text>
         {badge != null && badge > 0 && (
           <View style={styles.badge}>
