@@ -44,13 +44,6 @@ public class DeviceCommandRepositoryImpl implements DeviceCommandRepository {
     }
 
     @Override
-    public List<DeviceCommand> findByStatus(CommandStatus status) {
-        LambdaQueryWrapper<ScadaDeviceCommandDO> w = new LambdaQueryWrapper<>();
-        w.eq(ScadaDeviceCommandDO::getStatus, status.name());
-        return mapper.selectList(w).stream().map(this::toEntity).collect(Collectors.toList());
-    }
-
-    @Override
     public List<DeviceCommand> findByEquipmentCodeAndStatus(String equipmentCode, CommandStatus status) {
         LambdaQueryWrapper<ScadaDeviceCommandDO> w = new LambdaQueryWrapper<>();
         w.eq(ScadaDeviceCommandDO::getEquipmentCode, equipmentCode)
@@ -106,11 +99,6 @@ public class DeviceCommandRepositoryImpl implements DeviceCommandRepository {
             .set(ScadaDeviceCommandDO::getExecutedAt, data.getExecutedAt())
             .set(ScadaDeviceCommandDO::getResultMessage, data.getResultMessage());
         return mapper.update(null, update) > 0;
-    }
-
-    @Override
-    public void deleteById(Long id) {
-        mapper.deleteById(id);
     }
 
     private DeviceCommand toEntity(ScadaDeviceCommandDO doObj) {
