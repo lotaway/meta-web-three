@@ -127,6 +127,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import type { FormInstance } from 'element-plus'
 import {
   getInventoryAlertListAPI,
@@ -136,6 +137,7 @@ import {
   type InventoryAlert
 } from '@/apis/inventoryAlert'
 
+const { t } = useI18n()
 const queryParams = reactive({
   status: undefined as number | undefined,
   alertLevel: undefined as number | undefined
@@ -190,7 +192,7 @@ const loadAlertList = async () => {
     alertList.value = response.data?.list || []
     updateStats(alertList.value)
   } catch (error) {
-    ElMessage.error('Failed to load alerts')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -200,7 +202,7 @@ const handleQuery = async () => {
     alertList.value = response.data?.list || []
     updateStats(alertList.value)
   } catch (error) {
-    ElMessage.error('Failed to load alerts')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -216,7 +218,7 @@ const loadHighPriority = async () => {
     alertList.value = response.data || []
     updateStats(alertList.value)
   } catch (error) {
-    ElMessage.error('Failed to load high priority alerts')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -229,11 +231,11 @@ const handleResolve = (row: InventoryAlert) => {
 const submitResolve = async () => {
   try {
     await resolveInventoryAlertAPI(resolveForm.alertId, resolveForm.remark)
-    ElMessage.success('Alert resolved successfully')
+    ElMessage.success(t('message.operationSuccess'))
     resolveDialogVisible.value = false
     loadAlertList()
   } catch (error) {
-    ElMessage.error('Failed to resolve alert')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -245,7 +247,7 @@ const handleIgnore = async (row: InventoryAlert) => {
       type: 'warning'
     })
     await ignoreInventoryAlertAPI(row.id)
-    ElMessage.success('Alert ignored')
+    ElMessage.success(t('message.operationSuccess'))
     loadAlertList()
   } catch {
 
