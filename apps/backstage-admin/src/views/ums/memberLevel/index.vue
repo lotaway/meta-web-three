@@ -230,14 +230,15 @@ const handleSubmit = async () => {
     ElMessage.warning(t('message.operationFailed'))
     return
   }
-  if (isEdit.value && (typeof form.id !== 'number' || !Number.isSafeInteger(form.id) || form.id <= 0)) {
-    ElMessage.warning(t('message.operationFailed'))
-    return
-  }
   submitLoading.value = true
   try {
     if (isEdit.value) {
-      await updateMemberLevelAPI(form.id as number, form)
+      const id = form.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+        ElMessage.warning(t('message.operationFailed'))
+        return
+      }
+      await updateMemberLevelAPI(id, form)
       ElMessage.success(t('common.updateSuccess'))
     } else {
       await createMemberLevelAPI(form)
