@@ -36,9 +36,14 @@ interface CheckoutItemParam {
 
 type CartHook = ReturnType<typeof useCart>;
 type CartItemFromHook = CartHook['items'][number];
+type CartItemWithId = CartItemFromHook & { id: number };
 type AppColors = typeof Colors.light;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type SetChecked = React.Dispatch<React.SetStateAction<Set<number>>>;
+
+function hasPersistedCartItemId(item: CartItemFromHook): item is CartItemWithId {
+  return typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0
+}
 
 function toggleChecked(itemId: number, checkedItems: Set<number>, setCheckedItems: SetChecked) {
   const next = new Set(checkedItems);
@@ -52,7 +57,7 @@ function toggleAllChecked(cartItems: CartItemFromHook[], checkedItems: Set<numbe
   if (checkedItems.size === cartItems.length) {
     setCheckedItems(new Set());
   } else {
-    setCheckedItems(new Set(cartItems.map((item) => item.id).filter((id): id is number => id != null)));
+    setCheckedItems(new Set(cartItems.filter(hasPersistedCartItemId).map((item) => item.id)));
   }
 }
 
@@ -79,13 +84,13 @@ async function changeItemQuantity(id: number, delta: number, cartItems: CartItem
 }
 
 function buildShoppingCartItems(cartItems: CartItemFromHook[], checkedItems: Set<number>, t: Translate): ShoppingCartItem[] {
-  return cartItems.map((item) => ({
-    id: item.id ?? 0,
+  return cartItems.filter(hasPersistedCartItemId).map((item) => ({
+    id: item.id,
     productName: item.productName || t('cart.product_default_name'),
     productPic: item.productPic || '',
     price: Number(item.price || 0),
     quantity: item.quantity ?? 0,
-    checked: item.id != null && checkedItems.has(item.id),
+    checked: checkedItems.has(item.id),
     spDataStr: item.productAttr || '',
   }));
 }
