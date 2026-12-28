@@ -4,7 +4,7 @@ import { ComponentProps } from 'react';
 import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
 
 type IconMapping = Record<SymbolViewProps['name'], ComponentProps<typeof MaterialIcons>['name']>;
-type IconSymbolName = keyof typeof MAPPING;
+export type IconSymbolName = keyof typeof MAPPING;
 
 const MAPPING = {
   'house.fill': 'home',
@@ -15,6 +15,9 @@ const MAPPING = {
   'arrow.down.circle.fill': 'arrow-downward',
   'clock.arrow.circlepath': 'history',
   ticket: 'confirmation-number',
+  'message.fill': 'chat',
+  'wallet.pass': 'account-balance-wallet',
+  creditcard: 'credit-card',
 } as IconMapping;
 
 export function IconSymbol({
