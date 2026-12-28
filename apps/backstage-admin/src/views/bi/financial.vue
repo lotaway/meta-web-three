@@ -25,6 +25,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { getFinancialSummary } from '@/apis/bi'
 import type { FinancialSummary } from '@/apis/bi'
 
@@ -55,7 +56,7 @@ async function loadData() {
       netProfit: d.netProfit || 0,
       orderCount: d.orderCount || 0,
     }
-  } catch (e) { console.error(e); ElMessage.error('Failed to load financial data') }
+  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
   loading.value = false
 }
 
