@@ -49,8 +49,8 @@ async function loadCategoryListData(id: RouteId, setCateList: SetCateList) {
   try {
     const parentId = id ? Math.floor(Number(id) / 100) * 100 : 0;
     const response = await categoryApi.viewChildren({ parentId });
-    if (response.data) setCateList(response.data.map(item => ({
-      id: item.id ?? 0,
+    setCateList(withRequiredIds(response.data).map(item => ({
+      id: item.id,
       name: item.name ?? '',
       icon: item.icon ?? undefined,
       parentId: item.parentId ?? 0
