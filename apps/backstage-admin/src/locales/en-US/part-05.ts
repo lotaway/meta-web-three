@@ -407,7 +407,7 @@ export default {
     conclusionMinorDefect: 'Minor Defect',
     conclusionMajorDefect: 'Major Defect',
     enterInspector: 'Enter inspector name',
-    expectedQuantity: 'Expected Quantity',
+
 
   },
   dom: {
