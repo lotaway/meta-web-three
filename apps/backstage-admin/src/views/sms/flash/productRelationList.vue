@@ -9,22 +9,14 @@ import type { PmsProduct, ProductQueryParam } from '@/types/product'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Get route
 const route = useRoute()
-
-// Flash sale product relation list data
 const listQuery = ref<FlashProductQueryParam>({
   pageNum: 1,
   pageSize: 10
 })
-// Flash sale product list data
 const list = ref<SmsFlashPromotionProductRelation[]>([])
-// Total count
 const total = ref<number>(0)
-// Loading state
 const listLoading = ref(false)
-// Get list data
 const getList = async () => {
   listLoading.value = true
   try {
@@ -37,20 +29,13 @@ const getList = async () => {
     console.error('Failed to load flash products:', error)
   }
 }
-
-// Fetch data on mount
 onMounted(() => {
   listQuery.value.flashPromotionId = Number(route.query.flashPromotionId)
   listQuery.value.flashPromotionSessionId = Number(route.query.flashPromotionSessionId)
   getList()
 })
-
-// Flash sale product relation edit dialog visibility
 const editDialogVisible = ref(false)
-// Current flash sale product relation
 const flashProductRelation = ref<SmsFlashPromotionProductRelation>()
-
-// Dialog data
 const dialogData = ref<{
   list: PmsProduct[]
   total: number
@@ -66,35 +51,24 @@ const dialogData = ref<{
     pageSize: 5
   }
 })
-// Select-product dialog visibility
 const selectDialogVisible = ref(false)
-
-// Page size change
 const handleSizeChange = (val: number) => {
   listQuery.value.pageNum = 1
   listQuery.value.pageSize = val
   getList()
 }
-
-// Current page change
 const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
-
-// Select product
 const handleSelectProduct = () => {
   selectDialogVisible.value = true
   getDialogList()
 }
-
-// Update flash sale product
 const handleUpdate = (index: number, row: SmsFlashPromotionProductRelation) => {
   editDialogVisible.value = true
   flashProductRelation.value = Object.assign({}, row)
 }
-
-// Delete flash sale product
 const handleDelete = async (index: number, row: SmsFlashPromotionProductRelation) => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteProduct'), t('dialog.title'), {
@@ -111,31 +85,21 @@ const handleDelete = async (index: number, row: SmsFlashPromotionProductRelation
     }
   }
 }
-
-// Selection search
 const handleSelectSearch = () => {
   getDialogList()
 }
-
-// Dialog page size change
 const handleDialogSizeChange = (val: number) => {
   dialogData.value.listQuery.pageNum = 1
   dialogData.value.listQuery.pageSize = val
   getDialogList()
 }
-
-// Dialog current page change
 const handleDialogCurrentChange = (val: number) => {
   dialogData.value.listQuery.pageNum = val
   getDialogList()
 }
-
-// Dialog selected items change
 const handleDialogSelectionChange = (val: PmsProduct[]) => {
   dialogData.value.multipleSelection = val
 }
-
-// Selection dialog confirmation
 const buildSelectProducts = () => dialogData.value.multipleSelection.map(item => ({
   productId: item.id!,
   flashPromotionId: listQuery.value.flashPromotionId!,
@@ -166,8 +130,6 @@ const handleSelectDialogConfirm = async () => {
     }
   }
 }
-
-// Edit dialog confirmation
 const handleEditDialogConfirm = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
@@ -185,8 +147,6 @@ const handleEditDialogConfirm = async () => {
     }
   }
 }
-
-// Get dialog product list data
 const getDialogList = async () => {
   try {
     const res = await getProductListAPI(dialogData.value.listQuery)
