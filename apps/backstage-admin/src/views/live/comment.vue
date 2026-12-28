@@ -33,7 +33,7 @@ const getRooms = async () => {
     const response = await getLiveRoomListAPI({ pageNum: 1, pageSize: 100 })
     rooms.value = response.data.data || []
   } catch (error) {
-    ElMessage.error('Failed to load rooms')
+    ElMessage.error(t('liveMessages.loadRoomsFailed'))
   }
 }
 
@@ -47,7 +47,7 @@ const handleSearch = async () => {
     const response = await getLiveCommentsByRoomAPI(roomId.value)
     comments.value = response.data || []
   } catch (error) {
-    ElMessage.error('Failed to load comments')
+    ElMessage.error(t('liveMessages.loadCommentsFailed'))
   } finally {
     loading.value = false
   }
@@ -67,11 +67,11 @@ const handleSubmit = async () => {
   dialogLoading.value = true
   try {
     await postCommentAPI(formData.value)
-    ElMessage.success('Comment posted successfully')
+    ElMessage.success(t('liveMessages.postCommentSuccess'))
     dialogVisible.value = false
     handleSearch()
   } catch (error) {
-    ElMessage.error('Failed to post comment')
+    ElMessage.error(t('liveMessages.postCommentFailed'))
   } finally {
     dialogLoading.value = false
   }
