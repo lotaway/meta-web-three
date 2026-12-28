@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type ReactNode } from 'react';
+import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { categoryApi } from '@/api/generated';
 import type { ProductCategory } from '@/src/generated/api/models/ProductCategory';
 
@@ -36,36 +36,53 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
   const [primaryCategories, setPrimaryCategories] = useState<CategoryVM[]>([]);
   const [secondaryCategories, setSecondaryCategories] = useState<CategoryVM[]>([]);
   const [selectedMainCategoryId, setSelectedMainCategoryId] = useState<number | null>(null);
+  const requestIdRef = useRef(0)
 
-  const fetchChildren = async (parentId: number) => {
+  const fetchChildren = useCallback(async (parentId: number) => {
     const response = await categoryApi.viewChildren({ parentId });
     return (response.data ?? []).map(toCategoryVM).filter((item): item is CategoryVM => item !== null);
-  };
+  }, [])
 
   const onMainCategorySelect = (categoryId: number) => {
     setSelectedMainCategoryId(categoryId);
-    fetchChildren(categoryId).then(setSecondaryCategories).catch(() => setSecondaryCategories([]));
+    const requestId = ++requestIdRef.current
+    void fetchChildren(categoryId)
+      .then(categories => {
+        if (requestId === requestIdRef.current) setSecondaryCategories(categories)
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current) setSecondaryCategories([])
+      });
   };
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current
     const init = async () => {
       try {
-        const root = await fetchChildren(rootCategoryId);
-        setPrimaryCategories(root);
-        if (root.length > 0) {
-          const firstId = root[0].id;
-          setSelectedMainCategoryId(firstId);
-          const second = await fetchChildren(firstId);
-          setSecondaryCategories(second);
+        const root = await fetchChildren(rootCategoryId)
+        if (requestId !== requestIdRef.current) return
+        setPrimaryCategories(root)
+        if (root.length === 0) {
+          setSelectedMainCategoryId(null)
+          setSecondaryCategories([])
+          return
         }
+        const firstId = root[0].id
+        setSelectedMainCategoryId(firstId)
+        const second = await fetchChildren(firstId)
+        if (requestId === requestIdRef.current) setSecondaryCategories(second)
       } catch {
-        setPrimaryCategories([]);
-        setSecondaryCategories([]);
-        setSelectedMainCategoryId(null);
+        if (requestId !== requestIdRef.current) return
+        setPrimaryCategories([])
+        setSecondaryCategories([])
+        setSelectedMainCategoryId(null)
       }
-    };
-    init();
-  }, [rootCategoryId]);
+    }
+    void init()
+    return () => {
+      requestIdRef.current += 1
+    }
+  }, [fetchChildren, rootCategoryId])
 
   return <>{children({ primaryCategories, secondaryCategories, selectedMainCategoryId, onMainCategorySelect })}</>;
 }
