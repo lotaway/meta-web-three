@@ -94,6 +94,7 @@ export function useCart(): UseCartResult {
   const updateQuantity = useCallback(async (id: number, quantity: number) => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
+    if (!isCurrentUser()) return 0
     setLoading(true)
     setError(null)
     try {
@@ -116,6 +117,7 @@ export function useCart(): UseCartResult {
   const removeItems = useCallback(async (ids: number[]) => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
+    if (!isCurrentUser()) return 0
     setLoading(true)
     setError(null)
     try {
@@ -137,6 +139,7 @@ export function useCart(): UseCartResult {
   const clearCart = useCallback(async () => {
     const currentUserId = requireUserId(userId)
     const isCurrentUser = () => currentUserIdRef.current === currentUserId
+    if (!isCurrentUser()) return 0
     setLoading(true)
     setError(null)
     try {
