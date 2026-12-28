@@ -158,14 +158,14 @@ async function loadSalesTrendRow() {
         orderCount: trend.orderCounts[i] || 0,
       }))
     }
-  } catch (e) { console.error('Failed to load sales trend', e); ElMessage.error('Failed to load sales trend') }
+  } catch (e) { console.error('Failed to load sales trend', e); ElMessage.error(t('message.operationFailed')) }
 }
 
 async function loadCategoryData() {
   try {
     const catRes = await getCategoryDistribution(dateRange.value[0]!, dateRange.value[1]!)
     categoryList.value = catRes.data || []
-  } catch (e) { console.error('Failed to load category distribution', e); ElMessage.error('Failed to load category distribution') }
+  } catch (e) { console.error('Failed to load category distribution', e); ElMessage.error(t('message.operationFailed')) }
 }
 
 async function loadRegionData() {
@@ -179,7 +179,7 @@ async function loadRegionData() {
         orderCount: (row.count as number) || (row.orderCount as number) || 0,
       }))
     }
-  } catch (e) { console.error('Failed to load regional comparison', e); ElMessage.error('Failed to load regional comparison') }
+  } catch (e) { console.error('Failed to load regional comparison', e); ElMessage.error(t('message.operationFailed')) }
 }
 
 async function loadFinancialData() {
@@ -193,14 +193,14 @@ async function loadFinancialData() {
       netProfit: d.netProfit || 0,
       orderCount: d.orderCount || 0,
     }
-  } catch (e) { console.error('Failed to load financial data', e); ElMessage.error('Failed to load financial data') }
+  } catch (e) { console.error('Failed to load financial data', e); ElMessage.error(t('message.operationFailed')) }
 }
 
 async function loadInventoryData() {
   try {
     const res = await getSafetyStockAlerts()
     safetyAlerts.value = res.data || []
-  } catch (e) { console.error('Failed to load inventory data', e); ElMessage.error('Failed to load inventory data') }
+  } catch (e) { console.error('Failed to load inventory data', e); ElMessage.error(t('message.operationFailed')) }
 }
 
 async function loadProductionData() {
@@ -213,7 +213,7 @@ async function loadProductionData() {
       yieldRate: p.yieldRate ?? 0,
       dailyData: p.dailyData || [],
     }
-  } catch (e) { console.error('Failed to load production data', e); ElMessage.error('Failed to load production data') }
+  } catch (e) { console.error('Failed to load production data', e); ElMessage.error(t('message.operationFailed')) }
 }
 
 async function loadAll() {
