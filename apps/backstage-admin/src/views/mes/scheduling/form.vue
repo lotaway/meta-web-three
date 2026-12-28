@@ -77,7 +77,7 @@ import { ElMessage } from 'element-plus'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
-import { createScheduleOrderAPI, getScheduleOrderByIdAPI, type CreateOrderRequest, type ScheduleOrder, type SchedulePriority } from '@/apis/scheduling'
+import { createScheduleOrderAPI, getScheduleOrderByIdAPI, type CreateOrderRequest, type ScheduleOrder } from '@/apis/scheduling'
 
 const { t } = useI18n()
 const router = useRouter()
