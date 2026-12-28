@@ -34,6 +34,7 @@ const defaultProductAttr: PmsProductAttribute = {
 }
 const productAttr = ref(Object.assign({}, defaultProductAttr))
 const productAttrCateList = ref<PmsProductAttributeCategory[]>([])
+const validProductAttrCateList = computed(() => productAttrCateList.value.filter(item => typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0))
 const inputListFormat = computed({
   get() {
     return productAttr.value.inputList ? productAttr.value.inputList.replace(/,/g, '\n') : ''
@@ -115,7 +116,7 @@ const resetForm = () => {
       </el-form-item>
       <el-form-item :label="t('product.productType')">
         <el-select v-model="productAttr.productAttributeCategoryId" :placeholder="t('common.selectPlaceholder')">
-          <el-option v-for="item in productAttrCateList" :key="item.id" :label="item.name" :value="item.id!">
+          <el-option v-for="item in validProductAttrCateList" :key="item.id" :label="item.name"  :value="item.id">
           </el-option>
         </el-select>
       </el-form-item>
