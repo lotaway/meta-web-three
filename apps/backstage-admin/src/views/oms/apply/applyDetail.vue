@@ -267,7 +267,7 @@ const handleUpdateStatus = async (status: number) => {
           <el-col class="form-border font-small" style="height:52px"  :xs="24" :sm="18" :span="18">
             ￥
             <el-input-number size="small" v-model="updateStatusParam.returnAmount" :disabled="orderReturnApply.status !== 0"
-              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.handleRemarkPlaceholder')"></el-input-number>
+              style="width:200px;margin-left: 10px"></el-input-number>
           </el-col>
         </el-row>
         <div v-show="orderReturnApply.status !== 3">
@@ -337,7 +337,7 @@ const handleUpdateStatus = async (status: number) => {
             style="height:52px;line-height:32px">{{ t('returnApplyDetail.handleRemark') }}</el-col>
           <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">
             <el-input size="small" v-model="updateStatusParam.handleNote"
-              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.receiveRemarkPlaceholder')"></el-input>
+              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.handleRemarkPlaceholder')"></el-input>
           </el-col>
         </el-row>
       </div>
@@ -347,7 +347,7 @@ const handleUpdateStatus = async (status: number) => {
             style="height:52px;line-height:32px">{{ t('returnApplyDetail.receiveRemark') }}</el-col>
           <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">
             <el-input size="small" v-model="updateStatusParam.receiveNote"
-              style="width:200px;margin-left: 10px"></el-input>
+              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.receiveRemarkPlaceholder')"></el-input>
           </el-col>
         </el-row>
       </div>
@@ -359,6 +359,7 @@ const handleUpdateStatus = async (status: number) => {
         <el-button type="primary" size="small" :loading="submitting" @click="handleUpdateStatus(2)">{{ t('returnApplyDetail.confirmReceipt') }}</el-button>
       </div>
     </el-card>
+    </template>
   </div>
 </template>
 
