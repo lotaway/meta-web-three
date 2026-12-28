@@ -6,9 +6,12 @@ CREATE TABLE IF NOT EXISTS tb_wallet (
     address VARCHAR(256) NOT NULL,
     balance DECIMAL(38, 8) DEFAULT 0,
     status VARCHAR(32) DEFAULT 'ACTIVE',
+    version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE tb_wallet ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 0;
+
 CREATE INDEX IF NOT EXISTS idx_wallet_user_id ON tb_wallet (user_id);
 CREATE INDEX IF NOT EXISTS idx_wallet_chain_type ON tb_wallet (chain_type);
 CREATE INDEX IF NOT EXISTS idx_wallet_address ON tb_wallet (address);
