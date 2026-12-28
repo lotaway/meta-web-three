@@ -12,11 +12,9 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route
 const route = useRoute()
 const router = useRouter()
 
-// Define properties
 const props = defineProps({
   isEdit: {
     type: Boolean,
@@ -24,7 +22,6 @@ const props = defineProps({
   }
 })
 
-// Default coupon, used when creating
 const defaultCoupon: SmsCouponExt = {
   type: 0,
   name: '',
@@ -35,7 +32,6 @@ const defaultCoupon: SmsCouponExt = {
   productRelationList: [],
   productCategoryRelationList: []
 }
-// Current coupon object
 const coupon = ref<SmsCouponExt>({ ...defaultCoupon })
 const couponId = computed(() => {
   const value = route.query.id
@@ -46,11 +42,8 @@ const couponId = computed(() => {
 let disposed = false
 let categoryRequestId = 0
 let productRequestId = 0
-// Product category info when usage type is "specific category"
 const productCateOptions = ref<ElCascaderDataVo[]>([])
-// Selected category IDs when coupon type is "specific category" ([parent, child])
 const selectProductCate = ref<number[]>([])
-// Get category list
 const getProductCateList = async () => {
   const requestId = ++categoryRequestId
   try {
@@ -74,7 +67,6 @@ const getProductCateList = async () => {
   }
 }
 
-// Initialize data
 onMounted(async () => {
   if (props.isEdit) {
     const id = couponId.value
@@ -110,17 +102,12 @@ onBeforeUnmount(() => {
   productRequestId += 1
 })
 
-// Table loading state when coupon type is "specific product"
 const selectProductLoading = ref(false)
-// Product options in the table when coupon type is "specific product"
 const selectProductOptions = ref<CouponSelectProductOptionVo[]>([])
-// Currently selected associated product ID when coupon type is "specific product"
 const selectProduct = ref<number>()
 
 
-// Form ref
 const couponFrom = ref<FormInstance>()
-// Form validation rules
 const rules = reactive<FormRules>({
   name: [
     { required: true, message: t('coupon.nameRequired'), trigger: 'blur' },
@@ -177,7 +164,6 @@ const submitCoupon = async () => {
   }
 }
 
-// Submit form
 const onSubmit = async () => {
   if (!couponFrom.value) return
   const isValid = await couponFrom.value.validate().catch(() => false)
@@ -200,7 +186,6 @@ const onSubmit = async () => {
   await submitCoupon()
 }
 
-// Reset form
 const resetForm = () => {
   if (couponFrom.value) {
     couponFrom.value.resetFields()
@@ -208,7 +193,6 @@ const resetForm = () => {
   coupon.value = Object.assign({}, defaultCoupon)
 }
 
-// Search products method
 const searchProductMethod = async (query: string) => {
   const requestId = ++productRequestId
   if (!query.trim()) {
@@ -236,7 +220,6 @@ const searchProductMethod = async (query: string) => {
   }
 }
 
-// Add product association
 const handleAddProductRelation = () => {
   const productId = selectProduct.value
   if (typeof productId !== 'number' || !Number.isSafeInteger(productId) || productId <= 0) {
@@ -252,12 +235,10 @@ const handleAddProductRelation = () => {
   selectProduct.value = undefined
 }
 
-// Delete product association
 const handleDeleteProductRelation = (index: number) => {
   coupon.value.productRelationList = (coupon.value.productRelationList ?? []).filter((_, itemIndex) => itemIndex !== index)
 }
 
-// Add category association
 const handleAddProductCategoryRelation = () => {
   const ids = selectProductCate.value
   if (ids.length !== 2 || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) {
@@ -273,17 +254,14 @@ const handleAddProductCategoryRelation = () => {
   selectProductCate.value = []
 }
 
-// Delete category association
 const handleDeleteProductCateRelation = (index: number) => {
   coupon.value.productCategoryRelationList = (coupon.value.productCategoryRelationList ?? []).filter((_, itemIndex) => itemIndex !== index)
 }
 
-// Get associated product by ID
 const getProductById = (id: number) => {
   return selectProductOptions.value.find(item => item.productId === id)
 }
 
-// Get product categories by IDs
 const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null => {
   const findParentCate = productCateOptions.value.find(item => item.value === ids[0])
   const findCate = findParentCate?.children?.find(item => item.value === ids[1])
