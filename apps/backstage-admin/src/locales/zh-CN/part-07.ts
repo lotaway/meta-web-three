@@ -283,6 +283,9 @@ export default {
     monthSales: '本月销售总额',
     weekSales: '本周销售总额',
   },
+  inventoryAlertPage: {
+    ignoreConfirm: '确定忽略此告警吗？',
+  },
   recommendationPage: {
     deleteConfirm: '确定删除此推荐规则吗？',
     sceneHome: '首页',
