@@ -27,7 +27,6 @@ const {
   handleEditCreated,
   buildSelectProductAttr,
   buildSelectProductParam,
-  getProductAttrList,
   getEditAttrOptions,
   getEditAttrValues,
   getEditParamValue,
