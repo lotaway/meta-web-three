@@ -39,7 +39,8 @@ async function fetchBrandsData(pageNum: number): Promise<BrandWithId[]> {
 function applyBrandsPage(newBrands: BrandWithId[], isRefresh: boolean, state: BrandListState) {
   if (isRefresh) state.setBrands(newBrands)
   else state.setBrands(prev => [...prev, ...newBrands])
-  state.setHasMore(newBrands.length >= PAGE_SIZE)
+  state.hasMoreRef.current = newBrands.length >= PAGE_SIZE
+  state.setHasMore(state.hasMoreRef.current)
   state.pageNumRef.current += 1
 }
 
@@ -50,7 +51,7 @@ async function loadBrandsData(
   isCurrent: () => boolean
 ) {
   if (state.loadingRef.current || state.loadingMoreRef.current) return
-  if (!isRefresh && !state.hasMore) return
+  if (!isRefresh && !state.hasMoreRef.current) return
   if (isRefresh) {
     state.loadingRef.current = true
     state.setLoading(true)
@@ -85,7 +86,8 @@ function useBrandListState() {
   const requestIdRef = useRef(0);
   const loadingRef = useRef(false);
   const loadingMoreRef = useRef(false);
-  return { brands, setBrands, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef };
+  const hasMoreRef = useRef(true);
+  return { brands, setBrands, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef, hasMoreRef };
 }
 
 type BrandListState = ReturnType<typeof useBrandListState>;
@@ -113,7 +115,7 @@ function useBrandListController() {
       t,
       () => requestId === state.requestIdRef.current
     )
-  }, [state.setBrands, state.setHasMore, state.setLoading, state.setLoadingMore, state.pageNumRef, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.hasMore, t])
+  }, [state.setBrands, state.setHasMore, state.setLoading, state.setLoadingMore, state.pageNumRef, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.hasMoreRef, t])
   useFocusEffect(
     useCallback(() => {
       void loadBrands(true)
