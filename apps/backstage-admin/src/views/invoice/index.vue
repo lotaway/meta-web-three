@@ -261,12 +261,12 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
           <el-input v-model="form.orderNo" placeholder="Enter order number" />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Customer ID" prop="customerId">
               <el-input-number v-model="form.customerId" :min="1" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Type" prop="type">
               <el-select v-model="form.type" style="width: 100%">
                 <el-option label="Normal" value="NORMAL" />
@@ -283,12 +283,12 @@ const getStatusTag = (status?: string): 'info' | 'success' | 'warning' | 'danger
           <el-input v-model="form.customerTaxNo" placeholder="Enter tax number" />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Amount" prop="amount">
               <el-input-number v-model="form.amount" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item label="Tax Rate (%)" prop="taxRate">
               <el-select v-model="form.taxRate" style="width: 100%">
                 <el-option label="0%" value="0" />
