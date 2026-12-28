@@ -192,6 +192,7 @@
 - 已修复（admin/notifications）：批量删除原先没有表格选择列，且通过未声明的 `selected` 属性读取选择状态，导致无法正常选择记录；新增 selection 列和独立选择状态，刷新后清空。
 - 已清理（admin/MES）：排程订单表单优先级直接使用 `ScheduleOrder` API 契约中的 `SchedulePriority`，非一致性处置类型使用 `DispositionType`，移除两处 `as any` 并让空值只在构建请求时转为 `undefined`。
 - 已清理（admin/equipment）：设备点检与维护计划页面使用 API 导出的 `Equipment`、`CreateChecklistRequest`、`CreateMaintenancePlanRequest` 类型；移除 equipmentList 的 `any[]` 和创建 payload 的 `as any`。
+- 已清理（admin/equipment）：设备列表状态筛选直接使用 API 导出的 `EquipmentStatus` 联合类型，移除状态查询参数的 `as any`。
 - 已清理（admin/developer-portal）：开发者、API Key、订阅、OAuth、用量和文档响应移除不必要的 `as any`；动态记录类型改用 `Record<string, unknown>`，异常捕获改为 `unknown` 并保留取消操作判断。
 - 已清理（client/performance）：`useThrottle`、`useMemoizedFn`、节流回调工厂及 `useCallbackRef/useStableCallback` 的泛型约束由 `any[]/any` 改为 `never[]/unknown`，保留参数与返回类型推导，不再用 any 放宽回调签名。
 - 已修复（client/product）：商品评价请求增加 productId 未就绪保护、切换商品时重置加载状态，并忽略已失效请求的迟到结果，防止旧商品评价覆盖新商品；移除评价组件未使用的商品名称/颜色 props。
