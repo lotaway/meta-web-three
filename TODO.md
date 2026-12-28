@@ -227,6 +227,8 @@
 - 已修复（admin/CRM）：Lead、Opportunity、CustomerServiceTicket、Campaign、Contact 等持久化记录的 API `id` 改为必填，列表操作移除非空断言；leads/opportunities/contacts/tickets/campaigns 页面 catch 均明确使用 `unknown`，错误展示保留本地化 operationFailed。
 - 已修复（admin/OMS）：订单列表直接使用必填 `OmsOrder.id`；公司地址列表模型 `OmsCompanyAddress.id` 改为必填，移除订单关闭/删除及退货地址选择中的非空断言；相关订单详情 catch 明确为 `unknown`。
 - 已修复（admin/OMS order detail）：订单详情路由 ID 在请求前校验为正安全整数，非法参数不再以 `NaN` 调用 API；订单详情加载失败显示本地化错误并返回；商品属性 JSON 解析增加数组/字段校验，损坏数据不再导致详情页渲染异常；收件人、金额、备注、关闭和删除操作统一处理取消/关闭与真实失败，真实失败通过共享错误解析器向用户反馈。未执行构建或测试。
+- 已修复（admin/MES SCADA）：设备切换、手动刷新和页面卸载时，遥测/命令/设备列表旧请求均失效，迟到响应不再覆盖当前设备数据或回写 loading；清空设备选择时清理旧遥测和命令；设备/遥测/命令加载失败不再静默吞异常，统一记录 `unknown` 并显示本地化错误；命令提交期间切换设备不会清空新设备上下文中的 payload。未执行构建或测试。
+- 已修复（admin/digital-twin dashboard）：统计、设备、车间、产线、告警和规则请求分别增加序号隔离，连续刷新时旧响应不能覆盖新数据；组件卸载后忽略所有迟到结果及错误提示，刷新 loading 仅由当前刷新任务复位。未执行构建或测试。
 - 已修复（admin/operations）：DOM 订单、采购订单、物流订单及库存分析页的失败反馈改用本地化通用错误提示，清理硬编码英文操作错误。
 - 已修复（admin/commerce）：现金汇率、购物车、供应商和库存告警页面的成功/失败反馈统一接入中英文通用 locale，清理硬编码英文操作提示。
 - 已修复（admin/AI/tenant/review）：AI 仓储两个入口的操作反馈、租户审批/驳回/停用确认与结果、评价审核/回复反馈均改用 locale；租户取消/关闭确认不再误报失败。
