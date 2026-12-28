@@ -44,44 +44,62 @@ public class MqttCommandAckIngestService {
     }
 
     private void handleMessage(String topic, String payload) {
-        CommandAcknowledgement acknowledgement;
-        boolean success;
+        CommandAcknowledgement acknowledgement = parseAcknowledgement(topic, payload);
+        if (acknowledgement == null) return;
+        processAcknowledgement(topic, acknowledgement);
+    }
+
+    private CommandAcknowledgement parseAcknowledgement(String topic, String payload) {
         try {
-            acknowledgement = objectMapper.readValue(payload, CommandAcknowledgement.class);
-            if (acknowledgement == null || acknowledgement.protocolVersion() != 1
-                || acknowledgement.commandCode() == null || acknowledgement.commandCode().isBlank()
-                || acknowledgement.equipmentCode() == null || acknowledgement.equipmentCode().isBlank()
-                || acknowledgement.status() == null || acknowledgement.status().isBlank()) {
-                throw new IllegalArgumentException("MQTT command acknowledgement is missing required identity fields");
-            }
-            String topicEquipmentCode = equipmentCodeFromTopic(topic);
-            if (!topicEquipmentCode.equals(acknowledgement.equipmentCode())) {
-                throw new SecurityException("MQTT acknowledgement equipment does not match its topic");
-            }
-            success = switch (acknowledgement.status().toUpperCase(Locale.ROOT)) {
-                case "EXECUTED" -> true;
-                case "FAILED" -> false;
-                default -> throw new IllegalArgumentException("Unsupported command acknowledgement status");
-            };
+            CommandAcknowledgement acknowledgement =
+                objectMapper.readValue(payload, CommandAcknowledgement.class);
+            validateAcknowledgement(topic, acknowledgement);
+            return acknowledgement;
         } catch (JsonProcessingException | IllegalArgumentException | SecurityException e) {
             log.error("Rejected invalid MQTT command acknowledgement from {}", topic, e);
-            return;
+            return null;
         }
+    }
 
+    private void validateAcknowledgement(String topic, CommandAcknowledgement acknowledgement) {
+        if (acknowledgement == null || acknowledgement.protocolVersion() != 1
+            || acknowledgement.commandCode() == null || acknowledgement.commandCode().isBlank()
+            || acknowledgement.equipmentCode() == null || acknowledgement.equipmentCode().isBlank()
+            || acknowledgement.status() == null || !isSupportedStatus(acknowledgement.status())) {
+            throw new IllegalArgumentException("MQTT command acknowledgement is missing required identity fields");
+        }
+        if (!equipmentCodeFromTopic(topic).equals(acknowledgement.equipmentCode())) {
+            throw new SecurityException("MQTT acknowledgement equipment does not match its topic");
+        }
+    }
+
+    private boolean isSupportedStatus(String status) {
+        return switch (status.toUpperCase(Locale.ROOT)) {
+            case "EXECUTED", "FAILED" -> true;
+            default -> false;
+        };
+    }
+
+    private void processAcknowledgement(String topic, CommandAcknowledgement acknowledgement) {
         try {
+            boolean success = acknowledgement.status().equalsIgnoreCase("EXECUTED");
             boolean updated = scadaDomainService.processCommandResponse(
                 acknowledgement.commandCode(),
                 acknowledgement.equipmentCode(),
                 success,
                 acknowledgement.resultMessage());
-            if (updated) {
-                log.info("Processed command acknowledgement {} for {} with status {}",
-                    acknowledgement.commandCode(), acknowledgement.equipmentCode(), acknowledgement.status());
-            } else {
-                log.debug("Ignored duplicate or unknown command acknowledgement {}", acknowledgement.commandCode());
-            }
+            logAcknowledgementResult(acknowledgement, updated);
         } catch (SecurityException | CommandAcknowledgementConflictException e) {
             log.error("Rejected conflicting MQTT command acknowledgement from {}", topic, e);
+        }
+    }
+
+    private void logAcknowledgementResult(CommandAcknowledgement acknowledgement, boolean updated) {
+        if (updated) {
+            log.info("Processed command acknowledgement {} for {} with status {}",
+                acknowledgement.commandCode(), acknowledgement.equipmentCode(), acknowledgement.status());
+        } else {
+            log.debug("Ignored duplicate or unknown command acknowledgement {}", acknowledgement.commandCode());
         }
     }
 
