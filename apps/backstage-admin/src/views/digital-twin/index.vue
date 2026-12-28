@@ -279,7 +279,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
 
     <el-row :gutter="20" class="stat-row" v-if="activeTab === 'dashboard'">
       <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.onlineDeviceCount }}</div><div class="stat-label">{{ t('digitalTwinPage.onlineDevices') }}</div></el-card></el-col>
-      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.activeAlertCount }}</div><div class="stat-label">{{ t('digitalTwinPage.createAlert') }}</div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ stats.activeAlertCount }}</div><div class="stat-label">{{ t('digitalTwinPage.activeAlerts') }}</div></el-card></el-col>
       <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-value">{{ (stats.averageEfficiency * 100).toFixed(1) }}%</div><div class="stat-label">{{ t('digitalTwinPage.averageEfficiency') }}</div></el-card></el-col>
     </el-row>
 
@@ -315,7 +315,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane :label="t('digitalTwinPage.createWorkshop')" name="workshops">
+      <el-tab-pane :label="t('digitalTwinPage.workshops')" name="workshops">
         <div class="section-toolbar">
           <el-button type="primary" @click="workshopDialog = true">{{ t('digitalTwinPage.createWorkshop') }}</el-button>
         </div>
@@ -326,7 +326,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
         </el-table>
       </el-tab-pane>
 
-      <el-tab-pane :label="t('digitalTwinPage.createProductionLine')" name="lines">
+      <el-tab-pane :label="t('digitalTwinPage.productionLines')" name="lines">
         <div class="section-toolbar">
           <el-button type="primary" @click="lineDialog = true">{{ t('digitalTwinPage.createProductionLine') }}</el-button>
         </div>
