@@ -41,17 +41,18 @@ function ReviewItemButton({ colors, label, onPress }: { colors: AppColors; label
   )
 }
 
-function ProductRow({ item, status, colors, onReview, onOpen }: {
+function ProductRow({ item, status, colors, onReview, reviewLabel, onOpen }: {
   item: OrderItemViewModel
   status: number
   colors: AppColors
   onReview: (item: OrderItemViewModel) => void
+  reviewLabel: string
   onOpen: () => void
 }) {
   return (
     <View style={[styles.productRow, { borderBottomColor: colors.border }]}>
       <ProductRowContent item={item} colors={colors} onOpen={onOpen} />
-      {status === 3 && <ReviewItemButton colors={colors} label={t('orders.review')} onPress={() => onReview(item)} />}
+      {status === 3 && <ReviewItemButton colors={colors} label={reviewLabel} onPress={() => onReview(item)} />}
     </View>
   )
 }
@@ -65,7 +66,7 @@ export function ProductList({ orderItems, status, onReview }: ProductListProps) 
     <View style={[styles.section, { backgroundColor: colors.card }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('orders.products_title')}</Text>
       {orderItems?.map((item: OrderItemViewModel, index: number) => (
-        <ProductRow key={index} item={item} status={status} colors={colors} onReview={onReview} onOpen={() => openProduct(item)} />
+        <ProductRow key={item.id ?? index} item={item} status={status} colors={colors} onReview={onReview} reviewLabel={t('orders.review')} onOpen={() => openProduct(item)} />
       ))}
     </View>
   )
