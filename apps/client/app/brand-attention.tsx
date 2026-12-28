@@ -72,7 +72,8 @@ async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetS
     })
     assertSuccess(response, t('brandAttention.deleteFailed'))
     setBrands(previous => previous.filter(item => item.brandId !== brandId))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to unfollow brand:', error)
     Alert.alert(t('common.error'), t('brandAttention.deleteFailed'))
   }
 }
