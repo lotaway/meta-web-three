@@ -250,7 +250,7 @@ const {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="warehouseDialogVisible" :title="warehouseDialogTitle" width="600px">
+    <el-dialog v-model="warehouseDialogVisible" :title="warehouseDialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form ref="warehouseFormRef" :model="warehouseForm" label-width="120px">
         <el-form-item :label="t('warehouse.warehouseCode')" prop="warehouseCode" :rules="[{ required: true, message: t('warehouse.codeRequired'), trigger: 'blur' }]">
           <el-input v-model="warehouseForm.warehouseCode" :placeholder="t('warehouse.warehouseCodePlaceholder')" />
