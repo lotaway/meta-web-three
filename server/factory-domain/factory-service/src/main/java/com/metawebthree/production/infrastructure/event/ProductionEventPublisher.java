@@ -33,24 +33,24 @@ public class ProductionEventPublisher {
     }
 
     public void publishOrderScheduled(ProductionOrder order) {
-        publish("ORDER_SCHEDULED", order.getOrderCode(),
+        publish(EventType.ORDER_SCHEDULED.name(), order.getOrderCode(),
             payload("orderCode", order.getOrderCode(), "line", order.getProductionLineCode()));
     }
 
     public void publishProductionStarted(ProductionOrder order) {
-        publish("PRODUCTION_STARTED", order.getOrderCode(), payload("orderCode", order.getOrderCode()));
+        publish(EventType.PRODUCTION_STARTED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionPaused(ProductionOrder order) {
-        publish("PRODUCTION_PAUSED", order.getOrderCode(), payload("orderCode", order.getOrderCode()));
+        publish(EventType.PRODUCTION_PAUSED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionResumed(ProductionOrder order) {
-        publish("PRODUCTION_RESUMED", order.getOrderCode(), payload("orderCode", order.getOrderCode()));
+        publish(EventType.PRODUCTION_RESUMED.name(), order.getOrderCode(), payload("orderCode", order.getOrderCode()));
     }
 
     public void publishProductionCompleted(ProductionOrder order) {
-        publish("PRODUCTION_COMPLETED", order.getOrderCode(),
+        publish(EventType.PRODUCTION_COMPLETED.name(), order.getOrderCode(),
             payload("orderCode", order.getOrderCode(), "quantity", order.getQuantityCompleted()));
     }
 
@@ -59,12 +59,12 @@ public class ProductionEventPublisher {
     }
 
     public void publishWorkStationCreated(WorkStation station) {
-        publish("STATION_CREATED", station.getStationCode(),
+        publish(EventType.STATION_CREATED.name(), station.getStationCode(),
             payload("stationCode", station.getStationCode(), "type", station.getStationType()));
     }
 
     public void publishOrderAssignedToStation(WorkStation station, String orderCode) {
-        publish("ORDER_ASSIGNED_TO_STATION", orderCode,
+        publish(EventType.ORDER_ASSIGNED_TO_STATION.name(), orderCode,
             payload("stationCode", station.getStationCode(), "orderCode", orderCode));
     }
 
