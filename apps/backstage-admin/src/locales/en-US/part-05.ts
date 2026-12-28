@@ -379,7 +379,7 @@ export default {
     invalidRmaId: 'Invalid RMA ID',
     fillInspectionFields: 'Enter the inspector and inspection result',
     invalidInspectionCounts: 'Inspection counts must be valid and passed plus failed cannot exceed inspected',
-    fillDispositionFields: 'Select a disposition type',
+    fillDispositionFields: 'Select a disposition type and enter the responsible person',
     invalidRefundAmount: 'Refund amount must be a non-negative number',
     invalidReplacementData: 'Enter a replacement SKU and a positive whole-number quantity',
     confirmSubmitInspection: 'Submit this RMA for inspection?',
