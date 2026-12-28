@@ -95,7 +95,7 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="completeDialogVisible" :title="t('mes.productionTask.complete')" width="400px">
+    <el-dialog v-model="completeDialogVisible" :title="t('mes.productionTask.complete')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="completeForm" label-width="120px">
         <el-form-item :label="t('mes.productionTask.qualified')">
           <el-input-number v-model="completeForm.qualified" :min="0" :max="task?.quantity" />
@@ -243,6 +243,14 @@ onBeforeUnmount(() => {
 <style scoped>
 .mt-4 {
   margin-top: 16px;
+}
+@media (max-width: 767px) {
+  :deep(.el-descriptions) {
+    --el-descriptions-table-border: 1px solid var(--el-border-color-lighter);
+  }
+  :deep(.el-descriptions__body .el-descriptions__table) {
+    table-layout: fixed;
+  }
 }
 .text-lg {
   font-size: 18px;
