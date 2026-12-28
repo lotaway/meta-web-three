@@ -292,6 +292,7 @@
 - 已修复（admin/CRM leads）：表格行已由 `Lead[]` 提供明确类型，移除 edit/convert/disqualify 三处冗余 `as Lead`；列表请求增加序号与卸载失效保护，快速搜索、筛选或翻页时旧响应不能覆盖当前结果，也不会在卸载后回写 loading。未执行构建或测试。
 - 已修复（admin/CRM opportunities/tickets/contacts/campaigns）：移除列表操作中冗余的 `as Opportunity`、`as CustomerServiceTicket`、`as Contact`、`as Campaign`；四类列表均增加请求序号与卸载失效保护，旧请求不再覆盖新筛选/翻页结果或在卸载后更新状态；商机阶段统计也增加卸载保护。未执行构建或测试。
 - 已清理（admin/supplier/asset disposal）：供应商表格操作移除冗余 `as MallSupplier`；固定资产处置审批表单直接声明 `ApproveDisposalParams`，移除 approve/reject payload 强制断言，处置表格操作移除冗余 `as FixedAssetDisposal`。未执行构建或测试。
+- 已修复（admin/tenant）：持久化 `Tenant.id` 改为必填类型，移除租户详情、审核、禁用和店铺操作中的 ID 非空断言；店铺查询结果缺少 tenantId 时使用当前租户 ID 归一化，保存前显式校验 tenantId，移除默认店铺对象的类型断言。未执行构建或测试。
 - 已修复（admin/OMS delivery）：批量发货请求原先将订单号 `orderSn` 错传为物流单号 `deliverySn`，现使用表单编辑后的 `item.deliverySn`；收货地址按非空字段拼接，避免出现 `undefined`；确认取消与真实请求失败分流，真实失败显示规范化错误。未执行构建或测试。
 - 已修复（admin/developer-portal）：API Key、OAuth App、订阅和开发者重新激活操作统一等待请求成功后再提示并刷新；请求失败统一显示规范化错误，避免原先 Promise rejection 未处理且提前提示成功。开发者、订阅和文档批量加载改为显式报告 Promise.allSettled 的部分失败，开发者列表 loading 状态正确复位；删除未使用的订阅创建 API import。未执行构建或测试。
 - 已继续修复（admin/developer-portal）：开发者、订阅、文档、API Key、OAuth App 和用量请求增加请求代次校验，忽略过期响应，避免快速切换开发者或连续刷新时旧数据覆盖新数据；新请求开始时清空对应列表/详情，失败时不保留其他开发者的旧数据；审批/拒绝/暂停操作统一复用 prompt action 并等待刷新，创建 API Key/OAuth App 也等待详情刷新；清理空 scope/redirect URI 项。未执行构建或测试。
