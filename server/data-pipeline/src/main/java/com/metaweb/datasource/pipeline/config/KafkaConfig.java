@@ -70,11 +70,13 @@ public class KafkaConfig {
             kafkaTemplate,
             (record, error) -> new TopicPartition(record.topic() + ".DLT", -1)
         );
+        recoverer.setFailIfSendResultIsError(true);
         DefaultErrorHandler errorHandler = new DefaultErrorHandler(
             recoverer,
             new FixedBackOff(RETRY_INTERVAL_MS, RETRY_ATTEMPTS)
         );
         errorHandler.addNotRetryableExceptions(IllegalArgumentException.class);
+        errorHandler.setCommitRecovered(true);
         return errorHandler;
     }
 
@@ -89,7 +91,7 @@ public class KafkaConfig {
         factory.setBatchListener(true);
         factory.setCommonErrorHandler(errorHandler);
         factory.getContainerProperties().setAckMode(
-            org.springframework.kafka.listener.ContainerProperties.AckMode.MANUAL);
+            org.springframework.kafka.listener.ContainerProperties.AckMode.MANUAL_IMMEDIATE);
         return factory;
     }
 }
