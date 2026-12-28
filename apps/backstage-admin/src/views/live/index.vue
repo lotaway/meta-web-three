@@ -56,7 +56,7 @@ const getList = async () => {
     list.value = response.data.data || []
     total.value = response.data.total || 0
   } catch (error) {
-    ElMessage.error('Failed to load live rooms')
+    ElMessage.error(t('liveMessages.loadRoomsFailed'))
   } finally {
     listLoading.value = false
   }
@@ -105,11 +105,11 @@ const handleView = async (row: LiveRoom) => {
     viewMode.value = true
     dialogVisible.value = true
   } catch (error) {
-    ElMessage.error('Failed to load room details')
+    ElMessage.error(t('liveMessages.loadRoomDetailsFailed'))
   }
 }
 
-const confirmRoomAction = (message: string) => ElMessageBox.confirm(message, 'Confirm', {
+const confirmRoomAction = (message: string) => ElMessageBox.confirm(message, t('liveMessages.confirm'), {
   confirmButtonText: 'Confirm',
   cancelButtonText: 'Cancel',
   type: 'warning'
@@ -127,11 +127,11 @@ const handleStartLive = async (row: LiveRoom) => {
   try {
     await confirmRoomAction(`Start live streaming for ${row.roomName}?`)
     await startLiveRoomAPI(buildStartRoomPayload(row))
-    ElMessage.success('Live room started')
+    ElMessage.success(t('liveMessages.startRoomSuccess'))
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to start live room')
+      ElMessage.error(t('liveMessages.startRoomFailed'))
     }
   }
 }
@@ -141,11 +141,11 @@ const handleEndLive = async (row: LiveRoom) => {
   try {
     await confirmRoomAction(`End live streaming for ${row.roomName}?`)
     await endLiveRoomAPI(row.id)
-    ElMessage.success('Live room ended')
+    ElMessage.success(t('liveMessages.endRoomSuccess'))
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to end live room')
+      ElMessage.error(t('liveMessages.endRoomFailed'))
     }
   }
 }
