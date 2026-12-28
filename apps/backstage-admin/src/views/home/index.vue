@@ -185,21 +185,21 @@ const chartOption = computed(() => {
   <div class="app-container">
     <div class="total-layout">
       <el-row :gutter="20">
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="total-frame">
             <img :src="img_home_order" class="total-icon" alt="">
             <div class="total-title">{{ t('home.todayOrders') }}</div>
             <div class="total-value">200</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="total-frame">
             <img :src="img_home_today_amount" class="total-icon" alt="">
             <div class="total-title">{{ t('home.todaySales') }}</div>
             <div class="total-value">￥5000.00</div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <div class="total-frame">
             <img :src="img_home_yesterday_amount" class="total-icon" alt="">
             <div class="total-title">{{ t('home.yesterdaySales') }}</div>
@@ -213,19 +213,19 @@ const chartOption = computed(() => {
       <div class="layout-title">{{ t('home.pendingTasks') }}</div>
       <div class="un-handle-content">
         <el-row :gutter="20">
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.unpaidOrders') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
             </div>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.completedOrders') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
             </div>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.awaitingReceiptOrders') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
@@ -233,19 +233,19 @@ const chartOption = computed(() => {
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.unshippedOrders') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
             </div>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.newOutOfStock') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
             </div>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.pendingRefunds') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
@@ -253,19 +253,19 @@ const chartOption = computed(() => {
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.shippedOrders') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
             </div>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.pendingReturns') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
             </div>
           </el-col>
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <div class="un-handle-item">
               <span class="font-medium">{{ t('home.expiringAds') }}</span>
               <span style="float: right" class="color-danger">(10)</span>
@@ -276,7 +276,7 @@ const chartOption = computed(() => {
     </div>
     <div class="overview-layout">
       <el-row :gutter="20">
-        <el-col :span="12">
+        <el-col :xs="24" :md="12">
           <div class="out-border">
             <div class="layout-title">{{ t('home.productOverview') }}</div>
             <div style="padding: 40px">
@@ -295,7 +295,7 @@ const chartOption = computed(() => {
             </div>
           </div>
         </el-col>
-        <el-col :span="12">
+        <el-col :xs="24" :md="12">
           <div class="out-border">
             <div class="layout-title">{{ t('home.userOverview') }}</div>
             <div style="padding: 40px">
