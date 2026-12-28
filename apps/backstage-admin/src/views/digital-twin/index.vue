@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import {
@@ -20,15 +20,43 @@ const { t } = useI18n()
 
 const activeTab = ref('dashboard')
 const loading = ref(false)
+let disposed = false
+let refreshRequestId = 0
+const requestIds = {
+  stats: 0,
+  devices: 0,
+  workshops: 0,
+  lines: 0,
+  alerts: 0,
+  rules: 0,
+}
 
 const stats = ref<StatsSummary>({ onlineDeviceCount: 0, activeAlertCount: 0, averageEfficiency: 0 })
 const loadStats = async () => {
-  try { const res = await getStatsSummaryAPI(); stats.value = res.data } catch (e: unknown) { console.error('[loadStats]', e); ElMessage.error(t('common.loadFailed')) }
+  const requestId = ++requestIds.stats
+  try {
+    const res = await getStatsSummaryAPI()
+    if (!disposed && requestId === requestIds.stats) stats.value = res.data
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.stats) {
+      console.error('[loadStats]', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
+  }
 }
 
 const devices = ref<DigitalTwinDevice[]>([])
 const loadDevices = async () => {
-  try { const res = await getDevicesAPI(); devices.value = res.data ?? [] } catch (e: unknown) { console.error('[loadDevices]', e); ElMessage.error(t('common.loadFailed')) }
+  const requestId = ++requestIds.devices
+  try {
+    const res = await getDevicesAPI()
+    if (!disposed && requestId === requestIds.devices) devices.value = res.data ?? []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.devices) {
+      console.error('[loadDevices]', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
+  }
 }
 const deviceDialog = ref(false)
 const deviceForm = ref({ deviceCode: '', deviceName: '', deviceType: 'CNC', workshopId: '', productionLineId: '' })
@@ -52,7 +80,16 @@ const updateStatus = async (code: string, status: string) => {
 
 const workshops = ref<Workshop[]>([])
 const loadWorkshops = async () => {
-  try { const res = await getWorkshopsAPI(); workshops.value = res.data ?? [] } catch (e: unknown) { console.error('[loadWorkshops]', e); ElMessage.error(t('common.loadFailed')) }
+  const requestId = ++requestIds.workshops
+  try {
+    const res = await getWorkshopsAPI()
+    if (!disposed && requestId === requestIds.workshops) workshops.value = res.data ?? []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.workshops) {
+      console.error('[loadWorkshops]', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
+  }
 }
 const workshopDialog = ref(false)
 const workshopForm = ref({ workshopCode: '', workshopName: '', description: '' })
@@ -67,7 +104,16 @@ const createWs = async () => {
 
 const lines = ref<ProductionLine[]>([])
 const loadLines = async () => {
-  try { const res = await getProductionLinesAPI(); lines.value = res.data ?? [] } catch (e: unknown) { console.error('[loadLines]', e); ElMessage.error(t('common.loadFailed')) }
+  const requestId = ++requestIds.lines
+  try {
+    const res = await getProductionLinesAPI()
+    if (!disposed && requestId === requestIds.lines) lines.value = res.data ?? []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.lines) {
+      console.error('[loadLines]', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
+  }
 }
 const lineDialog = ref(false)
 const lineForm = ref({ lineCode: '', lineName: '', workshopId: '', capacity: 10 })
@@ -82,7 +128,16 @@ const createPl = async () => {
 
 const alerts = ref<Alert[]>([])
 const loadAlerts = async () => {
-  try { const res = await getActiveAlertsAPI(); alerts.value = res.data ?? [] } catch (e: unknown) { console.error('[loadAlerts]', e); ElMessage.error(t('common.loadFailed')) }
+  const requestId = ++requestIds.alerts
+  try {
+    const res = await getActiveAlertsAPI()
+    if (!disposed && requestId === requestIds.alerts) alerts.value = res.data ?? []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.alerts) {
+      console.error('[loadAlerts]', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
+  }
 }
 const { connected: wsConnected } = useDigitalTwinEvents(devices, workshops, lines, alerts, stats)
 const alertDialog = ref(false)
@@ -121,7 +176,16 @@ const resolveAlert = async (id: number) => {
 
 const rules = ref<AlertRule[]>([])
 const loadRules = async () => {
-  try { const res = await getAlertRulesAPI(); rules.value = res.data ?? [] } catch (e: unknown) { console.error('[loadRules]', e); ElMessage.error(t('common.loadFailed')) }
+  const requestId = ++requestIds.rules
+  try {
+    const res = await getAlertRulesAPI()
+    if (!disposed && requestId === requestIds.rules) rules.value = res.data ?? []
+  } catch (error: unknown) {
+    if (!disposed && requestId === requestIds.rules) {
+      console.error('[loadRules]', error)
+      ElMessage.error(t('common.loadFailed'))
+    }
+  }
 }
 const ruleDialog = ref(false)
 const ruleForm = ref<AlertRuleForm>({
@@ -175,15 +239,24 @@ const removeRule = async (id: number) => {
 }
 
 const refreshAll = async () => {
+  const requestId = ++refreshRequestId
   loading.value = true
   try {
     await Promise.all([loadStats(), loadDevices(), loadWorkshops(), loadLines(), loadAlerts(), loadRules()])
   } finally {
-    loading.value = false
+    if (!disposed && requestId === refreshRequestId) loading.value = false
   }
 }
 
 onMounted(refreshAll)
+
+onBeforeUnmount(() => {
+  disposed = true
+  refreshRequestId += 1
+  Object.keys(requestIds).forEach(key => {
+    requestIds[key as keyof typeof requestIds] += 1
+  })
+})
 
 const statusTag = (s?: string): 'success' | 'warning' | 'danger' | 'info' => {
   const m: Record<string, 'success' | 'warning' | 'danger' | 'info'> = { RUNNING: 'success', IDLE: 'info', MAINTENANCE: 'warning', ERROR: 'danger', OFFLINE: 'danger' }
