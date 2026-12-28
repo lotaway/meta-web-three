@@ -17,7 +17,7 @@ async function fetchComments(productId: number, t: ReturnType<typeof useTranslat
   try {
     const response = await commentApi.listCommentsByProduct({ productId });
     return Array.isArray(response.data) ? response.data.slice(0, 3) : [];
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load comments:', error);
     Alert.alert(t('common.error'), t('comment.load_failed'));
     return [];
@@ -25,22 +25,24 @@ async function fetchComments(productId: number, t: ReturnType<typeof useTranslat
 }
 
 function CommentHeader({ countText, themeColors }: { countText: string; themeColors: AppColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.commentHeader}>
-      <Text style={[styles.commentTitle, { color: themeColors.fontColorDark }]}>商品评价</Text>
+      <Text style={[styles.commentTitle, { color: themeColors.fontColorDark }]}>{t('comment.title')}</Text>
       <Text style={[styles.commentCount, { color: themeColors.fontColorLight }]}>{countText}</Text>
     </View>
   );
 }
 
 function EmptyComments({ themeColors }: { themeColors: AppColors }) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.commentSection, { backgroundColor: '#fff' }]}>
-      <CommentHeader countText="暂无评价" themeColors={themeColors} />
+      <CommentHeader countText={t('comment.no_reviews')} themeColors={themeColors} />
       <View style={styles.commentEmpty}>
         <IconSymbol name="chatbubble" size={40} color={themeColors.fontColorDisabled} />
         <Text style={[styles.commentEmptyText, { color: themeColors.fontColorDisabled }]}>
-          暂无用户评价
+          {t('comment.no_reviews')}
         </Text>
       </View>
     </View>
@@ -63,6 +65,7 @@ function CommentStars({ star, themeColors }: { star: number; themeColors: AppCol
 }
 
 function CommentUserRow({ comment, themeColors }: { comment: ProductComment; themeColors: AppColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.commentUserRow}>
       <View style={[styles.commentAvatar, { backgroundColor: themeColors.primary }]}>
@@ -72,7 +75,7 @@ function CommentUserRow({ comment, themeColors }: { comment: ProductComment; the
       </View>
       <View style={styles.commentUserInfo}>
         <Text style={[styles.commentUserName, { color: themeColors.fontColorDark }]}>
-          {comment.memberNickName || '匿名用户'}
+          {comment.memberNickName || t('comment.anonymous_user')}
         </Text>
         <CommentStars star={comment.star} themeColors={themeColors} />
       </View>
@@ -96,7 +99,8 @@ function CommentItem({ comment, themeColors }: { comment: ProductComment; themeC
   );
 }
 
-export function CommentPreview({ productId, productName, colors }: CommentPreviewProps) {
+export function CommentPreview({ productId }: CommentPreviewProps) {
+  const { t } = useTranslation()
   const [comments, setComments] = useState<ProductComment[]>([]);
   const [loading, setLoading] = useState(true);
   const colorScheme = useColorScheme() ?? 'light';
@@ -120,14 +124,14 @@ export function CommentPreview({ productId, productName, colors }: CommentPrevie
     return () => {
       active = false
     }
-  }, [productId]);
+  }, [productId, t]);
 
   if (loading) return null;
   if (comments.length === 0) return <EmptyComments themeColors={themeColors} />;
 
   return (
     <View style={[styles.commentSection, { backgroundColor: '#fff' }]}>
-      <CommentHeader countText={`${comments.length} 条评价`} themeColors={themeColors} />
+      <CommentHeader countText={t('comment.reviews_count', { count: comments.length })} themeColors={themeColors} />
       {comments.map((comment) => (
         <CommentItem key={comment.id} comment={comment} themeColors={themeColors} />
       ))}
