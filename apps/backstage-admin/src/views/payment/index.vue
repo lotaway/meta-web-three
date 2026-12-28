@@ -1,4 +1,4 @@
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { Search, Refresh } from '@element-plus/icons-vue'
 import { PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
