@@ -5,15 +5,25 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { ProductInfoRow } from './ProductInfoRow';
 
+interface ProductDetails {
+  name: string
+  subTitle?: string
+  price: number | string
+  originalPrice?: number | string
+  sale?: number
+  stock?: number
+}
+
 interface ProductInfoProps {
-  productDetails: any;
-  colors: any;
+  productDetails: ProductDetails;
   onOpenSKU: (type: 'cart' | 'buy') => void;
 }
 
+type AppColors = typeof Colors.light;
+
 function ProductIntro({ productDetails, themeColors, t }: {
-  productDetails: any;
-  themeColors: any;
+  productDetails: ProductDetails;
+  themeColors: AppColors;
   t: (key: string) => string;
 }) {
   return (
@@ -35,7 +45,7 @@ function ProductIntro({ productDetails, themeColors, t }: {
 }
 
 function ProductInfoList({ themeColors, t, onOpenSKU }: {
-  themeColors: any;
+  themeColors: AppColors;
   t: (key: string) => string;
   onOpenSKU: (type: 'cart' | 'buy') => void;
 }) {
@@ -55,7 +65,7 @@ function ProductInfoList({ themeColors, t, onOpenSKU }: {
   );
 }
 
-export function ProductInfo({ productDetails, colors, onOpenSKU }: ProductInfoProps) {
+export function ProductInfo({ productDetails, onOpenSKU }: ProductInfoProps) {
   const { t } = useTranslation();
   const colorScheme = useColorScheme() ?? 'light';
   const themeColors = Colors[colorScheme];
