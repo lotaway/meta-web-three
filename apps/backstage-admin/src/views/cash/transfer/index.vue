@@ -28,10 +28,7 @@ const transferForm = reactive({
 const getList = async () => {
   listLoading.value = true
   try {
-    const params: Record<string, any> = {}
-    if (listQuery.status) params.status = listQuery.status
-    
-    const response = await listCashTransfersAPI(params)
+    const response = await listCashTransfersAPI({ status: listQuery.status })
     list.value = response.data || []
   } catch (error) {
     console.error('Failed to load transfer list:', error)
