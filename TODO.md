@@ -188,6 +188,7 @@
   - 已重构（client/search）：将超过 20 行的 `SearchHistorySection` 拆分为独立 `SearchHistoryTag` 组件，保持历史项展示和点击行为不变。
   - 已重构（admin/i18n）：将 4,000 行级的 `en-US.ts`、`zh-CN.ts` 拆分为按业务域分组的 locale 模块，单个模块均控制在 500 行以内，入口文件只负责组合；同时删除两份 locale 中重复且内容完全相同的 `assetCard` 顶层键。
   - 已清理（client/admin）：按 `CODE_PINCEPLES/CODE_PRICEPLES` 删除已扫描文件中的解释性注释与注释掉的旧配置，覆盖 API 模块、权限/订单 store、locale、Vite/ESLint/Metro/Jest/Detox 配置、Expo 模块及 OMS/SMS/UMS/AI Warehouse 页面与组件；未修改运行逻辑。全量注释扫描及其余命名、函数长度、文件长度、抽象边界等规范审计仍未完成。 已继续清理 scanner-module example 的入口与 Metro 配置注释。
+- 已重构（client/types）：支付方式图标改用 `IconSymbolName` 联合类型，补齐消息、钱包、信用卡图标映射，移除 `PaymentSection` 的 `as any`；订单快捷入口的颜色、Expo Router 路由和图标均改为明确类型，并移除未使用主题状态；浏览器内存信息读取通过扩展 `Performance.memory` 类型消除 `any`。对应 PR #338–#340 已合并。
   - 已完成：删除 8 个无引用文件（死组件 `components/product/SKUSelector.tsx` 旧版 + 5 个 Expo 模板残留 Collapsible/ExternalLink/HelloWave/ParallaxScrollView + 2 个 OrderSignature Demo/Beta + 引用旧组件的 `[id].tsx.backup`）；client tsc 0 错误、Jest 14 suites/125 tests 全通过。（e49a6beb）
   - 已完成（client）：端口与阈值配置化——`baseUrl.ts` 的端口改由 `EXPO_PUBLIC_API_PORT` 覆盖（非法值回退 10081）、`client.ts` 的 timeout/retryTimes/retryDelay 改由 `EXPO_PUBLIC_*` 覆盖，均登记到 `.env.example`，补 2 个端口回退测试；tsc 0 错误、Jest 14 suites/127 tests 通过。（d6a15e45）
   - 已修复（client）：API 拦截器不再在 `interceptors.ts` 模块导入时修改全局 `apiClient`；改为 `initializeApiInterceptors()` 内幂等注册，并由 Expo 根布局显式初始化。
