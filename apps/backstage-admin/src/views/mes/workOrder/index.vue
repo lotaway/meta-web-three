@@ -212,4 +212,18 @@ onBeforeUnmount(() => {
 .filter-item {
   margin-right: 10px;
 }
+@media (max-width: 767px) {
+  .filter-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .filter-item {
+    margin-right: 0;
+  }
+  .filter-container :deep(.el-input),
+  .filter-container :deep(.el-select) {
+    width: 100% !important;
+  }
+}
 </style>
