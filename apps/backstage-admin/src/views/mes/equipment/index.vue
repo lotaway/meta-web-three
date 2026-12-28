@@ -78,7 +78,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { Equipment } from '@/apis/equipment'
+import type { Equipment, EquipmentStatus } from '@/apis/equipment'
 import { 
   getEquipmentListAPI, 
   deleteEquipmentAPI,
@@ -98,7 +98,7 @@ const total = ref(0)
 const queryParams = reactive({
   equipmentCode: '',
   equipmentName: '',
-  status: '',
+  status: '' as EquipmentStatus | '',
   pageNum: 1,
   pageSize: 10
 })
@@ -107,7 +107,7 @@ const getList = async () => {
   loading.value = true
   try {
     const res = await getEquipmentListAPI({
-      status: queryParams.status as any || undefined
+      status: queryParams.status || undefined
     })
     const data = res.data
     equipmentList.value = data || []
