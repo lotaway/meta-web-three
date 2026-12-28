@@ -107,6 +107,7 @@
   "product": {
     "not_found": "Product not found",
     "load_failed": "Unable to load product details. Please try again.",
+    "image_alt": "{{name}} product image",
     "sku_stock": "Stock",
     "sku_quantity": "Quantity"
   },
