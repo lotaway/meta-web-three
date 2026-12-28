@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -30,34 +30,73 @@ const listQuery = ref<ProductQueryParam>({
 })
 const list = ref<PmsProduct[]>([])
 const total = ref(0)
+let disposed = false
+let listRequestId = 0
+let brandRequestId = 0
+let categoryRequestId = 0
+let skuRequestId = 0
+let skuSearchRequestId = 0
 const listLoading = ref(true)
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const response = await getProductListAPI(listQuery.value)
-    list.value = response.data.list
-    total.value = response.data.total
-  } catch {
-    ElMessage.error(t('message.operationFailed'))
+    const response = await getProductListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      list.value = response.data.list
+      total.value = response.data.total
+      selectedProducts.value = []
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load products:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 const brandOptions = ref<ElSelectDataVo[]>([])
 const getBrandList = async () => {
-  const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
-  brandOptions.value = res.data.list.map(item => ({ label: item.name, value: item.id! }))
+  const requestId = ++brandRequestId
+  try {
+    const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
+    if (!disposed && requestId === brandRequestId) {
+      brandOptions.value = res.data.list
+        .filter((item): item is typeof item & { id: number } => Number.isSafeInteger(item.id) && Number(item.id) > 0)
+        .map(item => ({ label: item.name, value: item.id }))
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === brandRequestId) {
+      console.error('Failed to load product brands:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 const productCateOptions = ref<ElCascaderDataVo[]>([])
 const selectProductCateValue = ref([])
 const getProductCateList = async () => {
-  const res = await getProductCategoryListWithChildrenAPI()
-  const list = res.data
-  productCateOptions.value = list.map(item => ({
-    label: item.name,
-    value: item.id!,
-    children: item.children?.map(it => ({ label: it.name, value: it.id! }))
-  }))
+  const requestId = ++categoryRequestId
+  try {
+    const res = await getProductCategoryListWithChildrenAPI()
+    if (disposed || requestId !== categoryRequestId) return
+    productCateOptions.value = res.data.flatMap(item => {
+      if (!Number.isSafeInteger(item.id) || Number(item.id) <= 0) return []
+      const children = item.children?.flatMap(child =>
+        Number.isSafeInteger(child.id) && Number(child.id) > 0
+          ? [{ label: child.name, value: child.id }]
+          : []
+      )
+      return [{ label: item.name, value: item.id, children }]
+    })
+  } catch (error: unknown) {
+    if (!disposed && requestId === categoryRequestId) {
+      console.error('Failed to load product categories:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 const publishStatusOptions = ref([
   { value: 1, label: t('product.onSale') },
@@ -84,6 +123,15 @@ onMounted(() => {
   getProductCateList()
 })
 
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  brandRequestId += 1
+  categoryRequestId += 1
+  skuRequestId += 1
+  skuSearchRequestId += 1
+})
+
 const operates = ref([
   { label: t('product.productOnSale'), value: 'publishOn' },
   { label: t('product.productOffSale'), value: 'publishOff' },
@@ -107,31 +155,65 @@ const editSkuInfo = reactive({
 })
 
 const getProductSkuSp = (row: PmsSkuStock, index: number) => {
-  const spData = JSON.parse(row.spData!)
-  if (spData && index < spData.length) {
-    return spData[index].value
-  } else {
+  if (!row.spData) return ''
+  try {
+    const parsed: unknown = JSON.parse(row.spData)
+    if (!Array.isArray(parsed)) return ''
+    const item: unknown = parsed[index]
+    if (typeof item !== 'object' || item === null || !('value' in item)) return ''
+    return typeof item.value === 'string' || typeof item.value === 'number' ? String(item.value) : ''
+  } catch (error: unknown) {
+    console.error('Failed to parse product SKU attributes:', error)
     return ''
   }
 }
 
 const handleShowSkuEditDialog = async (index: number, row: PmsProduct) => {
+  const productId = row.id
+  if (!Number.isSafeInteger(productId) || !productId || productId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
+  const requestId = ++skuRequestId
   editSkuInfo.dialogVisible = true
-  editSkuInfo.productId = row.id!
+  editSkuInfo.productId = productId
   editSkuInfo.productSn = row.productSn
-  editSkuInfo.productAttributeCategoryId = row.productAttributeCategoryId!
+  editSkuInfo.productAttributeCategoryId = row.productAttributeCategoryId || 0
   editSkuInfo.keyword = undefined
-  const resp = await getSkuListByPidAPI(row.id!, { keyword: editSkuInfo.keyword })
-  editSkuInfo.stockList = resp.data
-  if (row.productAttributeCategoryId) {
-    const res2 = await getProductAttributeListAPI(row.productAttributeCategoryId, { pageNum: 1, pageSize: 10, type: 0 })
-    editSkuInfo.productAttr = res2.data.list
+  editSkuInfo.stockList = []
+  editSkuInfo.productAttr = []
+  try {
+    const resp = await getSkuListByPidAPI(productId, { keyword: undefined })
+    if (disposed || requestId !== skuRequestId || editSkuInfo.productId !== productId) return
+    editSkuInfo.stockList = resp.data
+    if (row.productAttributeCategoryId) {
+      const res2 = await getProductAttributeListAPI(row.productAttributeCategoryId, { pageNum: 1, pageSize: 10, type: 0 })
+      if (disposed || requestId !== skuRequestId || editSkuInfo.productId !== productId) return
+      editSkuInfo.productAttr = res2.data.list
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === skuRequestId) {
+      console.error('Failed to load product SKU editor:', error)
+      ElMessage.error(t('message.operationFailed'))
+      editSkuInfo.dialogVisible = false
+    }
   }
 }
 
 const handleSearchEditSku = async () => {
-  const response = await getSkuListByPidAPI(editSkuInfo.productId, { keyword: editSkuInfo.keyword })
-  editSkuInfo.stockList = response.data
+  const requestId = ++skuSearchRequestId
+  const productId = editSkuInfo.productId
+  try {
+    const response = await getSkuListByPidAPI(productId, { keyword: editSkuInfo.keyword })
+    if (!disposed && requestId === skuSearchRequestId && productId === editSkuInfo.productId) {
+      editSkuInfo.stockList = response.data
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === skuSearchRequestId) {
+      console.error('Failed to search product SKUs:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 
 const showOperationMessage = (message: string, type: 'warning' | 'success') => {
