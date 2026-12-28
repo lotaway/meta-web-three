@@ -541,6 +541,9 @@
     "total": "合计",
     "checkout": "结算",
     "selectCoupon": "选择优惠券",
-    "clearCoupon": "清除已选优惠券"
+    "clearCoupon": "清除已选优惠券",
+    "remove_failed": "删除购物车商品失败，请重试",
+    "update_failed": "更新购物车商品失败，请重试",
+    "product_default_name": "商品"
   }
 }
