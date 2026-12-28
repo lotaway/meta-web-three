@@ -24,13 +24,11 @@ const dialogLoading = ref(false)
 let disposed = false
 let roomsRequestId = 0
 let productsRequestId = 0
-let disposed = false
 
 onBeforeUnmount(() => {
   disposed = true
   roomsRequestId += 1
   productsRequestId += 1
-  disposed = true
 })
 
 const isValidRoomId = (id: number | undefined): id is number =>
