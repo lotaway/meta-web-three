@@ -14,16 +14,13 @@ public class OrderClient {
     private OrderService orderService;
 
     public OrderDTO getOrderById(Long orderId) {
-        GetOrderByUserIdRequest request = GetOrderByUserIdRequest.newBuilder()
-                .setUserId(orderId)
+        GetOrderByIdRequest request = GetOrderByIdRequest.newBuilder()
+                .setOrderId(orderId)
                 .build();
         
         try {
-            GetOrderByUserIdResponse response = orderService.getOrderByUserId(request);
-            if (response.getOrdersList().isEmpty()) {
-                return null;
-            }
-            return response.getOrdersList().get(0);
+            GetOrderByIdResponse response = orderService.getOrderById(request);
+            return response.hasOrder() ? response.getOrder() : null;
         } catch (Exception e) {
             throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to query order: " + e.getMessage());
         }
