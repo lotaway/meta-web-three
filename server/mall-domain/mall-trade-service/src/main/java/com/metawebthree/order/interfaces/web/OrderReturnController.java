@@ -3,6 +3,7 @@ package com.metawebthree.order.interfaces.web;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.metawebthree.common.dto.ApiResponse;
+import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.order.application.OrderReturnApplicationService;
 import com.metawebthree.order.domain.model.OrderReturnApply;
 import com.metawebthree.order.domain.model.ReturnApplyDO;
@@ -11,6 +12,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 import java.util.Arrays;
 import java.util.List;
@@ -91,19 +94,63 @@ public class OrderReturnController {
 
     @Operation(summary = "修改退货申请状态")
     @PostMapping("/update/status/{id}")
-    public ApiResponse<Void> updateStatus(@PathVariable Long id, @RequestBody Map<String, Object> params) {
+    public ApiResponse<Void> updateStatus(
+            @PathVariable Long id,
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @RequestBody Map<String, Object> params) {
         ReturnApplyDO entity = returnApplyMapper.selectById(id);
-        if (entity == null) return ApiResponse.success();
-        if (params.containsKey("status")) entity.setStatus(Integer.valueOf(String.valueOf(params.get("status"))));
-        if (params.containsKey("companyAddressId"))
-            entity.setCompanyAddressId(Long.valueOf(String.valueOf(params.get("companyAddressId"))));
-        if (params.containsKey("returnAmount"))
-            entity.setReturnAmount(new java.math.BigDecimal(String.valueOf(params.get("returnAmount"))));
-        if (params.containsKey("handleNote")) entity.setHandleNote((String) params.get("handleNote"));
-        if (params.containsKey("handleMan")) entity.setHandleMan((String) params.get("handleMan"));
-        if (params.containsKey("receiveNote")) entity.setReceiveNote((String) params.get("receiveNote"));
-        if (params.containsKey("receiveMan")) entity.setReceiveMan((String) params.get("receiveMan"));
-        entity.setHandleTime(java.time.LocalDateTime.now());
+        if (entity == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Return application not found");
+        }
+        if (userId == null || userId <= 0) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user is required");
+        }
+        Integer status = params.containsKey("status")
+                ? Integer.valueOf(String.valueOf(params.get("status")))
+                : null;
+        if (status == null || !List.of(1, 2, 3).contains(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid return application status");
+        }
+        boolean validTransition = (entity.getStatus() == 0 && (status == 1 || status == 3))
+                || (entity.getStatus() == 1 && status == 2);
+        if (!validTransition) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid return application status transition");
+        }
+        if (status == 1) {
+            if (!params.containsKey("companyAddressId") || !params.containsKey("returnAmount")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Return address and amount are required");
+            }
+            Long addressId = Long.valueOf(String.valueOf(params.get("companyAddressId")));
+            java.math.BigDecimal amount = new java.math.BigDecimal(String.valueOf(params.get("returnAmount")));
+            if (addressId <= 0 || amount.signum() < 0
+                    || entity.getProductRealPrice() == null || entity.getProductCount() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid return address or amount");
+            }
+            java.math.BigDecimal maximumAmount = entity.getProductRealPrice()
+                    .multiply(java.math.BigDecimal.valueOf(entity.getProductCount()));
+            if (amount.compareTo(maximumAmount) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Return amount exceeds the order amount");
+            }
+            entity.setCompanyAddressId(addressId);
+            entity.setReturnAmount(amount);
+            entity.setHandleMan(String.valueOf(userId));
+            entity.setHandleTime(java.time.LocalDateTime.now());
+        }
+        if (status == 3) {
+            String note = String.valueOf(params.getOrDefault("handleNote", "")).trim();
+            if (note.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A rejection reason is required");
+            }
+            entity.setHandleNote(note);
+            entity.setHandleMan(String.valueOf(userId));
+            entity.setHandleTime(java.time.LocalDateTime.now());
+        }
+        if (status == 2) {
+            entity.setReceiveNote(String.valueOf(params.getOrDefault("receiveNote", "")).trim());
+            entity.setReceiveMan(String.valueOf(userId));
+            entity.setReceiveTime(java.time.LocalDateTime.now());
+        }
+        entity.setStatus(status);
         returnApplyMapper.updateById(entity);
         return ApiResponse.success();
     }
