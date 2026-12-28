@@ -245,7 +245,19 @@
     "submit_success": "Refund request submitted",
     "submit_failed": "Submission failed, please try again",
     "add_image": "Add proof image",
-    "remove_image": "Remove proof image"
+    "remove_image": "Remove proof image",
+    "load_order_failed": "Failed to load the order.",
+    "load_history_failed": "Failed to load refund history.",
+    "photo_permission_required": "Photo library access is required to select images.",
+    "photo_permission_failed": "Unable to request photo library access.",
+    "image_picker_failed": "Unable to open the photo library.",
+    "max_proof_images": "You can upload up to 5 images.",
+    "invalid_order": "Invalid order. Return to the order list and try again.",
+    "reason_quality": "Quality issue",
+    "reason_mismatch": "Product does not match the description",
+    "reason_shipping_delay": "Shipping is delayed",
+    "reason_seven_day": "Seven-day no-reason return",
+    "reason_other": "Other"
   },
   "favorites": {
     "title": "My Favorites",
