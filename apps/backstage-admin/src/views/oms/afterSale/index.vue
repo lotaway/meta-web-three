@@ -347,7 +347,7 @@ const formatAmount = (amount: number | undefined): string => {
     <el-dialog
       v-model="dialogVisible"
       :title="detailMode ? 'After-Sale Detail' : 'Process After-Sale'"
-      width="700px"
+      width="min(700px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <div v-if="currentAfterSale" v-loading="dialogLoading">
