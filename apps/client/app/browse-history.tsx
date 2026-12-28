@@ -71,7 +71,8 @@ async function deleteHistoryItem(productId: number, setProducts: React.Dispatch<
     })
     assertSuccess(response, t('browseHistory.deleteFailed'))
     setProducts(previous => previous.filter(item => item.productId !== productId))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to delete browsing history item:', error)
     Alert.alert(t('common.error'), t('browseHistory.deleteFailed'))
   }
 }
@@ -92,7 +93,8 @@ async function clearBrowseHistoryData(setProducts: BrowseHistoryState['setProduc
     assertSuccess(response, t('browseHistory.clearFailed'))
     setProducts([])
     Alert.alert(t('browseHistory.title'), t('browseHistory.clearSuccess'))
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to clear browsing history:', error)
     Alert.alert(t('common.error'), t('browseHistory.clearFailed'))
   }
 }
