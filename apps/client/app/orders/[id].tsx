@@ -80,9 +80,14 @@ function parseOrderId(value: string | string[] | undefined): number {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0
 }
 
-function contactDelivery(order: OrderDetailViewModel | null) {
-  if (order?.deliveryCompanyPhone) {
-    Linking.openURL(`tel:${order.deliveryCompanyPhone}`)
+async function contactDelivery(order: OrderDetailViewModel | null, t: Translate): Promise<void> {
+  const phone = order?.deliveryCompanyPhone
+  if (!phone) return
+  try {
+    await Linking.openURL(`tel:${phone}`)
+  } catch (error: unknown) {
+    console.error('Failed to contact delivery:', error)
+    Alert.alert(t('common.error'), t('orders.contact_delivery_failed'))
   }
 }
 
@@ -90,7 +95,7 @@ async function createOrderConversation(orderId: number, router: AppRouter, t: Tr
   try {
     const response = await apiClient.post<unknown>('/cs/conversation/create', { channel: 'ORDER', orderId })
     const data = unwrapApiData(response)
-    if (typeof data === 'object' && data !== null && 'sessionId' in data && typeof data.sessionId === 'string') {
+    if (typeof data === 'object' && data !== null && 'sessionId' in data && typeof data.sessionId === 'string' && data.sessionId.length > 0) {
       router.push(`/cs/${data.sessionId}`)
     }
   } catch (error: unknown) {
@@ -120,7 +125,7 @@ function createDetailActions(router: AppRouter, t: Translate, orderId: number, o
     onReview: (item: OrderItemViewModel) => navigateToReview(orderId, router, item),
     onCancel: () => showCancelConfirm(orderId, reload, t),
     onConfirmReceive: () => showReceiveConfirm(orderId, reload, t),
-    onContactDelivery: () => contactDelivery(order),
+    onContactDelivery: () => contactDelivery(order, t),
     onReviewItem: () => {
       const item = order?.orderItems[0]
       if (item) navigateToReview(orderId, router, item)
