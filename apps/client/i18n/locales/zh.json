@@ -172,6 +172,7 @@
     "refund": "申请退款",
     "view_logistics": "查看物流",
     "contact_delivery": "联系物流",
+    "contact_delivery_failed": "无法打开物流联系电话",
     "confirm": "确定",
     "cancel_confirm_title": "取消订单",
     "cancel_confirm_message": "确定要取消该订单吗？",
