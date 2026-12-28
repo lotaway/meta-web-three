@@ -1,4 +1,4 @@
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { Search, Plus, Edit, Delete, House, Box, List, Document } from '@element-plus/icons-vue'
 import { PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
