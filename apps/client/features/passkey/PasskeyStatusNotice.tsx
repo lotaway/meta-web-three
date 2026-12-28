@@ -1,6 +1,6 @@
 import { Text, TouchableOpacity, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import { PASSKEY_MESSAGES } from '@/features/passkey/passkey.messages'
 import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import type { PasskeyStatus } from '@/features/passkey/passkey.types'
 
@@ -17,12 +17,13 @@ export function PasskeyStatusNotice({
   errorMessage,
   onReset,
 }: PasskeyStatusNoticeProps) {
+  const { t } = useTranslation()
   if (status === 'success') {
     return (
       <View style={[passkeyStyles.statusBox, { backgroundColor: '#f0fff4' }]}>
         <IconSymbol name="checkmark.circle.fill" size={16} color="#4cd964" />
         <Text style={[passkeyStyles.statusText, { color: '#4cd964' }]}>
-          {token ? PASSKEY_MESSAGES.loginSuccess : PASSKEY_MESSAGES.registerSuccess}
+          {token ? t('passkey.login_success') : t('passkey.register_success')}
         </Text>
       </View>
     )
@@ -36,7 +37,7 @@ export function PasskeyStatusNotice({
     <View style={[passkeyStyles.statusBox, { backgroundColor: '#fff2f2' }]}>
       <IconSymbol name="exclamationmark.triangle.fill" size={16} color="#dd524d" />
       <Text style={[passkeyStyles.statusText, { color: '#dd524d' }]}>{errorMessage}</Text>
-      <TouchableOpacity onPress={onReset} style={passkeyStyles.retryButton} accessibilityRole="button" accessibilityLabel={PASSKEY_MESSAGES.retryButton}>
+      <TouchableOpacity onPress={onReset} style={passkeyStyles.retryButton} accessibilityRole="button" accessibilityLabel={t('passkey.retry_button')}>
         <Text style={passkeyStyles.retryText}>{PASSKEY_MESSAGES.retryButton}</Text>
       </TouchableOpacity>
     </View>
