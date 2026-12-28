@@ -260,13 +260,13 @@ const handleAddProduct = () => {
 }
 
 const batchOperationHandlers: Record<string, (ids: number[]) => Promise<void>> = {
-  [operates.value[0]!.value]: ids => updatePublishStatus(1, ids),
-  [operates.value[1]!.value]: ids => updatePublishStatus(0, ids),
-  [operates.value[2]!.value]: ids => updateRecommendStatus(1, ids),
-  [operates.value[3]!.value]: ids => updateRecommendStatus(0, ids),
-  [operates.value[4]!.value]: ids => updateNewStatus(1, ids),
-  [operates.value[5]!.value]: ids => updateNewStatus(0, ids),
-  [operates.value[6]!.value]: ids => updateDeleteStatus(1, ids)
+  publishOn: ids => updatePublishStatus(1, ids),
+  publishOff: ids => updatePublishStatus(0, ids),
+  recommendOn: ids => updateRecommendStatus(1, ids),
+  recommendOff: ids => updateRecommendStatus(0, ids),
+  newOn: ids => updateNewStatus(1, ids),
+  newOff: ids => updateNewStatus(0, ids),
+  recycle: ids => updateDeleteStatus(1, ids)
 }
 
 const confirmBatchOperation = () => ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
@@ -296,7 +296,12 @@ const handleBatchOperate = async () => {
   } catch {
     return
   }
-  await executeBatchOperation(getSelectedProductIds())
+  const ids = getSelectedProductIds()
+  if (!ids.length) {
+    showOperationMessage(t('message.selectOperateProduct'), 'warning')
+    return
+  }
+  await executeBatchOperation(ids)
   await getList()
 }
 
