@@ -298,6 +298,18 @@ export default {
     todayAmountIcon: 'Today amount',
     yesterdayAmountIcon: 'Yesterday amount',
   },
+  tenantMessages: {
+    approveConfirm: 'Approve tenant "{name}"?',
+    rejectConfirm: 'Reject tenant "{name}"?',
+    disableConfirm: 'Disable tenant "{name}"?',
+  },
+  reviewMessages: {
+    approveConfirm: 'Approve this review?',
+    rejectConfirm: 'Reject this review?',
+  },
+  mediaMessages: {
+    deleteConfirm: 'Delete storage record?',
+  },
   commissionMessages: {
     cancelConfirm: 'Cancel commission for order {orderId}?',
   },
