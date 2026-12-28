@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
@@ -18,40 +18,57 @@ const listQuery = ref<HomeAdvertiseQueryParam>({
 })
 const typeOptions = ref([
   {
-    label: 'PC首页轮播',
+    label: t('homeAdvertisePage.pcCarousel'),
     value: 0
   },
   {
-    label: 'APP首页轮播',
+    label: t('homeAdvertisePage.appCarousel'),
     value: 1
   }
 ])
 const list = ref<SmsHomeAdvertise[]>([])
 const total = ref(0)
 const listLoading = ref(false)
+let disposed = false
+let listRequestId = 0
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
-  const res = await getHomeAdvertiseListAPI(listQuery.value)
-  listLoading.value = false
-  list.value = res.data.list
-  total.value = res.data.total
+  try {
+    const res = await getHomeAdvertiseListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      list.value = res.data.list
+      total.value = res.data.total
+      multipleSelection.value = []
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load home advertisements:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
+  }
 }
 
 onMounted(() => {
   getList()
 })
 
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
+
 const multipleSelection = ref<SmsHomeAdvertise[]>([])
-const operates = ref([
-  {
-    label: "删除",
-    value: 0
-  }
-])
+const operates = ref([{ label: t('common.delete'), value: 0 }])
 const operateType = ref()
 
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
+  getList()
 }
 
 const handleSearchList = () => {
@@ -75,56 +92,62 @@ const handleCurrentChange = (val: number) => {
 }
 
 const handleUpdateStatus = async (index: number, row: SmsHomeAdvertise) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0 || row.status === undefined) return
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeOnlineStatus'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await homeAdvertiseUpdateStatusAPI({ id: row.id!, status: row.status! })
-    getList()
-    ElMessage.success({
-      type: 'success',
-      message: '修改成功!'
-    })
-  } catch {
-    getList()
+    await homeAdvertiseUpdateStatusAPI({ id: row.id, status: row.status })
+    await getList()
+    ElMessage.success({ type: 'success', message: t('promotion.updateSuccess') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update home advertisement status:', error)
+      ElMessage.error(t('common.operationFailed'))
+      await getList()
+    }
   }
 }
 
 const deleteHomeAdvertise = async (ids: number[]) => {
-  await ElMessageBox.confirm(t('dialog.confirmDeleteAd'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await deleteHomeAdvertiseAPI({ ids: ids.join(',') })
-  getList()
-  ElMessage.success({
-    type: 'success',
-    message: '删除成功!'
-  })
+  if (!ids.length) return
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmDeleteAd'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await deleteHomeAdvertiseAPI({ ids: ids.join(',') })
+    await getList()
+    ElMessage.success({ type: 'success', message: t('promotion.deleteSuccess') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete home advertisements:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
+  }
 }
 
 const handleDelete = async (index: number, row: SmsHomeAdvertise) => {
-  await deleteHomeAdvertise([row.id!])
+  if (row.id && Number.isSafeInteger(row.id) && row.id > 0) await deleteHomeAdvertise([row.id])
 }
 
 const handleBatchOperate = async () => {
   if (multipleSelection.value.length < 1) {
-    ElMessage.warning({
-      message: '请选择一条记录',
-      duration: 1000
-    })
+    ElMessage.warning({ message: t('promotion.selectRecord'), duration: 1000 })
     return
   }
   if (operateType.value === 0) {
-    await deleteHomeAdvertise(multipleSelection.value.map(item => item.id!))
+    const ids = multipleSelection.value.flatMap(item => typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : [])
+    if (!ids.length) {
+      ElMessage.warning({ message: t('promotion.selectRecord'), duration: 1000 })
+      return
+    }
+    await deleteHomeAdvertise(ids)
   } else {
-    ElMessage.warning({
-      message: '请选择批量操作类型',
-      duration: 1000
-    })
+    ElMessage.warning({ message: t('promotion.selectBatchOperation'), duration: 1000 })
   }
 }
 
@@ -133,14 +156,16 @@ const handleAdd = () => {
 }
 
 const handleUpdate = (index: number, row: SmsHomeAdvertise) => {
-  router.push({ path: '/sms/updateAdvertise', query: { id: row.id } })
+  if (row.id && Number.isSafeInteger(row.id) && row.id > 0) {
+    router.push({ path: '/sms/updateAdvertise', query: { id: row.id } })
+  }
 }
 
 const formatType = (type: number) => {
   if (type === 1) {
-    return 'APP首页轮播'
+    return t('homeAdvertisePage.appCarousel')
   } else {
-    return 'PC首页轮播'
+    return t('homeAdvertisePage.pcCarousel')
   }
 }
 </script>
