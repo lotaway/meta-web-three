@@ -196,7 +196,6 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   card: {
-    width: 162.5,
     marginRight: 10,
     borderRadius: 8,
     overflow: 'hidden',
@@ -204,8 +203,6 @@ const styles = StyleSheet.create({
     borderColor: '#eee',
   },
   imagePlaceholder: {
-    width: 162.5,
-    height: 162.5,
     justifyContent: 'center',
     alignItems: 'center',
   },
