@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
       />
     </el-card>
 
-    <el-dialog v-model="viewDialogVisible" title="Review Details" width="600px">
+    <el-dialog v-model="viewDialogVisible" title="Review Details" width="min(600px, calc(100vw - 32px))">
       <div v-loading="viewLoading">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="ID">{{ currentReview.id }}</el-descriptions-item>
@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
       </div>
     </el-dialog>
 
-    <el-dialog v-model="replyDialogVisible" title="Reply to Review" width="500px">
+    <el-dialog v-model="replyDialogVisible" title="Reply to Review" width="min(500px, calc(100vw - 32px))">
       <el-form label-width="100px">
         <el-form-item label="User">
           <span>{{ currentReview.userNickname }}</span>
