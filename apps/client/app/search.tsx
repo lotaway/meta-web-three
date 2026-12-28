@@ -18,6 +18,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import * as ImagePicker from 'expo-image-picker'
 import { Colors } from '@/constants/Colors'
 import { styles } from './search.styles'
+import { HOT_SEARCHES } from '@/constants/search'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { productApi } from '@/api/generated'
@@ -37,14 +38,7 @@ function getRouteString(value: string | string[] | undefined): string {
   return typeof first === 'string' ? first : ''
 }
 
-const HOT_SEARCHES = [
-  { id: 1, keyword: '手机' },
-  { id: 2, keyword: '耳机' },
-  { id: 3, keyword: '电脑' },
-  { id: 4, keyword: '手表' },
-  { id: 5, keyword: '平板' },
-  { id: 6, keyword: '相机' },
-]
+
 
 type AppColors = typeof Colors.light
 type AppRouter = ReturnType<typeof useRouter>
