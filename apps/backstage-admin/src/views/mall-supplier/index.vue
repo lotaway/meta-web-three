@@ -282,7 +282,7 @@ const getLevelText = (level: number | undefined): string => {
     <el-dialog
       v-model="dialogVisible"
       :title="isView ? 'Supplier Details' : 'Register Supplier'"
-      width="600px"
+      width="min(600px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form v-loading="dialogLoading" :model="formData" label-width="140px">
