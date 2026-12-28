@@ -1,30 +1,17 @@
 package com.metawebthree.order.infrastructure.outbox;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-
+import com.metawebthree.order.domain.model.OutboxEventDO;
+import com.metawebthree.order.infrastructure.persistence.mapper.OutboxEventMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.metawebthree.order.domain.model.OutboxEventDO;
-import com.metawebthree.order.infrastructure.persistence.mapper.OutboxEventMapper;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
-import lombok.extern.slf4j.Slf4j;
-
-/**
- * Polls the durable outbox and forwards rows to Kafka at least once.
- *
- * <p>Delivery semantics: a row is atomically claimed ({@code PENDING -> SENDING})
- * before publishing, so concurrent relay instances never deliver the same row
- * twice at the same time. If publishing fails the row is scheduled for retry
- * until {@code max-attempts} is reached, after which it is parked as
- * {@code FAILED} for reconciliation. Because a crash can happen after a
- * successful broker write but before the row is marked {@code SENT}, consumers
- * must de-duplicate on the event id.</p>
- */
 @Slf4j
 @Component
 public class OutboxEventRelay {
@@ -44,6 +31,9 @@ public class OutboxEventRelay {
     @Value("${event.outbox.send-timeout-seconds:10}")
     private long sendTimeoutSeconds;
 
+    @Value("${event.outbox.sending-lease-seconds:60}")
+    private long sendingLeaseSeconds;
+
     public OutboxEventRelay(OutboxEventMapper outboxEventMapper,
                             KafkaTemplate<String, String> kafkaTemplate) {
         this.outboxEventMapper = outboxEventMapper;
@@ -52,51 +42,65 @@ public class OutboxEventRelay {
 
     @Scheduled(fixedDelayString = "${event.outbox.poll-interval-ms:5000}")
     public void relayPendingEvents() {
-        List<OutboxEventDO> pending = outboxEventMapper.findPending(LocalDateTime.now(), batchSize);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime staleBefore = now.minusSeconds(sendingLeaseSeconds);
+        List<OutboxEventDO> pending = outboxEventMapper.findPending(now, staleBefore, batchSize);
         for (OutboxEventDO event : pending) {
             try {
                 deliver(event);
-            } catch (Exception e) {
-                log.error("Unexpected failure while delivering outbox event id={}", event.getId(), e);
+            } catch (Exception error) {
+                log.error("Unexpected failure while delivering order outbox event: eventId={}",
+                    event.getEventId(), error);
             }
         }
     }
 
     private void deliver(OutboxEventDO event) throws Exception {
-        LocalDateTime now = LocalDateTime.now();
-        if (outboxEventMapper.claimPending(event.getId(), now) == 0) {
-            // Another relay instance owns this row.
-            return;
-        }
+        LocalDateTime claimedAt = LocalDateTime.now();
+        LocalDateTime staleBefore = claimedAt.minusSeconds(sendingLeaseSeconds);
+        if (outboxEventMapper.claimPending(event.getId(), claimedAt, staleBefore) == 0) return;
         try {
-            kafkaTemplate.send(event.getTopic(), event.getEventKey(), event.getPayload())
-                    .get(sendTimeoutSeconds, TimeUnit.SECONDS);
-            outboxEventMapper.markSent(event.getId(), LocalDateTime.now());
-            log.debug("Outbox event delivered: id={}, topic={}, eventId={}",
-                    event.getId(), event.getTopic(), event.getEventId());
-        } catch (Exception e) {
+            if (event.getTopic() == null || event.getTopic().isBlank()) {
+                throw new IllegalArgumentException("Outbox event topic is required");
+            }
+            if (event.getPayload() == null || event.getPayload().isBlank()) {
+                throw new IllegalArgumentException("Outbox event payload is required");
+            }
+            String key = event.getEventKey() == null || event.getEventKey().isBlank()
+                ? event.getEventId()
+                : event.getEventKey();
+            kafkaTemplate.send(event.getTopic(), key, event.getPayload())
+                .get(sendTimeoutSeconds, TimeUnit.SECONDS);
+            if (outboxEventMapper.markSent(event.getId(), LocalDateTime.now()) != 1) {
+                throw new IllegalStateException("Order outbox event state changed before SENT update");
+            }
+            log.debug("Order outbox event delivered: id={}, topic={}, eventId={}",
+                event.getId(), event.getTopic(), event.getEventId());
+        } catch (Exception error) {
             int attempts = event.getAttempts() == null ? 1 : event.getAttempts() + 1;
             boolean exhausted = attempts >= maxAttempts;
             String status = exhausted ? OutboxEventDO.STATUS_FAILED : OutboxEventDO.STATUS_PENDING;
-            LocalDateTime nextAttemptAt = exhausted
-                    ? null
-                    : LocalDateTime.now().plusSeconds(retryBackoffSeconds);
-            outboxEventMapper.markAttemptFailed(event.getId(), status, truncate(e.getMessage()),
-                    nextAttemptAt, LocalDateTime.now());
+            LocalDateTime failedAt = LocalDateTime.now();
+            LocalDateTime nextAttemptAt = exhausted ? null : failedAt.plusSeconds(retryBackoffSeconds);
+            outboxEventMapper.markAttemptFailed(
+                event.getId(),
+                status,
+                truncate(error.getMessage()),
+                nextAttemptAt,
+                failedAt
+            );
             if (exhausted) {
-                log.error("Outbox event parked as FAILED after {} attempts: id={}, topic={}, eventId={}",
-                        attempts, event.getId(), event.getTopic(), event.getEventId(), e);
+                log.error("Order outbox event parked as FAILED: attempts={}, eventId={}",
+                    attempts, event.getEventId(), error);
             } else {
-                log.warn("Outbox delivery failed (attempt {}): id={}, will retry at {}",
-                        attempts, event.getId(), nextAttemptAt, e);
+                log.warn("Order outbox delivery failed and will retry: attempt={}, eventId={}, nextAttemptAt={}",
+                    attempts, event.getEventId(), nextAttemptAt, error);
             }
         }
     }
 
     private String truncate(String message) {
-        if (message == null) {
-            return null;
-        }
+        if (message == null) return null;
         return message.length() > 900 ? message.substring(0, 900) : message;
     }
 }
