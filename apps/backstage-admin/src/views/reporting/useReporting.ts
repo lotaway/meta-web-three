@@ -61,7 +61,7 @@ export const useReporting = () => {
     loading.value = true
     try {
       const response = await request()
-      if (response.code === 0) assign(response.data)
+      if (response.code === 0 || response.code === '0000') assign(response.data)
       else ElMessage.error(response.message || t('reporting.queryFailed'))
     } catch {
       ElMessage.error(errorMessage)
@@ -127,7 +127,7 @@ export const useReporting = () => {
   const handleExportBalanceSheet = () => exportReport(
     Boolean(balanceDate.value),
     () => exportBalanceSheet(balanceDate.value),
-    `${t('reporting.balanceSheetFileName')}_${balanceDate.value}.xlsx`,
+    `${t('reporting.balanceSheetFileName')}_${balanceDate.value}.csv`,
     t('reporting.selectReportDate'),
   )
 
