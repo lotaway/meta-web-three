@@ -231,6 +231,7 @@
 - 已重构（admin/qc）：SPC 与缺陷代码管理的启用、停用、删除确认处理将 catch error 从 `any` 改为 `unknown`，保留取消分支和现有错误提示。PR #363 已合并。
 - 已修复（admin/forecasting）：创建预测不再通过本地 `any` raw HTTP wrapper 重复实现 endpoint，改用 `forecasting.ts` 已定义的 `createForecastAPI` 请求类型。PR #364 已合并。
 - 已重构（admin/cash/user-action）：用户行为删除行按 `{ id: number }` 和已登记操作 key 定型；现金计划、转账、银行对账查询直接使用 API 的精确参数类型，移除三个 `Record<string, any>`。PR #365 已合并。
+- 已重构（admin/errors）：新增共享 `getErrorMessage(error, fallback)`；budget/RMA 与 QC trigger rule、non-conformance、inspection type、inspection plan、inspection item 的 catch 均改用 `unknown`，保留原取消处理和错误文案。PR #366 已合并。
 - 已重构（client/flash-checkout）：主题颜色参数改为 `AppColors`，提交错误改为 `unknown` 并安全提取 Error message，移除 `any`。PR #354 已合并。
 - 已重构（client/refund）：退款页订单状态/视图 props 改用 `OrderDetailViewModel`，退款历史使用明确模型；API 返回值从 `unknown` 校验并过滤无效记录后再进入 UI。PR #355 已合并。
 - 已修复（client/product）：产品详情映射真实 `goodsEntityId` 为 SKU ID，购物车和普通/秒杀结算不再错误回退商品 ID；当前详情 API 未提供规格选项，因此移除伪造颜色/尺寸，缺少有效 SKU 时阻止加入购物车。加入购物车现在等待 API 完成并处理失败。PR #356 已合并。 另补充：购物车 API 返回非正数 ID 时按失败处理，不再误报加入成功（PR #358 已合并）。
