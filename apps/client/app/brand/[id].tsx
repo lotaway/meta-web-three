@@ -202,7 +202,7 @@ function BrandStorySection({ brand, colors, t }: { brand: Brand; colors: AppColo
 
 function BrandProductCard({ product, colors, navigateToProduct, t }: { product: ProductDTOWithId; colors: AppColors; navigateToProduct: (id: number) => void; t: Translate }) {
   const { width } = useWindowDimensions();
-  const cardWidth = Math.max(120, (width - 40) / 2);
+  const cardWidth = (width - 40) / 2;
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("brand.product_accessibility", { name: product.name, price: product.price })} style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id)} activeOpacity={0.7}>
       <Image source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
