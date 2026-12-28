@@ -252,7 +252,7 @@ const formatAmount = (amount: number | undefined): string => {
         <el-card class="stat-card stat-pending">
           <div class="stat-content">
             <div class="stat-value">{{ statistics?.pendingCount || 0 }}</div>
-            <div class="stat-label">Pending</div>
+            <div class="stat-label">{{ t('afterSaleManagement.status.pending') }}</div>
           </div>
         </el-card>
       </el-col>
@@ -260,7 +260,7 @@ const formatAmount = (amount: number | undefined): string => {
         <el-card class="stat-card stat-processing">
           <div class="stat-content">
             <div class="stat-value">{{ statistics?.processingCount || 0 }}</div>
-            <div class="stat-label">Processing</div>
+            <div class="stat-label">{{ t('afterSaleManagement.status.processing') }}</div>
           </div>
         </el-card>
       </el-col>
@@ -299,10 +299,10 @@ const formatAmount = (amount: number | undefined): string => {
     <el-card class="table-card">
       <div class="toolbar">
         <el-button type="success" :icon="Check" @click="handleBatchApprove" :disabled="multipleSelection.length === 0">
-          Batch Approve
+          {{ t('afterSaleManagement.batchApprove') }}
         </el-button>
         <el-button type="danger" :icon="Close" @click="handleBatchReject" :disabled="multipleSelection.length === 0">
-          Batch Reject
+          {{ t('afterSaleManagement.batchReject') }}
         </el-button>
       </div>
 
@@ -412,7 +412,7 @@ const formatAmount = (amount: number | undefined): string => {
       <template #footer>
         <el-button @click="dialogVisible = false">{{ t('afterSaleManagement.close') }}</el-button>
         <el-button v-if="!detailMode" type="primary" :loading="dialogLoading" @click="handleSubmitProcess">
-          Submit
+          {{ t('afterSaleManagement.submit') }}
         </el-button>
       </template>
     </el-dialog>
