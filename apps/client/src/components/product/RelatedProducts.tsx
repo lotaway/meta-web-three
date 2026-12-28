@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { useTranslation } from 'react-i18next';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { recommendationHooks } from '@/lib/api/graphql-hooks';
+import { recommendationHooks } from '@/lib/api/graphql-hooks'
+import { useAuth } from '@/contexts/AuthContext';
 import type { Query } from '@/src/generated/graphql/types';
 type RecommendationsBySceneQuery = Pick<Query, 'recommendationsByScene'>;
 import { router } from 'expo-router';
@@ -88,11 +89,16 @@ function RecommendationList({ items, colors }: { items: any[]; colors: any }) {
   );
 }
 
-function useRecommendations(userId: number, scene: string) {
+function useRecommendations(userId: number | null, scene: string) {
   const [recommendations, setRecommendations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!userId) {
+      setRecommendations([])
+      setLoading(false)
+      return
+    }
     let mounted = true;
     setLoading(true);
     recommendationHooks.getRecommendationsByScene(userId, scene, 10)
@@ -127,11 +133,12 @@ function RelatedContent({ loading, recommendations, colors }: {
   return <RecommendationList items={recommendations} colors={colors} />;
 }
 
-export function RelatedProducts({ productId, userId = 1, scene = 'similar', colors }: RelatedProductsProps) {
+export function RelatedProducts({ productId, userId, scene = 'similar', colors }: RelatedProductsProps) {
   const { t } = useTranslation();
+  const { userId: authenticatedUserId } = useAuth()
   const colorScheme = useColorScheme() ?? 'light';
   const themeColors = Colors[colorScheme];
-  const { recommendations, loading } = useRecommendations(userId, scene);
+  const { recommendations, loading } = useRecommendations(userId ?? authenticatedUserId, scene);
 
   return (
     <View style={[styles.container, { backgroundColor: '#fff' }]}>
