@@ -220,7 +220,7 @@ onMounted(() => {
   <div class="inventory-container">
 
     <el-row :gutter="20" class="stats-row">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetInventory.statistics.total') }}</div>
@@ -228,7 +228,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetInventory.statistics.pending') }}</div>
@@ -236,7 +236,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetInventory.statistics.completed') }}</div>
@@ -244,7 +244,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetInventory.statistics.discrepancy') }}</div>
@@ -323,36 +323,36 @@ onMounted(() => {
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" destroy-on-close>
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.inventoryCode')">
               <el-input v-model="formData.inventoryCode" :placeholder="t('assetInventory.enterCode')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.inventoryName')">
               <el-input v-model="formData.inventoryName" :placeholder="t('assetInventory.enterName')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.inventoryDate')">
               <el-date-picker v-model="formData.inventoryDate" type="date" :placeholder="t('assetInventory.selectDate')" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.department')">
               <el-input v-model="formData.departmentName" :placeholder="t('assetInventory.enterDepartment')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.person')">
               <el-input v-model="formData.inventoryPerson" :placeholder="t('assetInventory.enterPerson')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.asset')">
               <el-select v-model="formData.assetId" :placeholder="t('assetInventory.selectAsset')" style="width: 100%" @change="handleAssetSelect">
                 <el-option v-for="asset in assetList" :key="asset.id" :label="`${asset.assetCode} - ${asset.assetName}`" :value="asset.id" />
@@ -361,12 +361,12 @@ onMounted(() => {
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.bookLocation')">
               <el-input v-model="formData.bookLocation" :placeholder="t('assetInventory.enterBookLocation')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetInventory.actualLocation')">
               <el-input v-model="formData.actualLocation" :placeholder="t('assetInventory.enterActualLocation')" />
             </el-form-item>
