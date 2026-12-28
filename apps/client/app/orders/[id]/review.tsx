@@ -112,6 +112,10 @@ function useReviewState() {
 type ReviewState = ReturnType<typeof useReviewState>
 
 function submitReviewFromForm(userId: number | null, productId: number, productName: string, state: ReviewState, t: Translate) {
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    Alert.alert(t('common.error'), t('orders.review_invalid_product'))
+    return
+  }
   if (!userId) {
     Alert.alert(t('common.tip'), t('orders.review_login_required'))
     return
