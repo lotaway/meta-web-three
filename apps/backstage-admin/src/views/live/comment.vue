@@ -46,10 +46,10 @@ const handleSearch = async () => {
   try {
     const response = await getLiveCommentsByRoomAPI(roomId.value)
     comments.value = response.data || []
-    loading.value = false
   } catch (error) {
-    loading.value = false
     ElMessage.error('Failed to load comments')
+  } finally {
+    loading.value = false
   }
 }
 
