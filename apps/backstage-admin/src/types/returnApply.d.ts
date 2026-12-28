@@ -49,7 +49,6 @@ export type OmsOrderReturnApply = {
   proofPics: string
   /** Processing remark */
   handleNote: string
-  /** Handler */
   handleMan: string
   /** Recipient */
   receiveMan: string
