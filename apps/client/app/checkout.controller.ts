@@ -118,7 +118,8 @@ async function loadDefaultAddress(userId: number, t: Translate): Promise<MemberA
     const response = await addressApi.list3({ xUserId: userId })
     if (!Array.isArray(response.data)) return null
     return response.data.find((address: MemberAddress) => address.defaultStatus === true) ?? response.data[0] ?? null
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to load checkout address:', error)
     Alert.alert(t('common.error'), t('orders.address_load_failed'))
     return null
   }
@@ -135,7 +136,8 @@ async function loadAvailableCoupons(
     if (Array.isArray(response.data)) {
       setAvailableCoupons(response.data as AvailableCoupon[])
     }
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to load checkout coupons:', error)
     Alert.alert(t('common.error'), t('orders.coupons_load_failed'))
   } finally {
     setLoadingCoupons(false)
@@ -177,7 +179,8 @@ async function loadOrder(
     }
     const orderId = await loadOrderBase(checkoutItems, selectedAddress, userId)
     await loadOrderDetail(orderId, checkoutItems, setOrderInfo, userId)
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to load checkout order:', error)
     Alert.alert(t('common.error'), t('orders.load_failed'))
     router.back()
   } finally {
@@ -194,7 +197,8 @@ async function loadExistingOrder(
 ): Promise<void> {
   try {
     await loadOrderDetail(orderId, [], setOrderInfo, userId)
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to load checkout order:', error)
     Alert.alert(t('common.error'), t('orders.load_failed'))
     router.back()
   } finally {
@@ -323,7 +327,8 @@ async function handlePay(
   try {
     const outcome = await handlePaymentWithOrder(orderInfo, context, setOrderInfo, userId)
     handlePayResult(outcome.result, outcome.orderId, orderInfo.productIds, userId, t)
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to process checkout payment:', error)
     Alert.alert(t('common.error'), t('orders.payment_error'))
   } finally {
     setPaying(false)
