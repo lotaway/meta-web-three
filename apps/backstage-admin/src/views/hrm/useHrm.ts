@@ -162,8 +162,11 @@ export function useHrm() {
       await deleteDepartment(row.id)
       ElMessage.success(t('hrm.departmentDeleted'))
       await refreshDepartments()
-    } catch (error) {
-      if (error !== 'cancel') ElMessage.error(t('hrm.deleteDepartmentFailed'))
+    } catch (error: unknown) {
+      if (error !== 'cancel' && error !== 'close') {
+        console.error('Failed to delete department:', error)
+        ElMessage.error(t('hrm.deleteDepartmentFailed'))
+      }
     }
   }
 
@@ -211,7 +214,8 @@ export function useHrm() {
     deptDialogLoading.value = true
     try {
       await submitDepartment()
-    } catch {
+    } catch (error: unknown) {
+      console.error('Failed to save department:', error)
       ElMessage.error(isDeptEdit.value ? t('hrm.updateDepartmentFailed') : t('hrm.createDepartmentFailed'))
     } finally {
       deptDialogLoading.value = false
@@ -258,8 +262,11 @@ export function useHrm() {
       await deleteEmployee(row.id)
       ElMessage.success(t('hrm.employeeDeleted'))
       await loadEmployees()
-    } catch (error) {
-      if (error !== 'cancel') ElMessage.error(t('hrm.deleteEmployeeFailed'))
+    } catch (error: unknown) {
+      if (error !== 'cancel' && error !== 'close') {
+        console.error('Failed to delete employee:', error)
+        ElMessage.error(t('hrm.deleteEmployeeFailed'))
+      }
     }
   }
 
@@ -329,7 +336,8 @@ export function useHrm() {
     empDialogLoading.value = true
     try {
       await submitEmployee()
-    } catch {
+    } catch (error: unknown) {
+      console.error('Failed to save employee:', error)
       ElMessage.error(isEmpEdit.value ? t('hrm.updateEmployeeFailed') : t('hrm.createEmployeeFailed'))
     } finally {
       empDialogLoading.value = false
