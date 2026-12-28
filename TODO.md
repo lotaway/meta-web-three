@@ -192,6 +192,7 @@
 - 已重构（admin/MES traceability）：追溯链空状态将 root 正确建模为 `TraceRecord | null`，移除通过 `null as unknown as TraceRecord` 构造的伪值。
 - 已修复（admin/SFC）：再次全仓扫描发现 payment、cash/plan、warehouse、settlement、recommendation、blockchain/wallet、PMS ProductAttrDetail 七个 Vue SFC 的 `<script setup>` 起始标签重复，已逐一移除重复标签；reporting 页面此前也已修复同类问题。未执行构建验证。
 - 已修复（admin/i18n）：CRM leads 首次加载错误、ABC 库存分类加载错误及 BI 六类数据加载错误统一使用 `message.operationFailed`，不再向用户显示硬编码英文错误文案；ABC 分类加载失败新增用户提示。
+- 已重构（admin/user-action）：用户行为管理页统计、筛选、四类 Tab、表格列、状态/评分选项、删除确认及操作反馈全部接入中英文 i18n；列表/统计加载失败新增用户提示，删除确认关闭与取消分流；筛选选项改为 computed，语言切换时同步更新。
 - 已复核（client/a11y）：对 TODO 涉及的 29 个移动端页面/组件逐一扫描 TouchableOpacity 开标签，未发现缺少 `accessibilityRole`、`accessibilityLabel` 或明确 `accessible={false}` 的交互/遮罩元素；此静态扫描不替代读屏与设备验证。
 - 已修复（blockchain/traceability）：产品列表增加 productId 模糊筛选，列表查询与总数统计共用筛选条件；分页参数在服务端进行正数与最大 pageSize 校验。
 - 本轮上述修改均未执行构建或测试，按任务约定留待最终验证。
