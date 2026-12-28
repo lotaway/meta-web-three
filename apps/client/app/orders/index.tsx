@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react'
-import React, { useState, useCallback, useRef } from 'react'
+import React, { useState, useCallback, useEffect, useRef } from 'react'
 import {
   View,
   Text,
@@ -223,23 +222,36 @@ function OrdersHeader({ colors, t, router }: Pick<OrdersViewProps, 'colors' | 't
   )
 }
 
+interface OrderTabProps {
+  tab: OrderStatus
+  activeTab: OrderStatus
+  colors: AppColors
+  t: Translate
+  onSelectTab: (tab: OrderStatus) => void
+}
+
+function OrderTab({ tab, activeTab, colors, t, onSelectTab }: OrderTabProps) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="tab"
+      accessibilityLabel={t(`orders.tab_${tab}`)}
+      accessibilityState={{ selected: activeTab === tab }}
+      style={[styles.tab, activeTab === tab && styles.tabActive]}
+      onPress={() => onSelectTab(tab)}
+    >
+      <Text style={[styles.tabText, { color: activeTab === tab ? colors.primary : colors.textSecondary }]}>
+        {t(`orders.tab_${tab}`)}
+      </Text>
+      {activeTab === tab && <View style={[styles.tabIndicator, { backgroundColor: colors.primary }]} />}
+    </TouchableOpacity>
+  )
+}
+
 function OrderTabBar({ activeTab, colors, t, onSelectTab }: Pick<OrdersViewProps, 'activeTab' | 'colors' | 't' | 'onSelectTab'>) {
   return (
     <View style={[styles.tabBar, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
       {STATUS_TABS.map(tab => (
-        <TouchableOpacity
-          key={tab}
-          accessibilityRole="tab"
-          accessibilityLabel={t(`orders.tab_${tab}`)}
-          accessibilityState={{ selected: activeTab === tab }}
-          style={[styles.tab, activeTab === tab && styles.tabActive]}
-          onPress={() => onSelectTab(tab)}
-        >
-          <Text style={[styles.tabText, { color: activeTab === tab ? colors.primary : colors.textSecondary }]}>
-            {t(`orders.tab_${tab}`)}
-          </Text>
-          {activeTab === tab && <View style={[styles.tabIndicator, { backgroundColor: colors.primary }]} />}
-        </TouchableOpacity>
+        <OrderTab key={tab} tab={tab} activeTab={activeTab} colors={colors} t={t} onSelectTab={onSelectTab} />
       ))}
     </View>
   )
