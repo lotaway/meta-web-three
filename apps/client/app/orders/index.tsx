@@ -41,7 +41,6 @@ const STATUS_MAP: Record<OrderStatus, number | undefined> = {
   refund: 4,
 }
 
-
 function beginOrdersLoad(
   isRefresh: boolean,
   hasMoreRef: React.MutableRefObject<boolean>,
