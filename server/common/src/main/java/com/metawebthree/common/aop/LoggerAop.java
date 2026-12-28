@@ -11,7 +11,7 @@ import org.aspectj.lang.reflect.MethodSignature;
 @Aspect
 public class LoggerAop {
 
-    @Pointcut("execution(* com.metawebthree.*.*Controller.*(..))")
+    @Pointcut("execution(* com.metawebthree..*Controller.*(..))")
     private void pt() {}
 
     @Around("pt()")
