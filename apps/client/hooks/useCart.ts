@@ -25,8 +25,10 @@ export function useCart(): UseCartResult {
   const [items, setItems] = useState<CartItemDTO[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const requestIdRef = useRef(0)
 
   const fetchCart = useCallback(async () => {
+    const requestId = ++requestIdRef.current
     if (authLoading) return
     if (!userId) {
       setItems([])
