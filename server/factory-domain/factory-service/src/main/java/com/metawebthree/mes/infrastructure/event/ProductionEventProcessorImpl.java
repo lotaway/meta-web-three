@@ -5,6 +5,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
 import com.metawebthree.mes.application.event.ProductionEventProcessor;
+import com.metawebthree.digitaltwin.domain.entity.Workshop;
+import com.metawebthree.digitaltwin.domain.repository.WorkshopRepository;
+import com.metawebthree.mes.domain.entity.ProcessRoute;
+import com.metawebthree.mes.domain.repository.ProcessRouteRepository;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.service.MesDomainService;
 import org.slf4j.Logger;
@@ -19,6 +23,7 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Objects;
 
@@ -30,11 +35,21 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
 
     private final MesDomainService mesDomainService;
     private final WorkOrderRepository workOrderRepository;
+    private final WorkshopRepository workshopRepository;
+    private final ProcessRouteRepository processRouteRepository;
     private final ObjectMapper objectMapper;
 
-    public ProductionEventProcessorImpl(MesDomainService mesDomainService, WorkOrderRepository workOrderRepository, ObjectMapper objectMapper) {
+    public ProductionEventProcessorImpl(
+        MesDomainService mesDomainService,
+        WorkOrderRepository workOrderRepository,
+        WorkshopRepository workshopRepository,
+        ProcessRouteRepository processRouteRepository,
+        ObjectMapper objectMapper
+    ) {
         this.mesDomainService = mesDomainService;
         this.workOrderRepository = workOrderRepository;
+        this.workshopRepository = workshopRepository;
+        this.processRouteRepository = processRouteRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -78,21 +93,36 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     public void handleOrderCreated(Map<String, Object> eventData) {
         String orderCode = requireString(eventData, "orderCode");
         String productCode = requireString(eventData, "productCode");
+        String productName = requireString(eventData, "productName");
+        int quantity = requireInteger(eventData, "quantity");
+        String workshopCode = requireString(eventData, "workshopCode");
         String workOrderNo = "WO-" + orderCode;
         var existing = workOrderRepository.findByWorkOrderNo(workOrderNo);
         if (existing.isPresent()) {
-            if (!Objects.equals(existing.get().getProductCode(), productCode)) {
+            var workOrder = existing.get();
+            if (!Objects.equals(workOrder.getProductCode(), productCode)
+                || !Objects.equals(workOrder.getProductName(), productName)
+                || !Objects.equals(workOrder.getQuantity(), quantity)) {
                 throw new IllegalStateException("Existing MES work order does not match production event: " + orderCode);
             }
             log.info("MES work order already exists for production order: {}", orderCode);
             return;
         }
 
+        Workshop workshop = workshopRepository.findByWorkshopCode(workshopCode)
+            .orElseThrow(() -> new IllegalStateException("MES workshop not found: " + workshopCode));
+        ProcessRoute route = processRouteRepository.findByProductCode(productCode).stream()
+            .filter(item -> item.getStatus() == ProcessRoute.RouteStatus.ACTIVE)
+            .max(Comparator.comparing(item -> Objects.requireNonNullElse(item.getVersion(), 0)))
+            .orElseThrow(() -> new IllegalStateException("Active MES process route not found for product: " + productCode));
+
         mesDomainService.createWorkOrder(
             workOrderNo,
             productCode,
-            "From ERP Order: " + orderCode,
-            0, null, null
+            productName,
+            quantity,
+            workshop.getId().toString(),
+            route.getId().toString()
         );
         log.info("Auto-created MES work order from production order: {}", orderCode);
     }
@@ -111,6 +141,14 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
     ) {
         log.error("Production event exhausted retries: topic={}, error={}, payloadHash={}, payloadLength={}",
             topic, exceptionMessage, message == null ? 0 : message.hashCode(), message == null ? 0 : message.length());
+    }
+
+    private int requireInteger(Map<String, Object> eventData, String field) {
+        Object value = eventData.get(field);
+        if (!(value instanceof Number number) || number.intValue() <= 0) {
+            throw new IllegalArgumentException("Production event field is missing or invalid: " + field);
+        }
+        return number.intValue();
     }
 
     private String requireString(Map<String, Object> eventData, String field) {
