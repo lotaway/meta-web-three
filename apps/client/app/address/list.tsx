@@ -70,7 +70,7 @@ async function runAddressLoad(
   setLoading(true)
   try {
     await fetchUserAddresses(userId, setAddresses)
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load addresses:', error)
     Alert.alert(t('common.error'), t('address.load_failed'))
   } finally {
@@ -93,7 +93,7 @@ async function removeAddress(id: number, reload: () => void, t: Translate): Prom
   try {
     await addressApi.remove({ id })
     reload()
-  } catch (error) {
+  } catch (error: unknown) {
     Alert.alert(t('common.error'), t('address.delete_failed'))
   }
 }
@@ -109,7 +109,7 @@ async function updateDefaultAddress(
       memberAddress: { ...address, defaultStatus: true },
     })
     reload()
-  } catch (error) {
+  } catch (error: unknown) {
     Alert.alert(t('common.error'), t('address.update_failed'))
   }
 }
