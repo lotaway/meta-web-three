@@ -108,7 +108,10 @@ async function wechatPay(
     const runtimeParams = params as WechatRuntimeParams
     const appId = runtimeParams.appId || WECHAT_APP_ID
     if (!appId) {
-      return payFail('wechat', 'APP_ID_MISSING', '微信 App ID 未配置')
+      return payFail('wechat', 'APP_ID_MISSING', 'WeChat App ID is not configured')
+    }
+    if (!(await WechatPayModule.isWechatInstalled())) {
+      return payFail('wechat', 'WECHAT_UNAVAILABLE', 'WeChat Pay is unavailable on this device')
     }
     WechatPayModule.init(appId)
     await WechatPayModule.pay(runtimeParams)
