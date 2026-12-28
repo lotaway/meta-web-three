@@ -38,7 +38,7 @@ const getList = async () => {
     total.value = response.data?.length || 0
   } catch (error) {
     listLoading.value = false
-    ElMessage.error('Failed to load logistics orders')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -64,7 +64,7 @@ const handleUpdateStatus = async (row: LogisticsOrder, status: string) => {
     ElMessage.success('Status updated successfully')
     getList()
   } catch (error) {
-    ElMessage.error('Failed to update status')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
