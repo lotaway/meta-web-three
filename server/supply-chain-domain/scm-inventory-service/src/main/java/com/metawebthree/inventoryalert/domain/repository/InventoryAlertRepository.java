@@ -11,6 +11,8 @@ public interface InventoryAlertRepository {
     List<InventoryAlertDO> findByAlertLevel(Integer alertLevel);
     List<InventoryAlertDO> findByStatus(Integer status);
     List<InventoryAlertDO> findAll();
+    List<InventoryAlertDO> findPage(long offset, int pageSize, Long productId, String productName, Integer alertStatus, Integer alertLevel);
+    long count(Long productId, String productName, Integer alertStatus, Integer alertLevel);
     boolean updateStatus(Long id, Integer status);
     boolean deleteById(Long id);
 }
