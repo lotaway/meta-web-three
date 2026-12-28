@@ -221,7 +221,7 @@ onMounted(() => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="couponDialogVisible" :title="couponDialogTitle" width="600px">
+    <el-dialog v-model="couponDialogVisible" :title="couponDialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form ref="couponFormRef" :model="couponForm" label-width="120px">
         <el-form-item :label="t('promotion.couponName')" prop="name" :rules="[{ required: true, message: t('promotion.nameRequired'), trigger: 'blur' }]">
           <el-input v-model="couponForm.name" :placeholder="t('promotion.couponNamePlaceholder')" />
