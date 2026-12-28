@@ -467,6 +467,11 @@ export default {
     disableConfirm: '确定停用租户“{name}”吗？',
   },
   reviewMessages: {
+    statusPending: '待审核',
+    statusApproved: '已通过',
+    statusRejected: '已驳回',
+    statusUnknown: '未知',
+    replyRequired: '请输入回复内容',
     approveConfirm: '确定通过这条评价吗？',
     rejectConfirm: '确定驳回这条评价吗？',
   },
