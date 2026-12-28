@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import {
   View,
   Text,
@@ -229,12 +229,16 @@ function useOrdersController() {
       () => requestId === currentState.requestIdRef.current
     ))
   }, [userId, t])
-  const hasFocusedRef = useRef(false)
-  useEffect(() => { void loadOrders(true) }, [loadOrders, state.activeTab])
   useFocusEffect(useCallback(() => {
-    if (hasFocusedRef.current) void loadOrders(true)
-    else hasFocusedRef.current = true
-  }, [loadOrders]))
+    void loadOrders(true)
+    return () => {
+      state.requestIdRef.current += 1
+      state.loadingRef.current = false
+      state.loadingMoreRef.current = false
+      state.setLoading(false)
+      state.setLoadingMore(false)
+    }
+  }, [loadOrders, state.activeTab, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.setLoading, state.setLoadingMore]))
   return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders, t) }
 }
 
