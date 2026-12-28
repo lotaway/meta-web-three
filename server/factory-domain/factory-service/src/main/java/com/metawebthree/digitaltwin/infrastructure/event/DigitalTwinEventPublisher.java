@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 
 @Component
 public class DigitalTwinEventPublisher {
@@ -44,20 +43,19 @@ public class DigitalTwinEventPublisher {
     private void sendToKafka(String topic, String eventType, Map<String, Object> event) {
         try {
             String json = objectMapper.writeValueAsString(event);
-            CompletableFuture<SendResult<String, String>> future = submit(topic, eventType, event, json);
-            if (future != null) future.whenComplete((result, error) -> logSendResult(topic, eventType, event, result, error));
+            submit(topic, eventType, event, json);
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("Failed to serialize digital twin event: " + eventType, error);
         }
     }
 
-    private CompletableFuture<SendResult<String, String>> submit(String topic, String eventType, Map<String, Object> event, String json) {
+    private void submit(String topic, String eventType, Map<String, Object> event, String json) {
         try {
-            return kafkaTemplate.send(topic, json);
+            kafkaTemplate.send(topic, json)
+                .whenComplete((result, error) -> logSendResult(topic, eventType, event, result, error));
         } catch (RuntimeException error) {
             logger.error("Failed to submit digital twin event: topic={}, eventType={}, eventId={}",
                 topic, eventType, event.get("eventId"), error);
-            return null;
         }
     }
 
