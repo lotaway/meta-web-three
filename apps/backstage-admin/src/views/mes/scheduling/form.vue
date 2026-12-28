@@ -6,36 +6,36 @@
           <span>{{ isEdit ? t('mes.scheduling.edit') : t('mes.scheduling.create') }}</span>
         </template>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.scheduleNo')" prop="scheduleNo">
               <el-input v-model="form.scheduleNo" :disabled="isEdit" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.orderNo')" prop="orderNo">
               <el-input v-model="form.orderNo" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.productCode')" prop="productCode">
               <el-input v-model="form.productCode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.productName')" prop="productName">
               <el-input v-model="form.productName" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.quantity')" prop="quantity">
               <el-input-number v-model="form.quantity" :min="1" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.priority')" prop="priority">
               <el-select v-model="form.priority" style="width: 100%">
                 <el-option label="LOW" value="LOW" />
@@ -47,12 +47,12 @@
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.dueDate')" prop="dueDate">
               <el-date-picker v-model="form.dueDate" type="datetime" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.scheduling.workshop')" prop="workshopId">
               <el-input v-model="form.workshopId" />
             </el-form-item>
