@@ -13,10 +13,10 @@ import {
 import type { PasskeyHookResult, PasskeyState } from '@/features/passkey/passkey.types'
 import { FEATURE_PASSKEY_ENABLED } from '@/constants/Features'
 
-function parsePasskeyPayload(payload: string): Record<string, unknown> {
+function parsePasskeyPayload(payload: string, invalidMessage: string): Record<string, unknown> {
   const parsed: unknown = JSON.parse(payload)
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('Invalid Passkey payload')
+    throw new Error(invalidMessage)
   }
   return parsed as Record<string, unknown>
 }
@@ -73,7 +73,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
 
         if (!passkeyNativeModule) throw new Error(t('passkey.unsupported'))
         const attestationJson = await passkeyNativeModule.createPasskey(RP_ID, userName)
-        const attestation = parsePasskeyPayload(attestationJson)
+        const attestation = parsePasskeyPayload(attestationJson, t('passkey.invalid_payload'))
 
         await passkeyApi.verifyRegistration({
           xUserId: userId,
@@ -108,7 +108,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
 
       if (!passkeyNativeModule) throw new Error(t('passkey.unsupported'))
       const assertionJson = await passkeyNativeModule.authenticatePasskey(RP_ID, challenge)
-      const assertion = parsePasskeyPayload(assertionJson)
+      const assertion = parsePasskeyPayload(assertionJson, t('passkey.invalid_payload'))
       const loginResponse = await passkeyApi.verifyAuthentication({
         rpId: RP_ID,
         requestBody: assertion,
