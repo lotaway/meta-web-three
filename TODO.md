@@ -217,6 +217,7 @@
 - 已重构（client/query）：移除 React Query AsyncStorage persister 配置中不必要的 `as any`，直接使用 AsyncStorage 的原生存储类型。PR #353 已合并。
 - 已重构（client/flash-checkout）：主题颜色参数改为 `AppColors`，提交错误改为 `unknown` 并安全提取 Error message，移除 `any`。PR #354 已合并。
 - 已重构（client/refund）：退款页订单状态/视图 props 改用 `OrderDetailViewModel`，退款历史使用明确模型；API 返回值从 `unknown` 校验并过滤无效记录后再进入 UI。PR #355 已合并。
+- 已修复（client/product）：产品详情映射真实 `goodsEntityId` 为 SKU ID，购物车和普通/秒杀结算不再错误回退商品 ID；当前详情 API 未提供规格选项，因此移除伪造颜色/尺寸，缺少有效 SKU 时阻止加入购物车。加入购物车现在等待 API 完成并处理失败。PR #356 已合并。
 - 已重构（client/recommendations）：关联商品组件从 GraphQL `recommendationsByScene` 结果推导推荐项类型，移除 `any` 状态/props 和响应强制断言，并过滤 nullable item 后再渲染。PR #349 已合并。
 - 已重构（client/comments）：商品评论组件的 comment DTO 从生成 API 返回类型推导，评论状态/子组件/主题参数不再使用 `any`；新增 chatbubble 与 star 图标映射。PR #346 已合并。
 - 已重构（client/recommendations）：首页推荐项类型从 GraphQL mutation 返回结构推导，移除 `any` payload/item 映射并过滤 nullable item，映射统一通过 `toRecommendationProductItem` 完成。PR #350 已合并。
