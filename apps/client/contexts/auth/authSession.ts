@@ -101,7 +101,7 @@ export async function requestSsoLogin(username: string, password: string): Promi
       throw new Error('SSO login response is missing a valid user profile');
     }
     return { token, tokenHead: data.tokenHead, userId: userData.id, userData };
-  } catch (error) {
+  } catch (error: unknown) {
     await clearToken();
     throw error;
   }
@@ -122,7 +122,7 @@ export async function requestPhoneLogin(phone: string, authCode: string): Promis
       throw new Error('Phone login response is missing a valid user profile');
     }
     return { token: fullToken, userId: userData.id, userData };
-  } catch (error) {
+  } catch (error: unknown) {
     await clearToken();
     throw error;
   }
