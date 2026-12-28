@@ -56,6 +56,13 @@ const MAPPING = {
   pencil: 'edit',
   'checkmark.circle.fill': 'check-circle',
   circle: 'radio-button-unchecked',
+  'house': 'home',
+  'cart': 'shopping-cart',
+  'message': 'chat',
+  'heart': 'favorite-border',
+  'wand.and.stars': 'auto-awesome',
+  'lock.shield.fill': 'shield',
+  'apple.logo': 'phone-iphone',
 } as IconMapping;
 
 export function IconSymbol({
