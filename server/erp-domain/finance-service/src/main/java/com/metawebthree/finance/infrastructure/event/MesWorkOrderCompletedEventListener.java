@@ -7,9 +7,14 @@ import com.metawebthree.event.domain.MesWorkOrderCompletedEvent;
 import com.metawebthree.finance.application.command.cost.CostCommandService;
 import com.metawebthree.finance.application.command.cost.dto.ActualCostCreateCommand;
 import com.metawebthree.finance.application.event.WorkOrderCompletionProcessor;
+import com.metawebthree.finance.domain.repository.cost.ActualCostRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.DltStrategy;
+import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -24,20 +29,33 @@ public class MesWorkOrderCompletedEventListener implements WorkOrderCompletionPr
     private static final Long DEFAULT_CREATED_BY = 0L;
 
     private final CostCommandService costCommandService;
+    private final ActualCostRepository actualCostRepository;
     private final ObjectMapper objectMapper;
 
     public MesWorkOrderCompletedEventListener(CostCommandService costCommandService,
+                                               ActualCostRepository actualCostRepository,
                                                ObjectMapper objectMapper) {
         this.costCommandService = costCommandService;
+        this.actualCostRepository = actualCostRepository;
         this.objectMapper = objectMapper;
     }
 
     @Override
+    @RetryableTopic(
+        attempts = "3",
+        backoff = @Backoff(delay = 1000, multiplier = 2.0),
+        dltStrategy = DltStrategy.FAIL_ON_ERROR
+    )
     @KafkaListener(topics = EventType.MES_WORK_ORDER_COMPLETED_TOPIC, groupId = "finance-service")
     public void onWorkOrderCompleted(String message) {
         try {
             MesWorkOrderCompletedEvent event = objectMapper.readValue(message, MesWorkOrderCompletedEvent.class);
-            validate(event);
+            validateWorkOrderEvent(event);
+            if (!actualCostRepository.findByProductionOrderNo(event.getWorkOrderNo()).isEmpty()) {
+                log.info("Skipping duplicate MES completion event: eventId={}, workOrderNo={}",
+                    event.getEventId(), event.getWorkOrderNo());
+                return;
+            }
             createActualCostRecord(event);
         } catch (Exception error) {
             log.error("Failed to process MES work order completed event", error);
@@ -45,7 +63,16 @@ public class MesWorkOrderCompletedEventListener implements WorkOrderCompletionPr
         }
     }
 
-    private void validate(MesWorkOrderCompletedEvent event) {
+    private void validateWorkOrderEvent(MesWorkOrderCompletedEvent event) {
+        if (event.getEventType() != EventType.MES_WORK_ORDER_COMPLETED) {
+            throw new IllegalArgumentException("Unexpected MES work order event type");
+        }
+        if (event.getEventId() == null || event.getEventId().isBlank()) {
+            throw new IllegalArgumentException("eventId is required");
+        }
+        if (event.getWorkOrderId() == null) {
+            throw new IllegalArgumentException("workOrderId is required");
+        }
         if (event.getWorkOrderNo() == null || event.getWorkOrderNo().isBlank()) {
             throw new IllegalArgumentException("workOrderNo is required");
         }
@@ -81,15 +108,30 @@ public class MesWorkOrderCompletedEventListener implements WorkOrderCompletionPr
     }
 
     @Override
+    @RetryableTopic(
+        attempts = "3",
+        backoff = @Backoff(delay = 1000, multiplier = 2.0),
+        dltStrategy = DltStrategy.FAIL_ON_ERROR
+    )
     @KafkaListener(topics = EventType.MES_TASK_COMPLETED_TOPIC, groupId = "finance-service")
     public void onTaskCompleted(String message) {
         try {
             MesTaskCompletedEvent event = objectMapper.readValue(message, MesTaskCompletedEvent.class);
+            if (event.getEventType() != EventType.MES_TASK_COMPLETED
+                || event.getTaskId() == null
+                || event.getWorkOrderId() == null) {
+                throw new IllegalArgumentException("MES task completion event is incomplete");
+            }
             log.debug("Received MES task completed event: eventId={}, taskId={}",
                 event.getEventId(), event.getTaskId());
         } catch (Exception error) {
-            log.error("Failed to parse MES task completed event", error);
-            throw new IllegalStateException("MES task completion event parsing failed", error);
+            log.error("Failed to process MES task completed event", error);
+            throw new IllegalStateException("MES task completion event processing failed", error);
         }
+    }
+
+    @DltHandler
+    public void onDeadLetter(String message) {
+        log.error("MES completion event moved to DLT: payloadLength={}", message == null ? 0 : message.length());
     }
 }
