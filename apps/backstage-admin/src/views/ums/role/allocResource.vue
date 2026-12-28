@@ -113,7 +113,7 @@ const handleCheckChange = (resource: UmsResource) => {
         </el-checkbox>
       </el-row>
       <el-row class="table-layout">
-        <el-col :span="8" v-for="resource in getResourceByCate(cate.id!)" :key="resource.id" style="padding: 4px 0">
+        <el-col :xs="24" :sm="12" :md="8" v-for="resource in getResourceByCate(cate.id!)" :key="resource.id" style="padding: 4px 0">
           <el-checkbox v-model="resource.checked" @change="handleCheckChange(resource)">
             {{ resource.name }}
           </el-checkbox>
