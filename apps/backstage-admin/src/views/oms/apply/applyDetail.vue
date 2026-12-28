@@ -158,60 +158,60 @@ const handleUpdateStatus = async (status: number) => {
       <span class="font-title-medium">服务单信息</span>
       <div class="form-container-border">
         <el-row>
-          <el-col :span="6" class="form-border form-left-bg font-small">服务单号</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.id }}</el-col>
+          <el-col :xs="24" :sm="6" :md="6" class="form-border form-left-bg font-small">服务单号</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.id }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">申请状态</el-col>
-          <el-col class="form-border font-small" :span="18">{{ formatStatus(orderReturnApply.status) }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">申请状态</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ formatStatus(orderReturnApply.status) }}</el-col>
         </el-row>
         <el-row>
-          <el-col :span="6" class="form-border form-left-bg font-small" style="height:50px;line-height:30px">订单编号
+          <el-col :xs="24" :sm="6" :md="6" class="form-border form-left-bg font-small" style="height:50px;line-height:30px">订单编号
           </el-col>
-          <el-col class="form-border font-small" :span="18" style="height:50px">
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18" style="height:50px">
             {{ orderReturnApply.orderSn }}
             <el-button type="text" size="small" @click="handleViewOrder">查看</el-button>
           </el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">申请时间</el-col>
-          <el-col class="form-border font-small" :span="18">{{ formatDateTime(orderReturnApply.createTime) }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">申请时间</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ formatDateTime(orderReturnApply.createTime) }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">用户账号</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.memberUsername }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">用户账号</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.memberUsername }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">联系人</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.returnName }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">联系人</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.returnName }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">联系电话</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.returnPhone }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">联系电话</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.returnPhone }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">退货原因</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.reason }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">退货原因</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.reason }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">问题描述</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.description }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">问题描述</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.description }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6" style="height:100px;line-height:80px">凭证图片
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6" style="height:100px;line-height:80px">凭证图片
           </el-col>
-          <el-col class="form-border font-small" :span="18" style="height:100px">
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18" style="height:100px">
             <img v-for="(item, index) in proofPics" style="width:80px;height:80px" :src="item" :key="item" :alt="`${t('imageAlt.proofImage')} ${index + 1}`">
           </el-col>
         </el-row>
       </div>
       <div class="form-container-border">
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">订单金额</el-col>
-          <el-col class="form-border font-small" :span="18">￥{{ totalAmount }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">订单金额</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">￥{{ totalAmount }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6" style="height:52px;line-height:32px">确认退款金额
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6" style="height:52px;line-height:32px">确认退款金额
           </el-col>
           <el-col class="form-border font-small" style="height:52px" :span="18">
             ￥
@@ -221,7 +221,7 @@ const handleUpdateStatus = async (status: number) => {
         </el-row>
         <div v-show="orderReturnApply.status !== 3">
           <el-row>
-            <el-col class="form-border form-left-bg font-small" :span="6" style="height:52px;line-height:32px">选择收货点
+            <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6" style="height:52px;line-height:32px">选择收货点
             </el-col>
             <el-col class="form-border font-small" style="height:52px" :span="18">
               <el-select size="small" style="width:200px" :disabled="orderReturnApply.status !== 0"
@@ -233,57 +233,57 @@ const handleUpdateStatus = async (status: number) => {
             </el-col>
           </el-row>
           <el-row>
-            <el-col class="form-border form-left-bg font-small" :span="6">收货人姓名</el-col>
-            <el-col class="form-border font-small" :span="18">{{ currentAddress?.name }}</el-col>
+            <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">收货人姓名</el-col>
+            <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ currentAddress?.name }}</el-col>
           </el-row>
           <el-row>
-            <el-col class="form-border form-left-bg font-small" :span="6">所在区域</el-col>
-            <el-col class="form-border font-small" :span="18">{{ formatRegion(currentAddress)
+            <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">所在区域</el-col>
+            <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ formatRegion(currentAddress)
               }}</el-col>
           </el-row>
           <el-row>
-            <el-col class="form-border form-left-bg font-small" :span="6">详细地址</el-col>
-            <el-col class="form-border font-small" :span="18">{{ currentAddress?.detailAddress }}</el-col>
+            <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">详细地址</el-col>
+            <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ currentAddress?.detailAddress }}</el-col>
           </el-row>
           <el-row>
-            <el-col class="form-border form-left-bg font-small" :span="6">联系电话</el-col>
-            <el-col class="form-border font-small" :span="18">{{ currentAddress?.phone }}</el-col>
+            <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">联系电话</el-col>
+            <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ currentAddress?.phone }}</el-col>
           </el-row>
         </div>
       </div>
       <div class="form-container-border" v-show="orderReturnApply.status !== 0">
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">处理人员</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.handleMan }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">处理人员</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.handleMan }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">处理时间</el-col>
-          <el-col class="form-border font-small" :span="18">{{ formatDateTime(orderReturnApply.handleTime) }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">处理时间</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ formatDateTime(orderReturnApply.handleTime) }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">处理备注</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.handleNote }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">处理备注</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.handleNote }}</el-col>
         </el-row>
       </div>
       <div class="form-container-border" v-show="orderReturnApply.status === 2">
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">收货人员</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.receiveMan }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">收货人员</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.receiveMan }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">收货时间</el-col>
-          <el-col class="form-border font-small" :span="18">{{ formatDateTime(orderReturnApply.receiveTime) }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">收货时间</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ formatDateTime(orderReturnApply.receiveTime) }}</el-col>
         </el-row>
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6">收货备注</el-col>
-          <el-col class="form-border font-small" :span="18">{{ orderReturnApply.receiveNote }}</el-col>
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6">收货备注</el-col>
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">{{ orderReturnApply.receiveNote }}</el-col>
         </el-row>
       </div>
       <div class="form-container-border" v-show="orderReturnApply.status === 0">
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6"
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6"
             style="height:52px;line-height:32px">处理备注</el-col>
-          <el-col class="form-border font-small" :span="18">
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">
             <el-input size="small" v-model="updateStatusParam.handleNote"
               style="width:200px;margin-left: 10px"></el-input>
           </el-col>
@@ -291,9 +291,9 @@ const handleUpdateStatus = async (status: number) => {
       </div>
       <div class="form-container-border" v-show="orderReturnApply.status === 1">
         <el-row>
-          <el-col class="form-border form-left-bg font-small" :span="6"
+          <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6"
             style="height:52px;line-height:32px">收货备注</el-col>
-          <el-col class="form-border font-small" :span="18">
+          <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">
             <el-input size="small" v-model="updateStatusParam.receiveNote"
               style="width:200px;margin-left: 10px"></el-input>
           </el-col>
