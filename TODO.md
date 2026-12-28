@@ -218,6 +218,7 @@
   - 已重构（admin/i18n）：将 4,000 行级的 `en-US.ts`、`zh-CN.ts` 拆分为按业务域分组的 locale 模块，单个模块均控制在 500 行以内，入口文件只负责组合；同时删除两份 locale 中重复且内容完全相同的 `assetCard` 顶层键。
   - 已清理（client/admin）：按 `CODE_PINCEPLES/CODE_PRICEPLES` 删除已扫描文件中的解释性注释与注释掉的旧配置，覆盖 API 模块、权限/订单 store、locale、Vite/ESLint/Metro/Jest/Detox 配置、Expo 模块及 OMS/SMS/UMS/AI Warehouse 页面与组件；未修改运行逻辑。全量注释扫描及其余命名、函数长度、文件长度、抽象边界等规范审计仍未完成。 已继续清理 scanner-module example 的入口与 Metro 配置注释。
 - 已重构（client/types）：支付方式图标改用 `IconSymbolName` 联合类型，补齐消息、钱包、信用卡图标映射，移除 `PaymentSection` 的 `as any`；订单快捷入口的颜色、Expo Router 路由和图标均改为明确类型，并移除未使用主题状态；浏览器内存信息读取通过扩展 `Performance.memory` 类型消除 `any`。对应 PR #338–#340 已合并。
+- 已清理（comments）：移除两个客户端 33 个 first-party source/style/config 文件中的解释性注释和注释掉的旧配置；Java enum/ABI 生成器不再输出注释，保留 Expo prebuild 识别所需的 generated-region 标记。PR #361 已合并。仍需检查后续新增代码、其他未纳入扫描的目录及命名/函数长度/文件长度/抽象职责违规。
 - 已重构（client/types）：无限滚动列表的 keyExtractor 改为安全检查对象 `id`，不再将泛型数据强制断言为 `any`；虚拟列表项和取值接口改用 `unknown`。对应 PR #341 已合并。
 - 已重构（admin/types）：AI Warehouse 页面按 API envelope 使用明确的能力、库位推荐、需求预测、补货建议和异常结果类型，移除响应 `as any` 和未声明的 `capabilityId` 回退；Pokayoke store 使用独立 `CreateRuleRequest`/`UpdateRuleRequest`，移除 API 调用 `as any`。对应 PR #344–#345 已合并。
 - 已重构（admin/errors）：labor detail 使用 Operator/OperatorStatus/SkillLevel 类型并显式报告加载失败；tenant confirmation 的 cancel 与真实失败分流；scheduling overdue 加载失败和资源取消异常不再吞掉。PR #360 已合并。
