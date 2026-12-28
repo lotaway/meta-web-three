@@ -1,17 +1,18 @@
 import React from 'react'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
+import { useRouter, type Href } from 'expo-router'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useTranslation } from 'react-i18next'
+import type { IconSymbolName } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
-import { useColorScheme } from '@/hooks/useColorScheme'
 
 interface OrderQuickLinksSectionProps {
-  colors: any
+  colors: typeof Colors.light
   isAuthenticated: boolean
-  router: any
+  router: ReturnType<typeof useRouter>
 }
 
-function requireAuth(authenticated: boolean, router: any, callback: () => void) {
+function requireAuth(authenticated: boolean, router: ReturnType<typeof useRouter>, callback: () => void) {
   if (!authenticated) {
     router.push('/auth/login')
     return
@@ -22,18 +23,18 @@ function requireAuth(authenticated: boolean, router: any, callback: () => void) 
 function buildOrderStatusLinks(
   t: (key: string) => string,
   isAuthenticated: boolean,
-  router: any,
+  router: ReturnType<typeof useRouter>,
 ) {
-  const navigate = (path: string) => () => requireAuth(isAuthenticated, router, () => router.push(path))
+  const navigate = (path: Href) => () => requireAuth(isAuthenticated, router, () => router.push(path))
   return [
     { label: t('profile.orders.all'), icon: 'list.bullet.rectangle', action: navigate('/orders') },
     { label: t('profile.orders.unpaid'), icon: 'creditcard', action: navigate('/orders?status=unpaid') },
     { label: t('profile.orders.undelivered'), icon: 'shippingbox', action: navigate('/orders?status=undelivered') },
     { label: t('profile.orders.refund'), icon: 'arrow.counterclockwise', action: navigate('/orders?status=refund') },
-  ]
+  ] as const
 }
 
-function OrderLinksHeader({ colors, t, onSeeAll }: { colors: any; t: (key: string) => string; onSeeAll: () => void }) {
+function OrderLinksHeader({ colors, t, onSeeAll }: { colors: typeof import('@/constants/Colors').Colors.light; t: (key: string) => string; onSeeAll: () => void }) {
   return (
     <View style={styles.orderHeader}>
       <Text style={[styles.orderTitle, { color: colors.fontColorDark }]} accessibilityRole="header">{t('profile.orders.title')}</Text>
@@ -45,10 +46,10 @@ function OrderLinksHeader({ colors, t, onSeeAll }: { colors: any; t: (key: strin
   )
 }
 
-function OrderStatusLinkItem({ item, colors }: { item: { label: string; icon: string; action: () => void }; colors: any }) {
+function OrderStatusLinkItem({ item, colors }: { item: { label: string; icon: IconSymbolName; action: () => void }; colors: typeof import('@/constants/Colors').Colors.light }) {
   return (
     <TouchableOpacity style={styles.orderItem} onPress={item.action} accessibilityRole="button" accessibilityLabel={item.label}>
-      <IconSymbol name={item.icon as any} size={28} color={colors.primary} />
+      <IconSymbol name={item.icon} size={28} color={colors.primary} />
       <Text style={[styles.orderLabel, { color: colors.fontColorDark }]}>{item.label}</Text>
     </TouchableOpacity>
   )
@@ -56,8 +57,6 @@ function OrderStatusLinkItem({ item, colors }: { item: { label: string; icon: st
 
 export default function OrderQuickLinksSection({ colors, isAuthenticated, router }: OrderQuickLinksSectionProps) {
   const { t } = useTranslation()
-  const colorScheme = useColorScheme() ?? 'light'
-  const themeColors = Colors[colorScheme]
   const orderStatusLinks = buildOrderStatusLinks(t, isAuthenticated, router)
 
   return (

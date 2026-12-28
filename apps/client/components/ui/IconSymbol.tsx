@@ -18,6 +18,9 @@ const MAPPING = {
   'message.fill': 'chat',
   'wallet.pass': 'account-balance-wallet',
   creditcard: 'credit-card',
+  'list.bullet.rectangle': 'list-alt',
+  shippingbox: 'local-shipping',
+  'arrow.counterclockwise': 'history',
 } as IconMapping;
 
 export function IconSymbol({
