@@ -208,6 +208,7 @@ function RatingStars({ rating, colors, onRate }: Pick<ReviewViewProps, 'rating' 
 }
 
 function CommentTextInput({ colors, content, onContentChange }: Pick<ReviewViewProps, 'colors' | 'content' | 'onContentChange'>) {
+  const { t } = useTranslation()
   return (
     <TextInput
       style={[styles.textInput, {
@@ -217,7 +218,9 @@ function CommentTextInput({ colors, content, onContentChange }: Pick<ReviewViewP
       }]}
       multiline
       numberOfLines={6}
-      placeholder="分享你对商品的真实感受..."
+      placeholder={t('orders.review_content_placeholder')}
+      accessibilityLabel={t('orders.review_content_title')}
+      accessibilityHint={t('orders.review_content_placeholder')}
       placeholderTextColor={colors.fontColorDisabled}
       value={content}
       onChangeText={onContentChange}
@@ -227,9 +230,10 @@ function CommentTextInput({ colors, content, onContentChange }: Pick<ReviewViewP
 }
 
 function CommentInputSection({ colors, content, onContentChange }: Pick<ReviewViewProps, 'colors' | 'content' | 'onContentChange'>) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.section, { backgroundColor: colors.background }]}>
-      <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>评价内容</Text>
+      <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>{t('orders.review_content_title')}</Text>
       <CommentTextInput colors={colors} content={content} onContentChange={onContentChange} />
       <Text style={[styles.charCount, { color: colors.fontColorDisabled }]}>
         {content.length}/500
