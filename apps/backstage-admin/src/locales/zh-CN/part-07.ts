@@ -368,6 +368,10 @@ export default {
     suspendedMessage: '已停用',
     keyCreated: '密钥已创建',
     oauthAppCreated: 'OAuth 应用已创建',
+    revoke: '撤销',
+    plan: '套餐',
+    clientId: '客户端 ID',
+    openApiSpec: 'OpenAPI 规范',
     statusLabel: {
       pending: '待处理',
       approved: '已通过',
