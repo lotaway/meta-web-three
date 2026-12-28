@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import java.util.Comparator;
 
 @Service
 public class LiveApplicationService {
@@ -203,6 +205,31 @@ public class LiveApplicationService {
     public LiveRoom getLiveRoomById(Long id) {
         return liveRoomRepository.findById(id);
     }
+
+    public Map<String, Object> getLiveRooms(Integer pageNum, Integer pageSize, Integer status, String roomName) {
+        int currentPage = pageNum == null ? 1 : pageNum;
+        int currentSize = pageSize == null ? 10 : pageSize;
+        if (currentPage < 1 || currentSize < 1 || currentSize > 100) {
+            throw new IllegalArgumentException("Invalid live room pagination");
+        }
+        if (status != null && status != 1 && status != 2) {
+            throw new IllegalArgumentException("Invalid live room status");
+        }
+
+        String keyword = roomName == null ? "" : roomName.trim();
+        List<LiveRoom> filtered = liveRoomRepository.findAll().stream()
+                .filter(room -> status == null || status.equals(room.getStatus()))
+                .filter(room -> keyword.isEmpty() || room.getRoomName() != null && room.getRoomName().contains(keyword))
+                .sorted(Comparator.comparing(LiveRoom::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        long offset = (long) (currentPage - 1) * currentSize;
+        List<LiveRoom> data = offset >= filtered.size()
+                ? List.of()
+                : filtered.subList((int) offset, (int) Math.min(offset + currentSize, filtered.size()));
+        return Map.of("data", data, "total", filtered.size());
+    }
+
 
     public List<LiveRoom> getLiveRoomsByAnchorId(Long anchorId) {
         return liveRoomRepository.findByAnchorId(anchorId);
