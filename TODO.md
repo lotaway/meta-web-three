@@ -273,6 +273,7 @@
 - 已补齐（admin/coupon/blockchain wallet/CRM opportunities/equipment responsive）：优惠券、钱包创建/详情/交易、商机编辑、设备点检与维护计划弹窗宽度改为视口约束。未执行视口测试。
 - 已补齐（admin/RMA/DOM/cash/asset card responsive）：RMA 详情/表单、DOM 操作、现金计划详情、资产卡片/转移弹窗宽度限制在视口内。未执行视口测试。
 - 已补齐（admin/supplier/after-sale/cash forecast responsive）：供应商编辑、售后处理及现金预测版本历史弹窗宽度限制在视口内。未执行视口测试。
+- 已补齐（admin/asset disposal/inventory/blockchain traceability/supplier performance/RMA responsive）：资产处置/盘点、产品追溯、供应商绩效、RMA 处置弹窗宽度限制在视口内。未执行视口测试。
 - 已修复（admin/operations）：DOM 订单、采购订单、物流订单及库存分析页的失败反馈改用本地化通用错误提示，清理硬编码英文操作错误。
 - 已修复（admin/commerce）：现金汇率、购物车、供应商和库存告警页面的成功/失败反馈统一接入中英文通用 locale，清理硬编码英文操作提示。
 - 已修复（admin/AI/tenant/review）：AI 仓储两个入口的操作反馈、租户审批/驳回/停用确认与结果、评价审核/回复反馈均改用 locale；租户取消/关闭确认不再误报失败。
