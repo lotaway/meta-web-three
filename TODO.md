@@ -430,6 +430,7 @@
 - 已修复（event-sdk）：`BaseEvent` 增加 Jackson any-setter/any-getter，将未定义为专用 DTO 的事件字段保存在 `additionalProperties`，避免反序列化时因 `ignoreUnknown` 丢失业务 payload；保留原七参数构造器并修复 SuperBuilder 默认 eventId/timestamp/version。
 - 已修复（event-sdk）：`KafkaEventConsumer` 不再通过线程池异步执行 handler；改为在 Kafka listener 线程同步调用，使 handler 异常能够传播到 Kafka container 的错误处理链，而不是提交 offset 后在 Future 中丢失。
 - 已修复（event-sdk/order）：`OrderEventPublisher` 改为直接发布共享 `OrderCreatedEvent` DTO，删除重复的内部事件类型/事件类定义；共享订单项补齐 publisher 实际输出的 `skuId` 与 `imageUrl`，确保 `EventType.ORDER_CREATED` 的反序列化目标与生产 payload 对齐。
+- 已补齐（event-sdk/finance）：新增发票创建/开具/作废/红冲及结算创建/完成/失败/对账完成 8 个专用 payload DTO；`EventType` 映射到对应类型，Finance 两个 publisher 删除重复的内部 DTO，改用共享事件类；Kafka 默认 topic 列表纳入上述 8 个事件。共享事件 SDK 专用 payload 类型由 5 个增加到 13 个，剩余事件仍需依据实际 publisher 契约逐类补齐。
 - 已实现（event-sdk）：通用 `KafkaEventConsumer` 增加 3 次有界消费尝试、指数退避和同类 listener 的 DLT handler；DLT 日志仅记录 topic、错误和 payload hash，避免将事件正文中的用户数据写入日志。
 - 遗留（MEDIUM）：65 种事件仍只有 5 个专用 payload 类；其余事件通过 `BaseEvent.additionalProperties` 保留动态字段，尚未获得编译期 schema 校验；前端仅处理 2 类事件、其余仍 GET 回查；`apps/client` 无事件消费者。后续按事件契约逐类补 DTO，并为客户端确定实际需要订阅的事件范围；Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
 
