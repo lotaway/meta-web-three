@@ -1,5 +1,6 @@
 package com.metaweb.datasource.pipeline.consumer;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metaweb.datasource.pipeline.model.InventoryEvent;
 import com.metaweb.datasource.pipeline.service.EtlService;
@@ -34,18 +35,31 @@ public class InventoryEventConsumer {
             }
             ack.acknowledge();
             log.info("Successfully processed {} inventory events", records.size());
-        } catch (Exception e) {
-            log.error("Batch processing failed for inventory events", e);
-            throw e;
+        } catch (Exception error) {
+            log.error("Batch processing failed for inventory events", error);
+            throw error;
         }
     }
 
     private void processSingleEvent(ConsumerRecord<String, String> record) {
+        InventoryEvent event;
         try {
-            InventoryEvent event = objectMapper.readValue(record.value(), InventoryEvent.class);
-            etlService.processInventoryEvent(event);
-        } catch (Exception e) {
-            log.error("Failed to process inventory event: {}", record.value(), e);
+            event = objectMapper.readValue(record.value(), InventoryEvent.class);
+        } catch (JsonProcessingException error) {
+            throw invalidEvent(record, error);
         }
+        if (event == null || event.getEventId() == null || event.getEventId().isBlank()
+            || event.getEventType() == null || event.getEventType().isBlank()
+            || event.getEventTime() == null) {
+            throw invalidEvent(record, null);
+        }
+        etlService.processInventoryEvent(event);
+    }
+
+    private IllegalArgumentException invalidEvent(ConsumerRecord<String, String> record, Throwable cause) {
+        return new IllegalArgumentException(
+            "Invalid inventory event at partition " + record.partition() + " offset " + record.offset(),
+            cause
+        );
     }
 }
