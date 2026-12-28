@@ -49,32 +49,21 @@ onMounted(async () => {
   await getAllResourceList()
   await getResourceByRole()
 })
-const getResourceByCate = (categoryId: number) => {
-  return allResource.value.filter(item => item.categoryId === categoryId)
+const getResourceByCate = (categoryId: number | undefined) =>
+  isValidId(categoryId) ? allResource.value.filter(item => item.categoryId === categoryId) : []
+const getResourceChecked = (resourceId: number, allocResource: UmsResource[]) =>
+  allocResource.some(item => item.id === resourceId)
+const isIndeterminate = (categoryId: number | undefined) => {
+  const resources = getResourceByCate(categoryId)
+  const selectedCount = resources.filter(item => item.checked).length
+  return selectedCount > 0 && selectedCount < resources.length
 }
-const getResourceChecked = (resourceId: number, allocResource: UmsResource[]) => {
-  const index = allocResource.findIndex(item => item.id === resourceId)
-  return index > -1
+const isAllChecked = (categoryId: number | undefined) => {
+  const resources = getResourceByCate(categoryId)
+  return resources.length > 0 && resources.every(item => item.checked)
 }
-const isIndeterminate = (categoryId: number) => {
-  const cateResources = getResourceByCate(categoryId)
-  return !(cateResources.every(item => item.checked === true) || cateResources.every(item => item.checked === false))
-}
-const isAllChecked = (categoryId: number) => {
-  const cateResources = getResourceByCate(categoryId)
-  return cateResources.every(item => item.checked === true)
-}
-const collectResourceIds = () => {
-  const checkedResourceIds = new Set<number>()
-  if (allResource.value && allResource.value.length > 0) {
-    allResource.value.forEach(item => {
-      if (item.checked) {
-        checkedResourceIds.add(item.id!)
-      }
-    })
-  }
-  return Array.from(checkedResourceIds).join(',')
-}
+const collectResourceIds = () =>
+  allResource.value.flatMap(item => item.checked && isValidId(item.id) ? [item.id] : []).join(',')
 
 const handleSave = async () => {
   await ElMessageBox.confirm(t('dialog.confirmAssignResource'), t('dialog.title'), {
@@ -100,14 +89,13 @@ const handleClear = () => {
   })
 }
 const handleCheckAllChange = (cate: UmsResourceCategory) => {
-  const cateResources = getResourceByCate(cate.id!)
-  cateResources.forEach(item => item.checked = cate.checked)
+  if (!isValidId(cate.id)) return
+  getResourceByCate(cate.id).forEach(item => { item.checked = Boolean(cate.checked) })
 }
 const handleCheckChange = (resource: UmsResource) => {
+  if (!isValidId(resource.categoryId)) return
   allResourceCate.value.forEach(item => {
-    if (item.id === resource.categoryId) {
-      item.checked = isAllChecked(resource.categoryId)
-    }
+    if (item.id === resource.categoryId) item.checked = isAllChecked(resource.categoryId)
   })
 }
 </script>
