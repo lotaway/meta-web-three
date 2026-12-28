@@ -561,7 +561,11 @@
     "load_failed": "Unable to load brand details."
   },
   "comment": {
-    "load_failed": "Unable to load product comments."
+    "load_failed": "Unable to load product comments.",
+    "title": "Product reviews",
+    "no_reviews": "No reviews yet",
+    "anonymous_user": "Anonymous user",
+    "reviews_count": "{{count}} reviews"
   },
   "cart": {
     "loading": "Loading cart...",
