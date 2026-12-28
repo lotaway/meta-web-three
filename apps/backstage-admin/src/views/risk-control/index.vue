@@ -149,13 +149,13 @@ const handleEventProcess = (row: RiskEvent) => updateRiskEventStatus(row, 1, t('
 
 const handleEventIgnore = (row: RiskEvent) => updateRiskEventStatus(row, 2, t('riskControl.confirmIgnore'))
 
-const getRiskLevelTagType = (level: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
+const getRiskLevelTagType = (level?: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
     HIGH: 'danger',
     MEDIUM: 'warning',
     LOW: 'success'
   }
-  return map[level] || 'info'
+  return map[level ?? ''] || 'info'
 }
 
 const getRiskLevelText = (level?: string) => {
@@ -182,16 +182,16 @@ const getStatusText = (status?: number) => {
   return t('riskControl.pending')
 }
 
-const getDecisionTagType = (decision: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
+const getDecisionTagType = (decision?: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' => {
   const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
     PASS: 'success',
     REVIEW: 'warning',
     REJECT: 'danger'
   }
-  return map[decision] || 'info'
+  return map[decision ?? ''] || 'info'
 }
 
-const formatTime = (timestamp: number) => {
+const formatTime = (timestamp?: number) => {
   if (!timestamp) return '-'
   return new Date(timestamp).toLocaleString()
 }
