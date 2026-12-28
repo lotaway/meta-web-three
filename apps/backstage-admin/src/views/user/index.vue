@@ -171,7 +171,7 @@ const {
     </el-card>
 
     
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form ref="userFormRef" :model="userForm" label-width="100px">
         <el-form-item :label="t('ums.userManagement.username')">
           <el-input v-model="userForm.username" />
@@ -205,7 +205,7 @@ const {
     </el-dialog>
 
     
-    <el-dialog v-model="viewDialogVisible"  :title="t('ums.userManagement.userDetails')" width="600px">
+    <el-dialog v-model="viewDialogVisible"  :title="t('ums.userManagement.userDetails')" width="min(600px, calc(100vw - 32px))">
       <el-descriptions v-if="viewUser" :column="1" border>
         <el-descriptions-item :label="t('ums.userManagement.id')">{{ viewUser.id }}</el-descriptions-item>
         <el-descriptions-item :label="t('ums.userManagement.username')">{{ viewUser.username }}</el-descriptions-item>
