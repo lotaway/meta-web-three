@@ -8,7 +8,6 @@ import { getSubjectListAllAPI } from '@/apis/subject'
 import { getPrefrenceAreaListAllAPI } from '@/apis/prefrenceArea'
 import type { ElTransferDataVo } from '@/types/common'
 
-// Define properties
 const props = defineProps({
   isEdit: {
     type: Boolean,
@@ -16,17 +15,12 @@ const props = defineProps({
   }
 })
 
-// Define events
 const emit = defineEmits(['prev-step', 'finish-commit'])
 
-// Get cross-layer passed data
 const compProductParam = inject('product-key') as Ref<PmsProductParam>
 
-// All subject list
 const subjectList = ref<ElTransferDataVo[]>([])
-// All featured zone list
 const prefrenceAreaList = ref<ElTransferDataVo[]>([])
-// Get subject list
 const getSubjectList = async () => {
   const res = await getSubjectListAllAPI()
   subjectList.value = res.data.map(item => ({
@@ -34,7 +28,6 @@ const getSubjectList = async () => {
     key: item.id
   }))
 }
-// Get featured zone list
 const getPrefrenceAreaList = async () => {
   const res = await getPrefrenceAreaListAllAPI()
   prefrenceAreaList.value = res.data.map(item => ({
@@ -43,13 +36,11 @@ const getPrefrenceAreaList = async () => {
   }))
 }
 
-// Initialize data
 onMounted(() => {
   getSubjectList()
   getPrefrenceAreaList()
 })
 
-// Associate subject
 const selectSubject = computed({
   get: function () {
     return compProductParam.value.subjectProductRelationList?.map(item => item.subjectId!)
@@ -62,7 +53,6 @@ const selectSubject = computed({
   }
 })
 
-// Associate featured zone
 const selectPrefrenceArea = computed({
   get: function () {
     return compProductParam.value.prefrenceAreaProductRelationList?.map(item => item.prefrenceAreaId!)
@@ -75,17 +65,14 @@ const selectPrefrenceArea = computed({
   }
 })
 
-// Filter methods
 const filterMethod = (query: string, item: TransferDataItem) => {
   return item.label.indexOf(query) > -1
 }
 
-// Handle previous step
 const handlePrev = () => {
   emit('prev-step')
 }
 
-// Handle complete submission
 const handleFinishCommit = async () => {
   emit('finish-commit', props.isEdit)
 }

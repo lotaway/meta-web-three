@@ -7,7 +7,6 @@ import type { FormInstance } from 'element-plus'
 import { getMemberLevelListAPI } from '@/apis/memberLevel'
 import type { PmsProductParam } from '@/types/product'
 
-// Define properties
 const props = defineProps({
   isEdit: {
     type: Boolean,
@@ -15,10 +14,8 @@ const props = defineProps({
   }
 })
 
-// Define events
 const emit = defineEmits(['prev-step', 'next-step'])
 
-// Get cross-layer passed data
 const compProductParam = inject('product-key') as Ref<PmsProductParam>
 
 const getMemberLevelList = async () => {
@@ -27,20 +24,16 @@ const getMemberLevelList = async () => {
   compProductParam.value.memberPriceList = memberPriceList
 }
 
-// Called on mount
 onMounted(() => {
   getMemberLevelList()
 })
 
-// Template ref
 const productSaleForm = ref<FormInstance>()
 
-// Date disable function
 const isDisabledDate = (time: Date) => {
   return time.getTime() < Date.now()
 }
 
-// Selected service guarantees, comma-separated
 const selectServiceList = computed({
   get() {
     if (!compProductParam.value.serviceIds) return []
@@ -62,7 +55,6 @@ const selectServiceList = computed({
   }
 })
 
-// Handle delete tiered-price operation
 const handleRemoveProductLadder = (index: number) => {
   const productLadderList = compProductParam.value.productLadderList
   if (!productLadderList) return
@@ -78,7 +70,6 @@ const handleRemoveProductLadder = (index: number) => {
   }
 }
 
-// Handle add tiered-price operation
 const handleAddProductLadder = () => {
   const productLadderList = compProductParam.value.productLadderList
   if (productLadderList && productLadderList.length < 3) {
@@ -95,7 +86,6 @@ const handleAddProductLadder = () => {
   }
 }
 
-// Handle delete full-reduction operation
 const handleRemoveFullReduction = (index: number) => {
   const fullReductionList = compProductParam.value.productFullReductionList
   if (!fullReductionList) return
@@ -110,7 +100,6 @@ const handleRemoveFullReduction = (index: number) => {
   }
 }
 
-// Handle add full-reduction operation
 const handleAddFullReduction = () => {
   const fullReductionList = compProductParam.value.productFullReductionList
   if (fullReductionList && fullReductionList.length < 3) {
@@ -126,12 +115,10 @@ const handleAddFullReduction = () => {
   }
 }
 
-// Handle previous step
 const handlePrev = () => {
   emit('prev-step')
 }
 
-// Handle next step
 const handleNext = () => {
   emit('next-step')
 }

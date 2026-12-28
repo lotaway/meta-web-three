@@ -12,20 +12,16 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route object
 const router = useRouter()
 const route = useRoute()
 
-// Define properties
 const props = defineProps({
-  // Whether in edit mode
   isEdit: {
     type: Boolean,
     default: false
   }
 })
 
-// Default product category
 const defaultProductCate: PmsProductCategory = {
   description: '',
   icon: '',
@@ -37,25 +33,19 @@ const defaultProductCate: PmsProductCategory = {
   showStatus: 0,
   sort: 0
 }
-// Define category ID (used in edit mode)
 const cateId = computed(() => {
   const routeId = route.query.id
   if (typeof routeId !== 'string' || !/^\\d+$/.test(routeId)) return null
   const id = Number(routeId)
   return Number.isSafeInteger(id) && id > 0 ? id : null
 })
-// Current product category
 const productCate = ref<PmsProductCategory>(Object.assign({}, defaultProductCate))
-// Selectable parent categories
 const selectProductCateList = ref<PmsProductCategory[]>([])
-// Set of product attribute IDs and category IDs (filter attributes)
 const filterProductAttrList = ref<{ key: number, value: number[] }[]>([{ key: 0, value: [] }])
-// Data in the filter-attribute cascade selector
 const filterAttrs = ref<ElCascaderDataVo[]>([])
 let parentListRequestId = 0
 let attrListRequestId = 0
 let disposed = false
-// Get selectable parent category list
 const getSelectProductCateList = async () => {
   if (disposed) return
   const requestId = ++parentListRequestId
@@ -73,7 +63,6 @@ const getSelectProductCateList = async () => {
     ElMessage.error(t('message.operationFailed'))
   }
 }
-// Get product attribute category list
 const getProductAttrCateList = async () => {
   if (disposed) return
   const requestId = ++attrListRequestId
@@ -98,7 +87,6 @@ const getProductAttrCateList = async () => {
   }
 }
 
-// Run after component mounts
 onMounted(async () => {
   if (props.isEdit) {
     const id = cateId.value
@@ -138,9 +126,7 @@ onBeforeUnmount(() => {
   attrListRequestId += 1
 })
 
-// Product category form ref
 const productCateFrom = ref<FormInstance>()
-// Product category form validation rules
 const rules = reactive<FormRules<PmsProductCategory>>({
   name: [
     { required: true, message: t('product.validationCategoryNameRequired'), trigger: 'blur' },
@@ -148,7 +134,6 @@ const rules = reactive<FormRules<PmsProductCategory>>({
   ]
 })
 
-// Get selected filter-attribute IDs
 const getProductAttributeIdList = () => {
   return filterProductAttrList.value.flatMap(item => {
     const attributeId = item.value[1]
@@ -170,7 +155,6 @@ const saveProductCate = async () => {
   return t('message.createSuccess')
 }
 
-// Submit form
 const onSubmit = async () => {
   if (!productCateFrom.value) return
   const valid = await productCateFrom.value.validate().catch(() => false)
@@ -199,7 +183,6 @@ const onSubmit = async () => {
   }
 }
 
-// Reset form
 const resetForm = () => {
   if (productCateFrom.value) {
     productCateFrom.value.resetFields()
@@ -209,7 +192,6 @@ const resetForm = () => {
   }
 }
 
-// Delete filter attribute
 const removeFilterAttr = (filterProductAttr: { key: number, value: number[] }) => {
   if (filterProductAttrList.value.length === 1) {
     ElMessage({
@@ -225,7 +207,6 @@ const removeFilterAttr = (filterProductAttr: { key: number, value: number[] }) =
   }
 }
 
-// Add filter attribute
 const handleAddFilterAttr = () => {
   if (filterProductAttrList.value.length === 3) {
     ElMessage({
@@ -241,7 +222,6 @@ const handleAddFilterAttr = () => {
   })
 }
 
-// Filters
 const filterLabelFilter = (index: number) => {
   if (index === 0) {
     return t('product.filterAttributeLabel')

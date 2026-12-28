@@ -9,27 +9,22 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-// Get route object
 const router = useRouter()
 const route = useRoute()
 
-// Define properties
 const props = defineProps({
-  // Whether in edit mode
   isEdit: {
     type: Boolean,
     default: false
   }
 })
 
-// Default carousel ad, used when creating
 const defaultHomeAdvertise: SmsHomeAdvertise = {
   name: '',
   type: 1,
   status: 0,
   sort: 0
 }
-// Define carousel ad object
 const homeAdvertise = ref<SmsHomeAdvertise>({ ...defaultHomeAdvertise })
 const advertiseId = computed(() => {
   const value = route.query.id
@@ -38,7 +33,6 @@ const advertiseId = computed(() => {
   return Number.isSafeInteger(id) && id > 0 ? id : null
 })
 let disposed = false
-// Carousel ad position
 const typeOptions = computed(() => [
   {
     label: t('promotion.adTypePcHome'),
@@ -49,9 +43,7 @@ const typeOptions = computed(() => [
     value: 1
   }
 ])
-// Carousel ad form component ref
 const homeAdvertiseFrom = ref<FormInstance>()
-// Carousel ad form validation rules
 const rules = reactive<FormRules<SmsHomeAdvertise>>({
   name: [
     { required: true, message: t('promotion.adNameRequired'), trigger: 'blur' },
@@ -71,7 +63,6 @@ const rules = reactive<FormRules<SmsHomeAdvertise>>({
   ]
 })
 
-// Fetch data on page load
 onMounted(async () => {
   if (!props.isEdit) {
     homeAdvertise.value = { ...defaultHomeAdvertise }
@@ -113,7 +104,6 @@ const saveHomeAdvertise = async () => {
   return t('message.createSuccess')
 }
 
-// Submit form
 const onSubmit = async () => {
   if (!homeAdvertiseFrom.value) return
   const valid = await homeAdvertiseFrom.value.validate().catch(() => false)
@@ -142,7 +132,6 @@ const onSubmit = async () => {
   }
 }
 
-// Reset form
 const resetForm = () => {
   if (homeAdvertiseFrom.value) {
     homeAdvertiseFrom.value.resetFields()

@@ -193,6 +193,7 @@
 
 <script setup lang="ts">
 import { Refresh, Monitor, CircleCheck, TrendCharts, ShoppingCart, Bell, List, PieChart } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -271,8 +272,9 @@ async function loadMetrics() {
   try {
     const res = await getDashboardMetricsAPI(workshopId.value || undefined)
     metrics.value = res.data || metrics.value
-  } catch {
-    // silent
+  } catch (error: unknown) {
+    console.error('Failed to load SCADA dashboard metrics:', error)
+    ElMessage.error(t('mes.scada.dashboardLoadFailed'))
   } finally {
     metricsLoading.value = false
   }
@@ -283,8 +285,9 @@ async function loadEquipment() {
   try {
     const res = await getEquipmentStatusSummaryAPI(workshopId.value || undefined)
     equipmentList.value = res.data || []
-  } catch {
-    // silent
+  } catch (error: unknown) {
+    console.error('Failed to load SCADA equipment status:', error)
+    ElMessage.error(t('mes.scada.equipmentLoadFailed'))
   } finally {
     equipmentLoading.value = false
   }
@@ -295,8 +298,9 @@ async function loadAlerts() {
   try {
     const res = await getActiveAlertsAPI(workshopId.value || undefined)
     alerts.value = (res.data || []).slice(0, 10)
-  } catch {
-    // silent
+  } catch (error: unknown) {
+    console.error('Failed to load SCADA active alerts:', error)
+    ElMessage.error(t('mes.scada.alertsLoadFailed'))
   } finally {
     alertsLoading.value = false
   }
@@ -307,8 +311,9 @@ async function loadProductionStats() {
   try {
     const res = await getProductionStatsAPI(workshopId.value || undefined)
     productionStats.value = res.data || productionStats.value
-  } catch {
-    // silent
+  } catch (error: unknown) {
+    console.error('Failed to load SCADA production statistics:', error)
+    ElMessage.error(t('mes.scada.productionStatsLoadFailed'))
   } finally {
     productionLoading.value = false
   }
@@ -318,8 +323,9 @@ async function loadWorkshops() {
   try {
     const res = await getWorkshopListAPI()
     workshopList.value = res.data || []
-  } catch {
-    // silent
+  } catch (error: unknown) {
+    console.error('Failed to load SCADA workshops:', error)
+    ElMessage.error(t('mes.scada.workshopsLoadFailed'))
   }
 }
 
