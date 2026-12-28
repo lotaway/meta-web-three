@@ -125,7 +125,7 @@ onMounted(() => {
 <template>
   <div class="data-analysis-container">
     <el-row :gutter="20" class="statistics-row">
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="statistics-card">
           <div class="statistics-content">
             <div class="statistics-label">Total Products</div>
@@ -133,7 +133,7 @@ onMounted(() => {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover" class="statistics-card">
           <div class="statistics-content">
             <div class="statistics-label">Total Quantity</div>
@@ -189,7 +189,7 @@ onMounted(() => {
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
         <el-tab-pane label="Inventory Overview" name="inventory">
           <el-row :gutter="20">
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <div class="section-title">Low Stock Products</div>
               <el-table v-loading="loading" :data="lowStockList" stripe max-height="400">
                 <el-table-column prop="productId" label="Product ID" width="120" />
@@ -199,7 +199,7 @@ onMounted(() => {
                 <el-table-column prop="warehouseName" label="Warehouse" width="120" />
               </el-table>
             </el-col>
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <div class="section-title">Overstock Products</div>
               <el-table v-loading="loading" :data="overstockList" stripe max-height="400">
                 <el-table-column prop="productId" label="Product ID" width="120" />
