@@ -329,12 +329,12 @@ onMounted(() => {
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" destroy-on-close>
       <el-form ref="formRef" :model="formData" label-width="140px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.disposalCode')">
               <el-input v-model="formData.disposalCode" :placeholder="t('assetDisposal.enterCode')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.asset')">
               <el-select v-model="formData.assetId" :placeholder="t('assetDisposal.selectAsset')" style="width: 100%" @change="handleAssetSelect">
                 <el-option v-for="asset in assetList" :key="asset.id" :label="`${asset.assetCode} - ${asset.assetName}`" :value="asset.id" />
@@ -343,26 +343,26 @@ onMounted(() => {
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.disposalType')">
               <el-select v-model="formData.disposalType" :placeholder="t('assetDisposal.selectType')" style="width: 100%">
                 <el-option v-for="item in disposalTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.disposalDate')">
               <el-date-picker v-model="formData.disposalDate" type="date" :placeholder="t('assetDisposal.selectDate')" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.disposalAmount')">
               <el-input-number v-model="formData.disposalAmount" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.disposalMethod')">
               <el-select v-model="formData.disposalMethod" :placeholder="t('assetDisposal.selectMethod')" style="width: 100%">
                 <el-option v-for="item in disposalMethodOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -378,12 +378,12 @@ onMounted(() => {
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.acquirerName')">
               <el-input v-model="formData.acquirerName" :placeholder="t('assetDisposal.enterName')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('assetDisposal.acquirerContact')">
               <el-input v-model="formData.acquirerContact" :placeholder="t('assetDisposal.enterContact')" />
             </el-form-item>
