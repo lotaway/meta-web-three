@@ -65,7 +65,7 @@ export interface LiveOrder {
 export interface LiveQueryParam {
   pageNum?: number
   pageSize?: number
-  status?: string
+  status?: number
   anchorId?: number
   roomName?: string
   startTime?: string
@@ -101,7 +101,7 @@ export function getLiveRoomsByAnchorAPI(anchorId: number) {
   })
 }
 
-export function startLiveRoomAPI(data: {
+export function createAndStartLiveRoomAPI(data: {
   anchorId: number
   roomName: string
   coverImage?: string
