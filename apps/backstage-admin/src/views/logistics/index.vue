@@ -109,8 +109,10 @@ type StatusTagType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
 
 const getStatusType = (status: string): StatusTagType => {
   const statusMap: Record<string, StatusTagType> = {
-    PENDING: 'warning',
+    CREATED: 'warning',
+    PICKED_UP: 'primary',
     IN_TRANSIT: 'primary',
+    OUT_FOR_DELIVERY: 'warning',
     DELIVERED: 'success',
     EXCEPTION: 'danger'
   }
@@ -169,7 +171,7 @@ const getStatusType = (status: string): StatusTagType => {
             <div class="text-xs text-gray-500">{{ row.receiverPhone }}</div>
           </template>
         </el-table-column>
-        <el-table-column  :label="t('logisticsMessages.freight')" prop="freightFee" min-width="100">
+        <el-table-column  :label="t('logisticsMessages.freight')" prop="freight" min-width="100">
           <template #default="{ row }">
             {{ row.freight !== undefined ? `${row.freight.toFixed(2)}` : '-' }}
           </template>
@@ -185,25 +187,46 @@ const getStatusType = (status: string): StatusTagType => {
               v-if="row.status === 'CREATED'"
               type="primary"
               size="small"
+              :loading="updatingTrackingNo === row.trackingNo"
               @click="handleUpdateStatus(row as LogisticsOrder, 'PICKED_UP')"
             >
-              Ship
+              {{ t('logisticsMessages.pickUp') }}
             </el-button>
             <el-button
               v-if="row.status === 'PICKED_UP'"
               type="primary"
               size="small"
+              :loading="updatingTrackingNo === row.trackingNo"
               @click="handleUpdateStatus(row as LogisticsOrder, 'IN_TRANSIT')"
             >
-              Delivered
+              {{ t('logisticsMessages.inTransit') }}
             </el-button>
             <el-button
               v-if="row.status === 'IN_TRANSIT'"
+              type="primary"
+              size="small"
+              :loading="updatingTrackingNo === row.trackingNo"
+              @click="handleUpdateStatus(row as LogisticsOrder, 'OUT_FOR_DELIVERY')"
+            >
+              {{ t('logisticsMessages.outForDelivery') }}
+            </el-button>
+            <el-button
+              v-if="row.status === 'OUT_FOR_DELIVERY'"
+              type="success"
+              size="small"
+              :loading="updatingTrackingNo === row.trackingNo"
+              @click="handleUpdateStatus(row as LogisticsOrder, 'DELIVERED')"
+            >
+              {{ t('logisticsMessages.delivered') }}
+            </el-button>
+            <el-button
+              v-if="['CREATED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(row.status)"
               type="danger"
               size="small"
+              :loading="updatingTrackingNo === row.trackingNo"
               @click="handleUpdateStatus(row as LogisticsOrder, 'EXCEPTION')"
             >
-              Exception
+              {{ t('logisticsMessages.exception') }}
             </el-button>
           </template>
         </el-table-column>
