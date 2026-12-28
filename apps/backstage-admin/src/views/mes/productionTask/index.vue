@@ -52,13 +52,13 @@
       </el-table-column>
       <el-table-column :label="t('common.operations')" width="200" fixed="right">
         <template #default="{ row }">
-          <el-button type="primary" link @click="handleView(row as ProductionTask)">
+          <el-button type="primary" link @click="handleView(row)">
             {{ t('common.detail') }}
           </el-button>
-          <el-button type="primary" link @click="handleUpdate(row as ProductionTask)">
+          <el-button type="primary" link @click="handleUpdate(row)">
             {{ t('common.edit') }}
           </el-button>
-          <el-button type="danger" link @click="handleDelete(row as ProductionTask)">
+          <el-button type="danger" link @click="handleDelete(row)">
             {{ t('common.delete') }}
           </el-button>
         </template>
@@ -80,7 +80,7 @@
 <script setup lang="ts">
 import { Search, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { 
@@ -93,9 +93,19 @@ import {
 const { t } = useI18n()
 const router = useRouter()
 
-const list = ref<ProductionTask[]>([])
+const allTasks = ref<ProductionTask[]>([])
 const listLoading = ref(false)
-const total = ref(0)
+const filteredTasks = computed(() => {
+  const keyword = listQuery.value.taskNo.trim().toLowerCase()
+  return allTasks.value.filter(task => !keyword || task.taskNo.toLowerCase().includes(keyword))
+})
+const total = computed(() => filteredTasks.value.length)
+const list = computed(() => {
+  const start = (listQuery.value.page - 1) * listQuery.value.pageSize
+  return filteredTasks.value.slice(start, start + listQuery.value.pageSize)
+})
+let disposed = false
+let listRequestId = 0
 const listQuery = ref({
   taskNo: '',
   status: '' as TaskStatus | '',
@@ -132,19 +142,21 @@ const formatDateTime = (dateStr: string) => {
 }
 
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
-    const params: Record<string, unknown> = {}
-    if (listQuery.value.taskNo) params.taskNo = listQuery.value.taskNo
+    const params: { status?: TaskStatus } = {}
     if (listQuery.value.status) params.status = listQuery.value.status
-    
     const response = await getTaskListAPI(params)
-    list.value = response.data || []
-    total.value = list.value.length
-  } catch (error) {
-    ElMessage.error(t('mes.productionTask.loadFailed'))
+    if (!disposed && requestId === listRequestId) allTasks.value = response.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load production tasks:', error)
+      ElMessage.error(t('mes.productionTask.loadFailed'))
+    }
   } finally {
-    listLoading.value = false
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -166,22 +178,31 @@ const handleView = (row: ProductionTask) => {
 }
 
 const handleDelete = async (row: ProductionTask) => {
+  if (!row.id) return
   try {
     await ElMessageBox.confirm(
       t('mes.productionTask.confirmDelete'),
       t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
     )
-    await deleteTaskAPI(row.id!)
+    await deleteTaskAPI(row.id)
     ElMessage.success(t('mes.productionTask.deleteSuccess'))
     getList()
-  } catch {
-    // user cancel
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete production task:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
 onMounted(() => {
   getList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
 })
 </script>
 
