@@ -231,6 +231,9 @@ function useSearchController() {
       state.inputRef.current?.focus()
     }, [])
   )
+  React.useEffect(() => () => {
+    state.searchRequestIdRef.current += 1
+  }, [state.searchRequestIdRef])
   return { t, router, colors, ...state, ...createSearchActions(state, router, t) }
 }
 
