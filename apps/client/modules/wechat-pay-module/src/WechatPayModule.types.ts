@@ -10,7 +10,7 @@ export interface WechatPayParams {
 export interface WechatPayEvent {
   type: 'payment_success' | 'payment_error' | 'payment_cancelled';
   message?: string;
-  data?: any;
+  data?: unknown;
 }
 
 export type WechatPayListener = (event: WechatPayEvent) => void;
