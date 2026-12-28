@@ -13,16 +13,9 @@ import {
 } from '@/apis/reporting'
 import { useI18n } from 'vue-i18n'
 import { getLocale } from '@/locales'
+import type { CommonResult } from '@/types/common'
 
-interface ReportResponse<T> {
-  data: {
-    code: number
-    data: T
-    message?: string
-  }
-}
-
-type ReportRequest<T> = () => Promise<ReportResponse<T>>
+type ReportRequest<T> = () => Promise<CommonResult<T>>
 
 export const useReporting = () => {
   const { t } = useI18n()
@@ -68,8 +61,8 @@ export const useReporting = () => {
     loading.value = true
     try {
       const response = await request()
-      if (response.data.code === 0) assign(response.data.data)
-      else ElMessage.error(response.data.message || t('reporting.queryFailed'))
+      if (response.code === 0) assign(response.data)
+      else ElMessage.error(response.message || t('reporting.queryFailed'))
     } catch {
       ElMessage.error(errorMessage)
     } finally {
