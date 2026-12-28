@@ -5,7 +5,11 @@ public class TaskCreatedEvent extends MesEvent {
     private final String taskNo;
 
     public TaskCreatedEvent(Long taskId, String taskNo) {
-        super(MesEventType.TASK_CREATED);
+        this(taskId, taskNo, java.util.UUID.randomUUID().toString());
+    }
+
+    public TaskCreatedEvent(Long taskId, String taskNo, String eventId) {
+        super(MesEventType.TASK_CREATED, eventId);
         this.taskId = taskId;
         this.taskNo = taskNo;
     }
