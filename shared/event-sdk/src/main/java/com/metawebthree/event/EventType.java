@@ -4,6 +4,8 @@ import com.metawebthree.event.domain.InventoryReleasedEvent;
 import com.metawebthree.event.domain.PaymentCompletedEvent;
 import com.metawebthree.event.domain.ShipmentCreatedEvent;
 import com.metawebthree.event.domain.InvoiceCreatedEvent;
+import com.metawebthree.event.domain.MesTaskCompletedEvent;
+import com.metawebthree.event.domain.MesWorkOrderCompletedEvent;
 import com.metawebthree.event.domain.InvoiceIssuedEvent;
 import com.metawebthree.event.domain.InvoiceVoidedEvent;
 import com.metawebthree.event.domain.InvoiceRedFlushedEvent;
@@ -89,9 +91,9 @@ public enum EventType {
     LOGISTICS_DELIVERED("logistics.delivered"),
 
     PRODUCTION_ORDER_RELEASED("production.order_released"),
-    MES_WORK_ORDER_COMPLETED("mes.work_order_completed"),
+    MES_WORK_ORDER_COMPLETED("mes.work_order_completed", MesWorkOrderCompletedEvent.class),
     MES_WORK_ORDER_STARTED("mes.work_order_started"),
-    MES_TASK_COMPLETED("mes.task_completed"),
+    MES_TASK_COMPLETED("mes.task_completed", MesTaskCompletedEvent.class),
     COST_ACCOUNTING_TRIGGERED("finance.cost_accounting_triggered");
 
     public static final String MES_WORK_ORDER_COMPLETED_TOPIC = "mes.work_order_completed";
