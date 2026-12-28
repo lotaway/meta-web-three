@@ -22,7 +22,14 @@ type PasskeyNativeModule = {
   authenticatePasskey: (rpId: string, challenge: string) => Promise<string>
 }
 
-const passkeyNativeModule = Appsdk as unknown as PasskeyNativeModule
+function isPasskeyNativeModule(value: unknown): value is PasskeyNativeModule {
+  if (typeof value !== 'object' || value === null) return false
+  const module = value as Record<string, unknown>
+  return typeof module.createPasskey === 'function'
+    && typeof module.authenticatePasskey === 'function'
+}
+
+const passkeyNativeModule = isPasskeyNativeModule(Appsdk) ? Appsdk : null
 
 export function usePasskey(userId?: number): PasskeyHookResult {
   const [state, setState] = useState<PasskeyState>(createIdlePasskeyState())
@@ -52,6 +59,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
           return
         }
 
+        if (!passkeyNativeModule) throw new Error(PASSKEY_MESSAGES.unsupported)
         const attestationJson = await passkeyNativeModule.createPasskey(RP_ID, userName)
         const attestation = parsePasskeyPayload(attestationJson)
 
@@ -87,6 +95,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
         return
       }
 
+      if (!passkeyNativeModule) throw new Error(PASSKEY_MESSAGES.unsupported)
       const assertionJson = await passkeyNativeModule.authenticatePasskey(RP_ID, challenge)
       const assertion = parsePasskeyPayload(assertionJson)
       const loginResponse = await passkeyApi.verifyAuthentication({
