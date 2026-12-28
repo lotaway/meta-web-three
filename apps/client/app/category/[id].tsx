@@ -55,7 +55,7 @@ async function loadCategoryListData(id: RouteId, setCateList: SetCateList) {
     })));
   } catch (error) {
     console.error('Load category list failed:', error);
-    Alert.alert('Error', 'Failed to load the category list.');
+    Alert.alert(t('common.error'), t('category.load_failed'));
   }
 }
 
@@ -99,7 +99,7 @@ async function loadProductList(isRefresh: boolean, deps: LoadProductDeps) {
     if (newProducts) deps.updateProductState(newProducts, isRefresh);
   } catch (error) {
     console.error('Load products failed:', error);
-    Alert.alert('Error', 'Failed to load products.');
+    Alert.alert(t('common.error'), t('category.products_load_failed'));
   } finally {
     deps.setLoading(false);
     deps.setLoadingMore(false);
