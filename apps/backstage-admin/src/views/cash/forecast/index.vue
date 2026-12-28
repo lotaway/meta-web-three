@@ -345,7 +345,7 @@ onMounted(() => {
         <el-button type="primary" :loading="saveLoading" @click="handleCreate">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
-    <el-dialog v-model="versionHistoryVisible" :title="t('cash.forecast.versionHistory')" width="700px">
+    <el-dialog v-model="versionHistoryVisible" :title="t('cash.forecast.versionHistory')" width="min(700px, calc(100vw - 32px))">
       <el-table :data="versionHistory" border>
         <el-table-column prop="versionNumber" :label="t('cash.forecast.version')" width="100" />
         <el-table-column prop="forecastNo" :label="t('cash.forecast.forecastNo')" />
