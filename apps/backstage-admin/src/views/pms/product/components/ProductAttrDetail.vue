@@ -1,4 +1,4 @@
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { ref, inject, type Ref } from 'vue'
 import type { FormInstance } from 'element-plus'
 import SingleUpload from '@/components/Upload/singleUpload.vue'
