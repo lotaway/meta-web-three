@@ -90,28 +90,32 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleSubmit = async () => {
-  if (dialogLoading.value) return
+const validateProduct = () => {
   const productId = Number(formData.value.productId)
   const price = Number(formData.value.price)
   const discountPrice = Number(formData.value.discountPrice)
   const stock = Number(formData.value.stock)
   if (!Number.isSafeInteger(productId) || productId <= 0) {
     ElMessage.warning(t('liveMessages.validProductId'))
-    return
+    return false
   }
   if (!formData.value.price.trim() || !Number.isSafeInteger(price) || price < 0) {
     ElMessage.warning(t('liveMessages.validPrice'))
-    return
+    return false
   }
   if (!formData.value.discountPrice.trim() || !Number.isSafeInteger(discountPrice) || discountPrice < 0 || discountPrice > price) {
     ElMessage.warning(t('liveMessages.validDiscountPrice'))
-    return
+    return false
   }
   if (!formData.value.stock.trim() || !Number.isSafeInteger(stock) || stock < 0) {
     ElMessage.warning(t('liveMessages.validStock'))
-    return
+    return false
   }
+  return true
+}
+
+const handleSubmit = async () => {
+  if (dialogLoading.value || !validateProduct()) return
   dialogLoading.value = true
   try {
     await attachProductAPI(formData.value)
