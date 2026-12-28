@@ -2,8 +2,8 @@ package com.metawebthree.logistics.interfaces.controller;
 
 import com.metawebthree.logistics.application.LogisticsApplicationService;
 import com.metawebthree.logistics.application.dto.LogisticsOrderDTO;
+import com.metawebthree.logistics.application.dto.LogisticsOrderPageDTO;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 /**
  * 物流管理 REST API
@@ -42,9 +42,15 @@ public class LogisticsController {
     }
 
     @GetMapping("/orders")
-    public List<LogisticsOrderDTO> listOrders(
+    public LogisticsOrderPageDTO listOrders(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "10") int pageSize,
             @RequestParam(required = false) Long carrierId,
-            @RequestParam(required = false) String status) {
-        return logisticsService.listOrders(carrierId, status);
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String trackingNo,
+            @RequestParam(required = false) String orderNo) {
+        int safePageNum = Math.max(pageNum, 1);
+        int safePageSize = Math.min(Math.max(pageSize, 1), 100);
+        return logisticsService.pageOrders(safePageNum, safePageSize, carrierId, status, trackingNo, orderNo);
     }
 }

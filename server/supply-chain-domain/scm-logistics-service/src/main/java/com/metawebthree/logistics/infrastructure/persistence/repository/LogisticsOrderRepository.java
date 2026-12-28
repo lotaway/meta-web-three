@@ -14,6 +14,10 @@ public interface LogisticsOrderRepository {
 
     List<LogisticsOrder> findAll();
 
+    List<LogisticsOrder> findPage(int pageNum, int pageSize, Long carrierId, String status, String trackingNo, String orderNo);
+
+    long count(Long carrierId, String status, String trackingNo, String orderNo);
+
     List<LogisticsOrder> findByCarrierId(Long carrierId);
 
     List<LogisticsOrder> findByStatus(String status);

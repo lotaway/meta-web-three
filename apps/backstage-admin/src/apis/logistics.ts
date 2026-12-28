@@ -15,9 +15,11 @@ export interface LogisticsOrder {
   receiverAddress: string
   weight?: number
   volume?: number
-  freightFee?: number
-  createTime?: string
-  updateTime?: string
+  freight?: number
+  pickedUpAt?: string
+  deliveredAt?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface LogisticsQueryParam {
@@ -29,8 +31,13 @@ export interface LogisticsQueryParam {
   orderNo?: string
 }
 
+export interface LogisticsPageResult {
+  records: LogisticsOrder[]
+  total: number
+}
+
 export function getLogisticsListAPI(params: LogisticsQueryParam) {
-  return http<LogisticsOrder[]>({
+  return http<LogisticsPageResult>({
     url: '/api/logistics/orders',
     method: 'get',
     params: params,

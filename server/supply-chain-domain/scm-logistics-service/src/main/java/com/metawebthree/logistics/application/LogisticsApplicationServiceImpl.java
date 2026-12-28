@@ -1,6 +1,7 @@
 package com.metawebthree.logistics.application;
 
 import com.metawebthree.logistics.application.dto.LogisticsOrderDTO;
+import com.metawebthree.logistics.application.dto.LogisticsOrderPageDTO;
 import com.metawebthree.logistics.domain.entity.LogisticsOrder;
 import com.metawebthree.logistics.infrastructure.event.LogisticsDomainEventPublisher;
 import com.metawebthree.logistics.infrastructure.persistence.repository.LogisticsOrderRepository;
@@ -123,6 +124,15 @@ public class LogisticsApplicationServiceImpl implements LogisticsApplicationServ
         return orders.stream()
             .map(this::toDTO)
             .collect(Collectors.toList());
+    }
+
+    @Override
+    public LogisticsOrderPageDTO pageOrders(int pageNum, int pageSize, Long carrierId, String status, String trackingNo, String orderNo) {
+        List<LogisticsOrderDTO> records = repository.findPage(pageNum, pageSize, carrierId, status, trackingNo, orderNo).stream()
+                .map(this::toDTO)
+                .collect(Collectors.toList());
+        long total = repository.count(carrierId, status, trackingNo, orderNo);
+        return new LogisticsOrderPageDTO(records, total);
     }
 
     public LogisticsOrderDTO addTrackingEvent(String trackingNo, String eventType, String location, String description) {
