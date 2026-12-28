@@ -77,7 +77,7 @@ import { ElMessage } from 'element-plus'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'
-import { createScheduleOrderAPI, getScheduleOrderByIdAPI, type ScheduleOrder } from '@/apis/scheduling'
+import { createScheduleOrderAPI, getScheduleOrderByIdAPI, type CreateOrderRequest, type ScheduleOrder, type SchedulePriority } from '@/apis/scheduling'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -87,7 +87,9 @@ const isEdit = computed(() => !!route.query.id)
 const submitting = ref(false)
 const formRef = ref()
 
-const form = ref({
+type ScheduleForm = Omit<CreateOrderRequest, 'dueDate'> & { dueDate: string | null }
+
+const form = ref<ScheduleForm>({
   scheduleNo: '',
   orderNo: '',
   productCode: '',
@@ -127,14 +129,14 @@ async function loadOrder(id: number) {
   }
 }
 
-function buildSchedulePayload() {
+function buildSchedulePayload(): CreateOrderRequest {
   return {
     scheduleNo: form.value.scheduleNo,
     orderNo: form.value.orderNo,
     productCode: form.value.productCode,
     productName: form.value.productName,
     quantity: form.value.quantity,
-    priority: form.value.priority as any,
+    priority: form.value.priority,
     dueDate: form.value.dueDate || undefined,
     workshopId: form.value.workshopId,
     routeCode: form.value.routeCode || undefined,
