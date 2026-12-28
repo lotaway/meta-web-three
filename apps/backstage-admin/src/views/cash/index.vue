@@ -101,7 +101,7 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
 <template>
   <div class="cash-container">
     <el-row :gutter="20" class="summary-cards">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="summary-card" shadow="hover">
           <div class="card-content" @click="handleNavigation('/cash/account')">
             <div class="card-icon total-balance">
@@ -114,7 +114,7 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="summary-card" shadow="hover">
           <div class="card-content" @click="handleNavigation('/cash/account')">
             <div class="card-icon account-count">
@@ -127,7 +127,7 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="summary-card" shadow="hover">
           <div class="card-content" @click="handleNavigation('/cash/transfer')">
             <div class="card-icon pending-transfer">
@@ -140,7 +140,7 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="summary-card" shadow="hover">
           <div class="card-content" @click="handleNavigation('/cash/reconciliation')">
             <div class="card-icon pending-reconciliation">
@@ -156,7 +156,7 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
     </el-row>
 
     <el-row :gutter="20" class="mt-20">
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card class="content-card">
           <template #header>
             <div class="card-header">
@@ -187,7 +187,7 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
           </div>
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card class="content-card">
           <template #header>
             <div class="card-header">
