@@ -4,7 +4,6 @@ import com.metawebthree.logistics.application.LogisticsApplicationService;
 import com.metawebthree.logistics.application.dto.LogisticsOrderDTO;
 import com.metawebthree.logistics.application.dto.LogisticsOrderPageDTO;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 /**
  * 物流管理 REST API
