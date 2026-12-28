@@ -21,7 +21,7 @@
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog v-model="showDialog" title="添加快捷回复" width="500px">
+    <el-dialog v-model="showDialog" title="添加快捷回复" width="min(500px, calc(100vw - 32px))">
       <el-form :model="form" label-width="80px">
         <el-form-item label="分组ID"><el-input v-model.number="form.groupId" type="number" /></el-form-item>
         <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
