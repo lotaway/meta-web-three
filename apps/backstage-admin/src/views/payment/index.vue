@@ -298,7 +298,7 @@ const {
       </el-tabs>
     </el-card>
 
-    <el-dialog v-model="reviewDialogVisible" :title="t('payment.reviewKYC')" width="500px">
+    <el-dialog v-model="reviewDialogVisible" :title="t('payment.reviewKYC')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="reviewForm" label-width="100px">
         <el-form-item :label="t('payment.reviewStatus')">
           <el-select v-model="reviewForm.status" style="width: 100%">
