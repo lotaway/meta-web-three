@@ -55,10 +55,10 @@
         <el-table-column prop="assignedTo" :label="t('crm.opportunity.assignedTo')" />
         <el-table-column :label="t('common.operations')" width="280" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" type="primary" link @click="openEdit(row as Opportunity)">{{ t('common.edit') }}</el-button>
-            <el-button v-if="row.stage !== 'CLOSED_WON' && row.stage !== 'CLOSED_LOST'" size="small" link @click="handleAdvance(row as Opportunity)">{{ t('crm.opportunity.advance') }}</el-button>
-            <el-button size="small" type="success" link @click="openCloseWon(row as Opportunity)">{{ t('crm.opportunity.closeWon') }}</el-button>
-            <el-button size="small" type="danger" link @click="openCloseLost(row as Opportunity)">{{ t('crm.opportunity.closeLost') }}</el-button>
+            <el-button size="small" type="primary" link @click="openEdit(row)">{{ t('common.edit') }}</el-button>
+            <el-button v-if="row.stage !== 'CLOSED_WON' && row.stage !== 'CLOSED_LOST'" size="small" link @click="handleAdvance(row)">{{ t('crm.opportunity.advance') }}</el-button>
+            <el-button size="small" type="success" link @click="openCloseWon(row)">{{ t('crm.opportunity.closeWon') }}</el-button>
+            <el-button size="small" type="danger" link @click="openCloseLost(row)">{{ t('crm.opportunity.closeLost') }}</el-button>
             <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button size="small" type="danger" link>{{ t('common.delete') }}</el-button>
@@ -139,7 +139,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { t } from '@/locales'
 import type { TagType } from '@/types/ui'
 import { ElMessage } from 'element-plus'
@@ -147,6 +147,8 @@ import { listOpportunities, createOpportunity, updateOpportunity, deleteOpportun
 import type { Opportunity, PipelineSummary } from '@/apis/crm'
 
 const opportunities = ref<Opportunity[]>([])
+let fetchSequence = 0
+let disposed = false
 const loading = ref(false)
 const total = ref(0)
 const page = ref(1)
@@ -199,16 +201,23 @@ const stageType = (s: string): TagType => {
 const pipelineData = ref<{ label: string; count: number }[]>([])
 
 const fetchOpportunities = async () => {
+  const sequence = ++fetchSequence
   loading.value = true
   try {
     const res = await listOpportunities({ ...queryParams, page: page.value, pageSize: pageSize.value })
+    if (disposed || sequence !== fetchSequence) return
     opportunities.value = res.data.records
     total.value = res.data.total
   } catch (error: unknown) {
     console.error('Failed to fetch opportunities:', error)
     ElMessage.error(t('message.operationFailed'))
+
+    if (!disposed && sequence === fetchSequence) {
+      console.error('Failed to fetch opportunities:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && sequence === fetchSequence) loading.value = false
   }
 }
 
