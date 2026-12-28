@@ -61,11 +61,8 @@ const eventFormData = ref({
 })
 
 const statusOptions = [
-  { label: 'Produced', value: 'PRODUCED' },
-  { label: 'In Transit', value: 'IN_TRANSIT' },
-  { label: 'Delivered', value: 'DELIVERED' },
-  { label: 'Sold', value: 'SOLD' },
-  { label: 'Expired', value: 'EXPIRED' }
+  { label: 'Active', value: 'ACTIVE' },
+  { label: 'Inactive', value: 'INACTIVE' }
 ]
 
 const traceTypeOptions = [
@@ -127,11 +124,11 @@ const handleViewTrace = async (row: ProductInfo) => {
     const productResponse = await getProductInfoAPI(row.productId)
     selectedProduct.value = productResponse.data
     const traceIdsResponse = await getProductTraceIdsAPI(row.productId)
-    const traceIds = traceIdsResponse.data ?? []
-    const traceId = traceIds[traceIds.length - 1]
+    const traceIds = [...(traceIdsResponse.data ?? [])].sort((a, b) => b - a)
+    const traceId = traceIds[0]
     selectedTrace.value = traceId ? (await getTraceRecordAPI(traceId)).data : null
     traceEvents.value = selectedTrace.value
-      ? (await getTraceEventsAPI(selectedTrace.value.id)).data ?? []
+      ? (await getTraceEventsAPI(selectedTrace.value.traceId)).data ?? []
       : []
     traceDialogVisible.value = true
   } catch (error) {
@@ -171,7 +168,14 @@ const handleAddEvent = async () => {
 
 const handleVerify = async (row: ProductInfo) => {
   try {
-    const response = await verifyProductAPI(row.productId, row.batchNumber)
+    const traceIdsResponse = await getProductTraceIdsAPI(row.productId)
+    const traceId = [...(traceIdsResponse.data ?? [])].sort((a, b) => b - a)[0]
+    if (!traceId) {
+      ElMessage.warning('No trace record found for this product')
+      return
+    }
+    const trace = await getTraceRecordAPI(traceId)
+    const response = await verifyProductAPI(row.productId, trace.data.batchNumber)
     if (response.data?.verified) {
       ElMessage.success('Product verified successfully!')
     } else {
@@ -182,23 +186,11 @@ const handleVerify = async (row: ProductInfo) => {
   }
 }
 
-const getStatusLabel = (status: string) => {
-  const option = statusOptions.find(s => s.value === status)
-  return option?.label || status
-}
+type StatusTagType = 'info' | 'success'
 
-type StatusTagType = 'info' | 'warning' | 'primary' | 'success' | 'danger'
+const getStatusLabel = (isActive?: boolean) => isActive ? 'Active' : 'Inactive'
 
-const getStatusType = (status: ProductInfo['status']): StatusTagType => {
-  const statusMap: Record<ProductInfo['status'], StatusTagType> = {
-    PRODUCED: 'success',
-    IN_TRANSIT: 'warning',
-    DELIVERED: 'primary',
-    SOLD: 'info',
-    EXPIRED: 'danger'
-  }
-  return statusMap[status] || 'info'
-}
+const getStatusType = (isActive?: boolean): StatusTagType => isActive ? 'success' : 'info'
 
 const getEventIcon = (type: string): Component => {
   const iconMap: Record<string, Component> = {
@@ -235,7 +227,7 @@ const getEventIcon = (type: string): Component => {
       <el-table v-loading="listLoading" :data="list" border stripe>
         <el-table-column label="Product ID" prop="productId" min-width="100" />
         <el-table-column label="Product Name" prop="productName" min-width="150" />
-        <el-table-column label="Batch Number" prop="batchNumber" min-width="130" />
+        <el-table-column label="Category" prop="category" min-width="130" />
         <el-table-column label="Status" min-width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)">
@@ -243,9 +235,9 @@ const getEventIcon = (type: string): Component => {
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Registered At" min-width="160">
+        <el-table-column label="Production Date" min-width="160">
           <template #default="{ row }">
-            {{ row.registeredAt ? formatDateTime(row.registeredAt) : '-' }}
+            {{ row.productionDate ? formatDateTime(row.productionDate) : '-' }}
           </template>
         </el-table-column>
         <el-table-column label="Actions" width="200" fixed="right">
@@ -293,9 +285,9 @@ const getEventIcon = (type: string): Component => {
         <el-descriptions :column="2" border>
           <el-descriptions-item label="Product ID">{{ selectedProduct.productId }}</el-descriptions-item>
           <el-descriptions-item label="Product Name">{{ selectedProduct.productName }}</el-descriptions-item>
-          <el-descriptions-item label="Batch Number">{{ selectedProduct.batchNumber }}</el-descriptions-item>
+          <el-descriptions-item label="Category">{{ selectedProduct.category || '-' }}</el-descriptions-item>
           <el-descriptions-item label="Status">
-            <el-tag :type="getStatusType(selectedProduct.status)">{{ getStatusLabel(selectedProduct.status) }}</el-tag>
+            <el-tag :type="getStatusType(selectedProduct.isActive)">{{ getStatusLabel(selectedProduct.isActive) }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="Manufacturer">{{ selectedProduct.manufacturer || '-' }}</el-descriptions-item>
           <el-descriptions-item label="Production Date">{{ selectedProduct.productionDate || '-' }}</el-descriptions-item>
@@ -306,8 +298,8 @@ const getEventIcon = (type: string): Component => {
 
       <el-timeline>
         <el-timeline-item
-          v-for="event in traceEvents"
-          :key="event.id"
+          v-for="(event, index) in traceEvents"
+          :key="`${event.traceId}-${event.timestamp}-${index}`"
           :timestamp="event.timestamp"
           :icon="getEventIcon(event.eventType)"
           :type="event.eventType === 'SALE' ? 'success' : event.eventType === 'PRODUCTION' ? 'primary' : 'warning'"
@@ -317,7 +309,7 @@ const getEventIcon = (type: string): Component => {
             <p v-if="event.location">Location: {{ event.location }}</p>
             <p v-if="event.description">Description: {{ event.description }}</p>
             <p v-if="event.operator">Operator: {{ event.operator }}</p>
-            <p v-if="event.txHash" class="tx-hash">TxHash: {{ event.txHash }}</p>
+            <p v-if="event.extraData">Extra Data: {{ event.extraData }}</p>
           </el-card>
         </el-timeline-item>
       </el-timeline>
@@ -328,7 +320,7 @@ const getEventIcon = (type: string): Component => {
 
       <template #footer>
         <el-button @click="traceDialogVisible = false">Close</el-button>
-        <el-button type="primary" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.id || 0">Add Event</el-button>
+        <el-button type="primary" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.traceId || 0">Add Event</el-button>
       </template>
     </el-dialog>
 
