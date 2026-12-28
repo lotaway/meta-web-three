@@ -399,7 +399,7 @@ const formatRecommendStatus = (status: number | undefined) => {
         </el-table-column>
         <el-table-column :label="t('promotion.recommendStatus')" width="200" align="center">
           <template #default="scope">
-            <el-switch @change="handleRecommendStatusChange(scope.row as SmsHomeNewProduct, Number($event))" :active-value="1"
+            <el-switch :disabled="operationLoading" @change="handleRecommendStatusChange(scope.row as SmsHomeNewProduct, Number($event))" :active-value="1"
               :inactive-value="0" v-model="scope.row.recommendStatus">
             </el-switch>
           </template>
