@@ -10,7 +10,7 @@ import {
   Image
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { IconSymbol } from '@/components/ui/IconSymbol'
+import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol'
 import type { NotificationItem, useNotificationsController } from '@/hooks/useNotificationsController'
 
 type NotificationsViewProps = ReturnType<typeof useNotificationsController>
@@ -37,13 +37,27 @@ function formatNotificationTime(timeStr: string, t: NotificationsViewProps['t'],
   })
 }
 
-function getTypeIcon(type: string) {
-  const icons: Record<string, string> = {
+function getTypeIcon(type: string): IconSymbolName {
+  const icons: Partial<Record<string, IconSymbolName>> = {
     SYSTEM: 'gear',
     ORDER: 'shippingbox',
     PROMOTION: 'tag.fill'
   }
-  return icons[type] || 'bell'
+  return icons[type] || 'bell.fill'
+}
+
+function isIconSymbolName(value: string): value is IconSymbolName {
+  return [
+    'house.fill', 'paperplane.fill', 'chevron.left.forwardslash.chevron.right',
+    'chevron.right', 'arrow.up.circle.fill', 'arrow.down.circle.fill',
+    'clock.arrow.circlepath', 'ticket', 'message.fill', 'wallet.pass', 'creditcard',
+    'list.bullet.rectangle', 'shippingbox', 'arrow.counterclockwise',
+    'chevron.left', 'gear', 'tag.fill', 'bell', 'bell.fill', 'bell.slash'
+  ].includes(value)
+}
+
+function getNotificationIcon(icon: string | undefined, type: string): IconSymbolName {
+  return icon && isIconSymbolName(icon) ? icon : getTypeIcon(type)
 }
 
 function getTypeColor(type: string, colors: AppColors) {
@@ -85,7 +99,7 @@ function NotificationsHeader({ colors, unreadCount, onMarkAllRead, onBack, t }: 
 
 function TypeTab({ label, icon, selected, colors, onPress }: {
   label: string
-  icon: string
+  icon: IconSymbolName
   selected: boolean
   colors: AppColors
   onPress: () => void
@@ -187,7 +201,7 @@ function NotificationItemView({ item, colors, onPress, onLongPress, t, locale }:
       accessibilityLabel={t('notifications.item_accessibility', { title: item.title, content: item.content })}
     >
       <View style={[styles.notificationIcon, { backgroundColor: typeColor + '15' }]}>
-        <IconSymbol name={(item.icon || getTypeIcon(item.type)) as any} size={24} color={typeColor} />
+        <IconSymbol name={getNotificationIcon(item.icon, item.type)} size={24} color={typeColor} />
       </View>
       <NotificationContent item={item} colors={colors} t={t} locale={locale} />
       {!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.notificationImage} accessibilityLabel={item.title} />}
