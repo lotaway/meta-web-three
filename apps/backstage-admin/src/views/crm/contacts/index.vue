@@ -143,9 +143,9 @@ const fetchContacts = async () => {
     const res = await listContacts({ ...queryParams, page: page.value, pageSize: pageSize.value })
     contacts.value = res.data.records
     total.value = res.data.total
-  } catch (e) {
-    console.error('Failed to fetch contacts:', e)
-    ElMessage.error('Failed to load contacts')
+  } catch (error: unknown) {
+    console.error('Failed to fetch contacts:', error)
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
