@@ -189,7 +189,7 @@
 - 已修复（client/product ids）：新增 `withRequiredId(s)` API 边界收窄工具；品牌列表、品牌详情、分类商品、搜索商品在进入 UI 前过滤无效 ID，移除对应导航路径中的非空断言；首页广告/品牌/商品/分类适配器不再用 `0` 伪造缺失 ID，商品详情缺少有效 ID 时返回空状态。
 - 已修复（client identity safety）：地址列表在 API 边界过滤缺失 ID；注册推荐人 ID 使用显式解析校验；个人中心在 `currentUser` 为空时回退访客模型，已加载子组件接收非空用户类型，passkey 登录 ID 不再使用非空断言。
 - 已修复（client invalid-id fallbacks）：分类容器和购物车列表不再把缺失 ID 转成 `0`；相关商品卡片校验 productId 后才允许导航，推荐点击事件也校验推荐记录 ID。 `useCart.addItem` 对服务端返回的 cartItemId 做正数校验，缺失或无效时抛错，不再返回 `0` 作为伪 ID。
-- 已修复（client category race）：分类根节点加载和二级分类切换共用请求序号；用户快速切换或 rootCategoryId 变化时，旧请求结果不再覆盖当前选择，卸载后也不会回写状态。
+- 已修复（client category flow）：分类容器和商品列表均使用请求序号隔离过期响应；分类筛选列表实际加载，筛选/排序变更后自动刷新；商品列表改走后端 `/search`，传递正确的 sort 值、pageNum、pageSize，修复原先只请求第一页导致无限滚动重复数据的问题；异步错误提示使用明确的翻译参数。
 - 已修复（client brand detail race）：品牌路由 ID 按 string/string[] 校验正整数；品牌切换时清空旧详情，使用请求序号忽略迟到响应，卸载后不再回写 loading、品牌或商品状态；移除不必要的 Brand 响应断言。
 - 已修复（client/types）：性能监控的 lazy observer 参数从 `any` 改为 `Element | null`；Alipay/WeChat 支付事件 data 从 `any` 改为 `unknown`，保留 native provider 原始数据但要求调用方显式收窄。
 - 已复核（type safety）：对本轮涉及的 apps/client 与 backstage-admin TS/TSX 命中项复查后，已清理显式 `any`、`any[]` 和不必要的双重断言；剩余原生桥接边界保留 `unknown`，完整代码原则审计仍需继续检查命名、函数长度和复杂度。
