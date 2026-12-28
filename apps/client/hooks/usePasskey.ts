@@ -77,7 +77,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
         )
       }
     },
-    [userId],
+    [userId, t],
   )
 
   const loginWithPasskey = useCallback(async () => {
@@ -109,7 +109,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
     } catch (error) {
       setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'login', t)))
     }
-  }, [])
+  }, [t])
 
   if (!FEATURE_PASSKEY_ENABLED) {
     return createDisabledPasskeyResult(registerDisabledAction)
