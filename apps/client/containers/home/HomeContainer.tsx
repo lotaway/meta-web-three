@@ -45,7 +45,7 @@ function toRecommendationProductItem(data: any): ProductItem {
 
 export function HomeContainer({ children }: HomeContainerProps) {
   const { userId: authUserId } = useAuth()
-  const userId = authUserId ?? 1
+  const userId = authUserId
   const [mallHomeData, setMallHomeData] = useState<MallHomeContent | null>(null)
   const [isDataLoaded, setIsDataLoaded] = useState(false)
 
@@ -66,6 +66,7 @@ export function HomeContainer({ children }: HomeContainerProps) {
 
         let recommendedProductList: ProductItem[] = []
         try {
+          if (!userId) throw new Error('Authentication required for personalized recommendations')
           const recData = await recommendationHooks.generateRecommendation(userId, 'home', 'HYBRID', 10)
           const items = (recData as any)?.generateRecommendation?.items ?? []
           recommendedProductList = items.map((item: any) => ({
@@ -141,7 +142,7 @@ export function HomeContainer({ children }: HomeContainerProps) {
   }, [userId])
 
   const onRecommendProductPress = useCallback((productId: number) => {
-    recommendationHooks.recordBehavior(userId, String(productId), 'CLICK').catch(() => {})
+    if (userId) recommendationHooks.recordBehavior(userId, String(productId), 'CLICK').catch(() => {})
     router.push({ pathname: '/product/[id]', params: { id: productId } })
   }, [userId])
 
