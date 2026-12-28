@@ -1,9 +1,11 @@
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { View, Text, TouchableOpacity } from 'react-native'
 import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
 
 type PayMethod = 'wechat' | 'alipay' | 'stripe'
+type Translate = ReturnType<typeof useTranslation>['t']
 
 interface PayMethodOption {
   id: PayMethod
@@ -22,7 +24,7 @@ interface PaymentSectionProps {
   selectedMethod: PayMethod
   colors: typeof Colors.light
   onSelectMethod: (method: PayMethod) => void
-  t: (key: string) => string
+  t: Translate
 }
 
 function SelectionIcon({
