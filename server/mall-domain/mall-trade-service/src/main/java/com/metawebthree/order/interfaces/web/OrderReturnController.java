@@ -122,8 +122,14 @@ public class OrderReturnController {
             }
             Long addressId = Long.valueOf(String.valueOf(params.get("companyAddressId")));
             java.math.BigDecimal amount = new java.math.BigDecimal(String.valueOf(params.get("returnAmount")));
-            if (addressId <= 0 || amount.signum() < 0) {
+            if (addressId <= 0 || amount.signum() < 0
+                    || entity.getProductRealPrice() == null || entity.getProductCount() == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid return address or amount");
+            }
+            java.math.BigDecimal maximumAmount = entity.getProductRealPrice()
+                    .multiply(java.math.BigDecimal.valueOf(entity.getProductCount()));
+            if (amount.compareTo(maximumAmount) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Return amount exceeds the order amount");
             }
             entity.setCompanyAddressId(addressId);
             entity.setReturnAmount(amount);
