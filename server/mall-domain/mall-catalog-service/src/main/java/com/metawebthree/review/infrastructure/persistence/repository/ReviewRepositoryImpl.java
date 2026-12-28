@@ -52,11 +52,6 @@ public class ReviewRepositoryImpl implements ReviewRepository {
     }
 
     @Override
-    public List<ReviewDO> findAll() {
-        return reviewMapper.selectAll();
-    }
-
-    @Override
     public List<ReviewDO> findPage(long offset, int pageSize, Long productId, Long storeId, Integer status) {
         return reviewMapper.selectPage(offset, pageSize, productId, storeId, status);
     }
