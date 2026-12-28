@@ -9,31 +9,21 @@ import type { UmsResource, UmsResourceCategory } from '@/types/resource'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-
-// Get route
 const router = useRouter()
 const route = useRoute()
-
-// Current role ID
 const roleId = ref<number>()
-// All resource list
 const allResource = ref<UmsResource[]>([])
-// All resource category list
 const allResourceCate = ref<UmsResourceCategory[]>([])
-// Get all resource categories
 const getAllResourceCateList = async () => {
   const res = await resourceCategoryListAllAPI()
   allResourceCate.value = res.data
   allResourceCate.value.forEach(item => item.checked = false)
 }
-// Get all resources
 const getAllResourceList = async () => {
   const res = await fetchAllResourceList()
   allResource.value = res.data
   allResource.value.forEach(item => item.checked = false)
 }
-
-// Get assigned resources by role and set selection state
 const getResourceByRole = async () => {
   const res = await roleListResourceById(roleId.value!)
   const allocResource = res.data
@@ -44,39 +34,27 @@ const getResourceByRole = async () => {
     item.checked = isAllChecked(item.id!)
   })
 }
-
-// Run on page mount
 onMounted(async () => {
   roleId.value = Number(route.query.roleId)
   await getAllResourceCateList()
   await getAllResourceList()
   await getResourceByRole()
 })
-
-// Get resources by category ID
 const getResourceByCate = (categoryId: number) => {
   return allResource.value.filter(item => item.categoryId === categoryId)
 }
-
-// Check whether a resource is selected
 const getResourceChecked = (resourceId: number, allocResource: UmsResource[]) => {
   const index = allocResource.findIndex(item => item.id === resourceId)
   return index > -1
 }
-
-// Check whether a category is partially selected
 const isIndeterminate = (categoryId: number) => {
   const cateResources = getResourceByCate(categoryId)
   return !(cateResources.every(item => item.checked === true) || cateResources.every(item => item.checked === false))
 }
-
-// Check whether a category is fully selected
 const isAllChecked = (categoryId: number) => {
   const cateResources = getResourceByCate(categoryId)
   return cateResources.every(item => item.checked === true)
 }
-
-// Save resource assignment
 const collectResourceIds = () => {
   const checkedResourceIds = new Set<number>()
   if (allResource.value && allResource.value.length > 0) {
@@ -104,8 +82,6 @@ const handleSave = async () => {
   })
   router.back()
 }
-
-// Clear selected items
 const handleClear = () => {
   allResourceCate.value.forEach(item => {
     item.checked = false
@@ -114,14 +90,10 @@ const handleClear = () => {
     item.checked = false
   })
 }
-
-// Handle select-all change event
 const handleCheckAllChange = (cate: UmsResourceCategory) => {
   const cateResources = getResourceByCate(cate.id!)
   cateResources.forEach(item => item.checked = cate.checked)
 }
-
-// Handle single resource selection event
 const handleCheckChange = (resource: UmsResource) => {
   allResourceCate.value.forEach(item => {
     if (item.id === resource.categoryId) {
