@@ -46,7 +46,7 @@ const {
   <div class="asset-card-container">
 
     <el-row :gutter="20" class="stats-row" v-loading="statsLoading">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetCard.statistics.totalAssets') }}</div>
@@ -54,7 +54,7 @@ const {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetCard.statistics.originalValue') }}</div>
@@ -62,7 +62,7 @@ const {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetCard.statistics.netValue') }}</div>
@@ -70,7 +70,7 @@ const {
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
             <div class="stat-label">{{ t('assetCard.statistics.accumulatedDepreciation') }}</div>
@@ -158,88 +158,88 @@ const {
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="800px" destroy-on-close>
       <el-form ref="formRef" :model="formData" :rules="rules" label-width="140px">
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.assetCode')" prop="assetCode">
               <el-input v-model="formData.assetCode" :placeholder="t('assetCard.enterAssetCode')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.assetName')" prop="assetName">
               <el-input v-model="formData.assetName" :placeholder="t('assetCard.enterAssetName')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.category')" prop="assetCategory">
               <el-select v-model="formData.assetCategory" :placeholder="t('assetCard.selectCategory')">
                 <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.specification')">
               <el-input v-model="formData.specification" :placeholder="t('assetCard.enterSpecification')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.model')">
               <el-input v-model="formData.model" :placeholder="t('assetCard.enterModel')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.serialNumber')">
               <el-input v-model="formData.serialNumber" :placeholder="t('assetCard.enterSerialNumber')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.purchaseDate')" prop="purchaseDate">
               <el-date-picker v-model="formData.purchaseDate" type="date" :placeholder="t('assetCard.selectPurchaseDate')" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.originalValue')" prop="originalValue">
               <el-input-number v-model="formData.originalValue" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.residualValue')">
               <el-input-number v-model="formData.residualValue" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.usefulLife')" prop="usefulLife">
               <el-input-number v-model="formData.usefulLife" :min="1" :max="50" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.depreciationMethod')" prop="depreciationMethod">
               <el-select v-model="formData.depreciationMethod" :placeholder="t('assetCard.selectDepreciationMethod')" style="width: 100%">
                 <el-option v-for="item in depreciationMethodOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.departmentName')">
               <el-input v-model="formData.departmentName" :placeholder="t('assetCard.enterDepartmentName')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.location')">
               <el-input v-model="formData.location" :placeholder="t('assetCard.enterLocation')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('assetCard.custodian')">
               <el-input v-model="formData.custodian" :placeholder="t('assetCard.enterCustodian')" />
             </el-form-item>
