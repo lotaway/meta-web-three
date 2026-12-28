@@ -343,7 +343,9 @@ onMounted(getGroupBuyList)
           <el-table v-loading="shareLoading" :data="shareList" border stripe>
             <el-table-column prop="id"  :label="t('socialCommerce.id')" width="80" />
             <el-table-column prop="configName"  :label="t('socialCommerce.configName')" min-width="150" />
-            <el-table-column prop="rewardType"  :label="t('socialCommerce.rewardType')" width="100" />
+            <el-table-column prop="rewardType" :label="t('socialCommerce.rewardType')" width="120">
+              <template #default="{ row }">{{ getRewardTypeLabel(row.rewardType) }}</template>
+            </el-table-column>
             <el-table-column prop="fixedAmount"  :label="t('socialCommerce.fixedAmount')" width="120">
               <template #default="{ row }">
                 ${{ formatRewardAmount(row.fixedAmount) }}
@@ -373,7 +375,7 @@ onMounted(getGroupBuyList)
             <el-table-column prop="rootReferrerId"  :label="t('socialCommerce.rootReferrer')" width="120" />
             <el-table-column prop="status"  :label="t('socialCommerce.statusLabel')" width="100">
               <template #default="{ row }">
-                <el-tag :type="getStatusType(row.status || '')">{{ row.status }}</el-tag>
+                <el-tag :type="getStatusType(row.status || '')">{{ getStatusLabel(row.status) }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="bindTime"  :label="t('socialCommerce.bindTime')" width="160">
@@ -399,7 +401,7 @@ onMounted(getGroupBuyList)
             <el-table-column prop="inviteCode"  :label="t('socialCommerce.inviteCode')" width="120" />
             <el-table-column prop="status"  :label="t('socialCommerce.statusLabel')" width="100">
               <template #default="{ row }">
-                <el-tag :type="getStatusType(row.status || '')">{{ row.status }}</el-tag>
+                <el-tag :type="getStatusType(row.status || '')">{{ getStatusLabel(row.status) }}</el-tag>
               </template>
             </el-table-column>
           </el-table>
@@ -421,7 +423,7 @@ onMounted(getGroupBuyList)
             </el-table-column>
             <el-table-column prop="status"  :label="t('socialCommerce.statusLabel')" width="100">
               <template #default="{ row }">
-                <el-tag :type="getStatusType(row.status || '')">{{ row.status }}</el-tag>
+                <el-tag :type="getStatusType(row.status || '')">{{ getStatusLabel(row.status) }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="createdAt"  :label="t('socialCommerce.createdAt')" width="160">
@@ -441,22 +443,28 @@ onMounted(getGroupBuyList)
             <el-input v-model="groupBuyFormData.activityName" />
           </el-form-item>
           <el-form-item  :label="t('socialCommerce.productId')">
-            <el-input-number v-model="groupBuyFormData.productId" :min="1" style="width: 100%" />
+            <el-input-number v-model="groupBuyFormData.productId" :min="1" :precision="0" style="width: 100%" />
           </el-form-item>
           <el-row :gutter="20">
             <el-col :xs="24" :md="12">
               <el-form-item  :label="t('socialCommerce.groupPrice')">
-                <el-input-number v-model="groupBuyFormData.groupPrice" :min="0" style="width: 100%" />
+                <el-input-number v-model="groupBuyFormData.groupPrice" :min="0" :precision="0" style="width: 100%" />
               </el-form-item>
             </el-col>
             <el-col :xs="24" :md="12">
               <el-form-item  :label="t('socialCommerce.originalPrice')">
-                <el-input-number v-model="groupBuyFormData.originalPrice" :min="0" style="width: 100%" />
+                <el-input-number v-model="groupBuyFormData.originalPrice" :min="0" :precision="0" style="width: 100%" />
               </el-form-item>
             </el-col>
           </el-row>
-          <el-form-item  :label="t('socialCommerce.requiredCount')">
-            <el-input-number v-model="groupBuyFormData.requiredCount" :min="2" style="width: 100%" />
+          <el-form-item :label="t('socialCommerce.requiredCount')">
+            <el-input-number v-model="groupBuyFormData.requiredCount" :min="2" :precision="0" style="width: 100%" />
+          </el-form-item>
+          <el-form-item :label="t('socialCommerce.startTime')">
+            <el-date-picker v-model="groupBuyFormData.startTime" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
+          </el-form-item>
+          <el-form-item :label="t('socialCommerce.endTime')">
+            <el-date-picker v-model="groupBuyFormData.endTime" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
           </el-form-item>
         </template>
 
@@ -483,7 +491,7 @@ onMounted(getGroupBuyList)
             </el-col>
           </el-row>
           <el-form-item :label="t('socialCommerce.maxRewardCount')">
-            <el-input-number v-model="shareFormData.maxRewardCount" :min="0" style="width: 100%" />
+            <el-input-number v-model="shareFormData.maxRewardCount" :min="0" :precision="0" style="width: 100%" />
           </el-form-item>
           <el-form-item :label="t('socialCommerce.maxRewardAmount')">
             <el-input-number v-model="shareFormData.maxRewardAmount" :min="0" :precision="2" :step="0.01" style="width: 100%" />
@@ -504,10 +512,13 @@ onMounted(getGroupBuyList)
             <el-input v-model="communityFormData.description" type="textarea" :rows="2" />
           </el-form-item>
           <el-form-item  :label="t('socialCommerce.ownerId')">
-            <el-input-number v-model="communityFormData.ownerId" :min="1" style="width: 100%" />
+            <el-input-number v-model="communityFormData.ownerId" :min="1" :precision="0" style="width: 100%" />
           </el-form-item>
-          <el-form-item  :label="t('socialCommerce.maxMembers')">
-            <el-input-number v-model="communityFormData.maxMembers" :min="1" style="width: 100%" />
+          <el-form-item :label="t('socialCommerce.maxMembers')">
+            <el-input-number v-model="communityFormData.maxMembers" :min="1" :precision="0" style="width: 100%" />
+          </el-form-item>
+          <el-form-item :label="t('socialCommerce.avatarUrl')">
+            <el-input v-model="communityFormData.avatarUrl" />
           </el-form-item>
         </template>
       </el-form>
