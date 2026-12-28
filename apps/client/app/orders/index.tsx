@@ -170,7 +170,8 @@ function useListState(initialStatus: OrderStatus) {
   const requestIdRef = useRef(0)
   const loadingRef = useRef(false)
   const loadingMoreRef = useRef(false)
-  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef }
+  const activeUserIdRef = useRef<number | null | undefined>(undefined)
+  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef, activeUserIdRef }
 }
 
 type ListState = ReturnType<typeof useListState>
@@ -211,6 +212,12 @@ function useOrdersController() {
   stateRef.current = state
   const loadOrders = useCallback((isRefresh = false) => {
     const currentState = stateRef.current
+    if (currentState.activeUserIdRef.current !== userId) {
+      currentState.activeUserIdRef.current = userId
+      currentState.setOrders([])
+      currentState.setHasMore(true)
+      currentState.pageNumRef.current = 1
+    }
     if (!isRefresh && (currentState.loadingRef.current || currentState.loadingMoreRef.current || !currentState.hasMore)) return
     const requestId = ++currentState.requestIdRef.current
     void runOrdersLoad(buildLoadContext(
