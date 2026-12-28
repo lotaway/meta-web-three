@@ -217,7 +217,7 @@
 - 已修复（admin/live i18n）：直播间、主播、直播商品、直播评论和直播订单五个页面的加载失败、操作成功/失败及确认提示全部改为中英文 locale，清理用户可见硬编码英文反馈。
 - 已修复（admin/BI）：销售、生产、库存和财务分析页的加载异常改为 `unknown` 并复用共享 `getErrorMessage`，优先展示后端响应错误；ABC 库存分类加载失败不再静默回退。
 - 已修复（admin/CRM）：联系人、营销活动、工单和商机列表的加载异常改为 `unknown`，错误提示统一使用本地化 `message.operationFailed`，保留 finally 中的 loading 复位。
-- 已修复（admin/CRM leads）：持久化 `Lead` API 类型的 `id` 改为必填，删除列表操作中的非空断言；页面所有 catch 使用 `unknown`，错误展示统一经 `getErrorMessage`，避免只显示通用错误。
+- 已修复（admin/CRM）：Lead、Opportunity、CustomerServiceTicket、Campaign、Contact 等持久化记录的 API `id` 改为必填，列表操作移除非空断言；leads 页面所有 catch 使用 `unknown`，错误展示统一经 `getErrorMessage`。
 - 已修复（admin/operations）：DOM 订单、采购订单、物流订单及库存分析页的失败反馈改用本地化通用错误提示，清理硬编码英文操作错误。
 - 已修复（admin/commerce）：现金汇率、购物车、供应商和库存告警页面的成功/失败反馈统一接入中英文通用 locale，清理硬编码英文操作提示。
 - 已修复（admin/i18n）：佣金管理、AI 预测和钱包管理的操作反馈改用共享中英文成功/失败文案；数字孪生设备、车间、产线、告警和规则操作提示/确认框补齐中英文 locale，异常捕获改为 `unknown`。
