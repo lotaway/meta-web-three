@@ -3,7 +3,7 @@ import http from '@/utils/http'
 export type EquipmentStatus = 'IDLE' | 'RUNNING' | 'BREAKDOWN' | 'MAINTENANCE' | 'OFFLINE' | 'ONLINE' | 'WARNING' | 'ERROR'
 
 export interface Equipment {
-  id?: number
+  id: number
   equipmentCode: string
   equipmentName: string
   equipmentTypeId?: number
