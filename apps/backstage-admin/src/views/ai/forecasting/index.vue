@@ -83,7 +83,7 @@ const getList = async () => {
     list.value = response.data || []
     total.value = list.value.length
   } catch (error) {
-    ElMessage.error('Failed to load forecasts')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     listLoading.value = false
   }
@@ -95,7 +95,7 @@ const getModels = async () => {
     const response = await getAllModelsAPI()
     modelList.value = response.data || []
   } catch (error) {
-    ElMessage.error('Failed to load models')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     modelLoading.value = false
   }
@@ -121,12 +121,12 @@ const handleCreate = async () => {
   dialogLoading.value = true
   try {
     await createForecastAPI(formData.value)
-    ElMessage.success('Forecast created successfully')
+    ElMessage.success(t('message.operationSuccess'))
     dialogVisible.value = false
     formData.value = { skuCode: '', skuName: '', warehouseId: 1, forecastDate: '', quantity: 100, modelName: '' }
     getList()
   } catch (error) {
-    ElMessage.error('Failed to create forecast')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -135,10 +135,10 @@ const handleCreate = async () => {
 const handleConfirm = async (row: Forecast) => {
   try {
     await confirmForecastAPI(row.id)
-    ElMessage.success('Forecast confirmed')
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error) {
-    ElMessage.error('Failed to confirm forecast')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -150,21 +150,21 @@ const handleAdjust = (row: Forecast) => {
 const submitAdjust = async () => {
   try {
     await adjustForecastAPI(adjustForm.value.id, adjustForm.value.newQuantity)
-    ElMessage.success('Forecast adjusted')
+    ElMessage.success(t('message.operationSuccess'))
     adjustDialogVisible.value = false
     getList()
   } catch (error) {
-    ElMessage.error('Failed to adjust forecast')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleRecordActual = async (row: Forecast) => {
   try {
     await recordActualSalesAPI(row.id, row.actualQuantity || 0)
-    ElMessage.success('Actual sales recorded')
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error) {
-    ElMessage.error('Failed to record actual sales')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -176,12 +176,12 @@ const handleCreateModel = async () => {
   modelFormLoading.value = true
   try {
     await createModelAPI(modelFormData.value)
-    ElMessage.success('Model created successfully')
+    ElMessage.success(t('message.operationSuccess'))
     modelDialogVisible.value = false
     modelFormData.value = { modelName: '', modelType: 'DEMAND_FORECAST', algorithm: 'ARIMA', trainingDays: 30 }
     getModels()
   } catch (error) {
-    ElMessage.error('Failed to create model')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     modelFormLoading.value = false
   }
@@ -190,20 +190,20 @@ const handleCreateModel = async () => {
 const handleTrainModel = async (row: ForecastModel) => {
   try {
     await trainModelAPI(row.id)
-    ElMessage.success('Model training started')
+    ElMessage.success(t('message.operationSuccess'))
     getModels()
   } catch (error) {
-    ElMessage.error('Failed to start training')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleDeployModel = async (row: ForecastModel) => {
   try {
     await deployModelAPI(row.id)
-    ElMessage.success('Model deployed successfully')
+    ElMessage.success(t('message.operationSuccess'))
     getModels()
   } catch (error) {
-    ElMessage.error('Failed to deploy model')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
