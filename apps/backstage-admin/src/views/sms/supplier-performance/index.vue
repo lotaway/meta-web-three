@@ -173,25 +173,25 @@ onMounted(() => {
   <div class="supplier-performance-container">
 
     <el-row :gutter="20" class="dashboard-row" v-loading="dashboardLoading">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card">
           <div class="dashboard-title">{{ t('sp.totalSuppliers') }}</div>
           <div class="dashboard-value">{{ dashboardData?.totalSuppliers || 0 }}</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card dashboard-card-a">
           <div class="dashboard-title">{{ t('sp.levelA') }}</div>
           <div class="dashboard-value">{{ dashboardData?.levelACount || 0 }}</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card dashboard-card-b">
           <div class="dashboard-title">{{ t('sp.levelB') }}</div>
           <div class="dashboard-value">{{ dashboardData?.levelBCount || 0 }}</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card dashboard-card-c">
           <div class="dashboard-title">{{ t('sp.levelC') }}</div>
           <div class="dashboard-value">{{ dashboardData?.levelCCount || 0 }}</div>
@@ -200,25 +200,25 @@ onMounted(() => {
     </el-row>
 
     <el-row :gutter="20" class="dashboard-row" v-loading="dashboardLoading">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card">
           <div class="dashboard-title">{{ t('sp.avgOnTimeRate') }}</div>
           <div class="dashboard-value">{{ formatPercent(dashboardData?.avgOnTimeDeliveryRate || 0) }}</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card">
           <div class="dashboard-title">{{ t('sp.avgQualityRate') }}</div>
           <div class="dashboard-value">{{ formatPercent(dashboardData?.avgQualityPassRate || 0) }}</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card">
           <div class="dashboard-title">{{ t('sp.avgPriceScore') }}</div>
           <div class="dashboard-value">{{ formatScore(dashboardData?.avgPriceCompetitivenessScore || 0) }}</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card class="dashboard-card">
           <div class="dashboard-title">{{ t('sp.avgOverallScore') }}</div>
           <div class="dashboard-value">{{ formatScore(dashboardData?.avgOverallScore || 0) }}</div>
@@ -323,36 +323,36 @@ onMounted(() => {
           />
         </el-form-item>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('sp.totalOrders')">
               <el-input-number v-model="formData.totalOrders" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('sp.onTimeDeliveryCount')">
               <el-input-number v-model="formData.onTimeDeliveryCount" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('sp.totalQualityCheckCount')">
               <el-input-number v-model="formData.totalQualityCheckCount" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('sp.qualifiedCount')">
               <el-input-number v-model="formData.qualifiedCount" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('sp.marketAvgPrice')">
               <el-input-number v-model="formData.marketAvgPrice" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :md="12">
             <el-form-item :label="t('sp.supplierPrice')">
               <el-input-number v-model="formData.supplierPrice" :min="0" :precision="2" style="width: 100%" />
             </el-form-item>
