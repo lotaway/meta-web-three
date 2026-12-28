@@ -2,7 +2,7 @@ import http from '@/utils/http'
 import type { CommonPage } from '@/types/common'
 
 export interface RiskEvent {
-  id?: number
+  id: number
   eventId?: string
   userId?: string
   scene?: string
