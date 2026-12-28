@@ -17,7 +17,7 @@ import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { brandApi } from '@/api/generated';
-import { Brand } from '@/src/generated/api/models/Brand';
+import type { Brand } from '@/src/generated/api/models/Brand';
 import type { ProductDTO } from '@/src/generated/api/models/ProductDTO';
 import { withRequiredIds, type WithRequiredId } from '@/adapters/requiredId';
 
