@@ -116,6 +116,9 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
 
         Workshop workshop = workshopRepository.findByWorkshopCode(workshopCode)
             .orElseThrow(() -> new IllegalStateException("MES workshop not found: " + workshopCode));
+        if (workshop.getStatus() != Workshop.WorkshopStatus.OPERATING) {
+            throw new IllegalStateException("MES workshop is not operating: " + workshopCode);
+        }
         ProcessRoute route = processRouteRepository.findByProductCode(productCode).stream()
             .filter(item -> item.getStatus() == ProcessRoute.RouteStatus.ACTIVE)
             .max(Comparator.comparing(item -> Objects.requireNonNullElse(item.getVersion(), 0)))
