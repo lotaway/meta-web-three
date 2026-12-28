@@ -28,6 +28,10 @@ import com.metawebthree.event.domain.ProcurementReturnShippedEvent;
 import com.metawebthree.event.domain.ProcurementReturnConfirmedEvent;
 import com.metawebthree.event.domain.ProcurementReturnCompletedEvent;
 import com.metawebthree.event.domain.ProcurementReturnCancelledEvent;
+import com.metawebthree.event.domain.RecommendationGeneratedEvent;
+import com.metawebthree.event.domain.RecommendationBehaviorRecordedEvent;
+import com.metawebthree.event.domain.RecommendationRuleCreatedEvent;
+import com.metawebthree.event.domain.RecommendationRuleActivatedEvent;
 import com.metawebthree.event.domain.LogisticsCreatedEvent;
 import com.metawebthree.event.domain.LogisticsTrackingUpdatedEvent;
 import com.metawebthree.event.domain.LogisticsDispatchedEvent;
@@ -75,6 +79,10 @@ public enum EventType {
     ACCOUNT_UNFROZEN("finance.account_unfrozen"),
     ACCOUNT_CLOSED("finance.account_closed"),
     ACCOUNT_BALANCE_CHANGED("finance.account_balance_changed", AccountBalanceChangedEvent.class),
+    RECOMMENDATION_GENERATED("recommendation.generated", RecommendationGeneratedEvent.class),
+    RECOMMENDATION_BEHAVIOR_RECORDED("recommendation.behavior.recorded", RecommendationBehaviorRecordedEvent.class),
+    RECOMMENDATION_RULE_CREATED("recommendation.rule.created", RecommendationRuleCreatedEvent.class),
+    RECOMMENDATION_RULE_ACTIVATED("recommendation.rule.activated", RecommendationRuleActivatedEvent.class),
     VOUCHER_CREATED("finance.voucher_created"),
     VOUCHER_POSTED("finance.voucher_posted"),
     VOUCHER_REVERSED("finance.voucher_reversed"),
