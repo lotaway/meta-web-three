@@ -1,5 +1,5 @@
 import React, { ReactNode, useEffect, useState, useCallback } from 'react'
-import { toBrandItem, toProductItem, toAdvertiseItem, toFlashPromotion, MallHomeContent, ProductItem } from '@/adapters/homeAdapter'
+import { toBrandItem, toProductItem, toAdvertiseItem, toFlashPromotion, MallHomeContent, ProductItem, FlashPromotion } from '@/adapters/homeAdapter'
 import { brandApi, categoryApi, productApi, advertiseApi, API_BASE_URL } from '@/api/generated'
 import { ProductCategory } from '@/src/generated/api/models/ProductCategory'
 import { recommendationHooks } from '@/lib/api/graphql-hooks'
@@ -82,7 +82,7 @@ export function HomeContainer({ children }: HomeContainerProps) {
           }
         }
 
-        let flashPromotion = null
+        let flashPromotion: FlashPromotion | null = null
         try {
           const flashResponse = await fetch(`${API_BASE_URL}/mall-trade-service/flash/current`)
           if (flashResponse.ok) {
