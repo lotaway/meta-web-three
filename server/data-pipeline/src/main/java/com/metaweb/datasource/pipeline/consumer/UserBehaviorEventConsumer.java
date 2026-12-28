@@ -1,5 +1,6 @@
 package com.metaweb.datasource.pipeline.consumer;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metaweb.datasource.pipeline.model.UserBehaviorEvent;
 import com.metaweb.datasource.pipeline.service.EtlService;
@@ -34,18 +35,31 @@ public class UserBehaviorEventConsumer {
             }
             ack.acknowledge();
             log.info("Successfully processed {} user behavior events", records.size());
-        } catch (Exception e) {
-            log.error("Batch processing failed for user behavior events", e);
-            throw e;
+        } catch (Exception error) {
+            log.error("Batch processing failed for user behavior events", error);
+            throw error;
         }
     }
 
     private void processSingleEvent(ConsumerRecord<String, String> record) {
+        UserBehaviorEvent event;
         try {
-            UserBehaviorEvent event = objectMapper.readValue(record.value(), UserBehaviorEvent.class);
-            etlService.processUserBehaviorEvent(event);
-        } catch (Exception e) {
-            log.error("Failed to process user behavior event: {}", record.value(), e);
+            event = objectMapper.readValue(record.value(), UserBehaviorEvent.class);
+        } catch (JsonProcessingException error) {
+            throw invalidEvent(record, error);
         }
+        if (event == null || event.getEventId() == null || event.getEventId().isBlank()
+            || event.getEventType() == null || event.getEventType().isBlank()
+            || event.getEventTime() == null) {
+            throw invalidEvent(record, null);
+        }
+        etlService.processUserBehaviorEvent(event);
+    }
+
+    private IllegalArgumentException invalidEvent(ConsumerRecord<String, String> record, Throwable cause) {
+        return new IllegalArgumentException(
+            "Invalid user behavior event at partition " + record.partition() + " offset " + record.offset(),
+            cause
+        );
     }
 }
