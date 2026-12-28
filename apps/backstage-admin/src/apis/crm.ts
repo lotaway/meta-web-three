@@ -1,7 +1,7 @@
 import http from '@/utils/http'
 
 export interface Lead {
-  id?: number
+  id: number
   leadNo: string
   name: string
   company: string
