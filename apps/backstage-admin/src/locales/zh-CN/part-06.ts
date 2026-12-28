@@ -106,6 +106,8 @@ export default {
 
     seckillSlots: '秒杀时间段列表',
     sessionName: '秒杀时间段名称',
+    productCount: '商品数量',
+    invalidActivityId: '秒杀活动或时间段 ID 无效',
     dailyStartTime: '每日开始时间',
     dailyEndTime: '每日结束时间',
     enabled: '启用',
