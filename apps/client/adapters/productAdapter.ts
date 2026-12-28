@@ -3,6 +3,7 @@ import { ProductDetailDTO } from '@/src/generated/api/models/ProductDetailDTO';
 
 export interface ProductDetailVM {
   id: number;
+  skuId: number;
   name: string;
   pic: string;
   albumPics: string;
@@ -28,6 +29,7 @@ export interface ProductListItemVM {
 export function toProductDetailVM(dto: ProductDetailDTO): ProductDetailVM {
   return {
     id: dto.id ?? 0,
+    skuId: dto.goodsEntityId ?? 0,
     name: dto.goodsName ?? '',
     pic: dto.imageUrl ?? '',
     albumPics: (dto.pictures ?? []).join(','),
