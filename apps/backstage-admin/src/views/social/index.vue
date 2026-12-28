@@ -100,6 +100,7 @@ const getShareList = async () => {
   } finally {
     shareLoading.value = false
   }
+}
 
 const getDistributionList = async () => {
   distributionLoading.value = true
@@ -112,6 +113,7 @@ const getDistributionList = async () => {
   } finally {
     distributionLoading.value = false
   }
+}
 
 const getCommunityList = async () => {
   communityLoading.value = true
@@ -124,6 +126,7 @@ const getCommunityList = async () => {
   } finally {
     communityLoading.value = false
   }
+}
 
 const getOrderList = async () => {
   orderLoading.value = true
