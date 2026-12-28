@@ -147,7 +147,7 @@ function BrandHeader({ colors, handleBack, withBorder }: Pick<BrandListViewProps
       <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('auth.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: colors.text }]}>品牌列表</Text>
+      <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]}>{t('brand.list_title')}</Text>
       <View style={styles.headerRight} />
     </View>
   );
@@ -165,19 +165,19 @@ function LoadingView(props: BrandListViewProps) {
   );
 }
 
-function EmptyBrands({ colors }: { colors: AppColors }) {
+function EmptyBrands({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={styles.center}>
       <IconSymbol name="bag" size={60} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>暂无品牌数据</Text>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('brand.empty')}</Text>
     </View>
   );
 }
 
 function BrandItemRow({ item, colors, t, handleBrandPress }: Pick<BrandListViewProps, 'colors' | 't' | 'handleBrandPress'> & { item: BrandWithId }) {
   return (
-    <TouchableOpacity accessibilityRole="button" style={[styles.brandItem, { backgroundColor: colors.card }]} onPress={() => handleBrandPress(item.id)} activeOpacity={0.7}>
-      <Image source={{ uri: item.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('brand.item_accessibility', { name: item.name, count: item.productCount ?? 0 })} style={[styles.brandItem, { backgroundColor: colors.card }]} onPress={() => handleBrandPress(item.id)} activeOpacity={0.7}>
+      <Image accessible accessibilityLabel={item.name} source={{ uri: item.logo || 'https://via.placeholder.com/80' }} style={styles.brandLogo} resizeMode="contain" />
       <View style={styles.brandInfo}>
         <Text style={[styles.brandName, { color: colors.text }]}>{item.name}</Text>
         <Text style={[styles.productCount, { color: colors.textSecondary }]}>
@@ -200,7 +200,7 @@ function BrandListView(props: BrandListViewProps) {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <BrandHeader {...props} withBorder />
-      {brands.length === 0 ? <EmptyBrands colors={colors} /> : (
+      {brands.length === 0 ? <EmptyBrands colors={colors} t={t} /> : (
         <FlatList
           data={brands} keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => <BrandItemRow item={item} colors={colors} t={t} handleBrandPress={handleBrandPress} />}
