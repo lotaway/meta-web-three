@@ -177,7 +177,7 @@ onMounted(() => {
       <el-tab-pane label="Risk Events" name="event">
 
         <el-row :gutter="20" class="statistics-row">
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <el-card class="stat-card">
               <div class="stat-content">
                 <div class="stat-value">{{ statistics.total }}</div>
@@ -185,7 +185,7 @@ onMounted(() => {
               </div>
             </el-card>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <el-card class="stat-card high">
               <div class="stat-content">
                 <el-icon><Warning /></el-icon>
@@ -194,7 +194,7 @@ onMounted(() => {
               </div>
             </el-card>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <el-card class="stat-card medium">
               <div class="stat-content">
                 <div class="stat-value">{{ statistics.medium }}</div>
@@ -202,7 +202,7 @@ onMounted(() => {
               </div>
             </el-card>
           </el-col>
-          <el-col :span="6">
+          <el-col :xs="24" :sm="12" :md="6">
             <el-card class="stat-card review">
               <div class="stat-content">
                 <div class="stat-value">{{ statistics.reviewPending }}</div>
