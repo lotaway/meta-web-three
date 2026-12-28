@@ -366,7 +366,7 @@ function createCheckoutActions(state: CheckoutState, checkoutItems: CheckoutItem
 
 function useCheckoutState(): CheckoutState {
   const [orderInfo, setOrderInfo] = useState<OrderInfo | null>(null)
-  const [selectedMethod, setSelectedMethod] = useState<PayMethod>('wechat')
+  const [selectedMethod, setSelectedMethod] = useState<PayMethod>('alipay')
   const [paying, setPaying] = useState(false)
   const [loading, setLoading] = useState(true)
   const [selectedAddress, setSelectedAddress] = useState<MemberAddress | null>(null)
