@@ -1,5 +1,7 @@
 package com.metawebthree.procurement.infrastructure.persistence.repository;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.metawebthree.procurement.domain.entity.ProcurementOrder;
 import com.metawebthree.procurement.domain.repository.ProcurementOrderRepository;
 import com.metawebthree.procurement.infrastructure.persistence.dataobject.ProcurementOrderDO;
@@ -43,6 +45,31 @@ public class ProcurementOrderRepositoryImpl implements ProcurementOrderRepositor
     public Optional<ProcurementOrder> findByOrderNo(String orderNo) {
         ProcurementOrderDO orderDO = procurementOrderMapper.selectByOrderNo(orderNo);
         return Optional.ofNullable(toEntity(orderDO));
+    }
+
+    @Override
+    public List<ProcurementOrder> findAll() {
+        return procurementOrderMapper.selectList(null).stream().map(this::toEntity).toList();
+    }
+
+    @Override
+    public List<ProcurementOrder> findPage(int pageNum, int pageSize, String status, String orderNo, String supplierCode) {
+        return procurementOrderMapper.selectPage(new Page<>(pageNum, pageSize), buildQuery(status, orderNo, supplierCode))
+                .getRecords().stream().map(this::toEntity).toList();
+    }
+
+    @Override
+    public long count(String status, String orderNo, String supplierCode) {
+        return procurementOrderMapper.selectCount(buildQuery(status, orderNo, supplierCode));
+    }
+
+    private LambdaQueryWrapper<ProcurementOrderDO> buildQuery(String status, String orderNo, String supplierCode) {
+        return new LambdaQueryWrapper<ProcurementOrderDO>()
+                .eq(status != null && !status.isBlank(), ProcurementOrderDO::getStatus, status)
+                .like(orderNo != null && !orderNo.isBlank(), ProcurementOrderDO::getOrderNo, orderNo)
+                .like(supplierCode != null && !supplierCode.isBlank(), ProcurementOrderDO::getSupplierCode, supplierCode)
+                .orderByDesc(ProcurementOrderDO::getCreatedAt)
+                .orderByDesc(ProcurementOrderDO::getId);
     }
 
     @Override
