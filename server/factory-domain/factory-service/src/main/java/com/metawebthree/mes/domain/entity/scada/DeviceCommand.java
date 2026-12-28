@@ -51,8 +51,6 @@ public class DeviceCommand {
         this.lastPublishError = null;
     }
 
-    public void markDelivered() { this.status = CommandStatus.DELIVERED; }
-
     public void markExecuted(String result) {
         this.status = CommandStatus.EXECUTED;
         this.executedAt = LocalDateTime.now();
@@ -64,8 +62,6 @@ public class DeviceCommand {
         this.executedAt = LocalDateTime.now();
         this.resultMessage = error;
     }
-
-    public void markTimeout() { this.status = CommandStatus.TIMEOUT; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
