@@ -1,4 +1,3 @@
-import type { CommonPage } from '@/types/common'
 import type {
   OmsOrderReturnApply,
   OmsOrderReturnApplyResult,
@@ -6,8 +5,13 @@ import type {
   ReturnApplyQueryParam,
 } from '@/types/returnApply'
 import http from '@/utils/http'
+export interface ReturnApplyPageResult {
+  records: OmsOrderReturnApply[]
+  total: number
+}
+
 export function getReturnApplyListAPI(params: ReturnApplyQueryParam) {
-  return http<CommonPage<OmsOrderReturnApply>>({
+  return http<ReturnApplyPageResult>({
     url: '/returnApply/list',
     method: 'get',
     params: params,
