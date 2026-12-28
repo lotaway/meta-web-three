@@ -228,6 +228,7 @@
 - 已修复（admin/live forms）：直播评论与商品添加阻止重复提交；请求完成后检查组件生命周期，卸载后不再显示消息或写入 loading；商品弹窗取消/提交按钮统一使用 common i18n。
 - 已修复（admin/tenant）：租户筛选、列表、详情、店铺编辑和状态文案全部接入中英文 i18n；状态选项与状态标签统一翻译，店铺 OPEN/CLOSED 选项支持运行时语言切换；列表请求增加代次和卸载保护，详情/店铺请求忽略过期响应，操作异常保留日志。
 - 已修复（admin/review）：评价管理列表后端支持 productId/storeId/status 筛选、稳定排序和真实 total 分页，pageSize 限制为 100；前端改用 records/total 契约并补齐中英文 i18n，筛选 ID 使用数字输入，回复提交防重复并增加卸载保护。
+- 已修复（admin/invoice）：发票管理页面用户文案、状态和类型选项接入中英文 i18n；列表/详情请求增加代次与卸载保护，创建、开具、打印、作废、红冲操作补齐校验、确认取消分流、成功/失败提示和诊断日志，移除非空断言及嵌套 Promise 回调。
 - 已修复（admin/social-commerce）：拼团活动、分享奖励、分销关系、社群和拼团订单 5 个列表均按 API 的 `CommonResult<{ data, total }>` 结构读取 `response.data.data/total`，移除 10 处 `as any`；5 个列表的 loading 复位统一移至 `finally`，tab-change 参数由 `any` 收窄为 `string`。
 - 已修复（admin/after-sale）：售后分页列表按 API 声明的 `CommonResult<{ data, total, pageNum, pageSize }>` 读取 `response.data.data/total`，移除不必要的 `as any`，并将 loading 复位移至 `finally`。
 - 已修复（admin/digital-twin）：设备、车间、产线、告警列表直接使用 API 已声明的数组类型，移除 4 处冗余 `as any`；告警规则表单改用 `Record<string, unknown>`，状态标签映射改为明确联合类型。
