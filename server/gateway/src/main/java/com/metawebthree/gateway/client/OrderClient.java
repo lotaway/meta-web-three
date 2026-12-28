@@ -21,12 +21,11 @@ public class OrderClient {
 
     public Map<String, Object> getOrderById(String id) {
         try {
-            GetOrderByUserIdRequest request = GetOrderByUserIdRequest.newBuilder()
-                    .setUserId(ValidationUtils.parseLong(id, "id"))
+            GetOrderByIdRequest request = GetOrderByIdRequest.newBuilder()
+                    .setOrderId(ValidationUtils.parseLong(id, "id"))
                     .build();
-            GetOrderByUserIdResponse response = orderService.getOrderByUserId(request);
-            List<OrderDTO> orders = response.getOrdersList();
-            return buildOrderMap(orders.isEmpty() ? null : orders.get(0));
+            GetOrderByIdResponse response = orderService.getOrderById(request);
+            return buildOrderMap(response.hasOrder() ? response.getOrder() : null);
         } catch (Exception e) {
             log.error("Failed to get order by id: {}, error: {}", id, e.getMessage());
             throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to get order by id: " + id, e);
