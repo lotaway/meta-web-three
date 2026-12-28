@@ -254,14 +254,14 @@
           <el-input v-model="createForm.traceCode" />
         </el-form-item>
         <el-row :gutter="12">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.traceability.traceType')" :required="true">
               <el-select v-model="createForm.traceType" style="width: 100%">
                 <el-option v-for="tt in traceTypeOptions" :key="tt.value" :label="tt.label" :value="tt.value" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.traceability.source')">
               <el-select v-model="createForm.source" style="width: 100%" clearable>
                 <el-option v-for="s in sourceOptions" :key="s.value" :label="s.label" :value="s.value" />
@@ -270,24 +270,24 @@
           </el-col>
         </el-row>
         <el-row :gutter="12">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.traceability.productCode')">
               <el-input v-model="createForm.productCode" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.traceability.batchNo')">
               <el-input v-model="createForm.batchNo" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="12">
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.traceability.sn')">
               <el-input v-model="createForm.sn" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :xs="24" :sm="12" :span="12">
             <el-form-item :label="t('mes.traceability.workOrderNo')">
               <el-input v-model="createForm.workOrderNo" />
             </el-form-item>
