@@ -80,12 +80,11 @@ const getGroupBuyList = async () => {
   groupBuyLoading.value = true
   try {
     const response = await getGroupBuyActivityListAPI({ pageNum: 1, pageSize: 10 })
-    groupBuyLoading.value = false
-    groupBuyList.value = (response as any).data || []
-    groupBuyTotal.value = (response as any).total || 0
+    groupBuyList.value = response.data.data || []
+    groupBuyTotal.value = response.data.total || 0
   } catch (error) {
-    groupBuyLoading.value = false
     ElMessage.error('Failed to load group buy activities')
+  } finally {
   }
 }
 
@@ -93,12 +92,11 @@ const getShareList = async () => {
   shareLoading.value = true
   try {
     const response = await getShareRewardConfigListAPI({ pageNum: 1, pageSize: 10 })
-    shareLoading.value = false
-    shareList.value = (response as any).data || []
-    shareTotal.value = (response as any).total || 0
+    shareList.value = response.data.data || []
+    shareTotal.value = response.data.total || 0
   } catch (error) {
-    shareLoading.value = false
     ElMessage.error('Failed to load share reward configs')
+  } finally {
   }
 }
 
@@ -106,12 +104,11 @@ const getDistributionList = async () => {
   distributionLoading.value = true
   try {
     const response = await getDistributionRelationListAPI({ pageNum: 1, pageSize: 10 })
-    distributionLoading.value = false
-    distributionList.value = (response as any).data || []
-    distributionTotal.value = (response as any).total || 0
+    distributionList.value = response.data.data || []
+    distributionTotal.value = response.data.total || 0
   } catch (error) {
-    distributionLoading.value = false
     ElMessage.error('Failed to load distribution relations')
+  } finally {
   }
 }
 
@@ -119,12 +116,11 @@ const getCommunityList = async () => {
   communityLoading.value = true
   try {
     const response = await getCommunityListAPI({ pageNum: 1, pageSize: 10 })
-    communityLoading.value = false
-    communityList.value = (response as any).data || []
-    communityTotal.value = (response as any).total || 0
+    communityList.value = response.data.data || []
+    communityTotal.value = response.data.total || 0
   } catch (error) {
-    communityLoading.value = false
     ElMessage.error('Failed to load communities')
+  } finally {
   }
 }
 
@@ -132,12 +128,11 @@ const getOrderList = async () => {
   orderLoading.value = true
   try {
     const response = await getGroupBuyOrderListAPI({ pageNum: 1, pageSize: 10 })
-    orderLoading.value = false
-    orderList.value = (response as any).data || []
-    orderTotal.value = (response as any).total || 0
+    orderList.value = response.data.data || []
+    orderTotal.value = response.data.total || 0
   } catch (error) {
-    orderLoading.value = false
     ElMessage.error('Failed to load orders')
+  } finally {
   }
 }
 
