@@ -4,6 +4,10 @@ import com.metawebthree.event.domain.InventoryReleasedEvent;
 import com.metawebthree.event.domain.PaymentCompletedEvent;
 import com.metawebthree.event.domain.ShipmentCreatedEvent;
 import com.metawebthree.event.domain.InvoiceCreatedEvent;
+import com.metawebthree.event.domain.LogisticsCreatedEvent;
+import com.metawebthree.event.domain.LogisticsTrackingUpdatedEvent;
+import com.metawebthree.event.domain.LogisticsDispatchedEvent;
+import com.metawebthree.event.domain.LogisticsDeliveredEvent;
 import com.metawebthree.event.domain.MesTaskCompletedEvent;
 import com.metawebthree.event.domain.MesWorkOrderCompletedEvent;
 import com.metawebthree.event.domain.InvoiceIssuedEvent;
@@ -85,10 +89,10 @@ public enum EventType {
     INBOUND_ORDER_CREATED("warehouse.inbound_created"),
     INBOUND_ORDER_COMPLETED("warehouse.inbound_completed"),
 
-    LOGISTICS_CREATED("logistics.created"),
-    LOGISTICS_TRACKING_UPDATED("logistics.tracking_updated"),
-    LOGISTICS_DISPATCHED("logistics.dispatched"),
-    LOGISTICS_DELIVERED("logistics.delivered"),
+    LOGISTICS_CREATED("logistics.created", LogisticsCreatedEvent.class),
+    LOGISTICS_TRACKING_UPDATED("logistics.tracking_updated", LogisticsTrackingUpdatedEvent.class),
+    LOGISTICS_DISPATCHED("logistics.dispatched", LogisticsDispatchedEvent.class),
+    LOGISTICS_DELIVERED("logistics.delivered", LogisticsDeliveredEvent.class),
 
     PRODUCTION_ORDER_RELEASED("production.order_released"),
     MES_WORK_ORDER_COMPLETED("mes.work_order_completed", MesWorkOrderCompletedEvent.class),
