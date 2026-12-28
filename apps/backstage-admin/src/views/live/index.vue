@@ -135,23 +135,30 @@ const confirmRoomAction = (message: string) => ElMessageBox.confirm(message, t('
   type: 'warning'
 })
 
-const handleSubmit = async () => {
+const validateRoomForm = () => {
   if (!Number.isSafeInteger(formData.value.anchorId) || formData.value.anchorId <= 0) {
     ElMessage.warning(t('liveMessages.validAnchorId'))
-    return
+    return false
   }
   if (!formData.value.roomName.trim()) {
     ElMessage.warning(t('liveMessages.roomNameRequired'))
-    return
+    return false
   }
+  return true
+}
+
+const buildRoomPayload = () => ({
+  anchorId: formData.value.anchorId,
+  roomName: formData.value.roomName.trim(),
+  coverImage: formData.value.coverImage?.trim() || undefined,
+  description: formData.value.description?.trim() || undefined
+})
+
+const handleSubmit = async () => {
+  if (dialogLoading.value || !validateRoomForm()) return
   dialogLoading.value = true
   try {
-    await createAndStartLiveRoomAPI({
-      anchorId: formData.value.anchorId,
-      roomName: formData.value.roomName.trim(),
-      coverImage: formData.value.coverImage?.trim() || undefined,
-      description: formData.value.description?.trim() || undefined
-    })
+    await createAndStartLiveRoomAPI(buildRoomPayload())
     if (disposed) return
     ElMessage.success(t('liveMessages.startRoomSuccess'))
     dialogVisible.value = false

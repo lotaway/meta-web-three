@@ -94,25 +94,30 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleSubmit = async () => {
-  if (dialogLoading.value) return
+const validateAnchorForm = () => {
   if (!Number.isSafeInteger(formData.value.userId) || formData.value.userId <= 0) {
     ElMessage.warning(t('liveMessages.validUserId'))
-    return
+    return false
   }
-  const anchorName = formData.value.anchorName.trim()
-  if (!anchorName) {
+  if (!formData.value.anchorName.trim()) {
     ElMessage.warning(t('liveMessages.anchorNameRequired'))
-    return
+    return false
   }
+  return true
+}
+
+const buildAnchorPayload = () => ({
+  userId: formData.value.userId,
+  anchorName: formData.value.anchorName.trim(),
+  avatar: formData.value.avatar.trim() || undefined,
+  description: formData.value.description.trim() || undefined
+})
+
+const handleSubmit = async () => {
+  if (dialogLoading.value || !validateAnchorForm()) return
   dialogLoading.value = true
   try {
-    await createAnchorAPI({
-      userId: formData.value.userId,
-      anchorName,
-      avatar: formData.value.avatar.trim() || undefined,
-      description: formData.value.description.trim() || undefined
-    })
+    await createAnchorAPI(buildAnchorPayload())
     if (disposed) return
     ElMessage.success(t('liveMessages.createAnchorSuccess'))
     dialogVisible.value = false
