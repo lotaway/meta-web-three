@@ -1,4 +1,4 @@
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getWarehouseListAPI,
@@ -15,6 +15,11 @@ import { t } from '@/locales'
 
 export const useWarehouseManagement = () => {
 const activeTab = ref('warehouse')
+let disposed = false
+let warehouseRequestId = 0
+let inboundRequestId = 0
+let outboundRequestId = 0
+let inventoryRequestId = 0
 
 
 const warehouseQuery = ref<{ pageNum: number; pageSize: number; status?: string }>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE, status: undefined })
@@ -58,15 +63,23 @@ const inventoryLoading = ref(false)
 
 
 const getWarehouseList = async () => {
+  if (disposed) return
+  const requestId = ++warehouseRequestId
+  const query = { ...warehouseQuery.value }
   warehouseLoading.value = true
   try {
-    const response = await getWarehouseListAPI(warehouseQuery.value)
-    warehouseList.value = response.data.list
-    warehouseTotal.value = response.data.total
-  } catch {
-    ElMessage.error(t('common.queryFailed'))
+    const response = await getWarehouseListAPI(query)
+    if (!disposed && requestId === warehouseRequestId) {
+      warehouseList.value = response.data.list
+      warehouseTotal.value = response.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === warehouseRequestId) {
+      console.error('Failed to load warehouses:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
   } finally {
-    warehouseLoading.value = false
+    if (!disposed && requestId === warehouseRequestId) warehouseLoading.value = false
   }
 }
 
@@ -129,7 +142,8 @@ const handleWarehouseSubmit = async () => {
     }
     warehouseDialogVisible.value = false
     getWarehouseList()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to save warehouse:', error)
     ElMessage.error(t('common.operationFailed'))
   }
 }
@@ -146,15 +160,23 @@ const handleWarehouseCurrentChange = (val: number) => {
 
 
 const getInboundList = async () => {
+  if (disposed) return
+  const requestId = ++inboundRequestId
+  const query = { ...inboundQuery.value }
   inboundLoading.value = true
   try {
-    const response = await getInboundOrderListAPI(inboundQuery.value)
-    inboundList.value = response.data.list
-    inboundTotal.value = response.data.total
-  } catch {
-    ElMessage.error(t('common.queryFailed'))
+    const response = await getInboundOrderListAPI(query)
+    if (!disposed && requestId === inboundRequestId) {
+      inboundList.value = response.data.list
+      inboundTotal.value = response.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === inboundRequestId) {
+      console.error('Failed to load inbound orders:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
   } finally {
-    inboundLoading.value = false
+    if (!disposed && requestId === inboundRequestId) inboundLoading.value = false
   }
 }
 
@@ -175,15 +197,23 @@ const handleInboundCurrentChange = (val: number) => {
 
 
 const getOutboundList = async () => {
+  if (disposed) return
+  const requestId = ++outboundRequestId
+  const query = { ...outboundQuery.value }
   outboundLoading.value = true
   try {
-    const response = await getOutboundOrderListAPI(outboundQuery.value)
-    outboundList.value = response.data.list
-    outboundTotal.value = response.data.total
-  } catch {
-    ElMessage.error(t('common.queryFailed'))
+    const response = await getOutboundOrderListAPI(query)
+    if (!disposed && requestId === outboundRequestId) {
+      outboundList.value = response.data.list
+      outboundTotal.value = response.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === outboundRequestId) {
+      console.error('Failed to load outbound orders:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
   } finally {
-    outboundLoading.value = false
+    if (!disposed && requestId === outboundRequestId) outboundLoading.value = false
   }
 }
 
@@ -204,15 +234,23 @@ const handleOutboundCurrentChange = (val: number) => {
 
 
 const getInventoryList = async () => {
+  if (disposed) return
+  const requestId = ++inventoryRequestId
+  const query = { ...inventoryQuery.value }
   inventoryLoading.value = true
   try {
-    const response = await getInventoryListAPI(inventoryQuery.value)
-    inventoryList.value = response.data.list
-    inventoryTotal.value = response.data.total
-  } catch {
-    ElMessage.error(t('common.queryFailed'))
+    const response = await getInventoryListAPI(query)
+    if (!disposed && requestId === inventoryRequestId) {
+      inventoryList.value = response.data.list
+      inventoryTotal.value = response.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === inventoryRequestId) {
+      console.error('Failed to load inventory:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
   } finally {
-    inventoryLoading.value = false
+    if (!disposed && requestId === inventoryRequestId) inventoryLoading.value = false
   }
 }
 
@@ -260,6 +298,14 @@ const outboundStatusOptions = [
 
 onMounted(() => {
   getWarehouseList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  warehouseRequestId += 1
+  inboundRequestId += 1
+  outboundRequestId += 1
+  inventoryRequestId += 1
 })
 
   return {
