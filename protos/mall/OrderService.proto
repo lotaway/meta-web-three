@@ -36,6 +36,7 @@ enum PaymentMethod {
 service OrderService {
     rpc getOrderByUserId(GetOrderByUserIdRequest) returns (GetOrderByUserIdResponse);
     rpc getOrderByOrderNo(GetOrderByOrderNoRequest) returns (GetOrderByOrderNoResponse);
+    rpc getOrderById(GetOrderByIdRequest) returns (GetOrderByIdResponse);
     rpc listOrders(ListOrdersRequest) returns (ListOrdersResponse);
     rpc paySuccess(PaySuccessRequest) returns (PaySuccessResponse);
     rpc closeOrder(CloseOrderRequest) returns (CloseOrderResponse);
@@ -66,6 +67,14 @@ message OrderDTO {
     google.type.Money orderAmount = 6;
     web3.Token tokens = 7;
     string orderRemark = 8;
+}
+
+message GetOrderByIdRequest {
+    int64 orderId = 1;
+}
+
+message GetOrderByIdResponse {
+    OrderDTO order = 1;
 }
 
 message GetOrderByOrderNoRequest {
