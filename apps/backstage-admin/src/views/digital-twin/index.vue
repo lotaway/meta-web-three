@@ -393,7 +393,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="deviceDialog"  :title="t('digitalTwinPage.registerDevice')" width="450px">
+    <el-dialog v-model="deviceDialog"  :title="t('digitalTwinPage.registerDevice')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="deviceForm" label-width="140px">
         <el-form-item :label="t('digitalTwinPage.deviceCode')"><el-input v-model="deviceForm.deviceCode" /></el-form-item>
         <el-form-item :label="t('digitalTwinPage.deviceName')"><el-input v-model="deviceForm.deviceName" /></el-form-item>
@@ -413,7 +413,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="workshopDialog"  :title="t('digitalTwinPage.createWorkshop')" width="450px">
+    <el-dialog v-model="workshopDialog"  :title="t('digitalTwinPage.createWorkshop')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="workshopForm" label-width="140px">
         <el-form-item :label="t('digitalTwinPage.workshopCode')"><el-input v-model="workshopForm.workshopCode" /></el-form-item>
         <el-form-item :label="t('digitalTwinPage.workshopName')"><el-input v-model="workshopForm.workshopName" /></el-form-item>
@@ -425,7 +425,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="lineDialog"  :title="t('digitalTwinPage.createProductionLine')" width="450px">
+    <el-dialog v-model="lineDialog"  :title="t('digitalTwinPage.createProductionLine')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="lineForm" label-width="140px">
         <el-form-item :label="t('digitalTwinPage.lineCode')"><el-input v-model="lineForm.lineCode" /></el-form-item>
         <el-form-item :label="t('digitalTwinPage.lineName')"><el-input v-model="lineForm.lineName" /></el-form-item>
@@ -438,7 +438,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="alertDialog"  :title="t('digitalTwinPage.createAlert')" width="450px">
+    <el-dialog v-model="alertDialog"  :title="t('digitalTwinPage.createAlert')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="alertForm" label-width="140px">
         <el-form-item :label="t('digitalTwinPage.deviceCode')"><el-input v-model="alertForm.deviceCode" /></el-form-item>
         <el-form-item :label="t('digitalTwinPage.workshopId')"><el-input v-model="alertForm.workshopId" /></el-form-item>
@@ -463,7 +463,7 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="ruleDialog" :title="editRuleId ? t('digitalTwinPage.editRule') : t('digitalTwinPage.createRule')" width="550px">
+    <el-dialog v-model="ruleDialog" :title="editRuleId ? t('digitalTwinPage.editRule') : t('digitalTwinPage.createRule')" width="min(550px, calc(100vw - 32px))">
       <el-form :model="ruleForm" label-width="140px">
         <el-row :gutter="16">
           <el-col :xs="24" :md="12"><el-form-item :label="t('digitalTwinPage.ruleCode')"><el-input v-model="ruleForm.ruleCode" /></el-form-item></el-col>
@@ -515,6 +515,11 @@ const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
 
 <style scoped>
 .dt-container { padding: 20px; }
+@media (max-width: 767px) {
+  .dt-container { padding: 12px; }
+  .toolbar { flex-wrap: wrap; }
+  .stat-value { font-size: 24px; }
+}
 .toolbar { margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
 .ws-status { font-size: 13px; }
 .ws-status--on { color: #67c23a; }
