@@ -55,8 +55,11 @@ export function useCart(): UseCartResult {
         xUserId: currentUserId,
         cartItemDTO: item,
       })
-      const cartItemId = response.data ?? 0
-      if (cartItemId > 0) await fetchCart()
+      const cartItemId = response.data
+      if (typeof cartItemId !== 'number' || !Number.isSafeInteger(cartItemId) || cartItemId <= 0) {
+        throw new Error('Invalid cart item response')
+      }
+      await fetchCart()
       return cartItemId
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to add item')
