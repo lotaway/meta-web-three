@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Tickets } from '@element-plus/icons-vue'
-import { dayjs, ElMessage, ElMessageBox } from 'element-plus'
+import { dayjs, ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { getResourceListAPI, resourceCreateAPI, resourceUpdateAPI, resourceDeleteByIdAPI } from '@/apis/resource'
 import { resourceCategoryListAllAPI } from '@/apis/resourceCategory'
 import type { ResourceQueryParam, UmsResource } from '@/types/resource'
@@ -19,39 +19,56 @@ const listQuery = ref<ResourceQueryParam>({
 const list = ref<UmsResource[]>([])
 const total = ref<number>(0)
 const listLoading = ref(false)
+const categoryLoading = ref(false)
+let disposed = false
+let listRequestId = 0
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
 const getList = async () => {
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const res = await getResourceListAPI(listQuery.value)
-    listLoading.value = false
+    if (disposed || requestId !== listRequestId) return
     list.value = res.data.list
     total.value = res.data.total
-  } catch (error) {
-    listLoading.value = false
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load resource list:', error)
+    ElMessage.error(t('ums.resourceManagement.loadFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
 const categoryOptions = ref<{ label: string; value: number }[]>([])
 const defaultCategoryId = ref<number>()
 const getCateList = async () => {
+  categoryLoading.value = true
   try {
     const res = await resourceCategoryListAllAPI()
-    const cateList = res.data
-    cateList.forEach(item => {
-      categoryOptions.value.push({ label: item.name, value: item.id! })
+    if (disposed) return
+    categoryOptions.value = res.data.flatMap(item => {
+      const id = item.id
+      return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+        ? [{ label: item.name, value: id }]
+        : []
     })
-    if (cateList && cateList.length > 0) {
-      defaultCategoryId.value = cateList[0]!.id
-    }
-  } catch (error) {
+    defaultCategoryId.value = categoryOptions.value[0]?.value
+  } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to load resource categories:', error)
+    ElMessage.error(t('ums.resourceManagement.loadCategoriesFailed'))
+  } finally {
+    if (!disposed) categoryLoading.value = false
   }
 }
 
 onMounted(() => {
-  getList()
-  getCateList()
+  void getList()
+  void getCateList()
 })
 
 const defaultResource: UmsResource = {
@@ -63,12 +80,18 @@ const defaultResource: UmsResource = {
 const resource = ref(Object.assign({}, defaultResource))
 const dialogVisible = ref(false)
 const isEdit = ref(false)
+const dialogLoading = ref(false)
+const formRef = ref<FormInstance>()
+const dialogTitle = computed(() => t(isEdit.value ? 'ums.resourceManagement.editTitle' : 'ums.resourceManagement.addTitle'))
+const rules = computed<FormRules>(() => ({
+  name: [{ required: true, message: t('ums.resourceManagement.nameRequired'), trigger: 'blur' }],
+  url: [{ required: true, message: t('ums.resourceManagement.urlRequired'), trigger: 'blur' }],
+  categoryId: [{ type: 'number', required: true, min: 1, message: t('ums.resourceManagement.categoryRequired'), trigger: 'change' }]
+}))
 
 const handleResetSearch = () => {
-  listQuery.value = {
-    pageNum: 1,
-    pageSize: 10,
-  }
+  listQuery.value = { pageNum: 1, pageSize: 10 }
+  void getList()
 }
 
 const handleSearchList = () => {
@@ -96,22 +119,40 @@ const handleAdd = () => {
   }
 }
 
-const handleDelete = async (index: number, row: UmsResource) => {
-  await ElMessageBox.confirm(t('dialog.confirmDeleteResource'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning',
-  })
+const handleDelete = async (_index: number, row: UmsResource) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('ums.resourceManagement.invalidId'))
+    return
+  }
   try {
-    await resourceDeleteByIdAPI(row.id!)
+    await ElMessageBox.confirm(t('dialog.confirmDeleteResource'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning',
+    })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm resource deletion:', error)
+      ElMessage.error(t('ums.resourceManagement.deleteFailed'))
+    }
+    return
+  }
+  try {
+    await resourceDeleteByIdAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
-    getList()
-  } catch (error) {
+    await getList()
+  } catch (error: unknown) {
     console.error('Failed to delete resource:', error)
+    ElMessage.error(t('ums.resourceManagement.deleteFailed'))
   }
 }
 
-const handleUpdate = (index: number, row: UmsResource) => {
+const handleUpdate = (_index: number, row: UmsResource) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.warning(t('ums.resourceManagement.invalidId'))
+    return
+  }
   dialogVisible.value = true
   isEdit.value = true
   resource.value = Object.assign({}, row)
@@ -124,23 +165,50 @@ const confirmResourceSave = () => ElMessageBox.confirm(t('dialog.confirmAction')
 })
 
 const saveResource = async () => {
+  if (!resource.value.name.trim() || !resource.value.url.trim() || !Number.isSafeInteger(resource.value.categoryId) || resource.value.categoryId <= 0) {
+    ElMessage.warning(t('ums.resourceManagement.invalidForm'))
+    return
+  }
   if (isEdit.value) {
-    await resourceUpdateAPI(resource.value.id!, resource.value)
+    const id = resource.value.id
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+      ElMessage.warning(t('ums.resourceManagement.invalidId'))
+      return
+    }
+    await resourceUpdateAPI(id, resource.value)
     ElMessage.success(t('message.modifySuccess'))
   } else {
     await resourceCreateAPI(resource.value)
     ElMessage.success(t('message.operationSuccess'))
   }
   dialogVisible.value = false
-  getList()
+  await getList()
 }
 
 const handleDialogConfirm = async () => {
-  await confirmResourceSave()
+  if (dialogLoading.value || !formRef.value) return
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
+  try {
+    await confirmResourceSave()
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm resource save:', error)
+      ElMessage.error(t('ums.resourceManagement.saveFailed'))
+    }
+    return
+  }
+  dialogLoading.value = true
   try {
     await saveResource()
-  } catch (error) {
-    console.error('Failed to perform operation:', error)
+  } catch (error: unknown) {
+    console.error('Failed to save resource:', error)
+    ElMessage.error(t('ums.resourceManagement.saveFailed'))
+  } finally {
+    dialogLoading.value = false
   }
 }
 
@@ -150,7 +218,7 @@ const handleShowCategory = () => {
 
 const formatDateTime = (time: string) => {
   if (!time) {
-    return 'N/A'
+    return t('ums.resourceManagement.notAvailable')
   }
   return dayjs(time).format('YYYY-MM-DD HH:mm:ss')
 }
@@ -203,19 +271,19 @@ const formatDateTime = (time: string) => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="资源名称" align="center">
+        <el-table-column  :label="t('ums.resourceName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="资源路径" align="center">
+        <el-table-column  :label="t('ums.resourcePath')" align="center">
           <template #default="scope">{{ scope.row.url }}</template>
         </el-table-column>
-        <el-table-column label="描述" align="center">
+        <el-table-column  :label="t('ums.resourceManagement.description')" align="center">
           <template #default="scope">{{ scope.row.description }}</template>
         </el-table-column>
-        <el-table-column label="添加时间" width="160" align="center">
+        <el-table-column  :label="t('ums.resourceManagement.createTime')" width="160" align="center">
           <template #default="scope">{{ formatDateTime(scope.row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="140" align="center">
+        <el-table-column  :label="t('ums.resourceManagement.actions')" width="140" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleUpdate(scope.$index, scope.row as UmsResource)">
               {{ t('common.edit') }}
@@ -232,21 +300,21 @@ const formatDateTime = (time: string) => {
         :page-size="listQuery.pageSize" :page-sizes="[10, 15, 20]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog :title="isEdit ? '编辑资源' : '添加资源'" v-model="dialogVisible" width="40%">
-      <el-form :model="resource" ref="resourceForm" label-width="150px">
-        <el-form-item label="资源名称：">
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="40%">
+      <el-form :model="resource" ref="formRef" :rules="rules" label-width="150px">
+        <el-form-item  :label="t('ums.resourceName')">
           <el-input v-model="resource.name" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="资源路径：">
+        <el-form-item  :label="t('ums.resourcePath')">
           <el-input v-model="resource.url" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="资源分类：">
-          <el-select v-model="resource.categoryId" placeholder="全部" clearable style="width: 250px">
+        <el-form-item  :label="t('ums.resourceCategory')">
+          <el-select v-loading="categoryLoading" v-model="resource.categoryId"  :placeholder="t('product.all')" clearable style="width: 250px">
             <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value">
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="描述：">
+        <el-form-item  :label="t('ums.resourceManagement.description')">
           <el-input v-model="resource.description" type="textarea" :rows="5" style="width: 250px"></el-input>
         </el-form-item>
       </el-form>
