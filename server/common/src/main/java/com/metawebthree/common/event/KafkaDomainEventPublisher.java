@@ -30,24 +30,37 @@ public class KafkaDomainEventPublisher implements DomainEventPublisher {
     @Override
     public void publish(String eventType, Map<String, Object> data) {
         String topic = topicPrefix + eventType;
+        send(topic, enrich(eventType, data));
+    }
+
+    private Map<String, Object> enrich(String eventType, Map<String, Object> data) {
         Map<String, Object> eventData = new LinkedHashMap<>(data);
         eventData.putIfAbsent("eventId", UUID.randomUUID().toString());
         eventData.putIfAbsent("eventType", eventType);
         eventData.putIfAbsent("timestamp", Instant.now().toString());
+        return eventData;
+    }
+
+    private void send(String topic, Map<String, Object> eventData) {
         try {
             String message = objectMapper.writeValueAsString(eventData);
-            Object aggregateId = eventData.get("id");
-            String key = aggregateId == null ? eventData.get("eventId").toString() : aggregateId.toString();
-            CompletableFuture<?> future = kafkaTemplate.send(topic, key, message);
-            future.whenComplete((result, ex) -> {
-                if (ex != null) {
-                    log.error("Failed to publish event: topic={}, key={}", topic, key, ex);
-                } else {
-                    log.debug("Event published: topic={}, key={}", topic, key);
-                }
-            });
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Failed to serialize event data: " + topic, e);
+            String key = eventKey(eventData);
+            kafkaTemplate.send(topic, key, message).whenComplete((result, error) -> logSendResult(topic, key, error));
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Failed to serialize event data: " + topic, error);
         }
+    }
+
+    private String eventKey(Map<String, Object> eventData) {
+        Object aggregateId = eventData.get("id");
+        return aggregateId == null ? eventData.get("eventId").toString() : aggregateId.toString();
+    }
+
+    private void logSendResult(String topic, String key, Throwable error) {
+        if (error != null) {
+            log.error("Failed to publish event: topic={}, key={}", topic, key, error);
+            return;
+        }
+        log.debug("Event published: topic={}, key={}", topic, key);
     }
 }
