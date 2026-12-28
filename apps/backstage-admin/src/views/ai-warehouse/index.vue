@@ -27,8 +27,8 @@ const toggleCap = async (cap: AICapability) => {
   try {
     await enableAICapabilityAPI(cap.id, !cap.enabled)
     cap.enabled = !cap.enabled
-    ElMessage.success(cap.enabled ? 'Enabled' : 'Disabled')
-  } catch (_) { ElMessage.error('Failed to toggle') }
+    ElMessage.success(t('message.operationSuccess'))
+  } catch (error: unknown) { console.error('[toggleCapability]', error); ElMessage.error(t('message.operationFailed')) }
 }
 
 const requests = ref<AIWarehouseRequest[]>([])
