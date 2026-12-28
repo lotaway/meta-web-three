@@ -10,7 +10,8 @@ export async function cancelOrder(orderId: number, reload: () => void, t: Transl
     unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/cancel/${orderId}`))
     Alert.alert(t('common.success'), t('orders.cancel_success'))
     reload()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to cancel order:', error)
     Alert.alert(t('common.error'), t('orders.cancel_failed'))
   }
 }
@@ -20,7 +21,8 @@ export async function receiveOrder(orderId: number, reload: () => void, t: Trans
     unwrapApiData(await apiClient.post<unknown>(`/mall-trade-service/order/confirm-receive/${orderId}`))
     Alert.alert(t('common.success'), t('orders.confirm_receive_success'))
     reload()
-  } catch {
+  } catch (error: unknown) {
+    console.error('Failed to confirm order receipt:', error)
     Alert.alert(t('common.error'), t('orders.confirm_receive_failed'))
   }
 }
