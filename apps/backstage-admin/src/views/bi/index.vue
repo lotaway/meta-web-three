@@ -99,7 +99,7 @@ import {
   getSalesTrend, getCategoryDistribution, getRegionalComparison,
   getFinancialSummary, getSafetyStockAlerts, getProductionAnalytics, getSalesFunnel,
 } from '@/apis/bi'
-import type { CategoryDistribution, FinancialSummary, ProductionAnalyticsResponse, OlapRow } from '@/apis/bi'
+import type { CategoryDistribution, FinancialSummary, ProductionAnalyticsResponse, SafetyStockAlert, OlapRow } from '@/apis/bi'
 
 const defaultStart = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10)
 const defaultEnd = new Date().toISOString().slice(0, 10)
@@ -113,8 +113,8 @@ const categoryList = ref<CategoryDistribution[]>([])
 const regionList = ref<{ region: string; salesAmount: number; orderCount: number }[]>([])
 const financialData = ref<FinancialSummary>({ totalRevenue: 0, totalCost: 0, grossProfit: 0, netProfit: 0, orderCount: 0 })
 const inventoryOverview = ref({ totalProducts: 0, totalQuantity: 0, lowStockCount: 0, totalValue: 0 })
-const safetyAlerts = ref<any[]>([])
-const productionData = ref<{ totalOutput: number; defectCount: number; yieldRate: number; dailyData: any[] }>({
+const safetyAlerts = ref<SafetyStockAlert[]>([])
+const productionData = ref<ProductionAnalyticsResponse>({
   totalOutput: 0,
   defectCount: 0,
   yieldRate: 0,
