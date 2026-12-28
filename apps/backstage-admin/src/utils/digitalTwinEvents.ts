@@ -24,11 +24,11 @@ export interface DigitalTwinEvent<T = Record<string, unknown>> {
   }
 }
 
-export interface DeviceRegisteredData extends DigitalTwinDevice {}
+export type DeviceRegisteredData = DigitalTwinDevice
 
-export interface WorkshopCreatedData extends Workshop {}
+export type WorkshopCreatedData = Workshop
 
-export interface ProductionLineCreatedData extends ProductionLine {}
+export type ProductionLineCreatedData = ProductionLine
 
 export interface DeviceStatusChangedData {
   deviceCode: string
