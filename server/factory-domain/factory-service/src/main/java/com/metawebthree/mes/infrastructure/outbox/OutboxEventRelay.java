@@ -106,7 +106,7 @@ public class OutboxEventRelay {
 
     private void handleFailure(OutboxEventDO event, Exception error) {
         int attempts = event.getAttempts() == null ? 1 : event.getAttempts() + 1;
-        boolean exhausted = attempts >= maxAttempts;
+        boolean exhausted = error instanceof IllegalArgumentException || attempts >= maxAttempts;
         String status = exhausted ? OutboxEventDO.STATUS_FAILED : OutboxEventDO.STATUS_PENDING;
         LocalDateTime failedAt = LocalDateTime.now();
         LocalDateTime nextAttemptAt = exhausted ? null : failedAt.plusSeconds(retryBackoffSeconds);
