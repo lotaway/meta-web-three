@@ -92,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
 import {
@@ -106,6 +106,8 @@ const defaultEnd = new Date().toISOString().slice(0, 10)
 
 const dateRange = ref<string[]>([defaultStart, defaultEnd])
 const loading = ref(false)
+let disposed = false
+let loadRequestId = 0
 const activeTab = ref('sales')
 
 const salesTrendRows = ref<{ date: string; amount: number; orderCount: number }[]>([])
@@ -147,82 +149,130 @@ const formatPercent = (v: number | undefined | null) => {
   return (v * 100).toFixed(2) + '%'
 }
 
-async function loadSalesTrendRow() {
+async function loadSalesTrendRow(range: [string, string], requestId: number) {
   try {
-    const trendRes = await getSalesTrend(dateRange.value[0]!, dateRange.value[1]!)
+    const trendRes = await getSalesTrend(range[0], range[1])
+    if (disposed || requestId !== loadRequestId) return
     const trend = trendRes.data
-    if (trend.dates && trend.amounts) {
-      salesTrendRows.value = trend.dates.map((d: string, i: number) => ({
-        date: d,
-        amount: trend.amounts[i] || 0,
-        orderCount: trend.orderCounts[i] || 0,
-      }))
+    salesTrendRows.value = trend.dates?.map((date, index) => ({
+      date,
+      amount: trend.amounts?.[index] || 0,
+      orderCount: trend.orderCounts?.[index] || 0,
+    })) || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load sales trend:', error)
+      ElMessage.error(t('message.operationFailed'))
     }
-  } catch (e) { console.error('Failed to load sales trend', e); ElMessage.error(t('message.operationFailed')) }
+  }
 }
 
-async function loadCategoryData() {
+async function loadCategoryData(range: [string, string], requestId: number) {
   try {
-    const catRes = await getCategoryDistribution(dateRange.value[0]!, dateRange.value[1]!)
-    categoryList.value = catRes.data || []
-  } catch (e) { console.error('Failed to load category distribution', e); ElMessage.error(t('message.operationFailed')) }
-}
-
-async function loadRegionData() {
-  try {
-    const regionRes = await getRegionalComparison(dateRange.value[0]!, dateRange.value[1]!)
-    const r = regionRes.data
-    if (r.rows) {
-      regionList.value = r.rows.map((row: OlapRow) => ({
-        region: (row.region as string) || (row.dimension as string) || '-',
-        salesAmount: (row.total_amount_sum as number) || (row.totalAmount as number) || 0,
-        orderCount: (row.count as number) || (row.orderCount as number) || 0,
-      }))
+    const response = await getCategoryDistribution(range[0], range[1])
+    if (!disposed && requestId === loadRequestId) categoryList.value = response.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load category distribution:', error)
+      ElMessage.error(t('message.operationFailed'))
     }
-  } catch (e) { console.error('Failed to load regional comparison', e); ElMessage.error(t('message.operationFailed')) }
+  }
 }
 
-async function loadFinancialData() {
+async function loadRegionData(range: [string, string], requestId: number) {
   try {
-    const res = await getFinancialSummary(dateRange.value[0]!, dateRange.value[1]!)
-    const d = res.data
+    const response = await getRegionalComparison(range[0], range[1])
+    if (disposed || requestId !== loadRequestId) return
+    const rows = response.data.rows || []
+    regionList.value = rows.map((row: OlapRow) => ({
+      region: typeof row.region === 'string' ? row.region : typeof row.dimension === 'string' ? row.dimension : '-',
+      salesAmount: typeof row.total_amount_sum === 'number' ? row.total_amount_sum : typeof row.totalAmount === 'number' ? row.totalAmount : 0,
+      orderCount: typeof row.count === 'number' ? row.count : typeof row.orderCount === 'number' ? row.orderCount : 0,
+    }))
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load regional comparison:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
+}
+
+async function loadFinancialData(range: [string, string], requestId: number) {
+  try {
+    const response = await getFinancialSummary(range[0], range[1])
+    if (disposed || requestId !== loadRequestId) return
+    const data = response.data
     financialData.value = {
-      totalRevenue: d.totalRevenue || 0,
-      totalCost: d.totalCost || 0,
-      grossProfit: d.grossProfit || 0,
-      netProfit: d.netProfit || 0,
-      orderCount: d.orderCount || 0,
+      totalRevenue: data.totalRevenue || 0,
+      totalCost: data.totalCost || 0,
+      grossProfit: data.grossProfit || 0,
+      netProfit: data.netProfit || 0,
+      orderCount: data.orderCount || 0,
     }
-  } catch (e) { console.error('Failed to load financial data', e); ElMessage.error(t('message.operationFailed')) }
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load financial data:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 
-async function loadInventoryData() {
+async function loadInventoryData(requestId: number) {
   try {
-    const res = await getSafetyStockAlerts()
-    safetyAlerts.value = res.data || []
-  } catch (e) { console.error('Failed to load inventory data', e); ElMessage.error(t('message.operationFailed')) }
+    const response = await getSafetyStockAlerts()
+    if (!disposed && requestId === loadRequestId) safetyAlerts.value = response.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load inventory data:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 
-async function loadProductionData() {
+async function loadProductionData(range: [string, string], requestId: number) {
   try {
-    const res = await getProductionAnalytics(dateRange.value[0]!, dateRange.value[1]!)
-    const p = res.data
+    const response = await getProductionAnalytics(range[0], range[1])
+    if (disposed || requestId !== loadRequestId) return
+    const data = response.data
     productionData.value = {
-      totalOutput: p.totalOutput || 0,
-      defectCount: p.defectCount || 0,
-      yieldRate: p.yieldRate ?? 0,
-      dailyData: p.dailyData || [],
+      totalOutput: data.totalOutput || 0,
+      defectCount: data.defectCount || 0,
+      yieldRate: data.yieldRate ?? 0,
+      dailyData: data.dailyData || [],
     }
-  } catch (e) { console.error('Failed to load production data', e); ElMessage.error(t('message.operationFailed')) }
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load production data:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 
 async function loadAll() {
+  const range = dateRange.value
+  if (range.length !== 2 || !range[0] || !range[1]) return
+  const requestId = ++loadRequestId
   loading.value = true
-  await Promise.all([loadSalesTrendRow(), loadCategoryData(), loadRegionData(), loadFinancialData(), loadInventoryData(), loadProductionData()])
-  loading.value = false
+  try {
+    await Promise.all([
+      loadSalesTrendRow([range[0], range[1]], requestId),
+      loadCategoryData([range[0], range[1]], requestId),
+      loadRegionData([range[0], range[1]], requestId),
+      loadFinancialData([range[0], range[1]], requestId),
+      loadInventoryData(requestId),
+      loadProductionData([range[0], range[1]], requestId),
+    ])
+  } finally {
+    if (!disposed && requestId === loadRequestId) loading.value = false
+  }
 }
 
 onMounted(loadAll)
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
+})
 </script>
 
 <style scoped>
