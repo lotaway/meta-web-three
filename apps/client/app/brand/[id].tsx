@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -22,7 +22,6 @@ import type { ProductDTO } from '@/src/generated/api/models/ProductDTO';
 import { withRequiredIds, type WithRequiredId } from '@/adapters/requiredId';
 
 type AppColors = typeof Colors.light;
-type AppRouter = ReturnType<typeof useRouter>;
 type Translate = ReturnType<typeof useTranslation>['t'];
 type ProductDTOWithId = WithRequiredId<ProductDTO>;
 
@@ -164,7 +163,7 @@ function BrandNotFound({ colors, handleBack }: { colors: AppColors; handleBack: 
   );
 }
 
-function BrandBanner({ brand, colors }: { brand: Brand; colors: AppColors }) {
+function BrandBanner({ brand }: { brand: Brand }) {
   const { width } = useWindowDimensions();
   if (!brand.areaPicture) return null;
   return <Image source={{ uri: brand.areaPicture }} style={[styles.bannerImage, { width }]} resizeMode="cover" />;
@@ -189,7 +188,7 @@ function BrandInfoCard({ brand, colors, t }: { brand: Brand; colors: AppColors; 
   );
 }
 
-function BrandStorySection({ brand, colors }: { brand: Brand; colors: AppColors }) {
+function BrandStorySection({ brand, colors, t }: { brand: Brand; colors: AppColors; t: Translate }) {
   if (!brand.story) return null;
   return (
     <>
@@ -201,9 +200,9 @@ function BrandStorySection({ brand, colors }: { brand: Brand; colors: AppColors 
   );
 }
 
-function BrandProductCard({ product, colors, navigateToProduct }: { product: ProductDTOWithId; colors: AppColors; navigateToProduct: (id: number) => void }) {
+function BrandProductCard({ product, colors, navigateToProduct, t }: { product: ProductDTOWithId; colors: AppColors; navigateToProduct: (id: number) => void; t: Translate }) {
   const { width } = useWindowDimensions();
-  const cardWidth = (width - 36) / 2;
+  const cardWidth = Math.max(120, (width - 40) / 2);
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("brand.product_accessibility", { name: product.name, price: product.price })} style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id)} activeOpacity={0.7}>
       <Image source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
@@ -213,13 +212,13 @@ function BrandProductCard({ product, colors, navigateToProduct }: { product: Pro
   );
 }
 
-function RelatedProductsSection({ products, colors, navigateToProduct }: { products: ProductDTOWithId[]; colors: AppColors; navigateToProduct: (id: number) => void }) {
+function RelatedProductsSection({ products, colors, navigateToProduct, t }: { products: ProductDTOWithId[]; colors: AppColors; navigateToProduct: (id: number) => void; t: Translate }) {
   if (products.length === 0) return null;
   return (
     <>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('brand.related_products')}</Text>
       <View style={styles.productGrid}>
-        {products.map((product) => <BrandProductCard key={product.id} product={product} colors={colors} navigateToProduct={navigateToProduct} />)}
+        {products.map((product) => <BrandProductCard key={product.id} product={product} colors={colors} navigateToProduct={navigateToProduct} t={t} />)}
       </View>
     </>
   );
@@ -231,10 +230,10 @@ function BrandDetailView(props: BrandDetailViewProps) {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <DetailHeader colors={colors} handleBack={handleBack} title={brand.name} />
       <ScrollView showsVerticalScrollIndicator={false}>
-        <BrandBanner brand={brand} colors={colors} />
+        <BrandBanner brand={brand} />
         <BrandInfoCard brand={brand} colors={colors} t={t} />
-        <BrandStorySection brand={brand} colors={colors} />
-        <RelatedProductsSection products={products} colors={colors} navigateToProduct={navigateToProduct} />
+        <BrandStorySection brand={brand} colors={colors} t={t} />
+        <RelatedProductsSection products={products} colors={colors} navigateToProduct={navigateToProduct} t={t} />
         <View style={styles.bottomSpacer} />
       </ScrollView>
     </SafeAreaView>
