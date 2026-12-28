@@ -216,6 +216,7 @@
 - 已重构（client/types）：支付方式图标改用 `IconSymbolName` 联合类型，补齐消息、钱包、信用卡图标映射，移除 `PaymentSection` 的 `as any`；订单快捷入口的颜色、Expo Router 路由和图标均改为明确类型，并移除未使用主题状态；浏览器内存信息读取通过扩展 `Performance.memory` 类型消除 `any`。对应 PR #338–#340 已合并。
 - 已重构（client/types）：无限滚动列表的 keyExtractor 改为安全检查对象 `id`，不再将泛型数据强制断言为 `any`；虚拟列表项和取值接口改用 `unknown`。对应 PR #341 已合并。
 - 已重构（admin/types）：AI Warehouse 页面按 API envelope 使用明确的能力、库位推荐、需求预测、补货建议和异常结果类型，移除响应 `as any` 和未声明的 `capabilityId` 回退；Pokayoke store 使用独立 `CreateRuleRequest`/`UpdateRuleRequest`，移除 API 调用 `as any`。对应 PR #344–#345 已合并。
+- 已修复（admin/digital-twin）：告警创建/确认/解决及设备注册/状态更新后同步刷新列表与统计；统一刷新等待所有数据加载并控制 loading；告警规则表单与 API 请求使用明确 `AlertRuleForm` 类型。PR #359 已合并。
 - 已修复（client/auth）：首页与商品关联推荐不再以固定用户 ID `1` 代替游客身份；未登录时首页回退普通热销商品，关联推荐不发起要求 userId 的个性化 GraphQL 请求，点击行为也仅对真实登录用户记录。PR #347 已合并。
 - 已重构（client/icons）：`ProfileMenuCell` 图标参数改用 `IconSymbolName`，移除 `as any`；补齐 profile/home/category、搜索、购物车、Passkey、位置、评分等 Android Material Icons 映射，使 Android 与 iOS 使用的 SF Symbol 名称保持一致。PR #348 已合并。
 - 已修复（client/icons）：补齐 `house`、`cart`、`message`、`heart`、`wand.and.stars`、`lock.shield.fill` 和 `apple.logo` 的 Android 映射；登录页不再使用不受支持的 WeChat/Apple 图标名称或 `as any`。PR #352 已合并，重复 PR #351 已关闭。
