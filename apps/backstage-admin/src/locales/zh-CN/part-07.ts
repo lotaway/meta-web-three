@@ -56,6 +56,23 @@ export default {
     debitCreditDirection: '借贷方向',
   },
   ums: {
+    resourceManagement: {
+      description: '描述',
+      createTime: '添加时间',
+      actions: '操作',
+      addTitle: '添加资源',
+      editTitle: '编辑资源',
+      nameRequired: '请输入资源名称',
+      urlRequired: '请输入资源路径',
+      categoryRequired: '请选择资源分类',
+      invalidForm: '请输入资源名称、路径并选择有效分类',
+      invalidId: '资源 ID 无效',
+      notAvailable: '暂无',
+      loadFailed: '加载资源失败',
+      loadCategoriesFailed: '加载资源分类失败',
+      saveFailed: '保存资源失败',
+      deleteFailed: '删除资源失败',
+    },
     resourceCategoryManagement: {
       name: '名称',
       createTime: '创建时间',
