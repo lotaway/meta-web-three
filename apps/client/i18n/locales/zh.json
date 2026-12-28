@@ -195,6 +195,7 @@
     "pay_type_wechat": "微信支付",
     "pay_type_alipay": "支付宝",
     "pay_type_stripe": "Stripe",
+    "payment_method_unavailable": "暂不可用",
     "note": "订单备注",
     "product_amount": "商品金额",
     "freight": "运费",
