@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TagType } from '@/types/ui'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { Refresh } from '@element-plus/icons-vue'
 import {
   listPendingDevelopersAPI, listApprovedDevelopersAPI,
@@ -19,6 +20,21 @@ import {
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
+
+const runPortalAction = async (
+  action: () => Promise<unknown>,
+  refresh: () => Promise<void>,
+  successMessage: string
+) => {
+  try {
+    await action()
+    ElMessage.success(successMessage)
+    await refresh()
+  } catch (error: unknown) {
+    console.error(error)
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+  }
+}
 
 const activeTab = ref('developers')
 const loading = ref(false)
@@ -79,7 +95,7 @@ const createKey = async () => {
     ElMessage.success('Key created')
     keyDialog.value = false
     loadApiKeys(keyForm.value.developerId)
-  } catch (_) { ElMessage.error('Failed') }
+  } catch (error: unknown) { ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
 }
 
 const pendingSubs = ref<Subscription[]>([])
@@ -195,7 +211,7 @@ onMounted(refreshAll)
               <el-table-column label="Actions" width="140">
                 <template #default="{ row }">
                   <el-button v-if="row.status === 'APPROVED'" link type="warning" size="small" @click="suspendDev(row.developerId)">Suspend</el-button>
-                  <el-button v-if="row.status === 'SUSPENDED'" link type="success" size="small" @click="reactivateDeveloperAPI(row.developerId).then(loadDevelopers); ElMessage.success('Reactivated')">Reactivate</el-button>
+                  <el-button v-if="row.status === 'SUSPENDED'" link type="success" size="small" @click="runPortalAction(() => reactivateDeveloperAPI(row.developerId), loadDevelopers, 'Reactivated')">Reactivate</el-button>
                   <el-button link type="primary" size="small" @click="loadApiKeys(row.developerId); activeTab = 'api-keys'">Keys</el-button>
                 </template>
               </el-table-column>
@@ -219,9 +235,9 @@ onMounted(refreshAll)
           <el-table-column prop="expiresAt" label="Expires" width="170" />
           <el-table-column label="Actions" width="240" fixed="right">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="disableApiKeyAPI(row.keyId).then(() => loadApiKeys(selectedDevId)); ElMessage.success('Disabled')">Disable</el-button>
-              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="enableApiKeyAPI(row.keyId).then(() => loadApiKeys(selectedDevId)); ElMessage.success('Enabled')">Enable</el-button>
-              <el-button link type="danger" size="small" @click="revokeApiKeyAPI(row.keyId).then(() => loadApiKeys(selectedDevId)); ElMessage.success('Revoked')">Revoke</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="runPortalAction(() => disableApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), 'Disabled')">Disable</el-button>
+              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="runPortalAction(() => enableApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), 'Enabled')">Enable</el-button>
+              <el-button link type="danger" size="small" @click="runPortalAction(() => revokeApiKeyAPI(row.keyId), () => loadApiKeys(selectedDevId), 'Revoked')">Revoke</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -253,7 +269,7 @@ onMounted(refreshAll)
               <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag type="success" size="small">{{ row.status }}</el-tag></template></el-table-column>
               <el-table-column label="Actions" width="100">
                 <template #default="{ row }">
-                  <el-button link type="warning" size="small" @click="cancelSubscriptionAPI(row.subscriptionId).then(loadSubscriptions); ElMessage.success('Cancelled')">Cancel</el-button>
+                  <el-button link type="warning" size="small" @click="runPortalAction(() => cancelSubscriptionAPI(row.subscriptionId), loadSubscriptions, 'Cancelled')">Cancel</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -275,9 +291,9 @@ onMounted(refreshAll)
           <el-table-column prop="status" label="Status" width="90"><template #default="{ row }"><el-tag :type="statusTag(row.status)" size="small">{{ row.status }}</el-tag></template></el-table-column>
           <el-table-column label="Actions" width="200">
             <template #default="{ row }">
-              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="disableOAuthAppAPI(row.clientId).then(() => loadOAuthApps(selectedOAuthDevId)); ElMessage.success('Disabled')">Disable</el-button>
-              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="enableOAuthAppAPI(row.clientId).then(() => loadOAuthApps(selectedOAuthDevId)); ElMessage.success('Enabled')">Enable</el-button>
-              <el-button link type="danger" size="small" @click="deleteOAuthAppAPI(row.clientId).then(() => loadOAuthApps(selectedOAuthDevId)); ElMessage.success('Deleted')">Delete</el-button>
+              <el-button v-if="row.status === 'ACTIVE'" link type="warning" size="small" @click="runPortalAction(() => disableOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), 'Disabled')">Disable</el-button>
+              <el-button v-if="row.status === 'INACTIVE'" link type="success" size="small" @click="runPortalAction(() => enableOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), 'Enabled')">Enable</el-button>
+              <el-button link type="danger" size="small" @click="runPortalAction(() => deleteOAuthAppAPI(row.clientId), () => loadOAuthApps(selectedOAuthDevId), 'Deleted')">Delete</el-button>
             </template>
           </el-table-column>
         </el-table>
