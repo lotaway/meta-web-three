@@ -1,6 +1,7 @@
-import { PASSKEY_MESSAGES } from '@/features/passkey/passkey.messages'
+import type { useTranslation } from 'react-i18next'
 
 type PasskeyErrorScope = 'register' | 'login'
+type Translate = ReturnType<typeof useTranslation>['t']
 
 type PasskeyRuntimeError = {
   code?: string
@@ -19,19 +20,20 @@ function toPasskeyRuntimeError(error: unknown): PasskeyRuntimeError | null {
 export function getPasskeyErrorMessage(
   error: unknown,
   scope: PasskeyErrorScope,
+  t: Translate,
 ): string {
   const runtimeError = toPasskeyRuntimeError(error)
 
   if (runtimeError?.code === 'BUSY') {
-    return PASSKEY_MESSAGES.busy
+    return t('passkey.busy')
   }
 
   if (runtimeError?.code === 'UNSUPPORTED') {
-    return PASSKEY_MESSAGES.unsupported
+    return t('passkey.unsupported')
   }
 
   if (scope === 'login' && runtimeError?.code === 'AUTH_ERROR') {
-    return PASSKEY_MESSAGES.authFailed
+    return t('passkey.auth_failed')
   }
 
   if (runtimeError?.message) {
@@ -39,6 +41,6 @@ export function getPasskeyErrorMessage(
   }
 
   return scope === 'register'
-    ? PASSKEY_MESSAGES.registerFailed
-    : PASSKEY_MESSAGES.loginFailed
+    ? t('passkey.register_failed')
+    : t('passkey.login_failed')
 }
