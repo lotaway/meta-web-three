@@ -174,7 +174,7 @@ const handleReset = () => {
 
 const handleView = async (row: Tenant) => {
   try {
-    const res = await getTenantByIdAPI(row.id!)
+    const res = await getTenantByIdAPI(row.id)
     currentTenant.value = res.data
     viewDialogVisible.value = true
   } catch (error) {
@@ -185,7 +185,7 @@ const handleView = async (row: Tenant) => {
 const handleApprove = async (row: Tenant) => {
   try {
     await ElMessageBox.confirm(t('tenantMessages.approveConfirm', { name: row.name }), t('common.confirm'))
-    await approveTenantAPI(row.id!)
+    await approveTenantAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     await fetchList()
   } catch (error) {
@@ -196,7 +196,7 @@ const handleApprove = async (row: Tenant) => {
 const handleReject = async (row: Tenant) => {
   try {
     await ElMessageBox.confirm(t('tenantMessages.rejectConfirm', { name: row.name }), t('common.confirm'))
-    await rejectTenantAPI(row.id!)
+    await rejectTenantAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     await fetchList()
   } catch (error) {
@@ -207,7 +207,7 @@ const handleReject = async (row: Tenant) => {
 const handleDisable = async (row: Tenant) => {
   try {
     await ElMessageBox.confirm(t('tenantMessages.disableConfirm', { name: row.name }), t('common.confirm'))
-    await disableTenantAPI(row.id!)
+    await disableTenantAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     await fetchList()
   } catch (error) {
@@ -217,8 +217,8 @@ const handleDisable = async (row: Tenant) => {
 
 const handleShop = async (row: Tenant) => {
   try {
-    const res = await getShopByTenantAPI(row.id!)
-    currentShop.value = res.data || { tenantId: row.id, name: '', status: 'CLOSED', sortOrder: 0 } as TenantShop
+    const res = await getShopByTenantAPI(row.id)
+    currentShop.value = res.data ? { ...res.data, tenantId: res.data.tenantId ?? row.id } : { tenantId: row.id, name: '', status: 'CLOSED', sortOrder: 0 }
     shopDialogVisible.value = true
   } catch (error) {
     showOperationError(error)
@@ -226,9 +226,10 @@ const handleShop = async (row: Tenant) => {
 }
 
 const handleSaveShop = async () => {
-  if (!currentShop.value) return
+  const tenantId = currentShop.value?.tenantId
+  if (!currentShop.value || !tenantId) return
   try {
-    await updateShopAPI(currentShop.value.tenantId!, currentShop.value)
+    await updateShopAPI(tenantId, currentShop.value)
     ElMessage.success(t('message.operationSuccess'))
     shopDialogVisible.value = false
   } catch (error) {
