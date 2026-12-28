@@ -7,20 +7,22 @@ type PayMethod = 'wechat' | 'alipay' | 'stripe'
 
 interface PayMethodOption {
   id: PayMethod
-  name: string
+  labelKey: string
   icon: IconSymbolName
+  available: boolean
 }
 
 const PAY_METHODS: PayMethodOption[] = [
-  { id: 'wechat', name: '微信支付', icon: 'message.fill' },
-  { id: 'alipay', name: '支付宝', icon: 'wallet.pass' },
-  { id: 'stripe', name: '银行卡', icon: 'creditcard' },
+  { id: 'wechat', labelKey: 'orders.pay_type_wechat', icon: 'message.fill', available: false },
+  { id: 'alipay', labelKey: 'orders.pay_type_alipay', icon: 'wallet.pass', available: true },
+  { id: 'stripe', labelKey: 'orders.pay_type_stripe', icon: 'creditcard', available: true },
 ]
 
 interface PaymentSectionProps {
   selectedMethod: PayMethod
   colors: typeof Colors.light
   onSelectMethod: (method: PayMethod) => void
+  t: (key: string) => string
 }
 
 function SelectionIcon({
@@ -39,8 +41,8 @@ function SelectionIcon({
   )
 }
 
-function MethodLabel({ method, isSelected, colors }: {
-  method: PayMethodOption; isSelected: boolean; colors: typeof Colors.light
+function MethodLabel({ method, isSelected, colors, label, unavailableLabel }: {
+  method: PayMethodOption; isSelected: boolean; colors: typeof Colors.light; label: string; unavailableLabel: string
 }) {
   return (
     <View style={styles.methodLeft}>
@@ -49,39 +51,44 @@ function MethodLabel({ method, isSelected, colors }: {
         size={24}
         color={isSelected ? colors.primary : colors.fontColorBase}
       />
-      <Text style={[styles.methodName, { color: colors.fontColorDark }, isSelected && { color: colors.primary }]}>
-        {method.name}
-      </Text>
+      <View>
+        <Text style={[styles.methodName, { color: colors.fontColorDark }, isSelected && { color: colors.primary }]}>
+          {label}
+        </Text>
+        {!method.available && <Text style={[styles.methodUnavailable, { color: colors.fontColorDisabled }]}>{unavailableLabel}</Text>}
+      </View>
     </View>
   )
 }
 
-function PayMethodItem({ method, selectedMethod, colors, onSelectMethod }: {
+function PayMethodItem({ method, selectedMethod, colors, onSelectMethod, t }: {
   method: PayMethodOption
   selectedMethod: PayMethod
   colors: typeof Colors.light
   onSelectMethod: (method: PayMethod) => void
+  t: (key: string) => string
 }) {
   const isSelected = selectedMethod === method.id
   return (
     <TouchableOpacity
       style={[styles.methodItem, isSelected && { borderColor: colors.primary, borderWidth: 2 }]}
-      onPress={() => onSelectMethod(method.id)}
+      onPress={() => method.available && onSelectMethod(method.id)}
+      disabled={!method.available}
       accessibilityRole="radio"
-      accessibilityLabel={method.name}
-      accessibilityState={{ selected: isSelected }}
+      accessibilityLabel={method.available ? t(method.labelKey) : `${t(method.labelKey)}, ${t('orders.payment_method_unavailable')}`}
+      accessibilityState={{ selected: isSelected, disabled: !method.available }}
     >
-      <MethodLabel method={method} isSelected={isSelected} colors={colors} />
+      <MethodLabel method={method} isSelected={isSelected} colors={colors} label={t(method.labelKey)} unavailableLabel={t('orders.payment_method_unavailable')} />
       <SelectionIcon isSelected={isSelected} colors={colors} />
     </TouchableOpacity>
   )
 }
 
-export default function PaymentSection({ selectedMethod, colors, onSelectMethod }: PaymentSectionProps) {
+export default function PaymentSection({ selectedMethod, colors, onSelectMethod, t }: PaymentSectionProps) {
   return (
     <View style={[styles.section, { backgroundColor: colors.background }]}>
       <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>
-        支付方式
+        {t('orders.pay_type')}
       </Text>
       {PAY_METHODS.map((method) => (
         <PayMethodItem
@@ -90,6 +97,7 @@ export default function PaymentSection({ selectedMethod, colors, onSelectMethod 
           selectedMethod={selectedMethod}
           colors={colors}
           onSelectMethod={onSelectMethod}
+          t={t}
         />
       ))}
     </View>
@@ -125,5 +133,9 @@ const styles = {
   },
   methodName: {
     fontSize: 15,
+  },
+  methodUnavailable: {
+    fontSize: 12,
+    marginTop: 2,
   },
 }
