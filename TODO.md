@@ -195,6 +195,7 @@
 - 已修复（admin/i18n）：CRM leads 首次加载错误、ABC 库存分类加载错误及 BI 六类数据加载错误统一使用 `message.operationFailed`，不再向用户显示硬编码英文错误文案；ABC 分类加载失败新增用户提示。
 - 已重构（admin/user-action）：用户行为管理页统计、筛选、四类 Tab、表格列、状态/评分选项、删除确认及操作反馈全部接入中英文 i18n；列表/统计加载失败新增用户提示，删除确认关闭与取消分流；筛选选项改为 computed，语言切换时同步更新。
 - 已复核（client/a11y）：对 TODO 涉及的 29 个移动端页面/组件逐一扫描 TouchableOpacity 开标签，未发现缺少 `accessibilityRole`、`accessibilityLabel` 或明确 `accessible={false}` 的交互/遮罩元素；此静态扫描不替代读屏与设备验证。
+- 已继续复核（client/a11y）：追加扫描订单、商品、退款、个人资料和 Passkey 等 12 个共享组件，TouchableOpacity 与 TextInput 均已具备语义标签；生产错误边界的原生 Button 也已有 accessibilityLabel。静态检查不替代 VoiceOver/TalkBack 实机验证。
 - 已修复（admin/user-action）：用户行为页中英文文案、确认/成功/失败提示完成 i18n；列表和统计请求失败显示用户提示，删除取消与关闭均不误报。
 - 已修复（admin/responsive）：CRM、管理首页、现金、媒体、财务、支付、资产卡片/盘点、佣金、风控、AI 仓储、MES SCADA、售后、推荐、供应商绩效、库存预警、数字孪生和数据分析等 18 个页面的统计卡片/双栏内容增加 Element Plus xs/sm/md 断点，窄屏自动堆叠、平板双列、桌面恢复多列；用户行为分析页同步缩小移动端内边距并允许分页换行，实时数据分析页同步增加响应式列布局。未执行视口测试。
 - 已继续修复（admin/responsive）：用户、消息、供应商、SCADA 设备、MES 排程、ABC 库存分类、人力资源、直播、社交、角色资源分配、订单详情和申请详情页面的统计卡片/表单网格补充响应式断点，移动端改为堆叠布局；累计覆盖 30 个管理端页面，尚未进行真实视口/设备验收。
