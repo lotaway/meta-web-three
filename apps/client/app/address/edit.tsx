@@ -134,7 +134,7 @@ async function loadAddressById(
     const address = response.data?.find((item: MemberAddress) => item.id === addressId)
     if (address) applyAddressToForm(address, setters)
     else Alert.alert(t('common.error'), t('address.load_failed'))
-  } catch (error) {
+  } catch (error: unknown) {
     Alert.alert(t('common.error'), t('address.load_failed'))
   } finally {
     setInitialLoading(false)
@@ -157,7 +157,7 @@ async function saveAddress(values: AddressFormValues, addressId: number | null, 
       await addressApi.add({ memberAddress: addressData })
     }
     showSaveSuccess(t, router)
-  } catch (error) {
+  } catch (error: unknown) {
     Alert.alert(t('common.error'), t('address.save_failed'))
   } finally {
     setLoading(false)
