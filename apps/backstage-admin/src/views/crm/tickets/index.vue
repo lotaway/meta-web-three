@@ -60,7 +60,7 @@
             <el-button size="small" link @click="openAssign(row as CustomerServiceTicket)">{{ t('crm.ticket.assign') }}</el-button>
             <el-button v-if="row.status === 'OPEN' || row.status === 'ASSIGNED'" size="small" type="primary" link @click="handleStatusUpdate(row as CustomerServiceTicket, 'IN_PROGRESS')">{{ t('crm.ticket.start') }}</el-button>
             <el-button v-if="row.status === 'IN_PROGRESS'" size="small" type="success" link @click="openResolve(row as CustomerServiceTicket)">{{ t('crm.ticket.resolve') }}</el-button>
-            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id!)">
+            <el-popconfirm :title="t('common.confirm') + t('common.delete') + '?'" @confirm="handleDelete(row.id)">
               <template #reference>
                 <el-button size="small" type="danger" link>{{ t('common.delete') }}</el-button>
               </template>
@@ -295,7 +295,7 @@ const openAssign = (row: CustomerServiceTicket) => {
 const handleAssign = async () => {
   if (!assignTarget.value) return
   try {
-    await assignTicket(assignTarget.value.id!, assignTo.value)
+    await assignTicket(assignTarget.value.id, assignTo.value)
     ElMessage.success(t('crm.ticket.assignSuccess'))
     assignVisible.value = false
     fetchTickets()
@@ -307,7 +307,7 @@ const handleAssign = async () => {
 
 const handleStatusUpdate = async (row: CustomerServiceTicket, status: string) => {
   try {
-    await updateTicketStatus(row.id!, status)
+    await updateTicketStatus(row.id, status)
     ElMessage.success(t('crm.ticket.statusUpdateSuccess'))
     fetchTickets()
   } catch (e) {
@@ -325,7 +325,7 @@ const openResolve = (row: CustomerServiceTicket) => {
 const handleResolve = async () => {
   if (!resolveTarget.value) return
   try {
-    await updateTicketStatus(resolveTarget.value.id!, 'RESOLVED', resolutionText.value)
+    await updateTicketStatus(resolveTarget.value.id, 'RESOLVED', resolutionText.value)
     ElMessage.success(t('crm.ticket.resolveSuccess'))
     resolveVisible.value = false
     fetchTickets()
