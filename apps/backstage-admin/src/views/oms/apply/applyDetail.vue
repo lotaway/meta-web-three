@@ -49,7 +49,7 @@ const getCompanyAddressList = async () => {
   companyAddressList.value = res.data
   const defaultAddress = companyAddressList.value.find(item => item.receiveStatus === 1)
   if (defaultAddress) {
-    updateStatusParam.value.companyAddressId = defaultAddress.id!
+    updateStatusParam.value.companyAddressId = defaultAddress.id
   }
 }
 
@@ -226,7 +226,7 @@ const handleUpdateStatus = async (status: number) => {
             <el-col class="form-border font-small" style="height:52px"  :xs="24" :sm="18" :span="18">
               <el-select size="small" style="width:200px" :disabled="orderReturnApply.status !== 0"
                 v-model="updateStatusParam.companyAddressId">
-                <el-option v-for="address in companyAddressList" :key="address.id" :value="address.id!"
+                <el-option v-for="address in companyAddressList" :key="address.id" :value="address.id"
                   :label="address.addressName">
                 </el-option>
               </el-select>
