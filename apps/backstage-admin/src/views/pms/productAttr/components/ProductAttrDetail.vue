@@ -59,12 +59,12 @@ onMounted(async () => {
 })
 
 const productAttrFrom = ref<FormInstance>()
-const rules = reactive<FormRules<typeof productAttr>>({
+const rules = computed<FormRules>(() => ({
   name: [
-    { required: true, message: '请输入属性名称', trigger: 'blur' },
-    { min: 2, max: 140, message: '长度在 2 到 140 个字符', trigger: 'blur' }
+    { required: true, message: t('pms.productAttr.attributeNameRequired'), trigger: 'blur' },
+    { min: 2, max: 140, message: t('pms.productAttr.attributeNameLength'), trigger: 'blur' }
   ]
-})
+}))
 
 const resetProductAttr = () => {
   productAttr.value = Object.assign({}, defaultProductAttr)
