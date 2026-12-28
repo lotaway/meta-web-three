@@ -101,10 +101,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
   const createRoute = async (data: CreateProcessRouteRequest) => {
     loading.value = true
     try {
-      const result = await createProcessRouteAPI(data)
-      return result
-    } catch (error) {
-      throw error
+      return await createProcessRouteAPI(data)
     } finally {
       loading.value = false
     }
@@ -113,10 +110,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
   const updateRoute = async (id: number, data: UpdateProcessRouteRequest) => {
     loading.value = true
     try {
-      const result = await updateProcessRouteAPI(id, data)
-      return result
-    } catch (error) {
-      throw error
+      return await updateProcessRouteAPI(id, data)
     } finally {
       loading.value = false
     }
@@ -136,32 +130,11 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
     }
   }
 
-  const activateRoute = async (id: number) => {
-    try {
-      const result = await activateProcessRouteAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const activateRoute = (id: number) => activateProcessRouteAPI(id)
 
-  const archiveRoute = async (id: number) => {
-    try {
-      const result = await archiveProcessRouteAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const archiveRoute = (id: number) => archiveProcessRouteAPI(id)
 
-  const validateRoute = async (id: number) => {
-    try {
-      const result = await validateProcessRouteAPI(id)
-      return result
-    } catch (error) {
-      throw error
-    }
-  }
+  const validateRoute = (id: number) => validateProcessRouteAPI(id)
 
   const getFirstStep = async (id: number) => {
     try {
