@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Delete, {{ t('cartManagement.refresh') }}, ShoppingCart } from '@element-plus/icons-vue'
+import { Plus, Delete, Refresh, ShoppingCart } from '@element-plus/icons-vue'
 import {
   getCartListWithPromotionAPI,
   addCartItemAPI,
@@ -101,21 +101,20 @@ const handleSubmit = () => {
   submitCartItem()
 }
 
-const handleUpdateQuantity = (row: CartItem, quantity: number) => {
-  if (!row.id) return
-  if (quantity <= 0 || quantity === undefined) {
-    ElMessage.warning('Quantity must be greater than 0')
+const handleUpdateQuantity = async (row: CartItem, quantity?: number) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
+  if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0) {
+    ElMessage.warning(t('cartManagement.quantityPositive'))
     return
   }
-
-  updateCartQuantityAPI(row.id, quantity)
-    .then(() => {
-      ElMessage.success(t('message.operationSuccess'))
-      handleQuery()
-    })
-    .catch(() => {
-      ElMessage.error(t('message.operationFailed'))
-    })
+  try {
+    await updateCartQuantityAPI(row.id, quantity)
+    ElMessage.success(t('message.operationSuccess'))
+    await handleQuery()
+  } catch (error: unknown) {
+    console.error('Failed to update cart quantity:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 const deleteCartItems = async (ids: number[]) => {
@@ -182,7 +181,7 @@ const formatDate = (date?: string) => {
 }
 
 const getPromotionTypeLabel = (type?: string) => {
-  const option = promotionTypeOptions.find(o => o.value === type)
+  const option = promotionTypeOptions.value.find(o => o.value === type)
   return option ? option.label : '-'
 }
 
@@ -210,7 +209,7 @@ onMounted(() => {
           {{ t('cartManagement.clearCart') }}
         </el-button>
         <el-button :icon="Refresh" @click="handleRefresh">
-          Refresh
+          {{ t('cartManagement.refresh') }}
         </el-button>
       </div>
     </div>
@@ -304,7 +303,7 @@ onMounted(() => {
       <el-table-column  :label="t('cartManagement.actions')" width="120" fixed="right">
         <template #default="{ row }">
           <el-button type="danger" size="small" :icon="Delete" @click="handleDelete(row as CartItem)">
-            Delete
+            {{ t('cartManagement.delete') }}
           </el-button>
         </template>
       </el-table-column>
