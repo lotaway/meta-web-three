@@ -173,10 +173,14 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
 
     private int requireInteger(Map<String, Object> eventData, String field) {
         Object value = eventData.get(field);
-        if (!(value instanceof Number number) || number.intValue() <= 0) {
+        if (!(value instanceof Number number)) {
             throw new IllegalArgumentException("Production event field is missing or invalid: " + field);
         }
-        return number.intValue();
+        long quantity = number.longValue();
+        if (quantity <= 0 || quantity > Integer.MAX_VALUE || number.doubleValue() != quantity) {
+            throw new IllegalArgumentException("Production event field is missing or invalid: " + field);
+        }
+        return (int) quantity;
     }
 
     private String requireString(Map<String, Object> eventData, String field) {
