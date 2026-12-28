@@ -14,6 +14,8 @@ import {
   type TraceSource,
 } from '@/apis/traceability-mes'
 
+type TraceChainState = Omit<TraceChain, 'root'> & { root: TraceRecord | null }
+
 export function useTraceability() {
 const { t } = useI18n()
 
@@ -35,7 +37,7 @@ const filteredRecordList = computed(() => {
 })
 
 const chainQuery = ref({ traceCode: '' })
-const chainResult = ref<TraceChain>({ root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] })
+const chainResult = ref<TraceChainState>({ root: null, forwardPath: [], backwardPath: [] })
 const forwardList = ref<TraceRecord[]>([])
 const backwardList = ref<TraceRecord[]>([])
 const chainError = ref('')
@@ -173,7 +175,7 @@ async function handleChainQuery() {
   chainError.value = ''
   forwardList.value = []
   backwardList.value = []
-  chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
+  chainResult.value = { root: null, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
@@ -192,7 +194,7 @@ async function handleChainQuery() {
 async function handleForwardChain() {
   chainError.value = ''
   forwardList.value = []
-  chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
+  chainResult.value = { root: null, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
@@ -211,7 +213,7 @@ async function handleForwardChain() {
 async function handleBackwardChain() {
   chainError.value = ''
   backwardList.value = []
-  chainResult.value = { root: null as unknown as TraceRecord, forwardPath: [], backwardPath: [] }
+  chainResult.value = { root: null, forwardPath: [], backwardPath: [] }
   if (!chainQuery.value.traceCode) {
     chainError.value = t('mes.traceability.traceCodeRequired')
     return
