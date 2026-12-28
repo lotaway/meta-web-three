@@ -291,7 +291,7 @@ const deleteBrands = async (ids: number[]) => {
   }
 }
 
-const formatRecommendStatus = (status: number) =>
+const formatRecommendStatus = (status: number | undefined) =>
   status === 1 ? t('promotion.recommended') : t('promotion.notRecommended')
 
 onMounted(getList)
