@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 
-export function useCallbackRef<T extends (...args: any[]) => any>(callback: T): T {
+export function useCallbackRef<T extends (...args: never[]) => unknown>(callback: T): T {
   const callbackRef = useRef(callback)
   callbackRef.current = callback
 
@@ -12,7 +12,7 @@ export function useCallbackRef<T extends (...args: any[]) => any>(callback: T): 
   return memoizedCallback
 }
 
-export function useStableCallback<T extends (...args: any[]) => any>(callback: T): T {
+export function useStableCallback<T extends (...args: never[]) => unknown>(callback: T): T {
   const ref = useRef(callback)
   ref.current = callback
 
