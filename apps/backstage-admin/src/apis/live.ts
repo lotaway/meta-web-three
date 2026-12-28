@@ -3,7 +3,6 @@ import http from '@/utils/http'
 export interface LiveRoom {
   id?: number
   anchorId: number
-  anchorName?: string
   roomName: string
   coverImage?: string
   description?: string
@@ -11,7 +10,7 @@ export interface LiveRoom {
   viewerCount: number
   startTime?: string
   endTime?: string
-  createdAt?: string
+  createTime?: string
   updatedAt?: string
 }
 
