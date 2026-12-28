@@ -21,7 +21,8 @@ import { ReasonSelector } from '@/components/refund/ReasonSelector'
 import { ProofImageUploader } from '@/components/refund/ProofImageUploader'
 import { RefundHistoryList } from '@/components/refund/RefundHistoryList'
 import { apiClient } from '@/src/lib/api'
-import { normalizeOrderDetail, unwrapApiData } from '@/adapters/orderAdapter'
+import { normalizeOrderDetail, unwrapApiData, type OrderDetailViewModel } from '@/adapters/orderAdapter'
+import type { RefundHistoryItem } from '@/components/refund/RefundHistoryList'
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
@@ -29,9 +30,9 @@ type AppRouter = ReturnType<typeof useRouter>
 type OrderId = ReturnType<typeof useLocalSearchParams>['id']
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>
 type SetProofImages = React.Dispatch<React.SetStateAction<string[]>>
-type SetOrder = React.Dispatch<React.SetStateAction<any>>
+type SetOrder = React.Dispatch<React.SetStateAction<OrderDetailViewModel | null>>
 type SetAmount = React.Dispatch<React.SetStateAction<string>>
-type SetHistory = React.Dispatch<React.SetStateAction<any[]>>
+type SetHistory = React.Dispatch<React.SetStateAction<RefundHistoryItem[]>>
 
 function fetchRefundOrder(orderId: OrderId) {
   return apiClient.get<unknown>(`/mall-trade-service/order/${Number(orderId)}`)
@@ -55,11 +56,26 @@ async function loadOrderData(orderId: OrderId, setOrder: SetOrder, setRefundAmou
   }
 }
 
+function toRefundHistoryItem(value: unknown): RefundHistoryItem | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const item = value as Record<string, unknown>
+  const id = item.id
+  const createTime = item.createTime
+  const status = Number(item.status)
+  const refundAmount = item.refundAmount
+  if ((typeof id !== 'number' && typeof id !== 'string') || typeof createTime !== 'string' || !Number.isFinite(status)) return null
+  if (typeof refundAmount !== 'number' && typeof refundAmount !== 'string') return null
+  return { id, status, createTime, refundAmount }
+}
+
 async function loadHistoryData(orderId: OrderId, setRefundHistory: SetHistory): Promise<void> {
   if (!orderId) return
   try {
     const result = unwrapApiData(await apiClient.get<unknown>(`/mall-trade-service/returnApply/order/${orderId}`))
-    if (Array.isArray(result)) setRefundHistory(result)
+    const history = Array.isArray(result)
+      ? result.map(toRefundHistoryItem).filter((item): item is RefundHistoryItem => item !== null)
+      : []
+    setRefundHistory(history)
   } catch (error) {
     console.error('Failed to load refund history:', error)
     Alert.alert('Error', 'Failed to load the refund history.')
@@ -176,7 +192,7 @@ async function submitRefund(ctx: RefundSubmitContext): Promise<void> {
 }
 
 function useRefundState() {
-  const [order, setOrder] = useState<any>(null)
+  const [order, setOrder] = useState<OrderDetailViewModel | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [refundType, setRefundType] = useState(1)
@@ -184,7 +200,7 @@ function useRefundState() {
   const [selectedReason, setSelectedReason] = useState<number | null>(null)
   const [description, setDescription] = useState('')
   const [showHistory, setShowHistory] = useState(false)
-  const [refundHistory, setRefundHistory] = useState<any[]>([])
+  const [refundHistory, setRefundHistory] = useState<RefundHistoryItem[]>([])
   const [proofImages, setProofImages] = useState<string[]>([])
   return {
     order, setOrder, loading, setLoading, submitting, setSubmitting,
@@ -240,7 +256,7 @@ function useRefundController() {
 interface RefundViewProps {
   colors: AppColors
   t: Translate
-  order: any
+  order: OrderDetailViewModel | null
   loading: boolean
   submitting: boolean
   refundType: number
@@ -249,7 +265,7 @@ interface RefundViewProps {
   description: string
   proofImages: string[]
   showHistory: boolean
-  refundHistory: any[]
+  refundHistory: RefundHistoryItem[]
   onBack: () => void
   onOpenHistory: () => void
   onCloseHistory: () => void
