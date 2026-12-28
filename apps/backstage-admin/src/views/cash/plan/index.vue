@@ -1,4 +1,4 @@
-<script setup lang="ts"><script setup lang="ts">
+<script setup lang="ts">
 import { Search, Plus } from '@element-plus/icons-vue'
 import type { CashPlan } from '@/apis/cash'
 import { t } from '@/locales'
