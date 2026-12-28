@@ -20,9 +20,8 @@ class WechatPayModule : Module() {
             println("WechatPayModule init with appId: $appId")
         }
 
-        AsyncFunction("pay") { params: Map<String, Any> ->
-            // TODO: 实现支付逻辑
-            println("WechatPayModule pay: $params")
+        AsyncFunction("pay") { _: Map<String, Any> ->
+            throw IllegalStateException("WeChat Pay SDK is not integrated on Android")
         }
 
         Function("emitFinalConfirmEvent") { message: String ->
