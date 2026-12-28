@@ -135,6 +135,7 @@ async function loadAddressById(
     if (address) applyAddressToForm(address, setters)
     else Alert.alert(t('common.error'), t('address.load_failed'))
   } catch (error: unknown) {
+    console.error('Failed to load address:', error)
     Alert.alert(t('common.error'), t('address.load_failed'))
   } finally {
     setInitialLoading(false)
@@ -158,6 +159,7 @@ async function saveAddress(values: AddressFormValues, addressId: number | null, 
     }
     showSaveSuccess(t, router)
   } catch (error: unknown) {
+    console.error('Failed to save address:', error)
     Alert.alert(t('common.error'), t('address.save_failed'))
   } finally {
     setLoading(false)
