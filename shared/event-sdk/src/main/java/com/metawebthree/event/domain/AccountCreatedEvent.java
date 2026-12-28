@@ -14,7 +14,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class AccountCreatedEvent extends BaseEvent {
     private Long accountId;
-        private String accountNo;
-        private String accountName;
-        private String accountType;
+    private String accountNo;
+    private String accountName;
+    private String accountType;
 }
