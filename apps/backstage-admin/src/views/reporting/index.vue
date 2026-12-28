@@ -20,7 +20,7 @@
         <div v-loading="balanceLoading" class="report-content">
           <div v-if="balanceSheet" class="balance-sheet">
             <h3>{{ t('reporting.balanceSheet') }}</h3>
-            <p class="report-date">{{ t('reporting.reportDate') }} {{ balanceSheet.asOfDate }}</p>
+            <p class="report-date">{{ t('reporting.reportDate') }} {{ balanceSheet.reportDate }}</p>
             
             <el-row :gutter="20" class="summary-row">
               <el-col :xs="24" :sm="8" :span="8">
@@ -52,92 +52,28 @@
             <el-tabs v-model="balanceSubTab">
               <el-tab-pane :label="t('reporting.assets')" name="assets">
                 <el-table :data="balanceSheet.assets" border size="small">
-                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
-                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
-                  <el-table-column prop="currentAmount" :label="t('reporting.currentAmount')" width="150">
+                  <el-table-column prop="accountNo" :label="t('reporting.accountCode')" width="140" />
+                  <el-table-column prop="accountName" :label="t('reporting.accountName')" min-width="160" />
+                  <el-table-column prop="type" :label="t('reporting.accountType')" width="120" />
+                  <el-table-column prop="balance" :label="t('reporting.amount')" width="160">
                     <template #default="{ row }">
-                      {{ formatNumber(row.currentAmount) }}
+                      {{ formatNumber(row.balance) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="previousAmount" :label="t('reporting.previousAmount')" width="150">
-                    <template #default="{ row }">
-                      {{ formatNumber(row.previousAmount) }}
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="change" :label="t('reporting.changeAmount')" width="150">
-                    <template #default="{ row }">
-                      <span :class="row.change >= 0 ? 'positive' : 'negative'">
-                        {{ formatNumber(row.change) }}
-                      </span>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="changePercent" :label="t('reporting.changePercent')" width="120">
-                    <template #default="{ row }">
-                      <span :class="row.changePercent >= 0 ? 'positive' : 'negative'">
-                        {{ row.changePercent.toFixed(2) }}%
-                      </span>
-                    </template>
-                  </el-table-column>
+                  <el-table-column prop="status" :label="t('common.status')" width="110" />
                 </el-table>
               </el-tab-pane>
               <el-tab-pane :label="t('reporting.liabilities')" name="liabilities">
                 <el-table :data="balanceSheet.liabilities" border size="small">
-                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
-                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
-                  <el-table-column prop="currentAmount" :label="t('reporting.currentAmount')" width="150">
+                  <el-table-column prop="accountNo" :label="t('reporting.accountCode')" width="140" />
+                  <el-table-column prop="accountName" :label="t('reporting.accountName')" min-width="160" />
+                  <el-table-column prop="type" :label="t('reporting.accountType')" width="120" />
+                  <el-table-column prop="balance" :label="t('reporting.amount')" width="160">
                     <template #default="{ row }">
-                      {{ formatNumber(row.currentAmount) }}
+                      {{ formatNumber(row.balance) }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="previousAmount" :label="t('reporting.previousAmount')" width="150">
-                    <template #default="{ row }">
-                      {{ formatNumber(row.previousAmount) }}
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="change" :label="t('reporting.changeAmount')" width="150">
-                    <template #default="{ row }">
-                      <span :class="row.change >= 0 ? 'positive' : 'negative'">
-                        {{ formatNumber(row.change) }}
-                      </span>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="changePercent" :label="t('reporting.changePercent')" width="120">
-                    <template #default="{ row }">
-                      <span :class="row.changePercent >= 0 ? 'positive' : 'negative'">
-                        {{ row.changePercent.toFixed(2) }}%
-                      </span>
-                    </template>
-                  </el-table-column>
-                </el-table>
-              </el-tab-pane>
-              <el-tab-pane :label="t('reporting.equity')" name="equity">
-                <el-table :data="balanceSheet.equity" border size="small">
-                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
-                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
-                  <el-table-column prop="currentAmount" :label="t('reporting.currentAmount')" width="150">
-                    <template #default="{ row }">
-                      {{ formatNumber(row.currentAmount) }}
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="previousAmount" :label="t('reporting.previousAmount')" width="150">
-                    <template #default="{ row }">
-                      {{ formatNumber(row.previousAmount) }}
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="change" :label="t('reporting.changeAmount')" width="150">
-                    <template #default="{ row }">
-                      <span :class="row.change >= 0 ? 'positive' : 'negative'">
-                        {{ formatNumber(row.change) }}
-                      </span>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="changePercent" :label="t('reporting.changePercent')" width="120">
-                    <template #default="{ row }">
-                      <span :class="row.changePercent >= 0 ? 'positive' : 'negative'">
-                        {{ row.changePercent.toFixed(2) }}%
-                      </span>
-                    </template>
-                  </el-table-column>
+                  <el-table-column prop="status" :label="t('common.status')" width="110" />
                 </el-table>
               </el-tab-pane>
             </el-tabs>
@@ -172,7 +108,7 @@
             </p>
 
             <el-row :gutter="20" class="summary-row">
-              <el-col :xs="12" :sm="6" :span="6">
+              <el-col :xs="24" :sm="8" :span="8">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.operatingRevenue') }}</span>
@@ -180,23 +116,15 @@
                   </div>
                 </el-card>
               </el-col>
-              <el-col :xs="12" :sm="6" :span="6">
+              <el-col :xs="24" :sm="8" :span="8">
                 <el-card>
                   <div class="summary-item">
-                    <span class="label">{{ t('reporting.operatingCost') }}</span>
-                    <span class="value negative">{{ formatNumber(incomeStatement.totalCost) }}</span>
+                    <span class="label">{{ t('reporting.totalExpenses') }}</span>
+                    <span class="value negative">{{ formatNumber(incomeStatement.totalExpenses) }}</span>
                   </div>
                 </el-card>
               </el-col>
-              <el-col :xs="12" :sm="6" :span="6">
-                <el-card>
-                  <div class="summary-item">
-                    <span class="label">{{ t('reporting.grossProfit') }}</span>
-                    <span class="value">{{ formatNumber(incomeStatement.grossProfit) }}</span>
-                  </div>
-                </el-card>
-              </el-col>
-              <el-col :xs="12" :sm="6" :span="6">
+              <el-col :xs="24" :sm="8" :span="8">
                 <el-card>
                   <div class="summary-item">
                     <span class="label">{{ t('reporting.netProfit') }}</span>
@@ -208,49 +136,33 @@
 
             <el-tabs v-model="incomeSubTab">
               <el-tab-pane :label="t('reporting.revenue')" name="revenue">
-                <el-table :data="incomeStatement.revenue" border size="small">
-                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
-                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
-                  <el-table-column prop="amount" :label="t('reporting.amount')" width="150">
+                <el-table :data="incomeStatement.revenueSubjects" border size="small">
+                  <el-table-column prop="subjectCode" :label="t('reporting.accountCode')" width="140" />
+                  <el-table-column prop="subjectName" :label="t('reporting.accountName')" min-width="160" />
+                  <el-table-column prop="direction" :label="t('reporting.debitCreditDirection')" width="120">
                     <template #default="{ row }">
-                      {{ formatNumber(row.amount) }}
+                      {{ row.direction === 'DEBIT' ? t('reporting.debit') : t('reporting.credit') }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="proportion" :label="t('reporting.proportion')" width="120">
+                  <el-table-column prop="balance" :label="t('reporting.amount')" width="160">
                     <template #default="{ row }">
-                      {{ row.proportion.toFixed(2) }}%
-                    </template>
-                  </el-table-column>
-                </el-table>
-              </el-tab-pane>
-              <el-tab-pane :label="t('reporting.cost')" name="cost">
-                <el-table :data="incomeStatement.cost" border size="small">
-                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
-                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
-                  <el-table-column prop="amount" :label="t('reporting.amount')" width="150">
-                    <template #default="{ row }">
-                      {{ formatNumber(row.amount) }}
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="proportion" :label="t('reporting.proportion')" width="120">
-                    <template #default="{ row }">
-                      {{ row.proportion.toFixed(2) }}%
+                      {{ formatNumber(row.balance) }}
                     </template>
                   </el-table-column>
                 </el-table>
               </el-tab-pane>
               <el-tab-pane :label="t('reporting.expenses')" name="expenses">
-                <el-table :data="incomeStatement.expenses" border size="small">
-                  <el-table-column prop="code" :label="t('reporting.accountCode')" width="120" />
-                  <el-table-column prop="name" :label="t('reporting.accountName')" min-width="150" />
-                  <el-table-column prop="amount" :label="t('reporting.amount')" width="150">
+                <el-table :data="incomeStatement.expenseSubjects" border size="small">
+                  <el-table-column prop="subjectCode" :label="t('reporting.accountCode')" width="140" />
+                  <el-table-column prop="subjectName" :label="t('reporting.accountName')" min-width="160" />
+                  <el-table-column prop="direction" :label="t('reporting.debitCreditDirection')" width="120">
                     <template #default="{ row }">
-                      {{ formatNumber(row.amount) }}
+                      {{ row.direction === 'DEBIT' ? t('reporting.debit') : t('reporting.credit') }}
                     </template>
                   </el-table-column>
-                  <el-table-column prop="proportion" :label="t('reporting.proportion')" width="120">
+                  <el-table-column prop="balance" :label="t('reporting.amount')" width="160">
                     <template #default="{ row }">
-                      {{ row.proportion.toFixed(2) }}%
+                      {{ formatNumber(row.balance) }}
                     </template>
                   </el-table-column>
                 </el-table>
@@ -276,7 +188,7 @@
         <div v-loading="trialLoading" class="report-content">
           <div v-if="trialBalance" class="trial-balance">
             <h3>{{ t('reporting.trialBalance') }}</h3>
-            <p class="report-date">{{ t('reporting.reportDate') }} {{ trialBalance.asOfDate }}</p>
+            <p class="report-date">{{ t('reporting.reportDate') }} {{ trialBalance.reportDate }}</p>
 
             <el-alert
               :type="trialBalance.isBalanced ? 'success' : 'error'"
@@ -287,26 +199,22 @@
               style="margin-bottom: 20px"
             />
 
-            <el-table :data="trialBalance.accounts" border size="small" max-height="500">
-              <el-table-column prop="subjectCode" :label="t('reporting.accountCode')" width="120" />
-              <el-table-column prop="subjectName" :label="t('reporting.accountName')" min-width="150" />
-              <el-table-column prop="debitBalance" :label="t('reporting.debitBalance')" width="150" align="right">
+            <el-table :data="trialBalance.subjects" border size="small" max-height="500">
+              <el-table-column prop="subjectCode" :label="t('reporting.accountCode')" width="140" />
+              <el-table-column prop="subjectName" :label="t('reporting.accountName')" min-width="160" />
+              <el-table-column prop="direction" :label="t('reporting.debitCreditDirection')" width="120">
                 <template #default="{ row }">
-                  {{ row.debitBalance > 0 ? formatNumber(row.debitBalance) : '-' }}
-                </template>
-              </el-table-column>
-              <el-table-column prop="creditBalance" :label="t('reporting.creditBalance')" width="150" align="right">
-                <template #default="{ row }">
-                  {{ row.creditBalance > 0 ? formatNumber(row.creditBalance) : '-' }}
-                </template>
-              </el-table-column>
-              <el-table-column prop="debitCredit" :label="t('reporting.debitCreditDirection')" width="100" align="center">
-                <template #default="{ row }">
-                  <el-tag :type="row.debitCredit === 'DEBIT' ? 'warning' : 'success'" size="small">
-                    {{ row.debitCredit === 'DEBIT' ? t('reporting.debit') : t('reporting.credit') }}
+                  <el-tag :type="row.direction === 'DEBIT' ? 'warning' : 'success'" size="small">
+                    {{ row.direction === 'DEBIT' ? t('reporting.debit') : t('reporting.credit') }}
                   </el-tag>
                 </template>
               </el-table-column>
+              <el-table-column prop="balance" :label="t('reporting.amount')" width="160" align="right">
+                <template #default="{ row }">
+                  {{ formatNumber(row.balance) }}
+                </template>
+              </el-table-column>
+              <el-table-column prop="status" :label="t('common.status')" width="110" />
             </el-table>
           </div>
           <el-empty v-else :description="t('reporting.selectDateToQuery')" />
