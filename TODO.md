@@ -182,6 +182,8 @@
 
 - [ ] 清理两个客户端里的代码原则违规项。
 - 已修复（admin/live）：直播间、主播、直播订单、直播商品和直播评论页面统一按 `CommonResult<T>` 读取响应；分页列表从 `response.data.data/total` 取值，房间详情从 `response.data` 取值，移除 5 处 `as any` 响应断言，并将直播间/主播列表 loading 状态收敛到 `finally`。本轮仅做静态代码修改，未执行构建或测试。
+- 已修复（admin/social-commerce）：拼团活动、分享奖励、分销关系、社群和拼团订单 5 个列表均按 API 的 `CommonResult<{ data, total }>` 结构读取 `response.data.data/total`，移除 10 处 `as any`；5 个列表的 loading 复位统一移至 `finally`。
+- 已修复（admin/after-sale）：售后分页列表按 API 声明的 `CommonResult<{ data, total, pageNum, pageSize }>` 读取 `response.data.data/total`，移除不必要的 `as any`，并将 loading 复位移至 `finally`。
   - 已重构（client）：品牌关注页 controller 拆分为加载 Hook 与动作 Hook，函数长度限制通过静态扫描。
   - 已重构（client）：拆分物流分享/拨号动作、Passkey 页面 controller、扫码事件 handlers、优惠券加载 Hook、浏览历史加载/清理/动作 Hook、收藏加载/动作 Hook；注册密码字段组件压缩到 20 行以内。以上 7 个文件静态扫描均无超过 20 行的函数，且小于 500 行。
   - 已重构（client）：拆分 checkout action/context 构建与初始化/聚焦刷新 Hook，缩短 checkout screen 和 review payload builder；扫描 `checkout.controller.ts`、`checkout.tsx`、`orders/[id]/review.tsx` 后，函数均不超过 20 行，文件均小于 500 行。
