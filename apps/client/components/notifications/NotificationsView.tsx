@@ -206,7 +206,7 @@ function NotificationItemView({ item, colors, onPress, onLongPress, t, locale }:
         <IconSymbol name={getNotificationIcon(item.icon, item.type)} size={24} color={typeColor} />
       </View>
       <NotificationContent item={item} colors={colors} t={t} locale={locale} />
-      {!!item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.notificationImage} accessibilityLabel={item.title} />}
+      {!!item.imageUrl && <Image accessible={false} source={{ uri: item.imageUrl }} style={styles.notificationImage} />}
     </TouchableOpacity>
   )
 }
