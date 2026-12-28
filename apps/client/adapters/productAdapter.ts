@@ -26,9 +26,11 @@ export interface ProductListItemVM {
   subTitle?: string;
 }
 
-export function toProductDetailVM(dto: ProductDetailDTO): ProductDetailVM {
+export function toProductDetailVM(dto: ProductDetailDTO): ProductDetailVM | null {
+  const id = dto.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return null
   return {
-    id: dto.id ?? 0,
+    id,
     skuId: dto.goodsEntityId ?? 0,
     name: dto.goodsName ?? '',
     pic: dto.imageUrl ?? '',
@@ -42,12 +44,3 @@ export function toProductDetailVM(dto: ProductDetailDTO): ProductDetailVM {
   };
 }
 
-export function toProductListItemVM(dto: ProductDTO): ProductListItemVM {
-  return {
-    id: dto.id ?? 0,
-    name: dto.name ?? '',
-    pic: dto.imageUrl ?? '',
-    price: parseFloat(dto.price ?? '0'),
-    subTitle: undefined,
-  };
-}
