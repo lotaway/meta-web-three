@@ -306,7 +306,7 @@ function SubmitBar({ colors, submitting, onSubmit }: Pick<ReviewViewProps, 'colo
   const { t } = useTranslation()
   return (
     <View style={[styles.footer, { backgroundColor: colors.background, borderTopColor: colors.border }]}>
-      <TouchableOpacity accessibilityRole="button"
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("orders.review_submit")} accessibilityState={{ disabled: submitting, busy: submitting }}
         style={[styles.submitBtn, { backgroundColor: submitting ? colors.fontColorDisabled : colors.primary }]}
         onPress={onSubmit}
         disabled={submitting}
