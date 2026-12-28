@@ -205,7 +205,7 @@ function BrandProductCard({ product, colors, navigateToProduct }: { product: Pro
   const { width } = useWindowDimensions();
   const cardWidth = (width - 36) / 2;
   return (
-    <TouchableOpacity accessibilityRole="button" style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id)} activeOpacity={0.7}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("brand.product_accessibility", { name: product.name, price: product.price })} style={[styles.productCard, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => navigateToProduct(product.id)} activeOpacity={0.7}>
       <Image source={{ uri: product.imageUrl || 'https://via.placeholder.com/200' }} style={[styles.productImage, { width: cardWidth, height: cardWidth }]} resizeMode="cover" />
       <Text style={[styles.productName, { color: colors.text }]} numberOfLines={2}>{product.name}</Text>
       <Text style={styles.productPrice}>¥{product.price}</Text>
