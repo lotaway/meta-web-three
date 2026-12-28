@@ -2,6 +2,8 @@ package com.metawebthree.digitaltwin.application.command;
 
 import com.metawebthree.digitaltwin.application.query.DigitalTwinQueryService;
 import com.metawebthree.digitaltwin.domain.entity.Device;
+import com.metawebthree.digitaltwin.domain.entity.ProductionLine;
+import com.metawebthree.digitaltwin.domain.entity.Workshop;
 import com.metawebthree.digitaltwin.domain.entity.Alert;
 import com.metawebthree.digitaltwin.domain.service.DigitalTwinDomainService;
 import com.metawebthree.digitaltwin.infrastructure.event.DigitalTwinEventPayload;
