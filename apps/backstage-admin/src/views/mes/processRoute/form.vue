@@ -27,7 +27,7 @@
               <el-input v-model="form.productCode" :placeholder="t('mes.processRoute.productCodePlaceholder')" />
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="isEdit">
+          <el-col :xs="24" :sm="12" :span="12" v-if="isEdit">
             <el-form-item :label="t('mes.processRoute.version')">
               <el-input :value="form.version" disabled />
             </el-form-item>
