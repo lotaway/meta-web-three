@@ -44,9 +44,10 @@ public class MqttCommandAckIngestService {
     }
 
     private void handleMessage(String topic, String payload) {
+        CommandAcknowledgement acknowledgement;
+        boolean success;
         try {
-            CommandAcknowledgement acknowledgement =
-                objectMapper.readValue(payload, CommandAcknowledgement.class);
+            acknowledgement = objectMapper.readValue(payload, CommandAcknowledgement.class);
             if (acknowledgement == null || acknowledgement.protocolVersion() != 1
                 || acknowledgement.commandCode() == null || acknowledgement.commandCode().isBlank()
                 || acknowledgement.equipmentCode() == null || acknowledgement.equipmentCode().isBlank()
@@ -57,11 +58,17 @@ public class MqttCommandAckIngestService {
             if (!topicEquipmentCode.equals(acknowledgement.equipmentCode())) {
                 throw new SecurityException("MQTT acknowledgement equipment does not match its topic");
             }
-            boolean success = switch (acknowledgement.status().toUpperCase(Locale.ROOT)) {
+            success = switch (acknowledgement.status().toUpperCase(Locale.ROOT)) {
                 case "EXECUTED" -> true;
                 case "FAILED" -> false;
                 default -> throw new IllegalArgumentException("Unsupported command acknowledgement status");
             };
+        } catch (JsonProcessingException | IllegalArgumentException | SecurityException e) {
+            log.error("Rejected invalid MQTT command acknowledgement from {}", topic, e);
+            return;
+        }
+
+        try {
             boolean updated = scadaDomainService.processCommandResponse(
                 acknowledgement.commandCode(),
                 acknowledgement.equipmentCode(),
@@ -73,8 +80,8 @@ public class MqttCommandAckIngestService {
             } else {
                 log.debug("Ignored duplicate or unknown command acknowledgement {}", acknowledgement.commandCode());
             }
-        } catch (JsonProcessingException | IllegalArgumentException | SecurityException | IllegalStateException e) {
-            log.error("Rejected MQTT command acknowledgement from {}", topic, e);
+        } catch (SecurityException | CommandAcknowledgementConflictException e) {
+            log.error("Rejected conflicting MQTT command acknowledgement from {}", topic, e);
         }
     }
 
