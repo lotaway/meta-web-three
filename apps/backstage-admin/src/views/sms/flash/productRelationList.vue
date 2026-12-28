@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getFlashProductRelationListAPI, flashProductRelationCreateAPI, flashProductRelationDeleteByIdAPI, flashProductRelationUpdateByIdAPI } from '@/apis/flashProductRelation'
@@ -342,13 +342,13 @@ const getDialogList = async () => {
       </el-input>
       <el-table v-loading="dialogListLoading" :data="dialogData.list" @selection-change="handleDialogSelectionChange" border>
         <el-table-column type="selection" width="60" align="center"></el-table-column>
-        <el-table-column label="商品名称" align="center">
+        <el-table-column  :label="t('promotion.productName')" align="center">
           <template #default="scope">{{ scope.row.name }}</template>
         </el-table-column>
-        <el-table-column label="货号" width="160" align="center">
+        <el-table-column  :label="t('promotion.productCode')" width="160" align="center">
           <template #default="scope">NO.{{ scope.row.productSn }}</template>
         </el-table-column>
-        <el-table-column label="价格" width="120" align="center">
+        <el-table-column  :label="t('promotion.productPrice')" width="120" align="center">
           <template #default="scope">￥{{ scope.row.price }}</template>
         </el-table-column>
       </el-table>
