@@ -344,6 +344,7 @@ function DefaultSwitch({ colors, isDefault, setIsDefault, t }: EditViewProps) {
     <View style={[styles.defaultRow, { borderColor: colors.border }]}>
       <Text style={[styles.defaultLabel, { color: colors.text }]}>{t('address.set_default')}</Text>
       <Switch
+        accessibilityLabel={t('address.set_default')}
         value={isDefault}
         onValueChange={setIsDefault}
         trackColor={{ false: colors.border, true: colors.primary + '60' }}
