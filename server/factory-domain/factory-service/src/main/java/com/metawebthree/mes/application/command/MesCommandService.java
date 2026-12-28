@@ -1,5 +1,6 @@
 package com.metawebthree.mes.application.command;
 
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.metawebthree.mes.domain.model.OutboxEventDO;
 import com.metawebthree.mes.domain.service.MesDomainService;
 import com.metawebthree.mes.infrastructure.event.MesEventPublisher;
@@ -16,14 +17,14 @@ import java.util.UUID;
 public class MesCommandService {
 
     private final MesDomainService domainService;
-    private final MesEventPublisher eventPublisher;
+    private final MesEventPublisher eventPayloadFactory;
     private final OutboxEventMapper outboxEventMapper;
 
     public MesCommandService(MesDomainService domainService,
-                             MesEventPublisher eventPublisher,
+                             MesEventPublisher eventPayloadFactory,
                              OutboxEventMapper outboxEventMapper) {
         this.domainService = domainService;
-        this.eventPublisher = eventPublisher;
+        this.eventPayloadFactory = eventPayloadFactory;
         this.outboxEventMapper = outboxEventMapper;
     }
 
@@ -32,103 +33,62 @@ public class MesCommandService {
                                 Integer quantity, String workshopId, String processRouteId) {
         var workOrder = domainService.createWorkOrder(
             workOrderNo, productCode, productName, quantity, workshopId, processRouteId);
-
-        // Persist event to outbox atomically with the domain change
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(workOrder.getId())
-                .eventId(eventId)
-                .aggregateType("WORK_ORDER")
-                .aggregateId(String.valueOf(workOrder.getId()))
-                .eventType("WORK_ORDER_CREATED")
-                .topic("work.order.created")
-                .eventKey(workOrderNo)
-                .payload("") // Serialization handled by relay
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishWorkOrderCreated(workOrder.getId(), workOrderNo, eventId);
-        log.info("WorkOrderCreated event persisted to outbox: eventId={}, workOrderId={}", eventId, workOrder.getId());
+        saveOutboxEvent(
+            "WORK_ORDER",
+            workOrder.getId(),
+            "WORK_ORDER_CREATED",
+            "work.order.created",
+            workOrderNo,
+            eventId,
+            eventPayloadFactory.serializeWorkOrderCreated(workOrder.getId(), workOrderNo, eventId)
+        );
         return workOrder.getId();
     }
 
     @Transactional
     public void releaseWorkOrder(Long workOrderId) {
         domainService.releaseWorkOrder(workOrderId);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(workOrderId)
-                .eventId(eventId)
-                .aggregateType("WORK_ORDER")
-                .aggregateId(String.valueOf(workOrderId))
-                .eventType("WORK_ORDER_RELEASED")
-                .topic("work.order.released")
-                .eventKey(String.valueOf(workOrderId))
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishWorkOrderReleased(workOrderId, eventId);
-        log.info("WorkOrderReleased event persisted to outbox: eventId={}, workOrderId={}", eventId, workOrderId);
+        saveOutboxEvent(
+            "WORK_ORDER",
+            workOrderId,
+            "WORK_ORDER_RELEASED",
+            "work.order.released",
+            String.valueOf(workOrderId),
+            eventId,
+            eventPayloadFactory.serializeWorkOrderReleased(workOrderId, eventId)
+        );
     }
 
     @Transactional
     public void startWorkOrder(Long workOrderId) {
         domainService.startWorkOrder(workOrderId);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(workOrderId)
-                .eventId(eventId)
-                .aggregateType("WORK_ORDER")
-                .aggregateId(String.valueOf(workOrderId))
-                .eventType("WORK_ORDER_STARTED")
-                .topic("work.order.started")
-                .eventKey(String.valueOf(workOrderId))
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishWorkOrderStarted(workOrderId, eventId);
-        log.info("WorkOrderStarted event persisted to outbox: eventId={}, workOrderId={}", eventId, workOrderId);
+        saveOutboxEvent(
+            "WORK_ORDER",
+            workOrderId,
+            "WORK_ORDER_STARTED",
+            "work.order.started",
+            String.valueOf(workOrderId),
+            eventId,
+            eventPayloadFactory.serializeWorkOrderStarted(workOrderId, eventId)
+        );
     }
 
     @Transactional
     public void completeWorkOrder(Long workOrderId) {
         domainService.completeWorkOrder(workOrderId);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(workOrderId)
-                .eventId(eventId)
-                .aggregateType("WORK_ORDER")
-                .aggregateId(String.valueOf(workOrderId))
-                .eventType("WORK_ORDER_COMPLETED")
-                .topic("work.order.completed")
-                .eventKey(String.valueOf(workOrderId))
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishWorkOrderCompleted(workOrderId, eventId);
-        log.info("WorkOrderCompleted event persisted to outbox: eventId={}, workOrderId={}", eventId, workOrderId);
+        saveOutboxEvent(
+            "WORK_ORDER",
+            workOrderId,
+            "WORK_ORDER_COMPLETED",
+            "work.order.completed",
+            String.valueOf(workOrderId),
+            eventId,
+            eventPayloadFactory.serializeWorkOrderCompleted(workOrderId, eventId)
+        );
     }
 
     @Transactional
@@ -136,125 +96,99 @@ public class MesCommandService {
                            String processCode, Integer quantity, String operatorId) {
         var task = domainService.createTask(
             taskNo, workOrderId, workstationId, processCode, quantity, operatorId);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(task.getId())
-                .eventId(eventId)
-                .aggregateType("TASK")
-                .aggregateId(String.valueOf(task.getId()))
-                .eventType("TASK_CREATED")
-                .topic("task.created")
-                .eventKey(taskNo)
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishTaskCreated(task.getId(), taskNo, eventId);
-        log.info("TaskCreated event persisted to outbox: eventId={}, taskId={}", eventId, task.getId());
+        saveOutboxEvent(
+            "TASK",
+            task.getId(),
+            "TASK_CREATED",
+            "task.created",
+            taskNo,
+            eventId,
+            eventPayloadFactory.serializeTaskCreated(task.getId(), taskNo, eventId)
+        );
     }
 
     @Transactional
     public void startTask(Long taskId) {
         domainService.startTask(taskId);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(taskId)
-                .eventId(eventId)
-                .aggregateType("TASK")
-                .aggregateId(String.valueOf(taskId))
-                .eventType("TASK_STARTED")
-                .topic("task.started")
-                .eventKey(String.valueOf(taskId))
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishTaskStarted(taskId, eventId);
-        log.info("TaskStarted event persisted to outbox: eventId={}, taskId={}", eventId, taskId);
+        saveOutboxEvent(
+            "TASK",
+            taskId,
+            "TASK_STARTED",
+            "task.started",
+            String.valueOf(taskId),
+            eventId,
+            eventPayloadFactory.serializeTaskStarted(taskId, eventId)
+        );
     }
 
     @Transactional
     public void completeTask(Long taskId, Integer qualified, Integer defective) {
         domainService.completeTask(taskId, qualified, defective);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(taskId)
-                .eventId(eventId)
-                .aggregateType("TASK")
-                .aggregateId(String.valueOf(taskId))
-                .eventType("TASK_COMPLETED")
-                .topic("task.completed")
-                .eventKey(String.valueOf(taskId))
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishTaskCompleted(taskId, qualified, defective, eventId);
-        log.info("TaskCompleted event persisted to outbox: eventId={}, taskId={}", eventId, taskId);
+        saveOutboxEvent(
+            "TASK",
+            taskId,
+            "TASK_COMPLETED",
+            "task.completed",
+            String.valueOf(taskId),
+            eventId,
+            eventPayloadFactory.serializeTaskCompleted(taskId, qualified, defective, eventId)
+        );
     }
 
     @Transactional
     public void reportEquipmentBreakdown(Long equipmentId) {
         domainService.reportEquipmentBreakdown(equipmentId);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(equipmentId)
-                .eventId(eventId)
-                .aggregateType("EQUIPMENT")
-                .aggregateId(String.valueOf(equipmentId))
-                .eventType("EQUIPMENT_BREAKDOWN")
-                .topic("equipment.breakdown")
-                .eventKey(String.valueOf(equipmentId))
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
-
-        eventPublisher.publishEquipmentBreakdown(equipmentId, eventId);
-        log.info("EquipmentBreakdown event persisted to outbox: eventId={}, equipmentId={}", eventId, equipmentId);
+        saveOutboxEvent(
+            "EQUIPMENT",
+            equipmentId,
+            "EQUIPMENT_BREAKDOWN",
+            "equipment.breakdown",
+            String.valueOf(equipmentId),
+            eventId,
+            eventPayloadFactory.serializeEquipmentBreakdown(equipmentId, eventId)
+        );
     }
 
     @Transactional
     public void repairEquipment(Long equipmentId) {
         domainService.repairEquipment(equipmentId);
-
         String eventId = UUID.randomUUID().toString();
-        OutboxEventDO outbox = OutboxEventDO.builder()
-                .id(equipmentId)
-                .eventId(eventId)
-                .aggregateType("EQUIPMENT")
-                .aggregateId(String.valueOf(equipmentId))
-                .eventType("EQUIPMENT_REPAIRED")
-                .topic("equipment.repaired")
-                .eventKey(String.valueOf(equipmentId))
-                .payload("")
-                .status(OutboxEventDO.STATUS_PENDING)
-                .attempts(0)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-        outboxEventMapper.insert(outbox);
+        saveOutboxEvent(
+            "EQUIPMENT",
+            equipmentId,
+            "EQUIPMENT_REPAIRED",
+            "equipment.repaired",
+            String.valueOf(equipmentId),
+            eventId,
+            eventPayloadFactory.serializeEquipmentRepaired(equipmentId, eventId)
+        );
+    }
 
-        eventPublisher.publishEquipmentRepaired(equipmentId, eventId);
-        log.info("EquipmentRepaired event persisted to outbox: eventId={}, equipmentId={}", eventId, equipmentId);
+    private void saveOutboxEvent(String aggregateType, Long aggregateId, String eventType,
+                                 String topic, String eventKey, String eventId, String payload) {
+        LocalDateTime now = LocalDateTime.now();
+        OutboxEventDO outbox = OutboxEventDO.builder()
+            .id(IdWorker.getId())
+            .eventId(eventId)
+            .aggregateType(aggregateType)
+            .aggregateId(String.valueOf(aggregateId))
+            .eventType(eventType)
+            .topic(topic)
+            .eventKey(eventKey)
+            .payload(payload)
+            .status(OutboxEventDO.STATUS_PENDING)
+            .attempts(0)
+            .createdAt(now)
+            .updatedAt(now)
+            .build();
+        if (outboxEventMapper.insert(outbox) != 1) {
+            throw new IllegalStateException("Failed to persist MES outbox event: " + eventId);
+        }
+        log.info("MES outbox event persisted: eventId={}, eventType={}, aggregateId={}",
+            eventId, eventType, aggregateId);
     }
 }
