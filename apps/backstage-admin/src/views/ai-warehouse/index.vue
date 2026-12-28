@@ -8,7 +8,8 @@ import {
   listAIWarehouseRequestsAPI,
   getLocationRecommendationAPI, getDemandForecastAPI,
   getRestockSuggestionAPI, detectAnomaliesAPI,
-  type AICapability, type AIWarehouseRequest,
+  type AICapability, type AIWarehouseRequest, type LocationRecommendation,
+  type DemandForecast, type RestockSuggestion, type WarehouseAnomaly,
 } from '@/apis/ai-warehouse'
 import { useI18n } from 'vue-i18n'
 
@@ -19,12 +20,12 @@ const loading = ref(false)
 
 const capabilities = ref<AICapability[]>([])
 const loadCapabilities = async () => {
-  try { const res = await listAICapabilitiesAPI(); capabilities.value = (res.data as any) || [] } catch (e: any) { console.error('[loadCapabilities]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await listAICapabilitiesAPI(); capabilities.value = res.data ?? [] } catch (error: unknown) { console.error('[loadCapabilities]', error); ElMessage.error(t('common.loadFailed')) }
 }
 
 const toggleCap = async (cap: AICapability) => {
   try {
-    await enableAICapabilityAPI((cap as any).capabilityId || cap.id, !cap.enabled)
+    await enableAICapabilityAPI(cap.id, !cap.enabled)
     cap.enabled = !cap.enabled
     ElMessage.success(cap.enabled ? 'Enabled' : 'Disabled')
   } catch (_) { ElMessage.error('Failed to toggle') }
@@ -34,28 +35,28 @@ const requests = ref<AIWarehouseRequest[]>([])
 const loadRequests = async () => {
   try {
     const res = await listAIWarehouseRequestsAPI({ pageNum: 1, pageSize: 50 })
-    requests.value = (res.data as any)?.list || []
-  } catch (e: any) { console.error('[loadRequests]', e); ElMessage.error(t('common.loadFailed')) }
+    requests.value = res.data?.list ?? []
+  } catch (error: unknown) { console.error('[loadRequests]', error); ElMessage.error(t('common.loadFailed')) }
 }
 
-const locResult = ref<any[]>([])
+const locResult = ref<LocationRecommendation[]>([])
 const loadLocRec = async () => {
-  try { const res = await getLocationRecommendationAPI(1, {}); locResult.value = (res.data as any)?.recommendations || [] } catch (e: any) { console.error('[loadLocRec]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getLocationRecommendationAPI(1, {}); locResult.value = res.data?.recommendations ?? [] } catch (error: unknown) { console.error('[loadLocRec]', error); ElMessage.error(t('common.loadFailed')) }
 }
 
-const forecastResult = ref<any[]>([])
+const forecastResult = ref<DemandForecast[]>([])
 const loadForecast = async () => {
-  try { const res = await getDemandForecastAPI(1, {}); forecastResult.value = (res.data as any)?.forecasts || [] } catch (e: any) { console.error('[loadForecast]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getDemandForecastAPI(1, {}); forecastResult.value = res.data?.forecasts ?? [] } catch (error: unknown) { console.error('[loadForecast]', error); ElMessage.error(t('common.loadFailed')) }
 }
 
-const restockResult = ref<any[]>([])
+const restockResult = ref<RestockSuggestion[]>([])
 const loadRestock = async () => {
-  try { const res = await getRestockSuggestionAPI(1, {}); restockResult.value = (res.data as any)?.suggestions || [] } catch (e: any) { console.error('[loadRestock]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await getRestockSuggestionAPI(1, {}); restockResult.value = res.data?.suggestions ?? [] } catch (error: unknown) { console.error('[loadRestock]', error); ElMessage.error(t('common.loadFailed')) }
 }
 
-const anomalyResult = ref<any[]>([])
+const anomalyResult = ref<WarehouseAnomaly[]>([])
 const loadAnomalies = async () => {
-  try { const res = await detectAnomaliesAPI(1, {}); anomalyResult.value = (res.data as any)?.anomalies || [] } catch (e: any) { console.error('[loadAnomalies]', e); ElMessage.error(t('common.loadFailed')) }
+  try { const res = await detectAnomaliesAPI(1, {}); anomalyResult.value = res.data?.anomalies ?? [] } catch (error: unknown) { console.error('[loadAnomalies]', error); ElMessage.error(t('common.loadFailed')) }
 }
 
 const refreshAll = () => {
