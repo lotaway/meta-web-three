@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import { getHomeRecommendSubjectListAPI, homeRecommendSubjectUpdateRecommendStatusAPI, homeRecommendSubjectDeleteByIdsAPI, homeRecommendSubjectCreateAPI, homeRecommendSubjectUpdateSortAPI } from '@/apis/homeSubject'
@@ -17,43 +17,57 @@ const listQuery = ref<HomeSubjectQueryParam>({
 })
 const recommendOptions = ref([
   {
-    label: '未推荐',
+    label: t('promotion.notRecommended'),
     value: 0
   },
   {
-    label: '推荐中',
+    label: t('promotion.recommended'),
     value: 1
   }
 ])
 const list = ref<SmsHomeRecommendSubject[]>([])
 const total = ref(0)
 const listLoading = ref(false)
+let disposed = false
+let listRequestId = 0
+let dialogRequestId = 0
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...listQuery.value }
   listLoading.value = true
-  const res = await getHomeRecommendSubjectListAPI(listQuery.value)
-  listLoading.value = false
-  list.value = res.data.list
-  total.value = res.data.total
+  try {
+    const res = await getHomeRecommendSubjectListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      list.value = res.data.list
+      total.value = res.data.total
+      multipleSelection.value = []
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load home recommended subjects:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
+  }
 }
 
 onMounted(() => {
   getList()
 })
 
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  dialogRequestId += 1
+})
+
 const multipleSelection = ref<SmsHomeRecommendSubject[]>([])
 const operates = ref([
-  {
-    label: "设为推荐",
-    value: 0
-  },
-  {
-    label: "取消推荐",
-    value: 1
-  },
-  {
-    label: "删除",
-    value: 2
-  }
+  { label: t('promotion.setRecommended'), value: 0 },
+  { label: t('promotion.cancelRecommendation'), value: 1 },
+  { label: t('common.delete'), value: 2 }
 ])
 const operateType = ref()
 
@@ -74,6 +88,7 @@ const sortDialogData = ref({ sort: 0, id: 0 })
 
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
+  getList()
 }
 
 const handleSearchList = () => {
@@ -97,11 +112,13 @@ const handleCurrentChange = (val: number) => {
 }
 
 const handleRecommendStatusStatusChange = (index: number, row: SmsHomeRecommendSubject) => {
-  updateRecommendStatusStatus([row.id!], row.recommendStatus!)
+  if (row.id && Number.isSafeInteger(row.id) && row.id > 0 && row.recommendStatus !== undefined) {
+    void updateRecommendStatusStatus([row.id], row.recommendStatus)
+  }
 }
 
 const handleDelete = async (index: number, row: SmsHomeRecommendSubject) => {
-  deleteSubject([row.id!])
+  if (row.id && Number.isSafeInteger(row.id) && row.id > 0) await deleteSubject([row.id])
 }
 
 const batchOperateHandlers: Record<number, (ids: number[]) => Promise<void>> = {
@@ -114,15 +131,20 @@ const showBatchWarning = (message: string) => ElMessage.warning({ message, durat
 
 const handleBatchOperate = async () => {
   if (multipleSelection.value.length < 1) {
-    showBatchWarning('请选择一条记录')
+    showBatchWarning(t('promotion.selectRecord'))
     return
   }
   const handler = batchOperateHandlers[operateType.value]
   if (!handler) {
-    showBatchWarning('请选择批量操作类型')
+    showBatchWarning(t('promotion.selectBatchOperation'))
     return
   }
-  await handler(multipleSelection.value.map(item => item.id!))
+  const ids = multipleSelection.value.flatMap(item => typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : [])
+  if (!ids.length) {
+    showBatchWarning(t('promotion.selectRecord'))
+    return
+  }
+  await handler(ids)
 }
 
 const handleSelectSubject = () => {
@@ -150,50 +172,66 @@ const handleDialogSelectionChange = (val: CmsSubject[]) => {
   dialogData.value.multipleSelection = val
 }
 
-const buildSubjectPayload = () => dialogData.value.multipleSelection.map(item => ({
-  subjectId: item.id!,
-  subjectName: item.title!
-}))
+const buildSubjectPayload = () => dialogData.value.multipleSelection.flatMap(item =>
+  typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 && typeof item.title === 'string' && item.title.trim()
+    ? [{ subjectId: item.id, subjectName: item.title }]
+    : []
+)
 
 const handleSelectDialogConfirm = async () => {
-  if (dialogData.value.multipleSelection.length < 1) {
-    ElMessage.warning({ message: '请选择一条记录', duration: 1000 })
+  const payload = buildSubjectPayload()
+  if (!payload.length) {
+    ElMessage.warning({ message: t('promotion.selectRecord'), duration: 1000 })
     return
   }
-  await ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await homeRecommendSubjectCreateAPI(buildSubjectPayload())
-  selectDialogVisible.value = false
-  dialogData.value.multipleSelection = []
-  getList()
-  ElMessage.success({ type: 'success', message: '添加成功!' })
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await homeRecommendSubjectCreateAPI(payload)
+    selectDialogVisible.value = false
+    dialogData.value.multipleSelection = []
+    await getList()
+    ElMessage.success({ type: 'success', message: t('promotion.addSuccess') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to add recommended subjects:', error)
+      ElMessage.error(t('common.submitFailed'))
+    }
+  }
 }
 
 const handleEditSort = (index: number, row: SmsHomeRecommendSubject) => {
+  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) return
   sortDialogVisible.value = true
-  sortDialogData.value.sort = row.sort!
-  sortDialogData.value.id = row.id!
+  sortDialogData.value.sort = row.sort ?? 0
+  sortDialogData.value.id = row.id
 }
 
 const handleUpdateSort = async () => {
-  await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await homeRecommendSubjectUpdateSortAPI(sortDialogData.value)
-  sortDialogVisible.value = false
-  getList()
-  ElMessage.success({
-    type: 'success',
-    message: '修改成功!'
-  })
+  if (!Number.isSafeInteger(sortDialogData.value.id) || sortDialogData.value.id <= 0) return
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await homeRecommendSubjectUpdateSortAPI(sortDialogData.value)
+    sortDialogVisible.value = false
+    await getList()
+    ElMessage.success({ type: 'success', message: t('promotion.updateSuccess') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update recommended subject sort:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
+  }
 }
 
 const updateRecommendStatusStatus = async (ids: number[], status: number) => {
+  if (!ids.length) return
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
@@ -201,41 +239,58 @@ const updateRecommendStatusStatus = async (ids: number[], status: number) => {
       type: 'warning'
     })
     await homeRecommendSubjectUpdateRecommendStatusAPI({ ids: ids.join(','), recommendStatus: status })
-    getList()
-    ElMessage.success({
-      type: 'success',
-      message: '修改成功!'
-    })
-  } catch {
-    getList()
+    await getList()
+    ElMessage.success({ type: 'success', message: t('promotion.updateSuccess') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to update recommended subject status:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
   }
 }
 
 const deleteSubject = async (ids: number[]) => {
-  await ElMessageBox.confirm(t('dialog.confirmDeleteRecommend'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await homeRecommendSubjectDeleteByIdsAPI({ ids: ids.join(',') })
-  getList()
-  ElMessage.success({
-    type: 'success',
-    message: '删除成功!'
-  })
+  if (!ids.length) return
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmDeleteRecommend'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await homeRecommendSubjectDeleteByIdsAPI({ ids: ids.join(',') })
+    await getList()
+    ElMessage.success({ type: 'success', message: t('promotion.deleteSuccess') })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete recommended subjects:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
+  }
 }
 
 const getDialogList = async () => {
-  const res = await getSubjectListAPI(dialogData.value.listQuery)
-  dialogData.value.list = res.data.list
-  dialogData.value.total = res.data.total
+  if (disposed) return
+  const requestId = ++dialogRequestId
+  const params = { ...dialogData.value.listQuery }
+  try {
+    const res = await getSubjectListAPI(params)
+    if (!disposed && requestId === dialogRequestId) {
+      dialogData.value.list = res.data.list
+      dialogData.value.total = res.data.total
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === dialogRequestId) {
+      console.error('Failed to load subject selection list:', error)
+      ElMessage.error(t('common.queryFailed'))
+    }
+  }
 }
 
 const formatRecommendStatus = (status: number) => {
   if (status === 1) {
-    return '推荐中'
+    return t('promotion.recommended')
   } else {
-    return '未推荐'
+    return t('promotion.notRecommended')
   }
 }
 </script>
