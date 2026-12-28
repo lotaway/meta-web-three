@@ -92,7 +92,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import type { NonConformanceDisposition, DispositionStep } from '@/apis/qc'
+import type { NonConformanceDisposition, DispositionStep, DispositionType } from '@/apis/qc'
 import {
   getNonConformanceDispositionByIdAPI,
   createNonConformanceDispositionAPI,
@@ -110,7 +110,7 @@ const isEdit = computed(() => !!route.query.id)
 const form = reactive<{
   dispositionCode: string
   dispositionName: string
-  type: string
+  type: DispositionType | ''
   sortOrder: number
   steps: DispositionStep[]
 }>({
@@ -168,7 +168,7 @@ const removeStep = (index: number) => {
 const buildDispositionPayload = (): Partial<NonConformanceDisposition> => ({
   dispositionCode: form.dispositionCode,
   dispositionName: form.dispositionName,
-  type: form.type as any,
+  type: form.type === '' ? undefined : form.type,
   sortOrder: form.sortOrder,
   steps: form.steps
 })
