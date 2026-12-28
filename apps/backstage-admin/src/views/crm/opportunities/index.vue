@@ -209,9 +209,6 @@ const fetchOpportunities = async () => {
     opportunities.value = res.data.records
     total.value = res.data.total
   } catch (error: unknown) {
-    console.error('Failed to fetch opportunities:', error)
-    ElMessage.error(t('message.operationFailed'))
-
     if (!disposed && sequence === fetchSequence) {
       console.error('Failed to fetch opportunities:', error)
       ElMessage.error(t('message.operationFailed'))
