@@ -369,7 +369,7 @@ const formatAmount = (amount?: number) => {
     <el-dialog
       v-model="dialogVisible"
       :title="dialogTitle"
-      width="700px"
+      width="min(700px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <el-form :model="formData" label-width="140px">
@@ -409,7 +409,7 @@ const formatAmount = (amount?: number) => {
     <el-dialog
       v-model="detailVisible"
       :title="t('dom.viewDom')"
-      width="800px"
+      width="min(800px, calc(100vw - 32px))"
       :close-on-click-modal="false"
     >
       <template v-if="detailData">
