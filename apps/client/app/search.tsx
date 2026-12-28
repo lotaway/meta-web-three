@@ -31,6 +31,11 @@ import {
 const SEARCH_HISTORY_KEY = '@meta_web_three:search_history'
 const MAX_HISTORY = 10
 
+function getRouteString(value: string | string[] | undefined): string {
+  const first = Array.isArray(value) ? value[0] : value
+  return typeof first === 'string' ? first : ''
+}
+
 const HOT_SEARCHES = [
   { id: 1, keyword: '手机' },
   { id: 2, keyword: '耳机' },
@@ -175,7 +180,7 @@ async function runImageSearchFlow(state: SearchState) {
 
 function useSearchState() {
   const params = useLocalSearchParams()
-  const [keyword, setKeyword] = useState((params.keyword as string) || '')
+  const [keyword, setKeyword] = useState(getRouteString(params.keyword))
   const [searchHistory, setSearchHistory] = useState<string[]>([])
   const [searchResults, setSearchResults] = useState<ProductDTO[]>([])
   const [isSearching, setIsSearching] = useState(false)
