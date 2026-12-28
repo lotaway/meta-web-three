@@ -13,13 +13,13 @@ interface CommentPreviewProps {
   productId?: number
 }
 
-async function fetchComments(productId: number, t: ReturnType<typeof useTranslation>['t']): Promise<ProductComment[]> {
+async function fetchComments(productId: number, t: ReturnType<typeof useTranslation>['t'], isCurrent: () => boolean): Promise<ProductComment[]> {
   try {
     const response = await commentApi.listCommentsByProduct({ productId });
     return Array.isArray(response.data) ? response.data.slice(0, 3) : [];
   } catch (error: unknown) {
     console.error('Failed to load comments:', error);
-    Alert.alert(t('common.error'), t('comment.load_failed'));
+    if (isCurrent()) Alert.alert(t('common.error'), t('comment.load_failed'));
     return [];
   }
 }
@@ -115,7 +115,7 @@ function useCommentLoadEffect(
       }
     }
     setLoading(true)
-    fetchComments(productId, t).then(result => {
+    fetchComments(productId, t, () => active).then(result => {
       if (!active) return
       setComments(result)
       setLoading(false)
