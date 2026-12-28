@@ -318,7 +318,7 @@ function AiMatchCard({ item, colors, handleProductPress, t }: SearchViewProps & 
       accessibilityRole="button"
       accessibilityLabel={item.name}
     >
-      <Image source={{ uri: item.pic || '' }} style={styles.aiImage} />
+      <Image accessible={false} source={{ uri: item.pic || '' }} style={styles.aiImage} />
       <AiMatchInfo item={item} colors={colors} t={t} />
     </TouchableOpacity>
   )
@@ -421,7 +421,7 @@ function SearchStartContent(props: SearchViewProps) {
 function ProductCard({ item, colors, handleProductPress }: SearchViewProps & { item: ProductDTOWithId }) {
   return (
     <TouchableOpacity style={styles.productCard} onPress={() => handleProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
-      <Image source={{ uri: item.imageUrl || '' }} style={styles.productImage} />
+      <Image accessible={false} source={{ uri: item.imageUrl || '' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
           {item.name}
