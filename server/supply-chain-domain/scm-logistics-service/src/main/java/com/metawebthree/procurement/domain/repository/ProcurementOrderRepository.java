@@ -12,6 +12,12 @@ public interface ProcurementOrderRepository {
     
     Optional<ProcurementOrder> findByOrderNo(String orderNo);
     
+    List<ProcurementOrder> findAll();
+
+    List<ProcurementOrder> findPage(int pageNum, int pageSize, String status, String orderNo, String supplierCode);
+
+    long count(String status, String orderNo, String supplierCode);
+
     List<ProcurementOrder> findByStatus(String status);
     
     List<ProcurementOrder> findBySupplierCode(String supplierCode);
