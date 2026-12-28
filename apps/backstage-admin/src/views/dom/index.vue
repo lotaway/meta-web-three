@@ -69,7 +69,7 @@ const getList = async () => {
     total.value = response.data.total || 0
   } catch (error) {
     listLoading.value = false
-    ElMessage.error('Failed to load DOM orders')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -138,7 +138,7 @@ const handleSubmit = async () => {
     dialogVisible.value = false
     getList()
   } catch (error) {
-    ElMessage.error('Failed to create DOM order')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -150,7 +150,7 @@ const handleView = async (row: DomOrder) => {
     detailData.value = response.data
     detailVisible.value = true
   } catch (error) {
-    ElMessage.error('Failed to load DOM detail')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -166,7 +166,7 @@ const handleCheckAtp = async (row: DomOrder) => {
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to check ATP')
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -183,7 +183,7 @@ const handleSourceOrder = async (row: DomOrder) => {
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to source order')
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -200,7 +200,7 @@ const handleApproveFulfillment = async (row: DomOrder) => {
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to approve fulfillment')
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -217,7 +217,7 @@ const handleCancel = async (row: DomOrder) => {
     getList()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('Failed to cancel DOM order')
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
