@@ -16,7 +16,7 @@ import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsive } from '@/hooks/useResponsive';
-import { AdvertiseItem, BrandItem, FlashPromotion, ProductItem } from '@/adapters/homeAdapter';
+import type { AdvertiseItem, BrandItem, FlashPromotion, ProductItem, MallHomeContent } from '@/adapters/homeAdapter';
 import { HomeContainer } from '@/containers/home/HomeContainer';
 
 const CATE_ITEMS: { nameKey: string; icon: IconSymbolName }[] = [
@@ -202,7 +202,7 @@ function HomeLoadingView({ t }: { t: Translate }) {
 }
 
 interface HomeContentProps {
-  mallHomeData: any;
+  mallHomeData: MallHomeContent | null;
   isDataLoaded: boolean;
   onRecommendProductPress: ProductPress;
   colors: AppColors;
