@@ -177,9 +177,9 @@ const fetchCampaigns = async () => {
     const res = await listCampaigns({ ...queryParams, page: page.value, pageSize: pageSize.value })
     campaigns.value = res.data.records
     total.value = res.data.total
-  } catch (e) {
-    console.error('Failed to fetch campaigns:', e)
-    ElMessage.error('Failed to load campaigns')
+  } catch (error: unknown) {
+    console.error('Failed to fetch campaigns:', error)
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
