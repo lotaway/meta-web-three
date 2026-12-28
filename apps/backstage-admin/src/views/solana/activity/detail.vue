@@ -67,11 +67,11 @@
         <el-form-item :label="t('solana.activity.winner')" required>
           <el-input v-model="claimForm.winner" />
         </el-form-item>
-        <el-form-item label="Rank" required>
+        <el-form-item :label="t('solana.activity.rank')" required>
           <el-radio-group v-model="claimForm.rank">
-            <el-radio :value="1">1st</el-radio>
-            <el-radio :value="2">2nd</el-radio>
-            <el-radio :value="3">3rd</el-radio>
+            <el-radio :value="1">{{ t('solana.activity.first') }}</el-radio>
+            <el-radio :value="2">{{ t('solana.activity.second') }}</el-radio>
+            <el-radio :value="3">{{ t('solana.activity.third') }}</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -90,6 +90,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { getActivityAPI, participateActivityAPI, claimRewardAPI, type Activity } from '@/apis/solana'
 import { formatDateTime } from '@/utils/datetime'
+import { getErrorMessage } from '@/utils/errorBoundary'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -106,17 +107,19 @@ const claimDialogVisible = ref(false)
 const claimForm = ref({ winner: '', rank: 1 })
 
 async function fetchDetail() {
-  const activityAddress = route.query.activityAddress as string
-  if (!activityAddress) {
-    ElMessage.warning('Missing activity address')
+  const queryAddress = route.query.activityAddress
+  const activityAddress = Array.isArray(queryAddress) ? queryAddress[0] : queryAddress
+  if (typeof activityAddress !== 'string' || !activityAddress.trim()) {
+    ElMessage.warning(t('solana.activity.missingAddress'))
     return
   }
   loading.value = true
   try {
     const res = await getActivityAPI(activityAddress)
     activity.value = res.data
-  } catch (e) {
-    console.error('fetch activity detail failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to fetch activity detail:', error)
+    ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
   } finally {
     loading.value = false
   }
@@ -141,9 +144,10 @@ async function handleParticipateSubmit() {
     await participateActivityAPI(activity.value.activityAddress, participateForm.value.participant)
     participateDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-    fetchDetail()
-  } catch (e) {
-    console.error('participate failed', e)
+    await fetchDetail()
+  } catch (error: unknown) {
+    console.error('Failed to participate in activity:', error)
+    ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
   } finally {
     submitting.value = false
   }
@@ -162,8 +166,10 @@ async function handleClaimSubmit() {
     await claimRewardAPI(activity.value.activityAddress, claimForm.value.winner, claimForm.value.rank)
     claimDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('claim failed', e)
+    await fetchDetail()
+  } catch (error: unknown) {
+    console.error('Failed to claim activity reward:', error)
+    ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
   } finally {
     submitting.value = false
   }
