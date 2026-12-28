@@ -87,7 +87,10 @@ const reportLoadFailure = (results: readonly { status: 'fulfilled' | 'rejected' 
   }
 }
 
-const reportOperationFailure = () => ElMessage.error(t('message.operationFailed'))
+const reportOperationFailure = (error: unknown) => {
+  console.error('Finance dashboard operation failed:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
 
 const loadDashboard = async () => {
   if (disposed) return
@@ -133,8 +136,8 @@ const createSubject = async () => {
     ElMessage.success(t('finance.created'))
     subjectDialog.value = false
     await loadSubjects()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -144,8 +147,8 @@ const toggleSubject = async (id: number, enable: boolean) => {
     else await disableSubjectAPI(id)
     ElMessage.success(t('finance.updated'))
     await loadSubjects()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -172,8 +175,8 @@ const createFinanceAccount = async () => {
     ElMessage.success(t('finance.created'))
     accountDialog.value = false
     await loadFinanceAccounts()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -181,8 +184,8 @@ const runAccountAction = async (action: () => Promise<unknown>) => {
   try {
     await action()
     await loadFinanceAccounts()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -213,8 +216,8 @@ const createVoucher = async () => {
     ElMessage.success(t('finance.created'))
     voucherDialog.value = false
     await loadVouchers()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -225,8 +228,8 @@ const approveV = async (id: number) => {
     await approveVoucherAPI(id, value)
     ElMessage.success(t('finance.approved'))
     await loadVouchers()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') reportOperationFailure()
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') reportOperationFailure(error)
   }
 }
 
@@ -235,8 +238,8 @@ const submitV = async (id: number) => {
     await submitVoucherAPI(id)
     ElMessage.success(t('finance.submitted'))
     await loadVouchers()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -245,8 +248,8 @@ const postV = async (id: number) => {
     await postVoucherAPI(id)
     ElMessage.success(t('finance.posted'))
     await loadVouchers()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -277,8 +280,8 @@ const createAr = async () => {
     ElMessage.success(t('finance.arCreated'))
     arDialog.value = false
     await loadArAp()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
@@ -291,8 +294,8 @@ const createAp = async () => {
     ElMessage.success(t('finance.apCreated'))
     apDialog.value = false
     await loadArAp()
-  } catch {
-    reportOperationFailure()
+  } catch (error: unknown) {
+    reportOperationFailure(error)
   }
 }
 
