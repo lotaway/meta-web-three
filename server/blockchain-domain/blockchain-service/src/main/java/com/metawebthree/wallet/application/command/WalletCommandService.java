@@ -5,7 +5,6 @@ import com.metawebthree.wallet.domain.entity.Wallet;
 import com.metawebthree.wallet.domain.repository.WalletRepository;
 import com.metawebthree.wallet.domain.service.WalletDomainService;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
