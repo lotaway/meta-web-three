@@ -75,15 +75,19 @@ async function loadCouponsData(
   selectedTab: number | null,
   setLoading: SetBoolean,
   setCoupons: SetCoupons,
-  t: Translate
+  t: Translate,
+  isCurrent: () => boolean
 ) {
   setLoading(true)
   try {
-    setCoupons(await fetchCoupons(selectedTab))
-  } catch {
+    const coupons = await fetchCoupons(selectedTab)
+    if (isCurrent()) setCoupons(coupons)
+  } catch (error: unknown) {
+    if (!isCurrent()) return
+    console.error('Failed to load coupons:', error)
     Alert.alert(t('common.error'), t('coupons.load_failed'))
   } finally {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
   }
 }
 
@@ -91,19 +95,29 @@ function useCouponState() {
   const [coupons, setCoupons] = useState<CouponItem[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedTab, setSelectedTab] = useState<number | null>(null)
-  return { coupons, setCoupons, loading, setLoading, selectedTab, setSelectedTab }
+  const requestIdRef = useRef(0)
+  return { coupons, setCoupons, loading, setLoading, selectedTab, setSelectedTab, requestIdRef }
 }
 
 type CouponState = ReturnType<typeof useCouponState>
 
 function useCouponLoader(state: CouponState, t: Translate) {
-  const loadCoupons = useCallback(
-    () => loadCouponsData(state.selectedTab, state.setLoading, state.setCoupons, t),
-    [state.selectedTab, state.setLoading, state.setCoupons, t]
-  )
+  const loadCoupons = useCallback(() => {
+    const requestId = ++state.requestIdRef.current
+    void loadCouponsData(
+      state.selectedTab,
+      state.setLoading,
+      state.setCoupons,
+      t,
+      () => requestId === state.requestIdRef.current
+    )
+  }, [state.selectedTab, state.setLoading, state.setCoupons, state.requestIdRef, t])
   useEffect(() => {
-    void loadCoupons()
-  }, [loadCoupons])
+    loadCoupons()
+    return () => {
+      state.requestIdRef.current += 1
+    }
+  }, [loadCoupons, state.requestIdRef])
 }
 
 function useCouponController() {
