@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
@@ -21,16 +21,26 @@ const listQuery = ref<PageParam>({
 const list = ref<SmsFlashPromotion[]>([])
 const total = ref<number>(0)
 const listLoading = ref(false)
+let disposed = false
+let listRequestId = 0
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
 const getList = async () => {
+  const requestId = ++listRequestId
   listLoading.value = true
   try {
     const res = await getFlashListAPI(listQuery.value)
-    listLoading.value = false
+    if (disposed || requestId !== listRequestId) return
     list.value = res.data.list
     total.value = res.data.total
-  } catch (error) {
-    listLoading.value = false
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load flash sale list:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -45,9 +55,12 @@ const defaultSmsFlashPromotion: SmsFlashPromotion = {
 const flashPromotion = ref(Object.assign({}, defaultSmsFlashPromotion))
 const dialogVisible = ref(false)
 const isEdit = ref(false)
+const dialogLoading = ref(false)
+const dialogTitle = computed(() => t(isEdit.value ? 'promotion.editActivity' : 'promotion.addActivity'))
 
 const handleResetSearch = () => {
-  listQuery.value = { pageNum: 0, pageSize: 10 }
+  listQuery.value = { pageNum: 1, pageSize: 10, keyword: '' }
+  void getList()
 }
 
 const handleSearchList = () => {
@@ -76,70 +89,122 @@ const handleShowSessionList = () => {
   router.push({ path: '/sms/flashSession' })
 }
 
-const handleStatusChange = async (index: number, row: SmsFlashPromotion) => {
+const handleStatusChange = async (_index: number, row: SmsFlashPromotion) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    await getList()
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await flashUpdateStatusByIdAPI(row.id!, { status: row.status })
-    ElMessage.success(t('message.modifySuccess'))
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to update status:', error)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm flash activity status change:', error)
+      ElMessage.error(t('message.operationFailed'))
     }
-    ElMessage.info(t('message.cancelled'))
-    getList()
+    await getList()
+    return
+  }
+  try {
+    await flashUpdateStatusByIdAPI(id, { status: row.status })
+    ElMessage.success(t('message.modifySuccess'))
+  } catch (error: unknown) {
+    console.error('Failed to update flash activity status:', error)
+    ElMessage.error(t('message.modifyFailed'))
+  } finally {
+    await getList()
   }
 }
 
-const handleDelete = async (index: number, row: SmsFlashPromotion) => {
+const handleDelete = async (_index: number, row: SmsFlashPromotion) => {
+  const id = row.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteActivity'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await flashDeleteByIdAPI(row.id!)
-    ElMessage.success(t('common.deleteSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete activity:', error)
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm flash activity deletion:', error)
+      ElMessage.error(t('message.deleteFailed'))
     }
+    return
+  }
+  try {
+    await flashDeleteByIdAPI(id)
+    ElMessage.success(t('common.deleteSuccess'))
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to delete flash activity:', error)
+    ElMessage.error(t('message.deleteFailed'))
   }
 }
 
-const handleUpdate = (index: number, row: SmsFlashPromotion) => {
+const handleUpdate = (_index: number, row: SmsFlashPromotion) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
   dialogVisible.value = true
   isEdit.value = true
   flashPromotion.value = Object.assign({}, row)
 }
 
 const saveFlashPromotion = async () => {
+  const title = flashPromotion.value.title.trim()
+  const startTime = new Date(flashPromotion.value.startDate || '').getTime()
+  const endTime = new Date(flashPromotion.value.endDate || '').getTime()
+  if (!title) throw new Error(t('promotion.activityTitleRequired'))
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime < startTime) {
+    throw new Error(t('promotion.invalidActivityDateRange'))
+  }
   if (isEdit.value) {
-    await flashUpdateByIdAPI(flashPromotion.value.id!, flashPromotion.value)
+    const id = flashPromotion.value.id
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+      throw new Error(t('message.operationFailed'))
+    }
+    await flashUpdateByIdAPI(id, { ...flashPromotion.value, title })
     return t('message.modifySuccess')
   }
-  await flashCreateAPI(flashPromotion.value)
+  await flashCreateAPI({ ...flashPromotion.value, title })
   return t('message.operationSuccess')
 }
 
 const handleDialogConfirm = async () => {
-  await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
+  if (dialogLoading.value) return
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm flash activity save:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+    return
+  }
+  dialogLoading.value = true
   try {
     ElMessage.success(await saveFlashPromotion())
     dialogVisible.value = false
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to process activity:', error)
-    }
+    await getList()
+  } catch (error: unknown) {
+    console.error('Failed to save flash activity:', error)
+    ElMessage.error(error instanceof Error ? error.message : t('message.operationFailed'))
+  } finally {
+    dialogLoading.value = false
   }
 }
 
@@ -148,16 +213,13 @@ const handleSelectSession = (index: number, row: SmsFlashPromotion) => {
 }
 
 const formatActiveStatus = (row: SmsFlashPromotion) => {
-  const nowDate = new Date()
-  const startDate = new Date(row.startDate!)
-  const endDate = new Date(row.endDate!)
-  if (nowDate.getTime() >= startDate.getTime() && nowDate.getTime() <= endDate.getTime()) {
-    return '活动进行中'
-  } else if (nowDate.getTime() > endDate.getTime()) {
-    return '活动已结束'
-  } else {
-    return '活动未开始'
-  }
+  const now = Date.now()
+  const start = new Date(row.startDate || '').getTime()
+  const end = new Date(row.endDate || '').getTime()
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return t('promotion.activityNotStarted')
+  if (now >= start && now <= end) return t('promotion.activityRunning')
+  if (now > end) return t('promotion.activityEnded')
+  return t('promotion.activityNotStarted')
 }
 </script>
 
@@ -198,26 +260,26 @@ const formatActiveStatus = (row: SmsFlashPromotion) => {
         <el-table-column :label="t('common.id')" width="100" align="center">
           <template #default="scope">{{ scope.row.id }}</template>
         </el-table-column>
-        <el-table-column label="活动标题" align="center">
+        <el-table-column  :label="t('promotion.activityTitle')" align="center">
           <template #default="scope">{{ scope.row.title }}</template>
         </el-table-column>
-        <el-table-column label="活动状态" width="140" align="center">
+        <el-table-column  :label="t('promotion.activityStatus')" width="140" align="center">
           <template #default="scope">{{ formatActiveStatus(scope.row as SmsFlashPromotion) }}</template>
         </el-table-column>
-        <el-table-column label="开始时间" width="140" align="center">
+        <el-table-column  :label="t('promotion.startTime')" width="140" align="center">
           <template #default="scope">{{ formatDate(scope.row.startDate) }}</template>
         </el-table-column>
-        <el-table-column label="结束时间" width="140" align="center">
+        <el-table-column  :label="t('promotion.endTime')" width="140" align="center">
           <template #default="scope">{{ formatDate(scope.row.endDate) }}</template>
         </el-table-column>
-        <el-table-column label="上线/下线" width="200" align="center">
+        <el-table-column  :label="t('promotion.onOff')" width="200" align="center">
           <template #default="scope">
             <el-switch @change="handleStatusChange(scope.$index, scope.row as SmsFlashPromotion)" :active-value="1" :inactive-value="0"
               v-model="scope.row.status">
             </el-switch>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" align="center">
+        <el-table-column  :label="t('common.actions')" width="180" align="center">
           <template #default="scope">
             <el-button size="small" type="primary" link @click="handleSelectSession(scope.$index, scope.row as SmsFlashPromotion)">{{ t('promotion.setProducts') }}
             </el-button>
@@ -236,30 +298,30 @@ const formatActiveStatus = (row: SmsFlashPromotion) => {
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog title="添加活动" v-model="dialogVisible" width="40%">
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="40%">
       <el-form :model="flashPromotion" ref="SmsFlashPromotionForm" label-width="150px">
-        <el-form-item label="活动标题：">
+        <el-form-item  :label="t('promotion.activityTitle')">
           <el-input v-model="flashPromotion.title" style="width: 250px"></el-input>
         </el-form-item>
-        <el-form-item label="开始时间：">
-          <el-date-picker v-model="flashPromotion.startDate" type="date" placeholder="请选择时间">
+        <el-form-item  :label="t('promotion.startTime')">
+          <el-date-picker v-model="flashPromotion.startDate" type="date"  :placeholder="t('promotion.selectTime')">
           </el-date-picker>
         </el-form-item>
-        <el-form-item label="结束时间：">
+        <el-form-item  :label="t('promotion.endTime')">
           <el-date-picker v-model="flashPromotion.endDate" type="date" placeholder="请选择时间">
           </el-date-picker>
         </el-form-item>
-        <el-form-item label="上线/下线">
+        <el-form-item  :label="t('promotion.onOff')">
           <el-radio-group v-model="flashPromotion.status">
-            <el-radio :label="1">上线</el-radio>
-            <el-radio :label="0">下线</el-radio>
+            <el-radio :label="1">{{ t('promotion.online') }}</el-radio>
+            <el-radio :label="0">{{ t('promotion.offline') }}</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleDialogConfirm()">{{ t('common.confirm') }}</el-button>
+          <el-button type="primary" :loading="dialogLoading" @click="handleDialogConfirm()">{{ t('common.confirm') }}</el-button>
         </span>
       </template>
     </el-dialog>
