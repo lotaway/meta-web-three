@@ -30,13 +30,27 @@ export function useOrderDetail() {
   const logisticsDialogVisible = ref(false)
 
   const refreshOrder = async () => {
-    const response = await getOrderDetailByIdAPI(id.value!)
+    if (!id.value) return
+    const response = await getOrderDetailByIdAPI(id.value)
     order.value = response.data
   }
 
   onMounted(async () => {
-    id.value = Number(route.query.id)
-    await refreshOrder()
+    const routeId = route.query.id
+    const parsedId = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+      ElMessage.error(t('message.operationFailed'))
+      router.back()
+      return
+    }
+    id.value = parsedId
+    try {
+      await refreshOrder()
+    } catch (error: unknown) {
+      ElMessage.error(t('message.operationFailed'))
+      console.error('Failed to load order detail:', error)
+      router.back()
+    }
   })
 
   const formatNull = (value: string | undefined) => value || t('oms.order.detail.cellNoData')
@@ -87,9 +101,24 @@ export function useOrderDetail() {
     : t('oms.order.detail.deliverStatusDelivered')
 
   const formatProductAttr = (value: string) => {
-    if (value == null) return ''
-    const attributes = JSON.parse(value)
-    return attributes.map((attribute: { key: string; value: string }) => attribute.key + ':' + attribute.value).join(';')
+    if (!value) return ''
+    try {
+      const parsed: unknown = JSON.parse(value)
+      if (!Array.isArray(parsed)) return value
+      return parsed
+        .filter((attribute): attribute is { key: string; value: string } =>
+          typeof attribute === 'object' &&
+          attribute !== null &&
+          'key' in attribute &&
+          'value' in attribute &&
+          typeof attribute.key === 'string' &&
+          typeof attribute.value === 'string'
+        )
+        .map(attribute => `${attribute.key}:${attribute.value}`)
+        .join(';')
+    } catch {
+      return value
+    }
   }
 
   const formatStepStatus = (value: number) => {
