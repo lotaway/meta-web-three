@@ -117,8 +117,8 @@ async function runLogin(credentials: LoginCredentials, t: Translate, router: App
       await auth.loginWithSso(credentials.username, credentials.password)
     }
     showLoginSuccess(t, router)
-  } catch (error: any) {
-    Alert.alert(t('auth.error'), error?.message || t('auth.login_failed'))
+  } catch (error: unknown) {
+    Alert.alert(t('auth.error'), error instanceof Error ? error.message : t('auth.login_failed'))
   } finally {
     setLoading(false)
   }
