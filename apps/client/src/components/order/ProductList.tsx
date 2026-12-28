@@ -5,16 +5,17 @@ import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useRouter } from 'expo-router'
+import type { OrderItemViewModel } from '@/adapters/orderAdapter'
 
 type AppColors = typeof Colors.light
 
 interface ProductListProps {
-  orderItems: any[]
+  orderItems: OrderItemViewModel[]
   status: number
-  onReview: (item: any) => void
+  onReview: (item: OrderItemViewModel) => void
 }
 
-function ProductRowContent({ item, colors, onOpen }: { item: any; colors: AppColors; onOpen: () => void }) {
+function ProductRowContent({ item, colors, onOpen }: { item: OrderItemViewModel; colors: AppColors; onOpen: () => void }) {
   return (
     <TouchableOpacity style={styles.productRowContent} onPress={onOpen} accessibilityRole="button" accessibilityLabel={item.productName}>
       <Image source={{ uri: item.productPic || '' }} style={styles.productImage} accessibilityLabel={item.productName} />
@@ -41,10 +42,10 @@ function ReviewItemButton({ colors, label, onPress }: { colors: AppColors; label
 }
 
 function ProductRow({ item, status, colors, onReview, onOpen }: {
-  item: any
+  item: OrderItemViewModel
   status: number
   colors: AppColors
-  onReview: (item: any) => void
+  onReview: (item: OrderItemViewModel) => void
   onOpen: () => void
 }) {
   return (
@@ -59,11 +60,11 @@ export function ProductList({ orderItems, status, onReview }: ProductListProps) 
   const { t } = useTranslation()
   const colors = Colors[useColorScheme() ?? 'light']
   const router = useRouter()
-  const openProduct = (item: any) => router.push({ pathname: '/product/[id]', params: { id: item.productId } })
+  const openProduct = (item: OrderItemViewModel) => router.push({ pathname: '/product/[id]', params: { id: item.productId } })
   return (
     <View style={[styles.section, { backgroundColor: colors.card }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('orders.products_title')}</Text>
-      {orderItems?.map((item: any, index: number) => (
+      {orderItems?.map((item: OrderItemViewModel, index: number) => (
         <ProductRow key={index} item={item} status={status} colors={colors} onReview={onReview} onOpen={() => openProduct(item)} />
       ))}
     </View>
