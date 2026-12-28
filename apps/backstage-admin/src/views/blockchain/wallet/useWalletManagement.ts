@@ -76,7 +76,7 @@ const getList = async () => {
     list.value = response.data || []
     total.value = list.value.length
   } catch (error) {
-    ElMessage.error('Failed to load wallets')
+    ElMessage.error(t('message.operationFailed'))
     list.value = []
   } finally {
     listLoading.value = false
@@ -102,12 +102,12 @@ const handleCreate = async () => {
   dialogLoading.value = true
   try {
     await createWalletAPI(formData.value)
-    ElMessage.success('Wallet created successfully')
+    ElMessage.success(t('message.operationSuccess'))
     createDialogVisible.value = false
     formData.value = { userId: '', chainType: 'ETHEREUM', address: '' }
     getList()
   } catch (error) {
-    ElMessage.error('Failed to create wallet')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -119,7 +119,7 @@ const handleViewDetail = async (row: Wallet) => {
     selectedWallet.value = response.data
     detailDialogVisible.value = true
   } catch (error) {
-    ElMessage.error('Failed to load wallet details')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -131,7 +131,7 @@ const handleViewTransactions = async (row: Wallet) => {
     const response = await getWalletTransactionsAPI(row.id)
     transactions.value = response.data || []
   } catch (error) {
-    ElMessage.error('Failed to load transactions')
+    ElMessage.error(t('message.operationFailed'))
     transactions.value = []
   } finally {
     transactionLoading.value = false
@@ -146,11 +146,11 @@ const handleDeposit = async () => {
   dialogLoading.value = true
   try {
     await depositAPI(transactionForm.value.id, transactionForm.value.amount)
-    ElMessage.success('Deposit successful')
+    ElMessage.success(t('message.operationSuccess'))
     transactionForm.value = { id: 0, amount: 0 }
     getList()
   } catch (error) {
-    ElMessage.error('Deposit failed')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -164,11 +164,11 @@ const handleWithdraw = async () => {
   dialogLoading.value = true
   try {
     await withdrawAPI(transactionForm.value.id, transactionForm.value.amount)
-    ElMessage.success('Withdrawal successful')
+    ElMessage.success(t('message.operationSuccess'))
     transactionForm.value = { id: 0, amount: 0 }
     getList()
   } catch (error) {
-    ElMessage.error('Withdrawal failed')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -177,20 +177,20 @@ const handleWithdraw = async () => {
 const handleFreeze = async (row: Wallet) => {
   try {
     await freezeWalletAPI(row.id)
-    ElMessage.success('Wallet frozen successfully')
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error) {
-    ElMessage.error('Failed to freeze wallet')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleActivate = async (row: Wallet) => {
   try {
     await activateWalletAPI(row.id)
-    ElMessage.success('Wallet activated successfully')
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error) {
-    ElMessage.error('Failed to activate wallet')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
