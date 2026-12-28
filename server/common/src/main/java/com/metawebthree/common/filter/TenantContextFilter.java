@@ -26,7 +26,12 @@ public class TenantContextFilter implements Filter {
             String tenantIdStr = httpRequest.getHeader(HeaderConstants.TENANT_ID);
             if (StringUtils.hasText(tenantIdStr)) {
                 try {
-                    TenantContext.setTenantId(Long.parseLong(tenantIdStr.trim()));
+                    long tenantId = Long.parseLong(tenantIdStr.trim());
+                    if (tenantId <= 0) {
+                        httpResponse.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid tenant identifier");
+                        return;
+                    }
+                    TenantContext.setTenantId(tenantId);
                 } catch (NumberFormatException exception) {
                     httpResponse.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid tenant identifier");
                     return;
