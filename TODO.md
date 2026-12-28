@@ -268,6 +268,7 @@
 - 已修复（client/refund）：退款页订单 ID 改为严格解析正整数，非法参数不再拼接 NaN 请求；订单与退款记录加载增加请求代次保护，忽略切换订单后的迟到响应；补齐加载失败、相册权限、图片选择、图片数量限制及退款原因的中英文 i18n；图片权限/选择异常增加兜底反馈；修复退款原因索引为 0 时被误判为未选择的问题。未执行构建或测试。
 - 已重构（client/refund）：将退款路由 ID 解析、订单请求、退款记录映射和 payload 构建抽取到 `refund.helpers.ts`；页面文件从超过 500 行收敛到 480 行，helper 45 行，均符合单文件长度限制。未执行构建或测试。
 - 已修复（客户端/后台错误边界）：TinyMCE 图片上传响应改为 `unknown` 运行时结构校验，移除 URL 强制断言；Passkey 错误信息读取改为安全字段收窄；后台共享 `normalizeError` 可优先提取 Axios `response.data.message`，生产任务表单移除响应结构强制断言并复用共享错误处理；物流详情订单 ID 严格校验正整数并增加请求代次保护，忽略切换订单后的迟到响应。未执行构建或测试。
+- 已修复（client/passkey native bridge）：移除 `Appsdk as unknown as PasskeyNativeModule` 双重断言，改为启动时检查原生模块方法是否存在；模块不可用时在注册/登录流程内返回明确的 unsupported 错误，不影响未启用 Passkey 的设备加载页面。
 - 已重构（admin/sidebar）：新增递归 SidebarRoute 类型，显式规范化 route metadata，移除嵌套菜单的 `child as any`。PR #371 已合并，过期 PR #370 已关闭。
 - 已修复（admin/scheduling）：移除排程和资源表单的硬编码 `Workshop-001`，前/后向排程与资源保存必须显式选择车间，并补充中英文错误提示。PR #372 已合并。
 - 已重构（admin/review/settlement）：review 和 settlement 错误处理统一使用 `unknown`，review 使用共享错误消息规范化器；库存 ABC 查询参数改用 `classifyInventoryAPI` 的精确字段类型。PR #369 已合并。
