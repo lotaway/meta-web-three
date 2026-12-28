@@ -161,7 +161,7 @@ function ProductGridItem({ item, colors, onProductPress }: { item: ProductItem; 
   const cardSize = (width - 20 - columns * 10) / columns;
   return (
     <TouchableOpacity style={[styles.productItem, { width: cardSize }]} onPress={() => onProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
-      <Image source={{ uri: item.pic }} style={[styles.productImage, { width: cardSize, height: cardSize }]} />
+      <Image accessible={false} source={{ uri: item.pic }} style={[styles.productImage, { width: cardSize, height: cardSize }]} />
       <View style={styles.productInfo}>
         <Text numberOfLines={1} style={[styles.productTitle, { color: colors.fontColorDark }]}>{item.name}</Text>
         <Text numberOfLines={1} style={[styles.productSubtitle, { color: colors.fontColorLight }]}>{item.subTitle}</Text>
