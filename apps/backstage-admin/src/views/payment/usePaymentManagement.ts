@@ -1,4 +1,4 @@
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, type TabPaneName } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   getKYCListAPI,
@@ -242,8 +242,9 @@ const handleReviewKYC = (row: UserKYC) => {
 
 
 const handleReviewSubmit = async () => {
+  if (reviewingId.value === undefined) return
   try {
-    await reviewKYCAPI(reviewingId.value!, {
+    await reviewKYCAPI(reviewingId.value, {
       status: reviewForm.status,
       reviewerId: reviewForm.reviewerId,
       reviewNotes: reviewForm.reviewNotes
@@ -258,8 +259,8 @@ const handleReviewSubmit = async () => {
 }
 
 
-const handleTabChange = (tab: any) => {
-  activeTab.value = tab.props.name
+const handleTabChange = (name: TabPaneName) => {
+  activeTab.value = String(name)
   if (activeTab.value === 'kyc') {
     getKYCList()
   } else if (activeTab.value === 'crypto') {
