@@ -70,7 +70,7 @@ const handleQuery = async () => {
     list.value = res.data?.list || []
     total.value = res.data?.total || 0
   } catch (error) {
-    ElMessage.error('Failed to load requests')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     listLoading.value = false
   }
@@ -116,10 +116,10 @@ const handleDelete = async (row: AIWarehouseRequest) => {
   if (!row.id) return
   try {
     await deleteAIWarehouseRequestAPI(row.id)
-    ElMessage.success('Deleted successfully')
+    ElMessage.success(t('message.operationSuccess'))
     handleQuery()
   } catch (error) {
-    ElMessage.error('Failed to delete')
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -128,15 +128,15 @@ const handleSubmit = async () => {
   try {
     if (currentRecord.value.id) {
       await updateAIWarehouseRequestAPI(currentRecord.value.id, currentRecord.value)
-      ElMessage.success('Request updated successfully')
+      ElMessage.success(t('message.operationSuccess'))
     } else {
       await createAIWarehouseRequestAPI(currentRecord.value)
-      ElMessage.success('Request submitted successfully')
+      ElMessage.success(t('message.operationSuccess'))
     }
     dialogVisible.value = false
     handleQuery()
   } catch (error) {
-    ElMessage.error('Failed to submit request')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -148,7 +148,7 @@ const loadCapabilities = async () => {
     const res = await listAICapabilitiesAPI()
     capabilityList.value = res.data || []
   } catch (error) {
-    ElMessage.error('Failed to load capabilities')
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     capabilityLoading.value = false
   }
