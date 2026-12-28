@@ -36,6 +36,10 @@ public class ProductionEventProcessorImpl implements ProductionEventProcessor {
             throw new IllegalArgumentException("Invalid production event payload", error);
         }
 
+        if (eventData == null) {
+            throw new IllegalArgumentException("Production event payload must be a JSON object");
+        }
+
         Object eventType = eventData.get("event");
         if (!(eventType instanceof String event) || event.isBlank()) {
             throw new IllegalArgumentException("Production event type is missing");
