@@ -1,4 +1,4 @@
-import SvgIcon from '@/components/SvgIcon/index.vue' // SVG icon component
+import SvgIcon from '@/components/SvgIcon/index.vue'
 import type { App } from 'vue'
 
 export function setupSvgIcon(app: App) {
