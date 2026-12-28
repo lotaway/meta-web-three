@@ -9,14 +9,25 @@ import { useAuth } from '@/contexts/AuthContext';
 import { apiClient } from '@/lib/api';
 import { assertSuccess } from '@/lib/api/errors';
 
+interface ProductDetails {
+  id?: number
+  name?: string
+  pic?: string
+  imageUrl?: string
+}
+
+interface FlashInfo {
+  flashPrice: number | string
+}
+
 interface ActionButtonsProps {
-  colors: any;
-  productDetails: any;
-  flashInfo?: any;
+  productDetails: ProductDetails;
+  flashInfo?: FlashInfo;
   onOpenSKU: (type: 'cart' | 'buy') => void;
 }
 
 type Translate = (key: string) => string;
+type AppColors = typeof Colors.light;
 
 interface ProductCollectionItem {
   id: number
@@ -44,7 +55,7 @@ async function fetchFavoriteState(productId: number | undefined, t: Translate) {
   }
 }
 
-async function removeFavoriteRequest(productDetails: any, t: Translate, setIsFavorite: (value: boolean) => void) {
+async function removeFavoriteRequest(productDetails: ProductDetails, t: Translate, setIsFavorite: (value: boolean) => void) {
   const response = await apiClient.delete<ApiResponse<void>>('/mall-user-service/action/productCollection/delete', {
     params: { productId: productDetails.id },
   })
@@ -53,7 +64,7 @@ async function removeFavoriteRequest(productDetails: any, t: Translate, setIsFav
   Alert.alert(t('common.success'), t('favorites.remove_success'))
 }
 
-async function addFavoriteRequest(productDetails: any, t: Translate, setIsFavorite: (value: boolean) => void) {
+async function addFavoriteRequest(productDetails: ProductDetails, t: Translate, setIsFavorite: (value: boolean) => void) {
   const response = await apiClient.post<ApiResponse<void>>('/mall-user-service/action/productCollection/add', {
     productId: productDetails.id,
     productName: productDetails.name,
@@ -66,7 +77,7 @@ async function addFavoriteRequest(productDetails: any, t: Translate, setIsFavori
 
 async function toggleFavoriteRequest(
   isFavorite: boolean,
-  productDetails: any,
+  productDetails: ProductDetails,
   t: Translate,
   setIsFavorite: (value: boolean) => void,
 ) {
@@ -81,7 +92,7 @@ async function toggleFavoriteRequest(
   }
 }
 
-function useProductFavorite(productDetails: any, t: Translate, userId: number | null, authLoading: boolean) {
+function useProductFavorite(productDetails: ProductDetails, t: Translate, userId: number | null, authLoading: boolean) {
   const [isFavorite, setIsFavorite] = useState(false)
 
   useEffect(() => {
@@ -149,7 +160,7 @@ function BottomIconButton({ name, label, color, onPress, accessibilityState }: {
 }
 
 function BottomLeftBar({ themeColors, t, isFavorite, onToggleFavorite, onServicePress }: {
-  themeColors: any;
+  themeColors: AppColors;
   t: Translate;
   isFavorite: boolean;
   onToggleFavorite: () => void;
@@ -167,7 +178,7 @@ function BottomLeftBar({ themeColors, t, isFavorite, onToggleFavorite, onService
   );
 }
 
-function FlashBuyButton({ flashInfo, t, onPress }: { flashInfo: any; t: Translate; onPress: () => void }) {
+function FlashBuyButton({ flashInfo, t, onPress }: { flashInfo: FlashInfo; t: Translate; onPress: () => void }) {
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -182,7 +193,7 @@ function FlashBuyButton({ flashInfo, t, onPress }: { flashInfo: any; t: Translat
 }
 
 function NormalActionButtons({ themeColors, t, onOpenSKU }: {
-  themeColors: any;
+  themeColors: AppColors;
   t: Translate;
   onOpenSKU: (type: 'cart' | 'buy') => void;
 }) {
@@ -209,9 +220,9 @@ function NormalActionButtons({ themeColors, t, onOpenSKU }: {
 }
 
 function BottomRightBar({ themeColors, t, flashInfo, onOpenSKU }: {
-  themeColors: any;
+  themeColors: AppColors;
   t: Translate;
-  flashInfo?: any;
+  flashInfo?: FlashInfo;
   onOpenSKU: (type: 'cart' | 'buy') => void;
 }) {
   if (flashInfo) return <FlashBuyButton flashInfo={flashInfo} t={t} onPress={() => onOpenSKU('buy')} />;
@@ -219,10 +230,10 @@ function BottomRightBar({ themeColors, t, flashInfo, onOpenSKU }: {
 }
 
 function ActionButtonsView({ themeColors, t, isFavorite, flashInfo, onToggleFavorite, onServicePress, onOpenSKU }: {
-  themeColors: any;
+  themeColors: AppColors;
   t: Translate;
   isFavorite: boolean;
-  flashInfo?: any;
+  flashInfo?: FlashInfo;
   onToggleFavorite: () => void;
   onServicePress: () => void;
   onOpenSKU: (type: 'cart' | 'buy') => void;
@@ -235,7 +246,7 @@ function ActionButtonsView({ themeColors, t, isFavorite, flashInfo, onToggleFavo
   );
 }
 
-export function ActionButtons({ colors, productDetails, flashInfo, onOpenSKU }: ActionButtonsProps) {
+export function ActionButtons({ productDetails, flashInfo, onOpenSKU }: ActionButtonsProps) {
   const { t } = useTranslation()
   const { userId, isLoading: authLoading } = useAuth()
   const { isFavorite, handleToggleFavorite } = useProductFavorite(productDetails, t, userId, authLoading)
