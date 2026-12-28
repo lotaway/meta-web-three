@@ -2,7 +2,7 @@
   <div class="crm-dashboard">
     <h2>{{ t('crm.dashboard.title') }}</h2>
     <el-row :gutter="20" class="summary-cards">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="summary-card">
             <div class="summary-value">{{ stats.totalLeads }}</div>
@@ -10,7 +10,7 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="summary-card">
             <div class="summary-value">{{ stats.activeOpportunities }}</div>
@@ -18,7 +18,7 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="summary-card">
             <div class="summary-value">{{ stats.openTickets }}</div>
@@ -26,7 +26,7 @@
           </div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="summary-card">
             <div class="summary-value">{{ stats.activeCampaigns }}</div>
@@ -37,7 +37,7 @@
     </el-row>
 
     <el-row :gutter="20" class="dashboard-section">
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card>
           <template #header>
             <span>{{ t('crm.dashboard.pipelineSummary') }}</span>
@@ -52,7 +52,7 @@
           <el-empty v-else :description="t('message.noData')" />
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card>
           <template #header>
             <span>{{ t('crm.dashboard.recentLeads') }}</span>
@@ -70,7 +70,7 @@
     </el-row>
 
     <el-row :gutter="20" class="dashboard-section">
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card>
           <template #header>
             <span>{{ t('crm.dashboard.recentOpportunities') }}</span>
@@ -87,7 +87,7 @@
           </el-table>
         </el-card>
       </el-col>
-      <el-col :span="12">
+      <el-col :xs="24" :md="12">
         <el-card>
           <template #header>
             <span>{{ t('crm.dashboard.recentTickets') }}</span>
