@@ -9,6 +9,8 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -51,7 +53,11 @@ public class RequirePermissionAspect {
         List<PermissionChecker> checkers = permissionCheckers.orderedStream().toList();
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
         Method method = signature.getMethod();
-        RequirePermission annotation = method.getAnnotation(RequirePermission.class);
+        Method targetMethod = AopUtils.getMostSpecificMethod(method, joinPoint.getTarget().getClass());
+        RequirePermission annotation = AnnotatedElementUtils.findMergedAnnotation(targetMethod, RequirePermission.class);
+        if (annotation == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Permission annotation could not be resolved");
+        }
         if (checkers.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "No PermissionChecker is configured for this service");
@@ -92,7 +98,8 @@ public class RequirePermissionAspect {
             return null;
         }
         try {
-            return Long.parseLong(userId);
+            long parsedUserId = Long.parseLong(userId);
+            return parsedUserId > 0 ? parsedUserId : null;
         } catch (NumberFormatException exception) {
             return null;
         }
