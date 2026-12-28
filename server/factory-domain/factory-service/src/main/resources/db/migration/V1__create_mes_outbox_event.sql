@@ -16,5 +16,5 @@ CREATE TABLE IF NOT EXISTS tb_outbox_event (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_outbox_event_event_id ON tb_outbox_event(event_id);
 CREATE INDEX IF NOT EXISTS idx_outbox_event_status_next ON tb_outbox_event(status, next_attempt_at);
-CREATE INDEX IF NOT EXISTS idx_outbox_event_aggregate_status ON tb_outbox_event(aggregate_type, status, next_attempt_at);
+CREATE INDEX IF NOT EXISTS idx_outbox_event_aggregate_status_next ON tb_outbox_event(aggregate_type, status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS idx_outbox_event_aggregate_status_updated ON tb_outbox_event(aggregate_type, status, updated_at);
