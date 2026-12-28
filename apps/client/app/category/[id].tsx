@@ -316,7 +316,7 @@ function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListView
       accessibilityRole="button"
       accessibilityLabel={item.name}
     >
-      <Image source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }} style={[styles.productImage, { height: cardWidth }]} resizeMode="cover" />
+      <Image accessible={false} source={{ uri: item.imageUrl || 'https://via.placeholder.com/150' }} style={[styles.productImage, { height: cardWidth }]} resizeMode="cover" />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.name}</Text>
         <View style={styles.priceRow}>
