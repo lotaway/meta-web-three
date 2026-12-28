@@ -121,7 +121,7 @@ public class DigitalTwinCommandService {
         fields.put("deviceCode", device.getDeviceCode());
         fields.put("deviceName", device.getDeviceName());
         fields.put("deviceType", device.getDeviceType());
-        fields.put("workshopId", device.getWorkshopId());
+        fields.put("workshopId", Objects.requireNonNullElse(device.getWorkshopId(), ""));
         fields.put("productionLineId", Objects.requireNonNullElse(device.getProductionLineId(), ""));
         fields.put("status", device.getStatus().name());
         fields.put("positionX", Objects.requireNonNullElse(device.getPositionX(), 0D));
