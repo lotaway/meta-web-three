@@ -513,7 +513,7 @@ export default {
     invalidRmaId: '退货单 ID 无效',
     fillInspectionFields: '请输入检验员和检验结果',
     invalidInspectionCounts: '检验数量必须有效，合格与不合格数量之和不能超过检验总数',
-    fillDispositionFields: '请选择处置类型',
+    fillDispositionFields: '请选择处置类型并填写处置人',
     invalidRefundAmount: '退款金额必须为非负数',
     invalidReplacementData: '请输入替换商品 SKU 和大于 0 的整数数量',
     dispositionType: '处置类型',
