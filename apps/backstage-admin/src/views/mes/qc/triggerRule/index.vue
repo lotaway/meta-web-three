@@ -164,7 +164,7 @@ const handleEnable = async (row: QcTriggerRule) => {
     await enableTriggerRuleAPI(row.id!)
     ElMessage.success(t('mes.qc.triggerRule.enableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.triggerRule.enableFailed'))
     }
@@ -181,7 +181,7 @@ const handleDisable = async (row: QcTriggerRule) => {
     await disableTriggerRuleAPI(row.id!)
     ElMessage.success(t('mes.qc.triggerRule.disableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.triggerRule.disableFailed'))
     }
@@ -198,7 +198,7 @@ const handleDelete = async (row: QcTriggerRule) => {
     await deleteTriggerRuleAPI(row.id!)
     ElMessage.success(t('mes.qc.triggerRule.deleteSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.triggerRule.deleteFailed'))
     }

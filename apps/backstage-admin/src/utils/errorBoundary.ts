@@ -11,3 +11,8 @@ export function normalizeError(error: unknown): NormalizedError {
   }
   return { message: 'Unexpected error' };
 }
+
+export function getErrorMessage(error: unknown, fallback: string): string {
+  const message = normalizeError(error).message
+  return message === 'Unexpected error' ? fallback : message
+}

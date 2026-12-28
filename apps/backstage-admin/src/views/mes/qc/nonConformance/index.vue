@@ -162,7 +162,7 @@ const handleEnable = async (row: NonConformanceDisposition) => {
     await enableNonConformanceDispositionAPI(row.id!)
     ElMessage.success(t('mes.qc.nonConformance.enableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.nonConformance.enableFailed'))
     }
@@ -179,7 +179,7 @@ const handleDisable = async (row: NonConformanceDisposition) => {
     await disableNonConformanceDispositionAPI(row.id!)
     ElMessage.success(t('mes.qc.nonConformance.disableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.nonConformance.disableFailed'))
     }
@@ -196,7 +196,7 @@ const handleDelete = async (row: NonConformanceDisposition) => {
     await deleteNonConformanceDispositionAPI(row.id!)
     ElMessage.success(t('mes.qc.nonConformance.deleteSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.nonConformance.deleteFailed'))
     }

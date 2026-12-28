@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { getErrorMessage } from '@/utils/errorBoundary'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, View, Check, Edit, Close } from '@element-plus/icons-vue'
 import {
@@ -63,9 +64,9 @@ const getList = async () => {
     const response = await getRmaListAPI(listQuery.value)
     list.value = response.data.records || []
     total.value = response.data.total || 0
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Failed to load RMA orders:', error)
-    ElMessage.error(error.message || 'Failed to load RMA orders')
+    ElMessage.error(getErrorMessage(error, 'Failed to load RMA orders'))
   } finally {
     listLoading.value = false
   }
@@ -136,9 +137,9 @@ const handleSubmit = async (form: RmaFormData) => {
     ElMessage.success(t('rma.createSuccess'))
     dialogVisible.value = false
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Failed to create RMA order:', error)
-    ElMessage.error(error.message || 'Failed to create RMA order')
+    ElMessage.error(getErrorMessage(error, 'Failed to create RMA order'))
   } finally {
     dialogLoading.value = false
   }
@@ -149,9 +150,9 @@ const handleView = async (row: RmaOrder) => {
     const response = await getRmaByIdAPI(row.id!)
     detailData.value = response.data
     detailVisible.value = true
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Failed to load RMA detail:', error)
-    ElMessage.error(error.message || 'Failed to load RMA detail')
+    ElMessage.error(getErrorMessage(error, 'Failed to load RMA detail'))
   }
 }
 
@@ -165,10 +166,10 @@ const handleSubmitInspection = async (row: RmaOrder) => {
     await submitRmaForInspectionAPI(row.id!)
     ElMessage.success(t('rma.submitSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to submit for inspection:', error)
-      ElMessage.error(error.message || 'Failed to submit for inspection')
+      ElMessage.error(getErrorMessage(error, 'Failed to submit for inspection'))
     }
   }
 }
@@ -186,9 +187,9 @@ const submitInspection = async (form: { inspector: string; result: string; concl
     ElMessage.success(t('rma.recordSuccess'))
     inspectionVisible.value = false
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Failed to record inspection:', error)
-    ElMessage.error(error.message || 'Failed to record inspection')
+    ElMessage.error(getErrorMessage(error, 'Failed to record inspection'))
   } finally {
     dialogLoading.value = false
   }
@@ -207,9 +208,9 @@ const submitDisposition = async (form: { dispositionType: string; dispositionBy:
     ElMessage.success(t('rma.dispositionSuccess'))
     dispositionVisible.value = false
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Failed to make disposition:', error)
-    ElMessage.error(error.message || 'Failed to make disposition')
+    ElMessage.error(getErrorMessage(error, 'Failed to make disposition'))
   } finally {
     dialogLoading.value = false
   }
@@ -225,10 +226,10 @@ const handleExecuteDisposition = async (row: RmaOrder) => {
     await executeRmaDispositionAPI(row.id!)
     ElMessage.success(t('rma.executeSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to execute disposition:', error)
-      ElMessage.error(error.message || 'Failed to execute disposition')
+      ElMessage.error(getErrorMessage(error, 'Failed to execute disposition'))
     }
   }
 }
@@ -243,10 +244,10 @@ const handleCancel = async (row: RmaOrder) => {
     await cancelRmaAPI(row.id!)
     ElMessage.success(t('rma.cancelSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to cancel RMA:', error)
-      ElMessage.error(error.message || 'Failed to cancel RMA')
+      ElMessage.error(getErrorMessage(error, 'Failed to cancel RMA'))
     }
   }
 }
