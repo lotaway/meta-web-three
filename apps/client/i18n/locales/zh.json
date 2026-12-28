@@ -107,6 +107,7 @@
   "product": {
     "not_found": "商品不存在",
     "load_failed": "加载商品详情失败，请重试",
+    "image_alt": "{{name}}商品图片",
     "sku_stock": "库存",
     "sku_quantity": "数量"
   },
