@@ -53,12 +53,12 @@ const getList = async () => {
   listLoading.value = true
   try {
     const response = await getLiveRoomListAPI(listQuery.value)
-    listLoading.value = false
-    list.value = (response as any).data || []
-    total.value = (response as any).total || 0
+    list.value = response.data.data || []
+    total.value = response.data.total || 0
   } catch (error) {
-    listLoading.value = false
     ElMessage.error('Failed to load live rooms')
+  } finally {
+    listLoading.value = false
   }
 }
 
@@ -100,7 +100,7 @@ const handleView = async (row: LiveRoom) => {
   if (!row.id) return
   try {
     const response = await getLiveRoomByIdAPI(row.id)
-    formData.value = response as any || row
+    formData.value = response.data || row
     isEdit.value = false
     viewMode.value = true
     dialogVisible.value = true
