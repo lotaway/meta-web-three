@@ -140,7 +140,7 @@ function ProductDetailBody({ productDetails, colors, t, contentWidth, productIma
 function ProductDetailFooter({ colors, productDetails, flashInfo, onOpenSKU, skuSelectorVisible, skuActionType, productImages, mockSpecs, mockSKUs, onSKUConfirm }: any) {
   return (
     <>
-      <ActionButtons colors={colors} productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={onOpenSKU} />
+      <ActionButtons productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={onOpenSKU} />
       <SkuSelector
         visible={skuSelectorVisible}
         productImage={productImages[0]}
