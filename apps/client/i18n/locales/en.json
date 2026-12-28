@@ -541,6 +541,9 @@
     "total": "Total",
     "checkout": "Checkout",
     "selectCoupon": "Select coupon",
-    "clearCoupon": "Clear selected coupon"
+    "clearCoupon": "Clear selected coupon",
+    "remove_failed": "Unable to remove cart items. Please try again.",
+    "update_failed": "Unable to update the cart item. Please try again.",
+    "product_default_name": "Product"
   }
 }
