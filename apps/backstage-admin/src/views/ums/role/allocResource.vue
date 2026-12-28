@@ -80,7 +80,8 @@ const collectResourceIds = () =>
   allResource.value.flatMap(item => item.checked && isValidId(item.id) ? [item.id] : []).join(',')
 
 const handleSave = async () => {
-  if (saving.value || !isValidId(roleId.value)) return
+  const currentRoleId = roleId.value
+  if (saving.value || !isValidId(currentRoleId)) return
   saving.value = true
   try {
     await ElMessageBox.confirm(t('dialog.confirmAssignResource'), t('dialog.title'), {
@@ -88,7 +89,7 @@ const handleSave = async () => {
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
-    await roleAllocResourceAPI({ roleId: roleId.value, resourceIds: collectResourceIds() })
+    await roleAllocResourceAPI({ roleId: currentRoleId, resourceIds: collectResourceIds() })
     ElMessage.success(t('message.operationSuccess'))
     router.back()
   } catch (error: unknown) {
@@ -138,7 +139,7 @@ const handleCheckChange = (resource: UmsResource) => {
       </el-row>
     </div>
     <div style="margin-top: 20px" align="center">
-      <el-button type="primary" :loading="saving" @click="handleSave">{{ t('common.save') }}</el-button>
+      <el-button type="primary" :loading="saving" :disabled="loading" @click="handleSave">{{ t('common.save') }}</el-button>
       <el-button :disabled="loading || saving" @click="handleClear">{{ t('ums.clear') }}</el-button>
     </div>
   </el-card>
