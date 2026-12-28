@@ -137,8 +137,8 @@ async function runRegistration(
   setLoading(true)
   try {
     await runRegistrationTransaction(credentials, t, router, auth)
-  } catch (error: any) {
-    Alert.alert(t('auth.error'), error?.message || t('auth.register_failed'))
+  } catch (error: unknown) {
+    Alert.alert(t('auth.error'), error instanceof Error ? error.message : t('auth.register_failed'))
   } finally {
     setLoading(false)
   }
