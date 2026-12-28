@@ -155,7 +155,7 @@ const {
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="800px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(800px, calc(100vw - 32px))" destroy-on-close>
       <el-form ref="formRef" :model="formData" :rules="rules" label-width="140px">
         <el-row :gutter="20">
           <el-col :xs="24" :md="12">
@@ -259,7 +259,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="transferDialogVisible" :title="t('assetCard.transferTitle')" width="500px" destroy-on-close>
+    <el-dialog v-model="transferDialogVisible" :title="t('assetCard.transferTitle')" width="min(500px, calc(100vw - 32px))" destroy-on-close>
       <el-form ref="transferFormRef" :model="transferForm" label-width="140px">
         <el-form-item :label="t('assetCard.newDepartmentId')">
           <el-input-number v-model="transferForm.newDepartmentId" :min="0" style="width: 100%" />
