@@ -643,6 +643,7 @@ export default {
     actions: '操作',
     delete: '删除',
     addDialogTitle: '添加购物车商品',
+    submit: '提交',
     productId: '商品 ID',
     skuId: 'SKU ID',
     enterProductId: '请输入商品 ID',
