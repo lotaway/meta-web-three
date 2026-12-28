@@ -180,7 +180,7 @@ async function submitRefund(ctx: RefundSubmitContext): Promise<void> {
     )
     await callRefundApi(orderId, payload)
     return showSubmitSuccess(ctx.router, ctx.t)
-  } catch (error) {
+  } catch (error: unknown) {
     Alert.alert(ctx.t('common.error'), ctx.t('refund.submit_failed'))
   } finally {
     ctx.setSubmitting(false)
