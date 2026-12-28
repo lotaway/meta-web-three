@@ -42,8 +42,10 @@ const formatAmount = (amount?: number) => {
         <el-descriptions-item :label="t('rma.rmaNo')">{{ detailData.rmaNo }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.orderNo')">{{ detailData.orderNo }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.returnType')">{{ t(`rma.returnType${detailData.returnType}`) || detailData.returnType }}</el-descriptions-item>
+        <el-descriptions-item :label="t('rma.customerId')">{{ detailData.customerId }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.customerName')">{{ detailData.customerName }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.contactPhone')">{{ detailData.contactPhone || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('rma.warehouseId')">{{ detailData.warehouseId ?? '-' }}</el-descriptions-item>
         <el-descriptions-item :label="t('rma.status')">
           <el-tag :type="getStatusType(detailData.status)">{{ getStatusLabel(detailData.status) }}</el-tag>
         </el-descriptions-item>
