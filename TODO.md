@@ -226,6 +226,7 @@
 - 已修复（admin/CRM）：联系人、营销活动、工单和商机列表的加载异常改为 `unknown`，错误提示统一使用本地化 `message.operationFailed`，保留 finally 中的 loading 复位。
 - 已修复（admin/CRM）：Lead、Opportunity、CustomerServiceTicket、Campaign、Contact 等持久化记录的 API `id` 改为必填，列表操作移除非空断言；leads/opportunities/contacts/tickets/campaigns 页面 catch 均明确使用 `unknown`，错误展示保留本地化 operationFailed。
 - 已修复（admin/OMS）：订单列表直接使用必填 `OmsOrder.id`；公司地址列表模型 `OmsCompanyAddress.id` 改为必填，移除订单关闭/删除及退货地址选择中的非空断言；相关订单详情 catch 明确为 `unknown`。
+- 已修复（admin/OMS order detail）：订单详情路由 ID 在请求前校验为正安全整数，非法参数不再以 `NaN` 调用 API；订单详情加载失败显示本地化错误并返回；商品属性 JSON 解析增加数组/字段校验，损坏数据不再导致详情页渲染异常。未执行构建或测试。
 - 已修复（admin/operations）：DOM 订单、采购订单、物流订单及库存分析页的失败反馈改用本地化通用错误提示，清理硬编码英文操作错误。
 - 已修复（admin/commerce）：现金汇率、购物车、供应商和库存告警页面的成功/失败反馈统一接入中英文通用 locale，清理硬编码英文操作提示。
 - 已修复（admin/AI/tenant/review）：AI 仓储两个入口的操作反馈、租户审批/驳回/停用确认与结果、评价审核/回复反馈均改用 locale；租户取消/关闭确认不再误报失败。
