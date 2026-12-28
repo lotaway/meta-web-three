@@ -85,21 +85,24 @@ export function isStaleEvent(event: DigitalTwinEvent, state: EventDedupState): b
 }
 
 export function applyDeviceRegistered(event: DigitalTwinEvent<DeviceRegisteredData>, devices: DigitalTwinDevice[]): DigitalTwinDevice[] {
-  const index = devices.findIndex(device => device.deviceCode === event.data.deviceCode)
-  if (index < 0) return [event.data, ...devices]
-  return devices.map(device => device.deviceCode === event.data.deviceCode ? event.data : device)
+  const { eventId, eventType, timestamp, ...deviceData } = event.data
+  const index = devices.findIndex(device => device.deviceCode === deviceData.deviceCode)
+  if (index < 0) return [deviceData, ...devices]
+  return devices.map(device => device.deviceCode === deviceData.deviceCode ? deviceData : device)
 }
 
 export function applyWorkshopCreated(event: DigitalTwinEvent<WorkshopCreatedData>, workshops: Workshop[]): Workshop[] {
-  const index = workshops.findIndex(workshop => workshop.id === event.data.id)
-  if (index < 0) return [event.data, ...workshops]
-  return workshops.map(workshop => workshop.id === event.data.id ? event.data : workshop)
+  const { eventId, eventType, timestamp, ...workshopData } = event.data
+  const index = workshops.findIndex(workshop => workshop.id === workshopData.id)
+  if (index < 0) return [workshopData, ...workshops]
+  return workshops.map(workshop => workshop.id === workshopData.id ? workshopData : workshop)
 }
 
 export function applyProductionLineCreated(event: DigitalTwinEvent<ProductionLineCreatedData>, lines: ProductionLine[]): ProductionLine[] {
-  const index = lines.findIndex(line => line.id === event.data.id)
-  if (index < 0) return [event.data, ...lines]
-  return lines.map(line => line.id === event.data.id ? event.data : line)
+  const { eventId, eventType, timestamp, ...lineData } = event.data
+  const index = lines.findIndex(line => line.id === lineData.id)
+  if (index < 0) return [lineData, ...lines]
+  return lines.map(line => line.id === lineData.id ? lineData : line)
 }
 
 export function applyDeviceStatusChanged(event: DigitalTwinEvent<DeviceStatusChangedData>, devices: DigitalTwinDevice[]): DigitalTwinDevice[] {
