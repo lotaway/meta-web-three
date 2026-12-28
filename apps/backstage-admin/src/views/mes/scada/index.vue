@@ -16,7 +16,7 @@
 
     <el-row :gutter="16">
 
-      <el-col :span="16">
+      <el-col :xs="24" :md="16">
         <el-card v-loading="metricsLoading" shadow="hover">
           <template #header>
             <span>
@@ -26,7 +26,7 @@
           </template>
           <div v-if="latestMetrics.length > 0">
             <el-row :gutter="12">
-              <el-col :span="8" v-for="m in latestMetrics" :key="m.metricCode" style="margin-bottom: 12px;">
+              <el-col :xs="12" :sm="8" :md="8" v-for="m in latestMetrics" :key="m.metricCode" style="margin-bottom: 12px;">
                 <el-card shadow="never" class="metric-card" :class="{ 'metric-alert': isOutOfRange(m) }">
                   <div class="metric-name">{{ m.metricName || m.metricCode }}</div>
                   <div class="metric-value" :style="{ color: isOutOfRange(m) ? '#f56c6c' : '#303133' }">
@@ -87,7 +87,7 @@
         </el-card>
       </el-col>
 
-      <el-col :span="8">
+      <el-col :xs="24" :sm="12" :md="8">
         <el-card shadow="hover">
           <template #header>
             <span>
