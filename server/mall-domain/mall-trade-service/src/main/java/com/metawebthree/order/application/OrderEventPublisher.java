@@ -44,63 +44,75 @@ public class OrderEventPublisher {
     public void publishOrderCreated(Long orderId, String orderNo, Long userId,
                                      BigDecimal totalAmount, String currency,
                                      List<OrderItemCreate> items) {
-        OrderCreatedEvent event = OrderCreatedEvent.builder()
-                .eventId(UUID.randomUUID().toString())
-                .eventType(EventType.ORDER_CREATED)
-                .timestamp(Instant.now())
-                .correlationId(orderNo)
-                .sourceService("order-service")
-                .orderId(orderId.toString())
-                .userId(userId.toString())
-                .totalAmount(totalAmount)
-                .currency(currency)
-                .orderTime(Instant.now())
-                .items(items.stream()
-                        .map(i -> OrderCreatedEvent.OrderItem.builder()
-                                .productId(i.getProductId().toString())
-                                .productName(i.getProductName())
-                                .skuId(i.getSkuId() != null ? i.getSkuId().toString() : null)
-                                .quantity(i.getQuantity())
-                                .unitPrice(i.getUnitPrice())
-                                .imageUrl(i.getImageUrl())
-                                .build())
-                        .toList())
-                .build();
-
+        OrderCreatedEvent event = buildOrderCreatedEvent(orderId, orderNo, userId, totalAmount, currency, items);
         persistToOutbox(orderCreatedTopic, orderNo, event, orderId.toString(), event.getEventId(),
-                EventType.ORDER_CREATED.name());
+            EventType.ORDER_CREATED.name());
     }
 
-    /**
-     * Persists the event to the transactional outbox. The row is committed
-     * atomically with the caller's business transaction; a background relay
-     * forwards it to Kafka. Serialization failure propagates so the business
-     * transaction rolls back rather than silently dropping the event.
-     */
+    private OrderCreatedEvent buildOrderCreatedEvent(Long orderId, String orderNo, Long userId,
+            BigDecimal totalAmount, String currency, List<OrderItemCreate> items) {
+        Instant now = Instant.now();
+        return OrderCreatedEvent.builder()
+            .eventId(UUID.randomUUID().toString())
+            .eventType(EventType.ORDER_CREATED)
+            .timestamp(now)
+            .correlationId(orderNo)
+            .sourceService("order-service")
+            .orderId(orderId.toString())
+            .userId(userId.toString())
+            .totalAmount(totalAmount)
+            .currency(currency)
+            .orderTime(now)
+            .items(mapItems(items))
+            .build();
+    }
+
+    private List<OrderCreatedEvent.OrderItem> mapItems(List<OrderItemCreate> items) {
+        return items.stream().map(this::mapItem).toList();
+    }
+
+    private OrderCreatedEvent.OrderItem mapItem(OrderItemCreate item) {
+        return OrderCreatedEvent.OrderItem.builder()
+            .productId(item.getProductId().toString())
+            .productName(item.getProductName())
+            .skuId(item.getSkuId() == null ? null : item.getSkuId().toString())
+            .quantity(item.getQuantity())
+            .unitPrice(item.getUnitPrice())
+            .imageUrl(item.getImageUrl())
+            .build();
+    }
+
     private void persistToOutbox(String topic, String key, Object event, String aggregateId,
             String eventId, String eventType) {
+        OutboxEventDO row = buildOutboxRow(topic, key, serialize(event), aggregateId, eventId, eventType);
+        outboxEventMapper.insert(row);
+        log.info("Order event stored in outbox: topic={}, key={}, eventId={}", topic, key, eventId);
+    }
+
+    private OutboxEventDO buildOutboxRow(String topic, String key, String payload, String aggregateId,
+            String eventId, String eventType) {
+        LocalDateTime now = LocalDateTime.now();
+        return OutboxEventDO.builder()
+            .id(IdWorker.getId())
+            .eventId(eventId)
+            .aggregateType("ORDER")
+            .aggregateId(aggregateId)
+            .eventType(eventType)
+            .topic(topic)
+            .eventKey(key)
+            .payload(payload)
+            .status(OutboxEventDO.STATUS_PENDING)
+            .attempts(0)
+            .createdAt(now)
+            .updatedAt(now)
+            .build();
+    }
+
+    private String serialize(Object event) {
         try {
-            String payload = objectMapper.writeValueAsString(event);
-            LocalDateTime now = LocalDateTime.now();
-            OutboxEventDO row = OutboxEventDO.builder()
-                    .id(IdWorker.getId())
-                    .eventId(eventId)
-                    .aggregateType("ORDER")
-                    .aggregateId(aggregateId)
-                    .eventType(eventType)
-                    .topic(topic)
-                    .eventKey(key)
-                    .payload(payload)
-                    .status(OutboxEventDO.STATUS_PENDING)
-                    .attempts(0)
-                    .createdAt(now)
-                    .updatedAt(now)
-                    .build();
-            outboxEventMapper.insert(row);
-            log.info("Order event stored in outbox: topic={}, key={}, eventId={}", topic, key, eventId);
-        } catch (JsonProcessingException e) {
-            throw new BusinessException(ResponseStatus.SYSTEM_ERROR,
-                    "Failed to serialize order event: " + e.getMessage());
+            return objectMapper.writeValueAsString(event);
+        } catch (JsonProcessingException error) {
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to serialize order event: " + error.getMessage());
         }
     }
 
