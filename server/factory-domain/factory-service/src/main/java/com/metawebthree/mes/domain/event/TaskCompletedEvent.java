@@ -6,7 +6,11 @@ public class TaskCompletedEvent extends MesEvent {
     private final Integer defectiveQuantity;
 
     public TaskCompletedEvent(Long taskId, Integer qualifiedQuantity, Integer defectiveQuantity) {
-        super(MesEventType.TASK_COMPLETED);
+        this(taskId, qualifiedQuantity, defectiveQuantity, java.util.UUID.randomUUID().toString());
+    }
+
+    public TaskCompletedEvent(Long taskId, Integer qualifiedQuantity, Integer defectiveQuantity, String eventId) {
+        super(MesEventType.TASK_COMPLETED, eventId);
         this.taskId = taskId;
         this.qualifiedQuantity = qualifiedQuantity;
         this.defectiveQuantity = defectiveQuantity;
