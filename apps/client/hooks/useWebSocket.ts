@@ -73,6 +73,8 @@ export function useWebSocket(sessionId: string | null) {
 
   useEffect(() => {
     activeRef.current = true
+    retryCountRef.current = 0
+    setConnected(false)
     connect()
     return () => {
       activeRef.current = false
@@ -86,7 +88,6 @@ export function useWebSocket(sessionId: string | null) {
       }
       const socket = wsRef.current
       wsRef.current = null
-      setConnected(false)
       socket?.close()
     }
   }, [connect])
