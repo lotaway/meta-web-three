@@ -74,13 +74,15 @@ public class OrderReturnController {
             @RequestParam(required = false) Long orderId,
             @RequestParam(required = false) String orderSn,
             @RequestParam(required = false) Integer status) {
+        int safePageNum = Math.max(pageNum == null ? 1 : pageNum, 1);
+        int safePageSize = Math.min(Math.max(pageSize == null ? 10 : pageSize, 1), 100);
         LambdaQueryWrapper<ReturnApplyDO> wrapper = new LambdaQueryWrapper<ReturnApplyDO>()
                 .orderByDesc(ReturnApplyDO::getId);
-        if (id != null) wrapper.eq(ReturnApplyDO::getId, id);
-        if (orderId != null) wrapper.eq(ReturnApplyDO::getOrderId, orderId);
-        if (orderSn != null && !orderSn.isEmpty()) wrapper.eq(ReturnApplyDO::getOrderSn, orderSn);
+        if (id != null && id > 0) wrapper.eq(ReturnApplyDO::getId, id);
+        if (orderId != null && orderId > 0) wrapper.eq(ReturnApplyDO::getOrderId, orderId);
+        if (orderSn != null && !orderSn.isBlank()) wrapper.eq(ReturnApplyDO::getOrderSn, orderSn.trim());
         if (status != null) wrapper.eq(ReturnApplyDO::getStatus, status);
-        return ApiResponse.success(returnApplyMapper.selectPage(new Page<>(pageNum, pageSize), wrapper));
+        return ApiResponse.success(returnApplyMapper.selectPage(new Page<>(safePageNum, safePageSize), wrapper));
     }
 
     @Operation(summary = "批量删除退货申请")

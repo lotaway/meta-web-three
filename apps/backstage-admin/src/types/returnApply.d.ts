@@ -60,18 +60,10 @@ export type OmsOrderReturnApply = {
 
 /** Return application query params */
 export type ReturnApplyQueryParam = PageParam & {
-  /** Service order number */
   id?: number
-  /** Recipient name / phone */
-  receiverKeyword?: string
-  /** Application status: 0 -> pending; 1 -> returning; 2 -> completed; 3 -> rejected */
+  orderId?: number
+  orderSn?: string
   status?: number
-  /** Application time */
-  createTime?: string
-  /** Handler */
-  handleMan?: string
-  /** Processing time */
-  handleTime?: string
 }
 
 /** Order return application result wrapper */
