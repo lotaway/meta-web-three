@@ -172,7 +172,7 @@ const handleEnable = async (row: SpcControlChart) => {
     await enableSpcControlChartAPI(row.id!)
     ElMessage.success(t('mes.qc.spc.enableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.spc.enableFailed'))
     }
@@ -189,7 +189,7 @@ const handleDisable = async (row: SpcControlChart) => {
     await disableSpcControlChartAPI(row.id!)
     ElMessage.success(t('mes.qc.spc.disableSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.spc.disableFailed'))
     }
@@ -206,7 +206,7 @@ const handleDelete = async (row: SpcControlChart) => {
     await deleteSpcControlChartAPI(row.id!)
     ElMessage.success(t('mes.qc.spc.deleteSuccess'))
     getList()
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error !== 'cancel') {
       ElMessage.error(t('mes.qc.spc.deleteFailed'))
     }
