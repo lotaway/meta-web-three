@@ -56,26 +56,32 @@ function toggleAllChecked(cartItems: CartItemFromHook[], checkedItems: Set<numbe
   }
 }
 
-async function removeCartItems(ids: number[], removeItems: CartHook['removeItems']) {
+async function removeCartItems(ids: number[], removeItems: CartHook['removeItems'], t: Translate) {
   try {
-    await removeItems(ids);
-  } catch (e) {
-    Alert.alert('错误', '删除失败');
+    await removeItems(ids)
+  } catch (error: unknown) {
+    console.error('Failed to remove cart items:', error)
+    Alert.alert(t('common.error'), t('cart.remove_failed'))
   }
 }
 
-async function changeItemQuantity(id: number, delta: number, cartItems: CartItemFromHook[], updateQuantity: CartHook['updateQuantity'], removeItems: CartHook['removeItems']) {
-  const item = cartItems.find((i) => i.id === id);
-  if (!item) return;
-  const newQty = (item.quantity ?? 0) + delta;
-  if (newQty < 1) await removeCartItems([id], removeItems);
-  else await updateQuantity(id, newQty);
+async function changeItemQuantity(id: number, delta: number, cartItems: CartItemFromHook[], updateQuantity: CartHook['updateQuantity'], removeItems: CartHook['removeItems'], t: Translate) {
+  const item = cartItems.find((i) => i.id === id)
+  if (!item) return
+  const newQty = (item.quantity ?? 0) + delta
+  try {
+    if (newQty < 1) await removeCartItems([id], removeItems, t)
+    else await updateQuantity(id, newQty)
+  } catch (error: unknown) {
+    console.error('Failed to update cart quantity:', error)
+    Alert.alert(t('common.error'), t('cart.update_failed'))
+  }
 }
 
-function buildShoppingCartItems(cartItems: CartItemFromHook[], checkedItems: Set<number>): ShoppingCartItem[] {
+function buildShoppingCartItems(cartItems: CartItemFromHook[], checkedItems: Set<number>, t: Translate): ShoppingCartItem[] {
   return cartItems.map((item) => ({
     id: item.id ?? 0,
-    productName: item.productName || '商品',
+    productName: item.productName || t('cart.product_default_name'),
     productPic: item.productPic || '',
     price: Number(item.price || 0),
     quantity: item.quantity ?? 0,
@@ -101,6 +107,7 @@ function buildSelectedItems(shoppingCartItems: ShoppingCartItem[]): CheckoutItem
 }
 
 function useCartController() {
+  const { t } = useTranslation()
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   const cart = useCart();
@@ -108,11 +115,11 @@ function useCartController() {
     cart.fetchCart();
   }, [cart.fetchCart]);
   const [checkedItems, setCheckedItems] = useState<Set<number>>(new Set());
-  const shoppingCartItems = useMemo(() => buildShoppingCartItems(cart.items, checkedItems), [cart.items, checkedItems]);
+  const shoppingCartItems = useMemo(() => buildShoppingCartItems(cart.items, checkedItems, t), [cart.items, checkedItems, t]);
   const selectedTotalPrice = useMemo(() => buildSelectedTotal(shoppingCartItems), [shoppingCartItems]);
   const isAllItemSelected = shoppingCartItems.length > 0 && shoppingCartItems.every((item) => item.checked);
   const selectedItems = useMemo(() => buildSelectedItems(shoppingCartItems), [shoppingCartItems]);
-  return { colors, ...cart, cartItems: cart.items, checkedItems, setCheckedItems, shoppingCartItems, selectedTotalPrice, isAllItemSelected, selectedItems };
+  return { colors, t, ...cart, cartItems: cart.items, checkedItems, setCheckedItems, shoppingCartItems, selectedTotalPrice, isAllItemSelected, selectedItems };
 }
 
 type CartController = ReturnType<typeof useCartController>;
@@ -121,8 +128,8 @@ function createCartHandlers(controller: CartController) {
   return {
     onToggleCheck: (id: number) => toggleChecked(id, controller.checkedItems, controller.setCheckedItems),
     onToggleAll: () => toggleAllChecked(controller.items, controller.checkedItems, controller.setCheckedItems),
-    onUpdateQuantity: (id: number, delta: number) => changeItemQuantity(id, delta, controller.items, controller.updateQuantity, controller.removeItems),
-    onRemove: (ids: number[]) => removeCartItems(ids, controller.removeItems),
+    onUpdateQuantity: (id: number, delta: number) => changeItemQuantity(id, delta, controller.items, controller.updateQuantity, controller.removeItems, controller.t),
+    onRemove: (ids: number[]) => removeCartItems(ids, controller.removeItems, controller.t),
   };
 }
 
@@ -220,8 +227,7 @@ function CartActionBar({ selectedItems, selectedTotal, isAllSelected, colors, on
 }
 
 function CartView(props: CartViewProps) {
-  const { t } = useTranslation()
-  const { colors, loading, cartItems, shoppingCartItems, selectedItems, selectedTotalPrice, isAllItemSelected, onToggleAll, onToggleCheck, onUpdateQuantity, onRemove } = props;
+  const { t, colors, loading, cartItems, shoppingCartItems, selectedItems, selectedTotalPrice, isAllItemSelected, onToggleAll, onToggleCheck, onUpdateQuantity, onRemove } = props;
   if (loading && cartItems.length === 0) return <LoadingView colors={colors} t={t} />;
   if (shoppingCartItems.length === 0) return <EmptyCartView colors={colors} t={t} onGoShopping={() => router.push('/(tabs)')} />;
   return (
