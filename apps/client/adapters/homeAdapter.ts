@@ -1,5 +1,5 @@
-import { Brand } from '@/src/generated/api/models/Brand';
-import { ProductDTO } from '@/src/generated/api/models/ProductDTO';
+import type { Brand } from '@/src/generated/api/models/Brand';
+import type { ProductDTO } from '@/src/generated/api/models/ProductDTO';
 
 export interface AdvertiseItem {
   id: number;
