@@ -30,7 +30,7 @@ public class DigitalTwinEventPublisher {
         this.objectMapper = objectMapper;
     }
 
-    public DigitalTwinEventPublisher(KafkaTemplate<String, String> kafkaTemplate) {
+    DigitalTwinEventPublisher(KafkaTemplate<String, String> kafkaTemplate) {
         this(kafkaTemplate, new ObjectMapper());
     }
 
