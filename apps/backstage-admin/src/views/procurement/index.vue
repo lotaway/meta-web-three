@@ -36,7 +36,6 @@ const total = ref(0)
 
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
-const isEdit = ref(false)
 
 const formData = ref<ProcurementOrder>({
   orderNo: '',
@@ -106,7 +105,6 @@ const handleReset = () => {
 }
 
 const handleAdd = () => {
-  isEdit.value = false
   formData.value = {
     orderNo: '',
     supplierCode: '',
@@ -221,6 +219,7 @@ const getStatusType = (status: string): StatusTagType => {
 const formatAmount = (amount?: number, currency?: string) => {
   if (amount === undefined || amount === null) return '-'
   return currency ? `${currency} ${amount.toFixed(2)}` : amount.toFixed(2)
+}
 
 const handlePageChange = (pageNum: number) => {
   listQuery.value.pageNum = pageNum
@@ -304,18 +303,20 @@ const purchaseTypeLabel = (type?: string) =>
               type="success"
               size="small"
               :icon="Check"
+              :loading="processingOrderNo === row.orderNo"
               @click="handleApprove(row as ProcurementOrder)"
             >
-              Approve
+              {{ t('procurementMessages.approve') }}
             </el-button>
             <el-button
               v-if="row.status === 'PENDING'"
               type="danger"
               size="small"
               :icon="Close"
+              :loading="processingOrderNo === row.orderNo"
               @click="handleReject(row as ProcurementOrder)"
             >
-              Reject
+              {{ t('procurementMessages.reject') }}
             </el-button>
           </template>
         </el-table-column>
@@ -330,19 +331,16 @@ const purchaseTypeLabel = (type?: string) =>
       :close-on-click-modal="false"
     >
       <el-form :model="formData" label-width="140px">
-        <el-form-item  :label="t('procurementMessages.orderNo')" required>
+        <el-form-item  :label="t('procurementMessages.orderNo')">
           <el-input v-model="formData.orderNo"  :placeholder="t('procurementMessages.orderNoAuto')" />
         </el-form-item>
         <el-form-item  :label="t('procurementMessages.supplierCode')" required>
           <el-input v-model="formData.supplierCode"  :placeholder="t('procurementMessages.supplierCodePlaceholder')" />
         </el-form-item>
-        <el-form-item  :label="t('procurementMessages.supplierName')" required>
-          <el-input v-model="formData.supplierName"  :placeholder="t('procurementMessages.supplierNamePlaceholder')" />
-        </el-form-item>
-        <el-form-item  :label="t('procurementMessages.warehouseId')">
+        <el-form-item  :label="t('procurementMessages.warehouseId')" required>
           <el-input-number v-model="formData.warehouseId" :min="1" :placeholder="t('procurementMessages.warehouseIdPlaceholder')" />
         </el-form-item>
-        <el-form-item  :label="t('procurementMessages.purchaseType')">
+        <el-form-item  :label="t('procurementMessages.purchaseType')" required>
           <el-select v-model="formData.purchaseType"  :placeholder="t('procurementMessages.selectPurchaseType')">
             <el-option
               v-for="item in purchaseTypeOptions"
