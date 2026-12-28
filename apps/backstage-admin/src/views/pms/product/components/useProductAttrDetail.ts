@@ -9,6 +9,28 @@ import type { PmsProductAttribute, ProductAttrPicVo, ProductAttrVo, ProductParam
 import type { PmsSkuStock } from '@/types/skuStock'
 import { useI18n } from 'vue-i18n'
 
+type SkuSpPair = { key: string; value: string | undefined }
+
+function parseSkuSpData(value: string | undefined): SkuSpPair[] {
+  if (!value) return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((item): item is SkuSpPair =>
+      typeof item === 'object'
+      && item !== null
+      && !Array.isArray(item)
+      && 'key' in item
+      && typeof item.key === 'string'
+      && 'value' in item
+      && (typeof item.value === 'string' || item.value === undefined)
+    )
+  } catch (error: unknown) {
+    console.error('Failed to parse SKU specification data:', error)
+    return []
+  }
+}
+
 export const useProductAttrDetail = (isEdit: boolean, emit: (event: 'prev-step' | 'next-step') => void, compProductParam: Ref<PmsProductParam>, productAttrForm: Ref<FormInstance | undefined>) => {
   const { t } = useI18n()
   let productAttrRequestId = 0
@@ -170,10 +192,8 @@ const getEditAttrValues = (index: number) => {
   const values = new Set<string>()
   for (let i = 0; i < skuList.length; i++) {
     const sku = skuList[i]
-    const spData = JSON.parse(sku!.spData!)
-    if (spData && spData.length > index) {
-      values.add(spData[index].value)
-    }
+    const value = parseSkuSpData(sku?.spData)[index]?.value
+    if (value !== undefined) values.add(value)
   }
   return Array.from(values)
 }
@@ -228,12 +248,7 @@ const handleRemoveProductAttrValue = (idx: number, index: number) => {
 }
 
 const getProductSkuSp = (row: PmsSkuStock, index: number) => {
-  const spData = JSON.parse(row.spData!)
-  if (spData != null && index < spData.length) {
-    return spData[index].value
-  } else {
-    return null
-  }
+  return parseSkuSpData(row.spData)[index]?.value ?? null
 }
 
 const handleRefreshProductSkuList = async () => {
@@ -252,30 +267,20 @@ const handleRefreshProductSkuList = async () => {
 
 const syncSkuPrice = () => {
   const skuStockList = compProductParam.value.skuStockList
-  if (!skuStockList || skuStockList.length === 0) return
-  let tempSkuList: PmsSkuStock[] = []
-  tempSkuList = tempSkuList.concat(tempSkuList, skuStockList)
-  const price = skuStockList[0]!.price
-  for (let i = 0; i < tempSkuList.length; i++) {
-    tempSkuList[i]!.price = price
-  }
-  compProductParam.value.skuStockList = []
-  compProductParam.value.skuStockList = compProductParam.value.skuStockList.concat(compProductParam.value.skuStockList, tempSkuList)
+  const price = skuStockList?.[0]?.price
+  if (!skuStockList?.length || price == null) return
+  compProductParam.value.skuStockList = skuStockList.map(item => ({ ...item, price }))
 }
 
 const syncSkuStock = () => {
   const skuStockList = compProductParam.value.skuStockList
-  if (!skuStockList || skuStockList.length === 0) return
-  let tempSkuList: PmsSkuStock[] = []
-  tempSkuList = tempSkuList.concat(tempSkuList, skuStockList)
-  const stock = skuStockList[0]!.stock
-  const lowStock = skuStockList[0]!.lowStock
-  for (let i = 0; i < tempSkuList.length; i++) {
-    tempSkuList[i]!.stock = stock
-    tempSkuList[i]!.lowStock = lowStock
-  }
-  compProductParam.value.skuStockList = []
-  compProductParam.value.skuStockList = compProductParam.value.skuStockList.concat(compProductParam.value.skuStockList, tempSkuList)
+  const firstSku = skuStockList?.[0]
+  if (!firstSku || !skuStockList?.length) return
+  compProductParam.value.skuStockList = skuStockList.map(item => ({
+    ...item,
+    stock: firstSku.stock,
+    lowStock: firstSku.lowStock
+  }))
 }
 
 const handleSyncProductSkuPrice = async () => {
@@ -303,8 +308,6 @@ const handleSyncProductSkuStock = async () => {
     handleConfirmationError(error, 'sync product SKU stock')
   }
 }
-
-type SkuSpPair = { key: string; value: string | undefined }
 
 const makeSkuPair = (attr: ProductAttrVo, index: number): SkuSpPair => ({
   key: attr.name,
@@ -391,8 +394,7 @@ const refreshProductAttrPics = () => {
 
 const getProductSkuPic = (name: string) => {
   return compProductParam.value.skuStockList?.find(item => {
-    const spData = JSON.parse(item.spData!)
-    return name === spData[0].value
+    return name === parseSkuSpData(item.spData)[0]?.value
   })?.pic
 }
 
@@ -422,8 +424,8 @@ const mergeProductAttrPics = () => {
   for (let i = 0; i < state.selectProductAttrPics.length; i++) {
     const skuStockList = compProductParam.value.skuStockList!
     for (let j = 0; j < skuStockList.length; j++) {
-      const spData = JSON.parse(skuStockList[j]!.spData!)
-      if (spData[0].value === state.selectProductAttrPics[i]!.name) {
+      const firstValue = parseSkuSpData(skuStockList[j]?.spData)[0]?.value
+      if (firstValue === state.selectProductAttrPics[i]!.name) {
         skuStockList[j]!.pic = state.selectProductAttrPics[i]!.pic
       }
     }
