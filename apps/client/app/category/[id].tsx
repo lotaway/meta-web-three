@@ -274,7 +274,7 @@ function useCategoryListActions(state: CategoryState) {
 
 type CategoryActions = ReturnType<typeof useCategoryListActions>
 
-function createCategoryHandlers(state: CategoryState, actions: CategoryActions) {
+function createCategoryHandlers(state: CategoryState) {
   return {
     handleCateChange: (cateId: number) => {
       state.setSelectedCateId(cateId)
@@ -302,7 +302,7 @@ function useCategoryListController() {
   const colors = Colors[colorScheme]
   const state = useCategoryListState()
   const actions = useCategoryListActions(state)
-  return { t, colors, ...state, ...actions, ...createCategoryHandlers(state, actions) }
+  return { t, colors, ...state, ...actions, ...createCategoryHandlers(state) }
 }
 
 interface CategoryListViewProps extends CategoryState, CategoryActions, CategoryHandlers {
