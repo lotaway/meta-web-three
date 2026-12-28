@@ -153,7 +153,7 @@ export function useDebounce<T>(value: T, delay: number): T {
   return debouncedValue
 }
 
-function createThrottledCallback<T extends (...args: any[]) => any>(
+function createThrottledCallback<T extends (...args: never[]) => unknown>(
   callback: T,
   delay: number,
   lastRun: { current: number | null }
@@ -168,7 +168,7 @@ function createThrottledCallback<T extends (...args: any[]) => any>(
   }) as T
 }
 
-export function useThrottle<T extends (...args: any[]) => any>(
+export function useThrottle<T extends (...args: never[]) => unknown>(
   callback: T,
   delay: number
 ): T {
@@ -176,7 +176,7 @@ export function useThrottle<T extends (...args: any[]) => any>(
   return useCallback(createThrottledCallback(callback, delay, lastRun), [callback, delay])
 }
 
-export function useMemoizedFn<T extends (...args: any[]) => any>(fn: T): T {
+export function useMemoizedFn<T extends (...args: never[]) => unknown>(fn: T): T {
   const ref = useRef(fn)
   ref.current = fn
 
