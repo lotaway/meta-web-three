@@ -90,7 +90,7 @@ export interface TrialBalanceItem {
 }
 
 export const getBalanceSheet = (asOfDate: string) => {
-  return http<CommonResult<BalanceSheetReport>>({
+  return http<BalanceSheetReport>({
     url: '/api/finance/reports/balance-sheet',
     method: 'get',
     params: { asOfDate }
@@ -98,7 +98,7 @@ export const getBalanceSheet = (asOfDate: string) => {
 }
 
 export const getIncomeStatement = (startDate: string, endDate: string) => {
-  return http<CommonResult<IncomeStatementReport>>({
+  return http<IncomeStatementReport>({
     url: '/api/finance/reports/income-statement',
     method: 'get',
     params: { startDate, endDate }
@@ -106,7 +106,7 @@ export const getIncomeStatement = (startDate: string, endDate: string) => {
 }
 
 export const getTrialBalance = (asOfDate: string) => {
-  return http<CommonResult<TrialBalanceReport>>({
+  return http<TrialBalanceReport>({
     url: '/api/finance/reports/trial-balance',
     method: 'get',
     params: { asOfDate }
@@ -123,7 +123,7 @@ export const exportBalanceSheet = (asOfDate: string) => {
 }
 
 export const exportIncomeStatement = (startDate: string, endDate: string) => {
-  return http<Blob>({
+  return downloadBlob({
     url: '/api/finance/reports/income-statement/export',
     method: 'get',
     params: { startDate, endDate },
@@ -132,7 +132,7 @@ export const exportIncomeStatement = (startDate: string, endDate: string) => {
 }
 
 export const exportTrialBalance = (asOfDate: string) => {
-  return http<Blob>({
+  return downloadBlob({
     url: '/api/finance/reports/trial-balance/export',
     method: 'get',
     params: { asOfDate },
