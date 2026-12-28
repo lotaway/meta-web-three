@@ -85,6 +85,7 @@ const getGroupBuyList = async () => {
   } catch (error) {
     ElMessage.error('Failed to load group buy activities')
   } finally {
+    groupBuyLoading.value = false
   }
 }
 
@@ -97,8 +98,8 @@ const getShareList = async () => {
   } catch (error) {
     ElMessage.error('Failed to load share reward configs')
   } finally {
+    shareLoading.value = false
   }
-}
 
 const getDistributionList = async () => {
   distributionLoading.value = true
@@ -109,8 +110,8 @@ const getDistributionList = async () => {
   } catch (error) {
     ElMessage.error('Failed to load distribution relations')
   } finally {
+    distributionLoading.value = false
   }
-}
 
 const getCommunityList = async () => {
   communityLoading.value = true
@@ -121,8 +122,8 @@ const getCommunityList = async () => {
   } catch (error) {
     ElMessage.error('Failed to load communities')
   } finally {
+    communityLoading.value = false
   }
-}
 
 const getOrderList = async () => {
   orderLoading.value = true
@@ -133,6 +134,7 @@ const getOrderList = async () => {
   } catch (error) {
     ElMessage.error('Failed to load orders')
   } finally {
+    orderLoading.value = false
   }
 }
 
@@ -140,7 +142,7 @@ onMounted(() => {
   getGroupBuyList()
 })
 
-const handleTabChange = (tab: any) => {
+const handleTabChange = (tab: string) => {
   activeTab.value = tab
   if (tab === 'groupBuy') getGroupBuyList()
   else if (tab === 'share') getShareList()
