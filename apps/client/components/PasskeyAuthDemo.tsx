@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Alert,
   Text,
@@ -7,12 +8,13 @@ import {
 } from 'react-native'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { PasskeyActionButton } from '@/features/passkey/PasskeyActionButton'
-import { PASSKEY_MESSAGES } from '@/features/passkey/passkey.messages'
 import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import { PasskeyStatusNotice } from '@/features/passkey/PasskeyStatusNotice'
 import { usePasskey } from '@/hooks/usePasskey'
 import { FEATURE_PASSKEY_ENABLED } from '@/constants/Features'
 import type { PasskeyStatus } from '@/features/passkey/passkey.types'
+
+type Translate = ReturnType<typeof useTranslation>['t']
 
 type Props = {
   userId?: number
@@ -23,12 +25,13 @@ type Props = {
 function createRegisterHandler(
   inputName: string,
   registerPasskey: (name: string) => Promise<void>,
+  t: Translate,
 ) {
   return async () => {
     const trimmedName = inputName.trim()
 
     if (!trimmedName) {
-      Alert.alert('提示', PASSKEY_MESSAGES.registerPrompt)
+      Alert.alert(t('common.tip'), t('passkey.register_prompt'))
       return
     }
 
@@ -37,31 +40,37 @@ function createRegisterHandler(
 }
 
 function PasskeyDemoHeader() {
+  const { t } = useTranslation()
+
   return (
     <View style={passkeyStyles.header}>
       <View style={passkeyStyles.iconWrap}>
         <IconSymbol name="faceid" size={22} color="#fff" />
       </View>
-      <Text style={passkeyStyles.title}>{PASSKEY_MESSAGES.title}</Text>
+      <Text style={passkeyStyles.title}>{t('passkey.title')}</Text>
     </View>
   )
 }
 
 function RegisterActionButton({ status, onRegister }: { status: PasskeyStatus; onRegister: () => void }) {
+  const { t } = useTranslation()
+
   return (
     <PasskeyActionButton
-      label={PASSKEY_MESSAGES.registerButton}
+      label={t('passkey.register_button')}
       onPress={onRegister}
       status={status}
       idleIconName="plus.circle.fill"
-      successLabel={PASSKEY_MESSAGES.registerButton}
-      errorLabel={PASSKEY_MESSAGES.retryButton}
+      successLabel={t('passkey.register_button')}
+      errorLabel={t('passkey.retry_button')}
       idleBackgroundColor="#4399fc"
     />
   )
 }
 
 function RegisterSection({ inputName, setInputName, status, onRegister }: {
+  const { t } = useTranslation()
+
   inputName: string;
   setInputName: (name: string) => void;
   status: PasskeyStatus;
@@ -69,13 +78,13 @@ function RegisterSection({ inputName, setInputName, status, onRegister }: {
 }) {
   return (
     <View style={passkeyStyles.section}>
-      <Text style={passkeyStyles.sectionLabel}>{PASSKEY_MESSAGES.registerSection}</Text>
+      <Text style={passkeyStyles.sectionLabel}>{t('passkey.register_section')}</Text>
       <TextInput
         style={passkeyStyles.input}
         value={inputName}
         onChangeText={setInputName}
-        placeholder={PASSKEY_MESSAGES.registerInputLabel}
-        accessibilityLabel={PASSKEY_MESSAGES.registerInputLabel}
+        placeholder={t('passkey.register_input_label')}
+        accessibilityLabel={t('passkey.register_input_label')}
         placeholderTextColor="#b0b3ba"
         editable={status !== 'loading'}
       />
@@ -85,16 +94,18 @@ function RegisterSection({ inputName, setInputName, status, onRegister }: {
 }
 
 function LoginSection({ status, onLogin }: { status: PasskeyStatus; onLogin: () => void }) {
+  const { t } = useTranslation()
+
   return (
     <View style={passkeyStyles.section}>
-      <Text style={passkeyStyles.sectionLabel}>{PASSKEY_MESSAGES.loginSection}</Text>
+      <Text style={passkeyStyles.sectionLabel}>{t('passkey.login_section')}</Text>
       <PasskeyActionButton
-        label={PASSKEY_MESSAGES.loginButton}
+        label={t('passkey.login_button')}
         onPress={onLogin}
         status={status}
         idleIconName="faceid"
-        successLabel={PASSKEY_MESSAGES.betaSuccessLabel}
-        errorLabel={PASSKEY_MESSAGES.betaRetryLabel}
+        successLabel={t('passkey.beta_success_label')}
+        errorLabel={t('passkey.beta_retry_label')}
         idleBackgroundColor="#fa436a"
       />
     </View>
@@ -118,6 +129,8 @@ function RegisterArea({ userId, inputName, setInputName, status, onRegister }: {
 }
 
 function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage, token, onRegister, onLogin, onReset }: {
+  const { t } = useTranslation()
+
   userId?: number;
   inputName: string;
   setInputName: (name: string) => void;
@@ -131,7 +144,7 @@ function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage
   return (
     <View style={passkeyStyles.card}>
       <PasskeyDemoHeader />
-      <Text style={passkeyStyles.description}>{PASSKEY_MESSAGES.description}</Text>
+      <Text style={passkeyStyles.description}>{t('passkey.description')}</Text>
       <RegisterArea userId={userId} inputName={inputName} setInputName={setInputName} status={status} onRegister={onRegister} />
       <LoginSection status={status} onLogin={onLogin} />
       <PasskeyStatusNotice
@@ -164,11 +177,13 @@ function useLoginSuccessNotification(
 }
 
 function usePasskeyDemoState(userId: number | undefined, userName: string | undefined, onLoginSuccess: Props['onLoginSuccess']) {
+  const { t } = useTranslation()
+
   const [inputName, setInputName] = useState(userName ?? '')
   const { status, errorMessage, token, registerPasskey, loginWithPasskey, reset } = usePasskey(userId)
   useSyncInputName(userName, setInputName)
   useLoginSuccessNotification(onLoginSuccess, status, token)
-  const handleRegister = createRegisterHandler(inputName, registerPasskey)
+  const handleRegister = createRegisterHandler(inputName, registerPasskey, t)
   const handleLogin = () => loginWithPasskey()
   return {
     userId, inputName, setInputName, status, errorMessage, token,
