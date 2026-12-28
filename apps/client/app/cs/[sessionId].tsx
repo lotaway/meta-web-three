@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { useConversation, CsMessage } from '@/hooks/useConversation'
+import { useConversation } from '@/hooks/useConversation'
+import type { CsMessage } from '@/hooks/useConversation'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
@@ -63,10 +64,10 @@ function registerChatListeners(sessionId: string, on: ChatOn, setMessages: SetMe
   const unsub = on('NEW_MESSAGE', (data: unknown) => {
     setMessages((prev) => [...prev, buildIncomingMessage(data, sessionId)])
   })
-  const unsub2 = on('SESSION_ASSIGNED', (data: any) => {
+  const unsub2 = on('SESSION_ASSIGNED', (data: unknown) => {
     setAgentName(toText(asRecord(data)?.agentName))
   })
-  const unsub3 = on('SYSTEM', (data: any) => {
+  const unsub3 = on('SYSTEM', (data: unknown) => {
     setMessages((prev) => [...prev, buildSystemMessage(data, sessionId)])
   })
   return () => { unsub(); unsub2(); unsub3() }
