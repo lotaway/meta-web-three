@@ -13,12 +13,18 @@ export interface AIWarehouseRequest {
 }
 
 export interface AICapability {
-  id: number
-  name: string
+  capabilityId: string
+  capabilityName: string
   type: string
-  description: string
+  endpoint: string
+  fallbackType: string
+  fallbackConfig?: string
+  timeoutMs?: number
+  retryCount?: number
   enabled: boolean
-  config?: Record<string, unknown>
+  priority?: number
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface LocationRecommendation {
@@ -100,15 +106,7 @@ export function listAICapabilitiesAPI() {
   })
 }
 
-export function updateAICapabilityAPI(id: number, data: Partial<AICapability>) {
-  return http<void>({
-    url: `/api/ai-warehouse/capabilities/${id}`,
-    method: 'put',
-    data
-  })
-}
-
-export function enableAICapabilityAPI(id: number, enabled: boolean) {
+export function enableAICapabilityAPI(id: string, enabled: boolean) {
   return http<void>({
     url: `/api/ai-warehouse/capabilities/${id}/enable`,
     method: 'put',
