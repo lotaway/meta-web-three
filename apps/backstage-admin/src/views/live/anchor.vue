@@ -39,7 +39,7 @@ const getList = async () => {
     list.value = response.data.data || []
     total.value = response.data.total || 0
   } catch (error) {
-    ElMessage.error('Failed to load anchors')
+    ElMessage.error(t('liveMessages.loadAnchorsFailed'))
   } finally {
     listLoading.value = false
   }
@@ -75,11 +75,11 @@ const handleSubmit = async () => {
   dialogLoading.value = true
   try {
     await createAnchorAPI(formData.value)
-    ElMessage.success('Anchor created successfully')
+    ElMessage.success(t('liveMessages.createAnchorSuccess'))
     dialogVisible.value = false
     getList()
   } catch (error) {
-    ElMessage.error('Failed to create anchor')
+    ElMessage.error(t('liveMessages.createAnchorFailed'))
   } finally {
     dialogLoading.value = false
   }
