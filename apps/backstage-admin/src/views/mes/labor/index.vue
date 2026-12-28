@@ -363,52 +363,91 @@ async function loadAssignments() {
   }
 }
 
+function getRequiredId(id?: number): number | null {
+  if (!Number.isSafeInteger(id) || !id || id <= 0) {
+    ElMessage.error(t('common.operationFailed'))
+    return null
+  }
+  return id
+}
+
 function handleFilter() { loadOperators() }
 function handleCreate() { router.push({ name: 'laborForm' }) }
-function handleView(row: Operator) { router.push({ name: 'laborDetail', query: { id: row.id } }) }
-function handleEdit(row: Operator) { router.push({ name: 'laborForm', query: { id: row.id } }) }
+function handleView(row: Operator) { const id = getRequiredId(row.id); if (id) router.push({ name: 'laborDetail', query: { id } }) }
+function handleEdit(row: Operator) { const id = getRequiredId(row.id); if (id) router.push({ name: 'laborForm', query: { id } }) }
 async function handleDelete(row: Operator) {
+  const id = getRequiredId(row.id)
+  if (!id) return
   try {
     await ElMessageBox.confirm(t('mes.labor.confirmDelete'), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await deleteOperatorAPI(row.id!)
+    await deleteOperatorAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     loadOperators()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.deleteFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to delete operator:', error)
+      ElMessage.error(t('mes.labor.deleteFailed'))
+    }
   }
 }
 
 async function handleClockIn() {
   try {
     const { value: oid } = await ElMessageBox.prompt(t('mes.labor.operatorIdPrompt'), t('mes.labor.clockIn'),
-      { inputPattern: /^\d+$/, inputErrorMessage: t('mes.labor.operatorIdInvalid') })
-    await clockInAPI(Number(oid))
+      { inputPattern: /^[1-9]\d*$/, inputErrorMessage: t('mes.labor.operatorIdInvalid') })
+    const operatorId = Number(oid)
+    if (!Number.isSafeInteger(operatorId) || operatorId <= 0) return
+    await clockInAPI(operatorId)
     ElMessage.success(t('mes.labor.clockInSuccess'))
     loadAttendance()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.clockInFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to clock in operator:', error)
+      ElMessage.error(t('mes.labor.clockInFailed'))
+    }
   }
 }
 async function handleClockOut() {
   try {
     const { value: oid } = await ElMessageBox.prompt(t('mes.labor.operatorIdPrompt'), t('mes.labor.clockOut'),
-      { inputPattern: /^\d+$/, inputErrorMessage: t('mes.labor.operatorIdInvalid') })
-    await clockOutAPI(Number(oid))
+      { inputPattern: /^[1-9]\d*$/, inputErrorMessage: t('mes.labor.operatorIdInvalid') })
+    const operatorId = Number(oid)
+    if (!Number.isSafeInteger(operatorId) || operatorId <= 0) return
+    await clockOutAPI(operatorId)
     ElMessage.success(t('mes.labor.clockOutSuccess'))
     loadAttendance()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('mes.labor.clockOutFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to clock out operator:', error)
+      ElMessage.error(t('mes.labor.clockOutFailed'))
+    }
   }
 }
 
 async function handleEndRecord(row: TimeRecord) {
-  try { await endTimeRecordAPI(row.id!); ElMessage.success(t('mes.labor.endSuccess')); loadTimeRecords() }
-  catch { ElMessage.error(t('mes.labor.endRecordFailed')) }
+  const id = getRequiredId(row.id)
+  if (!id) return
+  try {
+    await endTimeRecordAPI(id)
+    ElMessage.success(t('mes.labor.endSuccess'))
+    loadTimeRecords()
+  } catch (error: unknown) {
+    console.error('Failed to end time record:', error)
+    ElMessage.error(t('mes.labor.endRecordFailed'))
+  }
 }
 async function handleSubmitRecord(row: TimeRecord) {
-  try { await submitTimeRecordAPI(row.id!); ElMessage.success(t('mes.labor.submitSuccess')); loadTimeRecords() }
-  catch { ElMessage.error(t('mes.labor.submitRecordFailed')) }
+  const id = getRequiredId(row.id)
+  if (!id) return
+  try {
+    await submitTimeRecordAPI(id)
+    ElMessage.success(t('mes.labor.submitSuccess'))
+    loadTimeRecords()
+  } catch (error: unknown) {
+    console.error('Failed to submit time record:', error)
+    ElMessage.error(t('mes.labor.submitRecordFailed'))
+  }
 }
 async function handleApproveRecord(row: TimeRecord) {
   try {
