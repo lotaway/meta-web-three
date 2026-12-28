@@ -68,6 +68,13 @@ public class LogisticsDomainEventPublisher {
 
     public void publishDelivered(String trackingNo, Long carrierId, String carrierName,
                                  String orderNo, BigDecimal freight) {
+        requireText(trackingNo, "trackingNo");
+        requireText(orderNo, "orderNo");
+        requireText(carrierName, "carrierName");
+        if (carrierId == null) throw new IllegalArgumentException("carrierId is required");
+        if (freight == null || freight.signum() < 0) {
+            throw new IllegalArgumentException("freight must be zero or greater");
+        }
         LogisticsDeliveredEvent event = LogisticsDeliveredEvent.builder()
             .eventId(UUID.randomUUID().toString())
             .eventType(EventType.LOGISTICS_DELIVERED)
@@ -94,11 +101,18 @@ public class LogisticsDomainEventPublisher {
     }
 
     private String eventKey(BaseEvent event) {
-        if (event instanceof LogisticsCreatedEvent created) return created.getTrackingNo();
-        if (event instanceof LogisticsTrackingUpdatedEvent updated) return updated.getTrackingNo();
-        if (event instanceof LogisticsDispatchedEvent dispatched) return dispatched.getTrackingNo();
-        if (event instanceof LogisticsDeliveredEvent delivered) return delivered.getTrackingNo();
-        return event.getEventId();
+        String key = switch (event) {
+            case LogisticsCreatedEvent created -> created.getTrackingNo();
+            case LogisticsTrackingUpdatedEvent updated -> updated.getTrackingNo();
+            case LogisticsDispatchedEvent dispatched -> dispatched.getTrackingNo();
+            case LogisticsDeliveredEvent delivered -> delivered.getTrackingNo();
+            default -> event.getEventId();
+        };
+        return key == null || key.isBlank() ? event.getEventId() : key;
+    }
+
+    private void requireText(String value, String field) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " is required");
     }
 
     private void logSendResult(String topic, BaseEvent event,
