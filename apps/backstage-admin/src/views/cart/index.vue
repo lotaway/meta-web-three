@@ -345,8 +345,10 @@ onMounted(() => {
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
   margin-bottom: 20px;
 }
 
@@ -363,17 +365,20 @@ onMounted(() => {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .statistics {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   margin-bottom: 20px;
 }
 
 .stat-card {
-  flex: 1;
+  flex: 1 1 180px;
+  min-width: 0;
   text-align: center;
 }
 
@@ -429,5 +434,33 @@ onMounted(() => {
 
 .discount {
   color: #f56c6c;
+}
+
+@media (max-width: 768px) {
+  .cart-container {
+    padding: 12px;
+  }
+
+  .header {
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .statistics {
+    gap: 12px;
+  }
+
+  .stat-card {
+    flex-basis: calc(50% - 6px);
+  }
+}
+
+@media (max-width: 480px) {
+  .stat-card {
+    flex-basis: 100%;
+  }
 }
 </style>
