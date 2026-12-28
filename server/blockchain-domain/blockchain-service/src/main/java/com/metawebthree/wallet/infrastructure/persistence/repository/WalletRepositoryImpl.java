@@ -1,11 +1,17 @@
 package com.metawebthree.wallet.infrastructure.persistence.repository;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.metawebthree.wallet.domain.entity.Wallet;
+import com.metawebthree.wallet.domain.repository.WalletPageResult;
 import com.metawebthree.wallet.domain.repository.WalletRepository;
+import com.metawebthree.wallet.domain.repository.WalletStatistics;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Repository
 public class WalletRepositoryImpl implements WalletRepository {
@@ -27,29 +33,42 @@ public class WalletRepositoryImpl implements WalletRepository {
     }
 
     @Override
-    public List<Wallet> findAll() {
-        return walletMapper.selectList(null);
+    public List<Wallet> findByUserId(String userId) {
+        return walletMapper.findByUserId(userId);
     }
 
     @Override
-    public List<Wallet> findByUserId(String userId) {
-        return walletMapper.findByUserId(userId);
+    public WalletPageResult findPage(int pageNum, int pageSize, String userId, String chainType, String status) {
+        Page<Wallet> page = new Page<>(pageNum, pageSize);
+        walletMapper.selectPage(page, userId, chainType, status);
+        return new WalletPageResult(page.getRecords(), page.getTotal());
+    }
+
+    @Override
+    public WalletStatistics getStatistics() {
+        Map<String, Long> chainTypeCount = walletMapper.countByChainType().stream()
+            .collect(Collectors.toMap(
+                row -> String.valueOf(row.get("chainType")),
+                row -> ((Number) row.get("count")).longValue()
+            ));
+        return new WalletStatistics(
+            walletMapper.countAll(),
+            walletMapper.countActive(),
+            walletMapper.countFrozen(),
+            walletMapper.sumBalance(),
+            chainTypeCount
+        );
     }
 
     @Override
     public Wallet save(Wallet wallet) {
         if (wallet.getId() == null) {
             walletMapper.insert(wallet);
-        } else {
-            walletMapper.updateById(wallet);
+            return wallet;
+        }
+        if (walletMapper.updateById(wallet) != 1) {
+            throw new OptimisticLockingFailureException("Wallet was modified by another request");
         }
         return wallet;
-    }
-
-    @Override
-    public void delete(Wallet wallet) {
-        if (wallet != null && wallet.getId() != null) {
-            walletMapper.deleteById(wallet.getId());
-        }
     }
 }
