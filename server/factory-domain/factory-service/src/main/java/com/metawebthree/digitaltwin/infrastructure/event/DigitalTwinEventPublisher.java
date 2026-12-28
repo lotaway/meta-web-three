@@ -99,7 +99,7 @@ public class DigitalTwinEventPublisher {
         position.put("y", y);
         position.put("z", z);
         fields.put("position", position);
-        fields.put("rotation", rotation);
+        if (rotation != null) fields.put("rotation", rotation);
         publishDevicePositionUpdated(fields);
     }
 
