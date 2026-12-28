@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Appsdk from 'react-native-appsdk'
 import { passkeyApi, RP_ID } from '@/api/generated'
 import { getPasskeyErrorMessage } from '@/features/passkey/passkey.errors'
-import { PASSKEY_MESSAGES } from '@/features/passkey/passkey.messages'
 import {
   createDisabledPasskeyResult,
   createErrorPasskeyState,
@@ -32,6 +32,7 @@ function isPasskeyNativeModule(value: unknown): value is PasskeyNativeModule {
 const passkeyNativeModule = isPasskeyNativeModule(Appsdk) ? Appsdk : null
 
 export function usePasskey(userId?: number): PasskeyHookResult {
+  const { t } = useTranslation()
   const [state, setState] = useState<PasskeyState>(createIdlePasskeyState())
   const registerDisabledAction = useCallback(async (_userName: string) => {}, [])
 
@@ -42,7 +43,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
   const registerPasskey = useCallback(
     async (userName: string) => {
       if (!userId) {
-        setState(createErrorPasskeyState(PASSKEY_MESSAGES.missingUser))
+        setState(createErrorPasskeyState(t('passkey.missing_user')))
         return
       }
 
@@ -55,11 +56,11 @@ export function usePasskey(userId?: number): PasskeyHookResult {
         })
 
         if (!optionsResponse?.data) {
-          setState(createErrorPasskeyState(PASSKEY_MESSAGES.missingRegistrationOptions))
+          setState(createErrorPasskeyState(t('passkey.missing_registration_options')))
           return
         }
 
-        if (!passkeyNativeModule) throw new Error(PASSKEY_MESSAGES.unsupported)
+        if (!passkeyNativeModule) throw new Error(t('passkey.unsupported'))
         const attestationJson = await passkeyNativeModule.createPasskey(RP_ID, userName)
         const attestation = parsePasskeyPayload(attestationJson)
 
@@ -72,7 +73,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
         setState(createSuccessPasskeyState())
       } catch (error) {
         setState(
-          createErrorPasskeyState(getPasskeyErrorMessage(error, 'register')),
+          createErrorPasskeyState(getPasskeyErrorMessage(error, 'register', t)),
         )
       }
     },
@@ -91,11 +92,11 @@ export function usePasskey(userId?: number): PasskeyHookResult {
       const challenge = optionsResponse?.data?.challenge
 
       if (typeof challenge !== 'string' || challenge.length === 0) {
-        setState(createErrorPasskeyState(PASSKEY_MESSAGES.missingAuthenticationChallenge))
+        setState(createErrorPasskeyState(t('passkey.missing_authentication_challenge')))
         return
       }
 
-      if (!passkeyNativeModule) throw new Error(PASSKEY_MESSAGES.unsupported)
+      if (!passkeyNativeModule) throw new Error(t('passkey.unsupported'))
       const assertionJson = await passkeyNativeModule.authenticatePasskey(RP_ID, challenge)
       const assertion = parsePasskeyPayload(assertionJson)
       const loginResponse = await passkeyApi.verifyAuthentication({
@@ -106,7 +107,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
 
       setState(createSuccessPasskeyState(token))
     } catch (error) {
-      setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'login')))
+      setState(createErrorPasskeyState(getPasskeyErrorMessage(error, 'login', t)))
     }
   }, [])
 
