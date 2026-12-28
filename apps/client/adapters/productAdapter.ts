@@ -1,5 +1,4 @@
-import { ProductDTO } from '@/src/generated/api/models/ProductDTO';
-import { ProductDetailDTO } from '@/src/generated/api/models/ProductDetailDTO';
+import type { ProductDetailDTO } from '@/src/generated/api/models/ProductDetailDTO';
 
 export interface ProductDetailVM {
   id: number;
@@ -16,14 +15,6 @@ export interface ProductDetailVM {
   categoryName?: string;
   sale: number;
   stock: number;
-}
-
-export interface ProductListItemVM {
-  id: number;
-  name: string;
-  pic: string;
-  price: number;
-  subTitle?: string;
 }
 
 export function toProductDetailVM(dto: ProductDetailDTO): ProductDetailVM | null {
