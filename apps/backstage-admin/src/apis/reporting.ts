@@ -1,92 +1,55 @@
 import http, { downloadBlob } from '@/utils/http'
 import type { CommonResult } from '@/types/common'
 
+export interface AccountBalanceItem {
+  id: number
+  accountNo: string
+  accountName: string
+  type: 'CASH' | 'BANK' | 'VIRTUAL' | 'CREDIT'
+  balance: number
+  status: 'ACTIVE' | 'FROZEN' | 'CLOSED'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AccountSubjectItem {
+  id: number
+  subjectCode: string
+  subjectName: string
+  direction: 'DEBIT' | 'CREDIT'
+  parentId: number | null
+  level: number
+  status: 'ACTIVE' | 'DISABLED'
+  balance: number
+  createdAt: string
+  updatedAt: string
+}
+
 export interface BalanceSheetReport {
-  asOfDate: string
+  reportDate: string
   totalAssets: number
   totalLiabilities: number
   totalEquity: number
-  assets: AssetItem[]
-  liabilities: LiabilityItem[]
-  equity: EquityItem[]
-}
-
-export interface AssetItem {
-  code: string
-  name: string
-  currentAmount: number
-  previousAmount: number
-  change: number
-  changePercent: number
-}
-
-export interface LiabilityItem {
-  code: string
-  name: string
-  currentAmount: number
-  previousAmount: number
-  change: number
-  changePercent: number
-}
-
-export interface EquityItem {
-  code: string
-  name: string
-  currentAmount: number
-  previousAmount: number
-  change: number
-  changePercent: number
+  assets: AccountBalanceItem[]
+  liabilities: AccountBalanceItem[]
 }
 
 export interface IncomeStatementReport {
   startDate: string
   endDate: string
   totalRevenue: number
-  totalCost: number
-  grossProfit: number
   totalExpenses: number
-  operatingProfit: number
   netProfit: number
-  revenue: RevenueItem[]
-  cost: CostItem[]
-  expenses: ExpenseItem[]
-}
-
-export interface RevenueItem {
-  code: string
-  name: string
-  amount: number
-  proportion: number
-}
-
-export interface CostItem {
-  code: string
-  name: string
-  amount: number
-  proportion: number
-}
-
-export interface ExpenseItem {
-  code: string
-  name: string
-  amount: number
-  proportion: number
+  revenueSubjects: AccountSubjectItem[]
+  expenseSubjects: AccountSubjectItem[]
 }
 
 export interface TrialBalanceReport {
-  asOfDate: string
+  reportDate: string
   totalDebit: number
   totalCredit: number
   isBalanced: boolean
-  accounts: TrialBalanceItem[]
-}
-
-export interface TrialBalanceItem {
-  subjectCode: string
-  subjectName: string
-  debitBalance: number
-  creditBalance: number
-  debitCredit: string
+  subjects: AccountSubjectItem[]
 }
 
 export const getBalanceSheet = (asOfDate: string) => {
