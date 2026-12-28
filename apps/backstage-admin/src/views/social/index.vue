@@ -357,12 +357,12 @@ const formatTime = (time: string | undefined) => {
             <el-input-number v-model="groupBuyFormData.productId" :min="1" style="width: 100%" />
           </el-form-item>
           <el-row :gutter="20">
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item label="Group Price">
                 <el-input-number v-model="groupBuyFormData.groupPrice" :min="0" style="width: 100%" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item label="Original Price">
                 <el-input-number v-model="groupBuyFormData.originalPrice" :min="0" style="width: 100%" />
               </el-form-item>
@@ -384,12 +384,12 @@ const formatTime = (time: string | undefined) => {
             </el-select>
           </el-form-item>
           <el-row :gutter="20">
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item label="Fixed Amount">
                 <el-input-number v-model="shareFormData.fixedAmount" :min="0" style="width: 100%" />
               </el-form-item>
             </el-col>
-            <el-col :span="12">
+            <el-col :xs="24" :md="12">
               <el-form-item label="Percentage">
                 <el-input-number v-model="shareFormData.percentage" :min="0" :max="1" :step="0.01" style="width: 100%" />
               </el-form-item>
