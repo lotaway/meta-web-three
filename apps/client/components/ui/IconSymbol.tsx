@@ -23,7 +23,6 @@ const MAPPING = {
   'arrow.counterclockwise': 'history',
   'chevron.left': 'chevron-left',
   gear: 'settings',
-  shippingbox: 'inventory-2',
   'tag.fill': 'sell',
   bell: 'notifications',
   'bell.fill': 'notifications-active',
