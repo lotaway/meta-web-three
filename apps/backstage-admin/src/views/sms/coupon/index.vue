@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -19,17 +19,25 @@ const list = ref<SmsCoupon[]>([])
 const total = ref<number>(0)
 const listLoading = ref<boolean>(false)
 const multipleSelection = ref<SmsCoupon[]>([])
+let listRequestId = 0
+let disposed = false
 
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const query = { ...listQuery.value }
   listLoading.value = true
   try {
-    const response = await getCouponListAPI(listQuery.value)
-    listLoading.value = false
+    const response = await getCouponListAPI(query)
+    if (disposed || requestId !== listRequestId) return
     list.value = response.data.list
     total.value = response.data.total
-  } catch (error) {
-    listLoading.value = false
+  } catch (error: unknown) {
+    if (disposed || requestId !== listRequestId) return
     console.error('Failed to load coupon list:', error)
+    ElMessage.error(t('promotion.loadFailed'))
+  } finally {
+    if (!disposed && requestId === listRequestId) listLoading.value = false
   }
 }
 
@@ -37,8 +45,14 @@ onMounted(() => {
   getList()
 })
 
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+})
+
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
+  getList()
 }
 
 const handleSearchList = () => {
@@ -66,10 +80,18 @@ const handleAdd = () => {
 }
 
 const handleView = (index: number, row: SmsCoupon) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   router.push({ path: '/sms/couponHistory', query: { id: row.id } })
 }
 
 const handleUpdate = (index: number, row: SmsCoupon) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   router.push({ path: '/sms/updateCoupon', query: { id: row.id } })
 }
 
@@ -82,18 +104,26 @@ const confirmCouponDelete = async () => {
 }
 
 const handleDelete = async (index: number, row: SmsCoupon) => {
+  const couponId = row.id
+  if (typeof couponId !== 'number' || !Number.isSafeInteger(couponId) || couponId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   try {
     await confirmCouponDelete()
-    await couponDeleteByIdAPI(row.id!)
-    ElMessage({
-      type: 'success',
-      message: '删除成功!'
-    })
-    getList()
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete coupon:', error)
-    }
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to confirm coupon deletion:', error)
+    ElMessage.error(t('promotion.deleteFailed'))
+    return
+  }
+  try {
+    await couponDeleteByIdAPI(couponId)
+    await getList()
+    ElMessage.success(t('promotion.deleteSuccess'))
+  } catch (error: unknown) {
+    console.error('Failed to delete coupon:', error)
+    ElMessage.error(t('promotion.deleteFailed'))
   }
 }
 
@@ -103,13 +133,10 @@ const formatType = (type: number) => {
 }
 
 const formatUseType = (useType: number) => {
-  if (useType === 0) {
-    return '全场通用'
-  } else if (useType === 1) {
-    return '指定分类'
-  } else {
-    return '指定商品'
-  }
+  if (useType === 0) return t('promotion.useTypeAll')
+  if (useType === 1) return t('promotion.useTypeCategory')
+  if (useType === 2) return t('promotion.useTypeProduct')
+  return t('common.unknown')
 }
 
 const formatPlatform = (platform: number) => {
@@ -121,9 +148,9 @@ const formatStatus = (endTime: string) => {
   const now = new Date().getTime()
   const endDate = new Date(endTime)
   if (endDate.getTime() > now) {
-    return '未过期'
+    return t('promotion.notExpired')
   } else {
-    return '已过期'
+    return t('promotion.expired')
   }
 }
 </script>
