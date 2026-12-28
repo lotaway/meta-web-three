@@ -85,7 +85,7 @@ async function handleSetUpline() {
       </el-descriptions>
     </el-card>
 
-    <el-dialog v-model="setUplineDialogVisible" :title="t('solana.commission.setUpline')" width="500px">
+    <el-dialog v-model="setUplineDialogVisible" :title="t('solana.commission.setUpline')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="setUplineForm" label-width="120px">
         <el-form-item :label="t('solana.commission.target')" required>
           <el-input v-model="setUplineForm.target" />
