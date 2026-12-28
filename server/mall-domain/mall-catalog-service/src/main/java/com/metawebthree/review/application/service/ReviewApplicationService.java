@@ -3,6 +3,7 @@ package com.metawebthree.review.application.service;
 import com.metawebthree.review.application.dto.ReviewCreateDTO;
 import com.metawebthree.review.application.dto.ReviewDTO;
 import com.metawebthree.review.application.dto.ReviewReplyDTO;
+import com.metawebthree.review.application.dto.ReviewPageDTO;
 import com.metawebthree.review.domain.model.ReviewDO;
 import com.metawebthree.review.domain.model.ReviewStatus;
 import com.metawebthree.review.domain.repository.ReviewRepository;
@@ -200,10 +201,12 @@ public class ReviewApplicationService {
     /**
      * Get all reviews (admin)
      */
-    public List<ReviewDTO> getAll() {
-        return reviewRepository.findAll().stream()
+    public ReviewPageDTO getAll(long offset, int pageSize, Long productId, Long storeId, Integer status) {
+        List<ReviewDTO> records = reviewRepository.findPage(offset, pageSize, productId, storeId, status).stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+        long total = reviewRepository.countAll(productId, storeId, status);
+        return new ReviewPageDTO(records, total);
     }
 
     private ReviewDTO convertToDTO(ReviewDO review) {
