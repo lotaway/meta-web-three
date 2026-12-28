@@ -122,25 +122,25 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
     </el-card>
 
     <el-row :gutter="20" class="stat-row">
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ balance?.totalAmount?.toFixed(2) || '-' }}</div>
           <div class="stat-label">Total Commission</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ balance?.availableAmount?.toFixed(2) || '-' }}</div>
           <div class="stat-label">Available</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ balance?.frozenAmount?.toFixed(2) || '-' }}</div>
           <div class="stat-label">Frozen</div>
         </el-card>
       </el-col>
-      <el-col :span="6">
+      <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div style="display: flex; gap: 8px; justify-content: center;">
             <el-button size="small" @click="bindDialog = true">Bind</el-button>
