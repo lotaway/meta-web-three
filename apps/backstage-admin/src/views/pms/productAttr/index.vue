@@ -102,14 +102,15 @@ const handleConfirm = async () => {
   if (!productAttrCatForm.value || dialogLoading.value) return
   const valid = await productAttrCatForm.value.validate().catch(() => false)
   if (!valid) return
-  if (isEdit.value && (typeof productAttrCate.value.id !== 'number' || !Number.isSafeInteger(productAttrCate.value.id) || productAttrCate.value.id <= 0)) {
-    ElMessage.warning(t('message.operationFailed'))
-    return
-  }
   dialogLoading.value = true
   try {
     if (isEdit.value) {
-      await productAttributeCategoryUpdateAPI(productAttrCate.value.id as number, productAttrCate.value.name)
+      const id = productAttrCate.value.id
+      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+        ElMessage.warning(t('message.operationFailed'))
+        return
+      }
+      await productAttributeCategoryUpdateAPI(id, productAttrCate.value.name)
       ElMessage.success(t('message.modifySuccess'))
     } else {
       await productAttributeCategoryCreateAPI(productAttrCate.value.name)
