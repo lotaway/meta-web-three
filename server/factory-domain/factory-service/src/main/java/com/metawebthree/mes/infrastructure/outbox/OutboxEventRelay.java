@@ -55,47 +55,74 @@ public class OutboxEventRelay {
         }
     }
 
-    private void deliver(OutboxEventDO event) throws Exception {
-        LocalDateTime claimedAt = LocalDateTime.now();
-        LocalDateTime staleBefore = claimedAt.minusSeconds(sendingLeaseSeconds);
-        if (outboxEventMapper.claimPending(event.getId(), claimedAt, staleBefore) == 0) return;
+    private void deliver(OutboxEventDO event) {
+        if (!claim(event)) return;
         try {
-            if (event.getTopic() == null || event.getTopic().isBlank()) {
-                throw new IllegalArgumentException("Outbox event topic is required");
-            }
-            if (event.getPayload() == null || event.getPayload().isBlank()) {
-                throw new IllegalArgumentException("Outbox event payload is required");
-            }
-            String key = event.getEventKey() == null || event.getEventKey().isBlank()
-                ? event.getEventId()
-                : event.getEventKey();
-            kafkaTemplate.send(event.getTopic(), key, event.getPayload())
-                .get(sendTimeoutSeconds, TimeUnit.SECONDS);
-            if (outboxEventMapper.markSent(event.getId(), LocalDateTime.now()) != 1) {
-                throw new IllegalStateException("Outbox event state changed before SENT update");
-            }
-            log.info("Outbox event delivered: eventId={}, topic={}, key={}",
-                event.getEventId(), event.getTopic(), key);
+            publish(event);
+            markSent(event);
         } catch (Exception error) {
-            int attempts = event.getAttempts() == null ? 1 : event.getAttempts() + 1;
-            boolean exhausted = attempts >= maxAttempts;
-            String status = exhausted ? OutboxEventDO.STATUS_FAILED : OutboxEventDO.STATUS_PENDING;
-            LocalDateTime failedAt = LocalDateTime.now();
-            LocalDateTime nextAttemptAt = exhausted ? null : failedAt.plusSeconds(retryBackoffSeconds);
-            outboxEventMapper.markAttemptFailed(
-                event.getId(),
-                status,
-                truncate(error.getMessage()),
-                nextAttemptAt,
-                failedAt
-            );
-            if (exhausted) {
-                log.error("Outbox event parked as FAILED: attempts={}, eventId={}, topic={}",
-                    attempts, event.getEventId(), event.getTopic(), error);
-            } else {
-                log.warn("Outbox delivery failed and will retry: attempt={}, eventId={}, nextAttemptAt={}",
-                    attempts, event.getEventId(), nextAttemptAt, error);
-            }
+            handleFailure(event, error);
+        }
+    }
+
+    private boolean claim(OutboxEventDO event) {
+        LocalDateTime now = LocalDateTime.now();
+        return outboxEventMapper.claimPending(
+            event.getId(),
+            now,
+            now.minusSeconds(sendingLeaseSeconds)
+        ) == 1;
+    }
+
+    private void publish(OutboxEventDO event) throws Exception {
+        validateEvent(event);
+        String key = resolveKey(event);
+        kafkaTemplate.send(event.getTopic(), key, event.getPayload())
+            .get(sendTimeoutSeconds, TimeUnit.SECONDS);
+        log.info("Outbox event delivered: eventId={}, topic={}, key={}",
+            event.getEventId(), event.getTopic(), key);
+    }
+
+    private void validateEvent(OutboxEventDO event) {
+        if (event.getTopic() == null || event.getTopic().isBlank()) {
+            throw new IllegalArgumentException("Outbox event topic is required");
+        }
+        if (event.getPayload() == null || event.getPayload().isBlank()) {
+            throw new IllegalArgumentException("Outbox event payload is required");
+        }
+    }
+
+    private String resolveKey(OutboxEventDO event) {
+        return event.getEventKey() == null || event.getEventKey().isBlank()
+            ? event.getEventId()
+            : event.getEventKey();
+    }
+
+    private void markSent(OutboxEventDO event) {
+        if (outboxEventMapper.markSent(event.getId(), LocalDateTime.now()) != 1) {
+            throw new IllegalStateException("Outbox event state changed before SENT update");
+        }
+    }
+
+    private void handleFailure(OutboxEventDO event, Exception error) {
+        int attempts = event.getAttempts() == null ? 1 : event.getAttempts() + 1;
+        boolean exhausted = attempts >= maxAttempts;
+        String status = exhausted ? OutboxEventDO.STATUS_FAILED : OutboxEventDO.STATUS_PENDING;
+        LocalDateTime failedAt = LocalDateTime.now();
+        LocalDateTime nextAttemptAt = exhausted ? null : failedAt.plusSeconds(retryBackoffSeconds);
+        outboxEventMapper.markAttemptFailed(
+            event.getId(),
+            status,
+            truncate(error.getMessage()),
+            nextAttemptAt,
+            failedAt
+        );
+        if (exhausted) {
+            log.error("Outbox event parked as FAILED: attempts={}, eventId={}, topic={}",
+                attempts, event.getEventId(), event.getTopic(), error);
+        } else {
+            log.warn("Outbox delivery failed and will retry: attempt={}, eventId={}, nextAttemptAt={}",
+                attempts, event.getEventId(), nextAttemptAt, error);
         }
     }
 
