@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import {
   View,
   Text,
@@ -41,17 +41,26 @@ type AppRouter = ReturnType<typeof useRouter>
 async function fetchAttentionBrands(t: Translate): Promise<BrandItem[]> {
   const response = await apiClient.get<ApiResponse<BrandItem[]>>('/mall-user-service/member/attention/list')
   assertSuccess(response, t('brandAttention.loadFailed'))
-  return Array.isArray(response.data) ? response.data : []
+  if (!Array.isArray(response.data)) throw new Error('Invalid brand attention response')
+  return response.data
 }
 
-async function loadBrandsData(setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>, setLoading: React.Dispatch<React.SetStateAction<boolean>>, t: Translate) {
+async function loadBrandsData(
+  setBrands: React.Dispatch<React.SetStateAction<BrandItem[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+  t: Translate,
+  isCurrent: () => boolean
+) {
   setLoading(true)
   try {
-    setBrands(await fetchAttentionBrands(t))
-  } catch {
+    const brands = await fetchAttentionBrands(t)
+    if (isCurrent()) setBrands(brands)
+  } catch (error: unknown) {
+    if (!isCurrent()) return
+    console.error('Failed to load followed brands:', error)
     Alert.alert(t('common.error'), t('brandAttention.loadFailed'))
   } finally {
-    setLoading(false)
+    if (isCurrent()) setLoading(false)
   }
 }
 
@@ -71,7 +80,8 @@ async function deleteBrand(brandId: number, setBrands: React.Dispatch<React.SetS
 function useAttentionState() {
   const [brands, setBrands] = useState<BrandItem[]>([])
   const [loading, setLoading] = useState(true)
-  return { brands, setBrands, loading, setLoading }
+  const requestIdRef = useRef(0)
+  return { brands, setBrands, loading, setLoading, requestIdRef }
 }
 
 type AttentionState = ReturnType<typeof useAttentionState>
@@ -84,9 +94,20 @@ function useBrandAttentionLoader(authLoading: boolean, userId: number | null, st
       state.setLoading(false)
       return
     }
-    await loadBrandsData(state.setBrands, state.setLoading, t)
-  }, [authLoading, state.setBrands, state.setLoading, t, userId])
-  useFocusEffect(useCallback(() => void loadBrands(), [loadBrands]))
+    const requestId = ++state.requestIdRef.current
+    await loadBrandsData(
+      state.setBrands,
+      state.setLoading,
+      t,
+      () => requestId === state.requestIdRef.current
+    )
+  }, [authLoading, state.setBrands, state.setLoading, state.requestIdRef, t, userId])
+  useFocusEffect(useCallback(() => {
+    void loadBrands()
+    return () => {
+      state.requestIdRef.current += 1
+    }
+  }, [loadBrands, state.requestIdRef]))
 }
 
 function useBrandAttentionActions(state: AttentionState, userId: number | null, t: Translate, router: AppRouter) {
