@@ -1,7 +1,10 @@
-import type { Alert, DigitalTwinDevice, StatsSummary } from '@/apis/digitalTwin'
+import type { Alert, DigitalTwinDevice, ProductionLine, StatsSummary, Workshop } from '@/apis/digitalTwin'
 
 export const DigitalTwinEventType = {
+  DEVICE_REGISTERED: 'DEVICE_REGISTERED',
   DEVICE_STATUS_CHANGED: 'DEVICE_STATUS_CHANGED',
+  WORKSHOP_CREATED: 'WORKSHOP_CREATED',
+  PRODUCTION_LINE_CREATED: 'PRODUCTION_LINE_CREATED',
   ALERT_ACKNOWLEDGED: 'ALERT_ACKNOWLEDGED',
   ALERT_RESOLVED: 'ALERT_RESOLVED',
   DEVICE_POSITION_UPDATED: 'DEVICE_POSITION_UPDATED',
@@ -21,6 +24,12 @@ export interface DigitalTwinEvent<T = Record<string, unknown>> {
     timestamp: number
   }
 }
+
+export interface DeviceRegisteredData extends DigitalTwinDevice {}
+
+export interface WorkshopCreatedData extends Workshop {}
+
+export interface ProductionLineCreatedData extends ProductionLine {}
 
 export interface DeviceStatusChangedData {
   deviceCode: string
@@ -73,6 +82,24 @@ export interface EventDedupState {
 export function isStaleEvent(event: DigitalTwinEvent, state: EventDedupState): boolean {
   if (event.data.timestamp < state.lastTimestamp) return true
   return state.seenIds.includes(event.data.eventId)
+}
+
+export function applyDeviceRegistered(event: DigitalTwinEvent<DeviceRegisteredData>, devices: DigitalTwinDevice[]): DigitalTwinDevice[] {
+  const index = devices.findIndex(device => device.deviceCode === event.data.deviceCode)
+  if (index < 0) return [event.data, ...devices]
+  return devices.map(device => device.deviceCode === event.data.deviceCode ? event.data : device)
+}
+
+export function applyWorkshopCreated(event: DigitalTwinEvent<WorkshopCreatedData>, workshops: Workshop[]): Workshop[] {
+  const index = workshops.findIndex(workshop => workshop.id === event.data.id)
+  if (index < 0) return [event.data, ...workshops]
+  return workshops.map(workshop => workshop.id === event.data.id ? event.data : workshop)
+}
+
+export function applyProductionLineCreated(event: DigitalTwinEvent<ProductionLineCreatedData>, lines: ProductionLine[]): ProductionLine[] {
+  const index = lines.findIndex(line => line.id === event.data.id)
+  if (index < 0) return [event.data, ...lines]
+  return lines.map(line => line.id === event.data.id ? event.data : line)
 }
 
 export function applyDeviceStatusChanged(event: DigitalTwinEvent<DeviceStatusChangedData>, devices: DigitalTwinDevice[]): DigitalTwinDevice[] {
