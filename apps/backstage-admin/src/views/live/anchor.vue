@@ -36,12 +36,12 @@ const getList = async () => {
   listLoading.value = true
   try {
     const response = await getAnchorListAPI(listQuery.value)
-    listLoading.value = false
-    list.value = (response as any).data || []
-    total.value = (response as any).total || 0
+    list.value = response.data.data || []
+    total.value = response.data.total || 0
   } catch (error) {
-    listLoading.value = false
     ElMessage.error('Failed to load anchors')
+  } finally {
+    listLoading.value = false
   }
 }
 
