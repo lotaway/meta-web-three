@@ -236,6 +236,7 @@
 - 已修复（admin/procurement）：采购订单列表后端增加分页、总数和状态/订单号/供应商编码筛选；无状态筛选时正确返回全部订单；审批人改为从网关注入的 X-User-Id 获取，前端移除可伪造的固定 Admin 参数；补齐分页、i18n、表单校验和请求生命周期保护，仓库字段改为后端实际持久化的 warehouseId。
 - 已修复（admin/inventory-alert）：告警列表改为数据库端筛选、分页和真实总数，修复前端 status/后端 alertStatus 参数不匹配；统计卡片改用独立统计接口，不再错误地把当前页数据当作全局统计；补齐状态/级别中英文文案、分页、加载状态和 resolve/ignore 操作保护。
 - 已修复（admin/return application detail）：退货详情页改用明确的响应类型、计算属性和生命周期保护，补齐中英文文案、详情/地址加载反馈、退款金额/地址/拒绝原因校验和操作 loading；后端退货状态更新限制合法流转并从网关注入的 X-User-Id 记录处理/收货人员，拒绝客户端伪造操作人。
+- 已修复（admin/return application list）：对齐 MyBatis Page 的 records/total 响应结构，列表支持后端实际提供的 ID/订单 ID/订单号/状态筛选，删除未实现的时间和处理人筛选；补齐中英文状态与表格文案、请求竞态保护、错误反馈和批量删除防重复处理。
 - 已修复（admin/social-commerce）：拼团活动、分享奖励、分销关系、社群和拼团订单 5 个列表均按 API 的 `CommonResult<{ data, total }>` 结构读取 `response.data.data/total`，移除 10 处 `as any`；5 个列表的 loading 复位统一移至 `finally`，tab-change 参数由 `any` 收窄为 `string`。
 - 已修复（admin/after-sale）：售后分页列表按 API 声明的 `CommonResult<{ data, total, pageNum, pageSize }>` 读取 `response.data.data/total`，移除不必要的 `as any`，并将 loading 复位移至 `finally`。
 - 已修复（admin/digital-twin）：设备、车间、产线、告警列表直接使用 API 已声明的数组类型，移除 4 处冗余 `as any`；告警规则表单改用 `Record<string, unknown>`，状态标签映射改为明确联合类型。
