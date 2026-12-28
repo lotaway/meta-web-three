@@ -32,6 +32,8 @@ public class LogisticsDomainEventPublisher {
     }
 
     public void publishCreated(String trackingNo, String orderNo) {
+        requireText(trackingNo, "trackingNo");
+        requireText(orderNo, "orderNo");
         LogisticsCreatedEvent event = LogisticsCreatedEvent.builder()
             .eventId(UUID.randomUUID().toString())
             .eventType(EventType.LOGISTICS_CREATED)
@@ -43,6 +45,8 @@ public class LogisticsDomainEventPublisher {
     }
 
     public void publishTrackingUpdated(String trackingNo, String status, String location) {
+        requireText(trackingNo, "trackingNo");
+        requireText(status, "status");
         LogisticsTrackingUpdatedEvent event = LogisticsTrackingUpdatedEvent.builder()
             .eventId(UUID.randomUUID().toString())
             .eventType(EventType.LOGISTICS_TRACKING_UPDATED)
@@ -55,6 +59,9 @@ public class LogisticsDomainEventPublisher {
     }
 
     public void publishDispatched(String trackingNo, String carrier, String carrierOrderNo) {
+        requireText(trackingNo, "trackingNo");
+        requireText(carrier, "carrier");
+        requireText(carrierOrderNo, "carrierOrderNo");
         LogisticsDispatchedEvent event = LogisticsDispatchedEvent.builder()
             .eventId(UUID.randomUUID().toString())
             .eventType(EventType.LOGISTICS_DISPATCHED)
