@@ -150,7 +150,7 @@ const handleConfirm = async (row: SettlementOrder | null) => {
       type: 'warning'
     })
     await confirmSettlementAPI(row.id)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
@@ -169,7 +169,7 @@ const handleProcess = async (row: SettlementOrder | null) => {
       type: 'warning'
     })
     await processSettlementAPI(row.id)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
@@ -188,7 +188,7 @@ const handleComplete = async (row: SettlementOrder | null) => {
       type: 'warning'
     })
     await completeSettlementAPI(row.id)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
@@ -208,7 +208,7 @@ const handleFail = async (row: SettlementOrder | null) => {
       inputErrorMessage: 'Reason is required'
     })
     await failSettlementAPI(row.id, reason)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
@@ -227,7 +227,7 @@ const handleCancel = async (row: SettlementOrder | null) => {
       type: 'warning'
     })
     await cancelSettlementAPI(row.id)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
@@ -247,7 +247,7 @@ const handleRefund = async (row: SettlementOrder | null) => {
       inputErrorMessage: 'Please enter a valid amount'
     })
     await refundSettlementAPI(row.id, parseFloat(amount))
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getList()
   } catch (error: unknown) {
     if (error !== 'cancel') {
