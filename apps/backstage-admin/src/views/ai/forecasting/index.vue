@@ -21,7 +21,7 @@ import { formatDateTime } from '@/utils/datetime'
 
 const { t } = useI18n()
 
-const listQuery = ref<ForecastQueryParam>({ pageNum: 1, pageSize: 10 })
+const listQuery = ref<ForecastQueryParam>({ warehouseId: 1, skuCode: '', status: '' })
 const list = ref<Forecast[]>([])
 const listLoading = ref(true)
 const total = ref(0)
@@ -79,8 +79,20 @@ const adjustForm = ref({ id: 0, newQuantity: 0 })
 const getList = async () => {
   listLoading.value = true
   try {
-    const response = await getForecastByWarehouseAPI(1)
-    list.value = response.data || []
+    const warehouseId = Number(listQuery.value.warehouseId)
+    if (!Number.isSafeInteger(warehouseId) || warehouseId <= 0) {
+      ElMessage.warning(t('aiForecasting.warehouseIdRequired'))
+      list.value = []
+      total.value = 0
+      return
+    }
+    const response = await getForecastByWarehouseAPI(warehouseId)
+    const skuCode = listQuery.value.skuCode?.trim().toLowerCase()
+    const status = listQuery.value.status
+    list.value = (response.data || []).filter(item =>
+      (!skuCode || item.skuCode.toLowerCase().includes(skuCode))
+      && (!status || item.status === status)
+    )
     total.value = list.value.length
   } catch (error: unknown) {
     console.error('Failed to load forecasts', error)
@@ -111,7 +123,7 @@ onMounted(() => {
 const handleSearch = () => getList()
 
 const handleReset = () => {
-  listQuery.value = { pageNum: 1, pageSize: 10 }
+  listQuery.value = { warehouseId: 1, skuCode: '', status: '' }
   getList()
 }
 
@@ -251,6 +263,9 @@ const getStatusType = (status: string): StatusTagType => {
       <el-tab-pane :label="t('aiForecasting.forecastManagement')" name="forecast">
         <el-card class="search-card">
           <el-form :inline="true" :model="listQuery" class="search-form">
+            <el-form-item :label="t('aiForecasting.warehouseId')">
+              <el-input-number v-model="listQuery.warehouseId" :min="1" />
+            </el-form-item>
             <el-form-item :label="t('aiForecasting.skuCode')">
               <el-input v-model="listQuery.skuCode" :placeholder="t('aiForecasting.enterSkuCode')" clearable />
             </el-form-item>
@@ -352,6 +367,9 @@ const getStatusType = (status: string): StatusTagType => {
 
     <el-dialog v-model="dialogVisible" :title="t('aiForecasting.createForecast')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="120px">
+        <el-form-item :label="t('aiForecasting.warehouseId')" required>
+          <el-input-number v-model="formData.warehouseId" :min="1" style="width: 100%" />
+        </el-form-item>
         <el-form-item :label="t('aiForecasting.skuCode')" required>
           <el-input v-model="formData.skuCode" :placeholder="t('aiForecasting.enterSkuCode')" />
         </el-form-item>
