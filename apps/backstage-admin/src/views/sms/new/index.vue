@@ -45,7 +45,7 @@ const getList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === listRequestId) {
       console.error('Failed to load home new products:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === listRequestId) listLoading.value = false
@@ -234,7 +234,7 @@ const handleSelectDialogConfirm = async () => {
   } catch (error: unknown) {
     if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to add home new products:', error)
-      ElMessage.error(t('common.submitFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed) dialogSubmitLoading.value = false
@@ -265,7 +265,7 @@ const handleUpdateSort = async () => {
   } catch (error: unknown) {
     if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to update home new product sort:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed) sortLoading.value = false
@@ -288,7 +288,7 @@ const updateRecommendStatus = async (ids: number[], status: number) => {
   } catch (error: unknown) {
     if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to update home new product recommendation:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed) operationLoading.value = false
@@ -313,7 +313,7 @@ const deleteNewProducts = async (ids: number[]) => {
   } catch (error: unknown) {
     if (!disposed && error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete home new products:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed) operationLoading.value = false
@@ -334,7 +334,7 @@ const getDialogList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === dialogRequestId) {
       console.error('Failed to load product selection list:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === dialogRequestId) dialogListLoading.value = false
