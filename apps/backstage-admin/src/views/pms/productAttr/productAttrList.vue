@@ -35,21 +35,23 @@ onBeforeUnmount(() => {
   disposed = true
   listRequestId += 1
 })
+const resetInvalidProductAttributeList = () => {
+  ElMessage.warning(t('productAttr.invalidCategory'))
+  list.value = []
+  total.value = 0
+  listLoading.value = false
+}
+
 const getList = async () => {
-  if (cid.value === null || type.value === null) {
-    ElMessage.warning(t('productAttr.invalidCategory'))
-    list.value = []
-    total.value = 0
-    listLoading.value = false
-    return
-  }
+  if (cid.value === null || type.value === null) return resetInvalidProductAttributeList()
   const requestId = ++listRequestId
   listLoading.value = true
   try {
     const response = await getProductAttributeListAPI(cid.value, listQuery.value)
-    if (disposed || requestId !== listRequestId) return
-    list.value = response.data.list
-    total.value = response.data.total
+    if (!disposed && requestId === listRequestId) {
+      list.value = response.data.list
+      total.value = response.data.total
+    }
   } catch (error: unknown) {
     if (disposed || requestId !== listRequestId) return
     console.error('Failed to load product attributes:', error)
@@ -107,28 +109,16 @@ const handleUpdate = (_index: number, row: PmsProductAttribute) => {
   router.push({ path: '/pms/updateProductAttr', query: { id } })
 }
 const handleDeleteProductAttr = async (ids: number[]) => {
-  if (!ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) {
-    ElMessage.warning(t('productAttr.invalidAttributeId'))
-    return
-  }
+  if (!ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) return ElMessage.warning(t('productAttr.invalidAttributeId'))
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteAttribute'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm product attribute deletion:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-    return
-  }
-  try {
     await productAttributeDeleteByIds({ ids: ids.join(',') })
     ElMessage.success(t('common.deleteSuccess'))
     await getList()
   } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete product attributes:', error)
     ElMessage.error(t('message.operationFailed'))
   }
