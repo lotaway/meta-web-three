@@ -2,6 +2,7 @@ package com.metawebthree.mes.infrastructure.telemetry;
 
 import com.metawebthree.digitaltwin.domain.entity.Device;
 import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
+import com.metawebthree.digitaltwin.domain.port.DeviceStateSyncPort;
 import com.metawebthree.mes.application.scada.port.DeviceRegistrationPort;
 import com.metawebthree.mes.application.scada.exception.DeviceRegistrationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -14,9 +15,20 @@ public class DigitalTwinDeviceRegistrationAdapter implements DeviceRegistrationP
     private static final int MAX_ATTEMPTS = 3;
 
     private final DeviceRepository deviceRepository;
+    private final DeviceStateSyncPort deviceStateSyncPort;
+
+    public DigitalTwinDeviceRegistrationAdapter(
+            DeviceRepository deviceRepository, DeviceStateSyncPort deviceStateSyncPort) {
+        this.deviceRepository = deviceRepository;
+        this.deviceStateSyncPort = deviceStateSyncPort;
+    }
 
     public DigitalTwinDeviceRegistrationAdapter(DeviceRepository deviceRepository) {
-        this.deviceRepository = deviceRepository;
+        this(deviceRepository, null);
+    }
+
+    private void syncDevice(Device device) {
+        if (deviceStateSyncPort != null) deviceStateSyncPort.sync(device);
     }
 
     @Override
@@ -40,17 +52,26 @@ public class DigitalTwinDeviceRegistrationAdapter implements DeviceRegistrationP
     }
 
     private void registerIfMissing(String equipmentCode, String topic) {
-        if (deviceRepository.findByDeviceCode(equipmentCode).isPresent()) return;
+        Device existing = deviceRepository.findByDeviceCode(equipmentCode).orElse(null);
+        if (existing != null) {
+            syncDevice(existing);
+            return;
+        }
         Device device = new Device();
         device.create(equipmentCode, equipmentCode, inferDeviceType(equipmentCode), null, null);
         device.setMqttTopic(topic);
         device.goOnline();
         try {
             deviceRepository.save(device);
+            syncDevice(device);
             log.info("Auto-registered REAL device {} from telemetry topic {}", equipmentCode, topic);
         } catch (DuplicateKeyException e) {
             try {
-                if (deviceRepository.findByDeviceCode(equipmentCode).isPresent()) return;
+                Device existing = deviceRepository.findByDeviceCode(equipmentCode).orElse(null);
+                if (existing != null) {
+                    syncDevice(existing);
+                    return;
+                }
             } catch (TransientDataAccessException lookupException) {
                 e.addSuppressed(lookupException);
                 throw lookupException;
