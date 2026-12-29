@@ -57,7 +57,7 @@ function OrderSummary({ themeColors, quantity, flashPrice, totalAmount, t }: {
   t: ReturnType<typeof useTranslation>['t'];
 }) {
   return (
-    <View style={[styles.summaryCard, { backgroundColor: '#fff' }]}>
+    <View style={[styles.summaryCard, { backgroundColor: themeColors.card }]}>
       <Text style={[styles.sectionTitle, { color: themeColors.fontColorDark }]}>{t('flashCheckout.summary')}</Text>
       <View style={styles.row}>
         <Text style={[styles.label, { color: themeColors.fontColorLight }]}>{t('flashCheckout.quantity')}</Text>
