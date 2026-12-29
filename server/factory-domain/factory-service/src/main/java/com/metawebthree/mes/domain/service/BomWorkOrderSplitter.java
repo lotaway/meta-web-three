@@ -12,6 +12,7 @@ import com.metawebthree.mes.domain.repository.MaterialRequirementRepository;
 import com.metawebthree.mes.domain.repository.ProcessRouteRepository;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -26,6 +27,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Service
+@Transactional
 public class BomWorkOrderSplitter {
 
     private final BomRepository bomRepository;
