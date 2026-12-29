@@ -96,7 +96,7 @@ import { getLocale, t } from '@/locales'
 import { ElMessage } from 'element-plus'
 import {
   getSalesTrend, getCategoryDistribution, getRegionalComparison,
-  getFinancialSummary, getSafetyStockAlerts, getProductionAnalytics, getSalesFunnel, getAbcAnalysis,
+  getFinancialSummary, getSafetyStockAlerts, getProductionAnalytics, getAbcAnalysis,
 } from '@/apis/bi'
 import type { CategoryDistribution, FinancialSummary, ProductionAnalyticsResponse, SafetyStockAlert, OlapRow } from '@/apis/bi'
 
