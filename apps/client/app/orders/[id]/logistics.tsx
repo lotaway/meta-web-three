@@ -55,7 +55,7 @@ function toText(value: unknown): string {
 function mapLogisticsResponse(value: unknown): { available: boolean; logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
   const envelope = asRecord(value)
   if (envelope && envelope.code !== undefined && String(envelope.code) !== '0000') {
-    throw new Error(toText(envelope.message) || 'Logistics request failed')
+    throw new Error(toText(envelope.message))
   }
   const data = asRecord(envelope?.data ?? value)
   const available = data?.available === true
