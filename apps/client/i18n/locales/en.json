@@ -282,7 +282,12 @@
     "reason_mismatch": "Product does not match the description",
     "reason_shipping_delay": "Shipping is delayed",
     "reason_seven_day": "Seven-day no-reason return",
-    "reason_other": "Other"
+    "reason_other": "Other",
+    "status_pending": "Pending",
+    "status_approved": "Approved by merchant",
+    "status_rejected": "Rejected by merchant",
+    "status_success": "Refund successful",
+    "status_cancelled": "Cancelled"
   },
   "favorites": {
     "title": "My Favorites",
