@@ -71,4 +71,13 @@ public class MaterialRequirementController {
             @Valid @RequestBody QuantityRequest request) {
         return commandService.cancelIssueItem(id, itemId, request.quantity());
     }
+
+    @PostMapping("/{id}/items/{itemId}/scrap")
+    @RequirePermission(MesPermissions.WORK_ORDER_UPDATE)
+    public MaterialRequirement recordScrap(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @Valid @RequestBody QuantityRequest request) {
+        return commandService.recordScrap(id, itemId, request.quantity());
+    }
 }
