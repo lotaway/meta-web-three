@@ -88,8 +88,8 @@ function useAttentionState() {
 
 type AttentionState = ReturnType<typeof useAttentionState>
 
-function useBrandAttentionLoader(authLoading: boolean, userId: number | null, state: AttentionState, t: Translate) {
-  const loadBrands = useCallback(async () => {
+function createBrandAttentionLoadAction(authLoading: boolean, userId: number | null, state: AttentionState, t: Translate) {
+  return async () => {
     if (authLoading) return
     if (state.activeUserIdRef.current !== userId) {
       state.setBrands([])
@@ -101,18 +101,17 @@ function useBrandAttentionLoader(authLoading: boolean, userId: number | null, st
       return
     }
     const requestId = ++state.requestIdRef.current
-    await loadBrandsData(
-      state.setBrands,
-      state.setLoading,
-      t,
-      () => requestId === state.requestIdRef.current
-    )
-  }, [authLoading, state.setBrands, state.setLoading, state.requestIdRef, state.activeUserIdRef, t, userId])
+    await loadBrandsData(state.setBrands, state.setLoading, t, () => requestId === state.requestIdRef.current)
+  }
+}
+
+function useBrandAttentionLoader(authLoading: boolean, userId: number | null, state: AttentionState, t: Translate) {
+  const loadBrands = useCallback(createBrandAttentionLoadAction(authLoading, userId, state, t), [
+    authLoading, state.setBrands, state.setLoading, state.requestIdRef, state.activeUserIdRef, t, userId
+  ])
   useFocusEffect(useCallback(() => {
     void loadBrands()
-    return () => {
-      state.requestIdRef.current += 1
-    }
+    return () => { state.requestIdRef.current += 1 }
   }, [loadBrands, state.requestIdRef]))
 }
 
