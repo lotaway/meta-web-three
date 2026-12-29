@@ -103,24 +103,29 @@ public class MinioService {
 
     public byte[] getFile(String objectName) {
         try {
-            String key = extractObjectKey(objectName);
-            try (InputStream stream = minioClient.getObject(
-                    GetObjectArgs.builder()
-                            .bucket(minioConfig.getBucketName())
-                            .object(key)
-                            .build())) {
-                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                byte[] data = new byte[8192];
-                int n;
-                while ((n = stream.read(data, 0, data.length)) != -1) {
-                    buffer.write(data, 0, n);
-                }
-                return buffer.toByteArray();
-            }
+            return readObject(extractObjectKey(objectName));
         } catch (Exception e) {
             log.error("Failed to get file from MinIO: {}", objectName, e);
-            throw new RuntimeException("Failed to get file from MinIO: " + e.getMessage(), e);
+            throw new IllegalStateException("Failed to get file from MinIO", e);
         }
+    }
+
+    private byte[] readObject(String objectName) throws Exception {
+        GetObjectArgs args = GetObjectArgs.builder()
+                .bucket(minioConfig.getBucketName())
+                .object(objectName)
+                .build();
+        try (InputStream stream = minioClient.getObject(args)) {
+            return readStream(stream);
+        }
+    }
+
+    private byte[] readStream(InputStream stream) throws Exception {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        byte[] data = new byte[8192];
+        int count;
+        while ((count = stream.read(data)) != -1) buffer.write(data, 0, count);
+        return buffer.toByteArray();
     }
 
     public boolean fileExists(String objectName) {
