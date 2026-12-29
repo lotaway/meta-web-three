@@ -91,13 +91,18 @@ function startCountdown() {
   }, 1000)
 }
 
-async function sendVerificationCode() {
-  if (sendingCode.value || countdown.value > 0 || !registerFormRef.value) return
+async function validateRegistrationEmail() {
+  if (!registerFormRef.value) return false
   try {
     await registerFormRef.value.validateField('email')
+    return true
   } catch {
-    return
+    return false
   }
+}
+
+async function sendVerificationCode() {
+  if (sendingCode.value || countdown.value > 0 || !await validateRegistrationEmail()) return
   sendingCode.value = true
   try {
     await sendVerificationCodeAPI(registerForm.email.trim())
