@@ -441,6 +441,8 @@
 - 已清理（comments）：移除两个客户端 33 个 first-party source/style/config 文件中的解释性注释和注释掉的旧配置；Java enum/ABI 生成器不再输出注释，保留 Expo prebuild 识别所需的 generated-region 标记。PR #361 已合并。仍需检查后续新增代码、其他未纳入扫描的目录及命名/函数长度/文件长度/抽象职责违规。
 - 已删除（admin/equipment）：确认 `useEquipmentStore` 没有任何调用方，设备管理页面直接使用 API 并自行处理错误；删除未使用且将列表/详情/删除/状态查询异常吞掉并返回空值的旧 store。
 - 已删除（admin/process route）：确认 `useProcessRouteStore` 无调用方，工艺路线列表页及相关页面直接使用 API；删除重复封装 API、重复状态并维护独立错误处理的未使用 store。
+- 已删除（admin/scaffold）：确认 `useCounterStore` 仅包含 Pinia 模板计数器且无调用方，删除未使用的脚手架 store。
+
 
 
 - 已重构（client/types）：无限滚动列表的 keyExtractor 改为安全检查对象 `id`，不再将泛型数据强制断言为 `any`；虚拟列表项和取值接口改用 `unknown`。对应 PR #341 已合并。
