@@ -162,30 +162,38 @@ function showBurn(token: SolanaToken) {
   burnDialogVisible.value = true
 }
 
-async function handleBurn() {
-  if (!burnForm.value.amount || burnForm.value.amount <= 0) {
-    ElMessage.warning(t('common.fillRequiredFields'))
-    return
-  }
+function isValidBurnAmount(amount: number) {
+  return Number.isFinite(amount) && amount > 0
+}
+
+async function confirmTokenBurn(amount: number) {
   try {
-    await ElMessageBox.confirm(
-      t('solana.token.burnConfirm', { amount: burnForm.value.amount }),
-      t('solana.token.burn'),
-      { type: 'warning' }
-    )
+    await ElMessageBox.confirm(t('solana.token.burnConfirm', { amount }), t('solana.token.burn'), { type: 'warning' })
+    return true
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to confirm token burn:', error)
       ElMessage.error(t('solana.token.burnFailed'))
     }
-    return
+    return false
   }
+}
+
+async function executeTokenBurn(mintAddress: string, amount: number) {
+  await burnSolanaTokenAPI(mintAddress, amount)
+  burnDialogVisible.value = false
+  ElMessage.success(t('solana.token.burnSuccess'))
+  await refreshToken(mintAddress)
+}
+
+async function handleBurn() {
+  const { amount, mintAddress } = burnForm.value
+  if (dialogLoading.value) return
+  if (!isValidBurnAmount(amount)) return ElMessage.warning(t('common.fillRequiredFields'))
+  if (!await confirmTokenBurn(amount)) return
   dialogLoading.value = true
   try {
-    await burnSolanaTokenAPI(burnForm.value.mintAddress, burnForm.value.amount)
-    burnDialogVisible.value = false
-    ElMessage.success(t('solana.token.burnSuccess'))
-    await refreshToken(burnForm.value.mintAddress)
+    await executeTokenBurn(mintAddress, amount)
   } catch (error: unknown) {
     console.error('Burn Solana token failed:', error)
     ElMessage.error(t('solana.token.burnFailed'))
