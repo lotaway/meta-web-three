@@ -151,7 +151,7 @@ export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | nul
 
 export function normalizeOrderList(value: unknown): OrderDetailViewModel[] {
   const data = unwrapApiData(value)
-  if (!Array.isArray(data)) return []
+  if (!Array.isArray(data)) throw new TypeError('Invalid order list response')
   return data
     .map(item => normalizeOrderDetail(item))
     .filter((item): item is OrderDetailViewModel => item !== null)
