@@ -246,10 +246,13 @@ function SkuSelectorModal({ visible, productImage, productName, productPrice, sp
   );
 }
 
+function useSkuSelectorColors() {
+  return Colors[useColorScheme() ?? 'light']
+}
+
 export function SkuSelector({ visible, productImage, productName, productPrice, productOriginalPrice, specs, skus, onClose, onConfirm, actionType = 'cart' }: SkuSelectorProps) {
   const { selectedSpecs, handleSelectSpec, handleConfirm } = useSkuSelectorState(skus, onConfirm);
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const colors = useSkuSelectorColors()
 
   return (
     <SkuSelectorModal
