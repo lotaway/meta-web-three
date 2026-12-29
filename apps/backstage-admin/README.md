@@ -128,3 +128,7 @@ npm run lint
 npm run test
 npm run build
 ```
+
+## Static code quality gate
+
+Run `yarn quality:code` from this application directory to scan the client and admin source trees. The check enforces a maximum of 500 lines per source file and 20 lines per function, including TypeScript inside Vue single-file components. Generated code, tests, locale files, build output, and dependency directories are excluded. This is the static code dimension only; it does not replace visual, accessibility, responsive, performance, or runtime validation.
