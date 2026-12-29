@@ -219,8 +219,7 @@ function isDismissed(error: unknown) {
   return error === 'cancel' || error === 'close'
 }
 
-function useOperatorActions(router: ReturnType<typeof useRouter>, loadOperators: () => Promise<void>, t: Translate) {
-  const handleFilter = () => { void loadOperators() }
+function useOperatorNavigationActions(router: ReturnType<typeof useRouter>, t: Translate) {
   const handleCreate = () => router.push({ name: 'laborForm' })
   const handleView = (row: Operator) => {
     const id = getRequiredId(row.id, t)
@@ -230,7 +229,11 @@ function useOperatorActions(router: ReturnType<typeof useRouter>, loadOperators:
     const id = getRequiredId(row.id, t)
     if (id) router.push({ name: 'laborForm', query: { id } })
   }
-  const handleDelete = async (row: Operator) => {
+  return { handleCreate, handleView, handleEdit }
+}
+
+function useOperatorDeleteAction(loadOperators: () => Promise<void>, t: Translate) {
+  return async (row: Operator) => {
     const id = getRequiredId(row.id, t)
     if (!id) return
     try {
@@ -244,7 +247,14 @@ function useOperatorActions(router: ReturnType<typeof useRouter>, loadOperators:
       if (!isDismissed(error)) reportLaborFailure(error, 'Failed to delete operator:', 'mes.labor.deleteFailed', t)
     }
   }
-  return { handleFilter, handleCreate, handleView, handleEdit, handleDelete }
+}
+
+function useOperatorActions(router: ReturnType<typeof useRouter>, loadOperators: () => Promise<void>, t: Translate) {
+  return {
+    handleFilter: () => { void loadOperators() },
+    ...useOperatorNavigationActions(router, t),
+    handleDelete: useOperatorDeleteAction(loadOperators, t)
+  }
 }
 
 async function promptOperatorId(titleKey: string, t: Translate) {
@@ -288,6 +298,19 @@ interface TimeRecordActionOptions {
   promptTitleKey?: string
 }
 
+async function getTimeRecordActionValue(options: TimeRecordActionOptions, t: Translate) {
+  if (options.confirmKey) {
+    await ElMessageBox.confirm(t(options.confirmKey), t('common.warning'), {
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+    })
+  }
+  if (!options.promptTitleKey) return undefined
+  const result = await ElMessageBox.prompt(t('mes.labor.approvedByPrompt'), t(options.promptTitleKey), {
+    inputPattern: /.+/, inputErrorMessage: t('mes.labor.approvedByRequired')
+  })
+  return result.value
+}
+
 async function runTimeRecordAction(
   row: TimeRecord,
   action: (id: number, value?: string) => Promise<unknown>,
@@ -298,16 +321,7 @@ async function runTimeRecordAction(
   const id = getRequiredId(row.id, t)
   if (!id) return
   try {
-    if (options.confirmKey) {
-      await ElMessageBox.confirm(t(options.confirmKey), t('common.warning'), {
-        confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
-      })
-    }
-    const value = options.promptTitleKey
-      ? (await ElMessageBox.prompt(t('mes.labor.approvedByPrompt'), t(options.promptTitleKey), {
-        inputPattern: /.+/, inputErrorMessage: t('mes.labor.approvedByRequired')
-      })).value
-      : undefined
+    const value = await getTimeRecordActionValue(options, t)
     await action(id, value)
     ElMessage.success(t(options.successKey))
     await loadTimeRecords()
@@ -372,6 +386,10 @@ async function runAssignmentCreate(state: MesLaborState, loadAssignments: () => 
   } finally {
     state.assignSubmitting.value = false
   }
+}
+
+function useMesLaborLifecycle(loaders: ReturnType<typeof useMesLaborLoaders>, disposed: DisposedRef) {
+  useMesLaborLifecycle(loaders, disposed)
 }
 
 export const useMesLaborManagement = () => {
