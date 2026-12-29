@@ -282,6 +282,7 @@
 - 已继续重构（admin/digital twin composable）：拆分仪表盘/设备/车间/产线/告警/规则状态，统一最新请求加载器，独立拆分各资源操作与刷新生命周期；原单体 hook 已拆为多个 20 行以内的 hook/helper。告警确认/解决在必填输入为空时不再误报成功。未执行构建或测试。
 - 已重构（admin/social commerce）：将五类列表请求、表单状态、校验和创建操作抽取至 `useSocialCommerce.ts`，页面只保留展示与事件绑定；主页面从 541 行降至 274 行，业务 composable 334 行。未执行构建或测试，留待最终验证。
 - 已修复（admin/RMA）：修复 `views/rma/index.vue` 中重复拼接的多份 SFC 片段、被截断的 `formatAmount` 和重复 `:loading` 属性；将业务状态与操作逻辑抽取至 `useRmaManagement.ts`，样式移至 `index.scss`，主页面收敛为单一模板。未执行构建或测试，留待最终验证。
+- 已继续重构（admin/RMA composable）：拆分列表、创建、详情、订单操作、检验和处置 hook；共享状态与请求生命周期集中管理，单个函数控制在 20 行以内，列表刷新在成功操作后等待完成。未执行构建或测试。
 - 已修复（admin/home/data-analysis）：首页移除固定统计数字、静态日期和 setTimeout 伪造的图表加载，改为调用实时仪表盘、库存、用户画像、昨日销售和日期范围销售接口；数据分析 API 类型与后端 DTO 对齐，库存/分类销售表格改用真实字段，补齐中英文文案，并增加请求代次和卸载保护。未执行构建或测试，留待最终验证。
 - [x] Wallet transaction ledger：新增 `tb_wallet_transaction` 持久化表及增量 SQL，记录钱包、用户、操作人、充值/提现类型、金额、变更前后余额和时间；钱包行使用 `SELECT ... FOR UPDATE` 防止并发余额更新丢失，余额更新与流水写入处于同一事务；新增按钱包分页查询的管理员 API，并恢复管理端交易历史列表。未执行构建或测试，验收归入 Wallet admin API tests。
 - [ ] Wallet admin API tests：验证管理员列表分页/筛选、跨用户详情、创建、充值/提现、ACTIVE/FROZEN 状态转换及非管理员拒绝访问；当前实现尚未运行测试。
