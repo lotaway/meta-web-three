@@ -49,7 +49,7 @@ export default function TabLayout() {
       <TabScreen name="index" title={t('common.tabs.home')} iconName="house.fill" />
       <TabScreen name="category" title={t('common.tabs.category')} iconName="squareshape.fill" />
       <TabScreen name="cart" title={t('common.tabs.cart')} iconName="cart.fill" />
-      <TabScreen name="messages" title={t('common.tabs.messages') || '消息'} iconName="message.fill" />
+      <TabScreen name="messages" title={t('common.tabs.messages')} iconName="message.fill" />
       <TabScreen name="profile" title={t('common.tabs.profile')} iconName="person.fill" />
     </Tabs>
   );
