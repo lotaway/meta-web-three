@@ -138,6 +138,8 @@ public class MaterialRequirementRepositoryImpl implements MaterialRequirementRep
         entity.setProductName(obj.getProductName());
         entity.setQuantity(obj.getQuantity());
         entity.setBomVersion(obj.getBomVersion());
+        entity.setBomId(obj.getBomId());
+        entity.setBomEffectiveAt(obj.getBomEffectiveAt());
         entity.setStatus(obj.getStatus());
         entity.setWarehouseId(obj.getWarehouseId());
         entity.setWorkshopId(obj.getWorkshopId());
@@ -160,6 +162,8 @@ public class MaterialRequirementRepositoryImpl implements MaterialRequirementRep
         DO.setProductName(entity.getProductName());
         DO.setQuantity(entity.getQuantity());
         DO.setBomVersion(entity.getBomVersion());
+        DO.setBomId(entity.getBomId());
+        DO.setBomEffectiveAt(entity.getBomEffectiveAt());
         DO.setStatus(entity.getStatus());
         DO.setWarehouseId(entity.getWarehouseId());
         DO.setWorkshopId(entity.getWorkshopId());
