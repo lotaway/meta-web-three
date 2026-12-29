@@ -9,13 +9,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class DataBucketMap<Data> {
     private final Map<Data, Integer> dataMap = new ConcurrentHashMap<>();
+    private final Map<Data, AtomicInteger> activeConnections = new ConcurrentHashMap<>();
     private final AtomicInteger pos = new AtomicInteger(0);
 
-    public Integer add(Data data, Integer weight) {
+    public synchronized Integer add(Data data, Integer weight) {
+        activeConnections.computeIfAbsent(data, key -> new AtomicInteger());
         return dataMap.put(data, weight);
     }
 
-    public Integer remove(Data data) {
+    public synchronized Integer remove(Data data) {
+        activeConnections.remove(data);
         return dataMap.remove(data);
     }
 
@@ -25,6 +28,7 @@ public class DataBucketMap<Data> {
             case BY_RANDOM -> chooseByRandom();
             case BY_WEIGHT_ROUND_ROBIN -> chooseByWeightRoundBin();
             case BY_WEIGHT_RANDOM -> chooseByWeightRandom();
+            case BY_LEAST_CONNECTS -> chooseByLeastConnection();
             default -> chooseByRoundRobin();
         };
     }
@@ -79,8 +83,29 @@ public class DataBucketMap<Data> {
         return weightedSnapshot;
     }
 
-    // @TODO Least Connections）
-    public Data chooseByLeastConnection() {
-        return null;
+    public synchronized Data chooseByLeastConnection() {
+        Data selected = null;
+        int minimumConnections = Integer.MAX_VALUE;
+
+        for (Data data : dataMap.keySet()) {
+            AtomicInteger active = activeConnections.computeIfAbsent(data, key -> new AtomicInteger());
+            int connections = active.get();
+            if (connections < minimumConnections) {
+                minimumConnections = connections;
+                selected = data;
+            }
+        }
+
+        if (selected != null) {
+            activeConnections.get(selected).incrementAndGet();
+        }
+        return selected;
+    }
+
+    public synchronized void release(Data data) {
+        AtomicInteger active = activeConnections.get(data);
+        if (active != null) {
+            active.updateAndGet(connections -> Math.max(0, connections - 1));
+        }
     }
 }
