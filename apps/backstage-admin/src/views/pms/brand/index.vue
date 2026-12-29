@@ -23,18 +23,19 @@ const listLoading = ref(true)
 const total = ref(0)
 let disposed = false
 let listRequestId = 0
+const applyBrandListResponse = (data: Awaited<ReturnType<typeof getBrandListAPI>>['data']) => {
+  list.value = data.list
+  total.value = data.total
+  multipleSelection.value = []
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
-  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const res = await getBrandListAPI(params)
-    if (!disposed && requestId === listRequestId) {
-      list.value = res.data.list
-      total.value = res.data.total
-      multipleSelection.value = []
-    }
+    const response = await getBrandListAPI({ ...listQuery.value })
+    if (!disposed && requestId === listRequestId) applyBrandListResponse(response.data)
   } catch (error: unknown) {
     if (!disposed && requestId === listRequestId) {
       console.error('Failed to load brands:', error)
@@ -65,27 +66,17 @@ const handleUpdateBrand = (index: number, row: PmsBrand) => {
 }
 
 const handleDeleteBrand = async (row: PmsBrand) => {
-  if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) {
-    ElMessage.error(t('message.operationFailed'))
-    return
-  }
+  const id = row.id
+  if (!id || !Number.isSafeInteger(id) || id <= 0) return ElMessage.error(t('message.operationFailed'))
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteBrand'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
-  } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
-    console.error('Failed to confirm brand deletion:', error)
-    ElMessage.error(t('common.deleteFailed'))
-    return
-  }
-  try {
-    await brandDeleteByIdAPI(row.id)
+    await brandDeleteByIdAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     await getList()
   } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete brand:', error)
     ElMessage.error(t('common.deleteFailed'))
   }
@@ -153,26 +144,27 @@ const resolveShowStatus = () => {
   return null
 }
 
-const handleBatchOperate = async () => {
-  if (!multipleSelection.value || multipleSelection.value.length < 1) {
+const getBatchBrandOperation = () => {
+  if (!multipleSelection.value.length) {
     ElMessage.warning(t('message.selectOneRecord'))
-    return
+    return null
   }
   const showStatus = resolveShowStatus()
   if (showStatus === null) {
     ElMessage.warning(t('message.selectOperationType'))
-    return
+    return null
   }
   const selectedIds = multipleSelection.value.flatMap(item =>
     typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : []
   )
-  if (!selectedIds.length) {
-    ElMessage.warning(t('message.selectOneRecord'))
-    return
-  }
-  const ids = selectedIds.join(',')
+  return selectedIds.length ? { ids: selectedIds.join(','), showStatus } : null
+}
+
+const handleBatchOperate = async () => {
+  const operation = getBatchBrandOperation()
+  if (!operation) return ElMessage.warning(t('message.selectOneRecord'))
   try {
-    await brandUpdateShowStatusAPI({ ids, showStatus })
+    await brandUpdateShowStatusAPI(operation)
     await getList()
     ElMessage.success(t('message.modifySuccess'))
   } catch (error: unknown) {
