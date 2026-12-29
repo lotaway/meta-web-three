@@ -396,7 +396,7 @@ onMounted(refreshAll)
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="keyDialog"  :title="t('developerPortal.createApiKey')" width="min(400px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog" v-model="keyDialog"  :title="t('developerPortal.createApiKey')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="keyForm" label-width="110px">
         <el-form-item  :label="t('developerPortal.keyName')"><el-input v-model="keyForm.keyName" /></el-form-item>
         <el-form-item  :label="t('developerPortal.scopes')"><el-input v-model="keyForm.scopes"  :placeholder="t('developerPortal.scopesPlaceholder')" /></el-form-item>
@@ -407,7 +407,7 @@ onMounted(refreshAll)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="oauthDialog"  :title="t('developerPortal.createOAuthApp')" width="min(450px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog" v-model="oauthDialog"  :title="t('developerPortal.createOAuthApp')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="oauthForm" label-width="120px">
         <el-form-item  :label="t('developerPortal.appName')"><el-input v-model="oauthForm.appName" /></el-form-item>
         <el-form-item  :label="t('developerPortal.redirectUris')"><el-input v-model="oauthForm.redirectUris"  :placeholder="t('developerPortal.redirectUrisPlaceholder')" /></el-form-item>
@@ -447,6 +447,29 @@ onMounted(refreshAll)
 
   .developer-select {
     width: 100%;
+  }
+}
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
   }
 }
 </style>
