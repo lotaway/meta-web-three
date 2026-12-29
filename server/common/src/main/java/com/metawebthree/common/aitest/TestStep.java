@@ -1,13 +1,10 @@
 package com.metawebthree.common.aitest;
 
-/**
- * A single step in a test scenario
- */
 public class TestStep {
     private int order;
     private String action;
     private String endpoint;
-    private String method; // GET, POST, PUT, DELETE
+    private String method;
     private String requestBody;
     private String expectedStatus;
     private String expectedResponse;
