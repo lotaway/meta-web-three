@@ -1,5 +1,8 @@
 package com.metawebthree.developerportal.controller;
 
+import com.metawebthree.common.constants.HeaderConstants;
+import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.developerportal.entity.ApiKey;
 import com.metawebthree.developerportal.repository.ApiKeyRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +22,14 @@ import java.util.Optional;
 public class ApiKeyValidationController {
 
     private final ApiKeyRepository apiKeyRepository;
+
+    @ModelAttribute
+    public void ensureAdmin(
+            @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole) {
+        if (!"ADMIN".equals(userRole)) {
+            throw new BusinessException(ResponseStatus.FORBIDDEN);
+        }
+    }
 
     @GetMapping("/{keyId}/validate")
     public ResponseEntity<Map<String, Object>> validateApiKey(
