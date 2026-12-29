@@ -195,6 +195,7 @@
 - 已修复（admin/coupon history）：清除页面模板中的 68 个 NUL 字符；状态/领取方式/优惠券类型和表格文案改为中英文 i18n；详情 ID 校验、加载错误反馈和空值显示补齐；重置筛选现在会重新查询。
 - 已修复（admin/coupon editor）：优惠券类型与使用平台选项改用响应式 i18n，移除对硬编码中文常量数组的依赖。 同步删除已无引用的 couponTypes/couponPlatforms 常量。
 - 已修复（admin/payment）：KYC 等级/状态、兑换订单状态/类型选项改为响应式中英文 i18n；统计、KYC、价格、订单加载和审核提交失败均显示用户反馈并记录异常。
+- 已修复（admin/budget）：预算状态/类型选项接入中英文 i18n，年度/季度筛选按当前年份动态生成；修复全量列表未做客户端分页及组合筛选只生效一项的问题，金额按预算币种格式化；预算审批人改由后端从认证请求头取得，不再使用固定 Admin/ID。
 - 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已清理（admin/inventory-alert）：确认根目录 `views/inventory-alert/index.vue` 无路由或调用方，实际路由使用 `views/inventory/inventory-alert/index.vue`；删除未使用的重复页面，保留现有页面与其既有 i18n 配置。
 - 已更新（MES work-order split docs）：修正 server README 中过期的拆分能力说明，记录 BY_QUANTITY/MANUAL/BY_PROCESS、父子单合并规则及 BY_BOM 未实现边界，并补齐实际拆分/查询/合并 API 路径。
