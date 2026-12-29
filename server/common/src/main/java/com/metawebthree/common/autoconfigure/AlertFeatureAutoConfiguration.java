@@ -1,6 +1,5 @@
 package com.metawebthree.common.autoconfigure;
 
-import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -14,9 +13,11 @@ import com.metawebthree.common.alert.AlertController;
 import com.metawebthree.common.alert.AlertService;
 
 @AutoConfiguration
-@ConditionalOnClass(name = "org.apache.dubbo.config.annotation.DubboService")
+@ConditionalOnClass(name = {
+        "org.apache.dubbo.config.annotation.DubboService",
+        "org.springframework.boot.actuate.health.HealthEndpoint"
+})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnClass(HealthEndpoint.class)
 @ConditionalOnBean(HealthEndpoint.class)
 @ConditionalOnProperty(prefix = "meta.common.features.alert", name = "enabled", havingValue = "true")
 public class AlertFeatureAutoConfiguration {
