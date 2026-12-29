@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ScannerModuleView } from 'scanner-module';
+import ScannerModule, { ScannerModuleView } from 'scanner-module';
 import { Button, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
 type ScanSuccessEvent = { nativeEvent: { data: string } };
@@ -51,9 +51,18 @@ function useScannerDemo() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const onStart = () => {
+  const onStart = async () => {
     setErrorMessage('');
-    setIsScanning(true);
+    try {
+      const granted = await ScannerModule.requestCameraPermissionAsync();
+      if (!granted) {
+        setErrorMessage('Camera permission not granted');
+        return;
+      }
+      setIsScanning(true);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Camera permission request failed');
+    }
   };
   const onStop = () => setIsScanning(false);
   const onScanSuccess = (event: ScanSuccessEvent) => {
