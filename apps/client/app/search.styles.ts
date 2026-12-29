@@ -87,6 +87,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 14,
   },
+  errorText: { paddingHorizontal: 16, paddingVertical: 8, fontSize: 13 },
   listContent: {
     padding: 8,
   },
