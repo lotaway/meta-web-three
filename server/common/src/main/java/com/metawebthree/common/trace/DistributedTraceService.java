@@ -7,42 +7,20 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-/**
- * Service for distributed tracing across microservices
- * Integrates with SkyWalking for full-chain performance monitoring
- * 
- * Features:
- * - Distributed trace span management with request ID propagation
- * - Call chain visualization via trace records
- * - Service topology auto-discovery from trace data
- * - Performance bottleneck detection and root cause analysis
- */
 public class DistributedTraceService {
     
     private final Map<String, TraceRecord> traceRecords = new ConcurrentHashMap<>();
     
-    // Service call statistics for topology building
-    // Key: "sourceService->targetService"
     private final Map<String, ServiceCallStats> serviceCallStats = new ConcurrentHashMap<>();
     
-    // Per-service statistics
-    // Key: serviceName
     private final Map<String, ServiceStats> serviceStats = new ConcurrentHashMap<>();
 
-    // Track parent-child span relationships for call chain reconstruction
-    // Key: traceId, Value: ordered list of span IDs
     private final Map<String, List<String>> traceSpanOrder = new ConcurrentHashMap<>();
-    
-    /**
-     * Start a new trace span
-     */
+
     public TraceSpan startSpan(String serviceName, String methodName) {
         return startSpan(serviceName, methodName, null);
     }
-    
-    /**
-     * Start a new trace span with caller info for dependency tracking
-     */
+
     public TraceSpan startSpan(String serviceName, String methodName, String callerService) {
         String traceId = getTraceId();
         String spanId = generateSpanId();
@@ -55,7 +33,6 @@ public class DistributedTraceService {
         span.setStartTime(System.currentTimeMillis());
         span.setStatus("STARTED");
         
-        // Store the span
         String key = traceId + ":" + spanId;
         TraceRecord record = new TraceRecord();
         record.setTraceId(traceId);
@@ -67,31 +44,24 @@ public class DistributedTraceService {
         
         traceRecords.put(key, record);
         
-        // Track span order for this trace
         traceSpanOrder.computeIfAbsent(traceId, k -> new ArrayList<>()).add(spanId);
         
-        // Record service call dependency
         if (callerService != null && !callerService.equals(serviceName)) {
             String depKey = callerService + "->" + serviceName;
             serviceCallStats.computeIfAbsent(depKey, k -> new ServiceCallStats(callerService, serviceName))
                     .incrementCalls();
         }
         
-        // Update per-service stats
         serviceStats.computeIfAbsent(serviceName, k -> new ServiceStats(serviceName))
                 .incrementCalls();
         
-        // Log with trace ID
         org.slf4j.LoggerFactory.getLogger(DistributedTraceService.class)
             .info("Started span: {}.{} [traceId={}, spanId={}]", 
                   serviceName, methodName, traceId, spanId);
         
         return span;
     }
-    
-    /**
-     * End a trace span and record the duration
-     */
+
     public void endSpan(TraceSpan span, String status, String errorMessage) {
         long endTime = System.currentTimeMillis();
         long duration = endTime - span.getStartTime();
@@ -101,7 +71,6 @@ public class DistributedTraceService {
         span.setStatus(status);
         span.setErrorMessage(errorMessage);
         
-        // Update the trace record
         String key = span.getTraceId() + ":" + span.getSpanId();
         TraceRecord record = traceRecords.get(key);
         if (record != null) {
@@ -111,7 +80,6 @@ public class DistributedTraceService {
             record.setErrorMessage(errorMessage);
         }
         
-        // Update service stats
         ServiceStats stats = serviceStats.get(span.getServiceName());
         if (stats != null) {
             stats.recordDuration(duration);
@@ -120,17 +88,13 @@ public class DistributedTraceService {
             }
         }
         
-        // Update service call stats
-        // Find the caller from the trace chain
         updateServiceCallDuration(span);
         
-        // Log with trace ID
         org.slf4j.LoggerFactory.getLogger(DistributedTraceService.class)
             .info("Ended span: {}.{} [traceId={}, spanId={}, duration={}ms, status={}]", 
                   span.getServiceName(), span.getMethodName(), 
                   span.getTraceId(), span.getSpanId(), duration, status);
         
-        // Alert if duration is too long (> 3 seconds)
         if (duration > 3000) {
             org.slf4j.LoggerFactory.getLogger(DistributedTraceService.class)
                 .warn("Slow span detected: {}.{} [traceId={}, duration={}ms]", 
@@ -138,10 +102,7 @@ public class DistributedTraceService {
                       span.getTraceId(), duration);
         }
     }
-    
-    /**
-     * Update service call duration stats from span relationships
-     */
+
     private void updateServiceCallDuration(TraceSpan span) {
         List<String> spanOrder = traceSpanOrder.get(span.getTraceId());
         if (spanOrder == null) return;
@@ -149,7 +110,6 @@ public class DistributedTraceService {
         int idx = spanOrder.indexOf(span.getSpanId());
         if (idx <= 0) return;
         
-        // The previous span's service is likely the caller
         String prevSpanId = spanOrder.get(idx - 1);
         TraceRecord prevRecord = traceRecords.get(span.getTraceId() + ":" + prevSpanId);
         if (prevRecord != null && !prevRecord.getServiceName().equals(span.getServiceName())) {
@@ -163,41 +123,28 @@ public class DistributedTraceService {
             }
         }
     }
-    
-    /**
-     * Get the current trace ID (from SkyWalking or MDC)
-     */
+
     public String getTraceId() {
-        // Try to get from SkyWalking first
         try {
             String skywalkingTraceId = TraceContext.traceId();
             if (skywalkingTraceId != null && !skywalkingTraceId.isEmpty()) {
                 return skywalkingTraceId;
             }
         } catch (Exception ignored) {
-            // SkyWalking agent may not be present
         }
         
-        // Fall back to MDC
         String mdcTraceId = MDC.get("traceId");
         if (mdcTraceId != null && !mdcTraceId.isEmpty()) {
             return mdcTraceId;
         }
         
-        // Generate new trace ID
         return "trace-" + System.currentTimeMillis() + "-" + (int)(Math.random() * 10000);
     }
-    
-    /**
-     * Generate a new span ID
-     */
+
     private String generateSpanId() {
         return "span-" + System.currentTimeMillis() + "-" + (int)(Math.random() * 10000);
     }
-    
-    /**
-     * Get all trace records for a given trace ID
-     */
+
     public List<TraceRecord> getTraceRecords(String traceId) {
         List<TraceRecord> records = new ArrayList<>();
         traceRecords.forEach((key, record) -> {
@@ -205,14 +152,10 @@ public class DistributedTraceService {
                 records.add(record);
             }
         });
-        // Sort by start time for call chain visualization
         records.sort(Comparator.comparingLong(TraceRecord::getStartTime));
         return records;
     }
-    
-    /**
-     * Get all trace IDs (for listing recent traces)
-     */
+
     public List<String> getRecentTraceIds(int limit) {
         return traceRecords.values().stream()
                 .map(TraceRecord::getTraceId)
@@ -220,20 +163,14 @@ public class DistributedTraceService {
                 .limit(limit)
                 .collect(Collectors.toList());
     }
-    
-    /**
-     * Get slow traces (traces containing spans slower than the threshold)
-     */
+
     public List<TraceRecord> getSlowSpans(long minDurationMs) {
         return traceRecords.values().stream()
                 .filter(r -> r.getDurationMs() != null && r.getDurationMs() > minDurationMs)
                 .sorted(Comparator.comparingLong(TraceRecord::getDurationMs).reversed())
                 .collect(Collectors.toList());
     }
-    
-    /**
-     * Analyze trace for performance bottlenecks
-     */
+
     public BottleneckAnalysis analyzeBottlenecks(String traceId) {
         List<TraceRecord> records = getTraceRecords(traceId);
         BottleneckAnalysis analysis = new BottleneckAnalysis();
@@ -257,7 +194,6 @@ public class DistributedTraceService {
         analysis.setSlowestSpan(slowestSpan);
         analysis.setSpanCount(records.size());
         
-        // Identify bottlenecks (spans taking more than 30% of total time)
         if (slowestSpan != null && totalDuration > 0) {
             double percentage = (double) slowestSpan.getDurationMs() / totalDuration * 100;
             if (percentage > 30) {
@@ -270,16 +206,11 @@ public class DistributedTraceService {
         
         return analysis;
     }
-    
-    /**
-     * Build service dependency topology from collected trace data
-     * Automatically identifies service dependencies from actual call chains
-     */
+
     public ServiceTopology buildServiceTopology() {
         ServiceTopology topology = new ServiceTopology();
         topology.setGeneratedAt(System.currentTimeMillis());
         
-        // Build nodes from service stats
         Map<String, ServiceNode> nodeMap = new LinkedHashMap<>();
         for (Map.Entry<String, ServiceStats> entry : serviceStats.entrySet()) {
             ServiceStats stats = entry.getValue();
@@ -292,7 +223,6 @@ public class DistributedTraceService {
             nodeMap.put(stats.serviceName, node);
         }
         
-        // Build edges and update downstream services on nodes
         for (Map.Entry<String, ServiceCallStats> entry : serviceCallStats.entrySet()) {
             ServiceCallStats stats = entry.getValue();
             ServiceEdge edge = new ServiceEdge(stats.sourceService, stats.targetService);
@@ -302,13 +232,11 @@ public class DistributedTraceService {
             edge.setErrorCount(stats.errorCount);
             topology.addEdge(edge);
             
-            // Update downstream list on source node
             ServiceNode sourceNode = nodeMap.get(stats.sourceService);
             if (sourceNode != null) {
                 sourceNode.addDownstreamService(stats.targetService);
             }
             
-            // Ensure target node exists
             if (!nodeMap.containsKey(stats.targetService)) {
                 ServiceNode targetNode = new ServiceNode(stats.targetService);
                 nodeMap.put(stats.targetService, targetNode);
@@ -318,11 +246,7 @@ public class DistributedTraceService {
         topology.setNodes(new ArrayList<>(nodeMap.values()));
         return topology;
     }
-    
-    /**
-     * Perform root cause analysis on a trace
-     * Identifies the most likely root cause of performance issues
-     */
+
     public RootCauseAnalysis performRootCauseAnalysis(String traceId) {
         RootCauseAnalysis analysis = new RootCauseAnalysis();
         analysis.setTraceId(traceId);
@@ -334,29 +258,24 @@ public class DistributedTraceService {
             return analysis;
         }
         
-        // Calculate total trace duration
         long minStart = records.stream().mapToLong(TraceRecord::getStartTime).min().orElse(0);
         long maxEnd = records.stream().mapToLong(r -> r.getEndTime() != null ? r.getEndTime() : r.getStartTime()).max().orElse(minStart);
         long totalTraceDuration = maxEnd - minStart;
         
-        // Find error spans first (errors are more likely root causes)
         List<TraceRecord> errorSpans = records.stream()
                 .filter(r -> "ERROR".equals(r.getStatus()))
                 .collect(Collectors.toList());
         
-        // Find slow spans (>30% of total duration)
         List<TraceRecord> slowSpans = records.stream()
                 .filter(r -> r.getDurationMs() != null && totalTraceDuration > 0 
                         && (double) r.getDurationMs() / totalTraceDuration > 0.3)
                 .sorted(Comparator.comparingLong(TraceRecord::getDurationMs).reversed())
                 .collect(Collectors.toList());
         
-        // Prioritize: errors > slow spans
         TraceRecord rootCauseRecord = null;
         String rootCauseType = null;
         
         if (!errorSpans.isEmpty()) {
-            // First error in the chain is likely the root cause
             rootCauseRecord = errorSpans.get(0);
             rootCauseType = "ERROR";
         } else if (!slowSpans.isEmpty()) {
@@ -396,7 +315,6 @@ public class DistributedTraceService {
                 ));
             }
             
-            // Find affected downstream services
             List<String> affected = new ArrayList<>();
             int rootIdx = records.indexOf(rootCauseRecord);
             for (int i = rootIdx + 1; i < records.size(); i++) {
@@ -407,13 +325,11 @@ public class DistributedTraceService {
             }
             analysis.setAffectedDownstreamServices(affected);
             
-            // Collect suspect spans (all slow/error spans)
             List<TraceRecord> suspects = new ArrayList<>();
             suspects.addAll(errorSpans);
             suspects.addAll(slowSpans);
             analysis.setSuspectSpans(suspects.stream().distinct().collect(Collectors.toList()));
             
-            // Generate diagnosis steps
             analysis.setDiagnosisSteps(generateDiagnosisSteps(rootCauseRecord, rootCauseType, records));
         } else {
             analysis.setRootCauseFound(false);
@@ -422,10 +338,7 @@ public class DistributedTraceService {
         
         return analysis;
     }
-    
-    /**
-     * Generate step-by-step diagnosis suggestions based on root cause
-     */
+
     private List<String> generateDiagnosisSteps(TraceRecord rootCause, String type, List<TraceRecord> allRecords) {
         List<String> steps = new ArrayList<>();
         
@@ -444,13 +357,11 @@ public class DistributedTraceService {
             steps.add("5. Consider async processing for non-critical operations");
         }
         
-        // Check for error cascade
         long errorCount = allRecords.stream().filter(r -> "ERROR".equals(r.getStatus())).count();
         if (errorCount > 1) {
             steps.add(String.format("6. WARNING: %d errors detected in trace - possible cascade failure", errorCount));
         }
         
-        // Check for timeout patterns
         long slowCount = allRecords.stream()
                 .filter(r -> r.getDurationMs() != null && r.getDurationMs() > 3000)
                 .count();
@@ -460,13 +371,9 @@ public class DistributedTraceService {
         
         return steps;
     }
-    
-    /**
-     * Clean up old trace records (keep last 10000 records)
-     */
+
     public void cleanupOldTraces() {
         if (traceRecords.size() > 10000) {
-            // Remove oldest records keeping the most recent 8000
             List<String> keys = traceRecords.entrySet().stream()
                     .sorted(Comparator.comparingLong(e -> e.getValue().getStartTime()))
                     .limit(2000)
@@ -475,15 +382,11 @@ public class DistributedTraceService {
             keys.forEach(traceRecords::remove);
         }
         
-        // Also clean up trace span order maps
         if (traceSpanOrder.size() > 5000) {
             traceSpanOrder.clear();
         }
     }
-    
-    /**
-     * Internal class for tracking service call statistics
-     */
+
     private static class ServiceCallStats {
         final String sourceService;
         final String targetService;
@@ -502,10 +405,7 @@ public class DistributedTraceService {
         
         void recordDuration(long durationMs) { totalDurationMs += durationMs; }
     }
-    
-    /**
-     * Internal class for per-service statistics
-     */
+
     private static class ServiceStats {
         final String serviceName;
         int callCount;
