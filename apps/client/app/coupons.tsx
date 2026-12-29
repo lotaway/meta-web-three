@@ -74,6 +74,12 @@ async function fetchCoupons(selectedTab: number | null): Promise<CouponItem[]> {
   return toCouponItems(response.data)
 }
 
+function reportCouponLoadFailure(error: unknown, t: Translate, setLoadFailed: SetBoolean) {
+  setLoadFailed(true)
+  console.error('Failed to load coupons:', error)
+  Alert.alert(t('common.error'), t('coupons.load_failed'))
+}
+
 async function loadCouponsData(
   selectedTab: number | null,
   setLoading: SetBoolean,
@@ -90,9 +96,7 @@ async function loadCouponsData(
     if (isCurrent()) setCoupons(coupons)
   } catch (error: unknown) {
     if (!isCurrent()) return
-    setLoadFailed(true)
-    console.error('Failed to load coupons:', error)
-    Alert.alert(t('common.error'), t('coupons.load_failed'))
+    reportCouponLoadFailure(error, t, setLoadFailed)
   } finally {
     if (isCurrent()) setLoading(false)
   }
@@ -120,7 +124,7 @@ function useCouponLoader(state: CouponState, t: Translate) {
       t,
       () => requestId === state.requestIdRef.current
     )
-  }, [state.selectedTab, state.setLoading, state.setCoupons, state.requestIdRef, t])
+  }, [state.selectedTab, state.setLoading, state.setCoupons, state.setLoadFailed, state.requestIdRef, t])
   useEffect(() => {
     loadCoupons()
     return () => {
