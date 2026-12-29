@@ -17,9 +17,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Service for querying logs from RocksDB with multi-dimensional filtering
- */
 @ConditionalOnProperty(prefix = "meta.common.features.log-query", name = "enabled", havingValue = "true")
 @ConditionalOnProperty(prefix = "meta.common.features.log-storage", name = "enabled", havingValue = "true")
 public class LogQueryService {
@@ -55,10 +52,7 @@ public class LogQueryService {
             throw new IllegalStateException("Failed to open RocksDB for log querying at " + logPath, e);
         }
     }
-    
-    /**
-     * Query logs with multi-dimensional filtering
-     */
+
     public List<LogEntry> queryLogs(LogQueryRequest request) {
         List<LogEntry> results = new ArrayList<>();
         
@@ -74,7 +68,6 @@ public class LogQueryService {
                 String key = new String(iterator.key());
                 String value = new String(iterator.value());
                 
-                // Parse log entry
                 LogEntry entry = parseLogEntry(key, value);
                 
                 if (entry != null && matchesFilter(entry, request)) {
@@ -91,10 +84,7 @@ public class LogQueryService {
         
         return results;
     }
-    
-    /**
-     * Parse log entry from key-value pair
-     */
+
     private LogEntry parseLogEntry(String key, String value) {
         try {
             String[] parts = value.split("\\|", 5);
@@ -109,16 +99,11 @@ public class LogQueryService {
                 return entry;
             }
         } catch (Exception e) {
-            // Skip malformed entries
         }
         return null;
     }
-    
-    /**
-     * Check if log entry matches the filter criteria
-     */
+
     private boolean matchesFilter(LogEntry entry, LogQueryRequest request) {
-        // Filter by time range
         if (request.getStartTime() != null && entry.getTimestamp() < request.getStartTime()) {
             return false;
         }
@@ -126,14 +111,12 @@ public class LogQueryService {
             return false;
         }
         
-        // Filter by log level
         if (request.getLevel() != null && !request.getLevel().isEmpty()) {
             if (!entry.getLevel().equalsIgnoreCase(request.getLevel())) {
                 return false;
             }
         }
         
-        // Filter by keyword
         if (request.getKeyword() != null && !request.getKeyword().isEmpty()) {
             if (!entry.getMessage().contains(request.getKeyword()) &&
                 !entry.getLoggerName().contains(request.getKeyword())) {
@@ -141,7 +124,6 @@ public class LogQueryService {
             }
         }
         
-        // Filter by logger name (service/component)
         if (request.getLoggerName() != null && !request.getLoggerName().isEmpty()) {
             if (!entry.getLoggerName().contains(request.getLoggerName())) {
                 return false;
@@ -150,10 +132,7 @@ public class LogQueryService {
         
         return true;
     }
-    
-    /**
-     * Get log statistics (aggregation by level, time, etc.)
-     */
+
     public LogStatistics getLogStatistics(Long startTime, Long endTime) {
         LogStatistics stats = new LogStatistics();
         
@@ -169,7 +148,6 @@ public class LogQueryService {
                 LogEntry entry = parseLogEntry(new String(iterator.key()), value);
                 
                 if (entry != null) {
-                    // Filter by time range if specified
                     if (startTime != null && entry.getTimestamp() < startTime) {
                         iterator.next();
                         continue;
