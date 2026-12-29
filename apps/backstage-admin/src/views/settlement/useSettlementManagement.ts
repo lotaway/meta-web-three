@@ -180,13 +180,15 @@ interface SettlementPromptConfig {
   inputErrorMessage: string
 }
 
-async function runSettlementPromptAction(
-  row: SettlementOrder | null,
-  config: SettlementPromptConfig,
-  action: (id: number, value: string) => Promise<unknown>,
-  operation: string,
+interface SettlementPromptActionContext {
+  row: SettlementOrder | null
+  config: SettlementPromptConfig
+  action: (id: number, value: string) => Promise<unknown>
+  operation: string
   getList: () => Promise<void>
-) {
+}
+
+async function runSettlementPromptAction({ row, config, action, operation, getList }: SettlementPromptActionContext) {
   if (!row) return
   try {
     const { value } = await ElMessageBox.prompt(t(config.message), t(config.title), {
@@ -209,12 +211,12 @@ function createSettlementWorkflowActions(getList: () => Promise<void>) {
   const handleProcess = (row: SettlementOrder | null) => runSettlementAction(row, processSettlementAPI, 'settlement.processMsg', 'process', getList)
   const handleComplete = (row: SettlementOrder | null) => runSettlementAction(row, completeSettlementAPI, 'settlement.completeMsg', 'complete', getList)
   const handleCancel = (row: SettlementOrder | null) => runSettlementAction(row, cancelSettlementAPI, 'settlement.cancelMsg', 'cancel', getList)
-  const handleFail = (row: SettlementOrder | null) => runSettlementPromptAction(row, {
+  const handleFail = (row: SettlementOrder | null) => runSettlementPromptAction({ row, config: {
     message: 'settlement.failReason', title: 'settlement.fail', inputPattern: /.+/, inputErrorMessage: 'Reason is required'
-  }, (id, reason) => failSettlementAPI(id, reason), 'fail', getList)
+  }, action: (id, reason) => failSettlementAPI(id, reason), operation: 'fail', getList })
   const handleRefund = (row: SettlementOrder | null) => runSettlementPromptAction(row, {
     message: 'settlement.refundAmount', title: 'settlement.refund', inputPattern: /^\d+(\.\d{1,2})?$/, inputErrorMessage: t('settlement.invalidAmount')
-  }, (id, amount) => refundSettlementAPI(id, parseFloat(amount)), 'refund', getList)
+  }, action: (id, amount) => refundSettlementAPI(id, parseFloat(amount)), operation: 'refund', getList })
   return { handleConfirm, handleProcess, handleComplete, handleFail, handleCancel, handleRefund }
 }
 
