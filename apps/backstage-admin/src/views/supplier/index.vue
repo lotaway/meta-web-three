@@ -28,25 +28,12 @@ const formData = ref<Supplier>(createEmptySupplierForm())
 
 function createEmptySupplierForm(): Supplier {
   return {
-    supplierCode: '',
-    supplierName: '',
-    name: '',
-    supplierType: '',
-    province: '',
-    city: '',
-    address: '',
-    contact: '',
-    contactPerson: '',
-    contactPhone: '',
-    phone: '',
-    email: '',
-    status: 'ACTIVE',
-    creditLimit: 0,
-    paymentTerms: '',
-    category: '',
-    score: 0,
-    level: '',
-    assessmentLevel: ''
+    supplierCode: '', supplierName: '', name: '',
+    supplierType: '', province: '', city: '',
+    address: '', contact: '', contactPerson: '',
+    contactPhone: '', phone: '', email: '',
+    status: 'ACTIVE', creditLimit: 0, paymentTerms: '',
+    category: '', score: 0, level: '', assessmentLevel: ''
   }
 }
 
