@@ -26,23 +26,6 @@ public class AiTestService {
     private final AtomicLong diagnosisCounter = new AtomicLong(0);
     private final AiDiagnosisAdvisor diagnosisAdvisor = new AiDiagnosisAdvisor();
 
-
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-
     public List<TestScenario> generatePerformanceTestScenarios(String targetService, String category) {
         return scenarioFactory.generatePerformanceTestScenarios(targetService, category);
     }
@@ -111,14 +94,6 @@ public class AiTestService {
         
         return result;
     }
-    
-
-    
-
-    
-
-    
-
 
     public List<OptimizationSuggestion> generateOptimizationSuggestions(String targetService) {
         List<OptimizationSuggestion> suggestions = new ArrayList<>();
