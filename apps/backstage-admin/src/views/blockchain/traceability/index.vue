@@ -210,11 +210,11 @@ const getEventIcon = (type: string): Component => {
   <div class="traceability-container">
     <el-card class="search-card">
       <el-form :inline="true" :model="listQuery" class="search-form">
-        <el-form-item label="Product ID">
-          <el-input v-model="listQuery.productId" placeholder="Enter product ID" clearable />
+        <el-form-item :label="t('traceabilityMessages.productId')">
+          <el-input v-model="listQuery.productId" :placeholder="t('traceabilityMessages.enterProductId')" clearable />
         </el-form-item>
-        <el-form-item label="Status">
-          <el-select v-model="listQuery.status" placeholder="Select status" clearable>
+        <el-form-item :label="t('traceabilityMessages.status')">
+          <el-select v-model="listQuery.status" :placeholder="t('traceabilityMessages.selectStatus')" clearable>
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
@@ -228,22 +228,22 @@ const getEventIcon = (type: string): Component => {
 
     <el-card class="table-card">
       <el-table v-loading="listLoading" :data="list" border stripe>
-        <el-table-column label="Product ID" prop="productId" min-width="100" />
-        <el-table-column label="Product Name" prop="productName" min-width="150" />
-        <el-table-column label="Category" prop="category" min-width="130" />
-        <el-table-column label="Status" min-width="120">
+        <el-table-column :label="t('traceabilityMessages.productId')" prop="productId" min-width="100" />
+        <el-table-column :label="t('traceabilityMessages.productName')" prop="productName" min-width="150" />
+        <el-table-column :label="t('traceabilityMessages.category')" prop="category" min-width="130" />
+        <el-table-column :label="t('traceabilityMessages.status')" min-width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.isActive)">
               {{ getStatusLabel(row.isActive) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Production Date" min-width="160">
+        <el-table-column :label="t('traceabilityMessages.productionDate')" min-width="160">
           <template #default="{ row }">
             {{ row.productionDate ? formatDateTime(row.productionDate) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="200" fixed="right">
+        <el-table-column :label="t('common.actions')" width="200" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" :icon="View" @click="handleViewTrace(row)">
               Trace
@@ -256,24 +256,24 @@ const getEventIcon = (type: string): Component => {
       </el-table>
     </el-card>
 
-    <el-dialog v-model="productDialogVisible" title="Register Product" width="min(500px, calc(100vw - 32px))">
+    <el-dialog v-model="productDialogVisible" :title="t('traceabilityMessages.registerProduct')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="140px">
-        <el-form-item label="Product ID" required>
-          <el-input v-model="formData.productId" placeholder="Enter product ID" />
+        <el-form-item :label="t('traceabilityMessages.productId')" required>
+          <el-input v-model="formData.productId" :placeholder="t('traceabilityMessages.enterProductId')" />
         </el-form-item>
-        <el-form-item label="Product Name" required>
-          <el-input v-model="formData.productName" placeholder="Enter product name" />
+        <el-form-item :label="t('traceabilityMessages.productName')" required>
+          <el-input v-model="formData.productName" :placeholder="t('traceabilityMessages.enterProductName')" />
         </el-form-item>
-        <el-form-item label="Batch Number" required>
-          <el-input v-model="formData.batchNumber" placeholder="Enter batch number" />
+        <el-form-item :label="t('traceabilityMessages.batchNumber')" required>
+          <el-input v-model="formData.batchNumber" :placeholder="t('traceabilityMessages.enterBatchNumber')" />
         </el-form-item>
-        <el-form-item label="Production Date">
-          <el-date-picker v-model="formData.productionDate" type="date" placeholder="Select date" style="width: 100%" />
+        <el-form-item :label="t('traceabilityMessages.productionDate')">
+          <el-date-picker v-model="formData.productionDate" type="date" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Expiration Date">
-          <el-date-picker v-model="formData.expirationDate" type="date" placeholder="Select date" style="width: 100%" />
+        <el-form-item :label="t('traceabilityMessages.expirationDate')">
+          <el-date-picker v-model="formData.expirationDate" type="date" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Manufacturer">
+        <el-form-item :label="t('traceabilityMessages.manufacturer')">
           <el-input v-model="formData.manufacturer" placeholder="Enter manufacturer" />
         </el-form-item>
       </el-form>
@@ -283,21 +283,21 @@ const getEventIcon = (type: string): Component => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="traceDialogVisible" title="Product Trace Information" width="min(700px, calc(100vw - 32px))">
+    <el-dialog v-model="traceDialogVisible" :title="t('traceabilityMessages.productTraceInformation')" width="min(700px, calc(100vw - 32px))">
       <div v-if="selectedProduct" class="product-info">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="Product ID">{{ selectedProduct.productId }}</el-descriptions-item>
-          <el-descriptions-item label="Product Name">{{ selectedProduct.productName }}</el-descriptions-item>
-          <el-descriptions-item label="Category">{{ selectedProduct.category || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="Status">
+          <el-descriptions-item :label="t('traceabilityMessages.productId')">{{ selectedProduct.productId }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.productName')">{{ selectedProduct.productName }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.category')">{{ selectedProduct.category || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.status')">
             <el-tag :type="getStatusType(selectedProduct.isActive)">{{ getStatusLabel(selectedProduct.isActive) }}</el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="Manufacturer">{{ selectedProduct.manufacturer || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="Production Date">{{ selectedProduct.productionDate || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.manufacturer')">{{ selectedProduct.manufacturer || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.productionDate')">{{ selectedProduct.productionDate || '-' }}</el-descriptions-item>
         </el-descriptions>
       </div>
 
-      <el-divider>Trace Events</el-divider>
+      <el-divider>{{ t('traceabilityMessages.traceEvents') }}</el-divider>
 
       <el-timeline>
         <el-timeline-item
@@ -308,40 +308,40 @@ const getEventIcon = (type: string): Component => {
           :type="event.eventType === 'SALE' ? 'success' : event.eventType === 'PRODUCTION' ? 'primary' : 'warning'"
         >
           <el-card class="event-card">
-            <h4>{{ event.eventType }}</h4>
-            <p v-if="event.location">Location: {{ event.location }}</p>
-            <p v-if="event.description">Description: {{ event.description }}</p>
-            <p v-if="event.operator">Operator: {{ event.operator }}</p>
-            <p v-if="event.extraData">Extra Data: {{ event.extraData }}</p>
+            <h4>{{ getTraceTypeLabel(event.eventType) }}</h4>
+            <p v-if="event.location">{{ t('traceabilityMessages.location') }}: {{ event.location }}</p>
+            <p v-if="event.description">{{ t('traceabilityMessages.description') }}: {{ event.description }}</p>
+            <p v-if="event.operator">{{ t('traceabilityMessages.operator') }}: {{ event.operator }}</p>
+            <p v-if="event.extraData">{{ t('traceabilityMessages.extraData') }}: {{ event.extraData }}</p>
           </el-card>
         </el-timeline-item>
       </el-timeline>
 
       <div v-if="traceEvents.length === 0" class="no-events">
-        <el-empty description="No trace events found" />
+        <el-empty :description="t('traceabilityMessages.noTraceEvents')" />
       </div>
 
       <template #footer>
         <el-button @click="traceDialogVisible = false">Close</el-button>
-        <el-button type="primary" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.traceId || 0">Add Event</el-button>
+        <el-button type="primary" :disabled="!selectedTrace" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.traceId || 0">Add Event</el-button>
       </template>
     </el-dialog>
 
     <el-dialog v-model="eventDialogVisible" title="Add Trace Event" width="min(500px, calc(100vw - 32px))">
       <el-form :model="eventFormData" label-width="120px">
-        <el-form-item label="Event Type">
+        <el-form-item :label="t('traceabilityMessages.eventType')">
           <el-select v-model="eventFormData.eventType" style="width: 100%">
             <el-option v-for="item in traceTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Location">
-          <el-input v-model="eventFormData.location" placeholder="Enter location" />
+        <el-form-item :label="t('traceabilityMessages.location')">
+          <el-input v-model="eventFormData.location" :placeholder="t('traceabilityMessages.enterLocation')" />
         </el-form-item>
-        <el-form-item label="Description">
-          <el-input v-model="eventFormData.description" type="textarea" :rows="3" placeholder="Enter description" />
+        <el-form-item :label="t('traceabilityMessages.description')">
+          <el-input v-model="eventFormData.description" type="textarea" :rows="3" :placeholder="t('traceabilityMessages.enterDescription')" />
         </el-form-item>
-        <el-form-item label="Operator">
-          <el-input v-model="eventFormData.operator" placeholder="Enter operator name" />
+        <el-form-item :label="t('traceabilityMessages.operator')">
+          <el-input v-model="eventFormData.operator" :placeholder="t('traceabilityMessages.enterOperator')" />
         </el-form-item>
       </el-form>
       <template #footer>
