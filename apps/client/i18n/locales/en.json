@@ -287,6 +287,11 @@
     "status_approved": "Approved by merchant",
     "status_rejected": "Rejected by merchant",
     "status_success": "Refund successful",
+    "status_cancelled": "Cancelled",
+    "status_pending": "Pending",
+    "status_approved": "Approved by merchant",
+    "status_rejected": "Rejected by merchant",
+    "status_success": "Refund successful",
     "status_cancelled": "Cancelled"
   },
   "favorites": {
@@ -307,7 +312,23 @@
     "paymentAuth": "Confirm payment with Face ID",
     "authorization_success": "Demo authorization successful",
     "authorization_demo_message": "Passkey verification completed. This demo does not create a real order.",
-    "authorization_failed": "Authorization failed"
+    "authorization_failed": "Authorization failed",
+    "register": "Register",
+    "registerFlow": "Backend creates a challenge → device biometric verification → upload attestation → backend stores the credential",
+    "login": "Sign in",
+    "loginFlow": "Backend creates a challenge → device biometric verification → upload assertion → backend verifies it → returns a JWT",
+    "disabledTitle": "Feature unavailable",
+    "disabledDescription": "Passkey authentication is not enabled. To enable it, set {{setting}} in your .env file.",
+    "flowTitle": "Authentication flow",
+    "title": "Passkey passwordless authentication",
+    "subtitle": "A WebAuthn-based device biometric authentication demo",
+    "tokenLabel": "Latest token (truncated)",
+    "fullExample": "Full example",
+    "orderAmount": "Order amount",
+    "paymentSectionTitle": "Scenario: authorization before payment",
+    "paymentHint": "Confirm payment with biometric authentication",
+    "loginSuccess": "Passkey login successful",
+    "tokenReceived": "JWT token received\n\n{{token}}…"
   },
   "coupons": {
     "title": "My coupons",

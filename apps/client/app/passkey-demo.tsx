@@ -19,21 +19,24 @@ import { useTranslation } from 'react-i18next'
 
 type IconName = ComponentProps<typeof IconSymbol>['name']
 type AppColors = typeof Colors.light
+type Translate = ReturnType<typeof useTranslation>['t']
 
-const PASSKEY_FLOW_STEPS: { step: string; icon: IconName; color: string; description: string }[] = [
-  {
-    step: '注册',
-    icon: 'plus.circle.fill',
-    color: '#4399fc',
-    description: '后端生成 challenge → 设备生物识别 → 上传 attestation → 后端存储凭证',
-  },
-  {
-    step: '登录',
-    icon: 'faceid',
-    color: '#fa436a',
-    description: '后端生成 challenge → 设备生物识别 → 上传 assertion → 后端验证 → 返回 JWT',
-  },
-]
+function getPasskeyFlowSteps(t: Translate): { step: string; icon: IconName; color: string; description: string }[] {
+  return [
+    {
+      step: t('passkeyDemo.register'),
+      icon: 'plus.circle.fill',
+      color: '#4399fc',
+      description: t('passkeyDemo.registerFlow'),
+    },
+    {
+      step: t('passkeyDemo.login'),
+      icon: 'faceid',
+      color: '#fa436a',
+      description: t('passkeyDemo.loginFlow'),
+    },
+  ]
+}
 
 function PasskeyDisabledState({
   backgroundColor,
@@ -46,17 +49,14 @@ function PasskeyDisabledState({
   descriptionColor: string
   iconColor: string
 }) {
+  const { t } = useTranslation()
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor }]}>
       <View style={styles.disabledWrap}>
         <IconSymbol name="lock.slash.fill" size={48} color={iconColor} />
-        <Text style={[styles.disabledTitle, { color: titleColor }]}>功能未开放</Text>
+        <Text style={[styles.disabledTitle, { color: titleColor }]}>{t('passkeyDemo.disabledTitle')}</Text>
         <Text style={[styles.disabledDesc, { color: descriptionColor }]}>
-          Passkey 无密码认证功能尚未启用。
-          {'\n'}
-          如需开启，请在 `.env` 中设置
-          {'\n'}
-          `EXPO_PUBLIC_PASSKEY_ENABLED=true`
+          {t('passkeyDemo.disabledDescription', { setting: 'EXPO_PUBLIC_PASSKEY_ENABLED=true' })}
         </Text>
       </View>
     </SafeAreaView>
@@ -93,10 +93,11 @@ function PasskeyFlowCard({
   titleColor: string
   descriptionColor: string
 }) {
+  const { t } = useTranslation()
   return (
     <View style={[styles.infoCard, { backgroundColor: cardBackgroundColor }]}>
-      <Text style={[styles.infoTitle, { color: titleColor }]}>流程说明</Text>
-      {PASSKEY_FLOW_STEPS.map((item) => (
+      <Text style={[styles.infoTitle, { color: titleColor }]}>{t('passkeyDemo.flowTitle')}</Text>
+      {getPasskeyFlowSteps(t).map((item) => (
         <PasskeyFlowStep
           key={item.step}
           step={item.step}
@@ -115,6 +116,7 @@ function PasskeyPageHeader({ titleColor, subtitleColor }: {
   titleColor: string
   subtitleColor: string
 }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.pageHeader}>
       <View style={styles.headerIcon}>
@@ -122,10 +124,10 @@ function PasskeyPageHeader({ titleColor, subtitleColor }: {
       </View>
       <View style={styles.headerText}>
         <Text style={[styles.pageTitle, { color: titleColor }]}>
-          Passkey 无密码认证
+          {t('passkeyDemo.title')}
         </Text>
         <Text style={[styles.pageSubtitle, { color: subtitleColor }]}>
-          基于 WebAuthn 的设备生物识别授权示例
+          {t('passkeyDemo.subtitle')}
         </Text>
       </View>
     </View>
@@ -133,9 +135,10 @@ function PasskeyPageHeader({ titleColor, subtitleColor }: {
 }
 
 function TokenCard({ token }: { token: string }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.tokenCard}>
-      <Text style={styles.tokenLabel}>最近获取的 Token（已截断）</Text>
+      <Text style={styles.tokenLabel}>{t('passkeyDemo.tokenLabel')}</Text>
       <Text style={styles.tokenValue} numberOfLines={2}>
         {token.slice(0, 60)}…
       </Text>
@@ -150,9 +153,10 @@ function FullExampleSection({ colors, lastToken, onLoginSuccess, userId, userNam
   userId?: number
   userName?: string
 }) {
+  const { t } = useTranslation()
   return (
     <>
-      <Text style={[styles.sectionHeader, { color: colors.fontColorBase }]}>完整示例</Text>
+      <Text style={[styles.sectionHeader, { color: colors.fontColorBase }]}>{t('passkeyDemo.fullExample')}</Text>
       <PasskeyAuthDemo
         userId={userId}
         userName={userName}
@@ -164,9 +168,10 @@ function FullExampleSection({ colors, lastToken, onLoginSuccess, userId, userNam
 }
 
 function PaymentAmount({ colors }: { colors: AppColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.payInfo}>
-      <Text style={[styles.payTitle, { color: colors.fontColorDark }]}>订单金额</Text>
+      <Text style={[styles.payTitle, { color: colors.fontColorDark }]}>{t('passkeyDemo.orderAmount')}</Text>
       <Text style={styles.payAmount}>¥ 299.00</Text>
     </View>
   )
@@ -194,12 +199,12 @@ function PaymentAuthCard({ colors, cardBackgroundColor, t }: {
   return (
     <>
       <Text style={[styles.sectionHeader, { color: colors.fontColorBase }]}>
-        场景示例：支付前授权
+        {t('passkeyDemo.paymentSectionTitle')}
       </Text>
       <View style={[styles.payCard, { backgroundColor: cardBackgroundColor }]}>
         <PaymentAmount colors={colors} />
         <Text style={[styles.payHint, { color: colors.fontColorLight }]}>
-          请通过生物识别确认支付
+          {t('passkeyDemo.paymentHint')}
         </Text>
         <PaymentAuthActions t={t} />
       </View>
@@ -260,13 +265,13 @@ function PasskeyDemoEnabledView(props: PasskeyEnabledViewProps) {
   )
 }
 
-function createLoginSuccessHandler(setLastToken: (token: string) => void) {
+function createLoginSuccessHandler(setLastToken: (token: string) => void, t: Translate) {
   return (token: string) => {
     setLastToken(token)
     Alert.alert(
-      'Passkey 登录成功',
-      `JWT Token 已获取\n\n${token.slice(0, 40)}…`,
-      [{ text: '好的' }],
+      t('passkeyDemo.loginSuccess'),
+      t('passkeyDemo.tokenReceived', { token: token.slice(0, 40) }),
+      [{ text: t('common.ok') }],
     )
   }
 }
@@ -292,7 +297,7 @@ function usePasskeyDemoController() {
     colors,
     cardBackgroundColor: colors.background === '#f8f8f8' ? '#fff' : '#1e2030',
     lastToken,
-    onLoginSuccess: createLoginSuccessHandler(setLastToken),
+    onLoginSuccess: createLoginSuccessHandler(setLastToken, t),
     userId: userId ?? undefined,
     userName: user?.nickname ?? undefined
   }

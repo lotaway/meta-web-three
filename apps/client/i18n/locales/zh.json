@@ -287,6 +287,11 @@
     "status_approved": "商家已同意",
     "status_rejected": "商家已拒绝",
     "status_success": "退款成功",
+    "status_cancelled": "已取消",
+    "status_pending": "待处理",
+    "status_approved": "商家已同意",
+    "status_rejected": "商家已拒绝",
+    "status_success": "退款成功",
     "status_cancelled": "已取消"
   },
   "favorites": {
@@ -307,7 +312,23 @@
     "paymentAuth": "使用 Face ID 确认支付",
     "authorization_success": "演示授权通过",
     "authorization_demo_message": "Passkey 验证已完成，本演示不会创建真实订单。",
-    "authorization_failed": "授权失败"
+    "authorization_failed": "授权失败",
+    "register": "注册",
+    "registerFlow": "后端生成 challenge → 设备生物识别 → 上传 attestation → 后端存储凭证",
+    "login": "登录",
+    "loginFlow": "后端生成 challenge → 设备生物识别 → 上传 assertion → 后端验证 → 返回 JWT",
+    "disabledTitle": "功能未开放",
+    "disabledDescription": "Passkey 无密码认证功能尚未启用。如需开启，请在 .env 中设置 {{setting}}。",
+    "flowTitle": "流程说明",
+    "title": "Passkey 无密码认证",
+    "subtitle": "基于 WebAuthn 的设备生物识别授权示例",
+    "tokenLabel": "最近获取的 Token（已截断）",
+    "fullExample": "完整示例",
+    "orderAmount": "订单金额",
+    "paymentSectionTitle": "场景示例：支付前授权",
+    "paymentHint": "请通过生物识别确认支付",
+    "loginSuccess": "Passkey 登录成功",
+    "tokenReceived": "JWT Token 已获取\n\n{{token}}…"
   },
   "coupons": {
     "title": "我的优惠券",
