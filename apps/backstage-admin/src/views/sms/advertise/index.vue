@@ -99,7 +99,7 @@ const handleUpdateStatus = async (index: number, row: SmsHomeAdvertise) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to update home advertisement status:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
       await getList()
     }
   }
@@ -119,7 +119,7 @@ const deleteHomeAdvertise = async (ids: number[]) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete home advertisements:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
