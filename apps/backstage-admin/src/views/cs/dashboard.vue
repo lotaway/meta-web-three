@@ -91,6 +91,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useCsStore } from '@/stores/cs'
+import { useUserStore } from '@/stores/user'
 import {
   getQueuingConversationsAPI,
   getAgentConversationsAPI,
@@ -109,6 +110,7 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 const csStore = useCsStore()
+const userStore = useUserStore()
 const agents = ref<Agent[]>([])
 const agent = ref<Agent | null>(null)
 const currentAgentId = ref<number>(0)
@@ -195,7 +197,8 @@ const switchAgent = async (id: number) => {
     if (disposed || requestId !== agentRequestId) return
     agent.value = response.data
     currentAgentId.value = id
-    csStore.connect(id)
+    const token = userStore.userInfo.token.replace(/^Bearer\\s+/i, '').trim()
+    csStore.connect(id, token)
     await loadActive(id)
   } catch (error: unknown) {
     if (disposed || requestId !== agentRequestId) return
