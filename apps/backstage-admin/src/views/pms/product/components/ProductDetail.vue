@@ -86,6 +86,7 @@ const createDefaultProductParam = (): PmsProductParam => ({
 })
 const productParam = ref<PmsProductParam>(createDefaultProductParam())
 const saving = ref(false)
+const loading = ref(false)
 let disposed = false
 provide('product-key', productParam)
 
@@ -104,6 +105,7 @@ const loadProduct = async () => {
     await router.replace('/pms/product')
     return
   }
+  loading.value = true
   try {
     const response = await getPruductUpdateInfoAPI(id)
     if (!disposed) productParam.value = response.data
@@ -112,6 +114,8 @@ const loadProduct = async () => {
     console.error('Failed to load product details:', error)
     ElMessage.error(t('message.operationFailed'))
     await router.replace('/pms/product')
+  } finally {
+    if (!disposed) loading.value = false
   }
 }
 
@@ -153,21 +157,25 @@ const saveProduct = async (isEdit: boolean) => {
   await productCreateAPI(productParam.value)
 }
 
-const finishCommit = async (isEdit: boolean) => {
-  if (saving.value) return
+const confirmProductSubmission = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmSubmitProduct'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
+    return true
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to confirm product submission:', error)
       ElMessage.error(t('message.operationFailed'))
     }
-    return
+    return false
   }
+}
+
+const finishCommit = async (isEdit: boolean) => {
+  if (saving.value || !(await confirmProductSubmission())) return
   saving.value = true
   try {
     await saveProduct(isEdit)
@@ -181,10 +189,11 @@ const finishCommit = async (isEdit: boolean) => {
     saving.value = false
   }
 }
+
 </script>
 
 <template>
-  <el-card class="form-container" shadow="never">
+  <el-card class="form-container" shadow="never" v-loading="loading || saving">
     <el-steps :active="active" finish-status="success" align-center>
       <el-step :title="t('product.fillInfo')"></el-step>
       <el-step :title="t('product.fillPromotion')"></el-step>
