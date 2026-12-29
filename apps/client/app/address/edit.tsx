@@ -240,7 +240,7 @@ function EditHeader({ colors, t, addressId, loading, onSave, onBack }: EditViewP
       <Text style={[styles.headerTitle, { color: colors.text }]}>
         {addressId !== null ? t('address.edit_title') : t('address.add_title')}
       </Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.save')} accessibilityState={{ disabled: loading, busy: loading }} style={styles.saveBtn} onPress={onSave} disabled={loading}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.save')} accessibilityState={{ disabled: loading, busy: loading }} style={[styles.saveBtn, { backgroundColor: colors.primary }]} onPress={onSave} disabled={loading}>
         {loading ? (
           <ActivityIndicator size="small" color="#fff" />
         ) : (
@@ -427,7 +427,6 @@ const styles = StyleSheet.create({
     right: 12,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    backgroundColor: '#333',
     borderRadius: 16,
   },
   saveBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
