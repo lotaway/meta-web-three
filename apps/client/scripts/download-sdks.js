@@ -150,58 +150,52 @@ function findFramework(dir, frameworkName) {
 
 async function downloadIOSSDK(key, config) {
     console.log(`\n📦 iOS - ${config.name} v${config.version}`)
+    if (config.downloadType === 'direct') return downloadIOSFramework(key, config)
+    if (config.downloadType === 'cocoapods') return logCocoaPods(config)
+    if (config.downloadType === 'manual') logManualSDK(config)
+}
 
-    switch (config.downloadType) {
-        case 'direct': {
-            const frameworkPath = path.join(config.targetDir, config.frameworkName)
-            if (fs.existsSync(frameworkPath)) {
-                console.log(`  ✅ Already exists: ${frameworkPath}`)
-                return
-            }
-            await downloadDirectSDK(key, config, '.zip', extractDir => findFramework(extractDir, config.frameworkName))
-            break
-        }
-        case 'cocoapods':
-            console.log(`  ⚠️  Please install via CocoaPods:`)
-            console.log(`     pod '${config.cocoapodName}'`)
-            break
-        case 'manual':
-            console.log(`  ⚠️  No download URL configured for ${config.name}`)
-            console.log(`  💡 Please download manually, see README.md for instructions:`)
-            console.log(`     https://github.com/lotaway/meta-web-three/blob/master/apps/client/README.md`)
-            console.log(`     Then place ${config.frameworkName} to: ${config.targetDir}`)
-            break
+async function downloadIOSFramework(key, config) {
+    const frameworkPath = path.join(config.targetDir, config.frameworkName)
+    if (fs.existsSync(frameworkPath)) {
+        console.log(`  ✅ Already exists: ${frameworkPath}`)
+        return
     }
+    await downloadDirectSDK(key, config, '.zip', extractDir => findFramework(extractDir, config.frameworkName))
+}
+
+function logCocoaPods(config) {
+    console.log('  ⚠️  Please install via CocoaPods:')
+    console.log(`     pod '${config.cocoapodName}'`)
+}
+
+function logManualSDK(config) {
+    console.log(`  ⚠️  No download URL configured for ${config.name}`)
+    console.log('  💡 Please download manually, see README.md for instructions:')
+    console.log('     https://github.com/lotaway/meta-web-three/blob/master/apps/client/README.md')
+    console.log(`     Then place ${config.frameworkName || config.fileName} to: ${config.targetDir || 'the module SDK directory'}`)
 }
 
 async function downloadAndroidSDK(key, config) {
     console.log(`\n📦 Android - ${config.name} v${config.version}`)
-
     const filePath = path.join(config.targetDir, config.fileName)
-
     if (fs.existsSync(filePath)) {
         console.log(`  ✅ Already exists: ${filePath}`)
         return
     }
-
-    switch (config.downloadType) {
-        case 'direct':
-            await downloadDirectSDK(key, config, '.aar', (extractDir) => {
-                return findFile(extractDir, config.fileName)
-            })
-            break
-        case 'maven':
-            console.log(`  ⚠️  Recommended: Use Maven dependency in build.gradle`)
-            console.log(`     implementation '${config.mavenDependency}'`)
-            console.log(`\n  💡 Alternatively, download manually, see README.md:`)
-            console.log(`     Then place ${config.fileName} to: ${config.targetDir}`)
-            break
-        case 'manual':
-            console.log(`  ⚠️  No download URL configured for ${config.name}`)
-            console.log(`  💡 Please download manually, see README.md for instructions:`)
-            console.log(`     Then place ${config.fileName} to: ${config.targetDir}`)
-            break
+    if (config.downloadType === 'direct') {
+        await downloadDirectSDK(key, config, '.aar', extractDir => findFile(extractDir, config.fileName))
+        return
     }
+    if (config.downloadType === 'maven') return logMavenDependency(config)
+    if (config.downloadType === 'manual') logManualSDK(config)
+}
+
+function logMavenDependency(config) {
+    console.log('  ⚠️  Recommended: Use Maven dependency in build.gradle')
+    console.log(`     implementation '${config.mavenDependency}'`)
+    console.log('\n  💡 Alternatively, download manually, see README.md:')
+    console.log(`     Then place ${config.fileName} to: ${config.targetDir}`)
 }
 
 async function downloadDirectSDK(key, config, fileExtension, findFn) {
