@@ -661,6 +661,8 @@
 - 已补齐（client/passkey dark theme）：Passkey demo 卡片、输入框、标题/说明、分隔线和状态提示改为读取当前主题色；移除 passkey 共享样式中的固定白底/文本色，并删除商品详情已被动态样式覆盖的固定白底定义。未执行构建或测试。
 - 已清理（client/disabled actions）：Passkey 功能关闭时，注册/登录调用不再静默成功，而是抛出本地化的明确禁用错误；移除 Web scanner native module 中未被接口使用的空 start/stop 方法，扫描行为仍由 `ScannerModuleView.web` 管理。未执行构建或测试。
 - 已补齐（client/dark theme surfaces）：SKU 未选中规格、地址编辑保存按钮和全局 ErrorBoundary 页面改用主题 surface/text/primary 色，避免深色模式下固定浅灰背景、深色按钮及浅色错误页；ErrorBoundary 保留 class 捕获边界并由主题 wrapper 注入颜色。未执行构建或测试。
+- 已修复（client/search flow）：商品搜索失败不再伪装成空结果，图片搜索失败/图库权限拒绝会显示明确错误；图片 URI 请求检查 HTTP 状态；图片选择器异步返回增加请求代次校验，避免旧图片搜索覆盖用户后续输入的关键词搜索；搜索历史读取异常现在记录日志。抽取搜索状态/结果组件，`search.tsx` 收敛至 489 行，函数均不超过 20 行。中英文错误提示已补齐。未执行构建或测试。
+
 
 
 
