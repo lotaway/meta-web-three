@@ -10,11 +10,6 @@ import com.metawebthree.common.annotations.PermissionChecker;
 import com.metawebthree.common.annotations.RequirePermissionAspect;
 import com.metawebthree.common.auth.TokenBlacklistChecker;
 
-/**
- * Activates {@code @RequirePermission} in every servlet service. If a service
- * does not provide a {@link PermissionChecker}, annotated requests fail closed
- * with HTTP 403 instead of silently bypassing authorization.
- */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class PermissionAutoConfiguration {
