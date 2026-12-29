@@ -176,30 +176,39 @@ function prepareImageSearch(state: SearchState) {
   state.setSearchResults([])
 }
 
+async function requestImageLibraryPermission(t: Translate) {
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+  if (permission.granted) return true
+  Alert.alert(t('common.error'), t('search.image_permission_denied'))
+  return false
+}
+
+async function pickImageForSearch() {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: [1, 1],
+    quality: 0.7,
+  })
+  return result.canceled ? null : result.assets?.[0]?.uri ?? null
+}
+
+function isCurrentSearchRequest(state: SearchState, requestId: number) {
+  return requestId === state.searchRequestIdRef.current
+}
+
 async function runImageSearchFlow(state: SearchState, t: Translate) {
   const requestId = ++state.searchRequestIdRef.current
   state.setIsSearching(false)
   state.setIsImageSearching(false)
   try {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!permission.granted) {
-      if (requestId === state.searchRequestIdRef.current) {
-        Alert.alert(t('common.error'), t('search.image_permission_denied'))
-      }
-      return
-    }
-    if (requestId !== state.searchRequestIdRef.current) return
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    })
-    if (requestId !== state.searchRequestIdRef.current || result.canceled || !result.assets?.[0]) return
+    if (!(await requestImageLibraryPermission(t)) || !isCurrentSearchRequest(state, requestId)) return
+    const imageUri = await pickImageForSearch()
+    if (!imageUri || !isCurrentSearchRequest(state, requestId)) return
     prepareImageSearch(state)
-    await runImageSearch(result.assets[0].uri, state, requestId)
+    await runImageSearch(imageUri, state, requestId)
   } catch (error: unknown) {
-    if (requestId !== state.searchRequestIdRef.current) return
+    if (!isCurrentSearchRequest(state, requestId)) return
     console.error('Unable to start image search:', error)
     Alert.alert(t('common.error'), t('search.image_search_failed'))
   }
