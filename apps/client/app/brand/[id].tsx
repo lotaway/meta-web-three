@@ -81,6 +81,25 @@ function useBrandDetailState() {
 
 type BrandDetailState = ReturnType<typeof useBrandDetailState>;
 
+function createBrandDetailLoadEffect(
+  id: string | string[] | undefined,
+  t: Translate,
+  state: BrandDetailState,
+  requestIdRef: React.MutableRefObject<number>
+) {
+  const requestId = ++requestIdRef.current
+  const brandId = parseBrandId(id)
+  state.setBrand(null)
+  state.setProducts([])
+  if (brandId === null) {
+    state.setLoading(false)
+    return () => { requestIdRef.current += 1 }
+  }
+  const setters = { setBrand: state.setBrand, setProducts: state.setProducts, setLoading: state.setLoading }
+  void loadBrandDetailFlow(brandId, setters, t, () => requestId === requestIdRef.current)
+  return () => { requestIdRef.current += 1 }
+}
+
 function useBrandDetailController() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -89,23 +108,10 @@ function useBrandDetailController() {
   const colors = Colors[colorScheme];
   const state = useBrandDetailState();
   const requestIdRef = useRef(0)
-  useEffect(() => {
-    const requestId = ++requestIdRef.current
-    const brandId = parseBrandId(id)
-    state.setBrand(null)
-    state.setProducts([])
-    if (brandId === null) {
-      state.setLoading(false)
-      return () => { requestIdRef.current += 1 }
-    }
-    const setters = {
-      setBrand: state.setBrand,
-      setProducts: state.setProducts,
-      setLoading: state.setLoading
-    }
-    void loadBrandDetailFlow(brandId, setters, t, () => requestId === requestIdRef.current)
-    return () => { requestIdRef.current += 1 }
-  }, [id, t, state.setBrand, state.setProducts, state.setLoading]);
+  useEffect(
+    () => createBrandDetailLoadEffect(id, t, state, requestIdRef),
+    [id, t, state.setBrand, state.setProducts, state.setLoading]
+  );
   return {
     t, router, colors, ...state,
     handleBack: () => router.back(),
