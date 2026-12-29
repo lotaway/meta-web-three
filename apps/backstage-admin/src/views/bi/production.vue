@@ -39,17 +39,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
 import { getErrorMessage } from '@/utils/errorBoundary'
 import { getProductionAnalytics, getYieldRate, getOeeAnalysis } from '@/apis/bi'
 import type { YieldRate, OeeAnalysis } from '@/apis/bi'
 
-const defaultStart = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10)
-const defaultEnd = new Date().toISOString().slice(0, 10)
-const dateRange = ref<string[]>([defaultStart, defaultEnd])
+const formatLocalDate = (date: Date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const defaultStart = formatLocalDate(new Date(new Date().getFullYear(), 0, 1))
+const defaultEnd = formatLocalDate(new Date())
+const dateRange = ref<string[] | null>([defaultStart, defaultEnd])
 const loading = ref(false)
+let disposed = false
+let loadRequestId = 0
 const yieldRows = ref<YieldRate[]>([])
 const oeeRows = ref<OeeAnalysis[]>([])
 const productionMeta = ref({ totalOutput: 0, defectCount: 0, yieldRate: 0 })
@@ -60,39 +69,77 @@ const totalDefects = computed(() => productionMeta.value.defectCount)
 
 const formatPercent = (v: number) => (v * 100).toFixed(2) + '%'
 
-async function loadProductionMeta() {
+async function loadProductionMeta(range: [string, string], requestId: number) {
   try {
-    const res = await getProductionAnalytics(dateRange.value[0]!, dateRange.value[1]!)
-    const p = res.data
+    const response = await getProductionAnalytics(range[0], range[1])
+    if (disposed || requestId !== loadRequestId) return
+    const data = response.data
     productionMeta.value = {
-      totalOutput: p.totalOutput || 0,
-      defectCount: p.defectCount || 0,
-      yieldRate: p.yieldRate ?? 0,
+      totalOutput: data.totalOutput || 0,
+      defectCount: data.defectCount || 0,
+      yieldRate: data.yieldRate ?? 0,
     }
-  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load production summary:', error)
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    }
+  }
 }
 
-async function loadYield() {
+async function loadYield(requestId: number) {
   try {
-    const res = await getYieldRate()
-    yieldRows.value = res.data || []
-  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+    const response = await getYieldRate()
+    if (!disposed && requestId === loadRequestId) yieldRows.value = response.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load yield analysis:', error)
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    }
+  }
 }
 
-async function loadOee() {
+async function loadOee(requestId: number) {
   try {
-    const res = await getOeeAnalysis()
-    oeeRows.value = res.data || []
-  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+    const response = await getOeeAnalysis()
+    if (!disposed && requestId === loadRequestId) oeeRows.value = response.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load OEE analysis:', error)
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    }
+  }
 }
 
 async function loadData() {
+  const [startDate, endDate] = dateRange.value || []
+  const requestId = ++loadRequestId
+  if (!startDate || !endDate) {
+    productionMeta.value = { totalOutput: 0, defectCount: 0, yieldRate: 0 }
+    yieldRows.value = []
+    oeeRows.value = []
+    loading.value = false
+    return
+  }
   loading.value = true
-  await Promise.all([loadProductionMeta(), loadYield(), loadOee()])
-  loading.value = false
+  try {
+    const range: [string, string] = [startDate, endDate]
+    await Promise.all([
+      loadProductionMeta(range, requestId),
+      loadYield(requestId),
+      loadOee(requestId),
+    ])
+  } finally {
+    if (!disposed && requestId === loadRequestId) loading.value = false
+  }
 }
 
 onMounted(loadData)
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
+})
 </script>
 
 <style scoped>
