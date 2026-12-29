@@ -6,10 +6,12 @@ import com.metawebthree.digitaltwin.domain.port.DeviceStateSyncPort;
 import com.metawebthree.mes.domain.entity.Equipment;
 import com.metawebthree.mes.domain.repository.EquipmentRepository;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Component
+@Transactional
 public class DigitalTwinEquipmentSyncAdapter implements DeviceStateSyncPort {
 
     private final EquipmentRepository equipmentRepository;
