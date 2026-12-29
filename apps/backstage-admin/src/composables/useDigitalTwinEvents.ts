@@ -132,62 +132,50 @@ function isProductionOutputEvent(event: DigitalTwinEvent<Record<string, unknown>
     && isStatsSummary(data.stats)
 }
 
-export function useDigitalTwinEvents(
-  devices: Ref<DigitalTwinDevice[]>,
-  workshops: Ref<Workshop[]>,
-  lines: Ref<ProductionLine[]>,
-  alerts: Ref<Alert[]>,
-  stats: Ref<StatsSummary>,
-) {
-  const userStore = useUserStore()
-  const connected = ref(false)
-  let socket: WebSocket | null = null
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-  let active = true
+interface DigitalTwinEventTargets {
+  devices: Ref<DigitalTwinDevice[]>
+  workshops: Ref<Workshop[]>
+  lines: Ref<ProductionLine[]>
+  alerts: Ref<Alert[]>
+  stats: Ref<StatsSummary>
+}
+
+function applyDeviceEvent(event: DigitalTwinEvent<Record<string, unknown>>, devices: Ref<DigitalTwinDevice[]>) {
+  if (event.type === DigitalTwinEventType.DEVICE_REGISTERED && isDeviceRegisteredEvent(event)) devices.value = applyDeviceRegistered(event, devices.value)
+  if (event.type === DigitalTwinEventType.DEVICE_STATUS_CHANGED && isDeviceStatusChangedEvent(event)) devices.value = applyDeviceStatusChanged(event, devices.value)
+  if (event.type === DigitalTwinEventType.DEVICE_POSITION_UPDATED && isDevicePositionUpdatedEvent(event)) devices.value = applyDevicePositionUpdated(event, devices.value)
+}
+
+function applyEntityEvent(event: DigitalTwinEvent<Record<string, unknown>>, targets: Pick<DigitalTwinEventTargets, 'workshops' | 'lines'>) {
+  if (isWorkshopCreatedEvent(event)) targets.workshops.value = applyWorkshopCreated(event, targets.workshops.value)
+  if (isProductionLineCreatedEvent(event)) targets.lines.value = applyProductionLineCreated(event, targets.lines.value)
+}
+
+function applyAlertEvent(event: DigitalTwinEvent<Record<string, unknown>>, alerts: Ref<Alert[]>) {
+  if (event.type === DigitalTwinEventType.ALERT_ACKNOWLEDGED && isAlertAcknowledgedEvent(event)) {
+    alerts.value = applyAlertAcknowledged(event, alerts.value)
+    return
+  }
+  if (event.type === DigitalTwinEventType.ALERT_RESOLVED && isAlertResolvedEvent(event)) {
+    alerts.value = applyAlertResolved(event, alerts.value)
+    return
+  }
+  if (event.type === DigitalTwinEventType.ALERT_CREATED && isAlertCreatedEvent(event)) {
+    alerts.value = applyAlertCreated(event, alerts.value)
+  }
+}
+
+function applyEventStats(event: DigitalTwinEvent<Record<string, unknown>>, stats: Ref<StatsSummary>) {
+  if (isProductionOutputEvent(event)) {
+    stats.value = applyProductionOutput(event, stats.value)
+    return
+  }
+  if ('stats' in event.data && isStatsSummary(event.data.stats)) stats.value = event.data.stats
+}
+
+function createEventMessageHandler(targets: DigitalTwinEventTargets) {
   let dedup: EventDedupState = { lastTimestamp: 0, seenIds: [] }
-
-  function applyDeviceEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
-    switch (event.type) {
-      case DigitalTwinEventType.DEVICE_REGISTERED:
-        if (isDeviceRegisteredEvent(event)) devices.value = applyDeviceRegistered(event, devices.value)
-        return
-      case DigitalTwinEventType.DEVICE_STATUS_CHANGED:
-        if (isDeviceStatusChangedEvent(event)) devices.value = applyDeviceStatusChanged(event, devices.value)
-        return
-      case DigitalTwinEventType.DEVICE_POSITION_UPDATED:
-        if (isDevicePositionUpdatedEvent(event)) devices.value = applyDevicePositionUpdated(event, devices.value)
-        return
-    }
-  }
-
-  function applyEntityEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
-    if (isWorkshopCreatedEvent(event)) workshops.value = applyWorkshopCreated(event, workshops.value)
-    if (isProductionLineCreatedEvent(event)) lines.value = applyProductionLineCreated(event, lines.value)
-  }
-
-  function applyAlertEvent(event: DigitalTwinEvent<Record<string, unknown>>) {
-    switch (event.type) {
-      case DigitalTwinEventType.ALERT_ACKNOWLEDGED:
-        if (isAlertAcknowledgedEvent(event)) alerts.value = applyAlertAcknowledged(event, alerts.value)
-        break
-      case DigitalTwinEventType.ALERT_RESOLVED:
-        if (isAlertResolvedEvent(event)) alerts.value = applyAlertResolved(event, alerts.value)
-        break
-      case DigitalTwinEventType.ALERT_CREATED:
-        if (isAlertCreatedEvent(event)) alerts.value = applyAlertCreated(event, alerts.value)
-        break
-    }
-  }
-
-  function applyEventStats(event: DigitalTwinEvent<Record<string, unknown>>) {
-    if (isProductionOutputEvent(event)) {
-      stats.value = applyProductionOutput(event, stats.value)
-      return
-    }
-    if ('stats' in event.data && isStatsSummary(event.data.stats)) stats.value = event.data.stats
-  }
-
-  function handleMessage(raw: string) {
+  return (raw: string) => {
     let parsed: unknown
     try {
       parsed = JSON.parse(raw)
@@ -196,71 +184,94 @@ export function useDigitalTwinEvents(
     }
     if (!isDigitalTwinEvent(parsed) || isStaleEvent(parsed, dedup)) return
     dedup = nextDedupState(parsed, dedup)
-    applyDeviceEvent(parsed)
-    applyEntityEvent(parsed)
-    applyAlertEvent(parsed)
-    applyEventStats(parsed)
+    applyDeviceEvent(parsed, targets.devices)
+    applyEntityEvent(parsed, targets)
+    applyAlertEvent(parsed, targets.alerts)
+    applyEventStats(parsed, targets.stats)
   }
+}
 
-  function scheduleReconnect() {
-    if (!active || reconnectTimer) return
-    reconnectTimer = setTimeout(() => {
-      reconnectTimer = null
-      connect()
+class DigitalTwinSocketController {
+  readonly connected = ref(false)
+  private socket: WebSocket | null = null
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private active = true
+
+  constructor(
+    private readonly userStore: ReturnType<typeof useUserStore>,
+    private readonly handleMessage: (raw: string) => void
+  ) {}
+
+  private scheduleReconnect() {
+    if (!this.active || this.reconnectTimer) return
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null
+      this.connect()
     }, 3000)
   }
 
-  function connect() {
-    if (!active || socket?.readyState === WebSocket.OPEN || socket?.readyState === WebSocket.CONNECTING) return
-    const token = userStore.userInfo.token
-    if (!token) return
+  private bindSocketEvents(socket: WebSocket) {
+    socket.onopen = () => {
+      if (this.socket === socket) this.connected.value = true
+    }
+    socket.onmessage = message => {
+      if (this.socket === socket) this.handleMessage(String(message.data))
+    }
+    socket.onclose = () => {
+      if (this.socket !== socket) return
+      this.socket = null
+      this.connected.value = false
+      this.scheduleReconnect()
+    }
+    socket.onerror = () => socket.close()
+  }
 
-    let currentSocket: WebSocket
+  connect() {
+    if (!this.active || this.socket?.readyState === WebSocket.OPEN || this.socket?.readyState === WebSocket.CONNECTING) return
+    const token = this.userStore.userInfo.token
+    if (!token) return
     try {
-      currentSocket = new WebSocket(buildWsUrl(token))
+      this.socket = new WebSocket(buildWsUrl(token))
+      this.bindSocketEvents(this.socket)
     } catch (error: unknown) {
       console.error('Failed to create digital twin WebSocket:', error)
-      scheduleReconnect()
-      return
+      this.scheduleReconnect()
     }
-    socket = currentSocket
-    currentSocket.onopen = () => {
-      if (socket === currentSocket) connected.value = true
-    }
-    currentSocket.onmessage = (msg) => {
-      if (socket === currentSocket) handleMessage(String(msg.data))
-    }
-    currentSocket.onclose = () => {
-      if (socket !== currentSocket) return
-      socket = null
-      connected.value = false
-      scheduleReconnect()
-    }
-    currentSocket.onerror = () => currentSocket.close()
   }
 
-  function disconnect() {
-    active = false
-    if (reconnectTimer) clearTimeout(reconnectTimer)
-    reconnectTimer = null
-    const currentSocket = socket
-    socket = null
-    connected.value = false
+  updateToken(token: string) {
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    this.reconnectTimer = null
+    const previousSocket = this.socket
+    this.socket = null
+    this.connected.value = false
+    previousSocket?.close()
+    if (token && this.active) this.connect()
+  }
+
+  disconnect() {
+    this.active = false
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    this.reconnectTimer = null
+    const currentSocket = this.socket
+    this.socket = null
+    this.connected.value = false
     currentSocket?.close()
   }
+}
 
-  watch(() => userStore.userInfo.token, token => {
-    if (reconnectTimer) clearTimeout(reconnectTimer)
-    reconnectTimer = null
-    const previousSocket = socket
-    socket = null
-    connected.value = false
-    previousSocket?.close()
-    if (token && active) connect()
-  })
-
-  onMounted(connect)
-  onBeforeUnmount(disconnect)
-
-  return { connected, disconnect }
+export function useDigitalTwinEvents(
+  devices: Ref<DigitalTwinDevice[]>,
+  workshops: Ref<Workshop[]>,
+  lines: Ref<ProductionLine[]>,
+  alerts: Ref<Alert[]>,
+  stats: Ref<StatsSummary>
+) {
+  const userStore = useUserStore()
+  const handleMessage = createEventMessageHandler({ devices, workshops, lines, alerts, stats })
+  const controller = new DigitalTwinSocketController(userStore, handleMessage)
+  watch(() => userStore.userInfo.token, token => controller.updateToken(token))
+  onMounted(() => controller.connect())
+  onBeforeUnmount(() => controller.disconnect())
+  return { connected: controller.connected, disconnect: () => controller.disconnect() }
 }
