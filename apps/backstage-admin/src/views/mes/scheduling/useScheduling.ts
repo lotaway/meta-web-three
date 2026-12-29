@@ -22,6 +22,16 @@ import {
   type ResourceType,
   type ResourceStatus,
 } from '@/apis/scheduling'
+import {
+  createResourceStatusOptions,
+  createResourceTypeOptions,
+  formatScheduleDate,
+  formatScheduleDateTime,
+  getOperationStatusType as getOpStatusType,
+  getResourceStatusType,
+  getSchedulePriorityType as getPriorityType,
+  getScheduleStatusType as getStatusType,
+} from './scheduling.helpers'
 
 export function useScheduling() {
 const { t } = useI18n()
@@ -74,18 +84,8 @@ const statusOptions = [
   { value: 'CANCELLED', label: 'mes.scheduling.statusCANCELLED' },
 ]
 
-const resourceTypeOptions = computed<Array<{ value: ResourceType; label: string }>>(() => [
-  { value: 'EQUIPMENT', label: t('mes.scheduling.resourceTypeEQUIPMENT') },
-  { value: 'WORK_CENTER', label: t('mes.scheduling.resourceTypeWORK_CENTER') },
-  { value: 'LABOR', label: t('mes.scheduling.resourceTypeLABOR') },
-  { value: 'TOOL', label: t('mes.scheduling.resourceTypeTOOL') },
-])
-const resourceStatusOptions = computed<Array<{ value: ResourceStatus; label: string }>>(() => [
-  { value: 'AVAILABLE', label: t('mes.scheduling.resourceStatusAVAILABLE') },
-  { value: 'OCCUPIED', label: t('mes.scheduling.resourceStatusOCCUPIED') },
-  { value: 'MAINTENANCE', label: t('mes.scheduling.resourceStatusMAINTENANCE') },
-  { value: 'OFFLINE', label: t('mes.scheduling.resourceStatusOFFLINE') },
-])
+const resourceTypeOptions = computed(() => createResourceTypeOptions(t))
+const resourceStatusOptions = computed(() => createResourceStatusOptions(t))
 
 const resultTitle = ref('')
 const resultType = ref<'success' | 'warning' | 'error'>('success')
@@ -117,47 +117,6 @@ const resourceForm = ref<{
   status: 'AVAILABLE',
 })
 const resourceSubmitting = ref(false)
-
-function getStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    PENDING: 'info', SCHEDULED: 'primary', IN_PROGRESS: 'warning',
-    COMPLETED: 'success', DELAYED: 'danger', CANCELLED: 'info',
-  }
-  return map[status] || 'info'
-}
-
-function getPriorityType(p: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    LOW: 'info', NORMAL: 'primary', HIGH: 'warning', URGENT: 'danger',
-  }
-  return map[p] || 'info'
-}
-
-function getOpStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    PENDING: 'info', SCHEDULED: 'primary', IN_PROGRESS: 'warning',
-    COMPLETED: 'success', BLOCKED: 'danger',
-  }
-  return map[s] || 'info'
-}
-
-function getResourceStatusType(s: string): 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'success' | 'warning' | 'info' | 'danger'> = {
-    AVAILABLE: 'success', OCCUPIED: 'warning', MAINTENANCE: 'info', OFFLINE: 'danger',
-  }
-  return map[s] || 'info'
-}
-
-function formatDateTime(dateStr: string) {
-  if (!dateStr) return '-'
-  const d = new Date(dateStr)
-  return d.toLocaleString()
-}
-
-function formatDate(dateStr: string) {
-  if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString()
-}
 
 async function getList() {
   if (disposed) return
