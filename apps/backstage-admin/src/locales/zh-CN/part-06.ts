@@ -468,6 +468,7 @@ export default {
       participateFailed: '参与活动失败',
       claimRequired: '请输入获胜者地址并选择有效排名',
       claimFailed: '领取奖励失败',
+      selectDateTime: '选择日期和时间',
     },
     token: {
       title: '代币管理',
