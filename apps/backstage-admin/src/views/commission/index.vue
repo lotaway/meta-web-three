@@ -144,7 +144,7 @@ const getStatusLabel = (status: string) => {
           <el-input-number v-model="userId" :min="1" style="width: 160px" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="queryByUser">Query</el-button>
+          <el-button type="primary" :icon="Search" @click="queryByUser">{{ t('commissionMessages.query') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -171,9 +171,9 @@ const getStatusLabel = (status: string) => {
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div style="display: flex; gap: 8px; justify-content: center;">
-            <el-button size="small" @click="bindDialog = true">Bind</el-button>
-            <el-button size="small" @click="calcDialog = true">Calc</el-button>
-            <el-button size="small" @click="settleDialog = true">Settle</el-button>
+            <el-button size="small" @click="bindDialog = true">{{ t('commissionMessages.bind') }}</el-button>
+            <el-button size="small" @click="calcDialog = true">{{ t('commissionMessages.calculate') }}</el-button>
+            <el-button size="small" @click="settleDialog = true">{{ t('commissionMessages.settle') }}</el-button>
           </div>
           <div class="stat-label">{{ t('commissionMessages.actions') }}</div>
         </el-card>
@@ -199,7 +199,7 @@ const getStatusLabel = (status: string) => {
         </el-table-column>
         <el-table-column :label="t('common.actions')" width="120" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'PENDING'" link type="danger" size="small" @click="handleCancel(row as CommissionRecord)">Cancel</el-button>
+            <el-button v-if="row.status === 'PENDING'" link type="danger" size="small" @click="handleCancel(row as CommissionRecord)">{{ t('common.cancel') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -207,25 +207,25 @@ const getStatusLabel = (status: string) => {
 
     <el-dialog v-model="bindDialog" :title="t('commissionMessages.bindRelation')" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="130px">
-        <el-form-item label="User ID"><el-input-number v-model="bindUserId" :min="1" style="width: 100%" /></el-form-item>
+        <el-form-item :label="t('commissionMessages.userId')"><el-input-number v-model="bindUserId" :min="1" style="width: 100%" /></el-form-item>
         <el-form-item :label="t('commissionMessages.parentUserId')"><el-input-number v-model="bindParentUserId" :min="1" style="width: 100%" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="bindDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="handleBind">Bind</el-button>
+        <el-button @click="bindDialog = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="handleBind">{{ t('commissionMessages.bind') }}</el-button>
       </template>
     </el-dialog>
 
     <el-dialog v-model="calcDialog" :title="t('commissionMessages.calculateCommission')" width="min(450px, calc(100vw - 32px))">
       <el-form label-width="130px">
         <el-form-item :label="t('commissionMessages.orderId')"><el-input-number v-model="calcForm.orderId" :min="1" style="width: 100%" /></el-form-item>
-        <el-form-item label="User ID"><el-input-number v-model="calcForm.userId" :min="1" style="width: 100%" /></el-form-item>
+        <el-form-item :label="t('commissionMessages.userId')"><el-input-number v-model="calcForm.userId" :min="1" style="width: 100%" /></el-form-item>
         <el-form-item :label="t('commissionMessages.payAmount')"><el-input-number v-model="calcForm.payAmount" :min="0" :precision="2" style="width: 100%" /></el-form-item>
         <el-form-item :label="t('commissionMessages.availableAt')"><el-date-picker v-model="calcForm.availableAt" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" :placeholder="t('commissionMessages.selectDateTime')" style="width: 100%" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="calcDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="handleCalc">Calculate</el-button>
+        <el-button @click="calcDialog = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="handleCalc">{{ t('commissionMessages.calculate') }}</el-button>
       </template>
     </el-dialog>
 
@@ -236,8 +236,8 @@ const getStatusLabel = (status: string) => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="settleDialog = false">Cancel</el-button>
-        <el-button type="primary" @click="handleSettle">Settle</el-button>
+        <el-button @click="settleDialog = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="handleSettle">{{ t('commissionMessages.settle') }}</el-button>
       </template>
     </el-dialog>
   </div>
