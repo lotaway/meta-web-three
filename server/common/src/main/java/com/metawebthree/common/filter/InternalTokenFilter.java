@@ -16,13 +16,6 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * Rejects HTTP requests that did not pass through the gateway.
- *
- * <p>Registered by {@code InternalTokenServletFilterAutoConfiguration}; it is
- * not component-scanned, so enabling {@code internal-token.enabled} is the only
- * switch and it behaves identically in every servlet service.</p>
- */
 public class InternalTokenFilter implements Filter {
 
     private final InternalTokenUtil internalTokenUtil;
