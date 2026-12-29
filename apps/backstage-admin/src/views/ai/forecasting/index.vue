@@ -52,18 +52,18 @@ const modelFormData = ref({
 })
 
 const statusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Confirmed', value: 'CONFIRMED' },
-  { label: 'Adjusted', value: 'ADJUSTED' },
-  { label: 'Actual Recorded', value: 'ACTUAL_RECORDED' }
+  { label: t('aiForecasting.statusPending'), value: 'PENDING' },
+  { label: t('aiForecasting.statusConfirmed'), value: 'CONFIRMED' },
+  { label: t('aiForecasting.statusAdjusted'), value: 'ADJUSTED' },
+  { label: t('aiForecasting.statusActualRecorded'), value: 'ACTUAL_RECORDED' }
 ]
 
 const modelStatusOptions = [
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Training', value: 'TRAINING' },
-  { label: 'Trained', value: 'TRAINED' },
-  { label: 'Deployed', value: 'DEPLOYED' },
-  { label: 'Archived', value: 'ARCHIVED' }
+  { label: t('aiForecasting.modelStatusDraft'), value: 'DRAFT' },
+  { label: t('aiForecasting.modelStatusTraining'), value: 'TRAINING' },
+  { label: t('aiForecasting.modelStatusTrained'), value: 'TRAINED' },
+  { label: t('aiForecasting.modelStatusDeployed'), value: 'DEPLOYED' },
+  { label: t('aiForecasting.modelStatusArchived'), value: 'ARCHIVED' }
 ]
 
 const algorithmOptions = [
@@ -115,7 +115,7 @@ const handleReset = () => {
 
 const handleCreate = async () => {
   if (!formData.value.skuCode || !formData.value.forecastDate) {
-    ElMessage.warning('Please fill in required fields')
+    ElMessage.warning(t('aiForecasting.requiredFields'))
     return
   }
   dialogLoading.value = true
@@ -170,7 +170,7 @@ const handleRecordActual = async (row: Forecast) => {
 
 const handleCreateModel = async () => {
   if (!modelFormData.value.modelName) {
-    ElMessage.warning('Please enter model name')
+    ElMessage.warning(t('aiForecasting.modelNameRequired'))
     return
   }
   modelFormLoading.value = true
@@ -239,14 +239,14 @@ const getStatusType = (status: string): StatusTagType => {
 <template>
   <div class="forecasting-container">
     <el-tabs v-model="activeTab" type="border-card">
-      <el-tab-pane label="Forecast Management" name="forecast">
+      <el-tab-pane :label="t('aiForecasting.forecastManagement')" name="forecast">
         <el-card class="search-card">
           <el-form :inline="true" :model="listQuery" class="search-form">
-            <el-form-item label="SKU Code">
-              <el-input v-model="listQuery.skuCode" placeholder="Enter SKU code" clearable />
+            <el-form-item :label="t('aiForecasting.skuCode')">
+              <el-input v-model="listQuery.skuCode" :placeholder="t('aiForecasting.enterSkuCode')" clearable />
             </el-form-item>
-            <el-form-item label="Status">
-              <el-select v-model="listQuery.status" placeholder="Select status" clearable>
+            <el-form-item :label="t('aiForecasting.status')">
+              <el-select v-model="listQuery.status" :placeholder="t('aiForecasting.selectStatus')" clearable>
                 <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -260,38 +260,38 @@ const getStatusType = (status: string): StatusTagType => {
 
         <el-card class="table-card">
           <el-table v-loading="listLoading" :data="list" border stripe>
-            <el-table-column label="ID" prop="id" width="80" />
-            <el-table-column label="SKU Code" prop="skuCode" min-width="120" />
-            <el-table-column label="SKU Name" prop="skuName" min-width="150" />
-            <el-table-column label="Forecast Date" min-width="120">
+            <el-table-column :label="t('common.id')" prop="id" width="80" />
+            <el-table-column :label="t('aiForecasting.skuCode')" prop="skuCode" min-width="120" />
+            <el-table-column :label="t('aiForecasting.skuName')" prop="skuName" min-width="150" />
+            <el-table-column :label="t('aiForecasting.forecastDate')" min-width="120">
               <template #default="{ row }">
                 {{ row.forecastDate ? row.forecastDate.split('T')[0] : '-' }}
               </template>
             </el-table-column>
-            <el-table-column label="Predicted Qty" prop="predictedQuantity" min-width="120" />
-            <el-table-column label="Actual Qty" prop="actualQuantity" min-width="100">
+            <el-table-column :label="t('aiForecasting.predictedQuantity')" prop="predictedQuantity" min-width="120" />
+            <el-table-column :label="t('aiForecasting.actualQuantity')" prop="actualQuantity" min-width="100">
               <template #default="{ row }">
                 {{ row.actualQuantity || '-' }}
               </template>
             </el-table-column>
-            <el-table-column label="Accuracy" prop="accuracy" min-width="100">
+            <el-table-column :label="t('aiForecasting.accuracy')" prop="accuracy" min-width="100">
               <template #default="{ row }">
                 {{ row.accuracy ? `${row.accuracy.toFixed(1)}%` : '-' }}
               </template>
             </el-table-column>
-            <el-table-column label="Status" min-width="120">
+            <el-table-column :label="t('aiForecasting.status')" min-width="120">
               <template #default="{ row }">
                 <el-tag :type="getStatusType(row.status)">
                   {{ getStatusLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="Created At" min-width="160">
+            <el-table-column :label="t('common.createdAt')" min-width="160">
               <template #default="{ row }">
                 {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
               </template>
             </el-table-column>
-            <el-table-column label="Actions" width="200" fixed="right">
+            <el-table-column :label="t('common.actions')" width="200" fixed="right">
               <template #default="{ row }">
                 <el-button v-if="row.status === 'PENDING'" type="success" size="small" :icon="Check" @click="handleConfirm(row as Forecast)">
                   Confirm
@@ -305,7 +305,7 @@ const getStatusType = (status: string): StatusTagType => {
         </el-card>
       </el-tab-pane>
 
-      <el-tab-pane label="Model Management" name="model">
+      <el-tab-pane :label="t('aiForecasting.modelManagement')" name="model">
         <el-card class="search-card">
           <el-form :inline="true">
             <el-form-item>
@@ -317,24 +317,24 @@ const getStatusType = (status: string): StatusTagType => {
 
         <el-card class="table-card">
           <el-table v-loading="modelLoading" :data="modelList" border stripe>
-            <el-table-column label="ID" prop="id" width="80" />
-            <el-table-column label="Model Name" prop="modelName" min-width="150" />
-            <el-table-column label="Model Type" prop="modelType" min-width="120" />
-            <el-table-column label="Algorithm" prop="algorithm" min-width="100" />
-            <el-table-column label="Training Days" prop="trainingDays" min-width="120" />
-            <el-table-column label="Status" min-width="120">
+            <el-table-column :label="t('common.id')" prop="id" width="80" />
+            <el-table-column :label="t('aiForecasting.modelName')" prop="modelName" min-width="150" />
+            <el-table-column :label="t('aiForecasting.modelType')" prop="modelType" min-width="120" />
+            <el-table-column :label="t('aiForecasting.algorithm')" prop="algorithm" min-width="100" />
+            <el-table-column :label="t('aiForecasting.trainingDays')" prop="trainingDays" min-width="120" />
+            <el-table-column :label="t('aiForecasting.status')" min-width="120">
               <template #default="{ row }">
                 <el-tag :type="getStatusType(row.status)">
                   {{ getModelStatusLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="Created At" min-width="160">
+            <el-table-column :label="t('common.createdAt')" min-width="160">
               <template #default="{ row }">
                 {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
               </template>
             </el-table-column>
-            <el-table-column label="Actions" width="200" fixed="right">
+            <el-table-column :label="t('common.actions')" width="200" fixed="right">
               <template #default="{ row }">
                 <el-button v-if="row.status === 'TRAINED'" type="success" size="small" @click="handleDeployModel(row as ForecastModel)">
                   Deploy
@@ -349,22 +349,22 @@ const getStatusType = (status: string): StatusTagType => {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="dialogVisible" title="Create Forecast" width="min(500px, calc(100vw - 32px))">
+    <el-dialog v-model="dialogVisible" :title="t('aiForecasting.createForecast')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="120px">
-        <el-form-item label="SKU Code" required>
-          <el-input v-model="formData.skuCode" placeholder="Enter SKU code" />
+        <el-form-item :label="t('aiForecasting.skuCode')" required>
+          <el-input v-model="formData.skuCode" :placeholder="t('aiForecasting.enterSkuCode')" />
         </el-form-item>
-        <el-form-item label="SKU Name">
-          <el-input v-model="formData.skuName" placeholder="Enter SKU name" />
+        <el-form-item :label="t('aiForecasting.skuName')">
+          <el-input v-model="formData.skuName" :placeholder="t('aiForecasting.enterSkuName')" />
         </el-form-item>
-        <el-form-item label="Forecast Date" required>
-          <el-date-picker v-model="formData.forecastDate" type="date" placeholder="Select date" style="width: 100%" />
+        <el-form-item :label="t('aiForecasting.forecastDate')" required>
+          <el-date-picker v-model="formData.forecastDate" type="date" :placeholder="t('aiForecasting.selectDate')" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Quantity">
+        <el-form-item :label="t('aiForecasting.quantity')">
           <el-input-number v-model="formData.quantity" :min="1" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Model Name">
-          <el-input v-model="formData.modelName" placeholder="Optional model name" />
+        <el-form-item :label="t('aiForecasting.modelName')">
+          <el-input v-model="formData.modelName" :placeholder="t('aiForecasting.optionalModelName')" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -373,23 +373,23 @@ const getStatusType = (status: string): StatusTagType => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="modelDialogVisible" title="Create Forecast Model" width="min(500px, calc(100vw - 32px))">
+    <el-dialog v-model="modelDialogVisible" :title="t('aiForecasting.createForecastModel')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="modelFormData" label-width="120px">
-        <el-form-item label="Model Name" required>
-          <el-input v-model="modelFormData.modelName" placeholder="Enter model name" />
+        <el-form-item :label="t('aiForecasting.modelName')" required>
+          <el-input v-model="modelFormData.modelName" :placeholder="t('aiForecasting.enterModelName')" />
         </el-form-item>
-        <el-form-item label="Model Type">
+        <el-form-item :label="t('aiForecasting.modelType')">
           <el-select v-model="modelFormData.modelType" style="width: 100%">
-            <el-option label="Demand Forecast" value="DEMAND_FORECAST" />
-            <el-option label="Sales Forecast" value="SALES_FORECAST" />
+            <el-option :label="t('aiForecasting.demandForecast')" value="DEMAND_FORECAST" />
+            <el-option :label="t('aiForecasting.salesForecast')" value="SALES_FORECAST" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Algorithm">
+        <el-form-item :label="t('aiForecasting.algorithm')">
           <el-select v-model="modelFormData.algorithm" style="width: 100%">
             <el-option v-for="item in algorithmOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Training Days">
+        <el-form-item :label="t('aiForecasting.trainingDays')">
           <el-input-number v-model="modelFormData.trainingDays" :min="1" :max="365" style="width: 100%" />
         </el-form-item>
       </el-form>
@@ -399,9 +399,9 @@ const getStatusType = (status: string): StatusTagType => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="adjustDialogVisible" title="Adjust Forecast" width="min(400px, calc(100vw - 32px))">
+    <el-dialog v-model="adjustDialogVisible" :title="t('aiForecasting.adjustForecast')" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="120px">
-        <el-form-item label="New Quantity">
+        <el-form-item :label="t('aiForecasting.newQuantity')">
           <el-input-number v-model="adjustForm.newQuantity" :min="0" style="width: 100%" />
         </el-form-item>
       </el-form>
