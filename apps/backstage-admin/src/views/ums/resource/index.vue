@@ -119,30 +119,20 @@ const handleAdd = () => {
   }
 }
 
+const isDismissedDialog = (error: unknown) => error === 'cancel' || error === 'close'
+
 const handleDelete = async (_index: number, row: UmsResource) => {
   const id = row.id
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-    ElMessage.warning(t('ums.resourceManagement.invalidId'))
-    return
-  }
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return ElMessage.warning(t('ums.resourceManagement.invalidId'))
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteResource'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning',
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm resource deletion:', error)
-      ElMessage.error(t('ums.resourceManagement.deleteFailed'))
-    }
-    return
-  }
-  try {
     await resourceDeleteByIdAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     await getList()
   } catch (error: unknown) {
+    if (isDismissedDialog(error)) return
     console.error('Failed to delete resource:', error)
     ElMessage.error(t('ums.resourceManagement.deleteFailed'))
   }
@@ -185,30 +175,28 @@ const saveResource = async () => {
   await getList()
 }
 
-const handleDialogConfirm = async () => {
-  if (dialogLoading.value || !formRef.value) return
+const validateResourceDialog = async () => {
+  if (!formRef.value) return false
   try {
     await formRef.value.validate()
+    return true
   } catch {
-    return
+    return false
   }
+}
+
+const handleDialogConfirm = async () => {
+  if (dialogLoading.value || !await validateResourceDialog()) return
   try {
     await confirmResourceSave()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm resource save:', error)
-      ElMessage.error(t('ums.resourceManagement.saveFailed'))
-    }
-    return
-  }
-  dialogLoading.value = true
-  try {
+    dialogLoading.value = true
     await saveResource()
   } catch (error: unknown) {
+    if (isDismissedDialog(error)) return
     console.error('Failed to save resource:', error)
     ElMessage.error(t('ums.resourceManagement.saveFailed'))
   } finally {
-    dialogLoading.value = false
+    if (dialogLoading.value) dialogLoading.value = false
   }
 }
 
