@@ -33,8 +33,8 @@ const loadConfigs = async () => {
     configs.value = (res.data as AiShoppingConfig[]) || []
     const enabledRow = configs.value.find((c) => c.configKey === ENABLED_KEY)
     aiEnabled.value = enabledRow ? enabledRow.configValue === 'true' : false
-  } catch (e) {
-    console.error('[loadConfigs]', e)
+  } catch (error: unknown) {
+    console.error('Failed to load AI shopping configuration:', error)
     ElMessage.error(t('aiShopping.loadConfigFailed'))
   }
 }
@@ -51,8 +51,8 @@ const toggleAiEnabled = async (value: boolean) => {
     }
     ElMessage.success(value ? t('aiShopping.enabled') : t('aiShopping.disabled'))
     loadConfigs()
-  } catch (e) {
-    console.error('[toggleAiEnabled]', e)
+  } catch (error: unknown) {
+    console.error('Failed to toggle AI shopping:', error)
     aiEnabled.value = !value
     ElMessage.error(t('aiShopping.toggleFailed'))
   }
@@ -98,8 +98,8 @@ const loadIndexStatus = async () => {
   try {
     const res = await getAiShoppingIndexStatusAPI()
     indexStatus.value = res.data as AiIndexStatus
-  } catch (e) {
-    console.error('[loadIndexStatus]', e)
+  } catch (error: unknown) {
+    console.error('Failed to load AI shopping index status:', error)
     ElMessage.error(t('aiShopping.loadIndexStatusFailed'))
   }
 }
@@ -133,8 +133,8 @@ const testProvider = async (type: string) => {
       providerResults.value[type] = `${t('aiShopping.failurePrefix')}: ${data?.error || t('aiShopping.unknown')}`
       ElMessage.error(t('aiShopping.providerConnectFailed', { type: type }))
     }
-  } catch (e) {
-    console.error('[testProvider]', e)
+  } catch (error: unknown) {
+    console.error('Failed to test AI shopping provider:', error)
     providerResults.value[type] = t('aiShopping.requestFailed')
   } finally {
     providerTesting.value = ''
