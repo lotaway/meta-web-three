@@ -100,7 +100,7 @@ import {
   sendMessageAPI,
   agentOnlineAPI,
   agentOfflineAPI,
-  getOnlineAgentsAPI,
+  getMyAgentAPI,
   getAgentInfoAPI,
   getQuickReplyListAPI,
 } from '@/apis/cs'
@@ -141,8 +141,8 @@ const scheduleScrollToBottom = () => {
 
 const loadAgents = async () => {
   try {
-    const response = await getOnlineAgentsAPI()
-    if (!disposed) agents.value = response.data ?? []
+    const response = await getMyAgentAPI()
+    if (!disposed) agents.value = response.data ? [response.data] : []
   } catch (error: unknown) {
     if (disposed) return
     console.error('Failed to load customer service agents:', error)
