@@ -126,10 +126,20 @@ public class EncryptionService {
         if (phone == null || phone.isEmpty()) {
             return phone;
         }
-        if (isPlainPhone(phone)) {
-            return encrypt(phone);
+        return encryptLookupValue(phone);
+    }
+
+    private String encryptLookupValue(String value) {
+        String plaintext = isCiphertext(value) ? decrypt(value) : value;
+        try {
+            Cipher cipher = Cipher.getInstance(LEGACY_AES_TRANSFORMATION);
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey);
+            byte[] encrypted = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(encrypted);
+        } catch (Exception exception) {
+            log.error("Deterministic lookup encryption failed", exception);
+            throw new IllegalStateException("Deterministic lookup encryption failed", exception);
         }
-        return encryptIfNeeded(phone);
     }
 
     public String encryptIfNeeded(String value) {
@@ -183,7 +193,7 @@ public class EncryptionService {
         if (email == null || email.isEmpty()) {
             return email;
         }
-        return email.contains("@") ? encrypt(email) : encryptIfNeeded(email);
+        return email.contains("@") ? encryptLookupValue(email) : encryptIfNeeded(email);
     }
 
     public String decryptEmail(String encryptedEmail) {
