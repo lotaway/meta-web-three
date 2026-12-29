@@ -286,18 +286,18 @@ const common = (key: string) => t(`common.${key}`)
 </template>
 
 <style>@media (max-width: 768px) {
-  .responsive-dialog .el-form-item) {
+  .responsive-dialog .el-form-item {
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
 
-  .responsive-dialog .el-form-item__label) {
+  .responsive-dialog .el-form-item__label {
     width: 100% !important;
     text-align: left;
   }
 
-  .responsive-dialog .el-form-item__content) {
+  .responsive-dialog .el-form-item__content {
     width: 100%;
     margin-left: 0 !important;
   }
