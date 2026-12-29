@@ -211,7 +211,7 @@ The project supports three payment methods:
 
 | Module | Description | Directory |
 |------|------|------|
-| WeChat Pay | Expo Module | `modules/wechat-pay-module/` |
+| WeChat Pay | Expo module scaffold; payment integration pending | `modules/wechat-pay-module/` |
 | Alipay | Expo Module | `modules/alipay-module/` |
 | Stripe | Official RN SDK | `@stripe/stripe-react-native` |
 | Unified entry | Unified calling interface | `app/lib/payment/` |
@@ -243,7 +243,7 @@ Add the payment plugin to `expo.plugins` in `app.json`:
 
 #### 3. iOS SDK configuration (required)
 
-The official iOS SDKs (WeChat, Alipay) **are now managed through automatic downloads**: `scripts/download-sdks.js` locks the version numbers and distributes them uniformly, avoiding inconsistency caused by manual downloads.
+Alipay iOS is linked through the `AlipaySDK-iOS` CocoaPods dependency. WeChat OpenSDK can be staged with `scripts/download-sdks.js`, but the current WeChat module only detects installation; its payment request and callback flow are not implemented.
 
 **Download SDKs automatically**
 ```bash
@@ -285,11 +285,11 @@ cd ios && pod install && cd ..
 
 #### 4. Android SDK configuration
 
-The Android SDKs are downloaded automatically via Gradle, no manual configuration needed:
+Alipay Android is linked through the pinned Maven Central dependency. WeChat Android payment is not integrated in the current module.
 
 | Payment method | Gradle dependency |
 |---------|------------|
-| WeChat Pay | `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` |
+| WeChat Pay | `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` (not yet wired into the module) |
 | Alipay | `com.alipay.sdk:alipaysdk-android:15.8.43` |
 
 To update versions, modify the corresponding module's `build.gradle` file.
@@ -308,5 +308,5 @@ Cart → Checkout page (/checkout) → Choose payment method → Get payment par
 1. **Interfaces required**: the backend must implement the interfaces above, otherwise payment cannot complete
 2. **Payment results must be verified**: after receiving the payment-success callback, the client must call `/api/pay/verify`
 3. **iOS URL Scheme**: WeChat `wx` + AppID, Alipay `alipay` + AppID
-4. **Android callback Activity**: WeChat Pay requires `WXPayEntryActivity`; Alipay handles it automatically
+4. **Android callback Activity**: WeChat Pay will require `WXPayEntryActivity` when its payment flow is implemented; Alipay handles its callback automatically
 5. **Universal Link**: WeChat Pay requires configuring the app's associated Universal Link
