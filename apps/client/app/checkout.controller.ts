@@ -165,6 +165,16 @@ async function loadOrderBase(checkoutItems: CheckoutItemParam[], selectedAddress
   return orderResponse.data
 }
 
+function requireCheckoutItems(items: CheckoutItemParam[]) {
+  if (items.length === 0) throw new Error('No products selected')
+}
+
+function reportOrderLoadFailure(error: unknown, t: Translate) {
+  console.error('Failed to load checkout order:', error)
+  Alert.alert(t('common.error'), t('orders.load_failed'))
+  router.back()
+}
+
 async function loadOrder(
   checkoutItems: CheckoutItemParam[],
   selectedAddress: MemberAddress | null,
@@ -174,15 +184,11 @@ async function loadOrder(
   t: Translate
 ): Promise<void> {
   try {
-    if (checkoutItems.length === 0) {
-      throw new Error('No products selected')
-    }
+    requireCheckoutItems(checkoutItems)
     const orderId = await loadOrderBase(checkoutItems, selectedAddress, userId)
     await loadOrderDetail(orderId, checkoutItems, setOrderInfo, userId)
   } catch (error: unknown) {
-    console.error('Failed to load checkout order:', error)
-    Alert.alert(t('common.error'), t('orders.load_failed'))
-    router.back()
+    reportOrderLoadFailure(error, t)
   } finally {
     setLoading(false)
   }
@@ -298,26 +304,29 @@ async function markPurchased(productIds: number[], userId: number): Promise<void
   })
 }
 
+function handleSuccessfulPayment(orderId: number, productIds: number[], userId: number, t: Translate) {
+  void markPurchased(productIds, userId)
+  Alert.alert(t('common.success'), t('orders.payment_success_message', { orderId }), [
+    { text: t('common.ok'), onPress: () => router.replace('/(tabs)/cart') }
+  ])
+}
+
+function handlePendingPayment(orderId: number, t: Translate) {
+  Alert.alert(t('orders.payment_pending'), t('orders.payment_pending_message', { orderId }), [
+    { text: t('common.ok'), onPress: () => router.replace('/orders') }
+  ])
+}
+
 function handlePayResult(result: PayResult, orderId: number, productIds: number[], userId: number, t: Translate): void {
-  switch (result.status) {
-    case 'success':
-      void markPurchased(productIds, userId)
-      Alert.alert(t('common.success'), t('orders.payment_success_message', { orderId }), [
-        { text: t('common.ok'), onPress: () => router.replace('/(tabs)/cart') }
-      ])
-      break
-    case 'cancel':
-      Alert.alert(t('orders.payment_cancelled'), t('orders.payment_cancelled_message'))
-      break
-    case 'pending':
-      Alert.alert(t('orders.payment_pending'), t('orders.payment_pending_message', { orderId }), [
-        { text: t('common.ok'), onPress: () => router.replace('/orders') }
-      ])
-      break
-    case 'fail':
-      Alert.alert(t('orders.payment_failed'), t('orders.payment_retry'))
-      break
-  }
+  if (result.status === 'success') return handleSuccessfulPayment(orderId, productIds, userId, t)
+  if (result.status === 'cancel') return void Alert.alert(t('orders.payment_cancelled'), t('orders.payment_cancelled_message'))
+  if (result.status === 'pending') return handlePendingPayment(orderId, t)
+  Alert.alert(t('orders.payment_failed'), t('orders.payment_retry'))
+}
+
+function reportPaymentFailure(error: unknown, t: Translate) {
+  console.error('Failed to process checkout payment:', error)
+  Alert.alert(t('common.error'), t('orders.payment_error'))
 }
 
 async function handlePay(
@@ -335,8 +344,7 @@ async function handlePay(
     const outcome = await handlePaymentWithOrder(orderInfo, context, setOrderInfo, userId)
     handlePayResult(outcome.result, outcome.orderId, orderInfo.productIds, userId, t)
   } catch (error: unknown) {
-    console.error('Failed to process checkout payment:', error)
-    Alert.alert(t('common.error'), t('orders.payment_error'))
+    reportPaymentFailure(error, t)
   } finally {
     setPaying(false)
   }
