@@ -1,27 +1,27 @@
-import { useState, type ReactNode } from 'react';
-import ScannerModule, { ScannerModuleView } from 'scanner-module';
-import { Button, SafeAreaView, ScrollView, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react'
+import ScannerModule, { ScannerModuleView } from 'scanner-module'
+import { Button, SafeAreaView, ScrollView, Text, View } from 'react-native'
 
-type ScanSuccessEvent = { nativeEvent: { data: string } };
-type ScannerErrorEvent = { nativeEvent: { message: string } };
+type ScanSuccessEvent = { nativeEvent: { data: string } }
+type ScannerErrorEvent = { nativeEvent: { message: string } }
 
 type ScannerDemoProps = {
-  isScanning: boolean;
-  scanResult: string;
-  errorMessage: string;
-  onStart: () => void;
-  onStop: () => void;
-  onScanSuccess: (event: ScanSuccessEvent) => void;
-  onError: (event: ScannerErrorEvent) => void;
-};
+  isScanning: boolean
+  scanResult: string
+  errorMessage: string
+  onStart: () => void
+  onStop: () => void
+  onScanSuccess: (event: ScanSuccessEvent) => void
+  onError: (event: ScannerErrorEvent) => void
+}
 
-function Group(props: { name: string; children: ReactNode }) {
+function Group(props: { name: string children: ReactNode }) {
   return (
     <View style={styles.group}>
       <Text style={styles.groupHeader}>{props.name}</Text>
       {props.children}
     </View>
-  );
+  )
 }
 
 function ScannerViewSection({ isScanning, scanResult, errorMessage, onScanSuccess, onError }: ScannerDemoProps) {
@@ -31,7 +31,7 @@ function ScannerViewSection({ isScanning, scanResult, errorMessage, onScanSucces
       <Text>{scanResult}</Text>
       <Text>{errorMessage}</Text>
     </Group>
-  );
+  )
 }
 
 function ScannerDemoContent(props: ScannerDemoProps) {
@@ -44,37 +44,37 @@ function ScannerDemoContent(props: ScannerDemoProps) {
       </Group>
       <ScannerViewSection {...props} />
     </ScrollView>
-  );
+  )
 }
 
 type ScannerState = ReturnType<typeof useScannerState>
 
 function useScannerState() {
-  const [isScanning, setIsScanning] = useState(false);
-  const [scanResult, setScanResult] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
-  return { isScanning, setIsScanning, scanResult, setScanResult, errorMessage, setErrorMessage };
+  const [isScanning, setIsScanning] = useState(false)
+  const [scanResult, setScanResult] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
+  return { isScanning, setIsScanning, scanResult, setScanResult, errorMessage, setErrorMessage }
 }
 
 async function startScanner(state: ScannerState) {
-  state.setErrorMessage('');
+  state.setErrorMessage('')
   try {
-    const granted = await ScannerModule.requestCameraPermissionAsync();
-    if (!granted) return state.setErrorMessage('Camera permission not granted');
-    state.setIsScanning(true);
+    const granted = await ScannerModule.requestCameraPermissionAsync()
+    if (!granted) return state.setErrorMessage('Camera permission not granted')
+    state.setIsScanning(true)
   } catch (error) {
-    state.setErrorMessage(error instanceof Error ? error.message : 'Camera permission request failed');
+    state.setErrorMessage(error instanceof Error ? error.message : 'Camera permission request failed')
   }
 }
 
 function handleScanSuccess(state: ScannerState, event: ScanSuccessEvent) {
-  state.setScanResult(event.nativeEvent.data);
-  state.setIsScanning(false);
+  state.setScanResult(event.nativeEvent.data)
+  state.setIsScanning(false)
 }
 
 function handleScanError(state: ScannerState, event: ScannerErrorEvent) {
-  state.setErrorMessage(event.nativeEvent.message);
-  state.setIsScanning(false);
+  state.setErrorMessage(event.nativeEvent.message)
+  state.setIsScanning(false)
 }
 
 function useScannerActions(state: ScannerState) {
@@ -83,23 +83,23 @@ function useScannerActions(state: ScannerState) {
     onStop: () => state.setIsScanning(false),
     onScanSuccess: (event: ScanSuccessEvent) => handleScanSuccess(state, event),
     onError: (event: ScannerErrorEvent) => handleScanError(state, event),
-  };
+  }
 }
 
 function useScannerDemo() {
-  const state = useScannerState();
-  const actions = useScannerActions(state);
+  const state = useScannerState()
+  const actions = useScannerActions(state)
   return {
     isScanning: state.isScanning,
     scanResult: state.scanResult,
     errorMessage: state.errorMessage,
     ...actions,
-  };
+  }
 }
 
 export default function App() {
-  const props = useScannerDemo();
-  return <SafeAreaView style={styles.container}><ScannerDemoContent {...props} /></SafeAreaView>;
+  const props = useScannerDemo()
+  return <SafeAreaView style={styles.container}><ScannerDemoContent {...props} /></SafeAreaView>
 }
 
 const styles = {
@@ -125,4 +125,4 @@ const styles = {
     flex: 1,
     height: 200,
   },
-};
+}
