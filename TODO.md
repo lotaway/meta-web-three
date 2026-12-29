@@ -166,6 +166,7 @@
 - 已完成（warehouse）：删除生产环境 `WarehouseServiceHttpClient`，改为直接调用同一服务内的 `WarehouseApplicationService.queryWarehouse()`，移除自 HTTP、RestTemplate、伪造响应 DTO 及吞异常返回 null 的路径。dev mock 保留。
 - 已修复（warehouse）：`listWarehouses(status)` 不再固定返回空列表；Repository 增加可选状态筛选查询，Application Service 映射并返回仓库 DTO。
 - 遗留（warehouse distance）：仓库模型没有经纬度字段，DOM 订单只提供区域字符串；当前 50/200/500/9999 距离值仍是估算占位，不能作为真实运输距离或运费依据。需先确定仓库/收货地址坐标模型与地理编码来源，再实现真实距离计算。
+- 已修复生产安全边界：`WarehouseServiceLocalClient` 不再返回 50/200/500/9999 估算距离；DOM 仓库评分遇到 null、负数或非有限距离时跳过该仓库，避免用虚假距离参与仓库选择和运费计算。实际坐标字段、地理编码及真实距离计算仍待模型决策，不将此保护措施视为距离功能完成。
   - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（fffdaed3）
   - 已修复（data-pipeline）：`/ws/dashboard` 增加 HMAC `X-Internal-Token` + `X-User-Id` 握手校验；移除 `setAllowedOrigins("*")`，默认仅同源，允许通过 `DATA_PIPELINE_WS_ALLOWED_ORIGINS` 显式配置来源；服务显式启用 common internal-token、Zookeeper discovery，并通过 gateway `lb:ws://data-pipeline` 路由，Compose 向服务注入与 gateway 相同的 `INTERNAL_TOKEN_SECRET`。
   - 已启用 Data Pipeline Servlet internal-token filter，覆盖 `/api/analytics/**`、`/api/lineage/**`、`/api/olap/**` REST 接口与 WebSocket 握手；Gateway 将 `/data-pipeline/api/**` 统一限制为 ADMIN，WebSocket 路径原有 ADMIN 限制保留。
