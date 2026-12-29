@@ -5,7 +5,7 @@ const path = require('path')
 const https = require('https')
 const http = require('http')
 const crypto = require('crypto')
-const { execSync } = require('child_process')
+const { execFileSync } = require('node:child_process')
 
 const SDK_CONFIG = {
     ios: {
@@ -116,10 +116,10 @@ function downloadFile(url, dest, redirectCount = 0) {
 function unzip(zipPath, extractTo) {
     ensureDir(extractTo)
     try {
-        execSync(`unzip -o -q "${zipPath}" -d "${extractTo}"`, { stdio: 'inherit' })
-    } catch {
-        console.log('  System unzip not available, please manually extract or install unzip')
-        throw new Error('unzip failed')
+        execFileSync('unzip', ['-o', '-q', zipPath, '-d', extractTo], { stdio: 'inherit' })
+    } catch (error) {
+        throw new Error('SDK archive extraction failed', { cause: error })
+
     }
 }
 
