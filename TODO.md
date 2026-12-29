@@ -186,6 +186,8 @@
   - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
 
 - [ ] 清理两个客户端里的代码原则违规项。
+- 已修复（client/admin code principles）：移除管理端权限 store 中 `testMode=true && username==='admin'` 的硬编码菜单权限绕过；route name 改为显式字符串校验，route metadata 缺失时安全初始化；删除路由类型说明性注释。性能 measure 现在允许 startTime=0。推荐商品点击统计失败保留诊断日志。用户管理的编辑/状态/删除/批量删除在成功后等待列表刷新；媒体页增加列表/统计请求代次与卸载保护，删除后等待两类刷新，统计不可用时不再显示成 0。优惠券页表单验证、重复提交保护与 locale 响应式选项已补齐。未执行构建或测试。
+
 - 已修复（admin/MES work-order split）：管理端读取启用的持久化拆分规则，并按后端契约提交 splitRuleId/quantities；手动拆分校验正整数及子单数量总和；现已展示绑定有效 BOM ID 的 BY_BOM 规则，未绑定 BOM 的旧规则不会显示。未执行构建或测试。
 - 已修复（MES work-order split security）：拆分规则创建、规则查询、拆分执行和子工单查询端点分别要求 WORK_ORDER_CREATE、WORK_ORDER_READ、WORK_ORDER_UPDATE 权限，避免绕过 WorkOrderController 的权限边界。未执行测试。
 - 已修复（admin/MES work-order detail）：路由 ID 正则原包含双重转义，合法数字 ID 无法匹配并导致详情页错误返回列表；现恢复正确数字校验。未执行构建或测试。
