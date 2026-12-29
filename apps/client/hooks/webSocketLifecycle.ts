@@ -1,11 +1,12 @@
-import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
+type MutableRef<T> = { current: T }
 import { getToken } from '@/src/lib/auth/tokenStorage'
 
 export type MessageHandler = (data: unknown) => void
 type Connect = (generation: number) => void
 
 export type WebSocketState = {
-  wsRef: MutableRefObject<WebSocket | null>
+  wsRef: MutableRef<WebSocket | null>
   activeRef: MutableRefObject<boolean>
   generationRef: MutableRefObject<number>
   setConnected: Dispatch<SetStateAction<boolean>>
