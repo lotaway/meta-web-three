@@ -651,6 +651,8 @@
 - 已完成（client/flash）：闪购确认页标题、订单摘要、数量/单价/应付金额、登录提醒、下单失败提示和提交按钮改为中英文 i18n；提交按钮增加可访问名称及 submitting 状态。
 - 已完成（client/auth）：找回密码页的密码不一致校验、重置成功/失败提示和确认按钮改为中英文 i18n；移除硬编码中文及英文 OK 文案。
 - 已修复（client/auth）：登录页尚未接入处理器的微信/Apple 图标不再伪装成可点击按钮，改为带中英文不可用说明的静态标识；注册入口增加 link 语义和可访问名称。
+- 已补齐（client/register a11y）：注册提交按钮增加本地化可访问名称，并暴露 disabled/busy 状态；登录入口改为 link 语义并增加本地化可访问名称。
+- 已修复（client/product detail）：无操作回调的商品参数/优惠券信息行不再渲染为禁用 TouchableOpacity，也不再显示误导性的箭头；只有存在真实 onPress 时才使用 button 语义和箭头。
 - 已修复（client/profile）：补充实际使用的 `useRef` React hook import，并移除未使用的 `TouchableOpacity` import，避免 profile 页面因未定义 hook 引用而编译失败。
 - 遗留（HIGH，client）：源码静态扫描已覆盖当前检索到的 47 个 TSX 文件中的 TouchableOpacity、10 个 TextInput、Switch 和 ErrorBoundary Pressable，均发现可访问名称/角色标注；尚需继续检查自定义交互组件，并补充 axe、溢出及横竖屏视口测试。静态扫描不是自动化测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
