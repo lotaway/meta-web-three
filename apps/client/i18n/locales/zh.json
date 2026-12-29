@@ -218,6 +218,8 @@
     "address_load_failed": "加载收货地址失败",
     "coupons_load_failed": "加载可用优惠券失败",
     "payment_success_message": "订单 {{orderId}} 已支付成功",
+    "payment_pending": "支付处理中",
+    "payment_pending_message": "订单 {{orderId}} 正在等待支付结果确认，请稍后在订单列表查看状态，避免重复支付。",
     "payment_cancelled": "已取消支付",
     "payment_cancelled_message": "你已取消本次支付",
     "payment_failed": "支付失败",
