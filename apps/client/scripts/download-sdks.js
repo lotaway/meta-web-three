@@ -39,6 +39,7 @@ const SDK_CONFIG = {
         alipay: {
             name: 'Alipay SDK',
             version: '15.8.43',
+            integrated: true,
             url: process.env.ALIPAY_ANDROID_SDK_URL || '',
             sha256: process.env.ALIPAY_ANDROID_SHA256 || '',
             targetDir: path.join(__dirname, '../modules/alipay-module/android/libs'),
@@ -182,6 +183,10 @@ function logManualSDK(config) {
 
 async function downloadAndroidSDK(key, config) {
     console.log(`\n📦 Android - ${config.name} v${config.version}`)
+    if (config.integrated) {
+        console.log('  ✅ Dependency is already declared in the module Gradle file')
+        return
+    }
     const filePath = path.join(config.targetDir, config.fileName)
     if (fs.existsSync(filePath)) {
         console.log(`  ✅ Already exists: ${filePath}`)
