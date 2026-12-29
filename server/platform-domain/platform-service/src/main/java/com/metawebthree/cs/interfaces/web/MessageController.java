@@ -80,11 +80,15 @@ public class MessageController {
 
     @Operation(summary = "AI 聊天")
     @PostMapping("/ai-chat")
-    public ApiResponse<AiChatResponse> aiChat(@Valid @RequestBody AiChatRequest request) {
-        String reply = aiRoutingService.processWithAi(
-                request.sessionId,
-                request.customerId,
-                request.message);
+    public ApiResponse<AiChatResponse> aiChat(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @RequestHeader(HeaderConstants.USER_ROLE) String userRole,
+            @Valid @RequestBody AiChatRequest request) {
+        if (!userId.equals(request.customerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Customer identity mismatch");
+        }
+        requireConversationAccess(userId, userRole, request.sessionId);
+        String reply = aiRoutingService.processWithAi(request.sessionId, userId, request.message);
         return ApiResponse.success(new AiChatResponse(reply));
     }
 
