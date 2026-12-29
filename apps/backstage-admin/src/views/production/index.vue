@@ -346,7 +346,7 @@ onMounted(refreshAll)
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="orderDialog" :title="t('production.createOrder')" width="450px">
+    <el-dialog v-model="orderDialog" :title="t('production.createOrder')" width="min(640px, calc(100vw - 32px))">
       <el-form :model="orderForm" label-width="120px">
         <el-form-item :label="t('production.productCode')"><el-input v-model="orderForm.productCode" /></el-form-item>
         <el-form-item :label="t('production.productName')"><el-input v-model="orderForm.productName" /></el-form-item>
@@ -418,7 +418,19 @@ onMounted(refreshAll)
 <style scoped>
 .pm-container { padding: 20px; }
 .toolbar { margin-bottom: 16px; }
-.section-toolbar { margin-bottom: 12px; }
+
+.production-toolbar {
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.production-filter {
+  width: 200px;
+  max-width: 100%;
+}
 @media (max-width: 768px) {
   .production-toolbar {
     align-items: stretch;
