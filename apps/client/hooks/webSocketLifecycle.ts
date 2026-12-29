@@ -63,15 +63,23 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null
 }
 
+function parseMessageData(value: string) {
+  try {
+    return asRecord(JSON.parse(value))
+  } catch {
+    return null
+  }
+}
+
+function dispatchMessage(state: WebSocketState, data: Record<string, unknown>) {
+  if (typeof data.type !== 'string') return
+  state.handlersRef.current.get(data.type)?.forEach(handler => handler(data))
+}
+
 function handleSocketMessage(state: WebSocketState, socket: WebSocket, generation: number, event: MessageEvent) {
   if (!isCurrent(state, generation, socket) || typeof event.data !== 'string') return
-  try {
-    const data = asRecord(JSON.parse(event.data))
-    if (!data || typeof data.type !== 'string') return
-    state.handlersRef.current.get(data.type)?.forEach(handler => handler(data))
-  } catch {
-    return
-  }
+  const data = parseMessageData(event.data)
+  if (data) dispatchMessage(state, data)
 }
 
 function handleSocketClose(
@@ -111,7 +119,7 @@ export async function openSocket(
   let token: string | null
   try {
     token = await getToken()
-  } catch (error) {
+  } catch {
     if (isCurrent(state, generation)) scheduleReconnect(state, generation, connect)
     return
   }
