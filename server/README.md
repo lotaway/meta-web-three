@@ -480,7 +480,7 @@ psql -v ON_ERROR_STOP=1 -f server/factory-domain/factory-service/src/main/resour
 | 拆单规则 | `POST/GET /api/mes/work-order-splits/rules` |
 | 拆单与子单查询 | `POST /api/mes/work-orders/{id}/split`、`POST /api/mes/work-order-splits/{parentId}`、`GET /api/mes/work-orders/parent/{parentId}` |
 | 子单合并 | `POST /api/mes/work-orders/{id}/merge` |
-| 物料需求查询与状态 | `GET /api/mes/material-requirements/{id}`、`GET /api/mes/material-requirements/work-order/{workOrderNo}`、`POST /api/mes/material-requirements/{id}/confirm`、`POST /api/mes/material-requirements/{id}/cancel`、`POST /api/mes/material-requirements/{id}/items/{itemId}/issue`、`POST /api/mes/material-requirements/{id}/items/{itemId}/cancel-issue` |
+| 物料需求查询与状态 | `GET /api/mes/material-requirements/{id}`、`GET /api/mes/material-requirements/work-order/{workOrderNo}`、`POST /api/mes/material-requirements/{id}/confirm`、`POST /api/mes/material-requirements/{id}/cancel`、`POST /api/mes/material-requirements/{id}/items/{itemId}/issue`、`POST /api/mes/material-requirements/{id}/items/{itemId}/cancel-issue`、`POST /api/mes/material-requirements/{id}/items/{itemId}/scrap` |
 
 拆单支持 `BY_QUANTITY`、`MANUAL` 和 `BY_PROCESS`，仅允许已保存的草稿工单。数量拆分按规则中的 splitQuantity 生成子单，手动拆分要求各子单为正整数且总量等于父单数量；工序拆分按生效的 ACTIVE 工艺路线为每个工序生成子单，并保存工序与路线版本快照。拆分在事务中执行父单行锁、规则条件校验、子单持久化及父单取消，父单转为 `CANCELLED` 防止重复拆分。
 
