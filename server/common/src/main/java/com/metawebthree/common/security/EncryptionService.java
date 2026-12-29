@@ -192,7 +192,8 @@ public class EncryptionService {
         if (email == null || email.isEmpty()) {
             return email;
         }
-        return email.contains("@") ? encryptLookupValue(email) : encryptIfNeeded(email);
+        if (isCiphertext(email) || email.contains("@")) return encryptLookupValue(email);
+        return encryptIfNeeded(email);
     }
 
     public String decryptEmail(String encryptedEmail) {
