@@ -112,25 +112,16 @@ const confirmCouponDelete = async () => {
   })
 }
 
-const handleDelete = async (index: number, row: SmsCoupon) => {
+const handleDelete = async (_index: number, row: SmsCoupon) => {
   const couponId = row.id
-  if (typeof couponId !== 'number' || !Number.isSafeInteger(couponId) || couponId <= 0) {
-    ElMessage.error(t('message.operationFailed'))
-    return
-  }
+  if (typeof couponId !== 'number' || !Number.isSafeInteger(couponId) || couponId <= 0) return ElMessage.error(t('message.operationFailed'))
   try {
     await confirmCouponDelete()
-  } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
-    console.error('Failed to confirm coupon deletion:', error)
-    ElMessage.error(t('promotion.deleteFailed'))
-    return
-  }
-  try {
     await couponDeleteByIdAPI(couponId)
     await getList()
     ElMessage.success(t('promotion.deleteSuccess'))
   } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete coupon:', error)
     ElMessage.error(t('promotion.deleteFailed'))
   }
