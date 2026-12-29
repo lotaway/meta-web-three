@@ -40,10 +40,20 @@ function handleSocketOpen(state: WebSocketState, socket: WebSocket, generation: 
   if (!isCurrent(state, generation, socket)) return socket.close()
   state.setConnected(true)
   state.retryCountRef.current = 0
-  socket.send(JSON.stringify({ type: 'REGISTER_CUSTOMER' }))
+  try {
+    socket.send(JSON.stringify({ type: 'REGISTER_CUSTOMER' }))
+  } catch {
+    socket.close()
+    return
+  }
   clearPingTimer(state)
   state.pingTimerRef.current = setInterval(() => {
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'PING' }))
+    if (socket.readyState !== WebSocket.OPEN) return
+    try {
+      socket.send(JSON.stringify({ type: 'PING' }))
+    } catch {
+      socket.close()
+    }
   }, 30000)
 }
 
