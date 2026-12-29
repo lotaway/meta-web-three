@@ -24,31 +24,51 @@ final class AiTestScenarioFactory {
 
     private static Map<String, List<ServiceEndpoint>> createServiceEndpoints() {
         Map<String, List<ServiceEndpoint>> endpoints = new LinkedHashMap<>();
+        addOrderEndpoints(endpoints);
+        addProductEndpoints(endpoints);
+        addUserEndpoints(endpoints);
+        addPaymentEndpoints(endpoints);
+        addInventoryEndpoints(endpoints);
+        return Collections.unmodifiableMap(endpoints);
+    }
+
+    private static void addOrderEndpoints(Map<String, List<ServiceEndpoint>> endpoints) {
         endpoints.put("order-service", Arrays.asList(
                 new ServiceEndpoint("/order/create", "POST", "Create a new order"),
                 new ServiceEndpoint("/order/{id}", "GET", "Get order details"),
                 new ServiceEndpoint("/order/list", "GET", "List orders"),
                 new ServiceEndpoint("/order/{id}/close", "POST", "Close an order"),
                 new ServiceEndpoint("/order/{id}/pay", "POST", "Pay for an order")));
+    }
+
+    private static void addProductEndpoints(Map<String, List<ServiceEndpoint>> endpoints) {
         endpoints.put("product-service", Arrays.asList(
                 new ServiceEndpoint("/product/{id}", "GET", "Get product details"),
                 new ServiceEndpoint("/product/list", "GET", "List products"),
                 new ServiceEndpoint("/product/search", "GET", "Search products"),
                 new ServiceEndpoint("/product/create", "POST", "Create a product")));
+    }
+
+    private static void addUserEndpoints(Map<String, List<ServiceEndpoint>> endpoints) {
         endpoints.put("user-service", Arrays.asList(
                 new ServiceEndpoint("/user/{id}", "GET", "Get user info"),
                 new ServiceEndpoint("/user/register", "POST", "Register user"),
                 new ServiceEndpoint("/user/login", "POST", "User login"),
                 new ServiceEndpoint("/user/{id}/profile", "PUT", "Update profile")));
+    }
+
+    private static void addPaymentEndpoints(Map<String, List<ServiceEndpoint>> endpoints) {
         endpoints.put("payment-service", Arrays.asList(
                 new ServiceEndpoint("/payment/create", "POST", "Create payment"),
                 new ServiceEndpoint("/payment/{id}", "GET", "Get payment status"),
                 new ServiceEndpoint("/payment/refund", "POST", "Refund payment")));
+    }
+
+    private static void addInventoryEndpoints(Map<String, List<ServiceEndpoint>> endpoints) {
         endpoints.put("inventory-service", Arrays.asList(
                 new ServiceEndpoint("/inventory/{productId}", "GET", "Get inventory"),
                 new ServiceEndpoint("/inventory/deduct", "POST", "Deduct inventory"),
                 new ServiceEndpoint("/inventory/restock", "POST", "Restock inventory")));
-        return Collections.unmodifiableMap(endpoints);
     }
 
     List<TestScenario> generatePerformanceTestScenarios(String targetService, String category) {
