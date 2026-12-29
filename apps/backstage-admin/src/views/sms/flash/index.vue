@@ -89,62 +89,54 @@ const handleShowSessionList = () => {
   router.push({ path: '/sms/flashSession' })
 }
 
+const isValidFlashId = (id: unknown): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+const isFlashDialogDismissed = (error: unknown) => error === 'cancel' || error === 'close'
+
+const confirmFlashDialogAction = async (message: string) => {
+  try {
+    await ElMessageBox.confirm(message, t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    return true
+  } catch (error: unknown) {
+    if (isFlashDialogDismissed(error)) return false
+    throw error
+  }
+}
+
 const handleStatusChange = async (_index: number, row: SmsFlashPromotion) => {
   const id = row.id
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+  if (!isValidFlashId(id)) {
     ElMessage.warning(t('message.operationFailed'))
     await getList()
     return
   }
   try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm flash activity status change:', error)
-      ElMessage.error(t('message.operationFailed'))
+    if (!await confirmFlashDialogAction(t('dialog.confirmChangeStatus'))) {
+      await getList()
+      return
     }
-    await getList()
-    return
-  }
-  try {
     await flashUpdateStatusByIdAPI(id, { status: row.status })
     ElMessage.success(t('message.modifySuccess'))
   } catch (error: unknown) {
     console.error('Failed to update flash activity status:', error)
     ElMessage.error(t('message.modifyFailed'))
-  } finally {
-    await getList()
   }
+  await getList()
 }
 
 const handleDelete = async (_index: number, row: SmsFlashPromotion) => {
   const id = row.id
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-    ElMessage.warning(t('message.operationFailed'))
-    return
-  }
+  if (!isValidFlashId(id)) return ElMessage.warning(t('message.operationFailed'))
   try {
-    await ElMessageBox.confirm(t('dialog.confirmDeleteActivity'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm flash activity deletion:', error)
-      ElMessage.error(t('message.deleteFailed'))
-    }
-    return
-  }
-  try {
+    if (!await confirmFlashDialogAction(t('dialog.confirmDeleteActivity'))) return
     await flashDeleteByIdAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     await getList()
   } catch (error: unknown) {
+    if (isFlashDialogDismissed(error)) return
     console.error('Failed to delete flash activity:', error)
     ElMessage.error(t('message.deleteFailed'))
   }
@@ -183,28 +175,17 @@ const saveFlashPromotion = async () => {
 const handleDialogConfirm = async () => {
   if (dialogLoading.value) return
   try {
-    await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm flash activity save:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-    return
-  }
-  dialogLoading.value = true
-  try {
+    if (!await confirmFlashDialogAction(t('dialog.confirmAction'))) return
+    dialogLoading.value = true
     ElMessage.success(await saveFlashPromotion())
     dialogVisible.value = false
     await getList()
   } catch (error: unknown) {
+    if (isFlashDialogDismissed(error)) return
     console.error('Failed to save flash activity:', error)
     ElMessage.error(error instanceof Error ? error.message : t('message.operationFailed'))
   } finally {
-    dialogLoading.value = false
+    if (dialogLoading.value) dialogLoading.value = false
   }
 }
 
