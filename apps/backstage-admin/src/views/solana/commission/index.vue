@@ -20,31 +20,40 @@ const setUplineDialogVisible = ref(false)
 const dialogLoading = ref(false)
 
 async function handleSearch() {
-  if (!searchAccount.value) return
+  const account = searchAccount.value.trim()
+  if (!account) {
+    ElMessage.warning(t('common.fillRequiredFields'))
+    return
+  }
   loading.value = true
+  commissionInfo.value = null
   try {
-    const res = await getCommissionAPI(searchAccount.value)
+    const res = await getCommissionAPI(account)
     commissionInfo.value = res.data
-  } catch (e) {
-    console.error('query commission failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to query Solana commission:', error)
+    ElMessage.error(t('common.queryFailed'))
   } finally {
     loading.value = false
   }
 }
 
 async function handleSetUpline() {
-  if (!setUplineForm.value.target || !setUplineForm.value.upline) {
+  const target = setUplineForm.value.target.trim()
+  const upline = setUplineForm.value.upline.trim()
+  if (!target || !upline) {
     ElMessage.warning(t('common.fillRequiredFields'))
     return
   }
   dialogLoading.value = true
   try {
-    const res = await setUplineAPI(setUplineForm.value.target, setUplineForm.value.upline)
+    const res = await setUplineAPI(target, upline)
     commissionInfo.value = res.data
     setUplineDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('set upline failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to set Solana commission upline:', error)
+    ElMessage.error(t('common.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
