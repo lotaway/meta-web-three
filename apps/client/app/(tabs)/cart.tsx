@@ -178,7 +178,7 @@ function QuantityStepper({ item, onUpdateQuantity, t }: { item: ShoppingCartItem
 
 function CartItemRow({ item, colors, onToggleCheck, onUpdateQuantity, onRemove, t }: Pick<CartViewProps, 'colors' | 'onToggleCheck' | 'onUpdateQuantity' | 'onRemove'> & { item: ShoppingCartItem; t: Translate }) {
   return (
-    <View style={styles.cartItem}>
+    <View style={[styles.cartItem, { backgroundColor: colors.card }]}>
       <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={t('cart.selectItem', { productName: item.productName })} onPress={() => onToggleCheck(item.id)} style={styles.checkbox}>
         <IconSymbol name={item.checked ? 'checkmark.circle.fill' : 'circle'} size={24} color={item.checked ? colors.primary : colors.fontColorDisabled} />
       </TouchableOpacity>
@@ -277,7 +277,6 @@ const styles = StyleSheet.create({
   cartItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
     padding: 15,
     borderRadius: 8,
     marginBottom: 10,
