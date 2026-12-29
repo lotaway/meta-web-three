@@ -142,10 +142,6 @@ RCT_EXPORT_MODULE();
   }
 }
 
-- (NSArray<NSString *> *)getPasskeyList {
-  return @[];
-}
-
 - (void)authenticatePasskey:(NSString *)rpId challenge:(NSString *)challenge resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   if (@available(iOS 16.0, *)) {
     if (_resolve) {
@@ -181,10 +177,6 @@ RCT_EXPORT_MODULE();
   } else {
     reject(@"UNSUPPORTED", @"iOS 16+", nil);
   }
-}
-
-- (NSNumber *)deletePasskey:(NSString *)credentialId {
-  return @NO;
 }
 
 #pragma mark - Delegate
