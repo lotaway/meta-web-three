@@ -104,6 +104,7 @@ class ScannerModuleView(
   }
 
   private fun reportCameraInitializationFailure(error: Exception) {
+    stopCamera()
     onError(mapOf("message" to (error.message ?: "Camera initialization failed")))
   }
 
@@ -129,6 +130,7 @@ class ScannerModuleView(
   }
 
   private fun reportScanFailure(error: Exception) {
+    stopCamera()
     onError(mapOf("message" to (error.message ?: "Scan failed")))
   }
 
