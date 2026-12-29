@@ -158,14 +158,9 @@ const handleReply = (row: Review) => {
   replyDialogVisible.value = true
 }
 
-const validateReviewReply = () => {
-  if (replyLoading.value) return false
-  if (!replyContent.value.trim()) {
-    ElMessage.warning(t('reviewMessages.replyRequired'))
-    return false
-  }
+const getValidReviewReplyId = () => {
   const reviewId = currentReview.value.id
-  return typeof reviewId === 'number' && Number.isSafeInteger(reviewId) && reviewId > 0
+  return typeof reviewId === 'number' && Number.isSafeInteger(reviewId) && reviewId > 0 ? reviewId : null
 }
 
 const reportReviewReplyFailure = (error: unknown) => {
@@ -174,10 +169,13 @@ const reportReviewReplyFailure = (error: unknown) => {
 }
 
 const submitReply = async () => {
-  if (!validateReviewReply()) return
+  if (replyLoading.value) return
+  if (!replyContent.value.trim()) return ElMessage.warning(t('reviewMessages.replyRequired'))
+  const reviewId = getValidReviewReplyId()
+  if (reviewId === null) return
   replyLoading.value = true
   try {
-    await replyReviewAPI({ reviewId: currentReview.value.id, content: replyContent.value.trim() })
+    await replyReviewAPI({ reviewId, content: replyContent.value.trim() })
     if (disposed) return
     ElMessage.success(t('message.operationSuccess'))
     replyDialogVisible.value = false
