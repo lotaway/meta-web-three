@@ -155,6 +155,11 @@ const openSchedule = async (order: ProductionOrder) => {
   }
 }
 
+const reportProductionLifecycleFailure = (error: unknown) => {
+  console.error('Failed to update production order', error)
+  ElMessage.error(t('production.operationFailed'))
+}
+
 const lifecycleAction = async (
   id: number,
   actionKey: string,
@@ -162,18 +167,12 @@ const lifecycleAction = async (
 ) => {
   const action = t(actionKey)
   try {
-    await ElMessageBox.confirm(
-      t('production.confirmAction', { action }),
-      t('common.confirm'),
-      { type: 'warning' }
-    )
+    await ElMessageBox.confirm(t('production.confirmAction', { action }), t('common.confirm'), { type: 'warning' })
     await fn(id)
     ElMessage.success(t('production.actionSuccess', { action }))
     await loadOrders()
-  } catch (error) {
-    if (error === 'cancel' || error === 'close') return
-    console.error('Failed to update production order', error)
-    ElMessage.error(t('production.operationFailed'))
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') reportProductionLifecycleFailure(error)
   }
 }
 
