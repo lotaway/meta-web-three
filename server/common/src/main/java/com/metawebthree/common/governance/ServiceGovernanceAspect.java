@@ -29,36 +29,47 @@ public class ServiceGovernanceAspect {
     @Around("@within(org.apache.dubbo.config.annotation.DubboService) || " +
             "@annotation(org.apache.dubbo.config.annotation.DubboService)")
     public Object governDubboServiceCall(ProceedingJoinPoint joinPoint) throws Throwable {
-        if (!properties.isEnabled()) {
-            return joinPoint.proceed();
-        }
-
+        if (!properties.isEnabled()) return joinPoint.proceed();
         String serviceName = getServiceName(joinPoint);
         String methodName = getMethodName(joinPoint);
-        String circuitBreakerName = serviceName;
-        String rateLimiterName = serviceName + "-" + methodName;
-
         log.debug("Applying governance to {}.{}", serviceName, methodName);
-
         try {
-            if (properties.getRateLimiter().isEnabled()) {
-                RateLimiter rateLimiter = getOrCreateRateLimiter(rateLimiterName);
-                return RateLimiter.decorateSupplier(rateLimiter, () -> {
-                    try {
-                        return applyCircuitBreaker(joinPoint, circuitBreakerName);
-                    } catch (Throwable e) {
-                        throw new RuntimeException(e);
-                    }
-                }).get();
-            } else {
-                return applyCircuitBreaker(joinPoint, circuitBreakerName);
-            }
+            return executeGovernedCall(joinPoint, serviceName, methodName);
         } catch (RuntimeException e) {
-            if (e.getCause() != null) {
-                throw e.getCause();
-            }
-            throw e;
+            return rethrowCause(e);
         }
+    }
+
+    private Object executeGovernedCall(
+            ProceedingJoinPoint joinPoint,
+            String serviceName,
+            String methodName) throws Throwable {
+        String circuitBreakerName = serviceName;
+        if (!properties.getRateLimiter().isEnabled()) {
+            return applyCircuitBreaker(joinPoint, circuitBreakerName);
+        }
+        return applyRateLimiter(joinPoint, serviceName + "-" + methodName, circuitBreakerName);
+    }
+
+    private Object applyRateLimiter(
+            ProceedingJoinPoint joinPoint,
+            String rateLimiterName,
+            String circuitBreakerName) {
+        RateLimiter rateLimiter = getOrCreateRateLimiter(rateLimiterName);
+        return RateLimiter.decorateSupplier(rateLimiter, () -> executeCircuitBreaker(joinPoint, circuitBreakerName)).get();
+    }
+
+    private Object executeCircuitBreaker(ProceedingJoinPoint joinPoint, String circuitBreakerName) {
+        try {
+            return applyCircuitBreaker(joinPoint, circuitBreakerName);
+        } catch (Throwable e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private Object rethrowCause(RuntimeException exception) throws Throwable {
+        if (exception.getCause() != null) throw exception.getCause();
+        throw exception;
     }
 
     private Object applyCircuitBreaker(ProceedingJoinPoint joinPoint, String circuitBreakerName) throws Throwable {
