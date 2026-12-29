@@ -119,35 +119,46 @@ function reportProductFilterFailure(error: unknown, message: string) {
   ElMessage.error(t('message.operationFailed'))
 }
 
-function useProductFilterLoader(disposed: DisposedRef, state: ProductFilterState) {
-  let brandRequestId = 0
-  let categoryRequestId = 0
+function useBrandOptionsLoader(disposed: DisposedRef, state: ProductFilterState) {
+  let requestId = 0
   const getBrandList = async () => {
-    const requestId = ++brandRequestId
+    const currentRequestId = ++requestId
     try {
       const response = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
-      if (!disposed.value && requestId === brandRequestId) {
+      if (!disposed.value && currentRequestId === requestId) {
         state.brandOptions.value = response.data.list.flatMap(item => {
           const id = getPositiveId(item.id)
           return id === null ? [] : [{ label: item.name, value: id }]
         })
       }
     } catch (error: unknown) {
-      if (!disposed.value && requestId === brandRequestId) reportProductFilterFailure(error, 'Failed to load product brands:')
+      if (!disposed.value && currentRequestId === requestId) reportProductFilterFailure(error, 'Failed to load product brands:')
     }
   }
+  return getBrandList
+}
+
+function useCategoryOptionsLoader(disposed: DisposedRef, state: ProductFilterState) {
+  let requestId = 0
   const getProductCateList = async () => {
-    const requestId = ++categoryRequestId
+    const currentRequestId = ++requestId
     try {
       const response = await getProductCategoryListWithChildrenAPI()
-      if (!disposed.value && requestId === categoryRequestId) {
+      if (!disposed.value && currentRequestId === requestId) {
         state.productCateOptions.value = response.data.flatMap(toProductCategoryOption)
       }
     } catch (error: unknown) {
-      if (!disposed.value && requestId === categoryRequestId) reportProductFilterFailure(error, 'Failed to load product categories:')
+      if (!disposed.value && currentRequestId === requestId) reportProductFilterFailure(error, 'Failed to load product categories:')
     }
   }
-  return { getBrandList, getProductCateList }
+  return getProductCateList
+}
+
+function useProductFilterLoader(disposed: DisposedRef, state: ProductFilterState) {
+  return {
+    getBrandList: useBrandOptionsLoader(disposed, state),
+    getProductCateList: useCategoryOptionsLoader(disposed, state)
+  }
 }
 
 function useProductFilterController(disposed: DisposedRef, listQuery: Ref<ProductQueryParam>) {
