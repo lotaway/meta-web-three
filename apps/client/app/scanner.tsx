@@ -180,7 +180,7 @@ function LastResultBox({ lastResult, colors, t }: { lastResult: string; colors: 
 
 type IdleViewProps = Pick<ScannerViewProps, 'colors' | 'lastResult' | 'handleStartScan' | 'handlePickImage' | 't'>
 
-function StartScanButton({ colors, handleStartScan, t }: IdleViewProps) {
+function StartScanButton({ colors, handleStartScan, t }: Pick<ScannerViewProps, 'colors' | 'handleStartScan' | 't'>) {
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('scanner.start_scan')} style={[styles.startBtn, { backgroundColor: colors.primary }]} onPress={handleStartScan}>
       <IconSymbol name="camera.viewfinder" size={20} color="#fff" />
@@ -189,7 +189,7 @@ function StartScanButton({ colors, handleStartScan, t }: IdleViewProps) {
   )
 }
 
-function GalleryButton({ colors, handlePickImage, t }: IdleViewProps) {
+function GalleryButton({ colors, handlePickImage, t }: Pick<ScannerViewProps, 'colors' | 'handlePickImage' | 't'>) {
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('scanner.choose_from_gallery')} style={[styles.galleryBtn, { borderColor: colors.border }]} onPress={handlePickImage}>
       <IconSymbol name="photo" size={16} color={colors.fontColorBase} />
