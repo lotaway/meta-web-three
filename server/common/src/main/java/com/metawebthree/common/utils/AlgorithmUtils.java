@@ -22,7 +22,6 @@ public class AlgorithmUtils {
             for (String strNum : strNums) {
                 data[dataIndex++] = Integer.parseInt(strNum);
             }
-            // fileReader.close();
             return data;
         }
     }
@@ -44,9 +43,4 @@ public class AlgorithmUtils {
         logger.info("{} time:{}", result, (endTime - startTime) / 1000);
     }
 
-    /*
-     * public static void main(String[] args) throws IOException {
-     * new AlgorithmUtils().maxAreaTest();
-     * }
-     */
 }
