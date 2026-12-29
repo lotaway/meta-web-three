@@ -278,7 +278,7 @@ public class DistributedTraceService {
                 ? slowSpans.stream().findFirst().orElse(null)
                 : errorSpans.get(0);
         String type = errorSpans.isEmpty() ? "SLOW" : "ERROR";
-        return new RootCauseSelection(rootCause, type, errorSpans, slowSpans);
+        return new RootCauseSelection(rootCause, type, errorSpans, slowSpans, totalDuration);
     }
 
     private long calculateTraceDuration(List<TraceRecord> records) {
@@ -431,18 +431,8 @@ public class DistributedTraceService {
             TraceRecord record,
             String type,
             List<TraceRecord> errorSpans,
-            List<TraceRecord> slowSpans) {
-        private long totalDuration() {
-            return calculateTraceDuration(errorSpans, slowSpans);
-        }
-    }
-
-    private static long calculateTraceDuration(List<TraceRecord> errorSpans, List<TraceRecord> slowSpans) {
-        return Stream.concat(errorSpans.stream(), slowSpans.stream())
-                .mapToLong(record -> record.getEndTime() == null ? record.getStartTime() : record.getEndTime())
-                .max()
-                .orElse(0);
-    }
+            List<TraceRecord> slowSpans,
+            long totalDuration) {}
 
     private static class ServiceCallStats {
         final String sourceService;
