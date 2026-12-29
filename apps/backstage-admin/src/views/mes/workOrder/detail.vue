@@ -338,7 +338,7 @@ const handleSplit = async () => {
   splitRulesLoading.value = true
   try {
     const response = await getWorkOrderSplitRulesAPI()
-    splitRules.value = (response.data ?? []).filter(rule => rule.enabled && rule.splitType !== 'BY_BOM')
+    splitRules.value = (response.data ?? []).filter(rule => rule.enabled && (rule.splitType !== 'BY_BOM' || Boolean(rule.bomId)))
     const firstRule = splitRules.value[0]
     if (!firstRule) return ElMessage.warning(t('mes.workOrder.splitRulesUnavailable'))
     splitForm.value = { ruleId: firstRule.id, quantities: '' }
