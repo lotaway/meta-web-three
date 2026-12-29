@@ -65,6 +65,10 @@ public class BomWorkOrderSplitter {
         if (!WorkOrderPartition.conditionsMatch(parent, rule)) {
             throw new IllegalStateException("Work order does not satisfy split rule conditions");
         }
+        if (parent.getWorkOrderNo() == null || parent.getWorkOrderNo().isBlank()
+                || parent.getProductCode() == null || parent.getProductCode().isBlank()) {
+            throw new IllegalArgumentException("Parent work order number and product code are required");
+        }
         if (parent.getQuantity() == null || parent.getQuantity() <= 0) {
             throw new IllegalArgumentException("Parent work order quantity must be positive");
         }
