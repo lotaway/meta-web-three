@@ -333,8 +333,8 @@ export default function ProductDetailScreen() {
 const styles = StyleSheet.create({
   container: { flex:1 },
   center: { justifyContent: 'center', alignItems: 'center' },
-  bannerContainer: { height: 375 },
-  bannerImage: { width: 375, height: 375, resizeMode: 'cover' },
+  bannerContainer: {},
+  bannerImage: { resizeMode: 'cover' },
   detailDesc: { backgroundColor: '#fff', marginTop: 15, paddingBottom: 20 },
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
   headerLine: { width: 50, height: 1, backgroundColor: '#ddd', marginHorizontal: 15 },
