@@ -40,7 +40,13 @@ function EmptyState({ colors }: { colors: AppColors }) {
   );
 }
 
-function CardContent({ item, productIdNum, colors }: { item: RecommendationItem; productIdNum: number; colors: AppColors }) {
+interface CardContentProps {
+  item: RecommendationItem
+  productIdNum: number
+  colors: AppColors
+}
+
+function CardContent({ item, productIdNum, colors }: CardContentProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const cardWidth = getRecommendationCardWidth(width);
@@ -63,21 +69,30 @@ function CardContent({ item, productIdNum, colors }: { item: RecommendationItem;
   );
 }
 
-function RecommendationCard({ item, colors }: { item: RecommendationItem; colors: AppColors }) {
-  const { width } = useWindowDimensions();
-  const { t } = useTranslation();
-  const cardWidth = getRecommendationCardWidth(width);
-  const productIdNum = Number(item.productId);
-  if (!Number.isSafeInteger(productIdNum) || productIdNum <= 0) return null;
-  const accessibilityLabel = item.reason?.trim() || t('home.product.related.title');
-  const handlePress = () => {
+interface RecommendationCardProps {
+  item: RecommendationItem
+  colors: AppColors
+}
+
+function createRecommendationPressHandler(item: RecommendationItem, productId: number) {
+  return () => {
     if (item.id != null && Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0) {
       recommendationHooks.markClicked(Number(item.id)).catch(error => {
         console.error('Failed to record recommendation click:', error)
-      });
+      })
     }
-    router.push({ pathname: '/product/[id]', params: { id: productIdNum } });
-  };
+    router.push({ pathname: '/product/[id]', params: { id: productId } })
+  }
+}
+
+function RecommendationCard({ item, colors }: RecommendationCardProps) {
+  const { width } = useWindowDimensions()
+  const { t } = useTranslation()
+  const cardWidth = getRecommendationCardWidth(width)
+  const productIdNum = Number(item.productId)
+  if (!Number.isSafeInteger(productIdNum) || productIdNum <= 0) return null
+  const accessibilityLabel = item.reason?.trim() || t('home.product.related.title')
+  const handlePress = createRecommendationPressHandler(item, productIdNum)
   return (
     <TouchableOpacity
       style={[styles.card, { width: cardWidth, backgroundColor: colors.background }]}
@@ -100,23 +115,23 @@ function RecommendationList({ items, colors }: { items: RecommendationItem[]; co
   );
 }
 
-function useRecommendations(userId: number | null, scene: string) {
-  const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
+function useRecommendationLoader(
+  userId: number | null,
+  scene: string,
+  setRecommendations: React.Dispatch<React.SetStateAction<RecommendationItem[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>
+) {
   useEffect(() => {
     if (!userId) {
       setRecommendations([])
       setLoading(false)
       return
     }
-    let mounted = true;
-    setLoading(true);
+    let mounted = true
+    setLoading(true)
     recommendationHooks.getRecommendationsByScene(userId, scene, 10)
-      .then((data) => {
-        const items = (data.recommendationsByScene ?? []).filter(
-          (item): item is RecommendationItem => item !== null
-        )
+      .then(data => {
+        const items = (data.recommendationsByScene ?? []).filter((item): item is RecommendationItem => item !== null)
         if (mounted) setRecommendations(items)
       })
       .catch((error: unknown) => {
@@ -124,11 +139,16 @@ function useRecommendations(userId: number | null, scene: string) {
         console.error('Failed to load related product recommendations:', error)
         setRecommendations([])
       })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
-  }, [userId, scene]);
+      .finally(() => { if (mounted) setLoading(false) })
+    return () => { mounted = false }
+  }, [userId, scene, setRecommendations, setLoading])
+}
 
-  return { recommendations, loading };
+function useRecommendations(userId: number | null, scene: string) {
+  const [recommendations, setRecommendations] = useState<RecommendationItem[]>([])
+  const [loading, setLoading] = useState(true)
+  useRecommendationLoader(userId, scene, setRecommendations, setLoading)
+  return { recommendations, loading }
 }
 
 function RelatedProductsHeader({ colors, t }: { colors: AppColors; t: (key: string) => string }) {
