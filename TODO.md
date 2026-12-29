@@ -351,6 +351,7 @@
 - 已修复（client/checkout i18n）：收货地址为空时的占位文案与按钮 accessibilityLabel 不再硬编码中文，新增 `cart.selectAddress` 中英文文案并由 checkout 页面传入。未执行读屏或设备验证。
 - 已收敛（client/error handling）：AuthContext、地址编辑/列表、退款提交及注册后的自动登录异常捕获明确使用 `unknown`；地址读取/保存/删除/默认地址更新和退款提交补齐诊断日志，同时保留既有本地化用户提示。未执行构建或测试。
 - 已修复（client/payment safety）：WeChat 原生 Android/iOS 模块此前 `pay()` 仅打印参数并正常 resolve，统一支付层因此错误返回 success；现未集成 SDK 时明确 reject，支付入口先检查微信客户端可用性，避免假成功。checkout 暂时禁用未实现的微信支付选项并显示本地化不可用状态，默认支付方式改为 Alipay；支付方式标题/名称接入中英文 i18n。原生支付联调与支付回归测试留待最终验证。
+- 已补齐（client/wechat detection）：Android 通过 PackageManager 和 manifest package visibility 查询微信安装状态；iOS 通过 weixin URL scheme 查询，并由 Expo config plugin 注册所需的 URL query schemes。README 已修正为“客户端检测可用、原生支付 SDK 尚未集成”，不再标记支付平台已支持。
 - 已修复（client/userinfo）：用户资料加载增加账号/请求序号与卸载保护，账号切换时先清空上一账号资料；未登录状态结束 loading，不再永久停留加载页；资料加载/保存异常统一收窄为 `unknown` 并保留诊断日志。未执行构建或测试。
 - 已修复（client/wallet）：钱包数据请求增加账号/请求序号隔离与卸载保护，账号切换时先清空上一账号积分/成长值/佣金数据；旧请求不再覆盖当前账号状态或错误提示，异常收窄为 `unknown`。未执行构建或测试。
 - 已修复（client/userinfo）：用户资料加载增加账号/请求序号与卸载保护，账号切换时先清空上一账号资料；未登录状态结束 loading，不再永久停留加载页；资料加载/保存异常统一收窄为 `unknown` 并保留诊断日志。未执行构建或测试。
