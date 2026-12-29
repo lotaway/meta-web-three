@@ -27,7 +27,7 @@ function ProductIntro({ productDetails, themeColors, t }: {
   t: (key: string) => string;
 }) {
   return (
-    <View style={styles.introSection}>
+    <View style={[styles.introSection, { backgroundColor: themeColors.card }]}>
       <Text style={[styles.title, { color: themeColors.fontColorDark }]}>{productDetails.name}</Text>
       <Text style={[styles.subtitle, { color: themeColors.fontColorLight }]}>{productDetails.subTitle}</Text>
       <View style={styles.priceRow}>
@@ -79,7 +79,6 @@ export function ProductInfo({ productDetails, onOpenSKU }: ProductInfoProps) {
 
 const styles = StyleSheet.create({
   introSection: {
-    backgroundColor: '#fff',
     padding: 20,
   },
   title: {
