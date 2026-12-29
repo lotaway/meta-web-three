@@ -146,16 +146,22 @@ public class WorkOrderController {
     public ResponseEntity<List<WorkOrderDTO>> split(
             @PathVariable Long id,
             @RequestBody SplitRequest request) {
-        List<WorkOrder> childOrders = commandService.prepareSplit(
-                id, request.getSplitType(), request.getSplitCount()
+        List<WorkOrder> childOrders = commandService.splitWorkOrder(
+                id, request.getSplitRuleId(), request.getQuantities()
         );
-        commandService.saveSplitOrders(childOrders);
         List<WorkOrderDTO> childDTOs = childOrders.stream()
                 .map(WorkOrderDTO::fromEntity)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(childDTOs);
     }
     
+
+    @PostMapping("/{id}/merge")
+    @RequirePermission(MesPermissions.WORK_ORDER_UPDATE)
+    public ResponseEntity<WorkOrderDTO> merge(@PathVariable Long id) {
+        return ResponseEntity.ok(WorkOrderDTO.fromEntity(commandService.mergeChildWorkOrders(id)));
+    }
+
     @DeleteMapping("/{id}")
     @RequirePermission(MesPermissions.WORK_ORDER_DELETE)
     public ResponseEntity<Void> delete(@PathVariable Long id) {

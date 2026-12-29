@@ -5,16 +5,19 @@ import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class WorkOrderCommandService {
 
     private final WorkOrderRepository workOrderRepository;
+    private final com.metawebthree.mes.domain.service.WorkOrderSplitService workOrderSplitService;
 
-    public WorkOrderCommandService(WorkOrderRepository workOrderRepository) {
+    public WorkOrderCommandService(
+            WorkOrderRepository workOrderRepository,
+            com.metawebthree.mes.domain.service.WorkOrderSplitService workOrderSplitService) {
         this.workOrderRepository = workOrderRepository;
+        this.workOrderSplitService = workOrderSplitService;
     }
 
     public WorkOrder prepareCreateWorkOrder(String workOrderNo, String productCode, String productName,
@@ -137,39 +140,13 @@ public class WorkOrderCommandService {
         workOrderRepository.deleteById(id);
     }
 
-    public List<WorkOrder> prepareSplit(Long id, String splitType, Integer splitCount) {
+    public List<WorkOrder> splitWorkOrder(Long id, Long splitRuleId, List<Integer> quantities) {
         WorkOrder parent = findWorkOrderOrThrow(id);
-        int count = splitCount != null && splitCount > 1 ? splitCount : 2;
-        List<WorkOrder> children = new ArrayList<>();
-        int baseQuantity = parent.getQuantity() / count;
-        int remainder = parent.getQuantity() % count;
-        for (int i = 1; i <= count; i++) {
-            WorkOrder child = new WorkOrder();
-            child.setWorkOrderNo(parent.getWorkOrderNo() + "-" + i);
-            child.setProductCode(parent.getProductCode());
-            child.setProductName(parent.getProductName());
-            child.setQuantity(i == count ? baseQuantity + remainder : baseQuantity);
-            child.setCompletedQuantity(0);
-            child.setWorkshopId(parent.getWorkshopId());
-            child.setProcessRouteId(parent.getProcessRouteId());
-            child.setTypeCode(parent.getTypeCode());
-            child.setPriority(parent.getPriority());
-            child.setParentWorkOrderId(parent.getId());
-            child.setSplitType(splitType != null ? splitType : WorkOrder.SplitType.MANUAL.name());
-            child.setSplitSequence(i);
-            child.setStatus(WorkOrder.WorkOrderStatus.DRAFT);
-            children.add(child);
-        }
-        return children;
+        return workOrderSplitService.splitWorkOrder(parent, splitRuleId, quantities);
     }
 
-    public void saveSplitOrders(List<WorkOrder> childOrders) {
-        if (childOrders == null) {
-            return;
-        }
-        for (WorkOrder child : childOrders) {
-            workOrderRepository.save(child);
-        }
+    public WorkOrder mergeChildWorkOrders(Long parentWorkOrderId) {
+        return workOrderSplitService.mergeChildWorkOrders(parentWorkOrderId);
     }
 
     private WorkOrder findWorkOrderOrThrow(Long id) {

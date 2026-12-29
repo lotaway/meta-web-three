@@ -12,6 +12,8 @@ public interface WorkOrderSplitService {
      * @return 拆分后的子工单列表
      */
     List<WorkOrder> splitWorkOrder(WorkOrder parentWorkOrder, Long splitRuleId);
+
+    List<WorkOrder> splitWorkOrder(WorkOrder parentWorkOrder, Long splitRuleId, List<Integer> quantities);
     
     /**
      * 按BOM结构拆分工单

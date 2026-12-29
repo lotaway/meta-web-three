@@ -73,14 +73,23 @@ public class WorkOrderPartition {
      * @return 派生的子工单列表
      */
     public List<WorkOrder> execute(WorkOrder parentWorkOrder, Long splitRuleId, List<Integer> quantities) {
+        if (parentWorkOrder == null || parentWorkOrder.getId() == null) {
+            throw new IllegalArgumentException("Persisted parent work order is required");
+        }
+        if (splitRuleId == null) {
+            throw new IllegalArgumentException("Split rule ID must not be null");
+        }
         WorkOrderSplitRule rule = rules.findById(splitRuleId)
-                .orElseThrow(() -> new IllegalArgumentException("Split rule not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Split rule not found: " + splitRuleId));
 
         // 以仓储中的权威状态为准（父工单可能已被其他事务修改）
         WorkOrder parent = orders.findByIdForUpdate(parentWorkOrder.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Parent work order not found: " + parentWorkOrder.getId()));
 
         validate(parent, rule);
+        if (!conditionsMatch(parent, rule)) {
+            throw new IllegalStateException("Work order does not satisfy split rule conditions");
+        }
         rejectIfChildrenExist(parent.getId());
 
         List<WorkOrder> children;
