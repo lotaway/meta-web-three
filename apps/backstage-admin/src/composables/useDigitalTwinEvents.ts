@@ -231,8 +231,9 @@ class DigitalTwinSocketController {
     const token = this.userStore.userInfo.token
     if (!token) return
     try {
-      this.socket = new WebSocket(buildWsUrl(token))
-      this.bindSocketEvents(this.socket)
+      const socket = new WebSocket(buildWsUrl(token))
+      this.socket = socket
+      this.bindSocketEvents(socket)
     } catch (error: unknown) {
       console.error('Failed to create digital twin WebSocket:', error)
       this.scheduleReconnect()
