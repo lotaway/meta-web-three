@@ -34,36 +34,42 @@ public class MinioService {
     }
 
     public String uploadFile(MultipartFile file, String fileName) {
+        String objectName = createObjectName(fileName);
         try {
-            String resolvedFileName = fileName == null || fileName.isBlank()
-                    ? "upload"
-                    : fileName;
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
-            String objectName = sdf.format(new Date()) + "/" + System.currentTimeMillis() + "_" + resolvedFileName;
-
-            boolean exists = minioClient.bucketExists(
-                    BucketExistsArgs.builder().bucket(minioConfig.getBucketName()).build());
-            if (!exists) {
-                log.info("Creating bucket: {}", minioConfig.getBucketName());
-                minioClient.makeBucket(
-                        MakeBucketArgs.builder().bucket(minioConfig.getBucketName()).build());
-            }
-
-            try (InputStream inputStream = file.getInputStream()) {
-                minioClient.putObject(
-                        PutObjectArgs.builder()
-                                .bucket(minioConfig.getBucketName())
-                                .object(objectName)
-                                .contentType(file.getContentType())
-                                .stream(inputStream, file.getSize(), -1)
-                                .build());
-            }
-
+            ensureBucketExists();
+            uploadObject(file, objectName);
             log.info("File uploaded successfully: {}", objectName);
             return getFileUrl(objectName);
         } catch (Exception e) {
             log.error("Failed to upload file to MinIO", e);
             throw new RuntimeException("Failed to upload file to MinIO: " + e.getMessage(), e);
+        }
+    }
+
+    private String createObjectName(String fileName) {
+        String resolvedFileName = fileName == null || fileName.isBlank() ? "upload" : fileName;
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMdd");
+        return dateFormat.format(new Date()) + "/" + System.currentTimeMillis() + "_" + resolvedFileName;
+    }
+
+    private void ensureBucketExists() throws Exception {
+        boolean exists = minioClient.bucketExists(
+                BucketExistsArgs.builder().bucket(minioConfig.getBucketName()).build());
+        if (exists) return;
+        log.info("Creating bucket: {}", minioConfig.getBucketName());
+        minioClient.makeBucket(
+                MakeBucketArgs.builder().bucket(minioConfig.getBucketName()).build());
+    }
+
+    private void uploadObject(MultipartFile file, String objectName) throws Exception {
+        try (InputStream inputStream = file.getInputStream()) {
+            minioClient.putObject(
+                    PutObjectArgs.builder()
+                            .bucket(minioConfig.getBucketName())
+                            .object(objectName)
+                            .contentType(file.getContentType())
+                            .stream(inputStream, file.getSize(), -1)
+                            .build());
         }
     }
 
