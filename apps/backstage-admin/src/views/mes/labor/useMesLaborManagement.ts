@@ -316,7 +316,7 @@ async function submitAssignment() {
     loadAssignments()
   } catch (error: unknown) {
     console.error('Failed to create work center assignment:', error)
-    ElMessage.error(t('common.submitFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     assignSubmitting.value = false
   }
