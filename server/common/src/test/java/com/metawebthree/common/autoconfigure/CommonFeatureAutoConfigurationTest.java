@@ -58,7 +58,10 @@ class CommonFeatureAutoConfigurationTest {
     @Test
     void customEncryptionServiceOverridesTheDefault() {
         EncryptionService custom = new EncryptionService();
-        runner.withPropertyValues("meta.common.features.encryption.enabled=true")
+        runner.withPropertyValues(
+                        "meta.common.features.encryption.enabled=true",
+                        "security.encryption.password=test-encryption-password-with-at-least-32-bytes",
+                        "security.encryption.salt=test-encryption-salt-2026")
                 .withBean(EncryptionService.class, () -> custom)
                 .run(context -> {
                     assertThat(context.getBean(EncryptionService.class)).isSameAs(custom);
