@@ -991,3 +991,8 @@
 - 已修复（admin/mall-supplier）：供应商列表/详情请求增加竞态和卸载保护；注册表单补齐必填项、邮箱格式校验及 trim；审核/评分/绩效操作统一 ID 校验、重复操作保护和取消分流；评分输入改为严格整数解析，状态、审核状态、等级和绩效弹窗全部本地化。
 
 - 已修复（admin/group-buying）：活动列表和统计请求增加代次/卸载保护；新增/编辑校验商品 ID、价格关系、人数、有效时长和时间范围；日期选择统一本地时间格式；删除操作校验 ID 并防止重复提交；状态选项和表单验证消息响应语言切换。
+
+
+## GitHub Actions follow-up
+- [ ] 修复 Core Services Tests 的 common 测试编译依赖：run 52505700554 中主代码编译成功，但测试编译因缺少 `org.apache.zookeeper.KeeperException` 与 `ZookeeperReactiveDiscoveryClient` 失败。已在 `server/common/pom.xml` 增加 test-scope `spring-cloud-starter-zookeeper-discovery`，等待新 Workflow 确认传递依赖是否同时覆盖两类测试 API。
+- [ ] 若 ZooKeeper 测试依赖修复后仍失败，依据最新 job 日志继续修复后续编译/测试问题；Core Services Tests 全部通过前不得将 Workflow 故障项标记完成。
