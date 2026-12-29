@@ -241,6 +241,10 @@ public class MaterialRequirement {
             if (item == null || item.getMaterialCode() == null || !materialCodes.add(item.getMaterialCode())) {
                 throw new IllegalStateException("BOM contains an invalid or duplicate material code");
             }
+            if ("SUBASSEMBLY".equals(item.getItemType())
+                    || item.getParentMaterialCode() != null && !item.getParentMaterialCode().isBlank()) {
+                throw new IllegalStateException("Hierarchical BOM must be expanded by the BY_BOM split service");
+            }
             Double requiredQuantity = item.calculateMaterialDemand(quantity);
             MaterialRequirementItem requirementItem = new MaterialRequirementItem();
             requirementItem.create(
