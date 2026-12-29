@@ -78,10 +78,8 @@ const loadDevelopers = async () => {
   }
 }
 
-const approveDev = (id: string) => runPromptAction(
-  t('developerPortal.reviewerName'),
-  t('developerPortal.approveDeveloper'),
-  value => approveDeveloperAPI(id, value),
+const approveDev = (id: string) => runPortalAction(
+  () => approveDeveloperAPI(id),
   loadDevelopers,
   t('developerPortal.approvedMessage')
 )
@@ -89,7 +87,7 @@ const approveDev = (id: string) => runPromptAction(
 const rejectDev = (id: string) => runPromptAction(
   t('developerPortal.reason'),
   t('developerPortal.rejectDeveloper'),
-  value => rejectDeveloperAPI(id, 'admin', value),
+  value => rejectDeveloperAPI(id, value),
   loadDevelopers,
   t('developerPortal.rejectedMessage')
 )
@@ -150,10 +148,8 @@ const loadSubscriptions = async () => {
   if (pending.status === 'rejected' || active.status === 'rejected') ElMessage.error(t('common.loadFailed'))
 }
 
-const approveSub = (id: string) => runPromptAction(
-  t('developerPortal.reviewer'),
-  t('developerPortal.approveSubscription'),
-  value => approveSubscriptionAPI(id, value),
+const approveSub = (id: string) => runPortalAction(
+  () => approveSubscriptionAPI(id),
   loadSubscriptions,
   t('developerPortal.approvedMessage')
 )
@@ -161,7 +157,7 @@ const approveSub = (id: string) => runPromptAction(
 const rejectSub = (id: string) => runPromptAction(
   t('developerPortal.reason'),
   t('developerPortal.rejectSubscription'),
-  value => rejectSubscriptionAPI(id, 'admin', value),
+  value => rejectSubscriptionAPI(id, value),
   loadSubscriptions,
   t('developerPortal.rejectedMessage')
 )
