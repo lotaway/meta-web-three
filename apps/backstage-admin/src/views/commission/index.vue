@@ -139,7 +139,7 @@ const getStatusLabel = (status: string) => {
 <template>
   <div class="commission-container">
     <el-card class="query-card">
-      <el-form :inline="true">
+      <el-form :inline="true" class="commission-query-form">
         <el-form-item :label="t('commissionMessages.userId')">
           <el-input-number v-model="userId" :min="1" style="width: 160px" />
         </el-form-item>
@@ -170,7 +170,7 @@ const getStatusLabel = (status: string) => {
       </el-col>
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
-          <div style="display: flex; gap: 8px; justify-content: center;">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
             <el-button size="small" @click="bindDialog = true">{{ t('commissionMessages.bind') }}</el-button>
             <el-button size="small" @click="calcDialog = true">{{ t('commissionMessages.calculate') }}</el-button>
             <el-button size="small" @click="settleDialog = true">{{ t('commissionMessages.settle') }}</el-button>
@@ -246,6 +246,7 @@ const getStatusLabel = (status: string) => {
 <style scoped>
 .commission-container { padding: 20px; }
 .query-card { margin-bottom: 20px; }
+.commission-query-form { display: flex; flex-wrap: wrap; gap: 8px; }
 .stat-row { margin-bottom: 20px; }
 .stat-value { font-size: 24px; font-weight: bold; color: #303133; text-align: center; }
 .stat-label { font-size: 13px; color: #909399; text-align: center; margin-top: 8px; }
