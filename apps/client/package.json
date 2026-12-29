@@ -13,8 +13,6 @@
     "e2e:run": "detox test --config-path e2e/detox.config.js -c android.emu.debug",
     "e2e:mock-gateway": "node e2e/mock-gateway.js",
     "lint": "npx expo lint",
-    "build:sw": "cross-env NODE_ENV=production node tools/BuildSW.js",
-    "debug:sw": "node tools/BuildSW.js --sourceMap",
     "generate:api": "node tools/generate-api.js",
     "generate:enum": "node tools/JEnumToTS.js",
     "generate:contract:abi": "node tools/CopyContractABIToTS.js",
