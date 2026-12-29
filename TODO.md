@@ -783,7 +783,7 @@
 - 已修复（common/object storage）：MinIO storage adapter 现在遵守 `StorageService.uploadFile(file, fileName)` 的文件名契约；上传逻辑拆为短职责 helper，输入流使用 try-with-resources；对象不存在时 `fileExists` 返回 false，其他 MinIO 查询故障保留异常，不再伪装为不存在。
 - 已修复（common/local storage）：本地对象名统一经规范化路径解析并限制在配置的 upload root 内；上传文件名剥离路径片段，读/删/存在性检查均拒绝越界路径；目录创建与文件删除改为检查异常的 Commons IO 操作。
 - 已清理（common/code principles）：确认 `JavaUtil` 仅被自身测试引用且无生产调用方，删除无用工具类及其孤立测试；`MesPermissions` 与 `StorageService` 移除说明性注释，对象存储实现移除过时注释并统一日志为英文。
-- 已清理（common/comments）：按 `CODE_PRICEPLES` 移除 JWT、trace、alert、metrics、AI test、log query、request ID、权限、domain event、service governance 与 internal-token 实现中的说明性/行内注释；JWT optional decode 仅吞掉明确的 token 校验异常，不再捕获 Throwable。
+- 已清理（common/comments）：按 `CODE_PRICEPLES` 移除 common 中 JWT、trace、alert、metrics、AI test、log query、request ID、权限、domain event、service governance、internal-token、存储、安全及相关数据模型的说明性/行内注释；JWT optional decode 仅吞掉明确的 token 校验异常，不再捕获 Throwable。
 - 已修复（common/metrics）：错误率聚合现在汇总所有 `errorType` 标签计数，不再查询不存在的 `errorType=all`；服务级平均耗时/错误率/请求数改为真实聚合，`/summary` 不再返回硬编码零值和“进行中”占位状态。
 
 - 已修复（data-pipeline/Kafka）：三个 batch consumer 不再吞掉单条事件异常，使用 `BatchListenerFailedException` 标记失败记录索引；`DefaultErrorHandler` 对瞬时故障执行 2 次间隔 1 秒重试，最终发布到 `<topic>.DLT`，非法 payload 直接进入 DLT，DLT publish 失败不会提交 offset；改用 `MANUAL_IMMEDIATE`，仅在整批成功或 DLT 成功后推进 offset。ClickHouse 三类 analytics 表按 eventId 查重，批次部分成功后重投会跳过已入库事件；新增 event_id bloom_filter 索引和增量迁移，避免查重全表扫描。未执行测试；最终验证需覆盖部分批次失败/重投、重复 eventId、非法 JSON DLT、ClickHouse 不可用重试、DLT broker 不可用时 offset 不提交，以及真实 ClickHouse OSS 查询。
