@@ -232,6 +232,7 @@
 - 已修复（admin/recommendation i18n）：推荐管理页的看板指标、规则筛选/表格/表单、空状态和操作文案全部接入中英文 locale，移除该页面硬编码英文；同步补齐两套语言资源。
 - 已修复（admin/AI forecasting i18n）：预测管理与模型管理页面的标签、筛选、表格、状态、表单、按钮和校验提示接入中英文 locale，避免语言切换后页面残留硬编码英文。 同时移除列表查询固定使用 warehouseId=1 的限制，新增仓库 ID 输入，并实际按仓库、SKU 和状态筛选结果。
 - 已修复（admin/commission）：佣金管理页接入中英文文案，状态值本地化；用户/上级用户/订单/金额参数增加提交前校验，日期字段改用带格式的日期时间选择器，避免自由文本格式不一致。
+- 已重构（admin/PMS product）：将商品列表查询、筛选、批量操作、SKU 编辑及状态更新逻辑抽取至 `useProductManagement.ts`；主页面从 602 行降至 233 行，composable 444 行。修复列表刷新时引用未定义 `selectedProducts` 的错误，改为清空实际使用的 `multipleSelection`；修正批量操作类型索引和筛选重置行为，移除未使用的事件参数。未执行构建或测试，留待最终验证。
 - 已重构（admin/MES labor）：将人员、考勤、工时和工作中心分配状态及操作抽取至 `useMesLaborManagement.ts`；主页面从 570 行降至 279 行，composable 377 行；部门和班次选项改为中英文 i18n，移除未使用的工时 API import。未执行构建或测试，留待最终验证。
 - 已重构（admin/digital twin）：将设备、车间、产线、告警及告警规则的数据加载和操作状态抽取至 `useDigitalTwinManagement.ts`，页面只保留展示及事件绑定；主页面从 532 行降至 306 行，composable 308 行。未执行构建或测试，留待最终验证。
 - 已重构（admin/social commerce）：将五类列表请求、表单状态、校验和创建操作抽取至 `useSocialCommerce.ts`，页面只保留展示与事件绑定；主页面从 541 行降至 274 行，业务 composable 334 行。未执行构建或测试，留待最终验证。
