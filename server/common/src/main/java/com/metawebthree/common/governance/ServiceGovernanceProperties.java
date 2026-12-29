@@ -5,24 +5,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
 
-/**
- * Service Governance Configuration Properties
- * 
- * Can be customized via application.yml:
- * <pre>
- * service-governance:
- *   circuit-breaker:
- *     enabled: true
- *     sliding-window-size: 10
- *     failure-rate-threshold: 50
- *   rate-limiter:
- *     enabled: true
- *     limit-for-period: 100
- *   retry:
- *     enabled: true
- *     max-attempts: 3
- * </pre>
- */
 @Data
 @ConfigurationProperties(prefix = "service-governance")
 public class ServiceGovernanceProperties {
