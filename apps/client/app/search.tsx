@@ -49,6 +49,7 @@ type ProductDTOWithId = WithRequiredId<ProductDTO>
 type SetSearchResults = React.Dispatch<React.SetStateAction<ProductDTOWithId[]>>
 type SetAiMatches = React.Dispatch<React.SetStateAction<AiProductMatch[]>>
 type SetCorrection = React.Dispatch<React.SetStateAction<TextCorrection | null>>
+type SearchError = 'keyword' | 'image' | null
 type ProductSearchResult = PromiseSettledResult<Awaited<ReturnType<typeof productApi.listProducts>>>
 type AiSearchResult = PromiseSettledResult<Awaited<ReturnType<typeof aiShoppingApi.search>>>
 
@@ -73,6 +74,7 @@ async function loadSearchHistoryData(setHistory: SetStringArray) {
       setHistory(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string').slice(0, MAX_HISTORY) : [])
     }
   } catch (error: unknown) {
+    console.error('Load search history failed:', error)
     setHistory([])
   }
 }
@@ -87,13 +89,15 @@ async function clearSearchHistoryData(setHistory: SetStringArray, t: Translate) 
   }
 }
 
-function applyProductResult(result: ProductSearchResult, setResults: SetSearchResults) {
-  if (result.status === 'fulfilled' && result.value.data) {
+function applyProductResult(result: ProductSearchResult, setResults: SetSearchResults, setSearchError: React.Dispatch<React.SetStateAction<SearchError>>) {
+  if (result.status === 'fulfilled' && Array.isArray(result.value.data)) {
     setResults(withRequiredIds(result.value.data))
+    setSearchError(null)
     return
   }
   console.error('Search failed:', result)
   setResults([])
+  setSearchError('keyword')
 }
 
 function applyAiResult(result: AiSearchResult, matches: SetAiMatches, correction: SetCorrection, enabled: SetBoolean) {
@@ -113,20 +117,25 @@ async function runKeywordSearch(keyword: string, state: SearchState, requestId: 
     aiShoppingApi.search(keyword, 10),
   ])
   if (requestId !== state.searchRequestIdRef.current) return
-  applyProductResult(productResult, state.setSearchResults)
+  applyProductResult(productResult, state.setSearchResults, state.setSearchError)
   applyAiResult(aiResult, state.setAiMatches, state.setCorrection, state.setAiEnabled)
 }
 
 async function runImageSearch(uri: string, state: SearchState, requestId: number) {
   try {
-    const blob = await (await fetch(uri)).blob()
+    const response = await fetch(uri)
+    if (!response.ok) throw new Error(`Image request failed with status ${response.status}`)
+    const blob = await response.blob()
     const matches = await aiShoppingApi.imageSearch(blob, 10)
     if (requestId !== state.searchRequestIdRef.current) return
     state.setAiMatches(matches || [])
     state.setAiEnabled(true)
   } catch (error: unknown) {
     console.error('Image search failed:', error)
-    if (requestId === state.searchRequestIdRef.current) state.setAiEnabled(false)
+    if (requestId === state.searchRequestIdRef.current) {
+      state.setAiEnabled(false)
+      state.setSearchError('image')
+    }
   } finally {
     if (requestId === state.searchRequestIdRef.current) state.setIsImageSearching(false)
   }
@@ -144,6 +153,7 @@ async function runKeywordSearchFlow(keywordInput: string | undefined, state: Sea
   if (!keyword) return
   const requestId = ++state.searchRequestIdRef.current
   state.setIsImageSearching(false)
+  state.setSearchError(null)
   Keyboard.dismiss()
   state.setKeyword(keyword)
   state.setIsSearching(true)
@@ -166,22 +176,27 @@ function prepareImageSearch(state: SearchState) {
   state.setSearchResults([])
 }
 
-async function runImageSearchFlow(state: SearchState) {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-  if (!permission.granted) {
-    console.warn('Media library permission denied')
-    return
+async function runImageSearchFlow(state: SearchState, t: Translate) {
+  try {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permission.granted) {
+      Alert.alert(t('common.error'), t('search.image_permission_denied'))
+      return
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    })
+    if (result.canceled || !result.assets?.[0]) return
+    const requestId = ++state.searchRequestIdRef.current
+    prepareImageSearch(state)
+    await runImageSearch(result.assets[0].uri, state, requestId)
+  } catch (error: unknown) {
+    console.error('Unable to start image search:', error)
+    Alert.alert(t('common.error'), t('search.image_search_failed'))
   }
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsEditing: true,
-    aspect: [1, 1],
-    quality: 0.7,
-  })
-  if (result.canceled || !result.assets?.[0]) return
-  const requestId = ++state.searchRequestIdRef.current
-  prepareImageSearch(state)
-  await runImageSearch(result.assets[0].uri, state, requestId)
 }
 
 function useSearchState() {
@@ -195,9 +210,10 @@ function useSearchState() {
   const [correction, setCorrection] = useState<TextCorrection | null>(null)
   const [aiEnabled, setAiEnabled] = useState(true)
   const [isImageSearching, setIsImageSearching] = useState(false)
+  const [searchError, setSearchError] = useState<SearchError>(null)
   const inputRef = useRef<TextInput>(null)
   const searchRequestIdRef = useRef(0)
-  return { keyword, setKeyword, searchHistory, setSearchHistory, searchResults, setSearchResults, isSearching, setIsSearching, hasSearched, setHasSearched, aiMatches, setAiMatches, correction, setCorrection, aiEnabled, setAiEnabled, isImageSearching, setIsImageSearching, inputRef, searchRequestIdRef }
+  return { keyword, setKeyword, searchHistory, setSearchHistory, searchResults, setSearchResults, isSearching, setIsSearching, hasSearched, setHasSearched, aiMatches, setAiMatches, correction, setCorrection, aiEnabled, setAiEnabled, isImageSearching, setIsImageSearching, inputRef, searchRequestIdRef, searchError, setSearchError }
 }
 
 type SearchState = ReturnType<typeof useSearchState>
@@ -205,7 +221,7 @@ type SearchState = ReturnType<typeof useSearchState>
 function createSearchActions(state: SearchState, router: AppRouter, t: Translate) {
   return {
     handleSearch: (keyword?: string) => runKeywordSearchFlow(keyword, state, t),
-    handleImageSearch: () => runImageSearchFlow(state),
+    handleImageSearch: () => runImageSearchFlow(state, t),
     handleProductPress: (productId: number) => router.push({ pathname: '/product/[id]', params: { id: productId } }),
     clearHistory: () => clearSearchHistoryData(state.setSearchHistory, t),
   }
@@ -450,11 +466,17 @@ function LoadingState({ isImageSearching, colors, t }: SearchViewProps) {
   )
 }
 
-function EmptyState({ colors, t }: SearchViewProps) {
+function SearchErrorBanner({ searchError, searchResults, aiMatches, colors, t }: SearchViewProps) {
+  if (!searchError || (searchResults.length === 0 && aiMatches.length === 0)) return null
+  const message = searchError === 'keyword' ? t('search.failed') : t('search.image_search_failed')
+  return <Text style={[styles.errorText, { color: colors.textSecondary }]}>{message}</Text>
+}
+
+function EmptyState({ colors, t, searchError }: SearchViewProps) {
   return (
     <View style={styles.emptyContainer}>
       <IconSymbol name="magnifyingglass" size={60} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('search.no_results')}</Text>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t(searchError === 'keyword' ? 'search.failed' : searchError === 'image' ? 'search.image_search_failed' : 'search.no_results')}</Text>
     </View>
   )
 }
@@ -468,6 +490,7 @@ function SearchResultsView(props: SearchViewProps) {
       numColumns={2} columnWrapperStyle={styles.row} contentContainerStyle={styles.listContent}
       ListHeaderComponent={
         <>
+          <SearchErrorBanner {...props} />
           <CorrectionBanner {...props} />
           <AiMatchesSection {...props} />
         </>
