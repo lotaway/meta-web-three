@@ -595,6 +595,7 @@
     "register_prompt": "Enter a username before registering a Passkey.",
     "register_input_label": "Username used to identify this credential",
     "unsupported": "Passkeys are not supported on this device. iOS 16 or later is required.",
+    "disabled": "Passkeys are disabled in this build.",
     "busy": "Another Passkey request is in progress. Try again shortly.",
     "auth_failed": "Authentication was cancelled or failed. Please try again.",
     "register_failed": "Passkey registration failed.",
