@@ -297,13 +297,20 @@ const styles = StyleSheet.create({
   },
   cateSection: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-around',
+    columnGap: 12,
+    rowGap: 16,
+    paddingHorizontal: 12,
     paddingVertical: 20,
     backgroundColor: '#fff',
     marginTop: 10,
   },
   cateItem: {
     alignItems: 'center',
+    flexGrow: 1,
+    flexBasis: 64,
+    maxWidth: 100,
   },
   cateIconBox: {
     width: 50,
@@ -315,6 +322,7 @@ const styles = StyleSheet.create({
   },
   cateName: {
     fontSize: 13,
+    textAlign: 'center',
   },
   sectionHeader: {
     flexDirection: 'row',
