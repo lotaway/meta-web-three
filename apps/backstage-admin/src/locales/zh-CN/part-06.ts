@@ -464,6 +464,7 @@ export default {
       createFailed: '创建代币失败',
       searchFailed: '查询代币失败',
       notFound: '未找到代币',
+      refreshFailed: '代币操作成功，但无法刷新最新代币状态',
       back: '返回',
       participateNow: '立即参与',
       claimNow: '领取奖励',
