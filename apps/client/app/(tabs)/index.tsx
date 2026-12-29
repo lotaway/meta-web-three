@@ -54,34 +54,34 @@ function HomeHeader({ colors }: { colors: AppColors }) {
   );
 }
 
+function openAdvertise(link: string) {
+  if (/^https?:\/\//i.test(link)) {
+    void Linking.openURL(link).catch(error => console.error('Failed to open advertisement link', error))
+    return
+  }
+  router.push((link.startsWith('/') ? link : `/${link}`) as Href)
+}
+
+function BannerItem({ item, width }: { item: AdvertiseItem; width: number }) {
+  const image = <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} accessible={!item.link} accessibilityLabel={item.name} />
+  if (!item.link) return <View>{image}</View>
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={() => openAdvertise(item.link!)}
+      accessibilityRole={/^https?:\/\//i.test(item.link) ? 'link' : 'button'}
+      accessibilityLabel={item.name}
+    >
+      {image}
+    </TouchableOpacity>
+  )
+}
+
 function BannerSection({ advertiseList }: { advertiseList: AdvertiseItem[] }) {
   const { width } = useWindowDimensions()
-  const openAdvertise = (link?: string) => {
-    if (!link) return
-    if (/^https?:\/\//i.test(link)) {
-      void Linking.openURL(link).catch(error => console.error('Failed to open advertisement link', error))
-      return
-    }
-    router.push((link.startsWith('/') ? link : `/${link}`) as Href)
-  }
-
   return (
     <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.bannerContainer}>
-      {advertiseList.map(item => {
-        const image = <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} accessible={!item.link} accessibilityLabel={item.name} />
-        if (!item.link) return <View key={item.id}>{image}</View>
-        return (
-          <TouchableOpacity
-            key={item.id}
-            activeOpacity={0.9}
-            onPress={() => openAdvertise(item.link)}
-            accessibilityRole={/^https?:\/\//i.test(item.link) ? 'link' : 'button'}
-            accessibilityLabel={item.name}
-          >
-            {image}
-          </TouchableOpacity>
-        )
-      })}
+      {advertiseList.map(item => <BannerItem key={item.id} item={item} width={width} />)}
     </ScrollView>
   )
 }
