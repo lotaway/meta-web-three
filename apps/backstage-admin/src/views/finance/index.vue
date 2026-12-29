@@ -278,7 +278,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="arDialog" :title="t('finance.createAr')"  width="400px">
+    <el-dialog v-model="arDialog" :title="t('finance.createAr')"  width="min(400px, calc(100vw - 32px))">
       <el-form :model="arForm" label-width="130px">
         <el-form-item :label="t('finance.customer')" ><el-input v-model="arForm.customerOrSupplierName" /></el-form-item>
         <el-form-item :label="t('finance.amount')" ><el-input-number v-model="arForm.amount" :min="0" style="width:100%" /></el-form-item>
@@ -290,7 +290,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="apDialog" :title="t('finance.createAp')"  width="400px">
+    <el-dialog v-model="apDialog" :title="t('finance.createAp')"  width="min(400px, calc(100vw - 32px))">
       <el-form :model="apForm" label-width="130px">
         <el-form-item :label="t('finance.supplier')" ><el-input v-model="apForm.customerOrSupplierName" /></el-form-item>
         <el-form-item :label="t('finance.amount')" ><el-input-number v-model="apForm.amount" :min="0" style="width:100%" /></el-form-item>
