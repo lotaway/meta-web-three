@@ -277,6 +277,7 @@
 - 已重构（admin/PMS product）：将商品列表查询、筛选、批量操作、SKU 编辑及状态更新逻辑抽取至 `useProductManagement.ts`；主页面从 602 行降至 233 行，composable 444 行。修复列表刷新时引用未定义 `selectedProducts` 的错误，改为清空实际使用的 `multipleSelection`；修正批量操作类型索引和筛选重置行为，移除未使用的事件参数。未执行构建或测试，留待最终验证。
 - 已继续重构（admin/PMS product composable）：原单体 hook 拆分为列表/筛选、SKU 编辑、状态更新、批量操作及行操作等独立 hook；各函数控制在 20 行以内，SKU 搜索/编辑请求仍使用独立请求代次和卸载保护。未执行构建或测试。
 - 已重构（admin/MES labor）：将人员、考勤、工时和工作中心分配状态及操作抽取至 `useMesLaborManagement.ts`；主页面从 570 行降至 279 行，composable 377 行；部门和班次选项改为中英文 i18n，移除未使用的工时 API import。未执行构建或测试，留待最终验证。
+- 已继续重构（admin/MES labor composable）：将人员/考勤/工时/工作中心状态、列表加载、操作动作和生命周期拆分为独立 hook/helper；原单体 composable 不再承载全部业务流程，各函数控制在 20 行以内；删除、打卡、工时及分配成功后等待列表刷新。未执行构建或测试。
 - 已重构（admin/digital twin）：将设备、车间、产线、告警及告警规则的数据加载和操作状态抽取至 `useDigitalTwinManagement.ts`，页面只保留展示及事件绑定；主页面从 532 行降至 306 行，composable 308 行。未执行构建或测试，留待最终验证。
 - 已重构（admin/social commerce）：将五类列表请求、表单状态、校验和创建操作抽取至 `useSocialCommerce.ts`，页面只保留展示与事件绑定；主页面从 541 行降至 274 行，业务 composable 334 行。未执行构建或测试，留待最终验证。
 - 已修复（admin/RMA）：修复 `views/rma/index.vue` 中重复拼接的多份 SFC 片段、被截断的 `formatAmount` 和重复 `:loading` 属性；将业务状态与操作逻辑抽取至 `useRmaManagement.ts`，样式移至 `index.scss`，主页面收敛为单一模板。未执行构建或测试，留待最终验证。
