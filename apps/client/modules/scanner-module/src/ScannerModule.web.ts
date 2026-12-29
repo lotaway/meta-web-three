@@ -13,8 +13,6 @@ class ScannerModule extends NativeModule<ScannerModuleEvents> {
     }
   }
 
-  startScanning() {}
-  stopScanning() {}
 }
 
 export default registerWebModule(ScannerModule, 'ScannerModule');
