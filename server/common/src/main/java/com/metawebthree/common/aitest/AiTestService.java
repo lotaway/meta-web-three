@@ -120,6 +120,7 @@ public class AiTestService {
         }
         
         public synchronized void record(long durationMs, boolean isError) {
+            if (durationMs < 0) throw new IllegalArgumentException("durationMs must not be negative");
             totalCalls++;
             totalDurationMs += durationMs;
             if (durationMs > maxResponseMs) {
