@@ -97,7 +97,7 @@ const {
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog v-model="dialogVisible" :title="editingId === null ? t('cash.plan.createTitle') : t('cash.plan.editTitle')" width="900px">
+    <el-dialog v-model="dialogVisible" :title="editingId === null ? t('cash.plan.createTitle') : t('cash.plan.editTitle')" width="min(900px, calc(100vw - 32px))">
       <el-form :model="planForm" label-width="140px">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :span="12">
