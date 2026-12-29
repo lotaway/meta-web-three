@@ -10,15 +10,22 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.spec.KeySpec;
 import java.util.Base64;
 import java.util.Arrays;
+import java.nio.ByteBuffer;
+import java.security.SecureRandom;
+import javax.crypto.spec.GCMParameterSpec;
 
 @Slf4j
 public class EncryptionService {
     
     private static final String AES_ALGORITHM = "AES";
-    private static final String AES_TRANSFORMATION = "AES/ECB/PKCS5Padding";
+    private static final String AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding";
+    private static final String LEGACY_AES_TRANSFORMATION = "AES/ECB/PKCS5Padding";
+    private static final String GCM_PREFIX = "gcm:v1:";
+    private static final int GCM_IV_LENGTH = 12;
+    private static final int GCM_TAG_LENGTH = 128;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final int PBKDF2_ITERATIONS = 65536;
     private static final int PBKDF2_KEY_LENGTH = 256;
     
@@ -67,36 +74,52 @@ public class EncryptionService {
     }
 
     public String encrypt(String plaintext) {
-        if (plaintext == null || plaintext.isEmpty()) {
-            return plaintext;
-        }
-        
+        if (plaintext == null || plaintext.isEmpty()) return plaintext;
         try {
-            Cipher cipher = Cipher.getInstance(AES_TRANSFORMATION);
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey);
-            byte[] encryptedBytes = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
-            return Base64.getEncoder().encodeToString(encryptedBytes);
-        } catch (Exception e) {
-            log.error("Encryption failed for plaintext", e);
-            throw new RuntimeException("Encryption failed", e);
+            return encryptGcm(plaintext);
+        } catch (Exception exception) {
+            log.error("Encryption failed", exception);
+            throw new IllegalStateException("Encryption failed", exception);
         }
     }
 
+    private String encryptGcm(String plaintext) throws Exception {
+        byte[] iv = new byte[GCM_IV_LENGTH];
+        SECURE_RANDOM.nextBytes(iv);
+        Cipher cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION);
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+        byte[] encrypted = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
+        byte[] payload = ByteBuffer.allocate(iv.length + encrypted.length).put(iv).put(encrypted).array();
+        return GCM_PREFIX + Base64.getEncoder().encodeToString(payload);
+    }
+
     public String decrypt(String ciphertext) {
-        if (ciphertext == null || ciphertext.isEmpty()) {
-            return ciphertext;
-        }
-        
+        if (ciphertext == null || ciphertext.isEmpty()) return ciphertext;
         try {
-            Cipher cipher = Cipher.getInstance(AES_TRANSFORMATION);
-            cipher.init(Cipher.DECRYPT_MODE, secretKey);
-            byte[] decodedBytes = Base64.getDecoder().decode(ciphertext);
-            byte[] decryptedBytes = cipher.doFinal(decodedBytes);
-            return new String(decryptedBytes, StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            log.error("Decryption failed for ciphertext", e);
-            throw new RuntimeException("Decryption failed", e);
+            return ciphertext.startsWith(GCM_PREFIX)
+                    ? decryptGcm(ciphertext.substring(GCM_PREFIX.length()))
+                    : decryptLegacy(ciphertext);
+        } catch (Exception exception) {
+            log.error("Decryption failed", exception);
+            throw new IllegalStateException("Decryption failed", exception);
         }
+    }
+
+    private String decryptGcm(String encodedPayload) throws Exception {
+        byte[] payload = Base64.getDecoder().decode(encodedPayload);
+        if (payload.length <= GCM_IV_LENGTH) throw new IllegalArgumentException("Invalid GCM ciphertext");
+        byte[] iv = Arrays.copyOfRange(payload, 0, GCM_IV_LENGTH);
+        byte[] encrypted = Arrays.copyOfRange(payload, GCM_IV_LENGTH, payload.length);
+        Cipher cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION);
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+        return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+    }
+
+    private String decryptLegacy(String ciphertext) throws Exception {
+        Cipher cipher = Cipher.getInstance(LEGACY_AES_TRANSFORMATION);
+        cipher.init(Cipher.DECRYPT_MODE, secretKey);
+        byte[] decrypted = cipher.doFinal(Base64.getDecoder().decode(ciphertext));
+        return new String(decrypted, StandardCharsets.UTF_8);
     }
 
     public String encryptPhone(String phone) {
@@ -130,6 +153,7 @@ public class EncryptionService {
 
     private boolean isCiphertext(String value) {
         try {
+            if (value.startsWith(GCM_PREFIX)) return true;
             byte[] decoded = Base64.getDecoder().decode(value);
             return decoded.length > 0 && decoded.length % 16 == 0;
         } catch (IllegalArgumentException exception) {
