@@ -58,9 +58,13 @@ function ensureDir(dir) {
 }
 
 function sha256File(filePath) {
-    const hash = crypto.createHash('sha256')
-    hash.update(fs.readFileSync(filePath))
-    return hash.digest('hex')
+    return new Promise((resolve, reject) => {
+        const hash = crypto.createHash('sha256')
+        const stream = fs.createReadStream(filePath)
+        stream.on('data', chunk => hash.update(chunk))
+        stream.on('error', reject)
+        stream.on('end', () => resolve(hash.digest('hex')))
+    })
 }
 
 function removeFile(filePath) {
@@ -217,13 +221,13 @@ async function ensureCachedDownload(config, cachePath) {
     }
 }
 
-function verifyChecksum(config, cachePath) {
+async function verifyChecksum(config, cachePath) {
+    const actual = await sha256File(cachePath)
     if (!config.sha256) {
         console.log('  ⚠️  SHA256 not configured, skipping verification')
-        console.log(`     Current SHA256: ${sha256File(cachePath)}`)
+        console.log(`     Current SHA256: ${actual}`)
         return
     }
-    const actual = sha256File(cachePath)
     if (actual.toLowerCase() !== config.sha256.toLowerCase()) {
         removeFile(cachePath)
         throw new Error(`SHA256 verification failed! Expected: ${config.sha256}, Actual: ${actual}`)
@@ -234,8 +238,8 @@ function verifyChecksum(config, cachePath) {
 function installArchive(key, config, cachePath, findFn) {
     const extractDir = path.join(CACHE_DIR, `${key}-${config.version}-extracted`)
     console.log('  📂 Extracting...')
-    unzip(cachePath, extractDir)
     try {
+        unzip(cachePath, extractDir)
         const found = findFn(extractDir)
         if (!found) throw new Error('Could not find required file in extracted directory')
         ensureDir(config.targetDir)
@@ -268,7 +272,7 @@ async function downloadDirectSDK(key, config, fileExtension, findFn) {
     ensureDir(CACHE_DIR)
     const cachePath = buildCachePath(key, config, fileExtension)
     await ensureCachedDownload(config, cachePath)
-    verifyChecksum(config, cachePath)
+    await verifyChecksum(config, cachePath)
     installCachedSDK(key, config, cachePath, findFn)
 }
 
