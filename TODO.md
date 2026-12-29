@@ -299,7 +299,7 @@
 - 已修复（admin/blockchain wallet）：详情页充值/提现按钮此前错误打开创建钱包弹窗，且没有实际金额输入流程；现新增独立交易操作弹窗并正确调用 deposit/withdraw API，校验金额并在成功后关闭弹窗刷新列表。钱包状态/交易状态选项改为响应式 locale。 后端在 `/api/admin/wallet` 补齐管理员列表/创建/详情/充值/提现/冻结/解冻端点，前端统一改用管理员 API；用户侧 WalletController 保持原有用户范围。冻结状态在领域实体中实际持久化，列表支持服务端分页；修复 WalletAdminController 构造器注入。当前仓库没有 wallet_transactions 持久化实体/表，故移除原先指向不存在 API 的交易历史按钮和弹窗，交易流水需另行实现后再开放。
 - 已修复（admin/blockchain traceability）：溯源管理页文案与事件类型接入中英文 locale；商品登记日期统一输出 YYYY-MM-DD，商品/事件字段提交前 trim；无溯源记录时禁用添加事件，避免以 traceId=0 发起请求；失败路径保留诊断日志。
 - 已清理（mall-user）：删除没有实现、没有调用方的 `UserService.updateUser(Long)` 默认 UnsupportedOperationException 占位契约，避免接口暴露一个无法执行的更新操作。
-- 已实现（common/DataBucketMap）：`BY_LEAST_CONNECTS` 现在路由到最少活跃连接选择；选择时原子计数加一，调用方完成后通过 `release(data)` 释放，移除 bucket 时同步清理计数，避免原实现永远返回 null。
+- 已实现（common/DataBucketMap）：`BY_LEAST_CONNECTS` 现在路由到最少活跃连接选择；选择时原子计数加一，调用方完成后通过 `release(data)` 释放，移除 bucket 时同步清理计数，避免原实现永远返回 null。 进一步修复移除后仍有活跃 lease、随后重新添加同一 bucket 时计数被重置的问题：移除时仅清理零计数项，保留未释放连接的计数；最后一次 release 在 bucket 仍不存在时再清理计数，避免旧连接释放误减新 bucket 的计数。未运行测试。
 - [ ] DataBucketMap least-connections tests：覆盖空集合、最少连接选择、release 归零保护、移除/重新添加 bucket 和并发选择计数。
 - 已修复（admin/Solana activity）：活动管理页补齐地址/权限/时间/排名文案与中英文提示；创建、参与和领取操作增加输入校验及失败反馈，开始/结束时间改为日期时间选择器并转换为链上 Unix 秒值。 列表补齐 total 与分页控件，搜索页码和页大小变化均重新请求后端。 查询表单和快捷操作支持窄屏换行，佣金计算弹窗宽度也受视口约束。 创建预测时校验仓库 ID/SKU，并将日期选择器输出固定为 YYYY-MM-DD，避免后端 LocalDate 解析 ISO 时间戳失败；模型名称提交前 trim。 状态选项使用 computed，切换语言后即时刷新。 场景、规则类型和状态枚举在表格中也通过对应选项映射为当前语言。 推荐规则、现金流预测和资金计划的 600/900px 弹窗也改为视口约束。
 - 已补齐（client/review/a11y）：评价输入框增加本地化标签/提示，评分按钮暴露星级名称与 selected 状态，图片添加/移除控件及预览图补充无障碍名称；新增中英文 locale keys。
