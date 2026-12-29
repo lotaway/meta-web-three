@@ -246,60 +246,88 @@ function showOperationMessage(message: string, type: 'warning' | 'success') {
   ElMessage({ message, type, duration: MESSAGE_DURATION_SHORT })
 }
 
-function useProductSkuController(disposed: DisposedRef) {
-  const state = useProductSkuState()
-  const skuRequestIdRef = ref(0)
-  let skuSearchRequestId = 0
-  const handleShowSkuEditDialog = async (row: PmsProduct) => {
+function useSkuEditorOpen(
+  disposed: DisposedRef,
+  state: ProductSkuState,
+  skuRequestIdRef: Ref<number>,
+  skuSearchRequestIdRef: Ref<number>
+) {
+  return async (row: PmsProduct) => {
     const productId = getPositiveId(row.id)
     if (productId === null) return ElMessage.error(t('message.operationFailed'))
     const requestId = ++skuRequestIdRef.value
-    skuSearchRequestId += 1
+    skuSearchRequestIdRef.value += 1
     resetSkuEditor(state, row, productId)
     await loadSkuEditor(disposed, state, row, productId, requestId, skuRequestIdRef)
   }
-  const handleSearchEditSku = async () => {
+}
+
+function useSkuSearch(disposed: DisposedRef, state: ProductSkuState, requestIdRef: Ref<number>) {
+  return async () => {
     const productId = state.editSkuInfo.productId
     if (!Number.isSafeInteger(productId) || productId <= 0) return
-    const requestId = ++skuSearchRequestId
+    const requestId = ++requestIdRef.value
     try {
       const response = await getSkuListByPidAPI(productId, { keyword: state.editSkuInfo.keyword })
-      if (!disposed.value && requestId === skuSearchRequestId && productId === state.editSkuInfo.productId) state.editSkuInfo.stockList = response.data
+      if (!disposed.value && requestId === requestIdRef.value && productId === state.editSkuInfo.productId) state.editSkuInfo.stockList = response.data
     } catch (error: unknown) {
-      if (!disposed.value && requestId === skuSearchRequestId) {
-        console.error('Failed to search product SKUs:', error)
-        ElMessage.error(t('message.operationFailed'))
-      }
+      if (!disposed.value && requestId === requestIdRef.value) reportSkuSearchFailure(error)
     }
   }
-  const validateSkuEditor = () => {
-    if (!state.editSkuInfo.stockList.length) {
-      showOperationMessage(t('message.noSkuInfo'), 'warning')
-      return false
-    }
-    if (!Number.isSafeInteger(state.editSkuInfo.productId) || state.editSkuInfo.productId <= 0) {
-      ElMessage.error(t('message.operationFailed'))
-      return false
-    }
-    return true
+}
+
+function reportSkuSearchFailure(error: unknown) {
+  console.error('Failed to search product SKUs:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
+function validateSkuEditor(state: ProductSkuState) {
+  if (!state.editSkuInfo.stockList.length) {
+    showOperationMessage(t('message.noSkuInfo'), 'warning')
+    return false
   }
-  const handleEditSkuConfirm = async () => {
-    if (!validateSkuEditor()) return
+  if (!Number.isSafeInteger(state.editSkuInfo.productId) || state.editSkuInfo.productId <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return false
+  }
+  return true
+}
+
+async function saveSkuEditor(state: ProductSkuState) {
+  await skuUpdateByPidAPI(state.editSkuInfo.productId, state.editSkuInfo.stockList)
+  showOperationMessage(t('message.modifySuccess'), 'success')
+  state.editSkuInfo.dialogVisible = false
+}
+
+function reportSkuSaveFailure(error: unknown) {
+  if (error === 'cancel' || error === 'close') return
+  console.error('Failed to update product SKUs:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
+function useSkuSave(state: ProductSkuState) {
+  return async () => {
+    if (!validateSkuEditor(state)) return
     try {
       await ElMessageBox.confirm(t('message.confirmModify'), t('common.warning'), {
         confirmButtonText: t('common.confirm'),
         cancelButtonText: t('common.cancel'),
         type: 'warning'
       })
-      await skuUpdateByPidAPI(state.editSkuInfo.productId, state.editSkuInfo.stockList)
-      showOperationMessage(t('message.modifySuccess'), 'success')
-      state.editSkuInfo.dialogVisible = false
+      await saveSkuEditor(state)
     } catch (error: unknown) {
-      if (error === 'cancel' || error === 'close') return
-      console.error('Failed to update product SKUs:', error)
-      ElMessage.error(t('message.operationFailed'))
+      reportSkuSaveFailure(error)
     }
   }
+}
+
+function useProductSkuController(disposed: DisposedRef) {
+  const state = useProductSkuState()
+  const skuRequestIdRef = ref(0)
+  const skuSearchRequestIdRef = ref(0)
+  const handleShowSkuEditDialog = useSkuEditorOpen(disposed, state, skuRequestIdRef, skuSearchRequestIdRef)
+  const handleSearchEditSku = useSkuSearch(disposed, state, skuSearchRequestIdRef)
+  const handleEditSkuConfirm = useSkuSave(state)
   return { ...state, getProductSkuSp, handleShowSkuEditDialog, handleSearchEditSku, handleEditSkuConfirm }
 }
 
