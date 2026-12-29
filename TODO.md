@@ -319,7 +319,7 @@
 - 已补齐（admin/MES labor/scheduling/work orders responsive）：人力资源与排程列表筛选栏支持换行，移动端输入/选择控件占满可用宽度；排程资源/工序弹窗、员工分配弹窗及工单拆分/取消弹窗宽度限制在视口内；工单详情头部和操作按钮允许换行，详情内容缩小移动端内边距。未执行视口测试。
 - 已清理（MES work-order split）：移除 `WorkOrderSplitServiceImpl` 中没有调用方的 `CodeRuleService` 字段、接口和多余构造器，保留单一构造器注入；`BY_BOM`、`BY_PROCESS` 与子工单合并仍是明确未实现能力，需先定义 BOM 版本/生效时间/单位换算/损耗率及工艺路线拆分/父子完工汇总规则。
 - 已实现（MES work-order split API）：拆分入口改为使用持久化规则及数量参数，移除未校验的临时子单生成逻辑；BY_QUANTITY/MANUAL 统一执行父单行锁、规则条件、数量守恒、子单持久化和父单取消；新增合并 API，数量拆分按子单 completedQuantity 求和，BY_PROCESS 按各工序完成量最小值聚合，要求所有子单 COMPLETED、工序唯一且 route/version/stepCount 快照一致，重复合并幂等。BY_PROCESS 按有效 ACTIVE 工艺路线生成逐工序子工单，并持久化工序代码、名称、步骤号、步骤总数、路线版本、工位、标准工时、质检点及前后工序快照；新增数据库迁移。BY_BOM 仍待确定物料单位换算与库存单位契约。未执行构建或测试。
-- [ ] MES work-order split strategies：实现 `BY_BOM`、`BY_PROCESS` 和子工单合并；先完成 BOM 版本、生效时间、单位换算、损耗率、工艺路线分解与父子完工汇总规则设计，再实现持久化及状态转换。
+- [ ] MES work-order split strategies：实现 `BY_BOM`；先完成 BOM 版本、生效时间、单位换算、损耗率规则设计，再实现物料需求持久化及状态转换。BY_PROCESS 和数量/手动拆分合并已完成，剩余验证归入最终测试阶段。
 - 已补齐（admin/user/live/tenant/review/HRM responsive）：用户编辑/详情、直播管理、租户详情/店铺、评价详情/回复、部门/员工表单弹窗宽度改为视口约束，避免窄屏横向溢出。未执行视口测试。
 - 已补齐（admin/product/CRM/invoice/project responsive）：商品编辑、CRM 联系人/线索、发票详情和项目编辑弹窗宽度改为视口约束，避免固定 600px 弹窗超出窄屏。未执行视口测试。
 - 已补齐（admin/message/procurement/AI warehouse/warehouse/CRM tickets responsive）：消息编辑、采购操作、AI 仓储申请、仓库编辑及 CRM 工单表单弹窗宽度改为视口约束。未执行视口测试。
@@ -601,6 +601,7 @@
 - 已完成（client/flash）：闪购确认页标题、订单摘要、数量/单价/应付金额、登录提醒、下单失败提示和提交按钮改为中英文 i18n；提交按钮增加可访问名称及 submitting 状态。
 - 已完成（client/auth）：找回密码页的密码不一致校验、重置成功/失败提示和确认按钮改为中英文 i18n；移除硬编码中文及英文 OK 文案。
 - 已修复（client/auth）：登录页尚未接入处理器的微信/Apple 图标不再伪装成可点击按钮，改为带中英文不可用说明的静态标识；注册入口增加 link 语义和可访问名称。
+- 已修复（client/profile）：补充实际使用的 `useRef` React hook import，并移除未使用的 `TouchableOpacity` import，避免 profile 页面因未定义 hook 引用而编译失败。
 - 遗留（HIGH，client）：其他 TSX 文件的 a11y 标注仍稀疏；尚无溢出/横竖屏视口测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
