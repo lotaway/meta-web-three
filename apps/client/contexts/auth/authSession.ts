@@ -117,7 +117,7 @@ export async function requestPhoneLogin(phone: string, authCode: string): Promis
   await persistToken(fullToken);
   try {
     const infoResponse = await ssoApi.info1({ xUserId: 0 });
-    assertSuccess(infoResponse, '登录信息校验失败');
+    assertSuccess(infoResponse, i18n.t('auth.login_info_validation_failed'));
     const userData = infoResponse.data as UserDTO | undefined;
     if (!userData || !isValidUserId(userData.id)) {
       throw new Error(i18n.t('auth.invalid_phone_profile'));
