@@ -12,16 +12,21 @@ final class AiDiagnosisAdvisor {
 
     String classifyRootCause(List<TraceRecord> records, RootCauseAnalysis rootCause) {
         if (!rootCause.isRootCauseFound()) return "UNKNOWN";
-        
-        long errorCount = records.stream().filter(r -> "ERROR".equals(r.getStatus())).count();
+        long errorCount = countErrorSpans(records);
         if (errorCount > 2) return "CASCADE_FAILURE";
-        
-        if (rootCause.getImpactPercentage() > 60) return "SLOW_QUERY";
-        
-        long slowCount = records.stream().filter(r -> r.getDurationMs() != null && r.getDurationMs() > 3000).count();
-        if (slowCount > 2) return "RESOURCE_EXHAUSTION";
-        
-        return "ERROR".equals(rootCause.getRootCauseType()) ? "CONFIGURATION_ERROR" : "NETWORK_ISSUE";
+        if ("ERROR".equals(rootCause.getRootCauseType())) return "CONFIGURATION_ERROR";
+        if (!"SLOW".equals(rootCause.getRootCauseType())) return "UNKNOWN";
+        return countSlowSpans(records) > 2 ? "RESOURCE_EXHAUSTION" : "SLOW_QUERY";
+    }
+
+    private long countErrorSpans(List<TraceRecord> records) {
+        return records.stream().filter(record -> "ERROR".equals(record.getStatus())).count();
+    }
+
+    private long countSlowSpans(List<TraceRecord> records) {
+        return records.stream()
+                .filter(record -> record.getDurationMs() != null && record.getDurationMs() > 3000)
+                .count();
     }
     
     List<String> generateRemediationSteps(String rootCauseType) {
