@@ -31,6 +31,7 @@ class ScannerModuleView(
 
   private var cameraExecutor: ExecutorService? = null
   private var cameraProvider: ProcessCameraProvider? = null
+  private val barcodeScanner = BarcodeScanning.getClient()
   private var isScanning = false
   private lateinit var surfaceView: SurfaceView
 
@@ -114,9 +115,7 @@ class ScannerModuleView(
     val mediaImage = imageProxy.image
     if (mediaImage != null) {
       val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-      val scanner = BarcodeScanning.getClient()
-
-      scanner.process(image)
+      barcodeScanner.process(image)
         .addOnSuccessListener { barcodes ->
           for (barcode in barcodes) {
             if (barcode.valueType == Barcode.TYPE_URL || barcode.valueType == Barcode.TYPE_TEXT) {
@@ -156,5 +155,6 @@ class ScannerModuleView(
   override fun onDetachedFromWindow() {
     super.onDetachedFromWindow()
     stopCamera()
+    barcodeScanner.close()
   }
 }
