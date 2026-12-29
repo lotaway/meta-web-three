@@ -10,6 +10,13 @@ import org.springframework.test.context.TestPropertySource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import javax.crypto.Cipher;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
 @SpringBootTest
 @ContextConfiguration(classes = EncryptionServiceTest.TestConfig.class)
 @TestPropertySource(properties = {
@@ -82,10 +89,40 @@ public class EncryptionServiceTest {
     }
 
     @Test
-    public void testEncryptionConsistency() {
+    public void testEncryptionUsesUniqueNonce() {
         String plaintext = "TestConsistency";
         String encrypted1 = encryptionService.encrypt(plaintext);
         String encrypted2 = encryptionService.encrypt(plaintext);
-        assertEquals(encrypted1, encrypted2);
+        assertNotEquals(encrypted1, encrypted2);
+        assertEquals(plaintext, encryptionService.decrypt(encrypted1));
+        assertEquals(plaintext, encryptionService.decrypt(encrypted2));
+    }
+
+    @Test
+    public void testLegacyCiphertextRemainsReadable() throws Exception {
+        String plaintext = "Legacy Sensitive Data";
+        assertEquals(plaintext, encryptionService.decrypt(encryptLegacy(plaintext)));
+    }
+
+    @Test
+    public void testAuthenticatedCiphertextRejectsTampering() {
+        String encrypted = encryptionService.encrypt("Authenticated Data");
+        char replacement = encrypted.charAt(encrypted.length() - 1) == 'A' ? 'B' : 'A';
+        String tampered = encrypted.substring(0, encrypted.length() - 1) + replacement;
+        assertThrows(IllegalStateException.class, () -> encryptionService.decrypt(tampered));
+    }
+
+    private String encryptLegacy(String plaintext) throws Exception {
+        PBEKeySpec specification = new PBEKeySpec(
+                "test-encryption-password".toCharArray(),
+                "test-encryption-salt".getBytes(StandardCharsets.UTF_8),
+                65536,
+                256);
+        byte[] key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(specification).getEncoded();
+        specification.clearPassword();
+        Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"));
+        return Base64.getEncoder().encodeToString(cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8)));
     }
 }
