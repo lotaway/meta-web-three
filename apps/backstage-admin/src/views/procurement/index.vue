@@ -121,9 +121,18 @@ const handleAdd = () => {
 
 const validateProcurementForm = () => {
   const form = formData.value
-  if (!form.supplierCode.trim()) return ElMessage.warning(t('procurementMessages.supplierCodeRequired')), false
-  if (!Number.isSafeInteger(form.warehouseId) || !form.warehouseId || form.warehouseId <= 0) return ElMessage.warning(t('procurementMessages.validWarehouseId')), false
-  if (!form.purchaseType || !Number.isFinite(form.totalAmount) || form.totalAmount <= 0) return ElMessage.warning(t('procurementMessages.validAmountAndType')), false
+  if (!form.supplierCode.trim()) {
+    ElMessage.warning(t('procurementMessages.supplierCodeRequired'))
+    return false
+  }
+  if (!Number.isSafeInteger(form.warehouseId) || !form.warehouseId || form.warehouseId <= 0) {
+    ElMessage.warning(t('procurementMessages.validWarehouseId'))
+    return false
+  }
+  if (!form.purchaseType || !Number.isFinite(form.totalAmount) || form.totalAmount <= 0) {
+    ElMessage.warning(t('procurementMessages.validAmountAndType'))
+    return false
+  }
   return true
 }
 
@@ -184,13 +193,15 @@ const runProcurementAction = async (orderNo: string, action: () => Promise<unkno
 }
 
 const handleApprove = (row: ProcurementOrder) => {
-  if (!row.orderNo) return
-  return runProcurementAction(row.orderNo, () => confirmProcurementApproval(row.orderNo), t('procurementMessages.approveSuccess'), t('procurementMessages.approveFailed'))
+  const orderNo = row.orderNo
+  if (!orderNo) return
+  return runProcurementAction(orderNo, () => confirmProcurementApproval(orderNo), t('procurementMessages.approveSuccess'), t('procurementMessages.approveFailed'))
 }
 
 const handleReject = (row: ProcurementOrder) => {
-  if (!row.orderNo) return
-  return runProcurementAction(row.orderNo, () => promptProcurementRejection(row.orderNo), t('procurementMessages.rejectSuccess'), t('procurementMessages.rejectFailed'))
+  const orderNo = row.orderNo
+  if (!orderNo) return
+  return runProcurementAction(orderNo, () => promptProcurementRejection(orderNo), t('procurementMessages.rejectSuccess'), t('procurementMessages.rejectFailed'))
 }
 
 
