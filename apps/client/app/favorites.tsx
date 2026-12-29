@@ -92,8 +92,8 @@ function useFavoritesState() {
 
 type FavoritesState = ReturnType<typeof useFavoritesState>
 
-function useFavoritesLoader(authLoading: boolean, userId: number | null, state: FavoritesState, t: Translate) {
-  const loadFavorites = useCallback(async () => {
+function createFavoritesLoadAction(authLoading: boolean, userId: number | null, state: FavoritesState, t: Translate) {
+  return async () => {
     if (authLoading) return
     if (state.activeUserIdRef.current !== userId) {
       state.setFavorites([])
@@ -105,18 +105,17 @@ function useFavoritesLoader(authLoading: boolean, userId: number | null, state: 
       return
     }
     const requestId = ++state.requestIdRef.current
-    await loadFavoritesData(
-      state.setFavorites,
-      state.setLoading,
-      t,
-      () => requestId === state.requestIdRef.current
-    )
-  }, [authLoading, state.setFavorites, state.setLoading, state.requestIdRef, state.activeUserIdRef, t, userId])
+    await loadFavoritesData(state.setFavorites, state.setLoading, t, () => requestId === state.requestIdRef.current)
+  }
+}
+
+function useFavoritesLoader(authLoading: boolean, userId: number | null, state: FavoritesState, t: Translate) {
+  const loadFavorites = useCallback(createFavoritesLoadAction(authLoading, userId, state, t), [
+    authLoading, state.setFavorites, state.setLoading, state.requestIdRef, state.activeUserIdRef, t, userId
+  ])
   useFocusEffect(useCallback(() => {
     void loadFavorites()
-    return () => {
-      state.requestIdRef.current += 1
-    }
+    return () => { state.requestIdRef.current += 1 }
   }, [loadFavorites, state.requestIdRef]))
 }
 
@@ -192,32 +191,32 @@ function EmptyFavorites({ colors, t, handleGoShopping }: Pick<FavoritesControlle
   )
 }
 
-function ProductItem({ item, colors, t, handleProductPress, handleRemove }: Pick<FavoritesController, 'colors' | 't' | 'handleProductPress' | 'handleRemove'> & { item: ProductCollectionItem }) {
+type FavoriteProductItemProps = Pick<FavoritesController, 'colors' | 't' | 'handleProductPress' | 'handleRemove'> & { item: ProductCollectionItem }
+
+function FavoriteProductPressable({ item, colors, t, handleProductPress }: FavoriteProductItemProps) {
   return (
-    <View style={[styles.productCard, { backgroundColor: colors.card }]}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={t('favorites.open_product', { name: item.productName })}
-        style={styles.productPressable}
-        onPress={() => handleProductPress(item.productId)}
-      >
-        <Image
-          source={{ uri: item.productPic || 'https://via.placeholder.com/90' }}
-          style={styles.productImage}
-          accessible={false}
-        />
-        <View style={styles.productInfo}>
-          <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.productName}</Text>
-        </View>
-      </TouchableOpacity>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={t('favorites.remove_product', { name: item.productName })}
-        style={styles.removeBtn}
-        onPress={() => handleRemove(item.productId)}
-      >
-        <IconSymbol name="heart.fill" size={20} color="#FF3B30" />
-      </TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('favorites.open_product', { name: item.productName })} style={styles.productPressable} onPress={() => handleProductPress(item.productId)}>
+      <Image source={{ uri: item.productPic || 'https://via.placeholder.com/90' }} style={styles.productImage} accessible={false} />
+      <View style={styles.productInfo}>
+        <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.productName}</Text>
+      </View>
+    </TouchableOpacity>
+  )
+}
+
+function FavoriteProductRemoveButton({ item, t, handleRemove }: FavoriteProductItemProps) {
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('favorites.remove_product', { name: item.productName })} style={styles.removeBtn} onPress={() => handleRemove(item.productId)}>
+      <IconSymbol name="heart.fill" size={20} color="#FF3B30" />
+    </TouchableOpacity>
+  )
+}
+
+function ProductItem(props: FavoriteProductItemProps) {
+  return (
+    <View style={[styles.productCard, { backgroundColor: props.colors.card }]}>
+      <FavoriteProductPressable {...props} />
+      <FavoriteProductRemoveButton {...props} />
     </View>
   )
 }
