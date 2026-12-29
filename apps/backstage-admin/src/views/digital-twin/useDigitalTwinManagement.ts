@@ -149,28 +149,41 @@ const createAlert = async () => {
     if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
   } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.createAlertFailed')) }
 }
+const promptRequiredValue = async (message: string, title: string) => {
+  const { value } = await ElMessageBox.prompt(message, title)
+  return value.trim()
+}
+
 const ackAlert = async (id: number) => {
   try {
-    await ElMessageBox.prompt(t('digitalTwinMessages.enterName'), t('digitalTwinMessages.acknowledgeTitle')).then(async ({ value }) => {
-      if (!value) return
-      await acknowledgeAlertAPI(id, value)
-      ElMessage.success(t('message.operationSuccess'))
-      if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
-    })
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
+    const acknowledgedBy = await promptRequiredValue(t('digitalTwinMessages.enterName'), t('digitalTwinMessages.acknowledgeTitle'))
+    if (!acknowledgedBy) return
+    await acknowledgeAlertAPI(id, acknowledgedBy)
+    ElMessage.success(t('message.operationSuccess'))
+    if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to acknowledge digital twin alert:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
+
 const resolveAlert = async (id: number) => {
   try {
-    await ElMessageBox.prompt(t('digitalTwinMessages.enterSolution'), t('digitalTwinMessages.resolveTitle')).then(async ({ value: solution }) => {
-      if (!solution) return
-      await ElMessageBox.prompt(t('digitalTwinMessages.enterResolverName'), t('digitalTwinMessages.resolveTitle')).then(async ({ value: resolvedBy }) => {
-        if (!resolvedBy) return
-        await resolveAlertAPI(id, solution, resolvedBy)
-        ElMessage.success(t('message.operationSuccess'))
-        if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
-      })
-    })
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
+    const solution = await promptRequiredValue(t('digitalTwinMessages.enterSolution'), t('digitalTwinMessages.resolveTitle'))
+    if (!solution) return
+    const resolvedBy = await promptRequiredValue(t('digitalTwinMessages.enterResolverName'), t('digitalTwinMessages.resolveTitle'))
+    if (!resolvedBy) return
+    await resolveAlertAPI(id, solution, resolvedBy)
+    ElMessage.success(t('message.operationSuccess'))
+    if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to resolve digital twin alert:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
 }
 
 const rules = ref<AlertRule[]>([])
