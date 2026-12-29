@@ -208,7 +208,11 @@ const handleDialogConfirm = async () => {
   }
 }
 
-const handleSelectSession = (index: number, row: SmsFlashPromotion) => {
+const handleSelectSession = (_index: number, row: SmsFlashPromotion) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.warning(t('message.operationFailed'))
+    return
+  }
   router.push({ path: '/sms/selectSession', query: { flashPromotionId: row.id } })
 }
 
@@ -308,7 +312,7 @@ const formatActiveStatus = (row: SmsFlashPromotion) => {
           </el-date-picker>
         </el-form-item>
         <el-form-item  :label="t('promotion.endTime')">
-          <el-date-picker v-model="flashPromotion.endDate" type="date" placeholder="请选择时间">
+          <el-date-picker v-model="flashPromotion.endDate" type="date" :placeholder="t('promotion.selectTime')">
           </el-date-picker>
         </el-form-item>
         <el-form-item  :label="t('promotion.onOff')">
@@ -328,4 +332,3 @@ const formatActiveStatus = (row: SmsFlashPromotion) => {
   </div>
 </template>
 
-<style></style>
