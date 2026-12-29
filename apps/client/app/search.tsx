@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   FlatList,
   Image,
-  ActivityIndicator,
   Keyboard,
   Alert,
 } from 'react-native'
@@ -18,6 +17,7 @@ import { useFocusEffect } from '@react-navigation/native'
 import * as ImagePicker from 'expo-image-picker'
 import { Colors } from '@/constants/Colors'
 import { styles } from './search.styles'
+import { EmptyState, LoadingState, ProductCard, SearchErrorBanner, type SearchError } from './search.components'
 import { HOT_SEARCHES } from '@/constants/search'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
@@ -49,7 +49,6 @@ type ProductDTOWithId = WithRequiredId<ProductDTO>
 type SetSearchResults = React.Dispatch<React.SetStateAction<ProductDTOWithId[]>>
 type SetAiMatches = React.Dispatch<React.SetStateAction<AiProductMatch[]>>
 type SetCorrection = React.Dispatch<React.SetStateAction<TextCorrection | null>>
-type SearchError = 'keyword' | 'image' | null
 type ProductSearchResult = PromiseSettledResult<Awaited<ReturnType<typeof productApi.listProducts>>>
 type AiSearchResult = PromiseSettledResult<Awaited<ReturnType<typeof aiShoppingApi.search>>>
 
@@ -441,69 +440,22 @@ function SearchStartContent(props: SearchViewProps) {
   )
 }
 
-function ProductCard({ item, colors, handleProductPress }: SearchViewProps & { item: ProductDTOWithId }) {
-  return (
-    <TouchableOpacity style={[styles.productCard, { backgroundColor: colors.card }]} onPress={() => handleProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
-      <Image accessible={false} source={{ uri: item.imageUrl || '' }} style={styles.productImage} />
-      <View style={styles.productInfo}>
-        <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
-          {item.name}
-        </Text>
-        <Text style={[styles.productPrice, { color: colors.primary }]}>
-          ¥{item.price}
-        </Text>
-        {item.marketPrice && Number(item.marketPrice) > Number(item.price || 0) && (
-          <Text style={[styles.productOriginalPrice, { color: colors.textSecondary }]}>
-            ¥{item.marketPrice}
-          </Text>
-        )}
-      </View>
-    </TouchableOpacity>
-  )
-}
-
-function LoadingState({ isImageSearching, colors, t }: SearchViewProps) {
-  return (
-    <View style={styles.loadingContainer}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-        {isImageSearching ? t('search.ai_image_searching') : t('search.loading')}
-      </Text>
-    </View>
-  )
-}
-
-function SearchErrorBanner({ searchError, searchResults, aiMatches, colors, t }: SearchViewProps) {
-  if (!searchError || (searchResults.length === 0 && aiMatches.length === 0)) return null
-  const message = searchError === 'keyword' ? t('search.failed') : t('search.image_search_failed')
-  return <Text style={[styles.errorText, { color: colors.textSecondary }]}>{message}</Text>
-}
-
-function EmptyState({ colors, t, searchError }: SearchViewProps) {
-  return (
-    <View style={styles.emptyContainer}>
-      <IconSymbol name="magnifyingglass" size={60} color={colors.textSecondary} />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t(searchError === 'keyword' ? 'search.failed' : searchError === 'image' ? 'search.image_search_failed' : 'search.no_results')}</Text>
-    </View>
-  )
-}
-
 function SearchResultsView(props: SearchViewProps) {
   const { colors, isSearching, isImageSearching, searchResults, aiMatches } = props
-  if (isSearching || isImageSearching) return <LoadingState {...props} />
+  if (isSearching || isImageSearching) return <LoadingState isImageSearching={props.isImageSearching} colors={props.colors} t={props.t} />
   return (
     <FlatList
       data={searchResults} keyExtractor={(item) => String(item.id)}
       numColumns={2} columnWrapperStyle={styles.row} contentContainerStyle={styles.listContent}
       ListHeaderComponent={
         <>
-          <SearchErrorBanner {...props} />
+          <SearchErrorBanner searchError={props.searchError} hasResults={props.searchResults.length > 0 || props.aiMatches.length > 0} colors={props.colors} t={props.t} />
           <CorrectionBanner {...props} />
           <AiMatchesSection {...props} />
         </>
       }
-      ListEmptyComponent={aiMatches.length > 0 ? null : <EmptyState {...props} />}
-      renderItem={({ item }) => <ProductCard {...props} item={item} />}
+      ListEmptyComponent={aiMatches.length > 0 ? null : <EmptyState colors={props.colors} t={props.t} searchError={props.searchError} />}
+      renderItem={({ item }) => <ProductCard item={item} colors={props.colors} t={props.t} handleProductPress={props.handleProductPress} />}
     />
   )
 }
