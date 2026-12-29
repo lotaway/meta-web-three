@@ -1,4 +1,4 @@
-import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -18,7 +18,7 @@ import {
 import { DEFAULT_PAGE_SIZE } from '@/constants'
 
 type Translate = ReturnType<typeof useI18n>['t']
-type Disposed = ReturnType<typeof ref<boolean>>
+type Disposed = Ref<boolean>
 
 function createUserManagementState() {
   return {
