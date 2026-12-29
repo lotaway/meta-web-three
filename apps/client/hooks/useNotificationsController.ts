@@ -48,11 +48,12 @@ export const useNotificationsController = () => {
 
     try {
       const response = await notificationApi.listNotifications({
-        xUserId: userId,
+        xUserId: requestUserId,
         type: selectedType ?? undefined
       })
+      if (!Array.isArray(response.data)) throw new TypeError('Invalid notification list response')
       if (requestId === notificationRequestId.current && currentUserId.current === requestUserId) {
-        setNotifications(Array.isArray(response.data) ? response.data as NotificationItem[] : [])
+        setNotifications(response.data as NotificationItem[])
       }
     } catch (error: unknown) {
       if (requestId === notificationRequestId.current && currentUserId.current === requestUserId) {
