@@ -127,7 +127,7 @@ const {
               <el-progress :percentage="Math.round(count / Math.max(...Object.values(statistics.algorithmDistribution)) * 100)" :stroke-width="16" />
               <span class="dist-count">{{ count }}</span>
             </div>
-            <div v-if="Object.keys(statistics.algorithmDistribution).length === 0" class="empty-hint">No data</div>
+            <div v-if="Object.keys(statistics.algorithmDistribution).length === 0" class="empty-hint">{{ t('recommendation.noData') }}</div>
           </div>
         </el-card>
       </el-col>
@@ -135,19 +135,19 @@ const {
 
     <el-card class="section-card">
       <el-tabs v-model="activeTab">
-        <el-tab-pane label="{{ t('recommendation.ruleManagement') }}" name="rules">
+        <el-tab-pane :label="t('recommendation.ruleManagement')" name="rules">
 
           <el-form :inline="true" :model="query" class="search-form">
-            <el-form-item label="{{ t('recommendation.ruleName') }}">
-              <el-input v-model="query.ruleName" placeholder="{{ t('recommendation.ruleNamePlaceholder') }}" clearable />
+            <el-form-item :label="t('recommendation.ruleName')">
+              <el-input v-model="query.ruleName" :placeholder="t('recommendation.ruleNamePlaceholder')" clearable />
             </el-form-item>
-            <el-form-item label="Scene">
-              <el-select v-model="query.scene" placeholder="{{ t('recommendation.selectScene') }}" clearable>
+            <el-form-item :label="t('recommendation.scene')">
+              <el-select v-model="query.scene" :placeholder="t('recommendation.selectScene')" clearable>
                 <el-option v-for="item in sceneOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
-            <el-form-item label="Status">
-              <el-select v-model="query.status" placeholder="{{ t('recommendation.selectStatus') }}" clearable>
+            <el-form-item :label="t('recommendation.status')">
+              <el-select v-model="query.status" :placeholder="t('recommendation.selectStatus')" clearable>
                 <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -159,28 +159,28 @@ const {
           </el-form>
 
           <el-table :data="ruleList" v-loading="loading" stripe>
-            <el-table-column prop="id" label="ID" width="60" />
-            <el-table-column prop="ruleName" label="Rule Name" width="150" />
-            <el-table-column prop="scene" label="Scene" width="120" />
-            <el-table-column prop="type" label="{{ t('recommendation.type') }}" width="120">
+            <el-table-column prop="id" :label="t('common.id')" width="60" />
+            <el-table-column prop="ruleName" :label="t('recommendation.ruleName')" width="150" />
+            <el-table-column prop="scene" :label="t('recommendation.scene')" width="120" />
+            <el-table-column prop="type" :label="t('recommendation.type')" width="120">
               <template #default="{ row }">
                 <el-tag :type="getTypeTagType(row.type as string)">
                   {{ row.type }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="status" label="Status" width="100">
+            <el-table-column prop="status" :label="t('recommendation.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="getStatusTagType(row.status as string)">
                   {{ row.status }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="priority" label="{{ t('recommendation.priority') }}" width="70" />
-            <el-table-column prop="maxItems" label="{{ t('recommendation.maxItems') }}" width="80" />
-            <el-table-column prop="boostFactor" label="{{ t('recommendation.boostFactor') }}" width="90" />
-            <el-table-column prop="conditions" label="{{ t('recommendation.conditions') }}" min-width="140" show-overflow-tooltip />
-            <el-table-column label="{{ t('recommendation.actions') }}" width="180" fixed="right">
+            <el-table-column prop="priority" :label="t('recommendation.priority')" width="70" />
+            <el-table-column prop="maxItems" :label="t('recommendation.maxItems')" width="80" />
+            <el-table-column prop="boostFactor" :label="t('recommendation.boostFactor')" width="90" />
+            <el-table-column prop="conditions" :label="t('recommendation.conditions')" min-width="140" show-overflow-tooltip />
+            <el-table-column :label="t('recommendation.actions')" width="180" fixed="right">
               <template #default="{ row }">
                 <el-button link type="primary" size="small" @click="handleEdit(row as RecommendationRule)">{{ t('common.edit') }}</el-button>
                 <el-button v-if="row.status === 'DRAFT' || row.status === 'PAUSED'" link type="success" size="small" @click="handleActivate(row as RecommendationRule)">
@@ -211,33 +211,33 @@ const {
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form ref="ruleFormRef" :model="ruleForm" label-width="120px">
-        <el-form-item label="Rule Name" required>
-          <el-input v-model="ruleForm.ruleName" placeholder="{{ t('recommendation.enterRuleName') }}" />
+        <el-form-item :label="t('recommendation.ruleName')" required>
+          <el-input v-model="ruleForm.ruleName" :placeholder="t('recommendation.enterRuleName')" />
         </el-form-item>
-        <el-form-item label="Scene" required>
-          <el-select v-model="ruleForm.scene" placeholder="Select scene">
+        <el-form-item :label="t('recommendation.scene')" required>
+          <el-select v-model="ruleForm.scene" :placeholder="t('recommendation.selectScene')">
             <el-option v-for="item in sceneOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Type" required>
-          <el-select v-model="ruleForm.type" placeholder="{{ t('recommendation.selectType') }}">
+        <el-form-item :label="t('recommendation.type')" required>
+          <el-select v-model="ruleForm.type" :placeholder="t('recommendation.selectType')">
             <el-option v-for="item in ruleTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Priority">
+        <el-form-item :label="t('recommendation.priority')">
           <el-input-number v-model="ruleForm.priority" :min="0" :max="100" />
         </el-form-item>
-        <el-form-item label="Max Items">
+        <el-form-item :label="t('recommendation.maxItems')">
           <el-input-number v-model="ruleForm.maxItems" :min="1" :max="100" />
         </el-form-item>
-        <el-form-item label="Boost Factor">
+        <el-form-item :label="t('recommendation.boostFactor')">
           <el-input-number v-model="ruleForm.boostFactor" :min="0.1" :max="10" :step="0.1" :precision="1" />
         </el-form-item>
-        <el-form-item label="Conditions">
-          <el-input v-model="ruleForm.conditions" type="textarea" :rows="3" placeholder="{{ t('recommendation.enterConditions') }}" />
+        <el-form-item :label="t('recommendation.conditions')">
+          <el-input v-model="ruleForm.conditions" type="textarea" :rows="3" :placeholder="t('recommendation.enterConditions')" />
         </el-form-item>
-        <el-form-item label="{{ t('recommendation.exclusions') }}">
-          <el-input v-model="ruleForm.exclusions" type="textarea" :rows="3" placeholder="{{ t('recommendation.enterExclusions') }}" />
+        <el-form-item :label="t('recommendation.exclusions')">
+          <el-input v-model="ruleForm.exclusions" type="textarea" :rows="3" :placeholder="t('recommendation.enterExclusions')" />
         </el-form-item>
       </el-form>
       <template #footer>
