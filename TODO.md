@@ -796,6 +796,8 @@
 - 已重构（common/code principles）：`DistributedTraceService` 拆分 span、统计、拓扑与根因分析职责，并将统计状态同步化；文件缩至 438 行、方法均不超过 20 行。`LogQueryService` 拆分数据库初始化、迭代、过滤与统计流程，文件缩至 172 行、方法均不超过 20 行；损坏日志记录现在显式报错，不再静默跳过。`ServiceGovernanceAspect`、`AlertAspect`、`PerformanceMetricsAspect` 的主流程均拆短。未执行编译或测试。
 - 已重构（common/ai-test）：`AiTestService` 从 594 行收敛至 132 行，场景工厂、诊断建议、优化建议和 Markdown 格式化分别拆分为 `AiTestScenarioFactory`、`AiDiagnosisAdvisor`、`AiOptimizationAdvisor`、`TestFlowMarkdownFormatter`；相关生产方法均控制在 20 行以内。性能历史更新增加同步保护。AI test 自动配置不再无意义地依赖 metrics/alert，仅要求 trace 服务；同步更新自动配置测试和能力文档。未执行编译或测试，留待最终验证。
 - 已重构（common/code principles）：`RequirePermissionAspect` 拆分为权限注解解析、checker 检查、token 黑名单和授权验证；`ServiceGovernanceController` 拆分健康汇总与断路器映射；`ServiceGovernanceHealthIndicator` 拆分状态汇总并移除逐实例 debug 日志；`EncryptionAspect` 合并重复的加/解密字段遍历；MinIO 下载拆分对象读取和流读取。上述生产方法均控制在 20 行以内，并移除相关解释性注释。
+- 已加固（common/encryption）：新加密改用带随机 IV 和认证标签的 AES-GCM，密文带 `gcm:v1:` 版本前缀；解密保留旧 AES-ECB 格式兼容读取，避免现有数据库密文失效；PBKDF2 初始化拆分并清理密码字符数组。新增随机 nonce、旧密文兼容和篡改检测测试，未执行测试。
+
 - 已修复（common/cache）：`DistributedCacheService` 改为构造器注入，Redis 读写/清理/存在性检查失败均保留 cause 并抛出明确异常，不再吞掉故障；L2 操作成功后才更新/清理 L1，避免 Redis 失败时先改变本地缓存；有 TTL 的写入会先驱逐 L1，读取 Redis 时也只缓存剩余 TTL 大于本地 5 分钟过期时间的值，避免 L1 返回已过期数据。Redis 自动配置将可选 Caffeine 依赖隔离到独立条件配置，避免无 Caffeine 的 Redis 服务加载可选类型。未执行编译或测试，留待最终验证。
 - 已重构（common/legacy audit）：`AuditLogService` 拆分请求上下文填充与查询条件构建，移除输出完整审计对象的 debug 日志，持久化失败抛出带 cause 的明确异常。
 - 已修复（common/RocksDB appender）：启动流程拆分数据库打开、目录校验、序号恢复和事件写入；序号损坏不再静默重置，改为启动失败；RocksDB 打开/写入失败保留异常，路径与数据库句柄通过单一共享状态发布，避免两个独立 volatile 字段不一致；统一 UTF-8 编码。未执行编译或测试，留待最终验证。
