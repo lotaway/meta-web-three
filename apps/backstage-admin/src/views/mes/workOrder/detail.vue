@@ -265,27 +265,36 @@ const loadChildOrders = async (workOrderId: number, isCurrent: () => boolean) =>
   if (isCurrent()) childOrders.value = childResponse.data || []
 }
 
-const loadData = async () => {
+const getRouteWorkOrderId = () => {
   const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
-  const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
-  if (!Number.isSafeInteger(id) || id <= 0) {
-    handleBack()
-    return
-  }
+  return typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
+}
+
+const applyWorkOrderDetail = async (
+  data: Awaited<ReturnType<typeof getWorkOrderByIdAPI>>['data'],
+  isCurrent: () => boolean
+) => {
+  workOrder.value = data || null
+  childOrders.value = []
+  if (workOrder.value?.id) await loadChildOrders(workOrder.value.id, isCurrent)
+}
+
+const reportWorkOrderLoadFailure = (error: unknown) => {
+  console.error('Failed to load work order detail:', error)
+  ElMessage.error(t('mes.workOrder.loadFailed'))
+}
+
+const loadData = async () => {
+  const id = getRouteWorkOrderId()
+  if (!Number.isSafeInteger(id) || id <= 0) return handleBack()
   const requestId = ++loadRequestId
   const isCurrent = () => !disposed && requestId === loadRequestId
   loading.value = true
   try {
     const response = await getWorkOrderByIdAPI(id)
-    if (!isCurrent()) return
-    workOrder.value = response.data || null
-    childOrders.value = []
-    if (workOrder.value?.id) await loadChildOrders(workOrder.value.id, isCurrent)
+    if (isCurrent()) await applyWorkOrderDetail(response.data, isCurrent)
   } catch (error: unknown) {
-    if (isCurrent()) {
-      console.error('Failed to load work order detail:', error)
-      ElMessage.error(t('mes.workOrder.loadFailed'))
-    }
+    if (isCurrent()) reportWorkOrderLoadFailure(error)
   } finally {
     if (isCurrent()) loading.value = false
   }
