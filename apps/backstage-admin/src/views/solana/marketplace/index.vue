@@ -73,7 +73,7 @@ async function handleCreate() {
     listings.value.unshift(res.data)
     createDialogVisible.value = false
     resetForm()
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to create Solana marketplace listing:', error)
     ElMessage.error(t('message.operationFailed'))
@@ -100,7 +100,7 @@ async function handleBuy() {
       if (idx >= 0) listings.value[idx] = res.data
     }
     buyDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to buy Solana marketplace listing:', error)
     ElMessage.error(t('message.operationFailed'))
@@ -123,7 +123,7 @@ async function handleDelist(listing: Listing) {
   try {
     await delistListingAPI(listing.listingAddress, listing.seller)
     listings.value = listings.value.filter(item => item.listingAddress !== listing.listingAddress)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to cancel Solana marketplace listing:', error)
     ElMessage.error(t('message.operationFailed'))
