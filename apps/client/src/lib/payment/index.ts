@@ -132,7 +132,7 @@ async function wechatPay(
 
 async function alipayPay(
   orderString: string
-): Promise<PaySuccessResult | PayCancelResult | PayFailResult> {
+): Promise<PayResult> {
   try {
     if (!ALIPAY_APP_ID) return payFail('alipay', 'APP_ID_MISSING', 'Alipay App ID is not configured')
     AlipayModule.init(ALIPAY_APP_ID)
