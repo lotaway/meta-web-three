@@ -203,25 +203,25 @@ const formatDateTime = (time: string) => {
 </template>
 
 <style>@media (max-width: 768px) {
-  :deep(.responsive-dialog .el-form-item) {
+  .responsive-dialog .el-form-item) {
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
 
-  :deep(.responsive-dialog .el-form-item__label) {
+  .responsive-dialog .el-form-item__label) {
     width: 100% !important;
     text-align: left;
   }
 
-  :deep(.responsive-dialog .el-form-item__content) {
+  .responsive-dialog .el-form-item__content) {
     width: 100%;
     margin-left: 0 !important;
   }
 
-  :deep(.responsive-dialog .el-input),
-  :deep(.responsive-dialog .el-select),
-  :deep(.responsive-dialog .el-input-number) {
+  .responsive-dialog .el-input),
+  .responsive-dialog .el-select),
+  .responsive-dialog .el-input-number) {
     max-width: 100%;
   }
 }
