@@ -43,7 +43,7 @@ function parseCategoryId(id: RouteId): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null
 }
 
-function mapCategoryItems(items: CategoryVM[]) {
+function mapCategoryItems(items: NonNullable<Awaited<ReturnType<typeof categoryApi.viewChildren>>['data']>) {
   return withRequiredIds(items).map(item => ({
     id: item.id,
     name: item.name ?? '',
@@ -243,7 +243,7 @@ function useCategoryDataLoader(state: CategoryState, t: Translate) {
 function useProductListLoader(state: CategoryState, t: Translate) {
   const stateRef = useRef(state)
   stateRef.current = state
-  const loadProducts = useCallback((isRefresh = false) => loadProductList(isRefresh, createLoadProductDeps(stateRef.current, t)), [t])
+  const loadProducts = useCallback((isRefresh = false) => loadProductList(isRefresh, createLoadProductDeps(stateRef.current, t)), [state.selectedCateId, state.sortType, t])
   useEffect(() => {
     void loadProducts(true)
     return () => {
