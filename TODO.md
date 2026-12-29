@@ -800,6 +800,8 @@
 
 - 已修复（common/cache）：`DistributedCacheService` 改为构造器注入，Redis 读写/清理/存在性检查失败均保留 cause 并抛出明确异常，不再吞掉故障；L2 操作成功后才更新/清理 L1，避免 Redis 失败时先改变本地缓存；有 TTL 的写入会先驱逐 L1，读取 Redis 时也只缓存剩余 TTL 大于本地 5 分钟过期时间的值，避免 L1 返回已过期数据。Redis 自动配置将可选 Caffeine 依赖隔离到独立条件配置，避免无 Caffeine 的 Redis 服务加载可选类型。未执行编译或测试，留待最终验证。
 - 已重构（common/legacy audit）：`AuditLogService` 拆分请求上下文填充与查询条件构建，移除输出完整审计对象的 debug 日志，持久化失败抛出带 cause 的明确异常。
+- 已重构（common/config and legacy audit）：`LocalConfig.initialize` 拆分本地配置定位、YAML 解析与 PropertySource 注册，移除逐个输出 PropertySource 的噪声日志；`AuditLogQueryCondition.matches` 拆分身份、操作、时间和请求字段匹配，并将缺失操作时间视为不匹配而不是抛出空指针。未执行测试。
+
 - 已修复（common/RocksDB appender）：启动流程拆分数据库打开、目录校验、序号恢复和事件写入；序号损坏不再静默重置，改为启动失败；RocksDB 打开/写入失败保留异常，路径与数据库句柄通过单一共享状态发布，避免两个独立 volatile 字段不一致；统一 UTF-8 编码。未执行编译或测试，留待最终验证。
 
 
