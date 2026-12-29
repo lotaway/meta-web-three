@@ -13,6 +13,7 @@ import com.metawebthree.common.services.QuartzManager;
 import com.metawebthree.common.utils.RocketMQ.MQConsumer;
 import com.metawebthree.common.utils.RocketMQ.MQProducer;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import org.elasticsearch.client.RestClient;
 import io.minio.MinioClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
