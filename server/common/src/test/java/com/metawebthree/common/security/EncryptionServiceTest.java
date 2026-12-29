@@ -20,8 +20,8 @@ import java.util.Base64;
 @SpringBootTest
 @ContextConfiguration(classes = EncryptionServiceTest.TestConfig.class)
 @TestPropertySource(properties = {
-    "security.encryption.password=test-encryption-password",
-    "security.encryption.salt=test-encryption-salt"
+    "security.encryption.password=test-encryption-password-with-at-least-32-bytes",
+    "security.encryption.salt=test-encryption-salt-2026"
 })
 public class EncryptionServiceTest {
 
@@ -124,8 +124,8 @@ public class EncryptionServiceTest {
 
     private String encryptLegacy(String plaintext) throws Exception {
         PBEKeySpec specification = new PBEKeySpec(
-                "test-encryption-password".toCharArray(),
-                "test-encryption-salt".getBytes(StandardCharsets.UTF_8),
+                "test-encryption-password-with-at-least-32-bytes".toCharArray(),
+                "test-encryption-salt-2026".getBytes(StandardCharsets.UTF_8),
                 65536,
                 256);
         byte[] key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
