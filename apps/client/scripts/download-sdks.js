@@ -272,45 +272,54 @@ async function downloadDirectSDK(key, config, fileExtension, findFn) {
     installCachedSDK(key, config, cachePath, findFn)
 }
 
-async function main() {
+function logHeader() {
     console.log('========================================')
     console.log('  Mobile SDK Auto Download Tool')
     console.log('========================================')
+}
 
-    const args = process.argv.slice(2)
+function selectPlatforms(args) {
     const platforms = []
+    if (args.includes('--ios')) platforms.push('ios')
+    if (args.includes('--android')) platforms.push('android')
+    return platforms.length > 0 ? platforms : ['ios', 'android']
+}
 
-    if (args.includes('--ios')) {
-        platforms.push('ios')
-    }
-    if (args.includes('--android')) {
-        platforms.push('android')
-    }
-    if (platforms.length === 0) {
-        platforms.push('ios', 'android')
-    }
+async function downloadSDK(platform, key) {
+    const config = SDK_CONFIG[platform][key]
+    if (platform === 'ios') return downloadIOSSDK(key, config)
+    return downloadAndroidSDK(key, config)
+}
 
-    for (const platform of platforms) {
-        console.log(`\n=== ${platform.toUpperCase()} Platform ===`)
-        const sdkKeys = Object.keys(SDK_CONFIG[platform])
-        for (const key of sdkKeys) {
-            if (platform === 'ios') {
-                await downloadIOSSDK(key, SDK_CONFIG.ios[key])
-            } else {
-                await downloadAndroidSDK(key, SDK_CONFIG.android[key])
-            }
-        }
+async function downloadPlatform(platform) {
+    console.log(`\n=== ${platform.toUpperCase()} Platform ===`)
+    for (const key of Object.keys(SDK_CONFIG[platform])) {
+        await downloadSDK(platform, key)
     }
+}
 
+function logFooter() {
     console.log('\n========================================')
     console.log('  All Done!')
     console.log('========================================')
+}
+
+function logNextSteps() {
     console.log('\nNext Steps:')
     console.log('  iOS: cd ios && pod install && cd ..')
     console.log('  Android: cd android && ./gradlew clean build')
 }
 
-main().catch((err) => {
-    console.error('\n❌ Error:', err.message)
-    process.exit(1)
+async function main() {
+    logHeader()
+    for (const platform of selectPlatforms(process.argv.slice(2))) {
+        await downloadPlatform(platform)
+    }
+    logFooter()
+    logNextSteps()
+}
+
+main().catch(error => {
+    console.error('\n❌ Error:', error.message)
+    process.exitCode = 1
 })
