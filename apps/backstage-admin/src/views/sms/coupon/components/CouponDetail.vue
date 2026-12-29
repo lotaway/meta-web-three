@@ -6,7 +6,6 @@ import { getProductListAPI } from '@/apis/product'
 import { getProductCategoryListWithChildrenAPI } from '@/apis/productCate'
 import { useRoute, useRouter } from 'vue-router'
 import type { CouponProductCateRelationVo, CouponSelectProductOptionVo, SmsCouponExt } from '@/types/coupon'
-import { couponPlatforms, couponTypes } from '@/utils/constant'
 import type { ElCascaderDataVo } from '@/types/common'
 import { useI18n } from 'vue-i18n'
 
@@ -32,6 +31,19 @@ const defaultCoupon: SmsCouponExt = {
   productRelationList: [],
   productCategoryRelationList: []
 }
+
+const couponTypeOptions = computed(() => [
+  { label: t('promotion.couponType0'), value: 0 },
+  { label: t('promotion.couponType1'), value: 1 },
+  { label: t('promotion.couponType2'), value: 2 },
+  { label: t('promotion.couponType3'), value: 3 }
+])
+
+const couponPlatformOptions = computed(() => [
+  { label: t('promotion.platformAll'), value: 0 },
+  { label: t('promotion.platformMobile'), value: 1 },
+  { label: t('promotion.platformPC'), value: 2 }
+])
 const coupon = ref<SmsCouponExt>({ ...defaultCoupon })
 const couponId = computed(() => {
   const value = route.query.id
@@ -275,7 +287,7 @@ const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null 
     <el-form :model="coupon" :rules="rules" ref="couponFrom" label-width="150px">
       <el-form-item :label="t('promotion.couponType')">
         <el-select v-model="coupon.type">
-          <el-option v-for="type in couponTypes" :key="type.value" :label="type.label" :value="type.value">
+          <el-option v-for="type in couponTypeOptions" :key="type.value" :label="type.label" :value="type.value">
           </el-option>
         </el-select>
       </el-form-item>
@@ -284,7 +296,7 @@ const getProductCateByIds = (ids: number[]): CouponProductCateRelationVo | null 
       </el-form-item>
       <el-form-item :label="t('promotion.platform')">
         <el-select v-model="coupon.platform">
-          <el-option v-for="item in couponPlatforms" :key="item.value" :label="item.label" :value="item.value">
+          <el-option v-for="item in couponPlatformOptions" :key="item.value" :label="item.label" :value="item.value">
           </el-option>
         </el-select>
       </el-form-item>
