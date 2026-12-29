@@ -67,7 +67,7 @@ public class AiTestService {
         result.setRootCauseType(rootCauseType);
         setRootCauseSummary(result, rootCause);
         result.setEvidenceChain(diagnosisAdvisor.buildEvidenceChain(records, bottleneck));
-        result.setRemediationSteps(diagnosisAdvisor.generateRemediationSteps(rootCauseType, rootCause));
+        result.setRemediationSteps(diagnosisAdvisor.generateRemediationSteps(rootCauseType));
         result.setSimilarHistoricalIncidents(diagnosisAdvisor.findSimilarIncidents(performanceHistory.values()));
         result.setConfidenceScore(diagnosisAdvisor.calculateConfidenceScore(records, rootCause));
     }
