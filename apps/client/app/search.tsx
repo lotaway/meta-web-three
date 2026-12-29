@@ -168,6 +168,7 @@ async function runKeywordSearchFlow(keywordInput: string | undefined, state: Sea
 
 function prepareImageSearch(state: SearchState) {
   state.setIsSearching(false)
+  state.setSearchError(null)
   Keyboard.dismiss()
   state.setHasSearched(true)
   state.setIsImageSearching(true)
@@ -177,23 +178,29 @@ function prepareImageSearch(state: SearchState) {
 }
 
 async function runImageSearchFlow(state: SearchState, t: Translate) {
+  const requestId = ++state.searchRequestIdRef.current
+  state.setIsSearching(false)
+  state.setIsImageSearching(false)
   try {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
     if (!permission.granted) {
-      Alert.alert(t('common.error'), t('search.image_permission_denied'))
+      if (requestId === state.searchRequestIdRef.current) {
+        Alert.alert(t('common.error'), t('search.image_permission_denied'))
+      }
       return
     }
+    if (requestId !== state.searchRequestIdRef.current) return
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.7,
     })
-    if (result.canceled || !result.assets?.[0]) return
-    const requestId = ++state.searchRequestIdRef.current
+    if (requestId !== state.searchRequestIdRef.current || result.canceled || !result.assets?.[0]) return
     prepareImageSearch(state)
     await runImageSearch(result.assets[0].uri, state, requestId)
   } catch (error: unknown) {
+    if (requestId !== state.searchRequestIdRef.current) return
     console.error('Unable to start image search:', error)
     Alert.alert(t('common.error'), t('search.image_search_failed'))
   }
