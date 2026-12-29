@@ -27,8 +27,8 @@ let listRequestId = 0
 let dialogRequestId = 0
 const isCurrentListRequest = (requestId: number) => !disposed && requestId === listRequestId
 const applySubjectList = (data: Awaited<ReturnType<typeof getHomeRecommendSubjectListAPI>>['data']) => {
-  list.value = data.list ?? []
-  total.value = data.total ?? 0
+  list.value = data?.list ?? []
+  total.value = data?.total ?? 0
   multipleSelection.value = []
 }
 const reportSubjectListFailure = (error: unknown) => {
