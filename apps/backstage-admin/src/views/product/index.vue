@@ -54,18 +54,19 @@ const recommandStatusOptions = [
   { value: 1, label: 'product.recommended' }
 ]
 
+const applyProductListResponse = (data: Awaited<ReturnType<typeof getProductListAPI>>['data']) => {
+  productList.value = data.list
+  selectedProducts.value = []
+  total.value = data.total
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
-  const params = { ...queryParams }
   loading.value = true
   try {
-    const res = await getProductListAPI(params)
-    if (!disposed && requestId === listRequestId) {
-      productList.value = res.data.list
-      selectedProducts.value = []
-      total.value = res.data.total
-    }
+    const response = await getProductListAPI({ ...queryParams })
+    if (!disposed && requestId === listRequestId) applyProductListResponse(response.data)
   } catch (error: unknown) {
     if (!disposed && requestId === listRequestId) {
       console.error('Failed to load products:', error)
@@ -123,29 +124,22 @@ const handleDelete = async (row: PmsProduct) => {
   }
 }
 
+const getSelectedProductIds = () => selectedProducts.value.flatMap(product =>
+  typeof product.id === 'number' && Number.isSafeInteger(product.id) && product.id > 0 ? [product.id] : []
+)
+
 const handleBatchDelete = async () => {
-  const selectedIds = selectedProducts.value.flatMap(product =>
-    typeof product.id === 'number' && Number.isSafeInteger(product.id) && product.id > 0 ? [product.id] : []
-  )
-  if (selectedIds.length === 0) {
-    ElMessage.warning(t('product.selectProducts'))
-    return
-  }
+  const selectedIds = getSelectedProductIds()
+  if (!selectedIds.length) return ElMessage.warning(t('product.selectProducts'))
   try {
-    await ElMessageBox.confirm(t('product.confirmBatchDelete'), t('common.warning'), {
-      type: 'warning'
-    })
-    await productUpdateDeleteStatusAPI({
-      ids: selectedIds.join(','),
-      deleteStatus: 1
-    })
+    await ElMessageBox.confirm(t('product.confirmBatchDelete'), t('common.warning'), { type: 'warning' })
+    await productUpdateDeleteStatusAPI({ ids: selectedIds.join(','), deleteStatus: 1 })
     ElMessage.success(t('common.deleteSuccess'))
-    getList()
+    await getList()
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to batch delete products:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to batch delete products:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
