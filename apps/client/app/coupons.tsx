@@ -180,7 +180,7 @@ function StatusTabs({ selectedTab, setSelectedTab, colors, t }: Pick<CouponViewP
 
 function CouponItemCard({ item, colors, t }: Pick<CouponViewProps, 'colors' | 't'> & { item: CouponItem }) {
   return (
-    <View style={[styles.couponItem, { borderColor: colors.border }]}>
+    <View style={[styles.couponItem, { borderColor: colors.border, backgroundColor: colors.card }]}>
       <View style={styles.couponLeft}>
         <Text style={[styles.couponAmount, { color: colors.primary }]}>¥{item.discountAmount}</Text>
         <Text style={[styles.couponCondition, { color: colors.textSecondary }]}>
@@ -285,8 +285,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     marginBottom: 12,
-    overflow: 'hidden',
-    backgroundColor: '#fff'
+    overflow: 'hidden'
   },
   couponLeft: {
     width: 100,
@@ -304,7 +303,7 @@ const styles = StyleSheet.create({
   },
   couponDivider: {
     width: 1,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: 'transparent',
     marginVertical: 8
   },
   couponRight: {
