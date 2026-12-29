@@ -248,7 +248,7 @@ const deleteReasonMethod = async (ids: number[]) => {
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="30%">
+    <el-dialog class="responsive-dialog" :title="dialogTitle" v-model="dialogVisible" width="min(640px, calc(100vw - 32px))">
       <el-form :model="returnReason" ref="reasonForm" label-width="150px">
         <el-form-item  :label="t('oms.returnReasonManagement.reasonType')">
           <el-input v-model="returnReason.name" class="input-width"></el-input>
@@ -273,5 +273,28 @@ const deleteReasonMethod = async (ids: number[]) => {
 <style scoped>
 .input-width {
   width: 80%
+}
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
 }
 </style>
