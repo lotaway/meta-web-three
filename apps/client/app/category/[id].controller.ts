@@ -18,8 +18,6 @@ type SetCateList = React.Dispatch<React.SetStateAction<CategoryVM[]>>
 type PageRef = React.MutableRefObject<number>
 export type ProductDTOWithId = WithRequiredId<ProductDTO>
 
-type AppColors = typeof Colors.light
-
 const SORT_PARAM_BY_TYPE: Record<SortType, number> = {
   comprehensive: 0,
   sales: 1,
@@ -35,6 +33,11 @@ export function getProductColumns(width: number) {
   if (width >= 900) return 4
   if (width >= 600) return 3
   return 2
+}
+
+export function getProductCardWidth(width: number) {
+  const columns = getProductColumns(width)
+  return (width - 24 - (columns - 1) * 12) / columns
 }
 
 function parseCategoryId(id: RouteId): number | null {
