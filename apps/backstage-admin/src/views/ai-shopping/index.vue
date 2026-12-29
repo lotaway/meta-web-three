@@ -134,6 +134,7 @@ const rebuildIndex = async (type: string) => {
 }
 
 type AiProviderType = 'embedding' | 'image' | 'llm'
+const providerTypes: AiProviderType[] = ['embedding', 'image', 'llm']
 const providerTesting = ref<AiProviderType | ''>('')
 const providerResults = ref<Partial<Record<AiProviderType, string>>>({})
 
@@ -311,11 +312,11 @@ onBeforeUnmount(() => {
           </template>
           <div class="provider-row">
             <el-button
-              v-for="providerType in ['embedding', 'image', 'llm']"
+              v-for="providerType in providerTypes"
               :key="providerType"
-               :loading="providerTesting === providerType"
+              :loading="providerTesting === providerType"
               :disabled="Boolean(providerTesting)"
-              @click="testProvider(providerType as AiProviderType)"
+              @click="testProvider(providerType)"
             >
               {{ providerType === 'embedding' ? t('aiShopping.testTextEmbedding') : providerType === 'image' ? t('aiShopping.testImageEmbedding') : t('aiShopping.testLlm') }}
             </el-button>
