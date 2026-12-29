@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "lint": "eslint . --fix --cache",
     "generate:api": "node tools/generate-api.cjs",
-    "generate:enum": "node tools/JEnumToTS.js"
+    "generate:enum": "node tools/JEnumToTS.js",
+    "quality:code": "node ../client/scripts/quality-code-gate.mjs"
   },
   "dependencies": {
     "@tinymce/tinymce-vue": "^6.3.0",
