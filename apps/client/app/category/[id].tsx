@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import type { CategoryVM } from '@/containers/category/CategoryContainer'
 import { styles } from '@/containers/category/category.styles'
-import { getProductColumns, useCategoryListController, type CategoryListController, type ProductDTOWithId, type SortType } from './[id].controller'
+import { getProductColumns, useCategoryListController, type CategoryListController, type ProductDTOWithId } from './[id].controller'
 
 type CategoryListViewProps = CategoryListController
 type AppColors = CategoryListController['colors']
@@ -36,7 +36,7 @@ function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListView
         </View>
       </View>
     </TouchableOpacity>
-  );
+  )
 }
 
 function SortOption({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
@@ -138,7 +138,7 @@ function LoadingView({ colors }: Pick<CategoryListViewProps, 'colors'>) {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ActivityIndicator size="large" color={colors.tint} />
     </SafeAreaView>
-  );
+  )
 }
 
 function CategoryListView(props: CategoryListViewProps) {
