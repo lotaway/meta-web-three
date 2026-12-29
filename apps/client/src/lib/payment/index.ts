@@ -127,9 +127,8 @@ async function alipayPay(
   orderString: string
 ): Promise<PaySuccessResult | PayCancelResult | PayFailResult> {
   try {
-    if (ALIPAY_APP_ID) {
-      AlipayModule.init(ALIPAY_APP_ID)
-    }
+    if (!ALIPAY_APP_ID) return payFail('alipay', 'APP_ID_MISSING', 'Alipay App ID is not configured')
+    AlipayModule.init(ALIPAY_APP_ID)
     const result = await AlipayModule.pay({ orderString })
     return { status: 'success', type: 'alipay', transactionId: result }
   } catch (error: unknown) {
