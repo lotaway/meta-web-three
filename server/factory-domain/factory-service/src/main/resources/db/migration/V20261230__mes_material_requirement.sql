@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS mes_material_requirement_item (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_mes_material_requirement_item UNIQUE (requirement_id, material_code),
+    CONSTRAINT ck_mes_material_requirement_item_scrap CHECK (scrap_quantity <= issued_quantity),
     CONSTRAINT ck_mes_material_requirement_item_status
         CHECK (status IN ('PENDING', 'ISSUED', 'PARTIALLY_ISSUED'))
 );
