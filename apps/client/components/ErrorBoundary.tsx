@@ -1,56 +1,80 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import React, { Component, type ReactNode } from 'react'
+import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { withTranslation, type WithTranslation } from 'react-i18next'
 
-type Props = { children: ReactNode };
-type State = { hasError: boolean };
+interface Props extends WithTranslation {
+  children: ReactNode
+}
 
-export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false };
+interface State {
+  hasError: boolean
+}
+
+class ErrorBoundary extends Component<Props, State> {
+  state: State = { hasError: false }
 
   static getDerivedStateFromError(): State {
-    return { hasError: true };
+    return { hasError: true }
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Unhandled render error:', error.message, info.componentStack);
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('ErrorBoundary caught an error:', error, info)
   }
 
-  private handleRetry = (): void => {
-    this.setState({ hasError: false });
-  };
+  render() {
+    const { t } = this.props
 
-  render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <View style={styles.container} accessibilityRole="alert">
-          <Text style={styles.title}>Something went wrong</Text>
-          <Text style={styles.message}>
-            The app hit an unexpected error. Please try again.
-          </Text>
-          <Button title="Try again" accessibilityLabel="Try again" onPress={this.handleRetry} />
+        <View style={styles.container}>
+          <Text style={styles.title}>{t('errors.unexpected.title')}</Text>
+          <Text style={styles.message}>{t('errors.unexpected.message')}</Text>
+          <Pressable
+            style={styles.button}
+            onPress={() => this.setState({ hasError: false })}
+            accessibilityRole="button"
+            accessibilityLabel={t('errors.unexpected.retry')}
+          >
+            <Text style={styles.buttonText}>{t('errors.unexpected.retry')}</Text>
+          </Pressable>
         </View>
-      );
+      )
     }
-    return this.props.children;
+
+    return this.props.children
   }
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    gap: 12,
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#f5f5f5',
   },
   title: {
     fontSize: 20,
-    fontWeight: '600',
-    textAlign: 'center',
+    fontWeight: 'bold',
+    marginBottom: 10,
+    color: '#333',
   },
   message: {
     fontSize: 14,
+    color: '#666',
     textAlign: 'center',
-    opacity: 0.8,
+    marginBottom: 20,
   },
-});
+  button: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  buttonText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+})
+
+export default withTranslation()(ErrorBoundary)
