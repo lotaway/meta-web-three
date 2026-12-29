@@ -428,6 +428,7 @@ export default {
       buyerPlaceholder: 'Enter your wallet address',
       buy: 'Buy',
       cancel: 'Cancel Listing',
+      delistConfirm: 'Cancel this marketplace listing? This action cannot be undone.',
       active: 'Active',
       sold: 'Sold',
       cancelled: 'Cancelled',
