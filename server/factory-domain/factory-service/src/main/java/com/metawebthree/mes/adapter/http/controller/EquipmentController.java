@@ -1,6 +1,7 @@
 package com.metawebthree.mes.adapter.http.controller;
 
 import com.metawebthree.mes.domain.entity.Equipment;
+import com.metawebthree.digitaltwin.domain.port.DeviceStateSyncPort;
 import com.metawebthree.mes.domain.exception.EquipmentException;
 import com.metawebthree.mes.domain.repository.EquipmentRepository;
 import com.metawebthree.mes.interfaces.dto.EquipmentDTO;
@@ -21,6 +22,7 @@ public class EquipmentController {
     private final com.metawebthree.mes.domain.repository.EquipmentTypeRepository equipmentTypeRepository;
     private final com.metawebthree.mes.domain.service.EquipmentTransitionPolicy transitionPolicy;
     private final com.metawebthree.mes.domain.service.EquipmentStatusService statusService;
+    private final DeviceStateSyncPort deviceStateSyncPort;
     
     @PostMapping
     public ResponseEntity<EquipmentDTO> create(@RequestBody EquipmentDTO.CreateRequest request) {
@@ -261,10 +263,11 @@ public class EquipmentController {
         }
         equipment.bindDigitalTwinDevice(deviceCode);
         equipmentRepository.update(equipment);
-        
+        deviceStateSyncPort.syncByCode(deviceCode);
+
         return ResponseEntity.ok(EquipmentDTO.fromEntity(equipment));
     }
-    
+
     @PostMapping("/{id}/unbind-digital-twin")
     public ResponseEntity<EquipmentDTO> unbindDigitalTwin(@PathVariable Long id) {
         Equipment equipment = equipmentRepository.findByIdForUpdate(id)
