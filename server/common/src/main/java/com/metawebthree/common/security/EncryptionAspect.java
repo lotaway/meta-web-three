@@ -8,6 +8,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 
 import java.lang.reflect.Field;
+import java.util.function.Consumer;
 
 @Slf4j
 @Aspect
