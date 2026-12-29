@@ -85,7 +85,7 @@ async function handleCreate() {
     })
     activities.value.unshift(res.data)
     createDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to create Solana activity', error)
     ElMessage.error(t('solana.activity.createFailed'))
@@ -108,7 +108,7 @@ async function handleParticipate() {
   try {
     await participateActivityAPI(participateForm.value.activityAddress, participateForm.value.participant.trim())
     participateDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to participate in Solana activity', error)
     ElMessage.error(t('solana.activity.participateFailed'))
@@ -131,7 +131,7 @@ async function handleClaim() {
   try {
     await claimRewardAPI(claimForm.value.activityAddress, claimForm.value.winner.trim(), claimForm.value.rank)
     claimDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to claim Solana activity reward', error)
     ElMessage.error(t('solana.activity.claimFailed'))
