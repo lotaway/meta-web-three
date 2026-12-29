@@ -290,7 +290,7 @@ The Android SDKs are downloaded automatically via Gradle, no manual configuratio
 | Payment method | Gradle dependency |
 |---------|------------|
 | WeChat Pay | `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` |
-| Alipay | `com.alipay.sdk:alipaysdk:15.8.0` |
+| Alipay | `com.alipay.sdk:alipaysdk-android:15.8.43` |
 
 To update versions, modify the corresponding module's `build.gradle` file.
 
