@@ -3,8 +3,10 @@ package com.metawebthree.mes.domain.entity;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class MaterialRequirement {
     
@@ -71,10 +73,21 @@ public class MaterialRequirement {
         
         public void create(Long requirementId, String materialCode, String materialName,
                           Double requiredQuantity, String unitCode, String unitName) {
+            if (materialCode == null || materialCode.isBlank()) {
+                throw new IllegalArgumentException("Material code is required");
+            }
+            if (requiredQuantity == null || !Double.isFinite(requiredQuantity) || requiredQuantity <= 0) {
+                throw new IllegalArgumentException("Required material quantity must be a positive finite number");
+            }
+            if (unitCode == null || unitCode.isBlank()) {
+                throw new IllegalArgumentException("Material unit code is required");
+            }
             this.requirementId = requirementId;
             this.materialCode = materialCode;
             this.materialName = materialName;
             this.requiredQuantity = requiredQuantity;
+            this.unitCode = unitCode;
+            this.unitName = unitName;
             this.issuedQuantity = 0.0;
             this.pendingQuantity = requiredQuantity;
             this.scrapQuantity = 0.0;
@@ -203,25 +216,36 @@ public class MaterialRequirement {
         if (bom == null || bom.getItems() == null) {
             throw new IllegalArgumentException("BOM is invalid");
         }
-        
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException("Product quantity must be positive");
+        }
+        List<BomItem> activeItems = bom.getActiveItems();
+        if (activeItems.isEmpty()) {
+            throw new IllegalStateException("BOM has no active material items");
+        }
+        List<MaterialRequirementItem> calculatedItems = new ArrayList<>(activeItems.size());
+        Set<String> materialCodes = new HashSet<>();
+        for (BomItem item : activeItems) {
+            if (item == null || item.getMaterialCode() == null || !materialCodes.add(item.getMaterialCode())) {
+                throw new IllegalStateException("BOM contains an invalid or duplicate material code");
+            }
+            Double requiredQuantity = item.calculateMaterialDemand(quantity);
+            MaterialRequirementItem requirementItem = new MaterialRequirementItem();
+            requirementItem.create(
+                    this.id,
+                    item.getMaterialCode(),
+                    item.getMaterialName(),
+                    requiredQuantity,
+                    item.getUnitCode(),
+                    item.getUnitName());
+            requirementItem.setMaterialSpec(item.getMaterialSpec());
+            calculatedItems.add(requirementItem);
+        }
         this.productCode = bom.getProductCode();
         this.productName = bom.getProductName();
         this.quantity = quantity;
         this.bomVersion = bom.getVersion();
-        
-        // 清空现有项
-        this.items.clear();
-        
-        // 计算每个物料的需求量
-        for (BomItem item : bom.getActiveItems()) {
-            Double requiredQty = item.calculateMaterialDemand(quantity);
-            
-            MaterialRequirementItem reqItem = new MaterialRequirementItem();
-            reqItem.create(this.id, item.getMaterialCode(), item.getMaterialName(),
-                          requiredQty, item.getUnitCode(), item.getUnitName());
-            
-            this.items.add(reqItem);
-        }
+        this.items = calculatedItems;
         this.updatedAt = LocalDateTime.now();
     }
     
