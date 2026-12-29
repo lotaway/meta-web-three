@@ -156,7 +156,7 @@ async function submitCreate() {
     getList()
   } catch (error: unknown) {
     console.error('Failed to create trace record:', error)
-    ElMessage.error(t('common.submitFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     createSubmitting.value = false
   }
