@@ -35,7 +35,7 @@ const defaultProductCate: PmsProductCategory = {
 }
 const cateId = computed(() => {
   const routeId = route.query.id
-  if (typeof routeId !== 'string' || !/^\\d+$/.test(routeId)) return null
+  if (typeof routeId !== 'string' || !/^\d+$/.test(routeId)) return null
   const id = Number(routeId)
   return Number.isSafeInteger(id) && id > 0 ? id : null
 })
