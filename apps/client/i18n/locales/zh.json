@@ -626,6 +626,7 @@
     "title": "商品评价",
     "no_reviews": "暂无评价",
     "anonymous_user": "匿名用户",
+    "anonymous_initial": "匿",
     "reviews_count": "{{count}} 条评价"
   },
   "cart": {
