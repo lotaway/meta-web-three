@@ -3,9 +3,6 @@ package com.metawebthree.common.trace;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents a service node in the service dependency topology
- */
 public class ServiceNode {
     private String serviceName;
     private int callCount;
