@@ -214,9 +214,13 @@ function createSettlementWorkflowActions(getList: () => Promise<void>) {
   const handleFail = (row: SettlementOrder | null) => runSettlementPromptAction({ row, config: {
     message: 'settlement.failReason', title: 'settlement.fail', inputPattern: /.+/, inputErrorMessage: 'Reason is required'
   }, action: (id, reason) => failSettlementAPI(id, reason), operation: 'fail', getList })
-  const handleRefund = (row: SettlementOrder | null) => runSettlementPromptAction(row, {
-    message: 'settlement.refundAmount', title: 'settlement.refund', inputPattern: /^\d+(\.\d{1,2})?$/, inputErrorMessage: t('settlement.invalidAmount')
-  }, action: (id, amount) => refundSettlementAPI(id, parseFloat(amount)), operation: 'refund', getList })
+  const handleRefund = (row: SettlementOrder | null) => runSettlementPromptAction({
+    row,
+    config: { message: 'settlement.refundAmount', title: 'settlement.refund', inputPattern: /^\d+(\.\d{1,2})?$/, inputErrorMessage: t('settlement.invalidAmount') },
+    action: (id, amount) => refundSettlementAPI(id, parseFloat(amount)),
+    operation: 'refund',
+    getList
+  })
   return { handleConfirm, handleProcess, handleComplete, handleFail, handleCancel, handleRefund }
 }
 
