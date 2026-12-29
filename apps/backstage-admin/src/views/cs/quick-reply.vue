@@ -95,22 +95,27 @@ const load = async () => {
   }
 }
 
-const handleCreate = async () => {
-  if (submitLoading.value || !formRef.value) return
+const validateQuickReplyForm = async () => {
+  if (!formRef.value) return false
   try {
     await formRef.value.validate()
   } catch {
-    return
+    return false
   }
   const groupId = form.value.groupId
   if (groupId !== null && (!Number.isSafeInteger(groupId) || groupId <= 0)) {
     ElMessage.warning(t('cs.quickReplyManagement.invalidGroupId'))
-    return
+    return false
   }
   if (!Number.isSafeInteger(form.value.sort) || form.value.sort < 0) {
     ElMessage.warning(t('cs.quickReplyManagement.invalidSort'))
-    return
+    return false
   }
+  return true
+}
+
+const handleCreate = async () => {
+  if (submitLoading.value || !await validateQuickReplyForm()) return
   submitLoading.value = true
   try {
     await createQuickReplyAPI(form.value)
@@ -128,28 +133,16 @@ const handleCreate = async () => {
 }
 
 const handleDelete = async (id: number | null) => {
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-    ElMessage.warning(t('cs.quickReplyManagement.invalidId'))
-    return
-  }
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return ElMessage.warning(t('cs.quickReplyManagement.invalidId'))
   try {
     await ElMessageBox.confirm(t('cs.quickReplyManagement.confirmDelete'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm quick reply deletion:', error)
-      ElMessage.error(t('cs.quickReplyManagement.deleteFailed'))
-    }
-    return
-  }
-  try {
     await deleteQuickReplyAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     await load()
   } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete quick reply:', error)
     ElMessage.error(t('cs.quickReplyManagement.deleteFailed'))
   }
