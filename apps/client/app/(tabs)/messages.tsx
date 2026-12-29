@@ -12,9 +12,9 @@ type Translate = ReturnType<typeof useTranslation>['t']
 type Conversation = ReturnType<typeof useConversation>['conversations'][number]
 
 function getStatusLabel(status: string, t: Translate) {
-  if (status === 'ACTIVE') return t('cs.active') || '进行中'
-  if (status === 'QUEUING') return t('cs.queuing') || '排队中'
-  return t('cs.closed') || '已结束'
+  if (status === 'ACTIVE') return t('cs.active')
+  if (status === 'QUEUING') return t('cs.queuing')
+  return t('cs.closed')
 }
 
 function getChannelLabel(item: Conversation, t: Translate) {
@@ -71,7 +71,7 @@ function MessagesView(props: MessagesViewProps) {
   const { t, colors, router, conversations, loading } = props;
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Stack.Screen options={{ title: t('cs.my_messages') || '我的消息' }} />
+      <Stack.Screen options={{ title: t('cs.my_messages') }} />
       <FlatList
         data={conversations}
         renderItem={({ item }) => <ConversationItem item={item} colors={colors} router={router} t={t} />}
