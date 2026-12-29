@@ -47,17 +47,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { t } from '@/locales'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { getLocale, t } from '@/locales'
 import { ElMessage } from 'element-plus'
 import { getErrorMessage } from '@/utils/errorBoundary'
 import { getSalesTrend, getCategoryDistribution, getRegionalComparison } from '@/apis/bi'
 import type { CategoryDistribution, OlapRow } from '@/apis/bi'
 
-const defaultStart = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10)
-const defaultEnd = new Date().toISOString().slice(0, 10)
-const dateRange = ref<string[]>([defaultStart, defaultEnd])
+const formatLocalDate = (date: Date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const defaultStart = formatLocalDate(new Date(new Date().getFullYear(), 0, 1))
+const defaultEnd = formatLocalDate(new Date())
+const dateRange = ref<string[] | null>([defaultStart, defaultEnd])
 const loading = ref(false)
+let disposed = false
+let loadRequestId = 0
 const trendRows = ref<{ date: string; amount: number; orderCount: number }[]>([])
 const categoryList = ref<CategoryDistribution[]>([])
 const regionRows = ref<{ region: string; salesAmount: number; orderCount: number }[]>([])
@@ -65,48 +74,84 @@ const regionRows = ref<{ region: string; salesAmount: number; orderCount: number
 const totalAmount = computed(() => trendRows.value.reduce((s, r) => s + r.amount, 0))
 const totalOrders = computed(() => trendRows.value.reduce((s, r) => s + r.orderCount, 0))
 
-const formatMoney = (v: number) => new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2 }).format(v || 0)
+const formatMoney = (v: number) => new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2 }).format(v || 0)
 
-async function loadSalesTrend() {
+async function loadSalesTrend(range: [string, string], requestId: number) {
   try {
-    const trendRes = await getSalesTrend(dateRange.value[0]!, dateRange.value[1]!)
-    const trend = trendRes.data
-    if (trend.dates) {
-      trendRows.value = trend.dates.map((d: string, i: number) => ({
-        date: d, amount: trend.amounts[i] || 0, orderCount: trend.orderCounts[i] || 0,
-      }))
+    const response = await getSalesTrend(range[0], range[1])
+    if (disposed || requestId !== loadRequestId) return
+    const trend = response.data
+    trendRows.value = trend.dates?.map((date, index) => ({
+      date,
+      amount: trend.amounts?.[index] || 0,
+      orderCount: trend.orderCounts?.[index] || 0,
+    })) || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load sales trend:', error)
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
-  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+  }
 }
 
-async function loadCategoryData() {
+async function loadCategoryData(range: [string, string], requestId: number) {
   try {
-    const catRes = await getCategoryDistribution(dateRange.value[0]!, dateRange.value[1]!)
-    categoryList.value = catRes.data || []
-  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+    const response = await getCategoryDistribution(range[0], range[1])
+    if (!disposed && requestId === loadRequestId) categoryList.value = response.data || []
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load category distribution:', error)
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    }
+  }
 }
 
-async function loadRegionalData() {
+async function loadRegionalData(range: [string, string], requestId: number) {
   try {
-    const regionRes = await getRegionalComparison(dateRange.value[0]!, dateRange.value[1]!)
-    const r = regionRes.data
-    if (r.rows) {
-      regionRows.value = r.rows.map((row: OlapRow) => ({
-        region: (row.region as string) || (row.dimension as string) || '-',
-        salesAmount: (row.total_amount_sum as number) || 0,
-        orderCount: (row.count as number) || 0,
-      }))
+    const response = await getRegionalComparison(range[0], range[1])
+    if (disposed || requestId !== loadRequestId) return
+    regionRows.value = response.data.rows.map((row: OlapRow) => ({
+      region: typeof row.region === 'string' ? row.region : typeof row.dimension === 'string' ? row.dimension : '-',
+      salesAmount: typeof row.total_amount_sum === 'number' ? row.total_amount_sum : 0,
+      orderCount: typeof row.count === 'number' ? row.count : 0,
+    }))
+  } catch (error: unknown) {
+    if (!disposed && requestId === loadRequestId) {
+      console.error('Failed to load regional comparison:', error)
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
-  } catch (error: unknown) { console.error(error); ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+  }
 }
 
 async function loadData() {
+  const [startDate, endDate] = dateRange.value || []
+  const requestId = ++loadRequestId
+  if (!startDate || !endDate) {
+    trendRows.value = []
+    categoryList.value = []
+    regionRows.value = []
+    loading.value = false
+    return
+  }
   loading.value = true
-  await Promise.all([loadSalesTrend(), loadCategoryData(), loadRegionalData()])
-  loading.value = false
+  try {
+    const range: [string, string] = [startDate, endDate]
+    await Promise.all([
+      loadSalesTrend(range, requestId),
+      loadCategoryData(range, requestId),
+      loadRegionalData(range, requestId),
+    ])
+  } finally {
+    if (!disposed && requestId === loadRequestId) loading.value = false
+  }
 }
 
 onMounted(loadData)
+
+onBeforeUnmount(() => {
+  disposed = true
+  loadRequestId += 1
+})
 </script>
 
 <style scoped>
