@@ -8,27 +8,58 @@ import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.digitaltwin.domain.repository.WorkshopRepository;
 import com.metawebthree.digitaltwin.domain.repository.ProductionLineRepository;
 import com.metawebthree.digitaltwin.domain.repository.AlertRepository;
+import com.metawebthree.digitaltwin.domain.port.DeviceStateSyncPort;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional
 public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
 
     private final DeviceRepository deviceRepository;
     private final WorkshopRepository workshopRepository;
     private final ProductionLineRepository productionLineRepository;
     private final AlertRepository alertRepository;
+    private final DeviceStateSyncPort deviceStateSyncPort;
+
+    @Autowired
+    public DigitalTwinDomainServiceImpl(
+            DeviceRepository deviceRepository,
+            WorkshopRepository workshopRepository,
+            ProductionLineRepository productionLineRepository,
+            AlertRepository alertRepository,
+            ObjectProvider<DeviceStateSyncPort> deviceStateSyncPortProvider) {
+        this(deviceRepository, workshopRepository, productionLineRepository, alertRepository,
+                deviceStateSyncPortProvider.getIfAvailable());
+    }
 
     public DigitalTwinDomainServiceImpl(
             DeviceRepository deviceRepository,
             WorkshopRepository workshopRepository,
             ProductionLineRepository productionLineRepository,
             AlertRepository alertRepository) {
+        this(deviceRepository, workshopRepository, productionLineRepository, alertRepository, null);
+    }
+
+    private DigitalTwinDomainServiceImpl(
+            DeviceRepository deviceRepository,
+            WorkshopRepository workshopRepository,
+            ProductionLineRepository productionLineRepository,
+            AlertRepository alertRepository,
+            DeviceStateSyncPort deviceStateSyncPort) {
         this.deviceRepository = deviceRepository;
         this.workshopRepository = workshopRepository;
         this.productionLineRepository = productionLineRepository;
         this.alertRepository = alertRepository;
+        this.deviceStateSyncPort = deviceStateSyncPort;
+    }
+
+    private void syncDevice(Device device) {
+        if (deviceStateSyncPort != null) deviceStateSyncPort.sync(device);
     }
 
     @Override
@@ -36,7 +67,9 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
             String workshopId, String productionLineId) {
         Device device = new Device();
         device.create(deviceCode, deviceName, deviceType, workshopId, productionLineId);
-        return deviceRepository.save(device);
+        Device saved = deviceRepository.save(device);
+        syncDevice(saved);
+        return saved;
     }
 
     @Override
@@ -53,6 +86,7 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
             case MAINTENANCE -> device.enterMaintenance();
         }
         deviceRepository.update(device);
+        syncDevice(device);
     }
 
     @Override
@@ -61,6 +95,7 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
             .orElseThrow(() -> new IllegalArgumentException("Device not found"));
         device.heartbeat();
         deviceRepository.update(device);
+        syncDevice(device);
     }
 
     @Override
@@ -69,6 +104,7 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
             .orElseThrow(() -> new IllegalArgumentException("Device not found"));
         device.updatePosition(x, y, z, rotation);
         deviceRepository.update(device);
+        syncDevice(device);
     }
 
     @Override
