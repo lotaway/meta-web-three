@@ -224,12 +224,12 @@ function createRecommendationDialogActions(state: RecommendationState, loaders: 
   return { handleAdd, handleEdit, handleSubmit }
 }
 
-async function runRecommendationRuleAction(row: RecommendationRule, action: (id: number) => Promise<unknown>, getRuleList: () => Promise<void>, getStatistics: () => Promise<void>, t: Translate, confirm = false) {
+async function runRecommendationRuleAction(row: RecommendationRule, action: (id: number) => Promise<unknown>, successKey: string, getRuleList: () => Promise<void>, getStatistics: () => Promise<void>, t: Translate, confirm = false) {
   if (!row.id) return
   try {
     if (confirm) await ElMessageBox.confirm(t('recommendationPage.deleteConfirm'), t('common.warning'), { type: 'warning' })
     await action(row.id)
-    ElMessage.success(t('common.deleteSuccess'))
+    ElMessage.success(t(successKey))
     await Promise.all([getRuleList(), getStatistics()])
   } catch (error: unknown) {
     if (error === 'cancel' || error === 'close') return
@@ -239,9 +239,9 @@ async function runRecommendationRuleAction(row: RecommendationRule, action: (id:
 }
 
 function createRecommendationMutationActions(loaders: RecommendationLoaders, t: Translate) {
-  const handleDelete = (row: RecommendationRule) => runRecommendationRuleAction(row, deleteRecommendationRuleAPI, loaders.getRuleList, loaders.getStatistics, t, true)
-  const handleActivate = (row: RecommendationRule) => runRecommendationRuleAction(row, activateRecommendationRuleAPI, loaders.getRuleList, loaders.getStatistics, t)
-  const handlePause = (row: RecommendationRule) => runRecommendationRuleAction(row, pauseRecommendationRuleAPI, loaders.getRuleList, loaders.getStatistics, t)
+  const handleDelete = (row: RecommendationRule) => runRecommendationRuleAction(row, deleteRecommendationRuleAPI, 'common.deleteSuccess', loaders.getRuleList, loaders.getStatistics, t, true)
+  const handleActivate = (row: RecommendationRule) => runRecommendationRuleAction(row, activateRecommendationRuleAPI, 'message.operationSuccess', loaders.getRuleList, loaders.getStatistics, t)
+  const handlePause = (row: RecommendationRule) => runRecommendationRuleAction(row, pauseRecommendationRuleAPI, 'message.operationSuccess', loaders.getRuleList, loaders.getStatistics, t)
   return { handleDelete, handleActivate, handlePause }
 }
 
