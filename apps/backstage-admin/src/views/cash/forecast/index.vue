@@ -263,7 +263,7 @@ onMounted(() => {
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog v-model="dialogVisible" :title="editingSourceId === null ? t('cash.forecast.createTitle') : t('cash.forecast.newVersion')" width="900px">
+    <el-dialog v-model="dialogVisible" :title="editingSourceId === null ? t('cash.forecast.createTitle') : t('cash.forecast.newVersion')" width="min(900px, calc(100vw - 32px))">
       <el-form :model="forecastForm" label-width="140px">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :span="12">
@@ -353,7 +353,7 @@ onMounted(() => {
         <el-table-column prop="previousVersionId" :label="t('cash.forecast.previousVersion')" />
       </el-table>
     </el-dialog>
-    <el-dialog v-model="detailVisible" :title="t('cash.forecast.detailTitle')" width="900px">
+    <el-dialog v-model="detailVisible" :title="t('cash.forecast.detailTitle')" width="min(900px, calc(100vw - 32px))">
       <el-descriptions v-if="selectedForecast" :column="2" border>
         <el-descriptions-item :label="t('cash.forecast.forecastNo')">{{ selectedForecast.forecastNo }}</el-descriptions-item>
         <el-descriptions-item :label="t('cash.forecast.forecastDate')">{{ selectedForecast.forecastDate }}</el-descriptions-item>
