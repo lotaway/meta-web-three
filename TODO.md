@@ -304,6 +304,8 @@
 - 已修复（admin/live i18n）：直播间、主播、直播商品、直播评论和直播订单五个页面的加载失败、操作成功/失败及确认提示全部改为中英文 locale，清理用户可见硬编码英文反馈。
 - 已修复（admin/BI）：销售、生产、库存和财务分析页的加载异常改为 `unknown` 并复用共享 `getErrorMessage`，优先展示后端响应错误；ABC 库存分类加载失败不再静默回退。
 - 已修复（admin/BI inventory metrics）：库存总览和库存分析页现在读取 `CommonResult<OlapQueryResult>.data.rows`，按后端支持的 `quantity_sum` 计算库存总量、按分组行数统计商品数；删除 OLAP 未提供的 `inventoryValue` 假指标，低库存数量直接来自告警 API；日期默认值改用本地日历日期，金额格式跟随当前语言。未执行构建或测试。
+- 已修复（admin/BI date queries）：销售与生产分析页改用本地日历日期生成默认范围，日期清空时不发送无效请求；请求代次与卸载保护阻止旧日期响应覆盖新数据，loading 由当前请求批次在 finally 中复位；销售金额格式跟随当前语言。未执行构建或测试。
+
 
 - 已修复（admin/CRM）：联系人、营销活动、工单和商机列表的加载异常改为 `unknown`，错误提示统一使用本地化 `message.operationFailed`，保留 finally 中的 loading 复位。
 - 已修复（admin/CRM）：Lead、Opportunity、CustomerServiceTicket、Campaign、Contact 等持久化记录的 API `id` 改为必填，列表操作移除非空断言；leads/opportunities/contacts/tickets/campaigns 页面 catch 均明确使用 `unknown`，错误展示保留本地化 operationFailed。
