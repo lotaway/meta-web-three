@@ -1,34 +1,35 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { ref, computed, onMounted, inject, type Ref } from 'vue'
-import { ElButton, ElSwitch, ElCheckboxGroup, ElCheckbox, ElRadioGroup, ElRadioButton, ElInput, ElDatePicker, ElTable, ElTableColumn, ElMessage } from 'element-plus'
-import type { FormInstance } from 'element-plus'
+import { computed, onMounted, inject, type Ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { getMemberLevelListAPI } from '@/apis/memberLevel'
 import type { PmsProductParam } from '@/types/product'
-
-const props = defineProps({
-  isEdit: {
-    type: Boolean,
-    default: false
-  }
-})
 
 const emit = defineEmits(['prev-step', 'next-step'])
 
 const compProductParam = inject('product-key') as Ref<PmsProductParam>
 
 const getMemberLevelList = async () => {
-  const res = await getMemberLevelListAPI({ defaultStatus: 0 })
-  const memberPriceList = res.data.map(item => ({ memberLevelId: item.id, memberLevelName: item.name }))
-  compProductParam.value.memberPriceList = memberPriceList
+  try {
+    const response = await getMemberLevelListAPI({ defaultStatus: 0 })
+    const existingPrices = new Map(
+      (compProductParam.value.memberPriceList ?? []).map(item => [item.memberLevelId, item.memberPrice])
+    )
+    compProductParam.value.memberPriceList = response.data.map(item => ({
+      memberLevelId: item.id,
+      memberLevelName: item.name,
+      memberPrice: existingPrices.get(item.id) ?? 0
+    }))
+  } catch (error: unknown) {
+    console.error('Failed to load member levels:', error)
+    ElMessage.error(t('message.operationFailed'))
+  }
 }
 
 onMounted(() => {
-  getMemberLevelList()
+  void getMemberLevelList()
 })
-
-const productSaleForm = ref<FormInstance>()
 
 const isDisabledDate = (time: Date) => {
   return time.getTime() < Date.now()
@@ -37,21 +38,10 @@ const isDisabledDate = (time: Date) => {
 const selectServiceList = computed({
   get() {
     if (!compProductParam.value.serviceIds) return []
-    return compProductParam.value.serviceIds.split(',').map(item => Number(item))
+    return compProductParam.value.serviceIds.split(',').map(Number).filter(Number.isSafeInteger)
   },
   set(newValue: number[]) {
-    let serviceIds = ''
-    if (newValue && newValue.length > 0) {
-      for (let i = 0; i < newValue.length; i++) {
-        serviceIds += newValue[i] + ','
-      }
-      if (serviceIds.endsWith(',')) {
-        serviceIds = serviceIds.substring(0, serviceIds.length - 1)
-      }
-      compProductParam.value.serviceIds = serviceIds
-    } else {
-      compProductParam.value.serviceIds = ''
-    }
+    compProductParam.value.serviceIds = newValue?.join(',') ?? ''
   }
 })
 
@@ -80,7 +70,7 @@ const handleAddProductLadder = () => {
     })
   } else {
     ElMessage({
-      message: '最多只能添加三条',
+      message: t('pms.productAttr.maxPromotionRows'),
       type: 'warning'
     })
   }
@@ -109,7 +99,7 @@ const handleAddFullReduction = () => {
     })
   } else {
     ElMessage({
-      message: '最多只能添加三条',
+      message: t('pms.productAttr.maxPromotionRows'),
       type: 'warning'
     })
   }
@@ -125,8 +115,8 @@ const handleNext = () => {
 </script>
 
 <template>
-  <div style="margin-top: 50px">
-    <el-form :model="compProductParam" ref="productSaleForm" label-width="120px" class="form-inner-container">
+  <div class="product-sale-container">
+    <el-form :model="compProductParam" label-width="120px" class="form-inner-container product-sale-form">
       <el-form-item :label="t('product.giftPoints')">
         <el-input v-model="compProductParam.giftPoint"></el-input>
       </el-form-item>
@@ -196,7 +186,7 @@ const handleNext = () => {
           </div>
           <div class="littleMargin">
             {{ t('product.promoPrice') }}
-            <el-input style="width: 220px" v-model="compProductParam.promotionPrice" :placeholder="t('product.enterPromoPrice')"></el-input>
+            <el-input class="promotion-price-input" v-model="compProductParam.promotionPrice" :placeholder="t('product.enterPromoPrice')"></el-input>
           </div>
         </div>
       </el-form-item>
@@ -205,23 +195,23 @@ const handleNext = () => {
           <div v-for="(item, index) in compProductParam.memberPriceList" :class="{ littleMargin: index !== 0 }"
             :key="item.id">
             {{ item.memberLevelName }}：
-            <el-input v-model="item.memberPrice" style="width: 200px"></el-input>
+            <el-input v-model="item.memberPrice" class="member-price-input"></el-input>
           </div>
         </div>
       </el-form-item>
       <el-form-item v-show="compProductParam.promotionType === 3">
-        <el-table :data="compProductParam.productLadderList" style="width: 80%" border>
+        <el-table :data="compProductParam.productLadderList" class="promotion-table" border>
           <el-table-column :label="t('mes.scheduling.quantity')" align="center" width="120">
             <template #default="scope">
               <el-input v-model="scope.row.count"></el-input>
             </template>
           </el-table-column>
-          <el-table-column label="折扣" align="center" width="120">
+          <el-table-column :label="t('pms.productAttr.discountRate')" align="center" width="120">
             <template #default="scope">
               <el-input v-model="scope.row.discount"></el-input>
             </template>
           </el-table-column>
-          <el-table-column align="center" label="操作">
+          <el-table-column align="center" :label="t('pms.productAttr.actions')">
             <template #default="scope">
               <el-button type="text" @click="handleRemoveProductLadder(scope.$index)">{{ t('common.delete') }}</el-button>
               <el-button type="text" @click="handleAddProductLadder()">{{ t('common.add') }}</el-button>
@@ -230,18 +220,18 @@ const handleNext = () => {
         </el-table>
       </el-form-item>
       <el-form-item v-show="compProductParam.promotionType === 4">
-        <el-table :data="compProductParam.productFullReductionList" style="width: 80%" border>
-          <el-table-column label="满" align="center" width="120">
+        <el-table :data="compProductParam.productFullReductionList" class="promotion-table" border>
+          <el-table-column :label="t('pms.productAttr.fullPrice')" align="center" width="120">
             <template #default="scope">
               <el-input v-model="scope.row.fullPrice"></el-input>
             </template>
           </el-table-column>
-          <el-table-column label="立减" align="center" width="120">
+          <el-table-column :label="t('pms.productAttr.reducePrice')" align="center" width="120">
             <template #default="scope">
               <el-input v-model="scope.row.reducePrice"></el-input>
             </template>
           </el-table-column>
-          <el-table-column align="center" label="操作">
+          <el-table-column align="center" :label="t('pms.productAttr.actions')">
             <template #default="scope">
               <el-button type="text" @click="handleRemoveFullReduction(scope.$index)">{{ t('common.delete') }}</el-button>
               <el-button type="text" @click="handleAddFullReduction()">{{ t('common.add') }}</el-button>
@@ -250,9 +240,9 @@ const handleNext = () => {
         </el-table>
       </el-form-item>
       <el-form-item>
-        <div style="width: 100%;text-align: center">
-          <el-button @click="handlePrev">上一步，填写商品信息</el-button>
-          <el-button type="primary" @click="handleNext">下一步，填写商品属性</el-button>
+        <div class="step-actions">
+          <el-button @click="handlePrev">{{ t('pms.productAttr.previousProductInfo') }}</el-button>
+          <el-button type="primary" @click="handleNext">{{ t('pms.productAttr.nextProductAttributes') }}</el-button>
         </div>
       </el-form-item>
     </el-form>
@@ -260,7 +250,62 @@ const handleNext = () => {
 </template>
 
 <style scoped>
+.product-sale-container {
+  margin-top: 32px;
+}
+
+.promotion-table {
+  width: 100%;
+  max-width: 800px;
+}
+
+.promotion-price-input {
+  width: 220px;
+}
+
+.member-price-input {
+  width: 200px;
+}
+
 .littleMargin {
   margin-top: 10px
+}
+@media (max-width: 768px) {
+  .product-sale-container {
+    margin-top: 16px;
+  }
+
+  .product-sale-form :deep(.el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .product-sale-form :deep(.el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  .product-sale-form :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .promotion-price-input,
+  .member-price-input {
+    width: 100%;
+    max-width: 220px;
+  }
+
+  .step-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .step-actions :deep(.el-button) {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 </style>
