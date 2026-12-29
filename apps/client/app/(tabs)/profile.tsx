@@ -248,9 +248,9 @@ function PasskeyAndSettingsCells({ router, t }: { router: AppRouter; t: Translat
   )
 }
 
-function ProfileMenuSection(props: ProfileMenuSectionProps) {
+function ProfileMenuSection({ colors, ...props }: ProfileMenuSectionProps & { colors: AppColors }) {
   return (
-    <View style={styles.menuSection}>
+    <View style={[styles.menuSection, { backgroundColor: colors.card }]}>
       <MainMenuCells {...props} />
       <PasskeyAndSettingsCells router={props.router} t={props.t} />
     </View>
@@ -286,6 +286,7 @@ function ProfileLinksSections({ colors, isAuthenticated, router, unreadNotificat
     <>
       <OrderQuickLinksSection colors={colors} isAuthenticated={isAuthenticated} router={router} />
       <ProfileMenuSection
+        colors={colors}
         isAuthenticated={isAuthenticated}
         router={router}
         unreadNotifications={unreadNotifications}
@@ -359,7 +360,6 @@ const styles = StyleSheet.create({
     paddingTop: 100,
   },
   menuSection: {
-    backgroundColor: '#fff',
     marginHorizontal: 15,
     marginTop: 15,
     borderRadius: 8,
