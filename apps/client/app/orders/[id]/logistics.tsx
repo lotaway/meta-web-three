@@ -52,51 +52,64 @@ function toText(value: unknown): string {
   return ''
 }
 
-function mapLogisticsResponse(value: unknown): { available: boolean; logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
+function getLogisticsData(value: unknown) {
   const envelope = asRecord(value)
-  if (envelope && envelope.code !== undefined && String(envelope.code) !== '0000') {
-    throw new Error(toText(envelope.message))
-  }
-  const data = asRecord(envelope?.data ?? value)
-  const available = data?.available === true
-  if (!available) {
-    return {
-      available: false,
-      logisticsInfo: { company: '', trackingNo: '', phone: '' },
-      traces: []
-    }
-  }
-  const traces = Array.isArray(data?.traces)
-    ? data.traces.flatMap((item): LogisticsTrace[] => {
-        const trace = asRecord(item)
-        if (!trace) return []
-        const id = toText(trace.id)
-        const time = toText(trace.time)
-        const content = toText(trace.content)
-        if (!id || !time || !content) return []
-        return [{
-          id,
-          time,
-          content,
-          status: typeof trace.status === 'number' ? trace.status : undefined
-        }]
-      })
-    : []
-  return {
-    available: true,
-    logisticsInfo: {
-      company: toText(data?.company),
-      trackingNo: toText(data?.trackingNo),
-      phone: toText(data?.phone)
-    },
-    traces
-  }
+  if (envelope && envelope.code !== undefined && String(envelope.code) !== '0000') throw new Error(toText(envelope.message))
+  return asRecord(envelope?.data ?? value)
+}
+
+function mapLogisticsTrace(value: unknown): LogisticsTrace | null {
+  const trace = asRecord(value)
+  if (!trace) return null
+  const id = toText(trace.id)
+  const time = toText(trace.time)
+  const content = toText(trace.content)
+  if (!id || !time || !content) return null
+  return { id, time, content, status: typeof trace.status === 'number' ? trace.status : undefined }
+}
+
+function mapLogisticsTraces(value: unknown): LogisticsTrace[] {
+  return Array.isArray(value) ? value.flatMap(item => {
+    const trace = mapLogisticsTrace(item)
+    return trace ? [trace] : []
+  }) : []
+}
+
+function mapLogisticsInfo(data: Record<string, unknown>): LogisticsInfo {
+  return { company: toText(data.company), trackingNo: toText(data.trackingNo), phone: toText(data.phone) }
+}
+
+function mapUnavailableLogistics(): { available: false; logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
+  return { available: false, logisticsInfo: { company: '', trackingNo: '', phone: '' }, traces: [] }
+}
+
+function mapLogisticsResponse(value: unknown): { available: boolean; logisticsInfo: LogisticsInfo; traces: LogisticsTrace[] } {
+  const data = getLogisticsData(value)
+  if (data?.available !== true) return mapUnavailableLogistics()
+  return { available: true, logisticsInfo: mapLogisticsInfo(data), traces: mapLogisticsTraces(data.traces) }
 }
 
 function normalizeOrderId(orderId: OrderId): string | undefined {
   const value = Array.isArray(orderId) ? orderId[0] : orderId
   const parsed = Number(value)
   return Number.isSafeInteger(parsed) && parsed > 0 ? String(parsed) : undefined
+}
+
+function resetLogisticsState(setTraces: SetTraces, setLogisticsInfo: SetLogisticsInfo, setAvailable: SetBoolean) {
+  setAvailable(false)
+  setLogisticsInfo({ company: '', trackingNo: '', phone: '' })
+  setTraces([])
+}
+
+function applyLogisticsState(data: ReturnType<typeof mapLogisticsResponse>, setTraces: SetTraces, setLogisticsInfo: SetLogisticsInfo, setAvailable: SetBoolean) {
+  setLogisticsInfo(data.logisticsInfo)
+  setAvailable(data.available)
+  setTraces(data.traces)
+}
+
+function reportLogisticsLoadFailure(error: unknown, t: Translate) {
+  console.error('Failed to load logistics:', error)
+  Alert.alert(t('common.error'), t('logistics.load_failed'))
 }
 
 async function loadLogisticsData(
@@ -114,22 +127,14 @@ async function loadLogisticsData(
     return
   }
   if (!isCurrent()) return
-  setAvailable(false)
-  setLogisticsInfo({ company: '', trackingNo: '', phone: '' })
-  setTraces([])
+  resetLogisticsState(setTraces, setLogisticsInfo, setAvailable)
   setLoading(true)
   try {
     const response = await apiClient.get<unknown>(`/mall-trade-service/order/${encodeURIComponent(id)}/logistics`)
     const data = mapLogisticsResponse(response)
-    if (!isCurrent()) return
-    setLogisticsInfo(data.logisticsInfo)
-    setAvailable(data.available)
-    setTraces(data.traces)
+    if (isCurrent()) applyLogisticsState(data, setTraces, setLogisticsInfo, setAvailable)
   } catch (error: unknown) {
-    if (isCurrent()) {
-      console.error('Failed to load logistics:', error)
-      Alert.alert(t('common.error'), t('logistics.load_failed'))
-    }
+    if (isCurrent()) reportLogisticsLoadFailure(error, t)
   } finally {
     if (isCurrent()) setLoading(false)
   }
