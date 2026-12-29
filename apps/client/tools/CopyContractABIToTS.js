@@ -23,22 +23,17 @@ function writeAbiFiles(file) {
   fs.writeFileSync(abiPath, `export const ${contractName}Abi = ${JSON.stringify(content.abi, null, 2)} as const;\n`)
   fs.writeFileSync(jsonPath, JSON.stringify(content))
   console.log(`Generated ${abiPath} and ${jsonPath}`)
+  return jsonPath
 }
 
 function copyAbiFiles() {
   fs.mkdirSync(targetPath, { recursive: true })
-  fs.readdirSync(contractsPath, { recursive: true }).filter(isContractArtifact).forEach(writeAbiFiles)
+  const artifacts = fs.readdirSync(contractsPath, { recursive: true }).filter(isContractArtifact)
+  if (artifacts.length === 0) throw new Error(`No contract artifacts found in ${contractsPath}`)
+  return artifacts.map(writeAbiFiles)
 }
 
-function getAbiJsonFiles() {
-  return fs.readdirSync(targetPath)
-    .filter(file => file.endsWith('.json') && !file.endsWith('.dbg.json'))
-    .map(file => path.join(targetPath, file))
-}
-
-function generateContractTypeFiles() {
-  const abiFiles = getAbiJsonFiles()
-  if (abiFiles.length === 0) throw new Error('No contract ABI JSON files were generated')
+function generateContractTypeFiles(abiFiles) {
   console.log('Generating contract ABI and type files.')
   execFileSync('npx', ['--no-install', 'typechain', '--target', 'ethers-v6', '--out-dir', path.join(targetPath, 'types'), ...abiFiles], {
     env: { ...process.env, NODE_ENV: 'production' },
@@ -48,8 +43,8 @@ function generateContractTypeFiles() {
 }
 
 function main() {
-  copyAbiFiles()
-  generateContractTypeFiles()
+  const abiFiles = copyAbiFiles()
+  generateContractTypeFiles(abiFiles)
 }
 
 try {
