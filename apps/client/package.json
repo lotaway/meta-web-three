@@ -16,6 +16,7 @@
     "generate:api": "node tools/generate-api.js",
     "generate:enum": "node tools/JEnumToTS.js",
     "generate:contract:abi": "node tools/CopyContractABIToTS.js",
+    "generate:contract:idl": "node tools/CopyContractIDLToTS.js",
     "pkg": "node tools/PackageOutput.js",
     "package": "yarn build && yarn pkg",
     "setup:sdk": "cd ./turbo-module/appsdk && yarn install && yarn bob build",
