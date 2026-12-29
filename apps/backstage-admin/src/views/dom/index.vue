@@ -204,32 +204,41 @@ const handleView = async (row: DomOrder) => {
   await loadDomDetail(row.id, requestId)
 }
 
+const executeDomOrderAction = async (
+  id: number,
+  confirmKey: string,
+  successKey: string,
+  action: (id: number) => Promise<unknown>
+) => {
+  await ElMessageBox.confirm(t(confirmKey), t('common.confirm'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning'
+  })
+  await action(id)
+  if (disposed) return
+  ElMessage.success(t(successKey))
+  await getList()
+}
+
+const reportDomOrderActionFailure = (error: unknown) => {
+  console.error('Failed to process DOM order:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const runOrderAction = async (
   row: DomOrder,
   confirmKey: string,
   successKey: string,
   action: (id: number) => Promise<unknown>
 ) => {
-  if (!isValidId(row.id) || actionLoading.value) {
-    if (!isValidId(row.id)) ElMessage.warning(t('dom.invalidOrderId'))
-    return
-  }
-  const id = row.id
+  if (!isValidId(row.id)) return ElMessage.warning(t('dom.invalidOrderId'))
+  if (actionLoading.value) return
   actionLoading.value = true
   try {
-    await ElMessageBox.confirm(t(confirmKey), t('common.confirm'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await action(id)
-    if (disposed) return
-    ElMessage.success(t(successKey))
-    await getList()
+    await executeDomOrderAction(row.id, confirmKey, successKey, action)
   } catch (error: unknown) {
-    if (disposed || isDismissed(error)) return
-    console.error('Failed to process DOM order:', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed && !isDismissed(error)) reportDomOrderActionFailure(error)
   } finally {
     if (!disposed) actionLoading.value = false
   }
