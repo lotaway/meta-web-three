@@ -377,7 +377,7 @@ const deleteOrderFn = async (ids: number[]) => {
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog :title="t('oms.order.list.closeOrderDialog')" v-model="closeOrderData.dialogVisible" width="30%">
+    <el-dialog class="responsive-dialog" :title="t('oms.order.list.closeOrderDialog')" v-model="closeOrderData.dialogVisible" width="min(640px, calc(100vw - 32px))">
       <span style="vertical-align: top">{{ t('oms.order.list.operationNote') }}：</span>
       <el-input style="width: 80%" type="textarea" :rows="5" :placeholder="t('oms.order.list.notePlaceholder')" v-model="closeOrderData.content">
       </el-input>
@@ -395,5 +395,28 @@ const deleteOrderFn = async (ids: number[]) => {
 <style scoped>
 .input-width {
   width: 203px
+}
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
 }
 </style>
