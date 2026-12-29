@@ -22,39 +22,34 @@ public class PerformanceMetricsAspect {
     public Object monitorPerformance(ProceedingJoinPoint joinPoint) throws Throwable {
         String className = joinPoint.getTarget().getClass().getSimpleName();
         String methodName = joinPoint.getSignature().getName();
-        
         long startTime = System.currentTimeMillis();
-        
+        metricsService.recordRequest(className, methodName);
         try {
-            metricsService.recordRequest(className, methodName);
-            
             Object result = joinPoint.proceed();
-            
-            long executionTime = System.currentTimeMillis() - startTime;
-            metricsService.recordExecutionTime(className, methodName, executionTime);
-            metricsService.recordSuccess(className, methodName);
-            
-            if (executionTime > 3000) {
-                if (alertService != null) {
-                    alertService.triggerAlert(
-                        "SLOW_METHOD",
-                        String.format("Method %s.%s executed in %d ms", className, methodName, executionTime)
-                    );
-                }
-            }
-            
+            recordSuccess(className, methodName, System.currentTimeMillis() - startTime);
             return result;
-            
-        } catch (Exception ex) {
-            long executionTime = System.currentTimeMillis() - startTime;
-            metricsService.recordExecutionTime(className, methodName, executionTime);
-            metricsService.recordError(className, methodName, ex.getClass().getSimpleName());
-            
-            if (alertService != null) {
-                alertService.recordException(className, methodName, ex);
-            }
-            
-            throw ex;
+        } catch (Exception e) {
+            recordFailure(className, methodName, System.currentTimeMillis() - startTime, e);
+            throw e;
         }
     }
+
+    private void recordSuccess(String className, String methodName, long duration) {
+        metricsService.recordExecutionTime(className, methodName, duration);
+        metricsService.recordSuccess(className, methodName);
+        alertSlowMethod(className, methodName, duration);
+    }
+
+    private void recordFailure(String className, String methodName, long duration, Exception error) {
+        metricsService.recordExecutionTime(className, methodName, duration);
+        metricsService.recordError(className, methodName, error.getClass().getSimpleName());
+        if (alertService != null) alertService.recordException(className, methodName, error);
+    }
+
+    private void alertSlowMethod(String className, String methodName, long duration) {
+        if (alertService == null || duration <= 3000) return;
+        alertService.triggerAlert("SLOW_METHOD",
+                String.format("Method %s.%s executed in %d ms", className, methodName, duration));
+    }
+
 }
