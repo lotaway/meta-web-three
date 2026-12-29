@@ -9,6 +9,7 @@ const {
   listQuery,
   list,
   listLoading,
+  total,
   detailDialogVisible,
   createDialogVisible,
   balanceActionDialogVisible,
@@ -19,6 +20,7 @@ const {
   transactionForm,
   chainTypeOptions,
   statusOptions,
+  getList,
   handleSearch,
   handleReset,
   handleCreate,
@@ -111,6 +113,16 @@ const {
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        v-model:current-page="listQuery.pageNum"
+        v-model:page-size="listQuery.pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="getList"
+        @size-change="getList"
+        class="pagination"
+      />
     </el-card>
 
     <el-dialog v-model="createDialogVisible" :title="t('walletMessages.createWallet')" width="min(500px, calc(100vw - 32px))">
@@ -211,6 +223,11 @@ const {
 
 .table-card {
   min-height: 400px;
+}
+
+.pagination {
+  margin-top: 20px;
+  justify-content: flex-end;
 }
 
 .address-text {
