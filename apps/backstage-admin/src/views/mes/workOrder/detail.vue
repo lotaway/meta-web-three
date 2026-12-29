@@ -149,7 +149,7 @@
               v-for="rule in splitRules"
               :key="rule.id"
               :value="rule.id"
-              :label="`${rule.ruleName} (${t(`mes.workOrder.splitType${rule.splitType}`)})`"
+              :label="`${rule.ruleName} (${t(`mes.workOrder.splitType${rule.splitType}`)})${rule.bomId ? ` · BOM ${rule.bomId}` : ''}`"
             />
           </el-select>
         </el-form-item>
