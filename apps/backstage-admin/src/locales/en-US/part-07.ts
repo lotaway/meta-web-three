@@ -1618,4 +1618,17 @@ export default {
     loadOrdersFailed: 'Failed to load exchange orders',
     reviewFailed: 'Failed to submit KYC review',
   },
+  budgetMessages: {
+    statusDraft: 'Draft',
+    statusPendingApproval: 'Pending Approval',
+    statusApproved: 'Approved',
+    statusRejected: 'Rejected',
+    statusClosed: 'Closed',
+    fiscalYear: 'FY{{year}}',
+    quarter: 'Q{{quarter}} {{year}}',
+    typeAnnual: 'Annual',
+    typeQuarterly: 'Quarterly',
+    typeMonthly: 'Monthly',
+    typeProject: 'Project',
+  },
 }
