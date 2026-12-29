@@ -13,11 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.spec.KeySpec;
 import java.util.Base64;
 
-/**
- * Encryption service for sensitive data storage
- * Supports AES encryption for field-level data encryption
- * Uses PBKDF2 for key derivation from password
- */
 @Slf4j
 public class EncryptionService {
     
@@ -35,10 +30,7 @@ public class EncryptionService {
     private String encryptionSalt;
     
     private SecretKey secretKey;
-    
-    /**
-     * Initialize encryption service, generate AES key from password
-     */
+
     @PostConstruct
     public void init() {
         try {
@@ -48,7 +40,6 @@ public class EncryptionService {
             if (encryptionSalt.getBytes(StandardCharsets.UTF_8).length < 16) {
                 throw new IllegalStateException("security.encryption.salt must contain at least 16 UTF-8 bytes");
             }
-            // Use PBKDF2 to derive key from password
             SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
             KeySpec spec = new PBEKeySpec(encryptionPassword.toCharArray(), 
                                           encryptionSalt.getBytes(StandardCharsets.UTF_8), 
@@ -63,13 +54,7 @@ public class EncryptionService {
             throw new RuntimeException("Encryption initialization failed", e);
         }
     }
-    
-    /**
-     * Encrypt plaintext
-     * 
-     * @param plaintext Plaintext to encrypt
-     * @return Base64 encoded ciphertext
-     */
+
     public String encrypt(String plaintext) {
         if (plaintext == null || plaintext.isEmpty()) {
             return plaintext;
@@ -85,13 +70,7 @@ public class EncryptionService {
             throw new RuntimeException("Encryption failed", e);
         }
     }
-    
-    /**
-     * Decrypt ciphertext
-     * 
-     * @param ciphertext Base64 encoded ciphertext
-     * @return Decrypted plaintext
-     */
+
     public String decrypt(String ciphertext) {
         if (ciphertext == null || ciphertext.isEmpty()) {
             return ciphertext;
@@ -108,13 +87,7 @@ public class EncryptionService {
             throw new RuntimeException("Decryption failed", e);
         }
     }
-    
-    /**
-     * Encrypt phone number
-     * 
-     * @param phone Phone number
-     * @return Encrypted phone
-     */
+
     public String encryptPhone(String phone) {
         if (phone == null || phone.isEmpty()) {
             return phone;
@@ -152,74 +125,39 @@ public class EncryptionService {
             return false;
         }
     }
-    
-    /**
-     * Decrypt phone number
-     * 
-     * @param encryptedPhone Encrypted phone number
-     * @return Decrypted phone number
-     */
+
     public String decryptPhone(String encryptedPhone) {
         if (encryptedPhone == null || encryptedPhone.isEmpty() || isPlainPhone(encryptedPhone)) {
             return encryptedPhone;
         }
         return decrypt(encryptedPhone);
     }
-    
-    /**
-     * Encrypt ID card number
-     * 
-     * @param idCard ID card number
-     * @return Encrypted ID card
-     */
+
     public String encryptIdCard(String idCard) {
         if (idCard == null || idCard.isEmpty()) {
             return idCard;
         }
         return encrypt(idCard);
     }
-    
-    /**
-     * Decrypt ID card number
-     * 
-     * @param encryptedIdCard Encrypted ID card number
-     * @return Decrypted ID card number
-     */
+
     public String decryptIdCard(String encryptedIdCard) {
         return decrypt(encryptedIdCard);
     }
-    
-    /**
-     * Encrypt email address
-     * 
-     * @param email Email address
-     * @return Encrypted email
-     */
+
     public String encryptEmail(String email) {
         if (email == null || email.isEmpty()) {
             return email;
         }
         return email.contains("@") ? encrypt(email) : encryptIfNeeded(email);
     }
-    
-    /**
-     * Decrypt email address
-     * 
-     * @param encryptedEmail Encrypted email
-     * @return Decrypted email
-     */
+
     public String decryptEmail(String encryptedEmail) {
         if (encryptedEmail == null || encryptedEmail.isEmpty() || encryptedEmail.contains("@")) {
             return encryptedEmail;
         }
         return decrypt(encryptedEmail);
     }
-    
-    /**
-     * Generate random salt for additional security (for future use)
-     * 
-     * @return Random salt bytes
-     */
+
     private byte[] generateSalt() {
         java.security.SecureRandom random = new java.security.SecureRandom();
         byte[] salt = new byte[SALT_LENGTH];
