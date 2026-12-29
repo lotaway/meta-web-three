@@ -91,7 +91,7 @@ function SettingsHeader({ colors, handleBack, t }: Pick<SettingsViewProps, 'colo
   )
 }
 
-function MenuRow({ icon, color, label, colors, onPress, showBorder, right }: {
+interface MenuRowProps {
   icon: IconName
   color: string
   label: string
@@ -99,7 +99,9 @@ function MenuRow({ icon, color, label, colors, onPress, showBorder, right }: {
   onPress?: () => void
   showBorder?: boolean
   right?: React.ReactNode
-}) {
+}
+
+function MenuRow({ icon, color, label, colors, onPress, showBorder, right }: MenuRowProps) {
   const style = showBorder ? [styles.menuItem, { borderBottomColor: colors.border }] : styles.menuItem
   const content = (
     <>
