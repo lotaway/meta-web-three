@@ -14,12 +14,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.common.event.DomainEventPublisher;
 import com.metawebthree.common.event.KafkaDomainEventPublisher;
 
-/**
- * Supplies the Kafka-backed {@link DomainEventPublisher} to any service that
- * already has a {@link KafkaTemplate}. Previously each application had to add
- * {@code com.metawebthree.common.event} to its {@code scanBasePackages}; a
- * missing entry failed the context at startup with an unsatisfied dependency.
- */
 @AutoConfiguration(after = KafkaAutoConfiguration.class)
 @ConditionalOnClass({KafkaTemplate.class, DomainEventPublisher.class})
 @ConditionalOnProperty(prefix = "meta.common.storage.kafka", name = "enabled", havingValue = "true")
