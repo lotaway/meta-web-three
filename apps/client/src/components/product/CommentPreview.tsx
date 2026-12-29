@@ -99,6 +99,32 @@ function CommentItem({ comment, themeColors }: { comment: ProductComment; themeC
   );
 }
 
+function createCommentLoadEffect(
+  productId: number | undefined,
+  t: ReturnType<typeof useTranslation>['t'],
+  setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+  setFailed: React.Dispatch<React.SetStateAction<boolean>>
+) {
+  let active = true
+  setComments([])
+  setFailed(false)
+  if (productId === undefined) {
+    setLoading(false)
+    return () => { active = false }
+  }
+  setLoading(true)
+  void fetchComments(productId)
+    .then(result => { if (active) setComments(result) })
+    .catch((error: unknown) => {
+      if (!active) return
+      setFailed(true)
+      reportCommentLoadFailure(error, t)
+    })
+    .finally(() => { if (active) setLoading(false) })
+  return () => { active = false }
+}
+
 function useCommentLoadEffect(
   productId: number | undefined,
   t: ReturnType<typeof useTranslation>['t'],
@@ -106,25 +132,10 @@ function useCommentLoadEffect(
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   setFailed: React.Dispatch<React.SetStateAction<boolean>>
 ) {
-  useEffect(() => {
-    let active = true
-    setComments([])
-    setFailed(false)
-    if (productId === undefined) {
-      setLoading(false)
-      return () => { active = false }
-    }
-    setLoading(true)
-    fetchComments(productId)
-      .then(result => { if (active) setComments(result) })
-      .catch((error: unknown) => {
-        if (!active) return
-        setFailed(true)
-        reportCommentLoadFailure(error, t)
-      })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [productId, t, setComments, setLoading, setFailed])
+  useEffect(
+    () => createCommentLoadEffect(productId, t, setComments, setLoading, setFailed),
+    [productId, t, setComments, setLoading, setFailed]
+  )
 }
 
 function useCommentState(productId: number | undefined, t: ReturnType<typeof useTranslation>['t']) {
