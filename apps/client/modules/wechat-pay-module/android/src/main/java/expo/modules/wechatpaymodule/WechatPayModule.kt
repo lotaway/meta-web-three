@@ -1,5 +1,6 @@
 package expo.modules.wechatpaymodule
 
+import android.content.pm.PackageManager
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -11,13 +12,21 @@ class WechatPayModule : Module() {
         Events("onPaymentResult", "onFinalConfirm")
 
         AsyncFunction("isWechatInstalled") {
-            // TODO: 检查是否安装微信
-            false
+            val packageManager = appContext.reactContext?.packageManager
+            if (packageManager == null) {
+                false
+            } else {
+                try {
+                    packageManager.getPackageInfo("com.tencent.mm", 0)
+                    true
+                } catch (_: PackageManager.NameNotFoundException) {
+                    false
+                }
+            }
         }
 
-        Function("init") { appId: String ->
-            // TODO: 初始化微信支付
-            println("WechatPayModule init with appId: $appId")
+        Function("init") { _: String ->
+            throw IllegalStateException("WeChat Pay SDK is not integrated on Android")
         }
 
         AsyncFunction("pay") { _: Map<String, Any> ->
