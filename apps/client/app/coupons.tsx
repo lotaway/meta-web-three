@@ -187,7 +187,7 @@ function CouponItemCard({ item, colors, t }: Pick<CouponViewProps, 'colors' | 't
           {t('coupons.minimum_order', { amount: item.minimumOrderAmount })}
         </Text>
       </View>
-      <View style={styles.couponDivider} />
+      <View style={[styles.couponDivider, { backgroundColor: colors.border }]} />
       <View style={styles.couponRight}>
         <Text style={[styles.couponName, { color: colors.text }]} numberOfLines={1}>{item.couponTypeName}</Text>
         <Text style={[styles.couponTime, { color: colors.textSecondary }]}>
@@ -303,7 +303,6 @@ const styles = StyleSheet.create({
   },
   couponDivider: {
     width: 1,
-    backgroundColor: 'transparent',
     marginVertical: 8
   },
   couponRight: {
