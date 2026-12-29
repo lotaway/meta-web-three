@@ -1,8 +1,5 @@
 package com.metawebthree.common.aitest;
 
-/**
- * Performance expectation for a test scenario
- */
 public class PerformanceExpectation {
     private long maxResponseTimeMs;
     private long avgResponseTimeMs;
