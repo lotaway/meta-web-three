@@ -5,9 +5,16 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.connection.RedisConnection;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 @ConditionalOnMissingBean(DistributedCacheService.class)
@@ -81,8 +88,7 @@ public class DistributedCacheService {
 
     public void clear(String cacheName) {
         try {
-            var keys = redisTemplate.keys(CACHE_PREFIX + cacheName + ":*");
-            if (keys != null && !keys.isEmpty()) redisTemplate.delete(keys);
+            deleteRedisKeys(CACHE_PREFIX + cacheName + ":*");
             Cache localCache = caffeineCacheManager.getCache(cacheName);
             if (localCache != null) localCache.clear();
         } catch (Exception exception) {
@@ -98,6 +104,32 @@ public class DistributedCacheService {
         } catch (Exception exception) {
             throw cacheFailure("check key", cacheName, exception);
         }
+    }
+
+    private void deleteRedisKeys(String pattern) {
+        redisTemplate.execute((RedisCallback<Void>) connection -> {
+            try (Cursor<byte[]> cursor = connection.scan(ScanOptions.scanOptions().match(pattern).count(500).build())) {
+                deleteMatchingKeys(connection, cursor);
+            } catch (IOException exception) {
+                throw new IllegalStateException("Failed to close Redis cache scan", exception);
+            }
+            return null;
+        });
+    }
+
+    private void deleteMatchingKeys(RedisConnection connection, Cursor<byte[]> cursor) {
+        List<byte[]> batch = new ArrayList<>(500);
+        while (cursor.hasNext()) {
+            batch.add(cursor.next());
+            if (batch.size() == 500) deleteBatch(connection, batch);
+        }
+        deleteBatch(connection, batch);
+    }
+
+    private void deleteBatch(RedisConnection connection, List<byte[]> batch) {
+        if (batch.isEmpty()) return;
+        connection.del(batch.toArray(new byte[0][]));
+        batch.clear();
     }
 
     private void cacheReadValue(Cache localCache, String key, String redisKey, Object value) {
