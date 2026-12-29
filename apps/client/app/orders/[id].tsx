@@ -38,7 +38,7 @@ function getStatusText(status: number, t: Translate): string {
     4: t('orders.status_cancelled'),
     5: t('orders.status_refund'),
   }
-  return statusTexts[status] || ''
+  return statusTexts[status] || t('orders.status_unknown')
 }
 
 function getStatusColor(status: number, colors: AppColors): string {
