@@ -98,7 +98,6 @@ const styles = StyleSheet.create({
     width: '48%',
     borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: '#fff',
   },
   productImage: {
     width: '100%',
