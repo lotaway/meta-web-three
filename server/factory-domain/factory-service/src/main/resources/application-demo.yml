@@ -6,8 +6,8 @@ spring:
       - optional:classpath:application-common.yml
   datasource:
     url: ${DATASOURCE_URL:jdbc:postgresql://localhost:5432/metawebthree}
-    username: ${DATASOURCE_USERNAME:admin}
-    password: ${DATASOURCE_PASSWORD:123123}
+    username: ${DATASOURCE_USERNAME:${POSTGRES_USER:admin}}
+    password: ${DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:123123}}
   cloud:
     zookeeper:
       connect-string: ${ZOOKEEPER_CONNECT_STRING:localhost:2181}
