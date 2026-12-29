@@ -52,6 +52,13 @@ describe('payment module', () => {
       expect(result.status).toBe('success')
       expect(result).toMatchObject({ type: 'alipay', transactionId: 'transaction_id' })
     })
+
+    it('should return pending when Alipay reports processing', async () => {
+      const alipayModule = jest.requireMock('alipay-module').default
+      alipayModule.pay.mockRejectedValueOnce({ code: '8000', message: 'Processing' })
+      const result = await pay('alipay', 'order_string')
+      expect(result).toMatchObject({ status: 'pending', type: 'alipay', code: '8000' })
+    })
   })
 
   describe('stripePay', () => {
