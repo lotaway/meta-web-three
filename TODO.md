@@ -1024,6 +1024,15 @@
 - [ ] **EncryptionServiceTest 全部 9 项因测试密钥过短而无法启动**：测试 password 与 salt 不满足当前安全校验；更新为满足实现要求的测试凭据，并运行完整加密兼容性测试（含旧 ciphertext、篡改检测、随机 nonce 和确定性查询字段）。
 - [ ] **CommonWebAutoConfigurationTest Servlet 上下文缺少 MVC HandlerMappingIntrospector**：默认 SecurityFilterChain 使用 MvcRequestMatcher，但测试 runner 没有完整 MVC 基础设施；确认生产配置是否存在同样启动缺陷，分别修复生产装配或改用准确的 MVC 测试上下文，不能简单禁用安全链。
 
+### 已提交的首轮修复（本地验证待执行）
+- 已修复：mall-catalog-service POM 增加 `spring-data-commons` 直接依赖，覆盖推荐模块使用的 Spring Data Page/Pageable API。
+- 已修复：InternalTokenUtilTest 与 InternalTokenAutoConfigurationTest 的测试密钥改为满足至少 32 UTF-8 bytes 的长度要求。
+- 已修复：RequirePermissionAspectTest 为 ProceedingJoinPoint mock 提供 target，避免测试自身触发 NPE。
+- 已修复：EncryptionServiceTest 与 CommonFeatureAutoConfigurationTest 的加密测试凭据满足当前 password/salt 校验要求。
+- 已调整：ServiceGovernanceAspect、RocksDBManager、Resilience4jExceptionHandler、AiTestService/AiTestController 改由 AutoConfiguration 中带 `@ConditionalOnMissingBean` 的 Bean 方法提供，避免依赖被导入类上的条件注解处理时序来实现覆盖。
+- 已调整：CommonOptionalComponentOverrideTest 改为验证真实 AutoConfiguration 的自定义 Bean 覆盖路径；AiTestAutoConfigurationTest 提供 MeterRegistry；CommonWebAutoConfigurationTest 提供 MVC HandlerMappingIntrospector 测试基础设施。
+- 上述修改均已提交到 master，但当前执行环境未提供可直接运行该仓库 Maven 工程的本地 checkout；不得标记为测试通过。后续必须在仓库工作区执行对应测试并按实际报告继续修复。
+
 ### 验收要求
 - [ ] 对上述每个失败类执行针对性 Maven 测试，记录命令、测试数、失败数和报告位置。
 - [ ] 执行 common 全量测试及 mall-catalog-service 编译；逐个读取 Surefire 报告中的首个根因，不能把 ApplicationContext failure-threshold 的重复错误当作独立根因。
