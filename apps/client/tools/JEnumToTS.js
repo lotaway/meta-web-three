@@ -1,78 +1,86 @@
 const fs = require('node:fs')
 const path = require('node:path')
-const dotenv = require("dotenv")
-dotenv.config({path: path.resolve(__dirname, '../.env.development')});
-dotenv.config({path: path.resolve(__dirname, '../.env.local')});
+const dotenv = require('dotenv')
+
+dotenv.config({ path: path.resolve(__dirname, '../.env.development') })
+dotenv.config({ path: path.resolve(__dirname, '../.env.local') })
 
 const javaEnumsRootDir = path.resolve(__dirname, process.env.BACKEND_API_ROOT_DIR || '../../backend-api')
-
 const tsEnumsRootDir = path.resolve(__dirname, '../src/generated/')
 
+function getEnumOutputPath(fullPath) {
+  const relativePath = path.relative(javaEnumsRootDir, fullPath)
+  const outputDir = path.join(tsEnumsRootDir, path.dirname(relativePath))
+  const outputName = path.basename(fullPath, '.java') + '.ts'
+  return { relativePath, outputPath: path.join(outputDir, outputName) }
+}
+
+function writeEnumFile(fullPath, javaEnum) {
+  const { relativePath, outputPath } = getEnumOutputPath(fullPath)
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true })
+  fs.writeFileSync(outputPath, javaEnum)
+  console.log(`Converted ${relativePath} to ${outputPath}`)
+}
+
+function processJavaEnumFile(fullPath) {
+  const javaEnum = fs.readFileSync(fullPath, 'utf8')
+  const tsEnum = convertJavaEnumToTs(javaEnum)
+  if (!tsEnum) return false
+  writeEnumFile(fullPath, tsEnum)
+  return true
+}
+
+function processJavaEnumEntry(dir, entry) {
+  const fullPath = path.join(dir, entry.name)
+  if (entry.isDirectory()) return processJavaEnumFiles(fullPath)
+  if (path.extname(entry.name) !== '.java') return false
+  return processJavaEnumFile(fullPath)
+}
+
 function processJavaEnumFiles(dir) {
-    let hasValidEnum = false
+  const entries = fs.readdirSync(dir, { withFileTypes: true })
+  return entries.reduce((found, entry) => processJavaEnumEntry(dir, entry) || found, false)
+}
 
-    fs.readdirSync(dir).forEach(file => {
-        const fullPath = path.join(dir, file)
-        const relativePath = path.relative(javaEnumsRootDir, fullPath)
-        const outputDir = path.join(tsEnumsRootDir, path.dirname(relativePath))
+function getEnumName(javaEnum) {
+  return javaEnum.match(/public enum (\w+)/)?.[1] ?? null
+}
 
-        if (fs.lstatSync(fullPath).isDirectory()) {
-            const subDirHasValidEnum = processJavaEnumFiles(fullPath)
-            hasValidEnum = hasValidEnum || subDirHasValidEnum
-        } else if (path.extname(file) === '.java') {
-            const javaEnum = fs.readFileSync(fullPath, 'utf8')
-            const tsEnum = convertJavaEnumToTs(javaEnum)
+function getEnumValuesBlock(javaEnum) {
+  return javaEnum.match(/{([\s\S]+?)}/)?.[1].trim() ?? null
+}
 
-            if (tsEnum) {
-                if (!fs.existsSync(outputDir)) {
-                    fs.mkdirSync(outputDir, {recursive: true})
-                }
-                const tsFileName = path.basename(file, '.java') + '.ts'
-                fs.writeFileSync(path.join(outputDir, tsFileName), tsEnum)
-                console.log(`Converted ${relativePath} to ${path.join(outputDir, tsFileName)}`)
-                hasValidEnum = true
-            }
-        }
-    })
+function parseEnumParams(value) {
+  return value.split(',').map(param => param.trim().replace(/^"(.*)"$/, '$1'))
+}
 
-    return hasValidEnum
+function normalizeEnumNumber(value) {
+  return /^(-)?\d+[LFD]/.test(value) ? value.slice(0, -1) : value
+}
+
+function convertEnumValue(line) {
+  const match = line.match(/^(\w+)\(([^)]+)\)[,]?/)
+  if (!match) return null
+  const params = parseEnumParams(match[2])
+  if (params.length === 1) return `    ${match[1]} = ${normalizeEnumNumber(params[0])},`
+  if (params.length === 2) return `    ${match[1]} = "${params[0]}",`
+  return null
+}
+
+function buildTypeScriptEnum(enumName, enumValuesBlock) {
+  const values = enumValuesBlock.split('\n').map(line => convertEnumValue(line.trim())).filter(Boolean)
+  return `export enum ${enumName} {\n${values.join('\n')}\n}\n`
 }
 
 function convertJavaEnumToTs(javaEnum) {
-    const enumNameMatch = javaEnum.match(/public enum (\w+)/)
-    const enumValuesMatch = javaEnum.match(/{([\s\S]+?)}/)
-
-    if (!enumNameMatch || !enumValuesMatch) {
-        return null
-    }
-
-    const enumName = enumNameMatch[1]
-    const enumValuesBlock = enumValuesMatch[1].trim()
-    const enumLines = enumValuesBlock.split('\n').map(line => line.trim())
-
-    let tsEnum = `export enum ${enumName} {\n`
-
-    enumLines.forEach(line => {
-        const valueMatch = line.match(/^(\w+)\(([^)]+)\)[,]?/)
-        if (!valueMatch) return
-        const valueName = valueMatch[1].trim()
-        const params = valueMatch[2].split(',').map(param => param.trim().replace(/^"(.*)"$/, '$1'))
-        if (params.length === 1) {
-            let paramValue = params[0]
-            if (/^(-)?\d+[LFD]/.test(paramValue)) paramValue = paramValue.slice(0, -1)
-            tsEnum += `    ${valueName} = ${paramValue},\n`
-        } else if (params.length === 2) {
-            tsEnum += `    ${valueName} = "${params[0]}",\n`
-        }
-    })
-
-    tsEnum += `}\n`
-
-    return tsEnum
+  const enumName = getEnumName(javaEnum)
+  const enumValuesBlock = getEnumValuesBlock(javaEnum)
+  if (!enumName || !enumValuesBlock) return null
+  return buildTypeScriptEnum(enumName, enumValuesBlock)
 }
 
 if (processJavaEnumFiles(javaEnumsRootDir)) {
-    console.log('TypeScript enums generated successfully.')
+  console.log('TypeScript enums generated successfully.')
 } else {
-    console.log('No valid enums found. No files or directories were generated.')
+  console.log('No valid enums found. No files or directories were generated.')
 }
