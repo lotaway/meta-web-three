@@ -670,9 +670,9 @@
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
-- [ ] 补齐 demo profile 自足性。
-  - 问题（MEDIUM）：仅记录新增配置，未提供从干净环境启动 demo profile 的自动化验收；当前 TODO 无法证明导入链及依赖服务在该 profile 下可用。
-  - 建议：加入独立 profile 上下文测试或 compose 冒烟，并验证配置导入、端口和必要依赖。
+- [ ] 补齐 demo profile 自足性（配置开发已完成，启动验收留待测试阶段）。
+  - 已完成：application-demo.yml 不再导入带固定局域网地址的 application-common-dev.yml；独立提供可由环境变量覆盖的 PostgreSQL、Zookeeper、Kafka 连接配置，并将 Zookeeper/Dubbo 服务发现命名空间隔离为 /demo/metawebthree，避免与 dev/prod 注册项混用。内部令牌仍通过 INTERNAL_TOKEN_SECRET 注入，不在 demo 配置中提供固定密钥；模拟遥测默认关闭。
+  - 测试任务：在干净环境启动 SPRING_PROFILES_ACTIVE=demo，验证配置导入、数据库连接、Zookeeper/Dubbo 注册、Kafka 事件发布及必要端口；验证 demo 数据不会写入 dev/prod 注册命名空间。
 
 - [x] 处理休眠的 demo 种子 SQL。
   - 已删除 `factory-service/src/main/resources/db/data.sql`：全仓库无脚本引用或 `spring.sql.init.data-locations` 配置，该文件与 `@Profile("demo")` 的 `DigitalTwinDevDataInitializer` 重复，且 INSERT 不具备幂等性，手工误执行会污染共享数据库。演示数据唯一入口保留为受 `demo` profile 保护的应用初始化器；其幂等/隔离行为的数据库验证仍留在最终测试阶段。
