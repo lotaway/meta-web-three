@@ -83,8 +83,8 @@ const queryByUser = () => {
     return
   }
   ledgerQuery.value.userId = userId.value
-  loadBalance()
-  loadLedger()
+  void loadBalance()
+  void loadLedger()
 }
 
 const handleBind = async () => {
