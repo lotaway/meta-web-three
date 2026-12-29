@@ -140,7 +140,7 @@ public class DistributedTraceService {
         if (isUsableTraceId(skywalkingTraceId)) return skywalkingTraceId;
         String mdcTraceId = MDC.get("traceId");
         if (isUsableTraceId(mdcTraceId)) return mdcTraceId;
-        return "trace-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 10000);
+        return "trace-" + UUID.randomUUID();
     }
 
     private String getSkyWalkingTraceId() {
@@ -157,7 +157,7 @@ public class DistributedTraceService {
     }
 
     private String generateSpanId() {
-        return "span-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 10000);
+        return "span-" + UUID.randomUUID();
     }
 
     private String getTraceRecordKey(TraceSpan span) {
@@ -172,7 +172,9 @@ public class DistributedTraceService {
     }
 
     public List<String> getRecentTraceIds(int limit) {
+        if (limit <= 0) return List.of();
         return traceRecords.values().stream()
+                .sorted(Comparator.comparingLong(TraceRecord::getStartTime).reversed())
                 .map(TraceRecord::getTraceId)
                 .distinct()
                 .limit(limit)
