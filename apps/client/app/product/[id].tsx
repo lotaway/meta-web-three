@@ -57,6 +57,12 @@ function isFlashInfo(value: unknown): value is FlashInfo {
   return value.inFlash === true && typeof value.sessionId === 'string' && (typeof value.flashPrice === 'number' || typeof value.flashPrice === 'string')
 }
 
+function recordProductBehavior(userId: string, productId: string, action: 'VIEW' | 'CART') {
+  void recommendationHooks.recordBehavior(userId, productId, action).catch(error => {
+    console.warn('Failed to record product behavior', error)
+  })
+}
+
 async function loadFlashInfo(id: RouteId): Promise<FlashInfo | null> {
   const productId = Array.isArray(id) ? id[0] : id
   if (!productId) return null
@@ -66,7 +72,8 @@ async function loadFlashInfo(id: RouteId): Promise<FlashInfo | null> {
     const payload: unknown = await response.json()
     if (typeof payload !== 'object' || payload === null || !('data' in payload)) return null
     return isFlashInfo(payload.data) ? payload.data : null
-  } catch {
+  } catch (error) {
+    console.warn('Failed to load flash promotion info', error)
     return null
   }
 }
@@ -88,7 +95,7 @@ async function addSelectedSkuToCart(args: SkuConfirmArgs): Promise<void> {
       productSkuId,
     })
     if (cartItemId <= 0) throw new Error(args.t('home.product.add_to_cart_failed'))
-    recommendationHooks.recordBehavior(args.userId, String(args.id), 'CART').catch(() => {})
+    recordProductBehavior(args.userId, String(args.id), 'CART')
     Alert.alert(args.t('common.success'), args.t('home.product.added_to_cart'))
   } catch (error) {
     const message = error instanceof Error ? error.message : args.t('common.error')
@@ -223,7 +230,7 @@ type ProductDetailState = ReturnType<typeof useProductDetailState>;
 
 function useProductDetailEffects(id: RouteId, userId: ProductDetailState['userId'], setFlashInfo: SetFlashInfo) {
   useEffect(() => {
-    if (userId && id) recommendationHooks.recordBehavior(userId, String(id), 'VIEW').catch(() => {});
+    if (userId && id) recordProductBehavior(userId, String(id), 'VIEW');
   }, [userId, id]);
   useEffect(() => {
     let active = true
