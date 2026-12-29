@@ -369,8 +369,29 @@ function useProductStatusActions() {
   return { updatePublishStatus, updateNewStatus, updateRecommendStatus, updateDeleteStatus }
 }
 
-function useProductOperations(router: ReturnType<typeof useRouter>, list: ProductListController) {
-  const statusActions = useProductStatusActions()
+type ProductStatusActions = ReturnType<typeof useProductStatusActions>
+
+function createBatchOperationHandlers(actions: ProductStatusActions) {
+  return {
+    publishOn: (ids: number[]) => actions.updatePublishStatus(1, ids),
+    publishOff: (ids: number[]) => actions.updatePublishStatus(0, ids),
+    recommendOn: (ids: number[]) => actions.updateRecommendStatus(1, ids),
+    recommendOff: (ids: number[]) => actions.updateRecommendStatus(0, ids),
+    newOn: (ids: number[]) => actions.updateNewStatus(1, ids),
+    newOff: (ids: number[]) => actions.updateNewStatus(0, ids),
+    recycle: (ids: number[]) => actions.updateDeleteStatus(1, ids)
+  }
+}
+
+async function confirmProductBatchOperation() {
+  await ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning'
+  })
+}
+
+function useProductBatchActions(list: ProductListController, actions: ProductStatusActions) {
   const operates = ref([
     { label: t('product.productOnSale'), value: 'publishOn' },
     { label: t('product.productOffSale'), value: 'publishOff' },
@@ -381,48 +402,40 @@ function useProductOperations(router: ReturnType<typeof useRouter>, list: Produc
     { label: t('product.moveToRecycleBin'), value: 'recycle' }
   ])
   const operateType = ref<string>()
-  const handlers: Record<string, (ids: number[]) => Promise<boolean>> = {
-    publishOn: ids => statusActions.updatePublishStatus(1, ids),
-    publishOff: ids => statusActions.updatePublishStatus(0, ids),
-    recommendOn: ids => statusActions.updateRecommendStatus(1, ids),
-    recommendOff: ids => statusActions.updateRecommendStatus(0, ids),
-    newOn: ids => statusActions.updateNewStatus(1, ids),
-    newOff: ids => statusActions.updateNewStatus(0, ids),
-    recycle: ids => statusActions.updateDeleteStatus(1, ids)
-  }
+  const handlers = createBatchOperationHandlers(actions)
   const handleBatchOperate = async () => {
     if (!operateType.value) return showOperationMessage(t('message.selectOperationType'), 'warning')
     if (!list.multipleSelection.value.length) return showOperationMessage(t('message.selectOperateProduct'), 'warning')
     try {
-      await ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
-        confirmButtonText: t('common.confirm'),
-        cancelButtonText: t('common.cancel'),
-        type: 'warning'
-      })
+      await confirmProductBatchOperation()
     } catch {
       return
     }
     const ids = getProductIds(list.multipleSelection.value)
     if (!ids.length) return showOperationMessage(t('message.selectOperateProduct'), 'warning')
-    const action = handlers[operateType.value]
+    const action = handlers[operateType.value as keyof typeof handlers]
     if (action && await action(ids)) await list.getList()
   }
+  return { operates, operateType, handleBatchOperate }
+}
+
+function useProductRowActions(router: ReturnType<typeof useRouter>, list: ProductListController, actions: ProductStatusActions) {
   const handlePublishStatusChange = async (row: PmsProduct) => {
     const ids = getProductIds([row])
-    if (ids.length && row.publishStatus !== undefined) await statusActions.updatePublishStatus(row.publishStatus, ids)
+    if (ids.length && row.publishStatus !== undefined) await actions.updatePublishStatus(row.publishStatus, ids)
   }
   const handleNewStatusChange = async (row: PmsProduct) => {
     const ids = getProductIds([row])
-    if (ids.length && row.newStatus !== undefined) await statusActions.updateNewStatus(row.newStatus, ids)
+    if (ids.length && row.newStatus !== undefined) await actions.updateNewStatus(row.newStatus, ids)
   }
   const handleRecommendStatusChange = async (row: PmsProduct) => {
     const ids = getProductIds([row])
-    if (ids.length && row.recommandStatus !== undefined) await statusActions.updateRecommendStatus(row.recommandStatus, ids)
+    if (ids.length && row.recommandStatus !== undefined) await actions.updateRecommendStatus(row.recommandStatus, ids)
   }
   const handleDelete = async (row: PmsProduct) => {
     const ids = getProductIds([row])
     if (!ids.length) return ElMessage.error(t('message.operationFailed'))
-    if (await statusActions.updateDeleteStatus(1, ids)) await list.getList()
+    if (await actions.updateDeleteStatus(1, ids)) await list.getList()
   }
   const handleUpdateProduct = (row: PmsProduct) => {
     const ids = getProductIds([row])
@@ -430,10 +443,15 @@ function useProductOperations(router: ReturnType<typeof useRouter>, list: Produc
   }
   const handleAddProduct = () => router.push({ path: '/pms/addProduct' })
   const verifyStatusFilter = (value: number) => value === 1 ? t('product.verifyPassed') : t('product.notVerified')
+  return { handlePublishStatusChange, handleNewStatusChange, handleRecommendStatusChange, handleDelete, handleUpdateProduct, handleAddProduct, verifyStatusFilter }
+}
+
+function useProductOperations(router: ReturnType<typeof useRouter>, list: ProductListController) {
+  const statusActions = useProductStatusActions()
   return {
-    operates, operateType, ...statusActions, handleBatchOperate, handlePublishStatusChange,
-    handleNewStatusChange, handleRecommendStatusChange, handleDelete, handleUpdateProduct,
-    handleAddProduct, verifyStatusFilter
+    ...statusActions,
+    ...useProductBatchActions(list, statusActions),
+    ...useProductRowActions(router, list, statusActions)
   }
 }
 
