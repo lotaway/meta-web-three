@@ -36,22 +36,30 @@ const getList = async () => {
   }
 }
 
+const resetReconciliationForm = () => {
+  Object.assign(reconciliationForm, {
+    bankAccountId: undefined,
+    statementDate: '',
+    statementEndDate: '',
+    bankBalance: 0,
+    bookBalance: 0,
+    remark: '',
+    items: []
+  })
+}
+
+const loadActiveBankAccounts = async () => {
+  const response = await listActiveBankAccountsAPI()
+  accounts.value = response.data || []
+}
+
 const handleAdd = async () => {
   editingId.value = null
   try {
-    const response = await listActiveBankAccountsAPI()
-    accounts.value = response.data || []
-    Object.assign(reconciliationForm, {
-      bankAccountId: undefined,
-      statementDate: '',
-      statementEndDate: '',
-      bankBalance: 0,
-      bookBalance: 0,
-      remark: '',
-      items: []
-    })
+    await loadActiveBankAccounts()
+    resetReconciliationForm()
     dialogVisible.value = true
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load bank accounts:', error)
     ElMessage.error(t('cash.reconciliation.loadAccountsFailed'))
   }

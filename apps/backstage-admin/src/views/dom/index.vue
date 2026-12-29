@@ -176,27 +176,32 @@ const handleSubmit = async () => {
   }
 }
 
-const handleView = async (row: DomOrder) => {
-  if (!isValidId(row.id)) {
-    ElMessage.warning(t('dom.invalidOrderId'))
-    return
+const loadDomDetail = async (id: number, requestId: number) => {
+  try {
+    const response = await getDomByIdAPI(id)
+    if (!disposed && requestId === detailRequestId) {
+      detailData.value = response.data
+      detailVisible.value = true
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === detailRequestId) reportDomDetailFailure(error)
+  } finally {
+    if (!disposed && requestId === detailRequestId) detailLoading.value = false
   }
+}
+
+const reportDomDetailFailure = (error: unknown) => {
+  console.error('Failed to load DOM order detail:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
+const handleView = async (row: DomOrder) => {
+  if (!isValidId(row.id)) return ElMessage.warning(t('dom.invalidOrderId'))
   const requestId = ++detailRequestId
   detailVisible.value = false
   detailData.value = null
   detailLoading.value = true
-  try {
-    const response = await getDomByIdAPI(row.id)
-    if (disposed || requestId !== detailRequestId) return
-    detailData.value = response.data
-    detailVisible.value = true
-  } catch (error: unknown) {
-    if (disposed || requestId !== detailRequestId) return
-    console.error('Failed to load DOM order detail:', error)
-    ElMessage.error(t('message.operationFailed'))
-  } finally {
-    if (!disposed && requestId === detailRequestId) detailLoading.value = false
-  }
+  await loadDomDetail(row.id, requestId)
 }
 
 const runOrderAction = async (
