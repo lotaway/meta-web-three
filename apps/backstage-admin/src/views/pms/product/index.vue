@@ -185,7 +185,7 @@ const {
         v-model:current-page="listQuery.pageNum" :total="total">
       </el-pagination>
     </div>
-    <el-dialog :title="t('dialog.editProductInfo')" v-model="editSkuInfo.dialogVisible" width="40%">
+    <el-dialog class="responsive-dialog" :title="t('dialog.editProductInfo')" v-model="editSkuInfo.dialogVisible" width="min(640px, calc(100vw - 32px))">
       <span>{{ t('dialog.productSn') }}：</span>
       <span>{{ editSkuInfo.productSn }}</span>
       <el-input :placeholder="t('dialog.searchBySkuCode')" v-model="editSkuInfo.keyword" style="width: 60%;margin-left: 20px">
@@ -230,3 +230,29 @@ const {
     </el-dialog>
   </div>
 </template>
+
+<style scoped>
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
+}
+</style>
