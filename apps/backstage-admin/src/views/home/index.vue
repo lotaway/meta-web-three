@@ -1,473 +1,395 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-const { t } = useI18n()
-import { ref, onMounted, computed } from 'vue'
-import { str2Date } from '@/utils/datetime'
-import img_home_order from '@/assets/images/home_order.png'
-import img_home_today_amount from '@/assets/images/home_today_amount.png'
-import img_home_yesterday_amount from '@/assets/images/home_yesterday_amount.png'
+import { ElMessage } from 'element-plus'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { LineChart } from 'echarts/charts'
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
 import {
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  TitleComponent
-} from 'echarts/components'
+  getDailySalesAPI,
+  getInventoryOverviewAPI,
+  getRealTimeDashboardAPI,
+  getSalesTrendAPI,
+  getUserPortraitAPI,
+  type InventoryOverviewDTO,
+  type RealTimeDashboardDTO,
+  type SalesStatisticsDTO,
+  type UserPortraitDTO
+} from '@/apis/dataAnalysis'
+import img_home_order from '@/assets/images/home_order.png'
+import img_home_today_amount from '@/assets/images/home_today_amount.png'
+import img_home_yesterday_amount from '@/assets/images/home_yesterday_amount.png'
 
-use([
-  CanvasRenderer,
-  LineChart,
-  GridComponent,
-  TooltipComponent,
-  LegendComponent,
-  TitleComponent
+use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent])
+
+const { t, locale } = useI18n()
+const dashboard = ref<RealTimeDashboardDTO | null>(null)
+const inventory = ref<InventoryOverviewDTO | null>(null)
+const userPortrait = ref<UserPortraitDTO | null>(null)
+const yesterdaySales = ref<number | null>(null)
+const lineChartData = ref<SalesStatisticsDTO[]>([])
+const dashboardLoading = ref(false)
+const chartLoading = ref(false)
+let active = true
+let salesTrendRequest = 0
+
+const toDateString = (date: Date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+const addDays = (date: Date, days: number) => {
+  const result = new Date(date)
+  result.setDate(result.getDate() + days)
+  return result
+}
+
+const today = new Date()
+const datePickerRange = ref<Date[]>([addDays(today, -6), today])
+
+const formatAmount = (value: number | null | undefined) => {
+  if (value == null || !Number.isFinite(Number(value))) return '—'
+  return new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(Number(value))
+}
+
+const loadDashboard = async () => {
+  dashboardLoading.value = true
+  const todayString = toDateString(new Date())
+  const yesterdayString = toDateString(addDays(new Date(), -1))
+  const monthStart = toDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
+  const results = await Promise.allSettled([
+    getRealTimeDashboardAPI(),
+    getInventoryOverviewAPI(),
+    getUserPortraitAPI(monthStart, todayString),
+    getDailySalesAPI(yesterdayString)
+  ])
+
+  if (!active) return
+  if (results[0].status === 'fulfilled') dashboard.value = results[0].value.data
+  if (results[1].status === 'fulfilled') inventory.value = results[1].value.data
+  if (results[2].status === 'fulfilled') userPortrait.value = results[2].value.data
+  if (results[3].status === 'fulfilled') yesterdaySales.value = results[3].value.data?.totalAmount ?? null
+
+  if (results.some(result => result.status === 'rejected')) ElMessage.error(t('home.loadFailed'))
+  dashboardLoading.value = false
+}
+
+const loadSalesTrend = async () => {
+  if (datePickerRange.value.length !== 2) return
+  const [start, end] = datePickerRange.value
+  if (!start || !end) return
+
+  const requestId = ++salesTrendRequest
+  chartLoading.value = true
+  try {
+    const response = await getSalesTrendAPI(toDateString(start), toDateString(end))
+    if (active && requestId === salesTrendRequest) lineChartData.value = response.data?.trendList ?? []
+  } catch {
+    if (active && requestId === salesTrendRequest) {
+      lineChartData.value = []
+      ElMessage.error(t('home.loadFailed'))
+    }
+  } finally {
+    if (active && requestId === salesTrendRequest) chartLoading.value = false
+  }
+}
+
+const shortcuts = computed(() => [
+  {
+    text: t('home.lastWeek'),
+    value: () => {
+      const end = new Date()
+      return [addDays(end, -6), end]
+    }
+  },
+  {
+    text: t('home.lastMonth'),
+    value: () => {
+      const end = new Date()
+      return [addDays(end, -29), end]
+    }
+  }
 ])
 
-type LineChartDataItem = {
-  date: string,
-  orderCount: number,
-  orderAmount: number
-}
+const handleDatePickerRangeChange = () => loadSalesTrend()
 
-const defaultLineChartData: LineChartDataItem[] = [
-  { date: '2026-01-01', orderCount: 10, orderAmount: 1093 },
-  { date: '2026-01-02', orderCount: 20, orderAmount: 2230 },
-  { date: '2026-01-03', orderCount: 33, orderAmount: 3623 },
-  { date: '2026-01-04', orderCount: 50, orderAmount: 6423 },
-  { date: '2026-01-05', orderCount: 80, orderAmount: 8492 },
-  { date: '2026-01-06', orderCount: 60, orderAmount: 6293 },
-  { date: '2026-01-07', orderCount: 20, orderAmount: 2293 },
-  { date: '2026-01-08', orderCount: 60, orderAmount: 6293 },
-  { date: '2026-01-09', orderCount: 50, orderAmount: 5293 },
-  { date: '2026-01-10', orderCount: 30, orderAmount: 3293 },
-  { date: '2026-01-11', orderCount: 20, orderAmount: 2293 },
-  { date: '2026-01-12', orderCount: 80, orderAmount: 8293 },
-  { date: '2026-01-13', orderCount: 100, orderAmount: 10293 },
-  { date: '2026-01-14', orderCount: 10, orderAmount: 1293 },
-  { date: '2026-01-15', orderCount: 40, orderAmount: 4293 }
-]
-
-const defaultStartDate = new Date(2026, 0, 1)
-
-const datePickerRange = ref<Date[]>([])
-const initDatePickerRange = () => {
-  const start = defaultStartDate
-  const end = new Date(start.getTime() + 1000 * 60 * 60 * 24 * 7)
-  datePickerRange.value = [start, end] as Date[]
-}
-const lineChartData = ref<LineChartDataItem[]>([])
-const loading = ref(false)
-const getLineChartData = () => {
-  loading.value = true
-  setTimeout(() => {
-    const start = datePickerRange.value[0]
-    const end = datePickerRange.value[1]
-    lineChartData.value = defaultLineChartData.filter(item => {
-      const currDate = str2Date(item.date)
-      return currDate!.getTime() >= start!.getTime() && currDate!.getTime() <= end!.getTime()
-    })
-    loading.value = false
-  }, 1000)
-}
+const chartOption = computed(() => ({
+  tooltip: { trigger: 'axis' },
+  legend: { data: [t('home.todayOrders'), t('home.todaySales')] },
+  grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+  xAxis: {
+    type: 'category',
+    boundaryGap: false,
+    data: lineChartData.value.map(item => item.date)
+  },
+  yAxis: [
+    { type: 'value', name: t('home.todayOrders') },
+    { type: 'value', name: t('home.todaySales'), position: 'right' }
+  ],
+  series: [
+    {
+      name: t('home.todayOrders'),
+      type: 'line',
+      smooth: true,
+      data: lineChartData.value.map(item => item.orderCount)
+    },
+    {
+      name: t('home.todaySales'),
+      type: 'line',
+      yAxisIndex: 1,
+      smooth: true,
+      data: lineChartData.value.map(item => item.totalAmount)
+    }
+  ]
+}))
 
 onMounted(() => {
-  initDatePickerRange()
-  getLineChartData()
+  loadDashboard()
+  loadSalesTrend()
 })
 
-const shortcuts = [
-  {
-    text: '最近一周',
-    value: () => {
-      const start = defaultStartDate
-      const end = new Date(start.getTime() + 1000 * 60 * 60 * 24 * 7)
-      return [start, end]
-    }
-  },
-  {
-    text: '最近一月',
-    value: () => {
-      const start = defaultStartDate
-      const end = new Date(start.getTime() + 1000 * 60 * 60 * 24 * 30)
-      return [start, end]
-    }
-  }
-]
-const handleDatePickerRangeChange = () => {
-  getLineChartData()
-}
-
-const buildChartBaseOption = () => ({
-  tooltip: {
-    trigger: 'axis',
-    axisPointer: {
-      type: 'cross'
-    }
-  },
-  grid: {
-    left: '3%',
-    right: '4%',
-    bottom: '3%',
-    containLabel: true
-  }
-})
-
-const buildChartXAxis = (dates: string[]) => ({
-  type: 'category',
-  boundaryGap: false,
-  data: dates,
-  axisLabel: {
-    formatter: '{value}',
-    rotate: 0
-  }
-})
-
-const buildChartYAxis = () => [
-  {
-    type: 'value',
-    name: '订单数量',
-    position: 'left',
-    axisLabel: {
-      formatter: '{value}'
-    }
-  },
-  {
-    type: 'value',
-    name: '订单金额',
-    position: 'right',
-    axisLabel: {
-      formatter: '{value}'
-    }
-  }
-]
-
-const buildChartSeries = (orderCounts: number[], orderAmounts: number[]) => [
-  {
-    name: '订单数量',
-    type: 'line',
-    areaStyle: {},
-    data: orderCounts,
-    smooth: true,
-    itemStyle: {
-      color: '#409EFF'
-    }
-  },
-  {
-    name: '订单金额',
-    type: 'line',
-    yAxisIndex: 1,
-    areaStyle: {},
-    data: orderAmounts,
-    smooth: true,
-    itemStyle: {
-      color: '#67C23A'
-    }
-  }
-]
-
-const chartOption = computed(() => {
-  const dates = lineChartData.value.map(item => item.date)
-  const orderCounts = lineChartData.value.map(item => item.orderCount)
-  const orderAmounts = lineChartData.value.map(item => item.orderAmount)
-  return {
-    ...buildChartBaseOption(),
-    xAxis: buildChartXAxis(dates),
-    yAxis: buildChartYAxis(),
-    series: buildChartSeries(orderCounts, orderAmounts)
-  }
+onBeforeUnmount(() => {
+  active = false
+  salesTrendRequest++
 })
 </script>
 
 <template>
-  <div class="app-container">
-    <div class="total-layout">
-      <el-row :gutter="20">
-        <el-col :xs="24" :sm="12" :md="6">
-          <div class="total-frame">
-            <img :src="img_home_order" class="total-icon" alt="">
-            <div class="total-title">{{ t('home.todayOrders') }}</div>
-            <div class="total-value">200</div>
+  <div class="app-container" v-loading="dashboardLoading">
+    <el-row :gutter="20" class="summary-grid">
+      <el-col :xs="24" :sm="12" :md="8">
+        <el-card shadow="never" class="summary-card">
+          <img :src="img_home_order" alt="" class="summary-icon">
+          <div>
+            <div class="summary-title">{{ t('home.todayOrders') }}</div>
+            <div class="summary-value">{{ dashboard ? formatAmount(dashboard.todayOrders) : '—' }}</div>
           </div>
-        </el-col>
-        <el-col :xs="24" :sm="12" :md="6">
-          <div class="total-frame">
-            <img :src="img_home_today_amount" class="total-icon" alt="">
-            <div class="total-title">{{ t('home.todaySales') }}</div>
-            <div class="total-value">￥5000.00</div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :sm="12" :md="8">
+        <el-card shadow="never" class="summary-card">
+          <img :src="img_home_today_amount" alt="" class="summary-icon">
+          <div>
+            <div class="summary-title">{{ t('home.todaySales') }}</div>
+            <div class="summary-value">{{ dashboard ? formatAmount(dashboard.todaySales) : '—' }}</div>
           </div>
-        </el-col>
-        <el-col :xs="24" :sm="12" :md="6">
-          <div class="total-frame">
-            <img :src="img_home_yesterday_amount" class="total-icon" alt="">
-            <div class="total-title">{{ t('home.yesterdaySales') }}</div>
-            <div class="total-value">￥5000.00</div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :sm="12" :md="8">
+        <el-card shadow="never" class="summary-card">
+          <img :src="img_home_yesterday_amount" alt="" class="summary-icon">
+          <div>
+            <div class="summary-title">{{ t('home.yesterdaySales') }}</div>
+            <div class="summary-value">{{ formatAmount(yesterdaySales) }}</div>
           </div>
-        </el-col>
-      </el-row>
-    </div>
+        </el-card>
+      </el-col>
+    </el-row>
 
-    <div class="un-handle-layout">
-      <div class="layout-title">{{ t('home.pendingTasks') }}</div>
-      <div class="un-handle-content">
-        <el-row :gutter="20">
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.unpaidOrders') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.completedOrders') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.awaitingReceiptOrders') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.unshippedOrders') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.newOutOfStock') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.pendingRefunds') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.shippedOrders') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.pendingReturns') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-          <el-col :xs="24" :sm="12" :md="8">
-            <div class="un-handle-item">
-              <span class="font-medium">{{ t('home.expiringAds') }}</span>
-              <span style="float: right" class="color-danger">(10)</span>
-            </div>
-          </el-col>
-        </el-row>
+    <el-card shadow="never" class="section-card">
+      <template #header>{{ t('home.pendingTasks') }}</template>
+      <el-row :gutter="16">
+        <el-col :xs="24" :sm="8">
+          <div class="metric-item">
+            <span>{{ t('home.pendingOrders') }}</span>
+            <strong>{{ formatAmount(dashboard?.pendingOrders) }}</strong>
+          </div>
+        </el-col>
+        <el-col :xs="24" :sm="8">
+          <div class="metric-item">
+            <span>{{ t('home.pendingPayments') }}</span>
+            <strong>{{ formatAmount(dashboard?.pendingPayments) }}</strong>
+          </div>
+        </el-col>
+        <el-col :xs="24" :sm="8">
+          <div class="metric-item">
+            <span>{{ t('home.lowStockAlerts') }}</span>
+            <strong>{{ formatAmount(dashboard?.lowStockAlerts) }}</strong>
+          </div>
+        </el-col>
+      </el-row>
+    </el-card>
+
+    <el-row :gutter="20" class="overview-grid">
+      <el-col :xs="24" :lg="12">
+        <el-card shadow="never" class="section-card">
+          <template #header>{{ t('home.productOverview') }}</template>
+          <el-row :gutter="12">
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(inventory?.totalProducts) }}</strong>
+              <span>{{ t('home.allProducts') }}</span>
+            </el-col>
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(inventory?.lowStockCount) }}</strong>
+              <span>{{ t('home.lowStock') }}</span>
+            </el-col>
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(inventory?.overstockCount) }}</strong>
+              <span>{{ t('home.overstock') }}</span>
+            </el-col>
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(inventory?.totalStock) }}</strong>
+              <span>{{ t('home.totalStock') }}</span>
+            </el-col>
+          </el-row>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :lg="12">
+        <el-card shadow="never" class="section-card">
+          <template #header>{{ t('home.userOverview') }}</template>
+          <el-row :gutter="12">
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(userPortrait?.totalUsers) }}</strong>
+              <span>{{ t('home.totalMembers') }}</span>
+            </el-col>
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(userPortrait?.newUsers) }}</strong>
+              <span>{{ t('home.monthNew') }}</span>
+            </el-col>
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(userPortrait?.activeUsers) }}</strong>
+              <span>{{ t('home.activeUsers') }}</span>
+            </el-col>
+            <el-col :span="12" class="overview-item">
+              <strong>{{ formatAmount(userPortrait?.avgAge) }}</strong>
+              <span>{{ t('home.averageAge') }}</span>
+            </el-col>
+          </el-row>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <el-card shadow="never" class="section-card statistics-card">
+      <template #header>
+        <div class="statistics-header">
+          <span>{{ t('home.orderStats') }}</span>
+          <el-date-picker
+            v-model="datePickerRange"
+            type="daterange"
+            size="small"
+            unlink-panels
+            :clearable="false"
+            :range-separator="t('common.to')"
+            :start-placeholder="t('common.startDate')"
+            :end-placeholder="t('common.endDate')"
+            :shortcuts="shortcuts"
+            @change="handleDatePickerRangeChange"
+          />
+        </div>
+      </template>
+      <div v-loading="chartLoading" class="chart-container">
+        <v-chart v-if="lineChartData.length" :option="chartOption" autoresize />
+        <el-empty v-else :description="t('home.noData')" />
       </div>
-    </div>
-    <div class="overview-layout">
-      <el-row :gutter="20">
-        <el-col :xs="24" :md="12">
-          <div class="out-border">
-            <div class="layout-title">{{ t('home.productOverview') }}</div>
-            <div style="padding: 40px">
-              <el-row>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">100</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">400</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">50</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">500</el-col>
-              </el-row>
-              <el-row class="font-medium">
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.delisted') }}</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.listed') }}</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.lowStock') }}</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.allProducts') }}</el-col>
-              </el-row>
-            </div>
-          </div>
-        </el-col>
-        <el-col :xs="24" :md="12">
-          <div class="out-border">
-            <div class="layout-title">{{ t('home.userOverview') }}</div>
-            <div style="padding: 40px">
-              <el-row>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">100</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">200</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">1000</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="color-danger overview-item-value">5000</el-col>
-              </el-row>
-              <el-row class="font-medium">
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.todayNew') }}</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.yesterdayNew') }}</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.monthNew') }}</el-col>
-                <el-col :xs="12" :sm="6" :span="6" class="overview-item-title">{{ t('home.totalMembers') }}</el-col>
-              </el-row>
-            </div>
-          </div>
-        </el-col>
-      </el-row>
-    </div>
-    <div class="statistics-layout">
-      <div class="layout-title">{{ t('home.orderStats') }}</div>
-      <el-row>
-        <el-col :xs="24" :sm="4" :span="4">
-          <div style="padding: 20px">
-            <div>
-              <div style="color: #909399;font-size: 14px">{{ t('home.monthOrders') }}</div>
-              <div style="color: #606266;font-size: 24px;padding: 10px 0">10000</div>
-              <div>
-                <span class="color-success" style="font-size: 14px">+10%</span>
-                <span style="color: #C0C4CC;font-size: 14px">{{ t('home.vsLastMonth') }}</span>
-              </div>
-            </div>
-            <div style="margin-top: 20px;">
-              <div style="color: #909399;font-size: 14px">{{ t('home.weekOrders') }}</div>
-              <div style="color: #606266;font-size: 24px;padding: 10px 0">1000</div>
-              <div>
-                <span class="color-danger" style="font-size: 14px">-10%</span>
-                <span style="color: #C0C4CC;font-size: 14px">{{ t('home.vsLastWeek') }}</span>
-              </div>
-            </div>
-            <div style="margin-top: 20px;">
-              <div style="color: #909399;font-size: 14px">{{ t('home.monthSales') }}</div>
-              <div style="color: #606266;font-size: 24px;padding: 10px 0">100000</div>
-              <div>
-                <span class="color-success" style="font-size: 14px">+10%</span>
-                <span style="color: #C0C4CC;font-size: 14px">{{ t('home.vsLastMonth') }}</span>
-              </div>
-            </div>
-            <div style="margin-top: 20px;">
-              <div style="color: #909399;font-size: 14px">{{ t('home.weekSales') }}</div>
-              <div style="color: #606266;font-size: 24px;padding: 10px 0">50000</div>
-              <div>
-                <span class="color-danger" style="font-size: 14px">-10%</span>
-                <span style="color: #C0C4CC;font-size: 14px">{{ t('home.vsLastWeek') }}</span>
-              </div>
-            </div>
-          </div>
-        </el-col>
-        <el-col :xs="24" :sm="20" :span="20">
-          <div style="padding: 10px;border-left:1px solid #DCDFE6">
-            <el-date-picker style="float: right;z-index: 1" size="small" v-model="datePickerRange" type="daterange"
-              align="right" unlink-panels :range-separator="t('common.to')" :start-placeholder="t('common.startDate')" :end-placeholder="t('common.endDate')"
-              :shortcuts="shortcuts" @change="handleDatePickerRangeChange">
-            </el-date-picker>
-            <div style="height: 400px;">
-              <v-chart v-if="!loading" :option="chartOption" autoresize />
-              <div v-else
-                style="display: flex; justify-content: center; align-items: center; height: 100%;width: 100%;">
-                <el-skeleton :rows="5" animated />
-              </div>
-            </div>
-          </div>
-        </el-col>
-      </el-row>
-    </div>
+    </el-card>
   </div>
 </template>
 
 <style scoped>
 .app-container {
-  margin-top: 40px;
-  margin-left: 120px;
-  margin-right: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  min-width: 0;
 }
 
-.total-layout {
-  margin-top: 20px;
+.summary-grid,
+.overview-grid {
+  row-gap: 16px;
 }
 
-.total-frame {
-  border: 1px solid #DCDFE6;
-  padding: 20px;
-  height: 100px;
+.summary-card {
+  height: 100%;
 }
 
-.total-icon {
-  color: #409EFF;
-  width: 60px;
-  height: 60px;
+.summary-card :deep(.el-card__body) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
-.total-title {
-  position: relative;
-  font-size: 16px;
-  color: #909399;
-  left: 70px;
-  top: -50px;
+.summary-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex: 0 0 auto;
 }
 
-.total-value {
-  position: relative;
-  font-size: 18px;
-  color: #606266;
-  left: 70px;
-  top: -40px;
+.summary-title {
+  color: var(--el-text-color-secondary);
+  font-size: 14px;
 }
 
-.un-handle-layout {
-  margin-top: 20px;
-  border: 1px solid #DCDFE6;
-}
-
-.layout-title {
-  color: #606266;
-  padding: 15px 20px;
-  background: #F2F6FC;
-  font-weight: bold;
-}
-
-.un-handle-content {
-  padding: 20px 40px;
-}
-
-.un-handle-item {
-  border-bottom: 1px solid #EBEEF5;
-  padding: 10px;
-}
-
-.overview-layout {
-  margin-top: 20px;
-}
-
-.overview-item-value {
+.summary-value {
+  margin-top: 8px;
+  color: var(--el-text-color-primary);
   font-size: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.section-card {
+  min-width: 0;
+}
+
+.metric-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.metric-item strong,
+.overview-item strong {
+  color: var(--el-color-primary);
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.overview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 8px;
   text-align: center;
 }
 
-.overview-item-title {
-  margin-top: 10px;
-  text-align: center;
+.overview-item span {
+  color: var(--el-text-color-secondary);
 }
 
-.out-border {
-  border: 1px solid #DCDFE6;
+.statistics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.statistics-layout {
-  margin-top: 20px;
-  border: 1px solid #DCDFE6;
+.chart-container {
+  height: 360px;
+  min-width: 0;
 }
 
-.mine-layout {
-  position: absolute;
-  right: 140px;
-  top: 107px;
-  width: 250px;
-  height: 235px;
-}
+@media (max-width: 640px) {
+  .app-container {
+    padding: 12px;
+  }
 
-.address-content {
-  padding: 20px;
-  font-size: 18px
+  .chart-container {
+    height: 280px;
+  }
+
+  .statistics-header :deep(.el-date-editor) {
+    width: 100%;
+  }
 }
 </style>

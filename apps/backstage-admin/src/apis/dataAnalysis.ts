@@ -1,72 +1,99 @@
 import http from '@/utils/http'
 
-export interface SalesTrendDTO {
-  dates: string[]
-  amounts: number[]
-  orderCounts: number[]
-}
-
 export interface SalesStatisticsDTO {
   date: string
-  totalAmount: number
   orderCount: number
-  avgOrderValue: number
+  productCount: number
+  totalAmount: number
+  orderAmount: number
+  refundAmount: number
+  newUserCount: number
+  activeUserCount: number
+}
+
+export interface SalesTrendDTO {
+  trendList: SalesStatisticsDTO[]
+  totalOrders: number
+  totalAmount: number
+  totalNewUsers: number
+  growthRate?: number
 }
 
 export interface CategorySalesDTO {
-  categoryId: string
-  categoryName: string
+  category: string
   salesAmount: number
-  salesQuantity: number
-  growthRate: number
+  orderCount: number
+  proportion: number
+}
+
+export interface RegionDistributionDTO {
+  region: string
+  userCount: number
+  proportion: number
+}
+
+export interface CategoryPreferenceDTO {
+  category: string
+  userCount: number
+  proportion: number
 }
 
 export interface UserPortraitDTO {
   totalUsers: number
   newUsers: number
   activeUsers: number
-  ageDistribution: { age: string; count: number }[]
-  genderDistribution: { gender: string; count: number }[]
-  regionDistribution: { region: string; count: number }[]
+  avgAge: number
+  genderRatio: string
+  regionDistribution: RegionDistributionDTO[]
+  categoryPreference: CategoryPreferenceDTO[]
 }
 
 export interface UserProfileDTO {
   userId: number
-  username: string
   age: number
   gender: string
   region: string
+  preference: string
   purchaseFrequency: number
-  avgOrderValue: number
-  favoriteCategories: string[]
-  lastPurchaseDate: string
+  totalSpent: number
+  orderCount: number
+  categoryPreference: string
+}
+
+export interface InventoryAlertDTO {
+  productId: string
+  productName: string
+  alertType: string
+  currentStock: number
+  threshold: number
 }
 
 export interface InventoryOverviewDTO {
   totalProducts: number
-  totalQuantity: number
+  totalStock: number
   lowStockCount: number
   overstockCount: number
-  totalValue: number
+  avgTurnoverRate: number
+  alerts: InventoryAlertDTO[]
 }
 
 export interface InventoryAnalysisDTO {
   productId: string
   productName: string
-  warehouseId: number
-  warehouseName: string
-  quantity: number
-  minStock: number
-  maxStock: number
+  category: string
+  currentStock: number
+  safetyStock: number
+  reorderPoint: number
   turnoverRate: number
-  lastUpdateTime: string
+  stockDays: number
+  stockStatus: string
 }
 
 export function getSalesTrendAPI(startDate: string, endDate: string) {
   return http<SalesTrendDTO>({
     url: '/api/v1/analysis/sales/trend',
     method: 'get',
-    params: { startDate, endDate },
+    params: { startDate, endDate }
   })
 }
 
@@ -74,7 +101,7 @@ export function getDailySalesAPI(date: string) {
   return http<SalesStatisticsDTO>({
     url: '/api/v1/analysis/sales/daily',
     method: 'get',
-    params: { date },
+    params: { date }
   })
 }
 
@@ -82,7 +109,7 @@ export function getCategorySalesAPI(startDate: string, endDate: string) {
   return http<CategorySalesDTO[]>({
     url: '/api/v1/analysis/sales/category',
     method: 'get',
-    params: { startDate, endDate },
+    params: { startDate, endDate }
   })
 }
 
@@ -90,42 +117,42 @@ export function getUserPortraitAPI(startDate: string, endDate: string) {
   return http<UserPortraitDTO>({
     url: '/api/v1/analysis/user/portrait',
     method: 'get',
-    params: { startDate, endDate },
+    params: { startDate, endDate }
   })
 }
 
 export function getUserProfileAPI(userId: number) {
   return http<UserProfileDTO>({
     url: `/api/v1/analysis/user/profile/${userId}`,
-    method: 'get',
+    method: 'get'
   })
 }
 
 export function getInventoryOverviewAPI() {
   return http<InventoryOverviewDTO>({
     url: '/api/v1/analysis/inventory/overview',
-    method: 'get',
+    method: 'get'
   })
 }
 
 export function getProductInventoryAPI(productId: string) {
   return http<InventoryAnalysisDTO>({
     url: `/api/v1/analysis/inventory/product/${productId}`,
-    method: 'get',
+    method: 'get'
   })
 }
 
 export function getLowStockProductsAPI() {
   return http<InventoryAnalysisDTO[]>({
     url: '/api/v1/analysis/inventory/low-stock',
-    method: 'get',
+    method: 'get'
   })
 }
 
 export function getOverstockProductsAPI() {
   return http<InventoryAnalysisDTO[]>({
     url: '/api/v1/analysis/inventory/overstock',
-    method: 'get',
+    method: 'get'
   })
 }
 
@@ -162,6 +189,6 @@ export interface RealTimeDashboardDTO {
 export function getRealTimeDashboardAPI() {
   return http<RealTimeDashboardDTO>({
     url: '/api/v1/analysis/dashboard/realtime',
-    method: 'get',
+    method: 'get'
   })
 }
