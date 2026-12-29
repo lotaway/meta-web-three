@@ -184,7 +184,7 @@ function handleView(row: ScheduleOrder) {
 
 function handleAddOps(row: ScheduleOrder) {
   if (!row.id) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   opsForm.value = { operations: [], orderId: row.id }
@@ -284,7 +284,7 @@ async function updateOrderStatus(
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error(`Failed to ${operation} schedule order:`, error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -339,7 +339,7 @@ async function handleDeleteResource(row: ScheduleResource) {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete scheduling resource:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -383,7 +383,7 @@ async function submitResource() {
     await loadResources()
   } catch (error: unknown) {
     console.error('Failed to save scheduling resource:', error)
-    ElMessage.error(t('common.submitFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     resourceSubmitting.value = false
   }
