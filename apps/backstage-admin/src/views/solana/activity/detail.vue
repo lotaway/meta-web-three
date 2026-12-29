@@ -143,7 +143,7 @@ async function handleParticipateSubmit() {
   try {
     await participateActivityAPI(activity.value.activityAddress, participateForm.value.participant)
     participateDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     await fetchDetail()
   } catch (error: unknown) {
     console.error('Failed to participate in activity:', error)
@@ -165,7 +165,7 @@ async function handleClaimSubmit() {
   try {
     await claimRewardAPI(activity.value.activityAddress, claimForm.value.winner, claimForm.value.rank)
     claimDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     await fetchDetail()
   } catch (error: unknown) {
     console.error('Failed to claim activity reward:', error)
