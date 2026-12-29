@@ -28,6 +28,9 @@ function withWechatConfig(config, appId) {
     c.modResults.CFBundleURLTypes.push({
       CFBundleURLSchemes: [`wx${appId}`]
     })
+    c.modResults.LSApplicationQueriesSchemes = [
+      ...new Set([...(c.modResults.LSApplicationQueriesSchemes || []), 'weixin', 'weixinULAPI'])
+    ]
     return c
   })
 
