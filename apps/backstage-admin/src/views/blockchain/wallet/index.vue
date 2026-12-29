@@ -64,9 +64,9 @@ const {
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
-          <el-button type="success" :icon="Plus" @click="createDialogVisible = true">Create Wallet</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
+          <el-button type="success" :icon="Plus" @click="createDialogVisible = true">{{ t('walletMessages.createWallet') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -140,8 +140,8 @@ const {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">Create</el-button>
+        <el-button @click="createDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">{{ t('common.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -227,12 +227,12 @@ const {
         </el-table>
 
         <template #footer>
-          <el-button @click="transactionDialogVisible = false">Close</el-button>
+          <el-button @click="transactionDialogVisible = false">{{ t('common.close') }}</el-button>
         </template>
       </el-dialog>
 
       <template #footer>
-        <el-button @click="detailDialogVisible = false">Close</el-button>
+        <el-button @click="detailDialogVisible = false">{{ t('common.close') }}</el-button>
       </template>
     </el-dialog>
 
