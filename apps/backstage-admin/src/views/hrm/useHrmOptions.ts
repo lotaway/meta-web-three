@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 type Translate = ReturnType<typeof useI18n>['t']
 type StatusTagType = 'success' | 'warning' | 'info' | 'danger'
 
-function useHrmOptionLists(t: Translate) {
+function useDepartmentHrmOptions(t: Translate) {
   return {
     statusOptions: computed(() => [
       { label: t('hrm.statusActive'), value: 1 },
@@ -13,7 +13,12 @@ function useHrmOptionLists(t: Translate) {
     genderOptions: computed(() => [
       { label: t('hrm.genderMale'), value: 1 },
       { label: t('hrm.genderFemale'), value: 2 }
-    ]),
+    ])
+  }
+}
+
+function useEmployeeHrmOptions(t: Translate) {
+  return {
     employeeStatusOptions: computed(() => [
       { label: t('hrm.employeeStatusProbation'), value: 1 },
       { label: t('hrm.employeeStatusFormal'), value: 2 },
@@ -25,6 +30,10 @@ function useHrmOptionLists(t: Translate) {
       { label: t('hrm.employeeTypeContract'), value: 3 }
     ])
   }
+}
+
+function useHrmOptionLists(t: Translate) {
+  return { ...useDepartmentHrmOptions(t), ...useEmployeeHrmOptions(t) }
 }
 
 function getStatusType(status: number): StatusTagType | undefined {
