@@ -76,7 +76,7 @@ const getWarehouseList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === warehouseRequestId) {
       console.error('Failed to load warehouses:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === warehouseRequestId) warehouseLoading.value = false
@@ -177,7 +177,7 @@ const getInboundList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === inboundRequestId) {
       console.error('Failed to load inbound orders:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === inboundRequestId) inboundLoading.value = false
@@ -214,7 +214,7 @@ const getOutboundList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === outboundRequestId) {
       console.error('Failed to load outbound orders:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === outboundRequestId) outboundLoading.value = false
@@ -251,7 +251,7 @@ const getInventoryList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === inventoryRequestId) {
       console.error('Failed to load inventory:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === inventoryRequestId) inventoryLoading.value = false
