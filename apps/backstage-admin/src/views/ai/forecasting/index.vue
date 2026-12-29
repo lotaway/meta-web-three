@@ -128,13 +128,18 @@ const handleReset = () => {
 }
 
 const handleCreate = async () => {
-  if (!formData.value.skuCode || !formData.value.forecastDate) {
+  if (!formData.value.skuCode.trim() || !Number.isSafeInteger(formData.value.warehouseId) || formData.value.warehouseId <= 0 || !formData.value.forecastDate) {
     ElMessage.warning(t('aiForecasting.requiredFields'))
     return
   }
   dialogLoading.value = true
   try {
-    await createForecastAPI(formData.value)
+    await createForecastAPI({
+      ...formData.value,
+      skuCode: formData.value.skuCode.trim(),
+      skuName: formData.value.skuName.trim(),
+      modelName: formData.value.modelName.trim() || undefined
+    })
     ElMessage.success(t('message.operationSuccess'))
     dialogVisible.value = false
     formData.value = { skuCode: '', skuName: '', warehouseId: 1, forecastDate: '', quantity: 100, modelName: '' }
@@ -187,13 +192,16 @@ const handleRecordActual = async (row: Forecast) => {
 }
 
 const handleCreateModel = async () => {
-  if (!modelFormData.value.modelName) {
+  if (!modelFormData.value.modelName.trim()) {
     ElMessage.warning(t('aiForecasting.modelNameRequired'))
     return
   }
   modelFormLoading.value = true
   try {
-    await createModelAPI(modelFormData.value)
+    await createModelAPI({
+      ...modelFormData.value,
+      modelName: modelFormData.value.modelName.trim()
+    })
     ElMessage.success(t('message.operationSuccess'))
     modelDialogVisible.value = false
     modelFormData.value = { modelName: '', modelType: 'DEMAND_FORECAST', algorithm: 'ARIMA', trainingDays: 30 }
@@ -377,7 +385,7 @@ const getStatusType = (status: string): StatusTagType => {
           <el-input v-model="formData.skuName" :placeholder="t('aiForecasting.enterSkuName')" />
         </el-form-item>
         <el-form-item :label="t('aiForecasting.forecastDate')" required>
-          <el-date-picker v-model="formData.forecastDate" type="date" :placeholder="t('aiForecasting.selectDate')" style="width: 100%" />
+          <el-date-picker v-model="formData.forecastDate" type="date" value-format="YYYY-MM-DD" :placeholder="t('aiForecasting.selectDate')" style="width: 100%" />
         </el-form-item>
         <el-form-item :label="t('aiForecasting.quantity')">
           <el-input-number v-model="formData.quantity" :min="1" style="width: 100%" />
