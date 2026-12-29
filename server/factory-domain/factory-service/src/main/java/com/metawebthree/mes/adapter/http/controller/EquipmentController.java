@@ -264,8 +264,9 @@ public class EquipmentController {
         equipment.bindDigitalTwinDevice(deviceCode);
         equipmentRepository.update(equipment);
         deviceStateSyncPort.syncByCode(deviceCode);
+        Equipment synchronizedEquipment = equipmentRepository.findById(id).orElse(equipment);
 
-        return ResponseEntity.ok(EquipmentDTO.fromEntity(equipment));
+        return ResponseEntity.ok(EquipmentDTO.fromEntity(synchronizedEquipment));
     }
 
     @PostMapping("/{id}/unbind-digital-twin")
