@@ -650,6 +650,7 @@
 - 已修复（admin/responsive dialog）：修正物流弹窗、角色管理、资源管理和资源分类四处响应式 CSS 选择器多余的右括号；此前移动端表单标签/内容纵向布局规则无法正确匹配，现恢复窄屏下标签与输入控件满宽布局。未执行构建或视口测试。
 - 已修复（client/profile a11y）：个人中心通知菜单原本通过 `accessibilityLabel=title` 覆盖子节点文本，读屏无法获知未读数量；新增中英文动态无障碍文案并将实际未读数纳入按钮名称。未执行读屏/自动化测试。
 - 已重构（client/profile code principles）：将 ProfileMenuCell 拆分为内容、静态展示和交互展示组件，所有函数均控制在 20 行以内；保留默认边框、主题色和通知未读数无障碍名称。未执行构建或测试。
+- 已重构（client/tooling code principles）：拆分 ZIP 打包、Java 枚举转换和合约 ABI 生成脚本中的超长函数；删除未被主流程调用的目录复制/额外 Solidity 枚举生成代码及其未声明的 `solc` 依赖，移除生成脚本中的调试输出，补齐打包失败的非零退出状态。未执行脚本或构建。
 - 已修复（admin/responsive dialog）：修正物流弹窗、角色管理、资源管理和资源分类四处响应式 CSS 选择器多余的右括号；此前移动端表单标签/内容纵向布局规则无法正确匹配，现恢复窄屏下标签与输入控件满宽布局。未执行构建或视口测试。
   - 已完成（client）：登录与重置密码页所有按钮/输入框补 `accessibilityRole`/`accessibilityLabel`/`accessibilityState`，并把剩余硬编码中文改为 i18n；浅色主题 primary/secondary/textSecondary/fontColorLight 调至 WCAG AA（≥4.5:1），新增对比度回归测试；client jest 14 suites/126 tests、`tsc` 通过。（c64cc720）
   - 已修复（client）：搜索页的返回、输入框、清空关键词、图片搜索、搜索提交、纠错操作、历史清理、AI 匹配卡片、历史/热门词条和商品卡片均补充语义化 accessibilityRole/Label/State；新增中英文搜索无障碍文案。
