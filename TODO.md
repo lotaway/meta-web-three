@@ -800,6 +800,8 @@
 - 已修复（common/metrics）：错误率聚合现在汇总所有 `errorType` 标签计数，不再查询不存在的 `errorType=all`；服务级平均耗时/错误率/请求数改为真实聚合，`/summary` 不再返回硬编码零值和“进行中”占位状态。
 - 已重构（common/code principles）：`DistributedTraceService` 拆分 span、统计、拓扑与根因分析职责，并将统计状态同步化；文件缩至 438 行、方法均不超过 20 行。`LogQueryService` 拆分数据库初始化、迭代、过滤与统计流程，文件缩至 172 行、方法均不超过 20 行；损坏日志记录现在显式报错，不再静默跳过。`ServiceGovernanceAspect`、`AlertAspect`、`PerformanceMetricsAspect` 的主流程均拆短。未执行编译或测试。
 - 已重构（common/ai-test）：`AiTestService` 从 594 行收敛至 134 行，场景工厂、诊断建议、优化建议和 Markdown 格式化分别拆分为 `AiTestScenarioFactory`、`AiDiagnosisAdvisor`、`AiOptimizationAdvisor`、`TestFlowMarkdownFormatter`；相关生产方法均控制在 20 行以内。性能历史更新增加同步保护。AI test 自动配置不再无意义地依赖 metrics/alert，仅要求 trace 服务；同步更新自动配置测试和能力文档。未执行编译或测试，留待最终验证。
+- 已修复（common/ai-test）：跨服务场景使用 endpoint 自身 HTTP method，不再强制 GET；可靠性场景通过 GET endpoint 验证服务在无效请求后的可用性；服务名/场景类别筛选统一 trim 与大小写；根因分类先识别 ERROR/CASCADE_FAILURE，避免高影响错误被误判为慢查询；性能历史拒绝负执行时长。未执行测试。
+
 - 已重构（common/code principles）：`RequirePermissionAspect` 拆分为权限注解解析、checker 检查、token 黑名单和授权验证；`ServiceGovernanceController` 拆分健康汇总与断路器映射；`ServiceGovernanceHealthIndicator` 拆分状态汇总并移除逐实例 debug 日志；`EncryptionAspect` 合并重复的加/解密字段遍历；MinIO 下载拆分对象读取和流读取。上述生产方法均控制在 20 行以内，并移除相关解释性注释。
 - 已加固（common/encryption）：通用字段新加密改用带随机 IV 和认证标签的 AES-GCM，密文带 `gcm:v1:` 版本前缀；解密保留旧 AES-ECB 格式兼容读取，避免现有数据库密文失效；PBKDF2 初始化拆分并清理密码字符数组。邮件/电话字段因现有用户查询直接依赖确定性密文匹配，暂保留确定性 AES-ECB 以避免搜索回归，并新增确定性行为测试；后续需通过新增 HMAC blind-index 列和数据迁移，将可搜索字段迁移到随机 AES-GCM。新增随机 nonce、旧密文兼容、篡改检测和可搜索字段行为测试，未执行测试。
 
