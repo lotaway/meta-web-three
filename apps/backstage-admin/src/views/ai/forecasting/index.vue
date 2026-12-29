@@ -399,7 +399,7 @@ const getStatusType = (status: string): StatusTagType => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="adjustDialogVisible" title="Adjust Forecast" width="400px">
+    <el-dialog v-model="adjustDialogVisible" title="Adjust Forecast" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="120px">
         <el-form-item label="New Quantity">
           <el-input-number v-model="adjustForm.newQuantity" :min="0" style="width: 100%" />
