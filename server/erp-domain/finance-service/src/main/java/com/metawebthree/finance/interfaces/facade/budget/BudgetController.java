@@ -82,8 +82,8 @@ public class BudgetController {
     @PostMapping("/{id}/approve")
     public ResponseEntity<Void> approveBudget(
             @PathVariable Long id,
-            @RequestBody ApproveRequest request) {
-        commandService.approveBudget(id, request.getApproverId(), request.getApproverName());
+            @RequestHeader("X-User-Id") Long approverId) {
+        commandService.approveBudget(id, approverId, String.valueOf(approverId));
         return ResponseEntity.ok().build();
     }
 
