@@ -2,6 +2,8 @@ package com.metawebthree.common.autoconfigure;
 
 import com.metawebthree.common.aitest.AiTestController;
 import com.metawebthree.common.aitest.AiTestService;
+import com.metawebthree.common.alert.AlertService;
+import com.metawebthree.common.metrics.PerformanceMetricsService;
 import com.metawebthree.common.trace.DistributedTraceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
