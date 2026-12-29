@@ -55,6 +55,23 @@ public class WalletQueryService {
                 .collect(Collectors.toList());
     }
 
+    public List<WalletDTO> findWallets(String userId, String chainType, String status) {
+        return walletRepository.findAll().stream()
+            .filter(wallet -> userId == null || userId.isBlank()
+                || wallet.getUserId() != null && wallet.getUserId().toLowerCase().contains(userId.toLowerCase()))
+            .filter(wallet -> chainType == null || chainType.isBlank()
+                || chainType.equalsIgnoreCase(wallet.getChainType()))
+            .filter(wallet -> status == null || status.isBlank()
+                || status.equalsIgnoreCase(wallet.getStatus()))
+            .sorted((left, right) -> {
+                if (right.getCreatedAt() == null) return -1;
+                if (left.getCreatedAt() == null) return 1;
+                return right.getCreatedAt().compareTo(left.getCreatedAt());
+            })
+            .map(this::toDTO)
+            .collect(Collectors.toList());
+    }
+
     public Map<String, Object> listWallets(Integer pageNum, Integer pageSize, String userId, String chainType, String status) {
         List<Wallet> allWallets = walletRepository.findAll();
 
