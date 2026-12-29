@@ -679,6 +679,8 @@
 - 已重构（admin/coupon code principles）：优惠券详情页拆分商品分类选项映射、表单校验、提交确认及商品搜索映射；页面函数均不超过 20 行，保留取消确认、异步请求代次与卸载保护。未执行构建或测试。
 - 已重构（client/admin code principles）：地址编辑页拆分地址查询与加载失败反馈；管理端用户管理拆分状态/删除/角色分配确认流程并统一 ID 校验，三个原超限处理函数均缩至 20 行以内。未执行构建或测试。
 - 已重构（admin/HRM code principles）：原 412 行 `useHrm()` 拆分为 department、employee、options 三个 composable；入口 hook 缩至 14 行，部门与员工 CRUD/请求状态各自独立，所有函数不超过 20 行。保留原有返回字段和页面调用接口。未执行构建或测试。
+- 已重构（admin/MES code principles）：原 453 行 `useScheduling()` 拆分为订单与资源 composable，入口 hook 缩至 17 行；订单查询/分页、逾期列表、工序提交、正反向排程、状态变更及资源 CRUD 分离，全部函数不超过 20 行。保留原有模板绑定字段与加载入口。未执行构建或测试。
+
 
 - 已重构（client/admin code principles）：首页 Banner 拆分单项展示与链接导航；采购单拆分表单校验、payload 生成及审批/拒绝动作编排；项目管理拆分列表响应、详情加载和表单校验/保存流程。三个页面所有函数均不超过 20 行，保留请求代次、卸载保护和操作确认。未执行构建或测试。
 - 已重构（client/admin code principles）：SCADA 页面拆分遥测/命令加载、状态清理与命令发送错误处理；商品详情页拆分 SKU 购物车操作及 Footer props；库存预警页拆分解决/忽略流程和数据刷新。三个页面所有函数均不超过 20 行，保留设备切换请求代次、卸载保护和操作确认。未执行构建或测试。
