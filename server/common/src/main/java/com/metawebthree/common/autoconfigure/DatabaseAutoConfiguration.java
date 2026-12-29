@@ -11,10 +11,6 @@ import org.springframework.context.annotation.Import;
 
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 
-/**
- * Shared MyBatis-Plus defaults. A service opts in explicitly because not every
- * service owns a datasource.
- */
 @AutoConfiguration
 @ConditionalOnClass(GlobalConfig.class)
 @ConditionalOnProperty(prefix = "meta.common.storage.database", name = "enabled", havingValue = "true")
