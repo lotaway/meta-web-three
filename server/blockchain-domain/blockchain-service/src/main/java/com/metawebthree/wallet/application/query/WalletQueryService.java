@@ -73,6 +73,9 @@ public class WalletQueryService {
     }
 
     public Map<String, Object> listWallets(Integer pageNum, Integer pageSize, String userId, String chainType, String status) {
+        if (pageNum == null || pageNum < 1 || pageSize == null || pageSize < 1 || pageSize > 100) {
+            throw new IllegalArgumentException("Wallet page number and page size are invalid");
+        }
         List<Wallet> allWallets = walletRepository.findAll();
 
         // Apply filters
@@ -100,9 +103,10 @@ public class WalletQueryService {
         });
 
         int total = allWallets.size();
-        int start = (pageNum - 1) * pageSize;
+        long startOffset = (long) (pageNum - 1) * pageSize;
+        int start = (int) Math.min(startOffset, total);
         int end = Math.min(start + pageSize, total);
-        List<WalletDTO> pageData = allWallets.subList(Math.min(start, total), Math.min(end, total))
+        List<WalletDTO> pageData = allWallets.subList(start, end)
                 .stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());
