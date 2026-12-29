@@ -1,8 +1,9 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, extname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { createRequire } from 'node:module'
 
+const ts = createRequire(resolve(process.cwd(), 'package.json'))('typescript')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const sourceRoots = [
   'apps/client/app',
