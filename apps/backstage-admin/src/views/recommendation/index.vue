@@ -22,6 +22,9 @@ const {
   statusOptions,
   getStatusTagType,
   getTypeTagType,
+  getSceneLabel,
+  getTypeLabel,
+  getStatusLabel,
   getStatistics,
   getRuleList,
   handleSearch,
@@ -165,14 +168,14 @@ const {
             <el-table-column prop="type" :label="t('recommendation.type')" width="120">
               <template #default="{ row }">
                 <el-tag :type="getTypeTagType(row.type as string)">
-                  {{ row.type }}
+                  {{ getTypeLabel(row.type) }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="status" :label="t('recommendation.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="getStatusTagType(row.status as string)">
-                  {{ row.status }}
+                  {{ getStatusLabel(row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
