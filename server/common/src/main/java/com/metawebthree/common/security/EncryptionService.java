@@ -12,16 +12,15 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.spec.KeySpec;
 import java.util.Base64;
+import java.util.Arrays;
 
 @Slf4j
 public class EncryptionService {
     
     private static final String AES_ALGORITHM = "AES";
     private static final String AES_TRANSFORMATION = "AES/ECB/PKCS5Padding";
-    private static final int AES_KEY_SIZE = 256;
     private static final int PBKDF2_ITERATIONS = 65536;
     private static final int PBKDF2_KEY_LENGTH = 256;
-    private static final int SALT_LENGTH = 16;
     
     @Value("${security.encryption.password}")
     private String encryptionPassword;
@@ -34,24 +33,36 @@ public class EncryptionService {
     @PostConstruct
     public void init() {
         try {
-            if (encryptionPassword.getBytes(StandardCharsets.UTF_8).length < 32) {
-                throw new IllegalStateException("security.encryption.password must contain at least 32 UTF-8 bytes");
-            }
-            if (encryptionSalt.getBytes(StandardCharsets.UTF_8).length < 16) {
-                throw new IllegalStateException("security.encryption.salt must contain at least 16 UTF-8 bytes");
-            }
-            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-            KeySpec spec = new PBEKeySpec(encryptionPassword.toCharArray(), 
-                                          encryptionSalt.getBytes(StandardCharsets.UTF_8), 
-                                          PBKDF2_ITERATIONS, 
-                                          PBKDF2_KEY_LENGTH);
-            SecretKey tmp = factory.generateSecret(spec);
-            secretKey = new SecretKeySpec(tmp.getEncoded(), AES_ALGORITHM);
-            
+            validateEncryptionConfiguration();
+            secretKey = deriveSecretKey();
             log.info("EncryptionService initialized successfully");
-        } catch (Exception e) {
-            log.error("Failed to initialize EncryptionService", e);
-            throw new RuntimeException("Encryption initialization failed", e);
+        } catch (Exception exception) {
+            log.error("Failed to initialize EncryptionService", exception);
+            throw new IllegalStateException("Encryption initialization failed", exception);
+        }
+    }
+
+    private void validateEncryptionConfiguration() {
+        if (encryptionPassword == null || encryptionPassword.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("security.encryption.password must contain at least 32 UTF-8 bytes");
+        }
+        if (encryptionSalt == null || encryptionSalt.getBytes(StandardCharsets.UTF_8).length < 16) {
+            throw new IllegalStateException("security.encryption.salt must contain at least 16 UTF-8 bytes");
+        }
+    }
+
+    private SecretKey deriveSecretKey() throws Exception {
+        char[] password = encryptionPassword.toCharArray();
+        PBEKeySpec specification = new PBEKeySpec(
+                password, encryptionSalt.getBytes(StandardCharsets.UTF_8),
+                PBKDF2_ITERATIONS, PBKDF2_KEY_LENGTH);
+        try {
+            SecretKey derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(specification);
+            return new SecretKeySpec(derived.getEncoded(), AES_ALGORITHM);
+        } finally {
+            specification.clearPassword();
+            Arrays.fill(password, '\0');
         }
     }
 
@@ -158,10 +169,4 @@ public class EncryptionService {
         return decrypt(encryptedEmail);
     }
 
-    private byte[] generateSalt() {
-        java.security.SecureRandom random = new java.security.SecureRandom();
-        byte[] salt = new byte[SALT_LENGTH];
-        random.nextBytes(salt);
-        return salt;
-    }
 }
