@@ -299,6 +299,13 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 
 所有前端（C 端 `apps/client/`、后台 `apps/backstage-admin/`）**统一通过 API 网关 `gateway`（端口 10081）访问后端微服务**，无需了解具体是哪个后端服务负责哪个接口。
 
+客服 WebSocket 同样统一经过 Gateway：
+- 客户端会话：`/platform-service/ws/cs/{sessionId}`
+- 后台坐席：`/platform-service/ws/cs/agent-{agentId}`
+- WebSocket upgrade 使用短期 JWT query token；Gateway 验证后移除 query token，并注入 HMAC internal token 与可信 userId/userRole。platform-service 的 Spring WebSocket handshake interceptor 再验证 internal token，连接建立后按 customerId/adminId 校验会话和坐席归属。
+- 不允许绕过 Gateway 直接访问平台服务 WebSocket；agent 路径仅 ADMIN/MANAGER 可访问，客户会话路径仅 ADMIN/MANAGER/USER 可访问。
+
+
 ### 路由机制
 
 后端 gateway 开启了 Spring Cloud Gateway 的 **Discovery Locator**（`spring.cloud.gateway.discovery.locator.enabled: true`），结合 Zookeeper 服务发现，实现全自动服务分流：
