@@ -659,6 +659,8 @@
 - 已修复（client/dark theme surfaces）：首页分类/品牌/秒杀/商品区、分类导航栏、购物车商品卡、闪购结算摘要及个人中心卡片统一使用主题 surface 色，移除固定白底。
 - 已补齐（client/dark theme surfaces）：分类二级网格、购物车悬浮结算栏与数量步进器、搜索结果商品卡、商品详情信息列表、订单评价按钮统一使用当前主题 surface/border/text 色，移除固定白底/浅灰控件背景；不改变业务交互。未执行构建或测试。
 - 已补齐（client/passkey dark theme）：Passkey demo 卡片、输入框、标题/说明、分隔线和状态提示改为读取当前主题色；移除 passkey 共享样式中的固定白底/文本色，并删除商品详情已被动态样式覆盖的固定白底定义。未执行构建或测试。
+- 已清理（client/disabled actions）：Passkey 功能关闭时，注册/登录调用不再静默成功，而是抛出本地化的明确禁用错误；移除 Web scanner native module 中未被接口使用的空 start/stop 方法，扫描行为仍由 `ScannerModuleView.web` 管理。未执行构建或测试。
+
 
 
 - 已修复（client/brand list）：品牌列表请求失败不再吞异常并伪装成空列表，增加本地化错误反馈；请求增加焦点离开失效保护，避免迟到响应覆盖页面；修复加载期间触发分页使首屏请求失效的问题；品牌列表标题、空状态和商品数读屏标签接入中英文 i18n。
