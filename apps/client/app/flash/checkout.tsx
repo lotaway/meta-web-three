@@ -41,7 +41,7 @@ function createSubmitHandler(token: string | null, payload: ReturnType<typeof bu
       const { orderId } = await createFlashOrder(token, payload)
       router.replace(`/orders/${orderId}`)
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : t('flashCheckout.retry')
+      const message = error instanceof Error && error.message.trim() ? error.message : t('flashCheckout.retry')
       Alert.alert(t('flashCheckout.orderFailed'), message)
     } finally {
       setSubmitting(false)
