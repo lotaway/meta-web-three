@@ -24,7 +24,7 @@ final class AiDiagnosisAdvisor {
         return "ERROR".equals(rootCause.getRootCauseType()) ? "CONFIGURATION_ERROR" : "NETWORK_ISSUE";
     }
     
-    List<String> generateRemediationSteps(String rootCauseType, RootCauseAnalysis rootCause) {
+    List<String> generateRemediationSteps(String rootCauseType) {
         return switch (rootCauseType) {
             case "SLOW_QUERY" -> List.of(
                     "1. Analyze the slow method's database queries for missing indexes",
