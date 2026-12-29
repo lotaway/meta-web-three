@@ -1,9 +1,10 @@
 package expo.modules.scannermodule
 
 import android.Manifest
+import expo.modules.interfaces.permissions.Permissions
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.Promise
 
 class ScannerModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -12,20 +13,17 @@ class ScannerModule : Module() {
     Events("onScanSuccess", "onError")
 
     AsyncFunction("requestCameraPermissionAsync") { promise: Promise ->
-      val context = appContext.reactContext
-      if (context == null) {
-        promise.resolve(false)
-        return@AsyncFunction
+      val permissionPromise = object : Promise {
+        override fun resolve(value: Any?) {
+          val granted = (value as? Map<*, *>)?.get("granted") as? Boolean ?: false
+          promise.resolve(granted)
+        }
+
+        override fun reject(code: String?, message: String?, cause: Throwable?) {
+          promise.reject(code, message, cause)
+        }
       }
-      val result = androidx.core.content.ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.CAMERA
-      )
-      if (result == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-        promise.resolve(true)
-        return@AsyncFunction
-      }
-      promise.resolve(false)
+      Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, permissionPromise, Manifest.permission.CAMERA)
     }
 
     View(ScannerModuleView::class) {
