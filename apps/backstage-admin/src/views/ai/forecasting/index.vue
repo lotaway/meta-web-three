@@ -82,7 +82,8 @@ const getList = async () => {
     const response = await getForecastByWarehouseAPI(1)
     list.value = response.data || []
     total.value = list.value.length
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to load forecasts', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
     listLoading.value = false
@@ -94,7 +95,8 @@ const getModels = async () => {
   try {
     const response = await getAllModelsAPI()
     modelList.value = response.data || []
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to load forecast models', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
     modelLoading.value = false
@@ -125,7 +127,8 @@ const handleCreate = async () => {
     dialogVisible.value = false
     formData.value = { skuCode: '', skuName: '', warehouseId: 1, forecastDate: '', quantity: 100, modelName: '' }
     getList()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to create forecast', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
@@ -137,7 +140,8 @@ const handleConfirm = async (row: Forecast) => {
     await confirmForecastAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     getList()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to confirm forecast', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -153,7 +157,8 @@ const submitAdjust = async () => {
     ElMessage.success(t('message.operationSuccess'))
     adjustDialogVisible.value = false
     getList()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to adjust forecast', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -163,7 +168,8 @@ const handleRecordActual = async (row: Forecast) => {
     await recordActualSalesAPI(row.id, row.actualQuantity || 0)
     ElMessage.success(t('message.operationSuccess'))
     getList()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to record actual sales', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -180,7 +186,8 @@ const handleCreateModel = async () => {
     modelDialogVisible.value = false
     modelFormData.value = { modelName: '', modelType: 'DEMAND_FORECAST', algorithm: 'ARIMA', trainingDays: 30 }
     getModels()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to create forecast model', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
     modelFormLoading.value = false
@@ -192,7 +199,8 @@ const handleTrainModel = async (row: ForecastModel) => {
     await trainModelAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     getModels()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to train forecast model', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
@@ -202,7 +210,8 @@ const handleDeployModel = async (row: ForecastModel) => {
     await deployModelAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
     getModels()
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to deploy forecast model', error)
     ElMessage.error(t('message.operationFailed'))
   }
 }
