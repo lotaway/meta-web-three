@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import {
@@ -39,20 +39,20 @@ const query = reactive<InventoryAlertQueryParam>({
 const alertList = ref<InventoryAlert[]>([])
 const total = ref(0)
 
-const alertStatusOptions = [
+const alertStatusOptions = computed(() => [
   { label: t('inventoryAlertPage.statusPending'), value: 1 },
   { label: t('inventoryAlertPage.statusNotified'), value: 2 },
   { label: t('inventoryAlertPage.statusProcessing'), value: 3 },
   { label: t('inventoryAlertPage.statusResolved'), value: 4 },
   { label: t('inventoryAlertPage.statusIgnored'), value: 5 }
-]
+])
 
-const alertLevelOptions = [
+const alertLevelOptions = computed(() => [
   { label: t('inventoryAlertPage.levelLow'), value: 1 },
   { label: t('inventoryAlertPage.levelMedium'), value: 2 },
   { label: t('inventoryAlertPage.levelHigh'), value: 3 },
   { label: t('inventoryAlertPage.levelCritical'), value: 4 }
-]
+])
 
 const getAlertLevelTagType = (level: number): 'info' | 'warning' | 'danger' | 'success' => {
   const map: Record<number, 'info' | 'warning' | 'danger' | 'success'> = {
