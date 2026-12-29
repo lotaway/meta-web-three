@@ -26,30 +26,22 @@ public class AuditLogService {
     private HttpServletRequest httpServletRequest;
 
     public AuditLog log(AuditLog auditLog) {
+        populateRequestContext(auditLog);
+        if (auditLog.getOperationTime() == null) auditLog.setOperationTime(LocalDateTime.now());
         try {
-            if (httpServletRequest != null) {
-                if (auditLog.getIpAddress() == null) {
-                    auditLog.setIpAddress(getClientIpAddress(httpServletRequest));
-                }
-                if (auditLog.getRequestUrl() == null) {
-                    auditLog.setRequestUrl(httpServletRequest.getRequestURI());
-                }
-                if (auditLog.getRequestMethod() == null) {
-                    auditLog.setRequestMethod(httpServletRequest.getMethod());
-                }
-            }
-
-            if (auditLog.getOperationTime() == null) {
-                auditLog.setOperationTime(LocalDateTime.now());
-            }
-
             auditLogRepository.insert(auditLog);
-            logger.debug("Audit log saved: {}", auditLog);
             return auditLog;
-        } catch (Exception e) {
-            logger.error("Failed to save audit log", e);
-            throw new RuntimeException("Failed to save audit log", e);
+        } catch (Exception exception) {
+            logger.error("Failed to save audit log", exception);
+            throw new IllegalStateException("Failed to save audit log", exception);
         }
+    }
+
+    private void populateRequestContext(AuditLog auditLog) {
+        if (httpServletRequest == null) return;
+        if (auditLog.getIpAddress() == null) auditLog.setIpAddress(getClientIpAddress(httpServletRequest));
+        if (auditLog.getRequestUrl() == null) auditLog.setRequestUrl(httpServletRequest.getRequestURI());
+        if (auditLog.getRequestMethod() == null) auditLog.setRequestMethod(httpServletRequest.getMethod());
     }
 
     public AuditLog log(String operationType, String resourceType, String resourceId,
@@ -91,38 +83,22 @@ public class AuditLogService {
 
     public List<AuditLog> findByCondition(AuditLogQueryCondition condition) {
         QueryWrapper<AuditLog> wrapper = new QueryWrapper<>();
-        if (condition.getUserId() != null) {
-            wrapper.eq("user_id", condition.getUserId());
-        }
-        if (condition.getUsername() != null) {
-            wrapper.eq("username", condition.getUsername());
-        }
-        if (condition.getOperationType() != null) {
-            wrapper.eq("operation_type", condition.getOperationType());
-        }
-        if (condition.getResourceType() != null) {
-            wrapper.eq("resource_type", condition.getResourceType());
-        }
-        if (condition.getResourceId() != null) {
-            wrapper.eq("resource_id", condition.getResourceId());
-        }
-        if (condition.getResult() != null) {
-            wrapper.eq("result", condition.getResult());
-        }
-        if (condition.getStartTime() != null) {
-            wrapper.ge("operation_time", condition.getStartTime());
-        }
-        if (condition.getEndTime() != null) {
-            wrapper.le("operation_time", condition.getEndTime());
-        }
-        if (condition.getIpAddress() != null) {
-            wrapper.eq("ip_address", condition.getIpAddress());
-        }
-        if (condition.getRequestUrl() != null) {
-            wrapper.eq("request_url", condition.getRequestUrl());
-        }
+        applyConditionFilters(wrapper, condition);
         wrapper.orderByDesc("operation_time");
         return auditLogRepository.selectList(wrapper);
+    }
+
+    private void applyConditionFilters(QueryWrapper<AuditLog> wrapper, AuditLogQueryCondition condition) {
+        wrapper.eq(condition.getUserId() != null, "user_id", condition.getUserId());
+        wrapper.eq(condition.getUsername() != null, "username", condition.getUsername());
+        wrapper.eq(condition.getOperationType() != null, "operation_type", condition.getOperationType());
+        wrapper.eq(condition.getResourceType() != null, "resource_type", condition.getResourceType());
+        wrapper.eq(condition.getResourceId() != null, "resource_id", condition.getResourceId());
+        wrapper.eq(condition.getResult() != null, "result", condition.getResult());
+        wrapper.ge(condition.getStartTime() != null, "operation_time", condition.getStartTime());
+        wrapper.le(condition.getEndTime() != null, "operation_time", condition.getEndTime());
+        wrapper.eq(condition.getIpAddress() != null, "ip_address", condition.getIpAddress());
+        wrapper.eq(condition.getRequestUrl() != null, "request_url", condition.getRequestUrl());
     }
 
     public List<AuditLog> findByTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
