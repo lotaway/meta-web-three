@@ -351,6 +351,19 @@ const handleDelete = async (row: GroupBuyActivity) => {
   }
 }
 
+const handleRefresh = () => {
+  if (activeTab.value === 'teams') return getTeamList()
+  if (activeTab.value === 'orders') return getOrderList()
+  return refreshActivityData()
+}
+
+const handleTabChange = (tab: string | number) => {
+  activeTab.value = String(tab)
+  if (activeTab.value === 'teams') getTeamList()
+  else if (activeTab.value === 'orders') getOrderList()
+  else getActivityList()
+}
+
 const getStatusTagType = (status: number): 'success' | 'info' | 'danger' | 'warning' =>
   status === 1 ? 'success' : 'info'
 
