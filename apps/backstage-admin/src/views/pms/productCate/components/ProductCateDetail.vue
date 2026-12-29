@@ -63,23 +63,24 @@ const getSelectProductCateList = async () => {
     ElMessage.error(t('message.operationFailed'))
   }
 }
+const mapProductAttributeCategories = (items: Awaited<ReturnType<typeof productAttributeCategoryListWithAttrAPI>>['data']) => items.flatMap(item => {
+  const id = item.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
+  const children = (item.productAttributeList ?? []).flatMap(attribute => {
+    const attributeId = attribute.id
+    return typeof attributeId === 'number' && Number.isSafeInteger(attributeId) && attributeId > 0
+      ? [{ label: attribute.name, value: attributeId }]
+      : []
+  })
+  return [{ label: item.name, value: id, children }]
+})
+
 const getProductAttrCateList = async () => {
   if (disposed) return
   const requestId = ++attrListRequestId
   try {
-    const res = await productAttributeCategoryListWithAttrAPI()
-    if (disposed || requestId !== attrListRequestId) return
-    filterAttrs.value = res.data.flatMap(item => {
-      const id = item.id
-      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
-      const children = (item.productAttributeList ?? []).flatMap(attribute => {
-        const attributeId = attribute.id
-        return typeof attributeId === 'number' && Number.isSafeInteger(attributeId) && attributeId > 0
-          ? [{ label: attribute.name, value: attributeId }]
-          : []
-      })
-      return [{ label: item.name, value: id, children }]
-    })
+    const response = await productAttributeCategoryListWithAttrAPI()
+    if (!disposed && requestId === attrListRequestId) filterAttrs.value = mapProductAttributeCategories(response.data)
   } catch (error: unknown) {
     if (disposed || requestId !== attrListRequestId) return
     console.error('Failed to load product attribute categories:', error)
@@ -155,25 +156,29 @@ const saveProductCate = async () => {
   return t('message.createSuccess')
 }
 
-const onSubmit = async () => {
-  if (!productCateFrom.value) return
+const validateProductCategoryForm = async () => {
+  if (!productCateFrom.value) return false
   const valid = await productCateFrom.value.validate().catch(() => false)
-  if (!valid) {
-    ElMessage.error(t('product.validationFailed'))
-    return
-  }
+  if (!valid) ElMessage.error(t('product.validationFailed'))
+  return valid
+}
+
+const confirmProductCategorySubmit = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
+    return true
   } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
+    if (error === 'cancel' || error === 'close') return false
     console.error('Failed to confirm product category submission:', error)
     ElMessage.error(t('message.operationFailed'))
-    return
+    return false
   }
+}
+
+const onSubmit = async () => {
+  if (!await validateProductCategoryForm() || !await confirmProductCategorySubmit()) return
   try {
     ElMessage({ message: await saveProductCate(), type: 'success', duration: 1000 })
     if (props.isEdit) router.back()
