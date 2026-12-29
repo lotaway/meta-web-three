@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search, Plus, View, Lock, Unlock, Money } from '@element-plus/icons-vue'
+import { Search, Plus, View, Lock, Unlock } from '@element-plus/icons-vue'
 import { formatDateTime } from '@/utils/datetime'
 import type { Wallet } from '@/apis/wallet'
 import { useWalletManagement } from './useWalletManagement'
@@ -101,10 +101,7 @@ const {
             <el-button type="primary" size="small" :icon="View" @click="handleViewDetail(row as Wallet)">
               Detail
             </el-button>
-            <el-button type="info" size="small" :icon="Money" @click="handleViewTransactions(row as Wallet)">
-              Txs
-            </el-button>
-            <el-button v-if="row.status === 'ACTIVE'" type="warning" size="small" :icon="Lock" @click="handleFreeze(row as Wallet)">
+<el-button v-if="row.status === 'ACTIVE'" type="warning" size="small" :icon="Lock" @click="handleFreeze(row as Wallet)">
               Freeze
             </el-button>
             <el-button v-if="row.status === 'FROZEN'" type="success" size="small" :icon="Unlock" @click="handleActivate(row as Wallet)">
