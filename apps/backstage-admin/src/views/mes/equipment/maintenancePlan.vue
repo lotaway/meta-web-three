@@ -331,7 +331,7 @@ const submitForm = async () => {
       dialogVisible.value = false
       getList()
     } catch (error) {
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     } finally {
       submitLoading.value = false
     }
@@ -346,7 +346,7 @@ const submitExecute = async () => {
     executeDialogVisible.value = false
     getList()
   } catch (error) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     executeLoading.value = false
   }
