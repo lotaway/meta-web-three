@@ -70,7 +70,7 @@ function RegisterActionButton({ status, onRegister }: { status: PasskeyStatus; o
   )
 }
 
-function RegisterSection({ inputName, setInputName, status, onRegister }: {
+function RegisterSection({ inputName, setInputName, status, onRegister, colors }: {
   inputName: string;
   setInputName: (name: string) => void;
   status: PasskeyStatus;
@@ -115,12 +115,13 @@ function LoginSection({ status, onLogin, colors }: { status: PasskeyStatus; onLo
   )
 }
 
-function RegisterArea({ userId, inputName, setInputName, status, onRegister }: {
+function RegisterArea({ userId, inputName, setInputName, status, onRegister, colors }: {
   userId?: number;
   inputName: string;
   setInputName: (name: string) => void;
   status: PasskeyStatus;
   onRegister: () => void;
+  colors: typeof Colors.light;
 }) {
   if (userId === undefined) return null
   return (
@@ -149,7 +150,7 @@ function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage
     <View style={[passkeyStyles.card, { backgroundColor: colors.card }]}>
       <PasskeyDemoHeader colors={colors} />
       <Text style={[passkeyStyles.description, { color: colors.textSecondary }]}>{t('passkey.description')}</Text>
-      <RegisterArea userId={userId} inputName={inputName} setInputName={setInputName} status={status} onRegister={onRegister} />
+      <RegisterArea userId={userId} inputName={inputName} setInputName={setInputName} status={status} onRegister={onRegister} colors={colors} />
       <LoginSection status={status} onLogin={onLogin} colors={colors} />
       <PasskeyStatusNotice
         status={status}
