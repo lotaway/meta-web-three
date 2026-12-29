@@ -12,7 +12,7 @@ import { t } from '@/locales'
 
 type Disposed = Ref<boolean>
 
-function createWarehouseForm() {
+function createWarehouseForm(): WarehouseDTO {
   return {
     warehouseCode: '',
     warehouseName: '',
