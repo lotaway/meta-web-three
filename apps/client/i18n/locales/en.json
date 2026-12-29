@@ -626,6 +626,7 @@
     "title": "Product reviews",
     "no_reviews": "No reviews yet",
     "anonymous_user": "Anonymous user",
+    "anonymous_initial": "A",
     "reviews_count": "{{count}} reviews"
   },
   "cart": {
