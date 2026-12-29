@@ -140,7 +140,7 @@ export function CommentPreview({ productId }: CommentPreviewProps) {
   if (loading) return null
   if (comments.length === 0) return <EmptyComments themeColors={themeColors} />
   return (
-    <View style={[styles.commentSection, { backgroundColor: '#fff' }]}>
+    <View style={[styles.commentSection, { backgroundColor: themeColors.card }]}>
       <CommentHeader countText={t('comment.reviews_count', { count: comments.length })} themeColors={themeColors} />
       {comments.map(comment => (
         <CommentItem key={comment.id} comment={comment} themeColors={themeColors} />
