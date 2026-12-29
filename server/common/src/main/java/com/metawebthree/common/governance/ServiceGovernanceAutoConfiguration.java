@@ -18,16 +18,6 @@ import org.springframework.context.annotation.Import;
 
 import java.time.Duration;
 
-/**
- * Service Governance Auto Configuration
- * 
- * Provides unified configuration for:
- * - Circuit Breaker (熔断器)
- * - Rate Limiter (限流器)
- * - Retry (重试机制)
- * 
- * Services opt in explicitly through meta.common.features.service-governance.enabled.
- */
 @AutoConfiguration
 @Slf4j
 @ConditionalOnClass(value = CircuitBreakerRegistry.class, name = "org.apache.dubbo.config.annotation.DubboService")
@@ -36,9 +26,6 @@ import java.time.Duration;
 @Import({ServiceGovernanceAspect.class, ServiceGovernanceController.class})
 public class ServiceGovernanceAutoConfiguration {
 
-    /**
-     * Default Circuit Breaker configuration for backend services
-     */
     @Bean
     @ConditionalOnMissingBean
     public CircuitBreakerConfig defaultCircuitBreakerConfig() {
@@ -57,9 +44,6 @@ public class ServiceGovernanceAutoConfiguration {
                 .build();
     }
 
-    /**
-     * Circuit Breaker Registry with default configuration
-     */
     @Bean
     @ConditionalOnMissingBean
     public CircuitBreakerRegistry circuitBreakerRegistry(CircuitBreakerConfig defaultCircuitBreakerConfig) {
@@ -69,10 +53,6 @@ public class ServiceGovernanceAutoConfiguration {
         return registry;
     }
 
-    /**
-     * Default Retry configuration
-     * Retries up to 3 times with fixed backoff
-     */
     @Bean
     @ConditionalOnMissingBean
     public RetryConfig defaultRetryConfig() {
@@ -84,9 +64,6 @@ public class ServiceGovernanceAutoConfiguration {
                 .build();
     }
 
-    /**
-     * Retry Registry with default configuration
-     */
     @Bean
     @ConditionalOnMissingBean
     public RetryRegistry retryRegistry(RetryConfig defaultRetryConfig) {
@@ -96,10 +73,6 @@ public class ServiceGovernanceAutoConfiguration {
         return registry;
     }
 
-    /**
-     * Service Governance Health Indicator
-     * Provides health check for circuit breakers and rate limiters
-     */
     @Bean
     @ConditionalOnMissingBean
     public ServiceGovernanceHealthIndicator serviceGovernanceHealthIndicator(
