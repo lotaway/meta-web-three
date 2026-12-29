@@ -629,6 +629,10 @@ export default {
     captchaPlaceholder: 'Image verification code',
     emailCodePlaceholder: 'Email verification code',
     captchaImageAlt: 'Registration verification code',
+    captchaLoadFailed: 'Failed to load the verification code',
+    refreshCaptcha: 'Refresh verification code',
+    codeSendFailed: 'Failed to send the email verification code',
+    submitFailed: 'Failed to submit the registration request',
     submit: 'Submit Registration',
     backToLogin: 'Back to Login',
 
