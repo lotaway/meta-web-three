@@ -63,28 +63,16 @@ const handleUpdate = (_index: number, row: UmsResourceCategory) => {
 }
 const handleDelete = async (_index: number, row: UmsResourceCategory) => {
   const id = row.id
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-    ElMessage.warning(t('ums.resourceCategoryManagement.invalidId'))
-    return
-  }
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return ElMessage.warning(t('ums.resourceCategoryManagement.invalidId'))
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteCategory'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning',
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm resource category deletion:', error)
-      ElMessage.error(t('ums.resourceCategoryManagement.deleteFailed'))
-    }
-    return
-  }
-  try {
     await resourceCategoryDeleteByIdAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     await getList()
   } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete resource category:', error)
     ElMessage.error(t('ums.resourceCategoryManagement.deleteFailed'))
   }
@@ -109,26 +97,32 @@ const saveResourceCategory = async () => {
   return true
 }
 
-const handleDialogConfirm = async () => {
-  if (dialogLoading.value || !formRef.value) return
+const validateResourceCategoryForm = async () => {
+  if (!formRef.value) return false
   try {
     await formRef.value.validate()
+    return true
   } catch {
-    return
+    return false
   }
+}
+
+const confirmResourceCategorySave = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning',
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
+    return true
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm resource category save:', error)
-      ElMessage.error(t('ums.resourceCategoryManagement.saveFailed'))
-    }
-    return
+    if (error === 'cancel' || error === 'close') return false
+    console.error('Failed to confirm resource category save:', error)
+    ElMessage.error(t('ums.resourceCategoryManagement.saveFailed'))
+    return false
   }
+}
+
+const handleDialogConfirm = async () => {
+  if (dialogLoading.value || !await validateResourceCategoryForm() || !await confirmResourceCategorySave()) return
   dialogLoading.value = true
   try {
     if (await saveResourceCategory()) {
