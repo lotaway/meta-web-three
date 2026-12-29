@@ -73,11 +73,10 @@ function registerChatListeners(sessionId: string, on: ChatOn, setMessages: SetMe
   return () => { unsub(); unsub2(); unsub3() }
 }
 
-async function submitChatMessage(sessionId: string, text: string, sendMessage: ReturnType<typeof useConversation>['sendMessage'], setMessages: SetMessages, send: ChatSend, isCurrent: () => boolean) {
+async function submitChatMessage(sessionId: string, text: string, sendMessage: ReturnType<typeof useConversation>['sendMessage'], setMessages: SetMessages, isCurrent: () => boolean) {
   const msg = await sendMessage(sessionId, 'TEXT', text)
   if (msg && isCurrent()) {
     setMessages(previous => [...previous, msg])
-    send({ type: 'SEND_MESSAGE', sessionId, msgType: 'TEXT', content: text })
   }
 }
 
@@ -118,7 +117,7 @@ function useChatHandlers(sessionId: RouteSessionId, state: ChatState, sendMessag
     if (!state.inputText.trim() || !sessionId) return
     const text = state.inputText.trim()
     state.setInputText('')
-    await submitChatMessage(sessionId, text, sendMessage, state.setMessages, send, () => currentSessionId.current === sessionId)
+    await submitChatMessage(sessionId, text, sendMessage, state.setMessages, () => currentSessionId.current === sessionId)
   }, [state.inputText, sessionId, sendMessage, send])
   const handleClose = useCallback(async () => {
     if (!sessionId) return
