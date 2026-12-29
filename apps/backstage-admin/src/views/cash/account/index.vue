@@ -77,28 +77,28 @@ const handleEdit = (row: BankAccount) => {
   dialogVisible.value = true
 }
 
-const saveBankAccount = async (isCreate: boolean) => {
-  if (isCreate) {
+const saveBankAccount = async (currentEditingId: number | null) => {
+  if (currentEditingId === null) {
     await createBankAccountAPI({ ...accountForm })
     ElMessage.success(t('cash.account.createSuccess'))
     return
   }
-  await updateBankAccountAPI(editingId.value!, { accountName: accountForm.accountName, remark: accountForm.remark })
+  await updateBankAccountAPI(currentEditingId, { accountName: accountForm.accountName, remark: accountForm.remark })
   ElMessage.success(t('cash.account.updateSuccess'))
 }
 
 const handleSave = async () => {
   if (!await accountFormRef.value?.validate().catch(() => false)) return
-  const isCreate = editingId.value === null
+  const currentEditingId = editingId.value
   saveLoading.value = true
   try {
-    await saveBankAccount(isCreate)
+    await saveBankAccount(currentEditingId)
     dialogVisible.value = false
     editingId.value = null
     await getList()
   } catch (error: unknown) {
     console.error('Failed to save bank account:', error)
-    ElMessage.error(isCreate ? t('cash.account.createFailed') : t('cash.account.updateFailed'))
+    ElMessage.error(currentEditingId === null ? t('cash.account.createFailed') : t('cash.account.updateFailed'))
   } finally {
     saveLoading.value = false
   }
