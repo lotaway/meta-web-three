@@ -190,20 +190,19 @@ const buildSelectedProducts = (): SmsHomeRecommendProduct[] =>
     isValidId(item.id) ? [{ productId: item.id, productName: item.name }] : []
   )
 
+const confirmDialogAction = (message: string) => ElMessageBox.confirm(message, t('dialog.title'), {
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
+  type: 'warning'
+})
+
 const handleSelectDialogConfirm = async () => {
   if (dialogSubmitLoading.value) return
   const products = buildSelectedProducts()
-  if (!products.length) {
-    ElMessage.warning(t('promotion.selectRecord'))
-    return
-  }
+  if (!products.length) return ElMessage.warning(t('promotion.selectRecord'))
   dialogSubmitLoading.value = true
   try {
-    await ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmDialogAction(t('dialog.confirmAdd'))
     await homeRecommendProductCreateAPI(products)
     if (disposed) return
     selectDialogVisible.value = false
@@ -230,11 +229,7 @@ const handleUpdateSort = async () => {
   if (!isValidId(id) || !Number.isSafeInteger(sort) || sort < 0 || sortLoading.value) return
   sortLoading.value = true
   try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmDialogAction(t('dialog.confirmChangeSort'))
     await homeRecommendProductUpdateSortByIdAPI({ id, sort })
     if (disposed) return
     sortDialogVisible.value = false
@@ -253,22 +248,16 @@ const updateRecommendStatus = async (ids: number[], status: number) => {
   const validIds = ids.filter(isValidId)
   if (!validIds.length || (status !== 0 && status !== 1)) return
   try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmDialogAction(t('dialog.confirmChangeRecommend'))
     await homeRecommendProductUpdateRecommendStatusAPI({ ids: validIds.join(','), recommendStatus: status })
     if (disposed) return
     ElMessage.success(t('promotion.updateSuccess'))
+    await getList()
   } catch (error: unknown) {
-    if (disposed) return
-    if (!isDismissed(error)) {
-      console.error('Failed to update hot product recommendation:', error)
-      ElMessage.error(t('promotion.updateFailed'))
-    }
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to update hot product recommendation:', error)
+    ElMessage.error(t('promotion.updateFailed'))
   }
-  await getList()
 }
 
 const deleteRecommendedProducts = async (ids: number[]) => {
@@ -432,25 +421,25 @@ onMounted(getList)
 </template>
 
 <style>@media (max-width: 768px) {
-  .responsive-dialog .el-form-item) {
+  .responsive-dialog .el-form-item {
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
 
-  .responsive-dialog .el-form-item__label) {
+  .responsive-dialog .el-form-item__label {
     width: 100% !important;
     text-align: left;
   }
 
-  .responsive-dialog .el-form-item__content) {
+  .responsive-dialog .el-form-item__content {
     width: 100%;
     margin-left: 0 !important;
   }
 
-  .responsive-dialog .el-input),
-  .responsive-dialog .el-select),
-  .responsive-dialog .el-input-number) {
+  .responsive-dialog .el-input,
+  .responsive-dialog .el-select,
+  .responsive-dialog .el-input-number {
     max-width: 100%;
   }
 }
