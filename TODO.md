@@ -152,7 +152,7 @@
     - 对每个服务启动 ApplicationContextRunner 或 Spring 上下文测试，核对启用清单与 Bean 清单。
     - 检查启动日志，确认未启用的外部服务没有连接失败、重试或健康检查噪声。
     - 更新 common 配置文档和各服务配置示例，记录开关、默认值、覆盖方式及迁移说明。
-  - [ ] 10. 清理旧装配入口并验收（装配清理开发已完成，运行时验收归入第 9 项）。
+  - [x] 10. 清理旧装配入口（开发完成；运行时验收归入第 9 项）。
     - 已完成：移除 Redis/Quartz/RocketMQ/对象存储等不应由 common 组件扫描创建的 stereotype；legacy audit、RocksDBManager、log-query 等组件使用独立 opt-in 条件，LogQueryService 改由自动配置注册；Alert/Trace/Metrics/OperationLog 控制器保留必要的 Web stereotype，但增加应用类型、开关和缺失 Bean 条件；AiTestService/AiTestController 与 RocksDBManager 使用显式 AutoConfiguration 注册并支持自定义 Bean 覆盖；ServiceGovernanceController 增加自身 classpath/property 条件。
     - 已完成：移除 `AuditAspect`、`AuditLogService`、`AiTestService` 上冗余的 `@Component`/`@Service`，仅保留对应 AutoConfiguration 的显式 `@Import` 注册；common 无 `@ComponentScan`，`spring.factories` 仅保留 `LocalConfig` initializer 与 optional auto-configuration import filter，`AutoConfiguration.imports` 只保留正式自动配置入口。
     - 测试任务：验证 AutoConfiguration 导入顺序、条件报告、默认关闭、服务自定义 Bean 覆盖和 Servlet/Reactive 注册边界；确认未启用能力无外部连接副作用。与第 9 项统一执行，不单独提前启动外部服务。
@@ -772,7 +772,7 @@
   - 已修复（common/data-pipeline）：LogQueryService 在 RocksDB 打开、查询或统计失败时不再返回空列表/零统计，启用功能后初始化失败会直接终止启动；LineageRepository 的节点/边/列血缘读写和 JSON 序列化/反序列化失败不再吞异常或返回空数据，统一保留原始 cause 并向调用方抛出。
 - 已修复（inventory/order event）：消费端改用共享 `OrderCreatedEvent` DTO，按 `skuId` 而不是 `productId` 预占库存；验证 eventType/eventId/orderId/items/SKU/数量，任一预占失败均抛出异常并触发 3 次 Kafka 重试及 DLT。ProcessedEventStore 改为先查询处理状态、完成所有幂等库存操作后再登记 eventId，避免失败事件提前标记导致永久丢失；日志不再输出原始 payload。 `InventoryApplicationServiceImpl.reserve` 在捕获持久化异常时显式标记当前事务 rollback-only，记录带业务键的异常日志并返回原有失败结果，确保 REST API 语义不变且不会提交部分库存变更；Kafka listener 检查失败结果后抛错进入重试，Dubbo 边界仍保持失败响应。
 - 已修复（logistics/finance event）：物流发布端统一补充 eventId/eventType/timestamp，运费缺失不再伪装为零，序列化失败向调用方传播；结算监听端校验物流单号、订单号、承运商和运费，不再使用 carrierId=1、Unknown Carrier 等伪默认值，处理失败传播并配置 3 次重试及 DLT，日志不再输出完整 payload。
-- 已修复（common/object storage）：MinIO storage adapter 现在遵守 `StorageService.uploadFile(file, fileName)` 的文件名契约；MinIO 上传输入流使用 try-with-resources；对象不存在时 `fileExists` 返回 false，其他 MinIO 查询故障保留异常，不再伪装为不存在。
+- 已修复（common/object storage）：MinIO storage adapter 现在遵守 `StorageService.uploadFile(file, fileName)` 的文件名契约；上传逻辑拆为短职责 helper，输入流使用 try-with-resources；对象不存在时 `fileExists` 返回 false，其他 MinIO 查询故障保留异常，不再伪装为不存在。
 - 已修复（common/local storage）：本地对象名统一经规范化路径解析并限制在配置的 upload root 内；上传文件名剥离路径片段，读/删/存在性检查均拒绝越界路径；目录创建与文件删除改为检查异常的 Commons IO 操作。
 - 已清理（common/code principles）：确认 `JavaUtil` 仅被自身测试引用且无生产调用方，删除无用工具类及其孤立测试；`MesPermissions` 与 `StorageService` 移除说明性注释，对象存储实现移除过时注释并统一日志为英文。
 - 已修复（data-pipeline/Kafka）：三个 batch consumer 不再吞掉单条事件异常，使用 `BatchListenerFailedException` 标记失败记录索引；`DefaultErrorHandler` 对瞬时故障执行 2 次间隔 1 秒重试，最终发布到 `<topic>.DLT`，非法 payload 直接进入 DLT，DLT publish 失败不会提交 offset；改用 `MANUAL_IMMEDIATE`，仅在整批成功或 DLT 成功后推进 offset。ClickHouse 三类 analytics 表按 eventId 查重，批次部分成功后重投会跳过已入库事件；新增 event_id bloom_filter 索引和增量迁移，避免查重全表扫描。未执行测试；最终验证需覆盖部分批次失败/重投、重复 eventId、非法 JSON DLT、ClickHouse 不可用重试、DLT broker 不可用时 offset 不提交，以及真实 ClickHouse OSS 查询。
