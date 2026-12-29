@@ -217,6 +217,10 @@ async function completeSocialCreate(state: SocialCommerceState, refreshers: Reco
   await refreshers[state.activeTab.value]()
 }
 
+function finishSocialSubmit(state: SocialCommerceState, disposed: DisposedRef) {
+  if (!disposed.value) state.dialogLoading.value = false
+}
+
 function useSocialFormSubmitAction(state: SocialCommerceState, loaders: ReturnType<typeof useSocialCommerceLoaders>, disposed: DisposedRef, t: Translate) {
   const createHandlers = createSocialHandlers(state)
   const refreshers: Record<ListKey, () => Promise<void>> = {
@@ -234,7 +238,7 @@ function useSocialFormSubmitAction(state: SocialCommerceState, loaders: ReturnTy
     } catch (error: unknown) {
       if (!disposed.value) reportSocialCreateFailure(error, t)
     } finally {
-      if (!disposed.value) state.dialogLoading.value = false
+      finishSocialSubmit(state, disposed)
     }
   }
 }
