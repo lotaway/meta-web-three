@@ -19,37 +19,39 @@ public class AuditLogQueryCondition {
     }
 
     public boolean matches(AuditLog log) {
-        if (userId != null && !userId.equals(log.getUserId())) {
-            return false;
-        }
-        if (username != null && !username.equals(log.getUsername())) {
-            return false;
-        }
-        if (operationType != null && !operationType.equals(log.getOperationType())) {
-            return false;
-        }
-        if (resourceType != null && !resourceType.equals(log.getResourceType())) {
-            return false;
-        }
-        if (resourceId != null && !resourceId.equals(log.getResourceId())) {
-            return false;
-        }
-        if (result != null && !result.equals(log.getResult())) {
-            return false;
-        }
-        if (startTime != null && log.getOperationTime().isBefore(startTime)) {
-            return false;
-        }
-        if (endTime != null && log.getOperationTime().isAfter(endTime)) {
-            return false;
-        }
-        if (ipAddress != null && !ipAddress.equals(log.getIpAddress())) {
-            return false;
-        }
-        if (requestUrl != null && !requestUrl.equals(log.getRequestUrl())) {
-            return false;
-        }
-        return true;
+        return matchesIdentity(log)
+                && matchesOperation(log)
+                && matchesTimeRange(log)
+                && matchesRequest(log);
+    }
+
+    private boolean matchesIdentity(AuditLog log) {
+        return matches(userId, log.getUserId())
+                && matches(username, log.getUsername());
+    }
+
+    private boolean matchesOperation(AuditLog log) {
+        return matches(operationType, log.getOperationType())
+                && matches(resourceType, log.getResourceType())
+                && matches(resourceId, log.getResourceId())
+                && matches(result, log.getResult());
+    }
+
+    private boolean matchesTimeRange(AuditLog log) {
+        if (startTime == null && endTime == null) return true;
+        LocalDateTime operationTime = log.getOperationTime();
+        return operationTime != null
+                && (startTime == null || !operationTime.isBefore(startTime))
+                && (endTime == null || !operationTime.isAfter(endTime));
+    }
+
+    private boolean matchesRequest(AuditLog log) {
+        return matches(ipAddress, log.getIpAddress())
+                && matches(requestUrl, log.getRequestUrl());
+    }
+
+    private boolean matches(Object expected, Object actual) {
+        return expected == null || expected.equals(actual);
     }
 
     public Long getUserId() {
