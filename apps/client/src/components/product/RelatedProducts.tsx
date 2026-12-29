@@ -66,7 +66,7 @@ function CardContent({ item, productIdNum, colors }: { item: RecommendationItem;
 function RecommendationCard({ item, colors }: { item: RecommendationItem; colors: AppColors }) {
   const { width } = useWindowDimensions();
   const { t } = useTranslation();
-  const cardWidth = (width - 50) / 2;
+  const cardWidth = getRecommendationCardWidth(width);
   const productIdNum = Number(item.productId);
   if (!Number.isSafeInteger(productIdNum) || productIdNum <= 0) return null;
   const accessibilityLabel = item.reason?.trim() || t('home.product.related.title');
