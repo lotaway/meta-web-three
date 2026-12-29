@@ -48,6 +48,10 @@ public class AgentService {
         return agentRepository.findById(id);
     }
 
+    public Optional<Agent> findByAdminId(Long adminId) {
+        return agentRepository.findByAdminId(adminId);
+    }
+
     public List<Agent> listOnline() {
         return agentRepository.findByStatus("ONLINE");
     }
