@@ -104,19 +104,23 @@ public class BomWorkOrderSplitter {
         if (!Objects.equals(parent.getProductCode(), bom.getProductCode())) {
             throw new IllegalArgumentException("BOM product does not match parent work order product");
         }
-        if (!"MAIN".equals(bom.getBomType()) || !"ACTIVE".equals(bom.getStatus())
-                || !"ACTIVE".equals(bom.getVersionStatus())) {
-            throw new IllegalStateException("Only active MAIN BOM versions can be used for splitting");
-        }
-        if (bom.getEffectiveDate() != null && bom.getEffectiveDate().isAfter(effectiveAt)) {
-            throw new IllegalStateException("BOM is not effective at the planned work-order start time");
-        }
-        if (bom.getExpiryDate() != null && !bom.getExpiryDate().isAfter(effectiveAt)) {
-            throw new IllegalStateException("BOM has expired at the planned work-order start time");
+        List<BomBillOfMaterials> effectiveMains = bomRepository.findByProductCode(parent.getProductCode())
+                .stream()
+                .filter(candidate -> isEffectiveMain(candidate, effectiveAt))
+                .toList();
+        if (effectiveMains.size() != 1 || !Objects.equals(effectiveMains.get(0).getId(), bom.getId())) {
+            throw new IllegalStateException("Work order must resolve to exactly one effective MAIN BOM");
         }
         if (bom.getVersion() == null || bom.getVersion().isBlank()) {
             throw new IllegalStateException("BOM version is required");
         }
+    }
+
+    private boolean isEffectiveMain(BomBillOfMaterials bom, LocalDateTime effectiveAt) {
+        if (bom == null || !"MAIN".equals(bom.getBomType()) || !"ACTIVE".equals(bom.getStatus())
+                || !"ACTIVE".equals(bom.getVersionStatus())) return false;
+        if (bom.getEffectiveDate() != null && bom.getEffectiveDate().isAfter(effectiveAt)) return false;
+        return bom.getExpiryDate() == null || bom.getExpiryDate().isAfter(effectiveAt);
     }
 
     private BomContext createContext(WorkOrder parent, WorkOrderSplitRule rule, BomBillOfMaterials bom) {
