@@ -12,33 +12,25 @@ const {
   total,
   detailDialogVisible,
   createDialogVisible,
-  transactionDialogVisible,
   balanceActionDialogVisible,
   transactionActionType,
   dialogLoading,
   selectedWallet,
-  transactions,
-  transactionLoading,
   formData,
   transactionForm,
   chainTypeOptions,
   statusOptions,
-  transactionTypeOptions,
-  transactionStatusOptions,
   getList,
   handleSearch,
   handleReset,
   handleCreate,
   handleViewDetail,
-  handleViewTransactions,
   handleDeposit,
   handleWithdraw,
   handleFreeze,
   handleActivate,
   getStatusLabel,
   getChainTypeLabel,
-  getTransactionTypeLabel,
-  getTransactionStatusLabel,
   getStatusType,
   getChainTypeColor,
   openTransactionDialog,
@@ -182,54 +174,6 @@ const {
         </div>
       </div>
 
-      <el-dialog v-model="transactionDialogVisible" :title="t('walletMessages.transactions')" width="min(700px, calc(100vw - 32px))" append-to-body>
-        <el-table v-loading="transactionLoading" :data="transactions" border stripe>
-          <el-table-column :label="t('common.id')" prop="id" width="80" />
-          <el-table-column :label="t('walletMessages.type')" min-width="120">
-            <template #default="{ row }">
-              <el-tag :type="row.type === 'DEPOSIT' ? 'success' : row.type === 'WITHDRAW' ? 'danger' : 'info'">
-                {{ getTransactionTypeLabel(row.type) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('walletMessages.amount')" prop="amount" min-width="120">
-            <template #default="{ row }">
-              <span :class="row.type === 'DEPOSIT' || row.type === 'TRANSFER_IN' ? 'amount-positive' : 'amount-negative'">
-                {{ row.type === 'DEPOSIT' || row.type === 'TRANSFER_IN' ? '+' : '-' }}{{ row.amount.toFixed(4) }}
-              </span>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('walletMessages.fee')" prop="fee" min-width="80">
-            <template #default="{ row }">
-              {{ row.fee ? row.fee.toFixed(4) : '-' }}
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('walletMessages.txHash')" prop="txHash" min-width="150">
-            <template #default="{ row }">
-              <el-tooltip v-if="row.txHash" :content="row.txHash" placement="top">
-                <span class="tx-hash">{{ row.txHash.substring(0, 8) }}...</span>
-              </el-tooltip>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('walletMessages.status')" min-width="100">
-            <template #default="{ row }">
-              <el-tag :type="getStatusType(row.status)">
-                {{ getTransactionStatusLabel(row.status) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('common.createdAt')" min-width="160">
-            <template #default="{ row }">
-              {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <template #footer>
-          <el-button @click="transactionDialogVisible = false">{{ t('common.close') }}</el-button>
-        </template>
-      </el-dialog>
 
       <template #footer>
         <el-button @click="detailDialogVisible = false">{{ t('common.close') }}</el-button>
