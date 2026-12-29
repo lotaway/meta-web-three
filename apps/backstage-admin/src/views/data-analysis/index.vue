@@ -97,18 +97,19 @@ const getOverstockList = async () => {
   }
 }
 
-const getCategorySales = async () => {
+const getCategorySalesRange = () => {
   const startDate = query.startDate || toDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const endDate = query.endDate || toDateString(new Date())
-  if (startDate > endDate) {
-    ElMessage.warning(t('dataAnalysisPage.invalidDateRange'))
-    return
-  }
+  return startDate <= endDate ? { startDate, endDate } : null
+}
 
+const getCategorySales = async () => {
+  const range = getCategorySalesRange()
+  if (!range) return ElMessage.warning(t('dataAnalysisPage.invalidDateRange'))
   const requestId = ++categorySalesRequest
   categorySalesLoading.value = true
   try {
-    const response = await getCategorySalesAPI(startDate, endDate)
+    const response = await getCategorySalesAPI(range.startDate, range.endDate)
     if (!disposed && requestId === categorySalesRequest) categorySalesList.value = response.data ?? []
   } catch (error: unknown) {
     if (!disposed && requestId === categorySalesRequest) {
