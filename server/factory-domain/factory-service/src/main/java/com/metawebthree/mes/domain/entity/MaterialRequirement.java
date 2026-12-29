@@ -123,12 +123,6 @@ public class MaterialRequirement {
             if (quantity == null || quantity.signum() <= 0) throw new IllegalArgumentException(message);
         }
 
-        public void complete() {
-            this.status = ItemStatus.ISSUED.name();
-            this.pendingQuantity = BigDecimal.ZERO;
-            this.updatedAt = LocalDateTime.now();
-        }
-        
         public Double getIssueCompletionRate() {
             if (requiredQuantity == null || requiredQuantity.signum() == 0) return 0.0;
             return issuedQuantity.multiply(BigDecimal.valueOf(100))
