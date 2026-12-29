@@ -78,10 +78,11 @@ function SelectedCouponBadge({
 }
 
 function CouponPlaceholder({ colors }: { colors: CouponColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponPlaceholder}>
       <Text style={[styles.couponPlaceholderText, { color: colors.fontColorDisabled }]}>
-        选择优惠券
+        {t('cart.selectCoupon')}
       </Text>
       <IconSymbol name="chevron.right" size={16} color={colors.fontColorDisabled} />
     </View>
@@ -91,11 +92,12 @@ function CouponPlaceholder({ colors }: { colors: CouponColors }) {
 type CouponRowProps = Pick<CouponSectionProps, 'selectedCoupon' | 'colors' | 'onClearCoupon'>
 
 function CouponRowContent({ selectedCoupon, colors, onClearCoupon }: CouponRowProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponRow}>
       <IconSymbol name="ticket" size={20} color={colors.primary} />
       <Text style={[styles.sectionTitle, { color: colors.fontColorDark, flex: 1 }]}>
-        优惠券
+        {t('cart.coupon')}
       </Text>
       {selectedCoupon ? (
         <SelectedCouponBadge
@@ -130,41 +132,44 @@ function CouponSummaryRow({
 }
 
 function CouponAmount({ coupon, colors }: CouponAmountProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponItemLeft}>
       <Text style={[styles.couponItemAmount, { color: colors.primary }]}>
         ¥{coupon.amount}
       </Text>
       <Text style={[styles.couponItemCondition, { color: colors.fontColorDisabled }]}>
-        满¥{coupon.minPoint}可用
+        {t('cart.couponMinSpend', { amount: coupon.minPoint })}
       </Text>
     </View>
   )
 }
 
 function CouponDetails({ coupon, colors }: CouponDetailsProps) {
+  const { t } = useTranslation()
   return (
     <View style={styles.couponItemRight}>
       <Text style={[styles.couponItemName, { color: colors.fontColorDark }]} numberOfLines={1}>
         {coupon.name}
       </Text>
       <Text style={[styles.couponItemTime, { color: colors.fontColorLight }]}>
-        有效期至 {coupon.endTime}
+        {t('cart.couponExpiresAt', { date: coupon.endTime })}
       </Text>
       <Text style={[styles.couponItemUseType, { color: colors.fontColorLight }]}>
-        {coupon.useType === 0 ? '全场通用' : coupon.useType === 1 ? '指定分类可用' : '指定商品可用'}
+        {coupon.useType === 0 ? t('cart.couponUseTypeAll') : coupon.useType === 1 ? t('cart.couponUseTypeCategory') : t('cart.couponUseTypeProduct')}
       </Text>
     </View>
   )
 }
 
 function CouponItem({ coupon, colors, onSelectCoupon }: CouponItemProps) {
+  const { t } = useTranslation()
   return (
     <TouchableOpacity
       style={[styles.couponItem, { borderColor: colors.border }]}
       onPress={() => onSelectCoupon(coupon)}
       accessibilityRole="button"
-      accessibilityLabel={`${coupon.name}, ¥${coupon.amount}, 满¥${coupon.minPoint}可用`}
+      accessibilityLabel={t('cart.couponAccessibilityLabel', { name: coupon.name, amount: coupon.amount, minPoint: coupon.minPoint })}
     >
       <CouponAmount coupon={coupon} colors={colors} />
       <View style={[styles.couponItemDivider, { backgroundColor: colors.border }]} />
@@ -174,17 +179,19 @@ function CouponItem({ coupon, colors, onSelectCoupon }: CouponItemProps) {
 }
 
 function CouponLoadingMessage({ colors }: { colors: CouponColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.modalLoading}>
-      <Text style={{ color: colors.fontColorBase }}>加载中...</Text>
+      <Text style={{ color: colors.fontColorBase }}>{t('cart.couponsLoading')}</Text>
     </View>
   )
 }
 
 function CouponEmptyMessage({ colors }: { colors: CouponColors }) {
+  const { t } = useTranslation()
   return (
     <View style={styles.modalLoading}>
-      <Text style={{ color: colors.fontColorDisabled }}>暂无可用优惠券</Text>
+      <Text style={{ color: colors.fontColorDisabled }}>{t('cart.noAvailableCoupons')}</Text>
     </View>
   )
 }
@@ -219,7 +226,7 @@ function CouponModalHeader({
   return (
     <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
       <Text style={[styles.modalTitle, { color: colors.fontColorDark }]}>
-        选择优惠券
+        {t('cart.selectCoupon')}
       </Text>
       <TouchableOpacity onPress={onCloseModal} accessibilityRole="button" accessibilityLabel={t('common.close')}>
         <IconSymbol name="xmark" size={24} color={colors.fontColorBase} />
