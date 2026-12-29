@@ -267,55 +267,38 @@ function runBackwardSchedule() {
   return executeSchedule(runBackwardScheduleAPI, schedulingBackward)
 }
 
-async function handleStart(row: ScheduleOrder) {
-  const id = row.id
-  if (!id) return
+async function updateOrderStatus(
+  row: ScheduleOrder,
+  confirmationKey: string,
+  successKey: string,
+  action: (id: number) => Promise<unknown>,
+  operation: string
+) {
+  if (!row.id) return
   try {
-    await ElMessageBox.confirm(t('mes.scheduling.confirmStart'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await startOrderAPI(id)
-    ElMessage.success(t('mes.scheduling.startSuccess'))
-    getList()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update schedule order:', error)
-      ElMessage.error(t('common.operationFailed'))
-    }
-  }
-}
-
-async function handleComplete(row: ScheduleOrder) {
-  const id = row.id
-  if (!id) return
-  try {
-    await ElMessageBox.confirm(t('mes.scheduling.confirmComplete'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'info' })
-    await completeOrderAPI(id)
-    ElMessage.success(t('mes.scheduling.completeSuccess'))
-    getList()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update schedule order:', error)
-      ElMessage.error(t('common.operationFailed'))
-    }
-  }
-}
-
-async function handleCancel(row: ScheduleOrder) {
-  const id = row.id
-  if (!id) return
-  try {
-    await ElMessageBox.confirm(t('mes.scheduling.confirmCancel'), t('common.warning'),
+    await ElMessageBox.confirm(t(confirmationKey), t('common.warning'),
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await cancelOrderAPI(id)
-    ElMessage.success(t('mes.scheduling.cancelSuccess'))
-    getList()
+    await action(row.id)
+    ElMessage.success(t(successKey))
+    await getList()
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to cancel schedule order:', error)
+      console.error(`Failed to ${operation} schedule order:`, error)
       ElMessage.error(t('common.operationFailed'))
     }
   }
+}
+
+function handleStart(row: ScheduleOrder) {
+  return updateOrderStatus(row, 'mes.scheduling.confirmStart', 'mes.scheduling.startSuccess', startOrderAPI, 'start')
+}
+
+function handleComplete(row: ScheduleOrder) {
+  return updateOrderStatus(row, 'mes.scheduling.confirmComplete', 'mes.scheduling.completeSuccess', completeOrderAPI, 'complete')
+}
+
+function handleCancel(row: ScheduleOrder) {
+  return updateOrderStatus(row, 'mes.scheduling.confirmCancel', 'mes.scheduling.cancelSuccess', cancelOrderAPI, 'cancel')
 }
 
 function handleCreateResource() {
