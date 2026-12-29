@@ -14,7 +14,7 @@ import {
   type ScheduleResult,
   type OperationRequest
 } from '@/apis/scheduling'
-import type { useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 
 type Translate = ReturnType<typeof useI18n>['t']
 type Disposed = Ref<boolean>
@@ -38,7 +38,15 @@ function createScheduleListState() {
     const start = (listQuery.value.page - 1) * listQuery.value.pageSize
     return filteredOrders.value.slice(start, start + listQuery.value.pageSize)
   })
-  return { listQuery, orderList, filteredOrders, total, pagedOrderList, listLoading: ref(false) }
+  const statusOptions = [
+    { value: 'PENDING', label: 'mes.scheduling.statusPENDING' },
+    { value: 'SCHEDULED', label: 'mes.scheduling.statusSCHEDULED' },
+    { value: 'IN_PROGRESS', label: 'mes.scheduling.statusIN_PROGRESS' },
+    { value: 'COMPLETED', label: 'mes.scheduling.statusCOMPLETED' },
+    { value: 'DELAYED', label: 'mes.scheduling.statusDELAYED' },
+    { value: 'CANCELLED', label: 'mes.scheduling.statusCANCELLED' }
+  ]
+  return { listQuery, orderList, filteredOrders, total, pagedOrderList, statusOptions, listLoading: ref(false) }
 }
 
 function createScheduleExecutionState() {
