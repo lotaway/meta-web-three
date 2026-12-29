@@ -2,9 +2,6 @@ package com.metawebthree.common.alert;
 
 import java.time.LocalDateTime;
 
-/**
- * Alert record for tracking exceptions and system events
- */
 public class AlertRecord {
     private LocalDateTime timestamp;
     private String serviceName;
