@@ -37,7 +37,7 @@ function CommentHeader({ countText, themeColors }: { countText: string; themeCol
 function EmptyComments({ themeColors }: { themeColors: AppColors }) {
   const { t } = useTranslation()
   return (
-    <View style={[styles.commentSection, { backgroundColor: '#fff' }]}>
+    <View style={[styles.commentSection, { backgroundColor: themeColors.card }]}>
       <CommentHeader countText={t('comment.no_reviews')} themeColors={themeColors} />
       <View style={styles.commentEmpty}>
         <IconSymbol name="chatbubble" size={40} color={themeColors.fontColorDisabled} />
@@ -70,7 +70,7 @@ function CommentUserRow({ comment, themeColors }: { comment: ProductComment; the
     <View style={styles.commentUserRow}>
       <View style={[styles.commentAvatar, { backgroundColor: themeColors.primary }]}>
         <Text style={styles.commentAvatarText}>
-          {comment.memberNickName ? comment.memberNickName.charAt(0) : 'U'}
+          {comment.memberNickName ? comment.memberNickName.charAt(0) : t('comment.anonymous_initial')}
         </Text>
       </View>
       <View style={styles.commentUserInfo}>
@@ -85,7 +85,7 @@ function CommentUserRow({ comment, themeColors }: { comment: ProductComment; the
 
 function CommentItem({ comment, themeColors }: { comment: ProductComment; themeColors: AppColors }) {
   return (
-    <View style={styles.commentItem}>
+    <View style={[styles.commentItem, { borderBottomColor: themeColors.border }]}>
       <CommentUserRow comment={comment} themeColors={themeColors} />
       <Text style={[styles.commentContent, { color: themeColors.fontColorDark }]} numberOfLines={2}>
         {comment.content}
