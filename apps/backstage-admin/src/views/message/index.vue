@@ -175,16 +175,21 @@ const buildNotificationPayload = () => ({
   imageUrl: notificationForm.imageUrl.trim() || undefined
 })
 
+const validateNotificationForm = () => {
+  const validUser = notificationForm.userId === undefined || isValidId(notificationForm.userId)
+  const validContent = Boolean(notificationForm.title.trim() && notificationForm.content.trim())
+  if (validUser && validContent) return true
+  ElMessage.warning(t(validUser ? 'notificationPage.fillRequiredFields' : 'notificationPage.validUserId'))
+  return false
+}
+
+const reportNotificationCreateFailure = (error: unknown) => {
+  console.error('Failed to create notification:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const handleSubmit = async () => {
-  if (dialogLoading.value) return
-  if (notificationForm.userId !== undefined && !isValidId(notificationForm.userId)) {
-    ElMessage.warning(t('notificationPage.validUserId'))
-    return
-  }
-  if (!notificationForm.title.trim() || !notificationForm.content.trim()) {
-    ElMessage.warning(t('notificationPage.fillRequiredFields'))
-    return
-  }
+  if (dialogLoading.value || !validateNotificationForm()) return
   dialogLoading.value = true
   try {
     await createNotificationAPI(buildNotificationPayload())
@@ -193,9 +198,7 @@ const handleSubmit = async () => {
     ElMessage.success(t('message.operationSuccess'))
     await Promise.all([getList(), getStatistics()])
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to create notification:', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed) reportNotificationCreateFailure(error)
   } finally {
     if (!disposed) dialogLoading.value = false
   }
@@ -239,24 +242,26 @@ const confirmBatchDelete = (count: number) => ElMessageBox.confirm(
   }
 )
 
+const getSelectedNotificationIds = () =>
+  selectedNotifications.value.flatMap(item => isValidId(item.id) ? [item.id] : [])
+
+const reportBatchDeleteFailure = (error: unknown) => {
+  console.error('Failed to batch delete notifications:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const handleBatchDelete = async () => {
   if (actionLoading.value) return
-  const ids = selectedNotifications.value.flatMap(item => isValidId(item.id) ? [item.id] : [])
-  if (!ids.length) {
-    ElMessage.warning(t('notificationMessages.selectRequired'))
-    return
-  }
+  const ids = getSelectedNotificationIds()
+  if (!ids.length) return ElMessage.warning(t('notificationMessages.selectRequired'))
   actionLoading.value = true
   try {
     await confirmBatchDelete(ids.length)
     await batchDeleteNotificationAPI(ids)
-    if (disposed) return
-    ElMessage.success(t('message.operationSuccess'))
-    await Promise.all([getList(), getStatistics()])
+    if (!disposed) await Promise.all([getList(), getStatistics()])
+    if (!disposed) ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
-    if (disposed || isDismissed(error)) return
-    console.error('Failed to batch delete notifications:', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed && !isDismissed(error)) reportBatchDeleteFailure(error)
   } finally {
     if (!disposed) actionLoading.value = false
   }
@@ -277,7 +282,6 @@ onMounted(() => {
   getStatistics()
 })
 </script>
-
 
 <template>
   <div class="notification-container">

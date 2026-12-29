@@ -33,23 +33,26 @@ onBeforeUnmount(() => {
   listRequestId += 1
   dialogRequestId += 1
 })
+const applyFlashRelationList = (response: Awaited<ReturnType<typeof getFlashProductRelationListAPI>>) => {
+  list.value = response.data.list
+  total.value = response.data.total
+}
+
+const reportFlashRelationLoadFailure = (error: unknown) => {
+  console.error('Failed to load flash product relations:', error)
+  ElMessage.error(t('promotion.loadFailed'))
+}
+
 const getList = async () => {
   const ids = getRouteIds()
-  if (!ids) {
-    ElMessage.warning(t('promotion.invalidActivityId'))
-    return
-  }
+  if (!ids) return ElMessage.warning(t('promotion.invalidActivityId'))
   const requestId = ++listRequestId
   listLoading.value = true
   try {
-    const res = await getFlashProductRelationListAPI({ ...listQuery.value, ...ids })
-    if (disposed || requestId !== listRequestId) return
-    list.value = res.data.list
-    total.value = res.data.total
+    const response = await getFlashProductRelationListAPI({ ...listQuery.value, ...ids })
+    if (!disposed && requestId === listRequestId) applyFlashRelationList(response)
   } catch (error: unknown) {
-    if (disposed || requestId !== listRequestId) return
-    console.error('Failed to load flash product relations:', error)
-    ElMessage.error(t('promotion.loadFailed'))
+    if (!disposed && requestId === listRequestId) reportFlashRelationLoadFailure(error)
   } finally {
     if (!disposed && requestId === listRequestId) listLoading.value = false
   }
@@ -109,32 +112,32 @@ const handleUpdate = (_index: number, row: SmsFlashPromotionProductRelation) => 
   flashProductRelation.value = Object.assign({}, row)
   editDialogVisible.value = true
 }
+const confirmFlashRelationDelete = () => ElMessageBox.confirm(
+  t('dialog.confirmDeleteProduct'),
+  t('dialog.title'),
+  { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
+)
+
+const reportFlashRelationDeleteFailure = (error: unknown) => {
+  console.error('Failed to delete flash product relation:', error)
+  ElMessage.error(t('promotion.deleteFailed'))
+}
+
+const deleteFlashRelation = async (id: number) => {
+  await flashProductRelationDeleteByIdAPI(id)
+  ElMessage.success(t('common.deleteSuccess'))
+  await getList()
+}
+
 const handleDelete = async (_index: number, row: SmsFlashPromotionProductRelation) => {
-  const id = row.id
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-    ElMessage.warning(t('promotion.invalidProductRelationId'))
-    return
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) {
+    return ElMessage.warning(t('promotion.invalidProductRelationId'))
   }
   try {
-    await ElMessageBox.confirm(t('dialog.confirmDeleteProduct'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmFlashRelationDelete()
+    await deleteFlashRelation(row.id)
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm flash product deletion:', error)
-      ElMessage.error(t('promotion.deleteFailed'))
-    }
-    return
-  }
-  try {
-    await flashProductRelationDeleteByIdAPI(id)
-    ElMessage.success(t('common.deleteSuccess'))
-    await getList()
-  } catch (error: unknown) {
-    console.error('Failed to delete flash product relation:', error)
-    ElMessage.error(t('promotion.deleteFailed'))
+    if (error !== 'cancel' && error !== 'close') reportFlashRelationDeleteFailure(error)
   }
 }
 const handleSelectSearch = () => {
@@ -169,91 +172,117 @@ const confirmAddProducts = () => ElMessageBox.confirm(t('dialog.confirmAdd'), t(
   type: 'warning'
 })
 
-const handleSelectDialogConfirm = async () => {
-  if (submitLoading.value) return
-  if (dialogData.value.multipleSelection.length < 1) {
+const validateSelectedProducts = () => {
+  if (!dialogData.value.multipleSelection.length) {
     ElMessage.warning(t('message.selectOneRecord'))
-    return
+    return null
   }
   const payload = buildSelectProducts()
-  if (payload.length !== dialogData.value.multipleSelection.length) {
-    ElMessage.warning(t('promotion.invalidProductId'))
-    return
-  }
-  try {
-    await confirmAddProducts()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm flash product creation:', error)
-      ElMessage.error(t('promotion.addFailed'))
-    }
-    return
-  }
+  if (payload.length === dialogData.value.multipleSelection.length) return payload
+  ElMessage.warning(t('promotion.invalidProductId'))
+  return null
+}
+
+const reportFlashRelationAddFailure = (error: unknown) => {
+  console.error('Failed to add flash product relations:', error)
+  ElMessage.error(t('promotion.addFailed'))
+}
+
+const saveSelectedProducts = async (payload: ReturnType<typeof buildSelectProducts>) => {
+  await flashProductRelationCreateAPI(payload)
+  if (disposed) return
+  selectDialogVisible.value = false
+  dialogData.value.multipleSelection = []
+  await getList()
+  ElMessage.success(t('promotion.addSuccess'))
+}
+
+const handleSelectDialogConfirm = async () => {
+  if (submitLoading.value) return
+  const payload = validateSelectedProducts()
+  if (!payload) return
   submitLoading.value = true
   try {
-    await flashProductRelationCreateAPI(payload)
-    if (disposed) return
-    selectDialogVisible.value = false
-    dialogData.value.multipleSelection = []
-    await getList()
-    ElMessage.success(t('promotion.addSuccess'))
+    await confirmAddProducts()
+    await saveSelectedProducts(payload)
   } catch (error: unknown) {
-    console.error('Failed to add flash product relations:', error)
-    ElMessage.error(t('promotion.addFailed'))
+    if (!disposed && error !== 'cancel' && error !== 'close') reportFlashRelationAddFailure(error)
   } finally {
-    submitLoading.value = false
+    if (!disposed) submitLoading.value = false
   }
 }
-const handleEditDialogConfirm = async () => {
+const validateFlashPrice = (price: number, maximum: number) =>
+  Number.isFinite(price) && price > 0 && price <= maximum
+
+const validateFlashQuantity = (count: number, stock: number) =>
+  Number.isSafeInteger(count) && count > 0 && count <= stock
+
+const validateFlashLimitAndSort = (limit: number, count: number, sort: number) =>
+  Number.isSafeInteger(limit) && limit > 0 && limit <= count &&
+  Number.isSafeInteger(sort) && sort >= 0
+
+const getFlashRelationValidationError = (
+  price: number,
+  count: number,
+  limit: number,
+  sort: number,
+  product: PmsProduct
+) => {
+  if (!validateFlashPrice(price, product.price)) return 'promotion.invalidFlashPrice'
+  if (!validateFlashQuantity(count, product.stock)) return 'promotion.invalidFlashQuantity'
+  if (!validateFlashLimitAndSort(limit, count, sort)) return 'promotion.invalidPurchaseLimitOrSort'
+  return null
+}
+
+const buildFlashRelationUpdate = () => {
   const relation = flashProductRelation.value
-  if (submitLoading.value || !relation || typeof relation.id !== 'number' || !Number.isSafeInteger(relation.id) || relation.id <= 0 || !relation.product) {
+  if (!relation || typeof relation.id !== 'number' || !Number.isSafeInteger(relation.id) ||
+      relation.id <= 0 || !relation.product) {
     ElMessage.warning(t('promotion.invalidProductRelationId'))
-    return
+    return null
   }
   const price = Number(relation.flashPromotionPrice)
   const count = Number(relation.flashPromotionCount)
   const limit = Number(relation.flashPromotionLimit)
   const sort = Number(relation.sort ?? 0)
-  if (!Number.isFinite(price) || price <= 0 || price > relation.product.price) {
-    ElMessage.warning(t('promotion.invalidFlashPrice'))
-    return
+  const errorKey = getFlashRelationValidationError(price, count, limit, sort, relation.product)
+  if (errorKey) {
+    ElMessage.warning(t(errorKey))
+    return null
   }
-  if (!Number.isSafeInteger(count) || count <= 0 || count > relation.product.stock) {
-    ElMessage.warning(t('promotion.invalidFlashQuantity'))
-    return
-  }
-  if (!Number.isSafeInteger(limit) || limit <= 0 || limit > count || !Number.isSafeInteger(sort) || sort < 0) {
-    ElMessage.warning(t('promotion.invalidPurchaseLimitOrSort'))
-    return
-  }
-  try {
-    await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm flash product update:', error)
-      ElMessage.error(t('promotion.updateFailed'))
-    }
-    return
-  }
+  return { id: relation.id, payload: { ...relation, flashPromotionPrice: price, flashPromotionCount: count, flashPromotionLimit: limit, sort } }
+}
+
+type FlashRelationUpdate = Exclude<ReturnType<typeof buildFlashRelationUpdate>, null>
+
+const confirmFlashRelationUpdate = () => ElMessageBox.confirm(
+  t('dialog.confirmAction'),
+  t('dialog.title'),
+  { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
+)
+
+const reportFlashRelationUpdateFailure = (error: unknown) => {
+  console.error('Failed to update flash product relation:', error)
+  ElMessage.error(t('promotion.updateFailed'))
+}
+
+const saveFlashRelationUpdate = async (update: FlashRelationUpdate) => {
+  await flashProductRelationUpdateByIdAPI(update.id, update.payload)
+  editDialogVisible.value = false
+  await getList()
+  ElMessage.success(t('promotion.updateSuccess'))
+}
+
+const handleEditDialogConfirm = async () => {
+  if (submitLoading.value) return
+  const update = buildFlashRelationUpdate()
+  if (!update) return
   submitLoading.value = true
   try {
-    await flashProductRelationUpdateByIdAPI(relation.id, {
-      ...relation,
-      flashPromotionPrice: price,
-      flashPromotionCount: count,
-      flashPromotionLimit: limit,
-      sort
-    })
-    editDialogVisible.value = false
-    await getList()
-    ElMessage.success(t('promotion.updateSuccess'))
+    await confirmFlashRelationUpdate()
+    await saveFlashRelationUpdate(update)
   } catch (error: unknown) {
-    console.error('Failed to update flash product relation:', error)
-    ElMessage.error(t('promotion.updateFailed'))
+    if (error !== 'cancel' && error !== 'close') reportFlashRelationUpdateFailure(error)
   } finally {
     submitLoading.value = false
   }
