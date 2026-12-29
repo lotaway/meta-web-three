@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { Search, Refresh, Delete } from '@element-plus/icons-vue'
@@ -18,6 +18,9 @@ const loading = ref(false)
 const list = ref<UserStorage[]>([])
 const total = ref(0)
 const statistics = ref<MediaStatistics | null>(null)
+let disposed = false
+let statisticsRequestId = 0
+let listRequestId = 0
 
 const query = reactive<UserStorageQueryParam>({
   pageNum: 1,
@@ -25,30 +28,47 @@ const query = reactive<UserStorageQueryParam>({
 })
 
 const loadStatistics = async () => {
+  if (disposed) return
+  const requestId = ++statisticsRequestId
   try {
     const res = await getMediaStatisticsAPI()
-    statistics.value = res.data
+    if (!disposed && requestId === statisticsRequestId) statistics.value = res.data
   } catch (error: unknown) {
-    console.error('[loadStatistics]', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed && requestId === statisticsRequestId) {
+      console.error('[loadStatistics]', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   }
 }
 
 const getList = async () => {
+  if (disposed) return
+  const requestId = ++listRequestId
+  const params = { ...query }
   loading.value = true
   try {
-    const res = await getUserStorageListAPI(query)
-    list.value = res.data.list
-    total.value = res.data.total
+    const res = await getUserStorageListAPI(params)
+    if (!disposed && requestId === listRequestId) {
+      list.value = res.data.list
+      total.value = res.data.total
+    }
   } catch (error: unknown) {
-    console.error('[getList]', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed && requestId === listRequestId) {
+      console.error('[getList]', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   } finally {
-    loading.value = false
+    if (!disposed && requestId === listRequestId) loading.value = false
   }
 }
 
 onMounted(() => { getList(); loadStatistics() })
+
+onBeforeUnmount(() => {
+  disposed = true
+  listRequestId += 1
+  statisticsRequestId += 1
+})
 
 const handleSearch = () => { query.pageNum = 1; getList() }
 const handleReset = () => { query.userId = undefined; query.pageNum = 1; getList() }
@@ -60,8 +80,7 @@ const handleDelete = async (row: UserStorage) => {
     })
     await deleteUserStorageAPI(row.id)
     ElMessage.success(t('message.operationSuccess'))
-    getList()
-    loadStatistics()
+    await Promise.all([getList(), loadStatistics()])
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('[handleDelete]', error)
@@ -85,7 +104,7 @@ const formatBytes = (bytes: number): string => {
     <el-row :gutter="20" class="stat-row">
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
-          <div class="stat-value">{{ statistics?.totalUsers || 0 }}</div>
+          <div class="stat-value">{{ statistics ? statistics.totalUsers : '—' }}</div>
           <div class="stat-label">{{ t('mediaPage.totalUsers') }}</div>
         </el-card>
       </el-col>
