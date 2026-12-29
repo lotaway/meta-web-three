@@ -130,28 +130,13 @@ public class MaterialRequirement {
         }
         
         public Double getIssueCompletionRate() {
-        if (items.isEmpty()) return 0.0;
-        BigDecimal totalIssued = items.stream()
-                .map(MaterialRequirementItem::getIssuedQuantity)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalRequired = items.stream()
-                .map(MaterialRequirementItem::getRequiredQuantity)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (totalRequired.signum() == 0) return 0.0;
-        return totalIssued.multiply(BigDecimal.valueOf(100))
-                .divide(totalRequired, MathContext.DECIMAL64)
-                .doubleValue();
-    }
-
-    public Map<String, BigDecimal> getPendingSummary() {
-        Map<String, BigDecimal> summary = new HashMap<>();
-        for (MaterialRequirementItem item : items) {
-            summary.put(item.getMaterialCode(), item.getPendingQuantity());
+            if (requiredQuantity == null || requiredQuantity.signum() == 0) return 0.0;
+            return issuedQuantity.multiply(BigDecimal.valueOf(100))
+                    .divide(requiredQuantity, MathContext.DECIMAL64)
+                    .doubleValue();
         }
-        return summary;
-    }
 
-    // Getters and Setters
+// Getters and Setters
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
         public Long getRequirementId() { return requirementId; }
