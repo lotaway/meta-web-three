@@ -64,15 +64,10 @@ const handleCurrentChange = (val: number) => {
 }
 const handleDelete = async (_index: number, row: PmsProductAttributeCategory) => {
   const id = row.id
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-    ElMessage.warning(t('message.operationFailed'))
-    return
-  }
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return ElMessage.warning(t('message.operationFailed'))
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteAttribute'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
     await productAttributeCategoryDeleteById(id)
     ElMessage.success(t('common.deleteSuccess'))
@@ -98,24 +93,24 @@ const getAttrList = (index: number, row: PmsProductAttributeCategory) => {
 const getParamList = (index: number, row: PmsProductAttributeCategory) => {
   router.push({ path: '/pms/productAttrList', query: { cid: row.id, cname: row.name, type: 1 } })
 }
+const saveProductAttributeCategory = async () => {
+  if (isEdit.value) {
+    const id = productAttrCate.value.id
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid product attribute category ID')
+    await productAttributeCategoryUpdateAPI(id, productAttrCate.value.name)
+    ElMessage.success(t('message.modifySuccess'))
+    return
+  }
+  await productAttributeCategoryCreateAPI(productAttrCate.value.name)
+  ElMessage.success(t('message.operationSuccess'))
+}
+
 const handleConfirm = async () => {
   if (!productAttrCatForm.value || dialogLoading.value) return
-  const valid = await productAttrCatForm.value.validate().catch(() => false)
-  if (!valid) return
+  if (!await productAttrCatForm.value.validate().catch(() => false)) return
   dialogLoading.value = true
   try {
-    if (isEdit.value) {
-      const id = productAttrCate.value.id
-      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-        ElMessage.warning(t('message.operationFailed'))
-        return
-      }
-      await productAttributeCategoryUpdateAPI(id, productAttrCate.value.name)
-      ElMessage.success(t('message.modifySuccess'))
-    } else {
-      await productAttributeCategoryCreateAPI(productAttrCate.value.name)
-      ElMessage.success(t('message.operationSuccess'))
-    }
+    await saveProductAttributeCategory()
     dialogVisible.value = false
     await getList()
   } catch (error: unknown) {
