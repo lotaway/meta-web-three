@@ -39,6 +39,13 @@ public class EquipmentRepositoryImpl implements EquipmentRepository {
     }
     
     @Override
+    public List<Equipment> findByDigitalTwinDeviceCode(String deviceCode) {
+        LambdaQueryWrapper<EquipmentDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(EquipmentDO::getDigitalTwinDeviceCode, deviceCode);
+        return equipmentMapper.selectList(wrapper).stream().map(this::toEntity).toList();
+    }
+
+    @Override
     public List<Equipment> findAll() {
         return equipmentMapper.selectList(null).stream()
                 .map(this::toEntity)
