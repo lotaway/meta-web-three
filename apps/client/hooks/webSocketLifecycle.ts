@@ -2,6 +2,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { getToken } from '@/src/lib/auth/tokenStorage'
 
 export type MessageHandler = (data: unknown) => void
+type Connect = (generation: number) => void
 
 export type WebSocketState = {
   wsRef: MutableRefObject<WebSocket | null>
@@ -26,7 +27,7 @@ function clearPingTimer(state: WebSocketState) {
   state.pingTimerRef.current = null
 }
 
-function scheduleReconnect(state: WebSocketState, generation: number, connect: (generation: number) => void) {
+function scheduleReconnect(state: WebSocketState, generation: number, connect: Connect) {
   if (!isCurrent(state, generation) || state.retryRef.current) return
   const delay = Math.min(1000 * Math.pow(2, state.retryCountRef.current), 30000)
   state.retryCountRef.current++
@@ -86,7 +87,7 @@ function handleSocketClose(
   state: WebSocketState,
   socket: WebSocket,
   generation: number,
-  connect: (generation: number) => void
+  connect: Connect
 ) {
   if (state.wsRef.current !== socket) return
   state.wsRef.current = null
@@ -99,7 +100,7 @@ function bindSocketEvents(
   state: WebSocketState,
   socket: WebSocket,
   generation: number,
-  connect: (generation: number) => void
+  connect: Connect
 ) {
   socket.onopen = () => handleSocketOpen(state, socket, generation)
   socket.onmessage = event => handleSocketMessage(state, socket, generation, event)
@@ -110,11 +111,7 @@ function bindSocketEvents(
 }
 
 export async function openSocket(
-  sessionId: string,
-  wsBaseUrl: string,
-  generation: number,
-  state: WebSocketState,
-  connect: (generation: number) => void
+  sessionId: string, wsBaseUrl: string, generation: number, state: WebSocketState, connect: Connect
 ) {
   let token: string | null
   try {
