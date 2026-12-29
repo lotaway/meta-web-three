@@ -205,6 +205,8 @@ public class MaterialRequirementRepositoryImpl implements MaterialRequirementRep
         entity.setLocationId(obj.getLocationId());
         entity.setBatchNo(obj.getBatchNo());
         entity.setStatus(obj.getStatus());
+        entity.setRemark(obj.getRemark());
+        entity.setRequiredDate(obj.getRequiredDate());
         entity.setCreatedAt(obj.getCreatedAt());
         entity.setUpdatedAt(obj.getUpdatedAt());
         return entity;
@@ -227,6 +229,8 @@ public class MaterialRequirementRepositoryImpl implements MaterialRequirementRep
         DO.setLocationId(entity.getLocationId());
         DO.setBatchNo(entity.getBatchNo());
         DO.setStatus(entity.getStatus());
+        DO.setRemark(entity.getRemark());
+        DO.setRequiredDate(entity.getRequiredDate());
         DO.setCreatedAt(entity.getCreatedAt());
         DO.setUpdatedAt(entity.getUpdatedAt());
         return DO;
