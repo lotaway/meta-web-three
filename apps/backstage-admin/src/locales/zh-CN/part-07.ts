@@ -1618,4 +1618,17 @@ export default {
     loadOrdersFailed: '加载兑换订单失败',
     reviewFailed: '提交 KYC 审核失败',
   },
+  budgetMessages: {
+    statusDraft: '草稿',
+    statusPendingApproval: '待审批',
+    statusApproved: '已批准',
+    statusRejected: '已驳回',
+    statusClosed: '已关闭',
+    fiscalYear: '{{year}} 财年',
+    quarter: '{{year}} 年第 {{quarter}} 季度',
+    typeAnnual: '年度',
+    typeQuarterly: '季度',
+    typeMonthly: '月度',
+    typeProject: '项目',
+  },
 }
