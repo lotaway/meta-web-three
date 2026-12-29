@@ -329,6 +329,7 @@
 - 已实现（MES work-order split API）：拆分入口改为使用持久化规则及数量参数，移除未校验的临时子单生成逻辑；BY_QUANTITY/MANUAL 统一执行父单行锁、规则条件、数量守恒、子单持久化和父单取消；新增合并 API，数量拆分按子单 completedQuantity 求和，BY_PROCESS 按各工序完成量最小值聚合，要求所有子单 COMPLETED、工序唯一且 route/version/stepCount 快照一致，重复合并幂等。BY_PROCESS 按有效 ACTIVE 工艺路线生成逐工序子工单，并持久化工序代码、名称、步骤号、步骤总数、路线版本、工位、标准工时、质检点及前后工序快照；新增数据库迁移。BY_BOM 仍待确定物料单位换算与库存单位契约。未执行构建或测试。
 - [ ] MES work-order split strategies：实现 `BY_BOM`；先完成 BOM 版本、生效时间、单位换算、损耗率规则设计，再实现物料需求持久化及状态转换。BY_PROCESS 和数量/手动拆分合并已完成，剩余验证归入最终测试阶段。
 - 已修复（MES BOM requirement calculation）：BOM 物料数量和损耗率增加有限值/范围校验，需求计算改用 BigDecimal；物料需求明细现在持久化 unitCode、unitName、materialSpec，并拒绝空单位、无效数量及重复物料编码。BY_BOM 的拆分对象、单位换算主数据和需求状态流转仍待设计。未执行测试。
+- 已补齐（MES BOM item validation）：BOM 明细创建和数量更新统一拒绝空物料编码、空单位、非有限值及非正数量，避免无效数据进入 BOM 主数据。
 - 已完成设计提案：`docs/mes-bom-split-design.md` 定义 BOM 版本/生效时间选择、严格单位契约、损耗计算、层级展开、物料需求状态、事务幂等和 API 约束；当前缺少库存基本单位主数据，子工单粒度仍需业务确认，未擅自启用 BY_BOM。
 - 已补齐（admin/user/live/tenant/review/HRM responsive）：用户编辑/详情、直播管理、租户详情/店铺、评价详情/回复、部门/员工表单弹窗宽度改为视口约束，避免窄屏横向溢出。未执行视口测试。
 - 已补齐（admin/product/CRM/invoice/project responsive）：商品编辑、CRM 联系人/线索、发票详情和项目编辑弹窗宽度改为视口约束，避免固定 600px 弹窗超出窄屏。未执行视口测试。
