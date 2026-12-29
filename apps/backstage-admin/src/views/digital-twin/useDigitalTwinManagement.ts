@@ -103,26 +103,51 @@ function useLatestDataLoader<T>(
   }
 }
 
-function useDigitalTwinLoaders(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
-  const loadStats = useLatestDataLoader(disposed, getStatsSummaryAPI, data => {
+function useStatsLoader(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  return useLatestDataLoader(disposed, getStatsSummaryAPI, data => {
     if (data) state.stats.value = data
   }, '[loadStats]', t)
-  const loadDevices = useLatestDataLoader(disposed, getDevicesAPI, data => {
+}
+
+function useDevicesLoader(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  return useLatestDataLoader(disposed, getDevicesAPI, data => {
     state.devices.value = data ?? []
   }, '[loadDevices]', t)
-  const loadWorkshops = useLatestDataLoader(disposed, getWorkshopsAPI, data => {
+}
+
+function useWorkshopsLoader(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  return useLatestDataLoader(disposed, getWorkshopsAPI, data => {
     state.workshops.value = data ?? []
   }, '[loadWorkshops]', t)
-  const loadLines = useLatestDataLoader(disposed, getProductionLinesAPI, data => {
+}
+
+function useLinesLoader(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  return useLatestDataLoader(disposed, getProductionLinesAPI, data => {
     state.lines.value = data ?? []
   }, '[loadLines]', t)
-  const loadAlerts = useLatestDataLoader(disposed, getActiveAlertsAPI, data => {
+}
+
+function useAlertsLoader(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  return useLatestDataLoader(disposed, getActiveAlertsAPI, data => {
     state.alerts.value = data ?? []
   }, '[loadAlerts]', t)
-  const loadRules = useLatestDataLoader(disposed, getAlertRulesAPI, data => {
+}
+
+function useRulesLoader(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  return useLatestDataLoader(disposed, getAlertRulesAPI, data => {
     state.rules.value = data ?? []
   }, '[loadRules]', t)
-  return { loadStats, loadDevices, loadWorkshops, loadLines, loadAlerts, loadRules }
+}
+
+function useDigitalTwinLoaders(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  return {
+    loadStats: useStatsLoader(disposed, state, t),
+    loadDevices: useDevicesLoader(disposed, state, t),
+    loadWorkshops: useWorkshopsLoader(disposed, state, t),
+    loadLines: useLinesLoader(disposed, state, t),
+    loadAlerts: useAlertsLoader(disposed, state, t),
+    loadRules: useRulesLoader(disposed, state, t)
+  }
 }
 
 function useDigitalTwinRefresh(disposed: DisposedRef, state: DigitalTwinState, loaders: ReturnType<typeof useDigitalTwinLoaders>) {
@@ -162,8 +187,8 @@ async function runDigitalTwinAction(action: Action, successKey: string, failureK
   }
 }
 
-function useDeviceActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
-  const createDevice = () => runDigitalTwinAction(
+function useCreateDeviceAction(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return () => runDigitalTwinAction(
     () => registerDeviceAPI(state.deviceForm.value),
     'digitalTwinMessages.registerDeviceSuccess',
     'digitalTwinMessages.registerDeviceFailed',
@@ -173,7 +198,10 @@ function useDeviceActions(state: DigitalTwinState, wsConnected: Ref<boolean>, lo
       if (!wsConnected.value) await loaders.loadDevices()
     }
   )
-  const updateStatus = (code: string, status: string) => runDigitalTwinAction(
+}
+
+function useUpdateDeviceStatusAction(wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return (code: string, status: string) => runDigitalTwinAction(
     () => updateDeviceStatusAPI(code, status),
     'digitalTwinMessages.statusUpdated',
     'digitalTwinMessages.updateStatusFailed',
@@ -182,7 +210,13 @@ function useDeviceActions(state: DigitalTwinState, wsConnected: Ref<boolean>, lo
       if (!wsConnected.value) await Promise.all([loaders.loadDevices(), loaders.loadStats()])
     }
   )
-  return { createDevice, updateStatus }
+}
+
+function useDeviceActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return {
+    createDevice: useCreateDeviceAction(state, wsConnected, loaders, t),
+    updateStatus: useUpdateDeviceStatusAction(wsConnected, loaders, t)
+  }
 }
 
 function useWorkshopActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
@@ -228,8 +262,8 @@ async function runAlertPromptAction(action: () => Promise<boolean>, successKey: 
   }
 }
 
-function useAlertActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
-  const createAlert = () => runDigitalTwinAction(
+function useCreateAlertAction(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return () => runDigitalTwinAction(
     () => createAlertAPI(state.alertForm.value),
     'digitalTwinMessages.alertCreated',
     'digitalTwinMessages.createAlertFailed',
@@ -239,13 +273,19 @@ function useAlertActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loa
       if (!wsConnected.value) await Promise.all([loaders.loadAlerts(), loaders.loadStats()])
     }
   )
-  const ackAlert = (id: number) => runAlertPromptAction(async () => {
+}
+
+function useAcknowledgeAlertAction(wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return (id: number) => runAlertPromptAction(async () => {
     const acknowledgedBy = await promptRequiredValue(t('digitalTwinMessages.enterName'), t('digitalTwinMessages.acknowledgeTitle'))
     if (!acknowledgedBy) return false
     await acknowledgeAlertAPI(id, acknowledgedBy)
     return true
   }, 'message.operationSuccess', t, wsConnected, loaders)
-  const resolveAlert = (id: number) => runAlertPromptAction(async () => {
+}
+
+function useResolveAlertAction(wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return (id: number) => runAlertPromptAction(async () => {
     const solution = await promptRequiredValue(t('digitalTwinMessages.enterSolution'), t('digitalTwinMessages.resolveTitle'))
     if (!solution) return false
     const resolvedBy = await promptRequiredValue(t('digitalTwinMessages.enterResolverName'), t('digitalTwinMessages.resolveTitle'))
@@ -253,7 +293,14 @@ function useAlertActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loa
     await resolveAlertAPI(id, solution, resolvedBy)
     return true
   }, 'message.operationSuccess', t, wsConnected, loaders)
-  return { createAlert, ackAlert, resolveAlert }
+}
+
+function useAlertActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return {
+    createAlert: useCreateAlertAction(state, wsConnected, loaders, t),
+    ackAlert: useAcknowledgeAlertAction(wsConnected, loaders, t),
+    resolveAlert: useResolveAlertAction(wsConnected, loaders, t)
+  }
 }
 
 function createEmptyAlertRule(): AlertRuleForm {
@@ -265,13 +312,16 @@ function createEmptyAlertRule(): AlertRuleForm {
   }
 }
 
-function useRuleActions(state: DigitalTwinState, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
-  const openRuleForm = (rule?: AlertRule) => {
+function useOpenRuleForm(state: DigitalTwinState) {
+  return (rule?: AlertRule) => {
     state.editRuleId.value = rule?.id
     state.ruleForm.value = rule ? { ...rule } : createEmptyAlertRule()
     state.ruleDialog.value = true
   }
-  const saveRule = () => runDigitalTwinAction(
+}
+
+function useSaveRule(state: DigitalTwinState, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return () => runDigitalTwinAction(
     () => state.editRuleId.value
       ? updateAlertRuleAPI(state.editRuleId.value, state.ruleForm.value)
       : createAlertRuleAPI(state.ruleForm.value),
@@ -283,24 +333,38 @@ function useRuleActions(state: DigitalTwinState, loaders: ReturnType<typeof useD
       await loaders.loadRules()
     }
   )
-  const toggleRule = (id: number, enable: boolean) => runDigitalTwinAction(
+}
+
+function useToggleRule(loadRules: () => Promise<void>, t: Translate) {
+  return (id: number, enable: boolean) => runDigitalTwinAction(
     () => enable ? enableAlertRuleAPI(id) : disableAlertRuleAPI(id),
     enable ? 'digitalTwinMessages.ruleEnabled' : 'digitalTwinMessages.ruleDisabled',
     'digitalTwinMessages.toggleRuleFailed',
     t,
-    loaders.loadRules
+    loadRules
   )
-  const removeRule = async (id: number) => {
+}
+
+function useRemoveRule(loadRules: () => Promise<void>, t: Translate) {
+  return async (id: number) => {
     try {
       await ElMessageBox.confirm(t('digitalTwinMessages.deleteRuleConfirm'), t('common.confirm'), { type: 'warning' })
       await deleteAlertRuleAPI(id)
       ElMessage.success(t('digitalTwinMessages.ruleDeleted'))
-      await loaders.loadRules()
+      await loadRules()
     } catch (error: unknown) {
       if (error !== 'cancel' && error !== 'close') reportDigitalTwinActionFailure(error, 'message.operationFailed', t)
     }
   }
-  return { openRuleForm, saveRule, toggleRule, removeRule }
+}
+
+function useRuleActions(state: DigitalTwinState, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return {
+    openRuleForm: useOpenRuleForm(state),
+    saveRule: useSaveRule(state, loaders, t),
+    toggleRule: useToggleRule(loaders.loadRules, t),
+    removeRule: useRemoveRule(loaders.loadRules, t)
+  }
 }
 
 function useDigitalTwinActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
