@@ -1,4 +1,4 @@
-import { ref, onMounted, onBeforeUnmount, reactive, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount, reactive, watch, type Ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -19,76 +19,18 @@ import type { PmsProductAttribute } from '@/types/productAttr'
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE } from '@/constants'
 import { t } from '@/locales'
 
-export const useProductManagement = () => {
-const router = useRouter()
-const route = useRoute()
-
-const listQuery = ref<ProductQueryParam>({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE
-})
-const list = ref<PmsProduct[]>([])
-const total = ref(0)
-let disposed = false
-let listRequestId = 0
-let brandRequestId = 0
-let categoryRequestId = 0
-let skuRequestId = 0
-let skuSearchRequestId = 0
-const listLoading = ref(true)
-const applyProductList = (response: Awaited<ReturnType<typeof getProductListAPI>>) => {
-  list.value = response.data.list
-  total.value = response.data.total
-  multipleSelection.value = []
-}
-
-const reportProductListFailure = (error: unknown) => {
-  console.error('Failed to load products:', error)
-  ElMessage.error(t('message.operationFailed'))
-}
-
-const getList = async () => {
-  if (disposed) return
-  const requestId = ++listRequestId
-  listLoading.value = true
-  try {
-    const response = await getProductListAPI({ ...listQuery.value })
-    if (!disposed && requestId === listRequestId) applyProductList(response)
-  } catch (error: unknown) {
-    if (!disposed && requestId === listRequestId) reportProductListFailure(error)
-  } finally {
-    if (!disposed && requestId === listRequestId) listLoading.value = false
-  }
-}
-const brandOptions = ref<ElSelectDataVo[]>([])
-const getBrandList = async () => {
-  const requestId = ++brandRequestId
-  try {
-    const res = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
-    if (!disposed && requestId === brandRequestId) {
-      brandOptions.value = res.data.list
-        .filter((item): item is typeof item & { id: number } => Number.isSafeInteger(item.id) && Number(item.id) > 0)
-        .map(item => ({ label: item.name, value: item.id }))
-    }
-  } catch (error: unknown) {
-    if (!disposed && requestId === brandRequestId) {
-      console.error('Failed to load product brands:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-  }
-}
-const productCateOptions = ref<ElCascaderDataVo[]>([])
-const selectProductCateValue = ref([])
+type DisposedRef = Ref<boolean>
 type ProductCategoryNode = {
   id?: unknown
   name: string
   children?: Array<{ id?: unknown; name: string }>
 }
 
-const getPositiveId = (value: unknown) =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
+function getPositiveId(value: unknown) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
+}
 
-const toProductCategoryOption = (item: ProductCategoryNode): ElCascaderDataVo[] => {
+function toProductCategoryOption(item: ProductCategoryNode): ElCascaderDataVo[] {
   const id = getPositiveId(item.id)
   if (id === null) return []
   const children = item.children?.flatMap(child => {
@@ -98,79 +40,144 @@ const toProductCategoryOption = (item: ProductCategoryNode): ElCascaderDataVo[] 
   return [{ label: item.name, value: id, children }]
 }
 
-const getProductCateList = async () => {
-  const requestId = ++categoryRequestId
-  try {
-    const res = await getProductCategoryListWithChildrenAPI()
-    if (!disposed && requestId === categoryRequestId) {
-      productCateOptions.value = res.data.flatMap(toProductCategoryOption)
-    }
-  } catch (error: unknown) {
-    if (!disposed && requestId === categoryRequestId) reportCategoryLoadFailure(error)
-  }
+function useProductListState() {
+  const listQuery = ref<ProductQueryParam>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE })
+  const list = ref<PmsProduct[]>([])
+  const total = ref(0)
+  const listLoading = ref(true)
+  const multipleSelection = ref<PmsProduct[]>([])
+  return { listQuery, list, total, listLoading, multipleSelection }
 }
 
-const reportCategoryLoadFailure = (error: unknown) => {
-  console.error('Failed to load product categories:', error)
+type ProductListState = ReturnType<typeof useProductListState>
+
+function applyProductList(state: ProductListState, response: Awaited<ReturnType<typeof getProductListAPI>>) {
+  state.list.value = response.data.list
+  state.total.value = response.data.total
+  state.multipleSelection.value = []
+}
+
+function reportProductListFailure(error: unknown) {
+  console.error('Failed to load products:', error)
   ElMessage.error(t('message.operationFailed'))
 }
-const publishStatusOptions = ref([
-  { value: 1, label: t('product.onSale') },
-  { value: 0, label: t('product.offSale') }
-])
-const verifyStatusOptions = ref([
-  { value: 1, label: t('product.verifyPassed') },
-  { value: 0, label: t('product.notVerified') }
-])
 
-watch(selectProductCateValue, (newValue) => {
-  if (newValue != null && newValue.length === 2) {
-    listQuery.value.productCategoryId = newValue[1]
-  } else {
-    listQuery.value.productCategoryId = undefined
+function useProductListLoader(disposed: DisposedRef, state: ProductListState) {
+  let requestId = 0
+  const getList = async () => {
+    if (disposed.value) return
+    const currentRequestId = ++requestId
+    state.listLoading.value = true
+    try {
+      const response = await getProductListAPI({ ...state.listQuery.value })
+      if (!disposed.value && currentRequestId === requestId) applyProductList(state, response)
+    } catch (error: unknown) {
+      if (!disposed.value && currentRequestId === requestId) reportProductListFailure(error)
+    } finally {
+      if (!disposed.value && currentRequestId === requestId) state.listLoading.value = false
+    }
   }
-}, { immediate: true })
+  return getList
+}
 
-onMounted(() => {
-  const brandId = Number(route.query.brandId)
-  if (Number.isSafeInteger(brandId) && brandId > 0) listQuery.value.brandId = brandId
-  getList()
-  getBrandList()
-  getProductCateList()
-})
+function useProductListController(disposed: DisposedRef) {
+  const state = useProductListState()
+  const getList = useProductListLoader(disposed, state)
+  const handleSearchList = () => { state.listQuery.value.pageNum = 1; void getList() }
+  const handleSizeChange = (value: number) => {
+    state.listQuery.value.pageNum = 1
+    state.listQuery.value.pageSize = value
+    void getList()
+  }
+  const handleCurrentChange = (value: number) => {
+    state.listQuery.value.pageNum = value
+    void getList()
+  }
+  const handleSelectionChange = (value: PmsProduct[]) => { state.multipleSelection.value = value }
+  return { ...state, getList, handleSearchList, handleSizeChange, handleCurrentChange, handleSelectionChange }
+}
 
-onBeforeUnmount(() => {
-  disposed = true
-  listRequestId += 1
-  brandRequestId += 1
-  categoryRequestId += 1
-  skuRequestId += 1
-  skuSearchRequestId += 1
-})
+function useProductFilterState() {
+  const brandOptions = ref<ElSelectDataVo[]>([])
+  const productCateOptions = ref<ElCascaderDataVo[]>([])
+  const selectProductCateValue = ref<number[]>([])
+  const publishStatusOptions = ref([
+    { value: 1, label: t('product.onSale') },
+    { value: 0, label: t('product.offSale') }
+  ])
+  const verifyStatusOptions = ref([
+    { value: 1, label: t('product.verifyPassed') },
+    { value: 0, label: t('product.notVerified') }
+  ])
+  return { brandOptions, productCateOptions, selectProductCateValue, publishStatusOptions, verifyStatusOptions }
+}
 
-const operates = ref([
-  { label: t('product.productOnSale'), value: 'publishOn' },
-  { label: t('product.productOffSale'), value: 'publishOff' },
-  { label: t('product.setRecommend'), value: 'recommendOn' },
-  { label: t('product.cancelRecommend'), value: 'recommendOff' },
-  { label: t('product.setNew'), value: 'newOn' },
-  { label: t('product.cancelNew'), value: 'newOff' },
-  { label: t('product.moveToRecycleBin'), value: 'recycle' }
-])
-const operateType = ref<string>()
-const multipleSelection = ref<PmsProduct[]>([])
+type ProductFilterState = ReturnType<typeof useProductFilterState>
 
-const editSkuInfo = reactive({
-  dialogVisible: false,
-  productId: 0,
-  productSn: '',
-  productAttributeCategoryId: 0,
-  stockList: [] as PmsSkuStock[],
-  productAttr: [] as PmsProductAttribute[],
-  keyword: undefined
-})
+function reportProductFilterFailure(error: unknown, message: string) {
+  console.error(message, error)
+  ElMessage.error(t('message.operationFailed'))
+}
 
-const getProductSkuSp = (row: PmsSkuStock, index: number) => {
+function useProductFilterLoader(disposed: DisposedRef, state: ProductFilterState) {
+  let brandRequestId = 0
+  let categoryRequestId = 0
+  const getBrandList = async () => {
+    const requestId = ++brandRequestId
+    try {
+      const response = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
+      if (!disposed.value && requestId === brandRequestId) {
+        state.brandOptions.value = response.data.list
+          .filter(item => getPositiveId(item.id) !== null)
+          .map(item => ({ label: item.name, value: getPositiveId(item.id)! }))
+      }
+    } catch (error: unknown) {
+      if (!disposed.value && requestId === brandRequestId) reportProductFilterFailure(error, 'Failed to load product brands:')
+    }
+  }
+  const getProductCateList = async () => {
+    const requestId = ++categoryRequestId
+    try {
+      const response = await getProductCategoryListWithChildrenAPI()
+      if (!disposed.value && requestId === categoryRequestId) {
+        state.productCateOptions.value = response.data.flatMap(toProductCategoryOption)
+      }
+    } catch (error: unknown) {
+      if (!disposed.value && requestId === categoryRequestId) reportProductFilterFailure(error, 'Failed to load product categories:')
+    }
+  }
+  return { getBrandList, getProductCateList }
+}
+
+function useProductFilterController(disposed: DisposedRef, listQuery: Ref<ProductQueryParam>) {
+  const state = useProductFilterState()
+  const loaders = useProductFilterLoader(disposed, state)
+  watch(state.selectProductCateValue, value => {
+    listQuery.value.productCategoryId = value.length === 2 ? value[1] : undefined
+  }, { immediate: true })
+  const handleResetSearch = () => {
+    state.selectProductCateValue.value = []
+    listQuery.value = { pageNum: 1, pageSize: DEFAULT_PAGE_SIZE }
+  }
+  return { ...state, ...loaders, handleResetSearch }
+}
+
+function useProductSkuState() {
+  const editSkuInfo = reactive({
+    dialogVisible: false,
+    productId: 0,
+    productSn: '',
+    productAttributeCategoryId: 0,
+    stockList: [] as PmsSkuStock[],
+    productAttr: [] as PmsProductAttribute[],
+    keyword: undefined as string | undefined
+  })
+  return { editSkuInfo }
+}
+
+type ProductSkuState = ReturnType<typeof useProductSkuState>
+
+function getProductSkuSp(row: PmsSkuStock, index: number) {
   if (!row.spData) return ''
   try {
     const parsed: unknown = JSON.parse(row.spData)
@@ -184,301 +191,227 @@ const getProductSkuSp = (row: PmsSkuStock, index: number) => {
   }
 }
 
-const isCurrentSkuRequest = (productId: number, requestId: number) =>
-  !disposed && requestId === skuRequestId && editSkuInfo.productId === productId
-
-const resetSkuEditor = (row: PmsProduct, productId: number) => {
-  editSkuInfo.dialogVisible = true
-  editSkuInfo.productId = productId
-  editSkuInfo.productSn = row.productSn
-  editSkuInfo.productAttributeCategoryId = row.productAttributeCategoryId || 0
-  editSkuInfo.keyword = undefined
-  editSkuInfo.stockList = []
-  editSkuInfo.productAttr = []
+function isCurrentSkuRequest(disposed: DisposedRef, state: ProductSkuState, productId: number, requestId: number, currentRequestId: number) {
+  return !disposed.value && requestId === currentRequestId && state.editSkuInfo.productId === productId
 }
 
-const loadSkuAttributes = async (row: PmsProduct, productId: number, requestId: number) => {
+function resetSkuEditor(state: ProductSkuState, row: PmsProduct, productId: number) {
+  Object.assign(state.editSkuInfo, {
+    dialogVisible: true,
+    productId,
+    productSn: row.productSn,
+    productAttributeCategoryId: row.productAttributeCategoryId || 0,
+    keyword: undefined,
+    stockList: [],
+    productAttr: []
+  })
+}
+
+async function loadSkuAttributes(disposed: DisposedRef, state: ProductSkuState, row: PmsProduct, productId: number, requestId: number, currentRequestId: number) {
   if (!row.productAttributeCategoryId) return
-  const response = await getProductAttributeListAPI(
-    row.productAttributeCategoryId,
-    { pageNum: 1, pageSize: 10, type: 0 }
-  )
-  if (isCurrentSkuRequest(productId, requestId)) editSkuInfo.productAttr = response.data.list
+  const response = await getProductAttributeListAPI(row.productAttributeCategoryId, { pageNum: 1, pageSize: 10, type: 0 })
+  if (isCurrentSkuRequest(disposed, state, productId, requestId, currentRequestId)) state.editSkuInfo.productAttr = response.data.list
 }
 
-const loadSkuEditor = async (row: PmsProduct, productId: number, requestId: number) => {
+function reportSkuLoadFailure(error: unknown, state: ProductSkuState) {
+  console.error('Failed to load product SKU editor:', error)
+  ElMessage.error(t('message.operationFailed'))
+  state.editSkuInfo.dialogVisible = false
+}
+
+async function loadSkuEditor(disposed: DisposedRef, state: ProductSkuState, row: PmsProduct, productId: number, requestId: number, currentRequestId: number) {
   try {
     const response = await getSkuListByPidAPI(productId, { keyword: undefined })
-    if (!isCurrentSkuRequest(productId, requestId)) return
-    editSkuInfo.stockList = response.data
-    await loadSkuAttributes(row, productId, requestId)
+    if (!isCurrentSkuRequest(disposed, state, productId, requestId, currentRequestId)) return
+    state.editSkuInfo.stockList = response.data
+    await loadSkuAttributes(disposed, state, row, productId, requestId, currentRequestId)
   } catch (error: unknown) {
-    if (!isCurrentSkuRequest(productId, requestId)) return
-    console.error('Failed to load product SKU editor:', error)
-    ElMessage.error(t('message.operationFailed'))
-    editSkuInfo.dialogVisible = false
+    if (isCurrentSkuRequest(disposed, state, productId, requestId, currentRequestId)) reportSkuLoadFailure(error, state)
   }
 }
 
-const handleShowSkuEditDialog = async (row: PmsProduct) => {
-  const productId = getPositiveId(row.id)
-  if (productId === null) return ElMessage.error(t('message.operationFailed'))
-  const requestId = ++skuRequestId
-  skuSearchRequestId += 1
-  resetSkuEditor(row, productId)
-  await loadSkuEditor(row, productId, requestId)
-}
-
-const handleSearchEditSku = async () => {
-  const productId = editSkuInfo.productId
-  if (!Number.isSafeInteger(productId) || productId <= 0) return
-  const requestId = ++skuSearchRequestId
-  try {
-    const response = await getSkuListByPidAPI(productId, { keyword: editSkuInfo.keyword })
-    if (!disposed && requestId === skuSearchRequestId && productId === editSkuInfo.productId) {
-      editSkuInfo.stockList = response.data
-    }
-  } catch (error: unknown) {
-    if (!disposed && requestId === skuSearchRequestId) {
-      console.error('Failed to search product SKUs:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-  }
-}
-
-const showOperationMessage = (message: string, type: 'warning' | 'success') => {
+function showOperationMessage(message: string, type: 'warning' | 'success') {
   ElMessage({ message, type, duration: MESSAGE_DURATION_SHORT })
 }
 
-const validateSkuEditor = () => {
-  if (!editSkuInfo.stockList.length) {
-    showOperationMessage(t('message.noSkuInfo'), 'warning')
-    return false
+function useProductSkuController(disposed: DisposedRef) {
+  const state = useProductSkuState()
+  let skuRequestId = 0
+  let skuSearchRequestId = 0
+  const handleShowSkuEditDialog = async (row: PmsProduct) => {
+    const productId = getPositiveId(row.id)
+    if (productId === null) return ElMessage.error(t('message.operationFailed'))
+    const requestId = ++skuRequestId
+    skuSearchRequestId += 1
+    resetSkuEditor(state, row, productId)
+    await loadSkuEditor(disposed, state, row, productId, requestId, skuRequestId)
   }
-  if (!Number.isSafeInteger(editSkuInfo.productId) || editSkuInfo.productId <= 0) {
-    ElMessage.error(t('message.operationFailed'))
-    return false
+  const handleSearchEditSku = async () => {
+    const productId = state.editSkuInfo.productId
+    if (!Number.isSafeInteger(productId) || productId <= 0) return
+    const requestId = ++skuSearchRequestId
+    try {
+      const response = await getSkuListByPidAPI(productId, { keyword: state.editSkuInfo.keyword })
+      if (!disposed.value && requestId === skuSearchRequestId && productId === state.editSkuInfo.productId) state.editSkuInfo.stockList = response.data
+    } catch (error: unknown) {
+      if (!disposed.value && requestId === skuSearchRequestId) {
+        console.error('Failed to search product SKUs:', error)
+        ElMessage.error(t('message.operationFailed'))
+      }
+    }
   }
-  return true
+  const validateSkuEditor = () => {
+    if (!state.editSkuInfo.stockList.length) {
+      showOperationMessage(t('message.noSkuInfo'), 'warning')
+      return false
+    }
+    if (!Number.isSafeInteger(state.editSkuInfo.productId) || state.editSkuInfo.productId <= 0) {
+      ElMessage.error(t('message.operationFailed'))
+      return false
+    }
+    return true
+  }
+  const handleEditSkuConfirm = async () => {
+    if (!validateSkuEditor()) return
+    try {
+      await ElMessageBox.confirm(t('message.confirmModify'), t('common.warning'), {
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning'
+      })
+      await skuUpdateByPidAPI(state.editSkuInfo.productId, state.editSkuInfo.stockList)
+      showOperationMessage(t('message.modifySuccess'), 'success')
+      state.editSkuInfo.dialogVisible = false
+    } catch (error: unknown) {
+      if (error === 'cancel' || error === 'close') return
+      console.error('Failed to update product SKUs:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+  }
+  return { ...state, getProductSkuSp, handleShowSkuEditDialog, handleSearchEditSku, handleEditSkuConfirm }
 }
 
-const confirmSkuUpdate = () => ElMessageBox.confirm(t('message.confirmModify'), t('common.warning'), {
-  confirmButtonText: t('common.confirm'),
-  cancelButtonText: t('common.cancel'),
-  type: 'warning'
-})
-
-const saveSkuUpdate = async () => {
-  await skuUpdateByPidAPI(editSkuInfo.productId, editSkuInfo.stockList)
-  showOperationMessage(t('message.modifySuccess'), 'success')
-  editSkuInfo.dialogVisible = false
+function getProductIds(products: PmsProduct[]) {
+  return products.flatMap(product => {
+    const id = getPositiveId(product.id)
+    return id === null ? [] : [id]
+  })
 }
 
-const reportSkuUpdateFailure = (error: unknown) => {
-  if (error === 'cancel' || error === 'close') return
-  console.error('Failed to update product SKUs:', error)
+function showProductOperationFailure(error: unknown) {
+  console.error('Failed to update product status:', error)
   ElMessage.error(t('message.operationFailed'))
 }
 
-const handleEditSkuConfirm = async () => {
-  if (!validateSkuEditor()) return
+async function runProductStatusUpdate(ids: number[], action: () => Promise<unknown>, successKey: string): Promise<boolean> {
+  if (!ids.length) return false
   try {
-    await confirmSkuUpdate()
-    await saveSkuUpdate()
+    await action()
+    ElMessage({ message: t(successKey), type: 'success', duration: MESSAGE_DURATION_SHORT })
+    return true
   } catch (error: unknown) {
-    reportSkuUpdateFailure(error)
+    showProductOperationFailure(error)
+    return false
   }
 }
 
-const handleSearchList = () => {
-  listQuery.value.pageNum = 1
-  getList()
+type ProductListController = ReturnType<typeof useProductListController>
+
+function useProductStatusActions() {
+  const updatePublishStatus = (status: number, ids: number[]) =>
+    runProductStatusUpdate(ids, () => productUpdatePublishStatusAPI({ ids: ids.join(','), publishStatus: status }), 'message.modifySuccess')
+  const updateNewStatus = (status: number, ids: number[]) =>
+    runProductStatusUpdate(ids, () => productUpdateNewStatusAPI({ ids: ids.join(','), newStatus: status }), 'message.modifySuccess')
+  const updateRecommendStatus = (status: number, ids: number[]) =>
+    runProductStatusUpdate(ids, () => productUpdateRecommendStatusAPI({ ids: ids.join(','), recommendStatus: status }), 'message.modifySuccess')
+  const updateDeleteStatus = (status: number, ids: number[]) =>
+    runProductStatusUpdate(ids, () => productUpdateDeleteStatusAPI({ ids: ids.join(','), deleteStatus: status }), 'message.deleteSuccess')
+  return { updatePublishStatus, updateNewStatus, updateRecommendStatus, updateDeleteStatus }
 }
 
-const handleAddProduct = () => {
-  router.push({ path: '/pms/addProduct' })
-}
-
-const batchOperationHandlers: Record<string, (ids: number[]) => Promise<void>> = {
-  publishOn: ids => updatePublishStatus(1, ids),
-  publishOff: ids => updatePublishStatus(0, ids),
-  recommendOn: ids => updateRecommendStatus(1, ids),
-  recommendOff: ids => updateRecommendStatus(0, ids),
-  newOn: ids => updateNewStatus(1, ids),
-  newOff: ids => updateNewStatus(0, ids),
-  recycle: ids => updateDeleteStatus(1, ids)
-}
-
-const confirmBatchOperation = () => ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
-  confirmButtonText: t('common.confirm'),
-  cancelButtonText: t('common.cancel'),
-  type: 'warning'
-})
-
-const getProductIds = (products: PmsProduct[]) => products.flatMap(product =>
-  typeof product.id === 'number' && Number.isSafeInteger(product.id) && product.id > 0 ? [product.id] : []
-)
-
-const getSelectedProductIds = () => multipleSelection.value.flatMap(item =>
-  typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : []
-)
-
-const executeBatchOperation = async (type: string, ids: number[]) => {
-  const handler = batchOperationHandlers[type]
-  if (handler) await handler(ids)
-}
-
-const handleBatchOperate = async () => {
-  const type = operateType.value
-  if (!type) return showOperationMessage(t('message.selectOperationType'), 'warning')
-  if (!multipleSelection.value.length) return showOperationMessage(t('message.selectOperateProduct'), 'warning')
-  try {
-    await confirmBatchOperation()
-  } catch {
-    return
+function useProductOperations(router: ReturnType<typeof useRouter>, list: ProductListController) {
+  const statusActions = useProductStatusActions()
+  const operates = ref([
+    { label: t('product.productOnSale'), value: 'publishOn' },
+    { label: t('product.productOffSale'), value: 'publishOff' },
+    { label: t('product.setRecommend'), value: 'recommendOn' },
+    { label: t('product.cancelRecommend'), value: 'recommendOff' },
+    { label: t('product.setNew'), value: 'newOn' },
+    { label: t('product.cancelNew'), value: 'newOff' },
+    { label: t('product.moveToRecycleBin'), value: 'recycle' }
+  ])
+  const operateType = ref<string>()
+  const handlers: Record<string, (ids: number[]) => Promise<boolean>> = {
+    publishOn: ids => statusActions.updatePublishStatus(1, ids),
+    publishOff: ids => statusActions.updatePublishStatus(0, ids),
+    recommendOn: ids => statusActions.updateRecommendStatus(1, ids),
+    recommendOff: ids => statusActions.updateRecommendStatus(0, ids),
+    newOn: ids => statusActions.updateNewStatus(1, ids),
+    newOff: ids => statusActions.updateNewStatus(0, ids),
+    recycle: ids => statusActions.updateDeleteStatus(1, ids)
   }
-  const ids = getSelectedProductIds()
-  if (!ids.length) {
-    showOperationMessage(t('message.selectOperateProduct'), 'warning')
-    return
+  const handleBatchOperate = async () => {
+    if (!operateType.value) return showOperationMessage(t('message.selectOperationType'), 'warning')
+    if (!list.multipleSelection.value.length) return showOperationMessage(t('message.selectOperateProduct'), 'warning')
+    try {
+      await ElMessageBox.confirm(t('message.confirmBatchOperation'), t('common.warning'), {
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning'
+      })
+    } catch {
+      return
+    }
+    const ids = getProductIds(list.multipleSelection.value)
+    if (!ids.length) return showOperationMessage(t('message.selectOperateProduct'), 'warning')
+    const action = handlers[operateType.value]
+    if (action && await action(ids)) await list.getList()
   }
-  await executeBatchOperation(type, ids)
-  await getList()
-}
-
-const handleSizeChange = (val: number) => {
-  listQuery.value.pageNum = 1
-  listQuery.value.pageSize = val
-  getList()
-}
-
-const handleCurrentChange = (val: number) => {
-  listQuery.value.pageNum = val
-  getList()
-}
-
-const handleSelectionChange = (val: PmsProduct[]) => {
-  multipleSelection.value = val
-}
-
-const handlePublishStatusChange = async (row: PmsProduct) => {
-  const ids = getProductIds([row])
-  if (ids.length && row.publishStatus !== undefined) await updatePublishStatus(row.publishStatus, ids)
-}
-
-const handleNewStatusChange = async (row: PmsProduct) => {
-  const ids = getProductIds([row])
-  if (ids.length && row.newStatus !== undefined) await updateNewStatus(row.newStatus, ids)
-}
-
-const handleRecommendStatusChange = async (row: PmsProduct) => {
-  const ids = getProductIds([row])
-  if (ids.length && row.recommandStatus !== undefined) await updateRecommendStatus(row.recommandStatus, ids)
-}
-
-const handleResetSearch = () => {
-  selectProductCateValue.value = []
-  listQuery.value = { pageNum: 1, pageSize: DEFAULT_PAGE_SIZE }
-}
-
-const handleDelete = async (row: PmsProduct) => {
-  const ids = getProductIds([row])
-  if (!ids.length) {
-    ElMessage.error(t('message.operationFailed'))
-    return
+  const handlePublishStatusChange = async (row: PmsProduct) => {
+    const ids = getProductIds([row])
+    if (ids.length && row.publishStatus !== undefined) await statusActions.updatePublishStatus(row.publishStatus, ids)
   }
-  await updateDeleteStatus(1, ids)
-  await getList()
-}
-
-const handleUpdateProduct = (row: PmsProduct) => {
-  const ids = getProductIds([row])
-  if (ids.length) router.push({ path: '/pms/updateProduct', query: { id: ids[0] } })
-}
-
-const updatePublishStatus = async (publishStatus: number, ids: number[]) => {
-  if (!ids.length) return
-  try {
-    await productUpdatePublishStatusAPI({ ids: ids.join(','), publishStatus })
-    ElMessage({ message: t('message.modifySuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
-  } catch (error: unknown) {
-    console.error('Failed to update product publish status:', error)
-    ElMessage.error(t('message.operationFailed'))
+  const handleNewStatusChange = async (row: PmsProduct) => {
+    const ids = getProductIds([row])
+    if (ids.length && row.newStatus !== undefined) await statusActions.updateNewStatus(row.newStatus, ids)
   }
-}
-
-const updateNewStatus = async (newStatus: number, ids: number[]) => {
-  if (!ids.length) return
-  try {
-    await productUpdateNewStatusAPI({ ids: ids.join(','), newStatus })
-    ElMessage({ message: t('message.modifySuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
-  } catch (error: unknown) {
-    console.error('Failed to update product new status:', error)
-    ElMessage.error(t('message.operationFailed'))
+  const handleRecommendStatusChange = async (row: PmsProduct) => {
+    const ids = getProductIds([row])
+    if (ids.length && row.recommandStatus !== undefined) await statusActions.updateRecommendStatus(row.recommandStatus, ids)
   }
-}
-
-const updateRecommendStatus = async (recommendStatus: number, ids: number[]) => {
-  if (!ids.length) return
-  try {
-    await productUpdateRecommendStatusAPI({ ids: ids.join(','), recommendStatus })
-    ElMessage({ message: t('message.modifySuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
-  } catch (error: unknown) {
-    console.error('Failed to update product recommendation status:', error)
-    ElMessage.error(t('message.operationFailed'))
+  const handleDelete = async (row: PmsProduct) => {
+    const ids = getProductIds([row])
+    if (!ids.length) return ElMessage.error(t('message.operationFailed'))
+    if (await statusActions.updateDeleteStatus(1, ids)) await list.getList()
   }
-}
-
-const updateDeleteStatus = async (deleteStatus: number, ids: number[]) => {
-  if (!ids.length) return
-  try {
-    await productUpdateDeleteStatusAPI({ ids: ids.join(','), deleteStatus })
-    ElMessage({ message: t('message.deleteSuccess'), type: 'success', duration: MESSAGE_DURATION_SHORT })
-  } catch (error: unknown) {
-    console.error('Failed to update product delete status:', error)
-    ElMessage.error(t('message.operationFailed'))
+  const handleUpdateProduct = (row: PmsProduct) => {
+    const ids = getProductIds([row])
+    if (ids.length) router.push({ path: '/pms/updateProduct', query: { id: ids[0] } })
   }
-}
-
-const verifyStatusFilter = (value: number) => {
-  if (value === 1) {
-    return t('product.verifyPassed')
-  } else {
-    return t('product.notVerified')
-  }
-}
-
+  const handleAddProduct = () => router.push({ path: '/pms/addProduct' })
+  const verifyStatusFilter = (value: number) => value === 1 ? t('product.verifyPassed') : t('product.notVerified')
   return {
-    listQuery,
-    list,
-    total,
-    listLoading,
-    brandOptions,
-    productCateOptions,
-    selectProductCateValue,
-    publishStatusOptions,
-    verifyStatusOptions,
-    operates,
-    operateType,
-    multipleSelection,
-    editSkuInfo,
-    getProductSkuSp,
-    handleShowSkuEditDialog,
-    handleSearchEditSku,
-    handleEditSkuConfirm,
-    handleSearchList,
-    handleAddProduct,
-    handleBatchOperate,
-    handleSizeChange,
-    handleCurrentChange,
-    handleSelectionChange,
-    handlePublishStatusChange,
-    handleNewStatusChange,
-    handleRecommendStatusChange,
-    handleResetSearch,
-    handleDelete,
-    handleUpdateProduct,
-    verifyStatusFilter
+    operates, operateType, ...statusActions, handleBatchOperate, handlePublishStatusChange,
+    handleNewStatusChange, handleRecommendStatusChange, handleDelete, handleUpdateProduct,
+    handleAddProduct, verifyStatusFilter
   }
+}
 
+export const useProductManagement = () => {
+  const router = useRouter()
+  const route = useRoute()
+  const disposed = ref(false)
+  onBeforeUnmount(() => { disposed.value = true })
+  const list = useProductListController(disposed)
+  const filters = useProductFilterController(disposed, list.listQuery)
+  const sku = useProductSkuController(disposed)
+  const operations = useProductOperations(router, list)
+  onMounted(() => {
+    const brandId = Number(route.query.brandId)
+    if (Number.isSafeInteger(brandId) && brandId > 0) list.listQuery.value.brandId = brandId
+    void list.getList()
+    void filters.getBrandList()
+    void filters.getProductCateList()
+  })
+  return { ...list, ...filters, ...sku, ...operations }
 }
