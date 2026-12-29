@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -19,10 +20,10 @@ public class MaterialRequirementItemDO {
     private String materialSpec;
     private String unitCode;
     private String unitName;
-    private Double requiredQuantity;
-    private Double issuedQuantity;
-    private Double pendingQuantity;
-    private Double scrapQuantity;
+    private BigDecimal requiredQuantity;
+    private BigDecimal issuedQuantity;
+    private BigDecimal pendingQuantity;
+    private BigDecimal scrapQuantity;
     private String locationId;
     private String batchNo;
     private String status;
