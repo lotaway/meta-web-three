@@ -1,8 +1,5 @@
 package com.metawebthree.common.log;
 
-/**
- * Request parameters for log querying
- */
 public class LogQueryRequest {
     private Long startTime;
     private Long endTime;
