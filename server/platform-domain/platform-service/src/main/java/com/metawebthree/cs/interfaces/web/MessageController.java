@@ -71,6 +71,9 @@ public class MessageController {
         Conversation conversation = requireConversationAccess(userId, userRole, request.sessionId);
         SenderType senderType = parseSenderType(request.senderType);
         MessageType messageType = parseMessageType(request.msgType);
+        if (messageType == MessageType.SYSTEM) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "SYSTEM messages cannot be sent by clients");
+        }
         validateSender(userId, userRole, request.senderId, senderType, conversation);
         Message message = messageService.send(
                 request.sessionId, senderType, request.senderId, messageType, request.content.trim());
@@ -148,6 +151,9 @@ public class MessageController {
         if (senderType == SenderType.CUSTOMER) {
             validateCustomerSender(userId, senderId, conversation);
             return;
+        }
+        if (senderType != SenderType.AGENT) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sender type is not allowed");
         }
         validateAgentSender(userId, userRole, senderId, conversation);
     }
