@@ -11,25 +11,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@org.springframework.transaction.annotation.Transactional
+@Transactional
 public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
 
     private final WorkOrderSplitRuleRepository splitRuleRepository;
     private final WorkOrderRepository workOrderRepository;
-    private final CodeRuleService codeRuleService;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    public WorkOrderSplitServiceImpl(WorkOrderSplitRuleRepository rules, WorkOrderRepository orders) {
-        this(rules, orders, null);
-    }
 
     public WorkOrderSplitServiceImpl(
             WorkOrderSplitRuleRepository splitRuleRepository,
-            WorkOrderRepository workOrderRepository,
-            CodeRuleService codeRuleService) {
+            WorkOrderRepository workOrderRepository) {
         this.splitRuleRepository = splitRuleRepository;
         this.workOrderRepository = workOrderRepository;
-        this.codeRuleService = codeRuleService;
     }
 
     @Override
@@ -83,7 +75,4 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
         return WorkOrderPartition.conditionsMatch(workOrder, splitRule);
     }
 
-    public interface CodeRuleService {
-        String generateCode(String ruleCode);
-    }
 }
