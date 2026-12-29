@@ -3,7 +3,7 @@ package com.metawebthree.common.autoconfigure;
 import org.springframework.boot.autoconfigure.AutoConfigurationImportFilter;
 import org.springframework.boot.autoconfigure.AutoConfigurationMetadata;
 import org.springframework.core.env.Environment;
-import org.springframework.core.env.EnvironmentAware;
+import org.springframework.context.EnvironmentAware;
 
 public class CommonOptionalAutoConfigurationImportFilter implements AutoConfigurationImportFilter, EnvironmentAware {
 
