@@ -89,7 +89,7 @@ function BannerSection({ advertiseList }: { advertiseList: AdvertiseItem[] }) {
 function CategorySection({ colors }: { colors: AppColors }) {
   const { t } = useTranslation();
   return (
-    <View style={styles.cateSection}>
+    <View style={[styles.cateSection, { backgroundColor: colors.card }]}>
       {CATE_ITEMS.map(item => (
         <View key={item.nameKey} style={styles.cateItem}>
           <View style={[styles.cateIconBox, { backgroundColor: colors.primary + '20' }]}>
@@ -108,7 +108,7 @@ function BrandItemView({ item, colors }: { item: BrandItem; colors: AppColors })
   const columns = Math.max(2, responsiveColumns);
   const cardWidth = (width - 20 - columns * 10) / columns;
   return (
-    <TouchableOpacity style={[styles.brandItem, { width: cardWidth }]} onPress={() => router.push({ pathname: '/brand/[id]', params: { id: item.id } })} accessibilityRole="button" accessibilityLabel={item.name}>
+    <TouchableOpacity style={[styles.brandItem, { width: cardWidth, backgroundColor: colors.card }]} onPress={() => router.push({ pathname: '/brand/[id]', params: { id: item.id } })} accessibilityRole="button" accessibilityLabel={item.name}>
       <Image source={{ uri: item.logo }} style={styles.brandLogo} resizeMode="contain" />
       <Text style={[styles.brandName, { color: colors.fontColorDark }]}>{item.name}</Text>
       <Text style={[styles.brandCount, { color: colors.fontColorLight }]}>
@@ -128,7 +128,7 @@ function BrandSection({ brandList, colors }: { brandList: BrandItem[]; colors: A
         colors={colors}
         onMorePress={() => router.push('/brand')}
       />
-      <View style={styles.brandGrid}>
+      <View style={[styles.brandGrid, { backgroundColor: colors.card }]}>
         {brandList.slice(0, 4).map((item) => <BrandItemView key={item.id} item={item} colors={colors} />)}
       </View>
     </>
@@ -140,7 +140,7 @@ function FlashSection({ promotion, colors, onProductPress }: { promotion: FlashP
   return (
     <>
       <SectionHeader title={t('home.sections.flash_sale')} subtitle={t('home.sections.flash_sale_subtitle')} colors={colors} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flashScroll}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.flashScroll, { backgroundColor: colors.card }]}>
         {promotion.productList.map((item) => (
           <TouchableOpacity key={item.id} style={styles.flashItem} onPress={() => onProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
             <Image source={{ uri: item.pic }} style={styles.flashImage} />
@@ -175,7 +175,7 @@ function ProductGridSection({ title, subtitle, productList, colors, onProductPre
   return (
     <>
       <SectionHeader title={title} subtitle={subtitle} colors={colors} />
-      <View style={styles.productGrid}>
+      <View style={[styles.productGrid, { backgroundColor: colors.card }]}>
         {productList.map((item) => <ProductGridItem key={item.id} item={item} colors={colors} onProductPress={onProductPress} />)}
       </View>
     </>
@@ -185,7 +185,7 @@ function ProductGridSection({ title, subtitle, productList, colors, onProductPre
 function SectionHeader({ title, subtitle, colors, onMorePress }: { title: string; subtitle: string; colors: AppColors; onMorePress?: () => void }) {
   const { t } = useTranslation();
   return (
-    <View style={styles.sectionHeader}>
+    <View style={[styles.sectionHeader, { backgroundColor: colors.card }]}>
       <View style={styles.sectionTitleBox}>
         <Text style={[styles.sectionTitle, { color: colors.fontColorDark }]}>{title}</Text>
         <Text style={[styles.sectionSubtitle, { color: colors.fontColorLight }]}>{subtitle}</Text>
@@ -303,7 +303,6 @@ const styles = StyleSheet.create({
     rowGap: 16,
     paddingHorizontal: 12,
     paddingVertical: 20,
-    backgroundColor: '#fff',
     marginTop: 10,
   },
   cateItem: {
@@ -330,7 +329,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 20,
     marginTop: 10,
-    backgroundColor: '#fff',
   },
   moreBtn: {
     flexDirection: 'row',
@@ -357,13 +355,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: 10,
-    backgroundColor: '#fff',
   },
   brandItem: {
     marginHorizontal: 5,
     padding: 10,
     marginBottom: 10,
-    backgroundColor: '#f9f9f9',
     borderRadius: 8,
     alignItems: 'center',
   },
@@ -382,7 +378,6 @@ const styles = StyleSheet.create({
   },
   flashScroll: {
     paddingHorizontal: 10,
-    backgroundColor: '#fff',
     paddingBottom: 20,
   },
   flashItem: {
@@ -399,7 +394,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: 10,
-    backgroundColor: '#fff',
   },
   productItem: {
     marginHorizontal: 5,
