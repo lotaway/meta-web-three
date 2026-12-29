@@ -44,7 +44,10 @@ export function useOrderSignature(order: OrderSignaturePayload) {
         order.discount,
         order.freight,
       )
-      const signature = await Appsdk.generateRequestSignature(orderData, order.requestKey)
+      const signatureParams = Object.fromEntries(
+        Object.entries(orderData).map(([key, value]) => [key, value == null ? '' : String(value)])
+      )
+      const signature = await Appsdk.generateRequestSignature(signatureParams, order.requestKey)
 
       setState(createSuccessState({ total, signature }))
       return signature
