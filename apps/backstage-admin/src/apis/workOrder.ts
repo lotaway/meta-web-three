@@ -70,6 +70,7 @@ export interface WorkOrderSplitRule {
   enabled: boolean
   splitQuantity?: number
   maxChildOrders?: number
+  bomId?: string
 }
 
 export interface SplitWorkOrderRequest {
