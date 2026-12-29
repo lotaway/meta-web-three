@@ -127,7 +127,7 @@ const getStatistics = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === statisticsRequestId) {
       console.error('Failed to load recommendation statistics:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -146,7 +146,7 @@ const getRuleList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === ruleListRequestId) {
       console.error('Failed to load recommendation rules:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === ruleListRequestId) loading.value = false
@@ -214,7 +214,7 @@ const handleDelete = async (row: RecommendationRule) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete recommendation rule:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -229,7 +229,7 @@ const handleActivate = async (row: RecommendationRule) => {
     getStatistics()
   } catch (error: unknown) {
     console.error('Recommendation rule operation failed:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -243,7 +243,7 @@ const handlePause = async (row: RecommendationRule) => {
     getStatistics()
   } catch (error: unknown) {
     console.error('Recommendation rule operation failed:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -261,7 +261,7 @@ const handleSubmit = async () => {
     getStatistics()
   } catch (error: unknown) {
     console.error('Recommendation rule operation failed:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
