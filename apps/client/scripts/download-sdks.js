@@ -3,7 +3,6 @@
 const fs = require('fs')
 const path = require('path')
 const https = require('https')
-const http = require('http')
 const crypto = require('crypto')
 const { execFileSync } = require('node:child_process')
 
@@ -102,9 +101,15 @@ function handleDownloadResponse(response, file, dest, url, redirectCount, resolv
 function downloadFile(url, dest, redirectCount = 0) {
     return new Promise((resolve, reject) => {
         if (redirectCount > 5) return reject(new Error('Too many download redirects'))
-        const protocol = url.startsWith('https:') ? https : http
+        let downloadUrl
+        try {
+            downloadUrl = new URL(url)
+        } catch (error) {
+            return reject(new Error('Invalid SDK download URL', { cause: error }))
+        }
+        if (downloadUrl.protocol !== 'https:') return reject(new Error('SDK downloads must use HTTPS'))
         const file = fs.createWriteStream(dest)
-        const request = protocol.get(url, { timeout: 120000 }, response => {
+        const request = https.get(downloadUrl, { timeout: 120000 }, response => {
             handleDownloadResponse(response, file, dest, url, redirectCount, resolve, reject)
         })
         request.on('error', error => rejectDownload(file, dest, reject, error))
