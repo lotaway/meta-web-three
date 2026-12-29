@@ -1,4 +1,4 @@
-import { ref, onMounted, reactive, type TabPaneName } from 'vue'
+import { computed, ref, onMounted, reactive, type TabPaneName } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   getKYCListAPI,
@@ -76,34 +76,34 @@ const reviewForm = reactive({
 const reviewingId = ref<number | undefined>()
 
 
-const kycLevelOptions = [
-  { label: 'L0 - Basic', value: 'L0' },
-  { label: 'L1 - Identity', value: 'L1' },
-  { label: 'L2 - Advanced', value: 'L2' },
-  { label: 'L3 - Enterprise', value: 'L3' }
-]
+const kycLevelOptions = computed(() => [
+  { label: t('paymentMessages.kycLevelL0'), value: 'L0' },
+  { label: t('paymentMessages.kycLevelL1'), value: 'L1' },
+  { label: t('paymentMessages.kycLevelL2'), value: 'L2' },
+  { label: t('paymentMessages.kycLevelL3'), value: 'L3' }
+])
 
-const kycStatusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Approved', value: 'APPROVED' },
-  { label: 'Rejected', value: 'REJECTED' },
-  { label: 'Expired', value: 'EXPIRED' }
-]
+const kycStatusOptions = computed(() => [
+  { label: t('paymentMessages.kycStatusPending'), value: 'PENDING' },
+  { label: t('paymentMessages.kycStatusApproved'), value: 'APPROVED' },
+  { label: t('paymentMessages.kycStatusRejected'), value: 'REJECTED' },
+  { label: t('paymentMessages.kycStatusExpired'), value: 'EXPIRED' }
+])
 
-const orderStatusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Paid', value: 'PAID' },
-  { label: 'Processing', value: 'PROCESSING' },
-  { label: 'Completed', value: 'COMPLETED' },
-  { label: 'Failed', value: 'FAILED' },
-  { label: 'Expired', value: 'EXPIRED' },
-  { label: 'Cancelled', value: 'CANCELLED' }
-]
+const orderStatusOptions = computed(() => [
+  { label: t('paymentMessages.orderStatusPending'), value: 'PENDING' },
+  { label: t('paymentMessages.orderStatusPaid'), value: 'PAID' },
+  { label: t('paymentMessages.orderStatusProcessing'), value: 'PROCESSING' },
+  { label: t('paymentMessages.orderStatusCompleted'), value: 'COMPLETED' },
+  { label: t('paymentMessages.orderStatusFailed'), value: 'FAILED' },
+  { label: t('paymentMessages.orderStatusExpired'), value: 'EXPIRED' },
+  { label: t('paymentMessages.orderStatusCancelled'), value: 'CANCELLED' }
+])
 
-const orderTypeOptions = [
-  { label: 'Buy Crypto', value: 'BUY_CRYPTO' },
-  { label: 'Sell Crypto', value: 'SELL_CRYPTO' }
-]
+const orderTypeOptions = computed(() => [
+  { label: t('paymentMessages.orderTypeBuyCrypto'), value: 'BUY_CRYPTO' },
+  { label: t('paymentMessages.orderTypeSellCrypto'), value: 'SELL_CRYPTO' }
+])
 
 const getKYCStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
   const map: Record<string, 'success' | 'info' | 'danger' | 'warning'> = {
@@ -137,8 +137,9 @@ const loadStatistics = async () => {
   try {
     const res = await getPaymentStatisticsAPI()
     statistics.value = res.data
-  } catch (error) {
-    console.error('Failed to load statistics:', error)
+  } catch (error: unknown) {
+    console.error('Failed to load payment statistics:', error)
+    ElMessage.error(t('paymentMessages.loadStatisticsFailed'))
   }
 }
 
@@ -149,8 +150,9 @@ const getKYCList = async () => {
     const res = await getKYCListAPI(kycQuery)
     kycList.value = res.data.list
     kycTotal.value = res.data.total
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load KYC list:', error)
+    ElMessage.error(t('paymentMessages.loadKycFailed'))
   } finally {
     loading.value = false
   }
@@ -163,8 +165,9 @@ const getCryptoList = async () => {
     const res = await getCryptoPriceListAPI(cryptoQuery)
     cryptoList.value = res.data.list
     cryptoTotal.value = res.data.total
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load crypto price list:', error)
+    ElMessage.error(t('paymentMessages.loadCryptoFailed'))
   } finally {
     loading.value = false
   }
@@ -177,8 +180,9 @@ const getOrderList = async () => {
     const res = await getExchangeOrderListAPI(orderQuery)
     orderList.value = res.data.list
     orderTotal.value = res.data.total
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load exchange order list:', error)
+    ElMessage.error(t('paymentMessages.loadOrdersFailed'))
   } finally {
     loading.value = false
   }
@@ -253,8 +257,9 @@ const handleReviewSubmit = async () => {
     reviewDialogVisible.value = false
     getKYCList()
     loadStatistics()
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to review KYC:', error)
+    ElMessage.error(t('paymentMessages.reviewFailed'))
   }
 }
 
