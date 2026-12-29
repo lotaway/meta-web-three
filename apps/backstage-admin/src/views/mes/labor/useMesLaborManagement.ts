@@ -108,27 +108,31 @@ async function loadAttendance() {
     if (!disposed && requestId === attendanceRequestId) attendanceLoading.value = false
   }
 }
+const buildTimeRecordQuery = () => {
+  const params: { operatorId?: number; status?: TimeRecord['status'] } = {}
+  const operatorId = Number(timeRecordQuery.value.operatorId)
+  if (Number.isSafeInteger(operatorId) && operatorId > 0) params.operatorId = operatorId
+  if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status
+  return params
+}
+
 async function loadTimeRecords() {
   if (disposed) return
   const requestId = ++timeRecordRequestId
   timeRecordLoading.value = true
   try {
-    const params: { operatorId?: number; status?: TimeRecord['status'] } = {}
-    if (timeRecordQuery.value.operatorId) {
-      const operatorId = Number(timeRecordQuery.value.operatorId)
-      if (Number.isSafeInteger(operatorId) && operatorId > 0) params.operatorId = operatorId
-    }
-    if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status
-    const res = await getTimeRecordListAPI(params)
+    const res = await getTimeRecordListAPI(buildTimeRecordQuery())
     if (!disposed && requestId === timeRecordRequestId) timeRecordList.value = res.data || []
   } catch (error: unknown) {
-    if (!disposed && requestId === timeRecordRequestId) {
-      console.error('Failed to load time records:', error)
-      ElMessage.error(t('mes.labor.loadFailed'))
-    }
+    if (!disposed && requestId === timeRecordRequestId) reportTimeRecordLoadFailure(error)
   } finally {
     if (!disposed && requestId === timeRecordRequestId) timeRecordLoading.value = false
   }
+}
+
+const reportTimeRecordLoadFailure = (error: unknown) => {
+  console.error('Failed to load time records:', error)
+  ElMessage.error(t('mes.labor.loadFailed'))
 }
 async function loadAssignments() {
   if (disposed) return

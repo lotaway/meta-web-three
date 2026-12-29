@@ -163,7 +163,7 @@ const handleTabChange = (tab: string) => {
   void tabLoaders[activeTab.value]()
 }
 
-const resetForms = () => {
+const resetGroupBuyForm = () => {
   groupBuyFormData.value = {
     activityName: '',
     productId: 0,
@@ -173,6 +173,9 @@ const resetForms = () => {
     startTime: '',
     endTime: ''
   }
+}
+
+const resetShareForm = () => {
   shareFormData.value = {
     name: '',
     rewardType: 1,
@@ -183,6 +186,9 @@ const resetForms = () => {
     validFrom: '',
     validTo: ''
   }
+}
+
+const resetCommunityForm = () => {
   communityFormData.value = {
     name: '',
     description: '',
@@ -190,6 +196,12 @@ const resetForms = () => {
     avatarUrl: '',
     maxMembers: 100
   }
+}
+
+const resetForms = () => {
+  resetGroupBuyForm()
+  resetShareForm()
+  resetCommunityForm()
 }
 
 const handleAdd = (type: DialogType) => {
@@ -244,26 +256,29 @@ const createHandlers: Record<DialogType, () => Promise<void>> = {
   }
 }
 
+const completeCreate = async () => {
+  dialogVisible.value = false
+  ElMessage.success(t('socialCommerce.createSuccess'))
+  await tabLoaders[activeTab.value]()
+}
+
 const handleSubmit = async () => {
   if (dialogLoading.value) return
-  if (!validateForm()) {
-    ElMessage.warning(t('socialCommerce.invalidForm'))
-    return
-  }
+  if (!validateForm()) return ElMessage.warning(t('socialCommerce.invalidForm'))
   dialogLoading.value = true
   try {
     await createHandlers[dialogType.value]()
-    if (disposed) return
-    dialogVisible.value = false
-    ElMessage.success(t('socialCommerce.createSuccess'))
-    await tabLoaders[activeTab.value]()
+    if (!disposed) await completeCreate()
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to create social commerce record:', error)
-    ElMessage.error(t('socialCommerce.createFailed'))
+    if (!disposed) reportCreateFailure(error)
   } finally {
     if (!disposed) dialogLoading.value = false
   }
+}
+
+const reportCreateFailure = (error: unknown) => {
+  console.error('Failed to create social commerce record:', error)
+  ElMessage.error(t('socialCommerce.createFailed'))
 }
 
 const getStatusType = (status: string): 'success' | 'warning' | 'info' | 'danger' | undefined => {
