@@ -279,6 +279,7 @@
 - 已重构（admin/MES labor）：将人员、考勤、工时和工作中心分配状态及操作抽取至 `useMesLaborManagement.ts`；主页面从 570 行降至 279 行，composable 377 行；部门和班次选项改为中英文 i18n，移除未使用的工时 API import。未执行构建或测试，留待最终验证。
 - 已继续重构（admin/MES labor composable）：将人员/考勤/工时/工作中心状态、列表加载、操作动作和生命周期拆分为独立 hook/helper；原单体 composable 不再承载全部业务流程，各函数控制在 20 行以内；删除、打卡、工时及分配成功后等待列表刷新。未执行构建或测试。
 - 已重构（admin/digital twin）：将设备、车间、产线、告警及告警规则的数据加载和操作状态抽取至 `useDigitalTwinManagement.ts`，页面只保留展示及事件绑定；主页面从 532 行降至 306 行，composable 308 行。未执行构建或测试，留待最终验证。
+- 已继续重构（admin/digital twin composable）：拆分仪表盘/设备/车间/产线/告警/规则状态，统一最新请求加载器，独立拆分各资源操作与刷新生命周期；原单体 hook 已拆为多个 20 行以内的 hook/helper。告警确认/解决在必填输入为空时不再误报成功。未执行构建或测试。
 - 已重构（admin/social commerce）：将五类列表请求、表单状态、校验和创建操作抽取至 `useSocialCommerce.ts`，页面只保留展示与事件绑定；主页面从 541 行降至 274 行，业务 composable 334 行。未执行构建或测试，留待最终验证。
 - 已修复（admin/RMA）：修复 `views/rma/index.vue` 中重复拼接的多份 SFC 片段、被截断的 `formatAmount` 和重复 `:loading` 属性；将业务状态与操作逻辑抽取至 `useRmaManagement.ts`，样式移至 `index.scss`，主页面收敛为单一模板。未执行构建或测试，留待最终验证。
 - 已修复（admin/home/data-analysis）：首页移除固定统计数字、静态日期和 setTimeout 伪造的图表加载，改为调用实时仪表盘、库存、用户画像、昨日销售和日期范围销售接口；数据分析 API 类型与后端 DTO 对齐，库存/分类销售表格改用真实字段，补齐中英文文案，并增加请求代次和卸载保护。未执行构建或测试，留待最终验证。
