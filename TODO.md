@@ -116,7 +116,7 @@
     - 已修复（deployment/discovery）：数字孪生 Compose 中 gateway/factory/mall-user 使用 prod profile，原 Dubbo registry group 仍继承 common 的 `/dev/metawebthree/dubbo`；现 prod profile 独立切换到 `/prod/metawebthree/dubbo`，与 Spring Cloud Zookeeper `/prod/metawebthree` namespace 对齐，并在自动配置文档记录部署边界。
     - 已完成（profile/deployment）：静态核对 14 个服务的 profile 导入与 Compose 覆盖；server 栈保持 dev，数字孪生覆盖层仅将 gateway/factory/mall-user 切换 prod，并为其提供必需的数据源、Redis、JWT、加密及 internal-token 凭据。其他服务不随数字孪生覆盖层隐式切换生产数据源。
     - 已完成静态组件扫描审计：14 个服务启动类的扫描根均限定在服务自身 package，没有扫描 `com.metawebthree.common` 或使用宽泛 common `@ComponentScan`；common 组件通过 `AutoConfiguration.imports` 装配，`spring.factories` 仅保留 LocalConfig 与可选自动配置过滤器，结果已写入 `AUTOCONFIGURATION.md`。
-    - 遗留：继续逐服务核对 common 功能类实际注入点与配置开关，确认没有遗漏或误启用。
+    - 已完成逐服务核对 common 功能类实际注入点与配置开关；结果以 `AUTOCONFIGURATION.md` 跨横切能力矩阵为准。
     - 已完成 internal-token 服务配置复核：HMAC utility 在 14 个服务全部启用；13 个 Servlet 服务全部启用 `internal-token.enabled` filter，Reactive gateway 不注册 Servlet Filter。Data Pipeline 同时保护 REST API 与 WebSocket；其余 common 能力仍需继续逐服务核对。
     - 已为 mall-trade 启用 internal-token utility 与 Servlet filter；Gateway 将 `/mall-trade-service/pay/alipay/callback` 和 `/mall-trade-service/exchange/payment/callback` 从 JWT/RBAC 排除，但仍签发 HMAC 内部令牌。支付宝回调执行 RSA2 签名校验及幂等处理，兑换支付回调执行 `PaymentCallbackSignature` 校验；`docker-compose.server.yml` 向 mall-trade 注入与 gateway 相同的必填 `INTERNAL_TOKEN_SECRET`。 支付回调配置文档已统一为 Gateway 服务发现路径；微信回调当前未实现，不再作为可用回调地址记录。
     - 已为 ai-service 启用 internal-token utility 与 Servlet filter；其 forecasting/route-optimizer HTTP API 均经 Gateway 访问，无发现外部 webhook/callback 控制器。Compose 注入与 Gateway 相同的必填 `INTERNAL_TOKEN_SECRET`。
