@@ -256,7 +256,7 @@ const {
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog class="responsive-dialog" class="order-dialog" :title="t('oms.order.detail.dialogModifyReceiver')" v-model="receiverDialogVisible" width="min(600px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog order-dialog" :title="t('oms.order.detail.dialogModifyReceiver')" v-model="receiverDialogVisible" width="min(600px, calc(100vw - 32px))">
       <el-form :model="receiverInfo" ref="receiverInfoForm" label-width="150px">
         <el-form-item :label="t('oms.order.detail.labelReceiverName')">
           <el-input v-model="receiverInfo.receiverName" class="receiver-input"></el-input>
@@ -285,7 +285,7 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog class="responsive-dialog" class="order-dialog" :title="t('oms.order.detail.dialogModifyMoney')" v-model="moneyDialogVisible" width="min(600px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog order-dialog" :title="t('oms.order.detail.dialogModifyMoney')" v-model="moneyDialogVisible" width="min(600px, calc(100vw - 32px))">
       <div class="table-layout">
         <el-row>
           <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
@@ -330,7 +330,7 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog class="responsive-dialog" class="order-dialog" :title="t('oms.order.detail.dialogCloseOrder')" v-model="closeDialogVisible" width="min(600px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog order-dialog" :title="t('oms.order.detail.dialogCloseOrder')" v-model="closeDialogVisible" width="min(600px, calc(100vw - 32px))">
       <el-form :model="closeInfo" label-width="150px">
         <el-form-item :label="t('oms.order.detail.labelOperationNote')">
           <el-input v-model="closeInfo.note" type="textarea" :rows="3">
@@ -344,7 +344,7 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog class="responsive-dialog" class="order-dialog" :title="t('oms.order.detail.dialogMarkOrder')" v-model="markOrderDialogVisible" width="min(600px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog order-dialog" :title="t('oms.order.detail.dialogMarkOrder')" v-model="markOrderDialogVisible" width="min(600px, calc(100vw - 32px))">
       <el-form :model="markInfo" label-width="150px">
         <el-form-item :label="t('oms.order.detail.labelOperationNote')">
           <el-input v-model="markInfo.note" type="textarea" :rows="3">
