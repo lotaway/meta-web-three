@@ -15,6 +15,7 @@ import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
@@ -46,110 +47,100 @@ class ScannerModuleView(
   }
 
   override fun surfaceCreated(holder: SurfaceHolder) {
-    if (isScanning) {
-      startCamera()
-    }
+    if (isScanning) startCamera()
   }
 
-  override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-  }
+  override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
 
   override fun surfaceDestroyed(holder: SurfaceHolder) {
     stopCamera()
   }
 
+  private fun hasCameraPermission(): Boolean {
+    return ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+  }
+
+  private fun reportCameraPermissionError() {
+    onError(mapOf("message" to "Camera permission not granted"))
+  }
+
   fun startCamera() {
-    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
-      != PackageManager.PERMISSION_GRANTED
-    ) {
-      onError(mapOf("message" to "Camera permission not granted"))
-      return
-    }
-
     if (isScanning) return
+    if (!hasCameraPermission()) return reportCameraPermissionError()
     isScanning = true
-
     cameraExecutor = Executors.newSingleThreadExecutor()
+    val future = ProcessCameraProvider.getInstance(context)
+    future.addListener({ bindCamera(future) }, ContextCompat.getMainExecutor(context))
+  }
 
-    val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-    cameraProviderFuture.addListener({
-      try {
-        cameraProvider = cameraProviderFuture.get()
+  private fun bindCamera(future: com.google.common.util.concurrent.ListenableFuture<ProcessCameraProvider>) {
+    try {
+      val provider = future.get()
+      if (!isScanning) return
+      cameraProvider = provider
+      provider.unbindAll()
+      provider.bindToLifecycle(context as LifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, createPreview(), createImageAnalysis())
+    } catch (error: Exception) {
+      reportCameraInitializationFailure(error)
+    }
+  }
 
-        val preview = Preview.Builder().build().also {
-          it.setSurfaceProvider(Preview.SurfaceProvider { request ->
-            val surface = surfaceView.holder.surface
-            if (surface.isValid) {
-              request.provideSurface(surface, ContextCompat.getMainExecutor(context)) {}
-            }
-          })
-        }
-
-        val imageAnalysis = ImageAnalysis.Builder()
-          .setTargetResolution(Size(1280, 720))
-          .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-          .build()
-          .also {
-            it.setAnalyzer(cameraExecutor!!) { imageProxy ->
-              processImage(imageProxy)
-            }
-          }
-
-        val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-
-        cameraProvider?.unbindAll()
-        cameraProvider?.bindToLifecycle(
-          context as androidx.lifecycle.LifecycleOwner,
-          cameraSelector,
-          preview,
-          imageAnalysis
-        )
-      } catch (e: Exception) {
-        onError(mapOf("message" to (e.message ?: "Camera initialization failed")))
+  private fun createPreview(): Preview {
+    return Preview.Builder().build().also { preview ->
+      preview.setSurfaceProvider { request ->
+        val surface = surfaceView.holder.surface
+        if (surface.isValid) request.provideSurface(surface, ContextCompat.getMainExecutor(context)) {}
       }
-    }, ContextCompat.getMainExecutor(context))
+    }
+  }
+
+  private fun createImageAnalysis(): ImageAnalysis {
+    val executor = cameraExecutor ?: throw IllegalStateException("Camera executor is unavailable")
+    return ImageAnalysis.Builder()
+      .setTargetResolution(Size(1280, 720))
+      .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+      .build()
+      .also { it.setAnalyzer(executor, ::processImage) }
+  }
+
+  private fun reportCameraInitializationFailure(error: Exception) {
+    onError(mapOf("message" to (error.message ?: "Camera initialization failed")))
   }
 
   @OptIn(ExperimentalGetImage::class)
   private fun processImage(imageProxy: ImageProxy) {
-    val mediaImage = imageProxy.image
-    if (mediaImage != null) {
-      val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
-      barcodeScanner.process(image)
-        .addOnSuccessListener { barcodes ->
-          for (barcode in barcodes) {
-            if (barcode.valueType == Barcode.TYPE_URL || barcode.valueType == Barcode.TYPE_TEXT) {
-              barcode.rawValue?.let { value ->
-                onScanSuccess(mapOf("data" to value))
-                stopCamera()
-                return@addOnSuccessListener
-              }
-            }
-          }
-        }
-        .addOnFailureListener { e ->
-          onError(mapOf("message" to (e.message ?: "Scan failed")))
-        }
-        .addOnCompleteListener {
-          imageProxy.close()
-        }
-    } else {
-      imageProxy.close()
-    }
+    val mediaImage = imageProxy.image ?: return imageProxy.close()
+    val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+    barcodeScanner.process(image)
+      .addOnSuccessListener(::handleBarcodes)
+      .addOnFailureListener(::reportScanFailure)
+      .addOnCompleteListener { imageProxy.close() }
+  }
+
+  private fun handleBarcodes(barcodes: List<Barcode>) {
+    val value = barcodes.firstNotNullOfOrNull(::getSupportedBarcodeValue) ?: return
+    onScanSuccess(mapOf("data" to value))
+    stopCamera()
+  }
+
+  private fun getSupportedBarcodeValue(barcode: Barcode): String? {
+    if (barcode.valueType != Barcode.TYPE_URL && barcode.valueType != Barcode.TYPE_TEXT) return null
+    return barcode.rawValue
+  }
+
+  private fun reportScanFailure(error: Exception) {
+    onError(mapOf("message" to (error.message ?: "Scan failed")))
   }
 
   fun stopCamera() {
     isScanning = false
     cameraProvider?.unbindAll()
     cameraExecutor?.shutdown()
+    cameraExecutor = null
   }
 
   fun setIsScanning(scanning: Boolean) {
-    if (scanning) {
-      startCamera()
-    } else {
-      stopCamera()
-    }
+    if (scanning) startCamera() else stopCamera()
   }
 
   override fun onDetachedFromWindow() {
