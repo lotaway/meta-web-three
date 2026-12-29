@@ -419,4 +419,13 @@ onMounted(refreshAll)
 .pm-container { padding: 20px; }
 .toolbar { margin-bottom: 16px; }
 .section-toolbar { margin-bottom: 12px; }
+@media (max-width: 768px) {
+  .production-toolbar {
+    align-items: stretch;
+  }
+
+  .production-filter {
+    width: 100%;
+  }
+}
 </style>
