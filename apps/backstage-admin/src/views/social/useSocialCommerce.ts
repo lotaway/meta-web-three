@@ -221,12 +221,7 @@ function finishSocialSubmit(state: SocialCommerceState, disposed: DisposedRef) {
   if (!disposed.value) state.dialogLoading.value = false
 }
 
-function useSocialFormSubmitAction(state: SocialCommerceState, loaders: ReturnType<typeof useSocialCommerceLoaders>, disposed: DisposedRef, t: Translate) {
-  const createHandlers = createSocialHandlers(state)
-  const refreshers: Record<ListKey, () => Promise<void>> = {
-    groupBuy: loaders.getGroupBuyList, share: loaders.getShareList,
-    distribution: loaders.getDistributionList, community: loaders.getCommunityList, order: loaders.getOrderList
-  }
+function createSocialSubmitHandler(state: SocialCommerceState, createHandlers: SocialCreateHandlers, refreshers: Record<ListKey, () => Promise<void>>, disposed: DisposedRef, t: Translate) {
   return async () => {
     if (state.dialogLoading.value) return
     if (!validateSocialForm(state)) return ElMessage.warning(t('socialCommerce.invalidForm'))
@@ -241,6 +236,15 @@ function useSocialFormSubmitAction(state: SocialCommerceState, loaders: ReturnTy
       finishSocialSubmit(state, disposed)
     }
   }
+}
+
+function useSocialFormSubmitAction(state: SocialCommerceState, loaders: ReturnType<typeof useSocialCommerceLoaders>, disposed: DisposedRef, t: Translate) {
+  const createHandlers = createSocialHandlers(state)
+  const refreshers: Record<ListKey, () => Promise<void>> = {
+    groupBuy: loaders.getGroupBuyList, share: loaders.getShareList,
+    distribution: loaders.getDistributionList, community: loaders.getCommunityList, order: loaders.getOrderList
+  }
+  return createSocialSubmitHandler(state, createHandlers, refreshers, disposed, t)
 }
 
 function useSocialFormActions(state: SocialCommerceState, loaders: ReturnType<typeof useSocialCommerceLoaders>, disposed: DisposedRef, t: Translate) {
