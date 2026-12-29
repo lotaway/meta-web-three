@@ -177,9 +177,15 @@ const validateCashPlanForm = () => {
     ElMessage.warning(t('cash.plan.requiredFields'))
     return false
   }
-  if (planForm.lines.length === 0) return ElMessage.warning(t('cash.plan.linesRequired')), false
+  if (planForm.lines.length === 0) {
+    ElMessage.warning(t('cash.plan.linesRequired'))
+    return false
+  }
   const invalidLine = planForm.lines.some(line => !line.categoryCode.trim() || !line.categoryName.trim() || !line.plannedDate || line.plannedAmount < 0 || line.plannedDate < planForm.startDate || line.plannedDate > planForm.endDate)
-  if (invalidLine) return ElMessage.warning(t('cash.plan.invalidLine')), false
+  if (invalidLine) {
+    ElMessage.warning(t('cash.plan.invalidLine'))
+    return false
+  }
   return true
 }
 
