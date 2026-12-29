@@ -96,7 +96,7 @@ const toTaskForm = (task: ProductionTask): CreateTaskRequest => ({
 const loadTask = async () => {
   if (!isEdit.value) return
   const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
-  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
   if (!Number.isSafeInteger(id) || id <= 0) {
     ElMessage.error(t('mes.productionTask.loadFailed'))
     goBack()
@@ -121,7 +121,7 @@ const loadTask = async () => {
 const saveTask = async () => {
   if (isEdit.value) {
     const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
-    const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+    const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
     if (!Number.isSafeInteger(id) || id <= 0) throw new Error(t('mes.productionTask.loadFailed'))
     await updateTaskAPI(id, form.value)
     return t('mes.productionTask.updateSuccess')
