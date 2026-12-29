@@ -219,7 +219,7 @@ const handleUpdateSort = async () => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to update recommended subject sort:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -238,7 +238,7 @@ const updateRecommendStatusStatus = async (ids: number[], status: number) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to update recommended subject status:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -257,7 +257,7 @@ const deleteSubject = async (ids: number[]) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete recommended subjects:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
