@@ -10,14 +10,12 @@ import {
   rejectBudgetAPI,
   closeBudgetAPI
 } from '@/apis/budget'
-import { Search, Plus, Edit, Delete, Check, Close, Lock } from '@element-plus/icons-vue'
+import { Search, Plus } from '@element-plus/icons-vue'
 import type { Budget } from '@/apis/budget'
-import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
-import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
-const userStore = useUserStore()
 
 const listQuery = reactive({
   pageNum: 1,
@@ -81,7 +79,7 @@ const getList = async () => {
     if (listQuery.departmentId && listQuery.status) {
       budgets = budgets.filter(budget => budget.status === listQuery.status)
     }
-    if (listQuery.departmentId && listQuery.period || listQuery.status && listQuery.period) {
+    if ((listQuery.departmentId || listQuery.status) && listQuery.period) {
       budgets = budgets.filter(budget => budget.period === listQuery.period)
     }
     total.value = budgets.length
@@ -106,7 +104,7 @@ const handleReset = () => {
   listQuery.status = ''
   listQuery.period = ''
   listQuery.pageNum = 1
-  getList()
+  void getList()
 }
 
 const handleAdd = () => {
@@ -168,12 +166,7 @@ const handleApprove = async (row: Budget) => {
     return
   }
   try {
-    const approverId = userStore.userInfo.id
-    if (!approverId || !Number.isSafeInteger(approverId) || approverId <= 0) {
-      ElMessage.warning(t('messages.operationFailed'))
-      return
-    }
-    await approveBudgetAPI(row.id, approverId, userStore.userInfo.username)
+    await approveBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
     await getList()
   } catch (error: unknown) {
@@ -203,7 +196,7 @@ const handleClose = async (row: Budget) => {
   try {
     await closeBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
-    getList()
+    await getList()
   } catch (error: unknown) {
     ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
