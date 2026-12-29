@@ -97,31 +97,37 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleView = async (row: MallSupplier) => {
-  if (!isValidId(row.id)) {
-    ElMessage.warning(t('mallSupplier.invalidSupplierId'))
-    return
+const applyMallSupplierDetails = (data: NonNullable<Awaited<ReturnType<typeof getMallSupplierByIdAPI>>['data']>) => {
+  formData.value = {
+    supplierName: data.supplierName || '',
+    contactPerson: data.contactPerson || '',
+    contactPhone: data.contactPhone || '',
+    contactEmail: data.contactEmail || '',
+    address: data.address || '',
+    businessLicense: data.businessLicense || '',
+    legalPerson: data.legalPerson || ''
   }
+  isView.value = true
+  dialogVisible.value = true
+}
+
+const reportMallSupplierLoadFailure = (error: unknown) => {
+  console.error('Failed to load mall supplier details:', error)
+  ElMessage.error(t('mallSupplier.loadDetailsFailed'))
+}
+
+const handleView = async (row: MallSupplier) => {
+  if (!isValidId(row.id)) return ElMessage.warning(t('mallSupplier.invalidSupplierId'))
   const requestId = ++detailRequestId
   detailLoading.value = true
   try {
     const response = await getMallSupplierByIdAPI(row.id)
     if (disposed || requestId !== detailRequestId) return
-    formData.value = {
-      supplierName: response.data.supplierName || '',
-      contactPerson: response.data.contactPerson || '',
-      contactPhone: response.data.contactPhone || '',
-      contactEmail: response.data.contactEmail || '',
-      address: response.data.address || '',
-      businessLicense: response.data.businessLicense || '',
-      legalPerson: response.data.legalPerson || ''
-    }
-    isView.value = true
-    dialogVisible.value = true
+    if (!response.data) throw new Error('Supplier detail response is empty')
+    applyMallSupplierDetails(response.data)
   } catch (error: unknown) {
     if (disposed || requestId !== detailRequestId) return
-    console.error('Failed to load mall supplier details:', error)
-    ElMessage.error(t('mallSupplier.loadDetailsFailed'))
+    reportMallSupplierLoadFailure(error)
   } finally {
     if (!disposed && requestId === detailRequestId) detailLoading.value = false
   }
