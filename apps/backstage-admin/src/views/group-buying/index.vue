@@ -15,6 +15,14 @@ const {
   query,
   activityList,
   activityTotal,
+  teamQuery,
+  teamList,
+  teamTotal,
+  teamLoading,
+  orderQuery,
+  orderList,
+  orderTotal,
+  orderLoading,
   dialogVisible,
   dialogTitle,
   activityForm,
@@ -32,7 +40,15 @@ const {
   handleRefresh,
   handleTabChange,
   getStatusTagType,
-  getStatusText
+  getStatusText,
+  getTeamStatusTagType,
+  getOrderStatusTagType,
+  getTeamStatusText,
+  getOrderStatusText,
+  handleTeamPageChange,
+  handleTeamSizeChange,
+  handleOrderPageChange,
+  handleOrderSizeChange
 } = useGroupBuyingManagement()
 </script>
 
@@ -151,14 +167,83 @@ const {
       </el-tab-pane>
 
       <el-tab-pane :label="t('groupBuying.teams')" name="teams">
-        <el-card>
-          <el-empty :description="t('groupBuying.comingSoon')" />
+        <el-card class="table-card">
+          <div class="table-header">
+            <span>{{ t('groupBuying.teams') }}</span>
+            <el-button :icon="Refresh" @click="handleRefresh">{{ t('common.refresh') }}</el-button>
+          </div>
+          <el-table v-loading="teamLoading" :data="teamList" stripe>
+            <el-table-column prop="teamNo" :label="t('groupBuying.teamNo')" min-width="160" />
+            <el-table-column prop="activityId" :label="t('groupBuying.activityId')" width="110" />
+            <el-table-column prop="leaderId" :label="t('groupBuying.leaderId')" width="110" />
+            <el-table-column :label="t('groupBuying.teamProgress')" width="130">
+              <template #default="{ row }">{{ row.currentQuantity }} / {{ row.requiredQuantity }}</template>
+            </el-table-column>
+            <el-table-column prop="status" :label="t('groupBuying.status')" width="120">
+              <template #default="{ row }">
+                <el-tag :type="getTeamStatusTagType(row.status)">{{ getTeamStatusText(row.status) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="orderId" :label="t('groupBuying.orderId')" width="110" />
+            <el-table-column prop="expireTime" :label="t('groupBuying.expireTime')" min-width="170">
+              <template #default="{ row }">{{ row.expireTime ? row.expireTime.replace('T', ' ') : '-' }}</template>
+            </el-table-column>
+            <el-table-column prop="createdAt" :label="t('groupBuying.createdAt')" min-width="170">
+              <template #default="{ row }">{{ row.createdAt ? row.createdAt.replace('T', ' ') : '-' }}</template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            v-model:current-page="teamQuery.pageNum"
+            v-model:page-size="teamQuery.pageSize"
+            :page-sizes="PAGE_SIZE_OPTIONS"
+            :total="teamTotal"
+            layout="total, sizes, prev, pager, next, jumper"
+            @size-change="handleTeamSizeChange"
+            @current-change="handleTeamPageChange"
+            class="pagination"
+          />
         </el-card>
       </el-tab-pane>
 
       <el-tab-pane :label="t('groupBuying.orders')" name="orders">
-        <el-card>
-          <el-empty :description="t('groupBuying.comingSoon')" />
+        <el-card class="table-card">
+          <div class="table-header">
+            <span>{{ t('groupBuying.orders') }}</span>
+            <el-button :icon="Refresh" @click="handleRefresh">{{ t('common.refresh') }}</el-button>
+          </div>
+          <el-table v-loading="orderLoading" :data="orderList" stripe>
+            <el-table-column prop="orderNo" :label="t('groupBuying.orderNo')" min-width="170" />
+            <el-table-column prop="teamId" :label="t('groupBuying.teamId')" width="100" />
+            <el-table-column prop="activityId" :label="t('groupBuying.activityId')" width="110" />
+            <el-table-column prop="userId" :label="t('groupBuying.userId')" width="110" />
+            <el-table-column prop="productId" :label="t('groupBuying.productId')" width="110" />
+            <el-table-column prop="quantity" :label="t('groupBuying.quantity')" width="90" />
+            <el-table-column prop="unitPrice" :label="t('groupBuying.unitPrice')" width="110" />
+            <el-table-column prop="totalAmount" :label="t('groupBuying.totalAmount')" width="120" />
+            <el-table-column :label="t('groupBuying.role')" width="100">
+              <template #default="{ row }">
+                {{ row.isLeader ? t('groupBuying.leader') : t('groupBuying.member') }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="status" :label="t('groupBuying.status')" width="120">
+              <template #default="{ row }">
+                <el-tag :type="getOrderStatusTagType(row.status)">{{ getOrderStatusText(row.status) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="createdAt" :label="t('groupBuying.createdAt')" min-width="170">
+              <template #default="{ row }">{{ row.createdAt ? row.createdAt.replace('T', ' ') : '-' }}</template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            v-model:current-page="orderQuery.pageNum"
+            v-model:page-size="orderQuery.pageSize"
+            :page-sizes="PAGE_SIZE_OPTIONS"
+            :total="orderTotal"
+            layout="total, sizes, prev, pager, next, jumper"
+            @size-change="handleOrderSizeChange"
+            @current-change="handleOrderPageChange"
+            class="pagination"
+          />
         </el-card>
       </el-tab-pane>
     </el-tabs>

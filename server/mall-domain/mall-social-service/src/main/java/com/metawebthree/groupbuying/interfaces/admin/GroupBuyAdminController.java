@@ -30,7 +30,7 @@ public class GroupBuyAdminController {
     private GroupBuyOrderMapper orderMapper;
 
     @GetMapping("/activity/list")
-    public ApiResponse<Page<GroupBuyActivityDO>> listActivities(
+    public ApiResponse<Map<String, Object>> listActivities(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String activityName,
@@ -46,7 +46,7 @@ public class GroupBuyAdminController {
         Page<GroupBuyActivityDO> page = new Page<>(pageNum, pageSize);
         Page<GroupBuyActivityDO> result = activityMapper.selectPage(page, wrapper);
 
-        return ApiResponse.success(result);
+        return ApiResponse.success(toPage(result));
     }
 
     @GetMapping("/activity/{id}")
@@ -118,7 +118,7 @@ public class GroupBuyAdminController {
     }
 
     @GetMapping("/team/list")
-    public ApiResponse<Page<GroupBuyTeamDO>> listTeams(
+    public ApiResponse<Map<String, Object>> listTeams(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) Long activityId,
@@ -134,7 +134,7 @@ public class GroupBuyAdminController {
         Page<GroupBuyTeamDO> page = new Page<>(pageNum, pageSize);
         Page<GroupBuyTeamDO> result = teamMapper.selectPage(page, wrapper);
 
-        return ApiResponse.success(result);
+        return ApiResponse.success(toPage(result));
     }
 
     @GetMapping("/team/{id}")
@@ -147,7 +147,7 @@ public class GroupBuyAdminController {
     }
 
     @GetMapping("/order/list")
-    public ApiResponse<Page<GroupBuyOrderDO>> listOrders(
+    public ApiResponse<Map<String, Object>> listOrders(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) Long teamId,
@@ -165,7 +165,18 @@ public class GroupBuyAdminController {
         Page<GroupBuyOrderDO> page = new Page<>(pageNum, pageSize);
         Page<GroupBuyOrderDO> result = orderMapper.selectPage(page, wrapper);
 
-        return ApiResponse.success(result);
+        return ApiResponse.success(toPage(result));
+    }
+
+
+    private <T> Map<String, Object> toPage(Page<T> page) {
+        return Map.of(
+            "list", page.getRecords(),
+            "total", page.getTotal(),
+            "pageNum", page.getCurrent(),
+            "pageSize", page.getSize(),
+            "totalPage", page.getPages()
+        );
     }
 
     @GetMapping("/statistics")

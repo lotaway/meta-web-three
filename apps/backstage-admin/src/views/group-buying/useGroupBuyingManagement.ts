@@ -7,7 +7,13 @@ import {
   createGroupBuyActivityAPI,
   updateGroupBuyActivityAPI,
   deleteGroupBuyActivityAPI,
+  getGroupBuyTeamListAPI,
+  getGroupBuyOrderListAPI,
   type GroupBuyActivity,
+  type GroupBuyTeam,
+  type GroupBuyOrder,
+  type GroupBuyTeamQueryParams,
+  type GroupBuyOrderQueryParams,
   type GroupBuyActivityQueryParams,
   type CreateGroupBuyActivityParams,
   type GroupBuyStatistics
@@ -37,6 +43,14 @@ const query = reactive<GroupBuyActivityQueryParams>({
 })
 const activityList = ref<GroupBuyActivity[]>([])
 const activityTotal = ref(0)
+const teamQuery = reactive<GroupBuyTeamQueryParams>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE })
+const teamList = ref<GroupBuyTeam[]>([])
+const teamTotal = ref(0)
+const teamLoading = ref(false)
+const orderQuery = reactive<GroupBuyOrderQueryParams>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE })
+const orderList = ref<GroupBuyOrder[]>([])
+const orderTotal = ref(0)
+const orderLoading = ref(false)
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
 const activityForm = reactive<CreateGroupBuyActivityParams>({
@@ -72,11 +86,15 @@ const activityRules = computed<FormRules>(() => ({
 let disposed = false
 let listRequestId = 0
 let statisticsRequestId = 0
+let teamRequestId = 0
+let orderRequestId = 0
 
 onBeforeUnmount(() => {
   disposed = true
   listRequestId += 1
   statisticsRequestId += 1
+  teamRequestId += 1
+  orderRequestId += 1
 })
 
 const isValidId = (id: unknown): id is number =>
@@ -127,6 +145,62 @@ const getActivityList = async () => {
   } finally {
     if (!disposed && requestId === listRequestId) loading.value = false
   }
+}
+
+const getTeamList = async () => {
+  const requestId = ++teamRequestId
+  teamLoading.value = true
+  try {
+    const response = await getGroupBuyTeamListAPI({ ...teamQuery })
+    if (disposed || requestId !== teamRequestId) return
+    teamList.value = response.data.list ?? []
+    teamTotal.value = response.data.total ?? 0
+  } catch (error: unknown) {
+    if (disposed || requestId !== teamRequestId) return
+    console.error('Failed to load group-buy teams:', error)
+    ElMessage.error(t('groupBuying.loadTeamsFailed'))
+  } finally {
+    if (!disposed && requestId === teamRequestId) teamLoading.value = false
+  }
+}
+
+const getOrderList = async () => {
+  const requestId = ++orderRequestId
+  orderLoading.value = true
+  try {
+    const response = await getGroupBuyOrderListAPI({ ...orderQuery })
+    if (disposed || requestId !== orderRequestId) return
+    orderList.value = response.data.list ?? []
+    orderTotal.value = response.data.total ?? 0
+  } catch (error: unknown) {
+    if (disposed || requestId !== orderRequestId) return
+    console.error('Failed to load group-buy orders:', error)
+    ElMessage.error(t('groupBuying.loadOrdersFailed'))
+  } finally {
+    if (!disposed && requestId === orderRequestId) orderLoading.value = false
+  }
+}
+
+const handleTeamPageChange = (page: number) => {
+  teamQuery.pageNum = page
+  getTeamList()
+}
+
+const handleTeamSizeChange = (size: number) => {
+  teamQuery.pageNum = 1
+  teamQuery.pageSize = size
+  getTeamList()
+}
+
+const handleOrderPageChange = (page: number) => {
+  orderQuery.pageNum = page
+  getOrderList()
+}
+
+const handleOrderSizeChange = (size: number) => {
+  orderQuery.pageNum = 1
+  orderQuery.pageSize = size
+  getOrderList()
 }
 
 const handleSearch = () => {
@@ -299,10 +373,17 @@ const handleDelete = async (row: GroupBuyActivity) => {
   }
 }
 
-const handleRefresh = () => Promise.all([getActivityList(), loadStatistics()])
+const handleRefresh = () => {
+  if (activeTab.value === 'teams') return getTeamList()
+  if (activeTab.value === 'orders') return getOrderList()
+  return Promise.all([getActivityList(), loadStatistics()])
+}
 
 const handleTabChange = (tab: string | number) => {
   activeTab.value = String(tab)
+  if (activeTab.value === 'teams') getTeamList()
+  else if (activeTab.value === 'orders') getOrderList()
+  else getActivityList()
 }
 
 const getStatusTagType = (status: number): 'success' | 'info' | 'danger' | 'warning' =>
@@ -310,6 +391,45 @@ const getStatusTagType = (status: number): 'success' | 'info' | 'danger' | 'warn
 
 const getStatusText = (status: number) =>
   statusOptions.value.find(item => item.value === status)?.label ?? t('groupBuying.statusUnknown')
+
+const getTeamStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
+  if (status === 'SUCCESS') return 'success'
+  if (status === 'PENDING' || status === 'ACTIVE' || status === 'FORMING') return 'warning'
+  if (status === 'FAILED' || status === 'CANCELLED') return 'danger'
+  return 'info'
+}
+
+const getOrderStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
+  if (status === 'SUCCESS' || status === 'PAID') return 'success'
+  if (status === 'PENDING' || status === 'CREATED') return 'warning'
+  if (status === 'FAILED' || status === 'CANCELLED') return 'danger'
+  return 'info'
+}
+
+const teamStatusLabels: Record<string, string> = {
+  PENDING: 'teamPending',
+  FORMING: 'teamForming',
+  SUCCESS: 'teamSuccess',
+  FAILED: 'teamFailed',
+  EXPIRED: 'teamExpired',
+  CANCELLED: 'teamCancelled'
+}
+
+const orderStatusLabels: Record<string, string> = {
+  PENDING: 'orderPending',
+  CREATED: 'orderPending',
+  PAID: 'orderPaid',
+  SUCCESS: 'orderSuccess',
+  FAILED: 'orderFailed',
+  CANCELLED: 'orderCancelled',
+  REFUNDED: 'orderRefunded'
+}
+
+const getTeamStatusText = (status: string) =>
+  teamStatusLabels[status] ? t(`groupBuying.${teamStatusLabels[status]}`) : status
+
+const getOrderStatusText = (status: string) =>
+  orderStatusLabels[status] ? t(`groupBuying.${orderStatusLabels[status]}`) : status
 
 onMounted(() => {
   getActivityList()
@@ -327,6 +447,14 @@ onMounted(() => {
     query,
     activityList,
     activityTotal,
+    teamQuery,
+    teamList,
+    teamTotal,
+    teamLoading,
+    orderQuery,
+    orderList,
+    orderTotal,
+    orderLoading,
     dialogVisible,
     dialogTitle,
     activityForm,
@@ -343,8 +471,16 @@ onMounted(() => {
     handleDelete,
     handleRefresh,
     handleTabChange,
+    handleTeamPageChange,
+    handleTeamSizeChange,
+    handleOrderPageChange,
+    handleOrderSizeChange,
     getStatusTagType,
-    getStatusText
+    getStatusText,
+    getTeamStatusTagType,
+    getOrderStatusTagType,
+    getTeamStatusText,
+    getOrderStatusText
   }
 
 }

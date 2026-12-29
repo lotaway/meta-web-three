@@ -233,7 +233,7 @@
 - 已修复（admin/AI forecasting i18n）：预测管理与模型管理页面的标签、筛选、表格、状态、表单、按钮和校验提示接入中英文 locale，避免语言切换后页面残留硬编码英文。 同时移除列表查询固定使用 warehouseId=1 的限制，新增仓库 ID 输入，并实际按仓库、SKU 和状态筛选结果。
 - 已修复（admin/commission）：佣金管理页接入中英文文案，状态值本地化；用户/上级用户/订单/金额参数增加提交前校验，日期字段改用带格式的日期时间选择器，避免自由文本格式不一致。
 - 已整理（admin/after-sale、DOM）：将两个超过 500 行页面的 scoped 样式抽取到独立 `index.scss`，页面源码分别从 507/511 行降至 455/469 行，保持原有 scoped 样式行为。
-- 已重构（admin/group buying）：将活动列表、统计、表单校验和增删改操作抽取至 `useGroupBuyingManagement.ts`，并为表单实例补充 `FormInstance` 类型；主页面从 541 行降至 257 行，composable 351 行。团队和订单 Tab 仍是明确的 coming-soon 占位，属于独立功能开发缺口，不在本次结构重构中标记完成。未执行构建或测试。
+- 已实现（admin/group buying）：团队和订单 Tab 接入现有分页查询 API，展示拼团进度、团长、订单、商品、金额、状态及时间，并补齐分页和中英文状态文案；后端活动/团队/订单列表统一将 MyBatis Page 映射为前端 CommonPage 所需的 list/total/pageNum/pageSize，避免 records/list 响应契约不一致。活动、团队、订单列表均增加请求代次和卸载保护。未执行构建或测试。
 - 已重构（admin/PMS product）：将商品列表查询、筛选、批量操作、SKU 编辑及状态更新逻辑抽取至 `useProductManagement.ts`；主页面从 602 行降至 233 行，composable 444 行。修复列表刷新时引用未定义 `selectedProducts` 的错误，改为清空实际使用的 `multipleSelection`；修正批量操作类型索引和筛选重置行为，移除未使用的事件参数。未执行构建或测试，留待最终验证。
 - 已重构（admin/MES labor）：将人员、考勤、工时和工作中心分配状态及操作抽取至 `useMesLaborManagement.ts`；主页面从 570 行降至 279 行，composable 377 行；部门和班次选项改为中英文 i18n，移除未使用的工时 API import。未执行构建或测试，留待最终验证。
 - 已重构（admin/digital twin）：将设备、车间、产线、告警及告警规则的数据加载和操作状态抽取至 `useDigitalTwinManagement.ts`，页面只保留展示及事件绑定；主页面从 532 行降至 306 行，composable 308 行。未执行构建或测试，留待最终验证。
