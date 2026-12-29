@@ -1,5 +1,7 @@
 import { Text, TouchableOpacity, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { Colors } from '@/constants/Colors'
+import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import type { PasskeyStatus } from '@/features/passkey/passkey.types'
@@ -18,11 +20,12 @@ export function PasskeyStatusNotice({
   onReset,
 }: PasskeyStatusNoticeProps) {
   const { t } = useTranslation()
+  const colors = Colors[useColorScheme() ?? 'light']
   if (status === 'success') {
     return (
-      <View style={[passkeyStyles.statusBox, { backgroundColor: '#f0fff4' }]}>
-        <IconSymbol name="checkmark.circle.fill" size={16} color="#4cd964" />
-        <Text style={[passkeyStyles.statusText, { color: '#4cd964' }]}>
+      <View style={[passkeyStyles.statusBox, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }]}>
+        <IconSymbol name="checkmark.circle.fill" size={16} color="#279b55" />
+        <Text style={[passkeyStyles.statusText, { color: colors.text }]}>
           {token ? t('passkey.login_success') : t('passkey.register_success')}
         </Text>
       </View>
@@ -34,9 +37,9 @@ export function PasskeyStatusNotice({
   }
 
   return (
-    <View style={[passkeyStyles.statusBox, { backgroundColor: '#fff2f2' }]}>
+    <View style={[passkeyStyles.statusBox, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }]}>
       <IconSymbol name="exclamationmark.triangle.fill" size={16} color="#dd524d" />
-      <Text style={[passkeyStyles.statusText, { color: '#dd524d' }]}>{errorMessage}</Text>
+      <Text style={[passkeyStyles.statusText, { color: colors.text }]}>{errorMessage}</Text>
       <TouchableOpacity onPress={onReset} style={passkeyStyles.retryButton} accessibilityRole="button" accessibilityLabel={t('passkey.retry_button')}>
         <Text style={passkeyStyles.retryText}>{t('passkey.retry_button')}</Text>
       </TouchableOpacity>
