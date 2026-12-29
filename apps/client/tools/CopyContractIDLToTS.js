@@ -11,12 +11,12 @@ const typeSrcDir = path.resolve(CONTRACT_PROJECT_PATH, 'target/types')
 const typeDestDir = path.resolve(TARGET_PATH, 'types')
 
 function isIDLTSFile(content) {
-  const hasTypeDefinition = /export\\s+type\\s+\\w+\\s*=\\s*{/.test(content)
-  const hasExportObject = /export\\s+const\\s+\\w+(:\\s*\\w+)?\\s*=\\s*{/.test(content)
-  const hasVersion = /[\"']?version[\"']?\\s*:\\s*[\"']\\d+\\.\\d+\\.\\d+[\"']/.test(content)
-  const hasInstructions = /[\"']?instructions[\"']?\\s*:\\s*\\[/.test(content)
-  const hasAccounts = /[\"']?accounts[\"']?\\s*:\\s*\\[/.test(content)
-  const hasTypes = /[\"']?types[\"']?\\s*:\\s*\\[/.test(content)
+  const hasTypeDefinition = /export\s+type\s+\w+\s*=\s*{/.test(content)
+  const hasExportObject = /export\s+const\s+\w+(:\s*\w+)?\s*=\s*{/.test(content)
+  const hasVersion = /[\"']?version[\"']?\s*:\s*[\"']\d+\.\d+\.\d+[\"']/.test(content)
+  const hasInstructions = /[\"']?instructions[\"']?\s*:\s*\[/.test(content)
+  const hasAccounts = /[\"']?accounts[\"']?\s*:\s*\[/.test(content)
+  const hasTypes = /[\"']?types[\"']?\s*:\s*\[/.test(content)
 
   return hasTypeDefinition && hasExportObject && hasVersion && hasInstructions && hasAccounts && hasTypes
 }
