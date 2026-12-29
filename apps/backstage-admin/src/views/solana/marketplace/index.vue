@@ -44,7 +44,7 @@ async function fetchListings() {
     listings.value = res.data || []
   } catch (error: unknown) {
     console.error('Failed to fetch Solana marketplace listings:', error)
-    ElMessage.error(t('common.queryFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     listLoading.value = false
   }
@@ -76,7 +76,7 @@ async function handleCreate() {
     ElMessage.success(t('common.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to create Solana marketplace listing:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -103,7 +103,7 @@ async function handleBuy() {
     ElMessage.success(t('common.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to buy Solana marketplace listing:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -115,7 +115,7 @@ async function handleDelist(listing: Listing) {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to confirm Solana listing cancellation:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
     return
   }
@@ -126,7 +126,7 @@ async function handleDelist(listing: Listing) {
     ElMessage.success(t('common.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to cancel Solana marketplace listing:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
