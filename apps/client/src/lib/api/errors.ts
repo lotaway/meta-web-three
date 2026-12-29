@@ -42,7 +42,7 @@ export class ApiError extends Error {
     if (error instanceof Error) {
       return new ApiError(error.message, 'NETWORK_ERROR', 0, null)
     }
-    const message = typeof error === 'string' ? error : '未知错误'
+    const message = typeof error === 'string' ? error : i18n.t('common.unknown_error', { defaultValue: 'Unknown error' })
     return new ApiError(message, 'NETWORK_ERROR', 0, null)
   }
 }
