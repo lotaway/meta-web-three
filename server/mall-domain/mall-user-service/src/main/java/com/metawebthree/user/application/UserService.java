@@ -35,10 +35,6 @@ public interface UserService extends IService<UserDO> {
 
     Long createUserWithReferrer(String email, String password, UserRole userRoleId, Long referrerId) throws Exception;
 
-    default int updateUser(Long id) {
-        throw new UnsupportedOperationException("updateUser not implemented");
-    }
-
     boolean deleteUser(Long id);
 
     boolean deleteUsers(Long[] ids);
