@@ -6,19 +6,13 @@ import org.aspectj.lang.annotation.Aspect;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 
-/**
- * AOP aspect for monitoring method execution and triggering alerts on exceptions
- */
 @Aspect
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class AlertAspect {
     
     @Autowired
     private AlertService alertService;
-    
-    /**
-     * Monitor service layer methods for exceptions and performance issues
-     */
+
     @Around("(@within(org.springframework.stereotype.Service) || @within(org.apache.dubbo.config.annotation.DubboService)) && !within(com.metawebthree.common..*)")
     public Object monitorServiceMethod(ProceedingJoinPoint joinPoint) throws Throwable {
         String className = joinPoint.getTarget().getClass().getSimpleName();
@@ -31,7 +25,6 @@ public class AlertAspect {
             
             long executionTime = System.currentTimeMillis() - startTime;
             
-            // Alert if method execution is too slow (over 5 seconds)
             if (executionTime > 5000) {
                 alertService.triggerAlert(
                     "SLOW_METHOD",
@@ -44,17 +37,12 @@ public class AlertAspect {
         } catch (Exception ex) {
             long executionTime = System.currentTimeMillis() - startTime;
             
-            // Record exception for tracing
             alertService.recordException(className, methodName, ex);
             
-            // Re-throw the exception
             throw ex;
         }
     }
-    
-    /**
-     * Monitor controller layer methods for exceptions
-     */
+
     @Around("@within(org.springframework.web.bind.annotation.RestController)")
     public Object monitorControllerMethod(ProceedingJoinPoint joinPoint) throws Throwable {
         String className = joinPoint.getTarget().getClass().getSimpleName();
@@ -63,7 +51,6 @@ public class AlertAspect {
         try {
             return joinPoint.proceed();
         } catch (Exception ex) {
-            // Record exception for tracing
             alertService.recordException(className, methodName, ex);
             throw ex;
         }
