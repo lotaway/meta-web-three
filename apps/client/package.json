@@ -56,7 +56,8 @@
     "deploy": "cross-env NODE_ENV=production eas build --local --profile production --platform all",
     "pod": "cross-env RCT_NEW_ARCH_ENABLED=1 npx pod-install",
     "ios:upload": "eas submit --platform ios --profile production",
-    "android:upload": "eas submit --platform android --profile production"
+    "android:upload": "eas submit --platform android --profile production",
+    "quality:code": "node scripts/quality-code-gate.mjs"
   },
   "workspaces": {
     "packages": [
