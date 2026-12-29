@@ -1,8 +1,5 @@
 package com.metawebthree.common.trace;
 
-/**
- * Represents a trace span in distributed tracing
- */
 public class TraceSpan {
     private String traceId;
     private String spanId;
