@@ -10,8 +10,6 @@ import java.util.Set;
 
 public class MaterialRequirement {
     
-    private static final double DEFAULT_SCRAP_RATE = 0.01;
-    
     private Long id;
     private String requirementNo;
     private String workOrderNo;
@@ -36,7 +34,8 @@ public class MaterialRequirement {
         CONFIRMED,
         ISSUED,
         PARTIALLY_ISSUED,
-        COMPLETED
+        COMPLETED,
+        CANCELLED
     }
     
     public enum RequirementType {
@@ -97,42 +96,32 @@ public class MaterialRequirement {
         }
         
         public void issue(Double quantity) {
-            if (quantity <= 0) {
-                throw new IllegalArgumentException("Issue quantity must be positive");
+            if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
+                throw new IllegalArgumentException("Issue quantity must be a positive finite number");
             }
-            if (quantity > pendingQuantity) {
+            if (pendingQuantity == null || !Double.isFinite(pendingQuantity) || quantity > pendingQuantity) {
                 throw new IllegalArgumentException("Issue quantity exceeds pending quantity");
             }
-            this.issuedQuantity += quantity;
+            this.issuedQuantity = (issuedQuantity == null ? 0 : issuedQuantity) + quantity;
             this.pendingQuantity -= quantity;
-            this.scrapQuantity += quantity * DEFAULT_SCRAP_RATE;
-            
-            // 更新状态
-            if (pendingQuantity <= 0) {
-                this.status = ItemStatus.ISSUED.name();
-            } else {
-                this.status = ItemStatus.PARTIALLY_ISSUED.name();
-            }
+            this.status = pendingQuantity <= 0
+                    ? ItemStatus.ISSUED.name()
+                    : ItemStatus.PARTIALLY_ISSUED.name();
             this.updatedAt = LocalDateTime.now();
         }
         
         public void cancelIssue(Double quantity) {
-            if (quantity <= 0) {
-                throw new IllegalArgumentException("Cancel quantity must be positive");
+            if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
+                throw new IllegalArgumentException("Cancel quantity must be a positive finite number");
             }
-            if (quantity > issuedQuantity) {
+            if (issuedQuantity == null || quantity > issuedQuantity) {
                 throw new IllegalArgumentException("Cancel quantity exceeds issued quantity");
             }
             this.issuedQuantity -= quantity;
-            this.pendingQuantity += quantity;
-            this.scrapQuantity = Math.max(0, this.scrapQuantity - quantity * DEFAULT_SCRAP_RATE);
-            
-            // 更新状态
-            if (issuedQuantity <= 0) {
-                this.status = ItemStatus.PENDING.name();
-            } else {
-                this.status = ItemStatus.PARTIALLY_ISSUED.name();
-            }
+            this.pendingQuantity = (pendingQuantity == null ? 0 : pendingQuantity) + quantity;
+            this.status = issuedQuantity <= 0
+                    ? ItemStatus.PENDING.name()
+                    : ItemStatus.PARTIALLY_ISSUED.name();
             this.updatedAt = LocalDateTime.now();
         }
         
@@ -250,21 +239,30 @@ public class MaterialRequirement {
     }
     
     public void confirm() {
-        if (this.status.equals(RequirementStatus.DRAFT.name())) {
-            this.status = RequirementStatus.CONFIRMED.name();
-            this.updatedAt = LocalDateTime.now();
+        if (!RequirementStatus.DRAFT.name().equals(this.status)) {
+            throw new IllegalStateException("Only draft material requirements can be confirmed");
         }
+        this.status = RequirementStatus.CONFIRMED.name();
+        this.updatedAt = LocalDateTime.now();
     }
-    
+
     public void cancel() {
-        if (!this.status.equals(RequirementStatus.COMPLETED.name())) {
-            this.status = RequirementStatus.DRAFT.name();
-            this.updatedAt = LocalDateTime.now();
+        if (!RequirementStatus.DRAFT.name().equals(this.status)
+                && !RequirementStatus.CONFIRMED.name().equals(this.status)) {
+            throw new IllegalStateException("Only unissued material requirements can be cancelled");
         }
+        boolean hasIssuedQuantity = items.stream()
+                .map(MaterialRequirementItem::getIssuedQuantity)
+                .anyMatch(quantity -> quantity != null && quantity > 0);
+        if (hasIssuedQuantity) {
+            throw new IllegalStateException("Material requirements with issued quantities cannot be cancelled");
+        }
+        this.status = RequirementStatus.CANCELLED.name();
+        this.updatedAt = LocalDateTime.now();
     }
     
     public boolean isFullyIssued() {
-        return items.stream()
+        return !items.isEmpty() && items.stream()
                 .allMatch(i -> MaterialRequirementItem.ItemStatus.ISSUED.name().equals(i.getStatus()));
     }
     
