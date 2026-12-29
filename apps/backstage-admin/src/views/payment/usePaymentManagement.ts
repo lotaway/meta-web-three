@@ -241,13 +241,19 @@ function createPaymentReviewActions(state: PaymentState, loaders: PaymentLoaders
 }
 
 function createPaymentDisplayActions() {
-  const getKYCStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => ({
-    PENDING: 'warning', APPROVED: 'success', REJECTED: 'danger', EXPIRED: 'info'
-  }[status] || 'info')
-  const getOrderStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => ({
-    PENDING: 'warning', PAID: 'warning', PROCESSING: 'warning', COMPLETED: 'success',
-    FAILED: 'danger', EXPIRED: 'info', CANCELLED: 'info'
-  }[status] || 'info')
+  const getKYCStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
+    const statusMap: Record<string, 'success' | 'info' | 'danger' | 'warning'> = {
+      PENDING: 'warning', APPROVED: 'success', REJECTED: 'danger', EXPIRED: 'info'
+    }
+    return statusMap[status] || 'info'
+  }
+  const getOrderStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
+    const statusMap: Record<string, 'success' | 'info' | 'danger' | 'warning'> = {
+      PENDING: 'warning', PAID: 'warning', PROCESSING: 'warning', COMPLETED: 'success',
+      FAILED: 'danger', EXPIRED: 'info', CANCELLED: 'info'
+    }
+    return statusMap[status] || 'info'
+  }
   const getOrderTypeTagType = (type: string): 'success' | 'info' | 'danger' | 'warning' => type === 'BUY_CRYPTO' ? 'success' : 'warning'
   const formatDateTime = (dateTime: string) => !dateTime ? '-' : dateTime.slice(0, 19).replace('T', ' ')
   const formatAmount = (amount: number, decimals = 2) => amount == null ? '-' : amount.toFixed(decimals)
