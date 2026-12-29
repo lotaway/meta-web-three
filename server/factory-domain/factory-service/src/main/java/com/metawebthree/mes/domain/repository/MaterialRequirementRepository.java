@@ -6,6 +6,7 @@ import java.util.Optional;
 
 public interface MaterialRequirementRepository {
     Optional<MaterialRequirement> findById(Long id);
+    Optional<MaterialRequirement> findByIdForUpdate(Long id);
     Optional<MaterialRequirement> findByRequirementNo(String requirementNo);
     Optional<MaterialRequirement> findByWorkOrderNo(String workOrderNo);
     List<MaterialRequirement> findByStatus(String status);
