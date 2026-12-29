@@ -39,6 +39,12 @@ public class MaterialRequirementCommandService {
         return repository.save(requirement);
     }
 
+    public MaterialRequirement recordScrap(Long id, Long itemId, Double quantity) {
+        MaterialRequirement requirement = findForUpdate(id);
+        requirement.recordScrap(itemId, quantity);
+        return repository.save(requirement);
+    }
+
     private MaterialRequirement findForUpdate(Long id) {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("Material requirement ID must be positive");
