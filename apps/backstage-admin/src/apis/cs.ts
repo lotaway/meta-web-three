@@ -91,6 +91,10 @@ export function getOnlineAgentsAPI() {
   return http<Agent[]>({ url: '/cs/agent/online', method: 'get' })
 }
 
+export function getMyAgentAPI() {
+  return http<Agent>({ url: '/cs/agent/me', method: 'get' })
+}
+
 export function getAgentInfoAPI(agentId: number) {
   return http<Agent>({ url: '/cs/agent/get', method: 'get', params: { agentId } })
 }
