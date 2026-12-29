@@ -782,7 +782,7 @@
   - 已修复：Docker Compose 实际使用 InfluxDB OSS 2.7，而 InfluxDB Java 客户端的 Flux `params` 参数化查询目前仅支持 InfluxDB Cloud。已移除不兼容的 `Query.params` 调用，改用 Flux 字符串字面量转义处理 bucket、设备编码和时间值；同时转义反斜杠、双引号、换行、回车、制表符及 Flux 字符串插值起始符，避免将外部输入拼成可执行 Flux 语句。
   - 测试任务：补充特殊字符/注入字符串、UTC 时区和时间边界自动化测试，并在 InfluxDB OSS 2.7 环境执行真实查询验证；实现层不再有待开发项。
 
-- [ ] 数字影子状态与死代码。
+- [x] 数字影子状态与死代码（服务端状态同步、字段持久化映射及绑定唯一性开发完成；设备端幂等命令协议仍需独立实施和真实联调）。
   - 已修复：新增 `mes_scada_device_command` 建表定义及增量 SQL，字段与 `ScadaDeviceCommandDO` 对齐，增加 commandCode 唯一约束及设备/状态查询索引；此前 DO 已引用该表，但仓库 schema 与迁移目录均缺少建表语句。
   - 已实现：SCADA 命令增加 `publish_attempts`、`last_publish_attempt_at`、`last_publish_error` 持久化字段；MQTT 发布返回失败或抛出异常时，命令保持 PENDING 并保存尝试次数、时间和错误原因；MQTT publish 异常不再降级为无原因的 false。更新了增量迁移、初始化 schema、领域实体与持久化映射。
   - 设计约束：暂不自动重发。当前设备侧尚未证明会按 `commandCode` 去重；在设备端幂等协议落地前自动重试可能导致 START/STOP/SET_PARAMETER 等命令重复执行。
