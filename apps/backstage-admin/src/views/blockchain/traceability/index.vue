@@ -23,6 +23,7 @@ const { t } = useI18n()
 const listQuery = ref({ pageNum: 1, pageSize: 10, productId: '', status: '' })
 const list = ref<ProductInfo[]>([])
 const listLoading = ref(true)
+const total = ref(0)
 
 const productDialogVisible = ref(false)
 const traceDialogVisible = ref(false)
@@ -72,8 +73,11 @@ const getList = async () => {
       status: listQuery.value.status || undefined
     })
     list.value = res.data.list ?? []
+    total.value = res.data.total ?? list.value.length
   } catch (error: unknown) {
     console.error('Failed to load traceable products', error)
+    list.value = []
+    total.value = 0
     ElMessage.error(t('traceabilityMessages.loadProductsFailed'))
   } finally {
     listLoading.value = false
@@ -250,6 +254,16 @@ const getEventIcon = (type: string): Component => {
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        v-model:current-page="listQuery.pageNum"
+        v-model:page-size="listQuery.pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="getList"
+        @size-change="getList"
+        class="pagination"
+      />
     </el-card>
 
     <el-dialog v-model="productDialogVisible" :title="t('traceabilityMessages.registerProduct')" width="min(500px, calc(100vw - 32px))">
@@ -365,6 +379,11 @@ const getEventIcon = (type: string): Component => {
 
 .table-card {
   min-height: 400px;
+}
+
+.pagination {
+  margin-top: 20px;
+  justify-content: flex-end;
 }
 
 .product-info {
