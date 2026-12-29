@@ -41,11 +41,34 @@ const handleClose = () => {
 </script>
 
 <template>
-  <el-dialog :title="i18n('logisticsTitle')" v-model="visible" :before-close="handleClose" width="40%">
+  <el-dialog class="responsive-dialog" :title="i18n('logisticsTitle')" v-model="visible" :before-close="handleClose" width="min(640px, calc(100vw - 32px))">
     <el-steps direction="vertical" :active="6" finish-status="success" space="50px">
       <el-step v-for="item in logisticsList" :key="item.name" :title="item.name" :description="item.time"></el-step>
     </el-steps>
   </el-dialog>
 </template>
 
-<style></style>
+<style>@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
+}
+</style>
