@@ -60,22 +60,22 @@ function createEmptyEmployeeForm(departmentId: number): Employee {
   return { ...emptyEmployee, departmentId }
 }
 
-async function loadEmployeeList(
-  state: EmployeeState,
-  departmentId: number | null,
-  requestId: number,
-  currentRequestId: () => number,
-  disposed: Disposed,
+interface EmployeeLoadContext {
+  state: EmployeeState
+  departmentId: number | null
+  requestId: number
+  currentRequestId: () => number
+  disposed: Disposed
   t: Translate
-) {
+}
+
+async function loadEmployeeList({ state, departmentId, requestId, currentRequestId, disposed, t }: EmployeeLoadContext) {
   state.empLoading.value = true
   try {
     const response = departmentId ? await getEmployeesByDepartment(departmentId) : await getAllEmployees()
-    if (!disposed.value && requestId === currentRequestId() && departmentId === state.selectedDeptId.value) {
-      state.empList.value = response.data || []
-    }
+    if (isCurrentEmployeeRequest(state, departmentId, requestId, currentRequestId, disposed)) state.empList.value = response.data || []
   } catch (error: unknown) {
-    if (!disposed.value && requestId === currentRequestId() && departmentId === state.selectedDeptId.value) {
+    if (isCurrentEmployeeRequest(state, departmentId, requestId, currentRequestId, disposed)) {
       console.error('Failed to load employees:', error)
       ElMessage.error(t('hrm.loadEmployeesFailed'))
     }
@@ -84,11 +84,15 @@ async function loadEmployeeList(
   }
 }
 
+function isCurrentEmployeeRequest(state: EmployeeState, departmentId: number | null, requestId: number, currentRequestId: () => number, disposed: Disposed) {
+  return !disposed.value && requestId === currentRequestId() && departmentId === state.selectedDeptId.value
+}
+
 function useEmployeeLoaders(state: EmployeeState, disposed: Disposed, t: Translate) {
   let employeeRequestId = 0
   const loadEmployees = () => {
     const departmentId = state.selectedDeptId.value
-    return loadEmployeeList(state, departmentId, ++employeeRequestId, () => employeeRequestId, disposed, t)
+    return loadEmployeeList({ state, departmentId, requestId: ++employeeRequestId, currentRequestId: () => employeeRequestId, disposed, t })
   }
   return { loadEmployees }
 }
