@@ -198,41 +198,18 @@ public class Equipment {
 
     public void syncFromDigitalTwin(String dtStatus, LocalDateTime dtLastHeartbeat) {
         if (dtStatus != null) {
-            this.statusCode = mapDigitalTwinStatus(dtStatus);
-            this.status = mapToEquipmentStatus(dtStatus);
+            if (dtStatus.isBlank()) throw new IllegalArgumentException("Digital twin status is required");
+            EquipmentStatus mappedStatus;
+            try {
+                mappedStatus = EquipmentStatus.valueOf(dtStatus.trim().toUpperCase());
+            } catch (IllegalArgumentException error) {
+                throw new IllegalArgumentException("Unsupported digital twin equipment status: " + dtStatus, error);
+            }
+            this.statusCode = mappedStatus.name();
+            this.status = mappedStatus;
         }
-        if (dtLastHeartbeat != null) {
-            this.lastHeartbeat = dtLastHeartbeat;
-        }
+        if (dtLastHeartbeat != null) this.lastHeartbeat = dtLastHeartbeat;
         this.updatedAt = LocalDateTime.now();
-    }
-
-    private String mapDigitalTwinStatus(String dtStatus) {
-        if (dtStatus == null) return null;
-        return switch (dtStatus.toUpperCase()) {
-            case "ONLINE" -> EquipmentStatusCode.ONLINE;
-            case "OFFLINE" -> EquipmentStatusCode.OFFLINE;
-            case "RUNNING" -> EquipmentStatusCode.RUNNING;
-            case "IDLE" -> EquipmentStatusCode.IDLE;
-            case "WARNING" -> EquipmentStatusCode.WARNING;
-            case "ERROR" -> EquipmentStatusCode.ERROR;
-            case "MAINTENANCE" -> EquipmentStatusCode.MAINTENANCE;
-            default -> dtStatus.toUpperCase();
-        };
-    }
-
-    private EquipmentStatus mapToEquipmentStatus(String dtStatus) {
-        if (dtStatus == null) return null;
-        return switch (dtStatus.toUpperCase()) {
-            case "ONLINE" -> EquipmentStatus.ONLINE;
-            case "OFFLINE" -> EquipmentStatus.OFFLINE;
-            case "RUNNING" -> EquipmentStatus.RUNNING;
-            case "IDLE" -> EquipmentStatus.IDLE;
-            case "WARNING" -> EquipmentStatus.WARNING;
-            case "ERROR" -> EquipmentStatus.ERROR;
-            case "MAINTENANCE" -> EquipmentStatus.MAINTENANCE;
-            default -> null;
-        };
     }
 
     public void updateExtensionField(String fieldName, Object value) {
