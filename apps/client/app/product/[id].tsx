@@ -129,7 +129,7 @@ function confirmSkuSelection(args: SkuConfirmArgs) {
 function ProductBanner({ images, productName, t }: { images: string[]; productName: string; t: Translate }) {
   const { width } = useWindowDimensions();
   return (
-    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={[styles.bannerContainer, { height: width }]}>
+    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ height: width }}>
       {images.map((uri, index) => (
         <Image key={index} accessible accessibilityLabel={t("product.image_alt", { name: productName })} source={{ uri }} style={[styles.bannerImage, { width, height: width }]} />
       ))}
@@ -333,7 +333,6 @@ export default function ProductDetailScreen() {
 const styles = StyleSheet.create({
   container: { flex:1 },
   center: { justifyContent: 'center', alignItems: 'center' },
-  bannerContainer: {},
   bannerImage: { resizeMode: 'cover' },
   detailDesc: { backgroundColor: '#fff', marginTop: 15, paddingBottom: 20 },
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
