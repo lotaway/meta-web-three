@@ -1,10 +1,11 @@
 package com.metawebthree.common.cloud;
 
 import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
@@ -38,16 +39,14 @@ public class DefaultS3Service {
     }
 
     public Optional<byte[]> getObject(String bucketName, String key) {
-        try {
-            return Optional.of(s3Client.getObject(builder -> builder.bucket(bucketName).key(key)).readAllBytes());
-        } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
-                return Optional.empty();
-            } else {
-                throw e;
-            }
-        } catch (IOException e) {
-            throw new RuntimeException("Error while getting object from S3", e);
+        try (ResponseInputStream<GetObjectResponse> stream =
+                     s3Client.getObject(builder -> builder.bucket(bucketName).key(key))) {
+            return Optional.of(stream.readAllBytes());
+        } catch (S3Exception exception) {
+            if (exception.statusCode() == 404) return Optional.empty();
+            throw exception;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to read object from S3", exception);
         }
     }
 
@@ -68,8 +67,7 @@ public class DefaultS3Service {
                     .contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                     .acl(isPublic ? ObjectCannedACL.PUBLIC_READ : ObjectCannedACL.PRIVATE)
                     .build();
-            PutObjectResponse putObjectResponse = s3Client.putObject(putObjectRequest, requestBody);
-            putObjectResponse.bucketKeyEnabled();
+            s3Client.putObject(putObjectRequest, requestBody);
             String fileUrl = getFileUrl(bucketName, fileName);
             log.info("Excel file uploaded to S3: {}", fileUrl);
             return fileUrl;
@@ -84,9 +82,12 @@ public class DefaultS3Service {
     }
 
     public Optional<String> getFileUrlWithCheck(String bucketName, String fileName) {
-        if (getObject(bucketName, fileName).isPresent()) {
-            return Optional.of(String.format("https://%s.s3.amazonaws.com/%s", bucketName, fileName));
+        try {
+            s3Client.headObject(builder -> builder.bucket(bucketName).key(fileName));
+            return Optional.of(getFileUrl(bucketName, fileName));
+        } catch (S3Exception exception) {
+            if (exception.statusCode() == 404) return Optional.empty();
+            throw exception;
         }
-        return Optional.empty();
     }
 }
