@@ -16,11 +16,18 @@ export const useUserStore = defineStore(
     })
 
     const userLogin = async (loginParam: LoginParam) => {
-      const res = await adminLoginAPI(loginParam)
-      const tokenStr = res.data.tokenHead + res.data.token
-      userInfo.value.token = tokenStr
-      userInfo.value.username = loginParam.username
-      await getUserInfo()
+      try {
+        const res = await adminLoginAPI(loginParam)
+        userInfo.value.token = res.data.tokenHead + res.data.token
+        userInfo.value.username = loginParam.username
+        await getUserInfo()
+      } catch (error: unknown) {
+        userInfo.value.token = ''
+        userInfo.value.roles = []
+        userInfo.value.menus = []
+        userInfo.value.avatar = ''
+        throw error
+      }
     }
 
     const getUserInfo = async () => {
