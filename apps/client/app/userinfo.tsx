@@ -78,13 +78,7 @@ function useUserInfoState() {
 
 type UserInfoState = ReturnType<typeof useUserInfoState>;
 
-function useUserInfoController() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
-  const { isAuthenticated, userId } = useAuth();
-  const state = useUserInfoState();
+function useUserInfoLoader(isAuthenticated: boolean, userId: number | null, state: UserInfoState, t: Translate) {
   const requestIdRef = useRef(0)
   useEffect(() => {
     const requestId = ++requestIdRef.current
@@ -92,16 +86,21 @@ function useUserInfoController() {
     state.setNickname('')
     state.setEmail('')
     state.setAvatar('')
-    if (isAuthenticated && userId) {
-      void loadUserInfoData(userId, state, t, isCurrent)
-    } else {
-      state.setLoading(false)
-    }
-    return () => {
-      requestIdRef.current += 1
-    }
-  }, [isAuthenticated, userId, t, state.setLoading, state.setNickname, state.setEmail, state.setAvatar]);
-  return { t, router, colors, ...state, handleBack: () => router.back(), handleSave: () => saveUserInfo(state.nickname, router, state, t) };
+    if (isAuthenticated && userId) void loadUserInfoData(userId, state, t, isCurrent)
+    else state.setLoading(false)
+    return () => { requestIdRef.current += 1 }
+  }, [isAuthenticated, userId, t, state.setLoading, state.setNickname, state.setEmail, state.setAvatar])
+}
+
+function useUserInfoController() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const colorScheme = useColorScheme() ?? 'light'
+  const colors = Colors[colorScheme]
+  const { isAuthenticated, userId } = useAuth()
+  const state = useUserInfoState()
+  useUserInfoLoader(isAuthenticated, userId, state, t)
+  return { t, router, colors, ...state, handleBack: () => router.back(), handleSave: () => saveUserInfo(state.nickname, router, state, t) }
 }
 
 interface UserInfoViewProps extends UserInfoState {
