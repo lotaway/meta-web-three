@@ -111,7 +111,7 @@ function useBrandLoadAction(state: BrandListState, t: Translate) {
     if (state.loadingRef.current || state.loadingMoreRef.current || (!isRefresh && !state.hasMoreRef.current)) return
     const requestId = ++state.requestIdRef.current
     await loadBrandsData({ isRefresh, state, t, isCurrent: () => requestId === state.requestIdRef.current })
-  }, [state, t])
+  }, [state.setBrands, state.setHasMore, state.setLoading, state.setLoadingMore, state.pageNumRef, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.hasMoreRef, t])
 }
 
 function useBrandFocusRefresh(loadBrands: (isRefresh?: boolean) => Promise<void>, state: BrandListState) {
@@ -124,7 +124,7 @@ function useBrandFocusRefresh(loadBrands: (isRefresh?: boolean) => Promise<void>
       state.setLoading(false)
       state.setLoadingMore(false)
     }
-  }, [loadBrands, state]))
+  }, [loadBrands, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.setLoading, state.setLoadingMore]))
 }
 
 function useBrandListController() {
