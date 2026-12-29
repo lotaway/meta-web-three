@@ -187,6 +187,8 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             workOrderRepository.save(child);
         }
         parent.setProcessRouteId(routeId);
+        parent.setProcessRouteVersion(route.getVersion());
+        parent.setProcessStepCount(steps.size());
         parent.setSplitRuleId(splitRule.getId());
         parent.setSplitSequence(0);
         parent.setSplitType("BY_PROCESS");
@@ -238,6 +240,7 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
         LocalDateTime actualStart = null;
         LocalDateTime actualEnd = null;
         Set<Integer> processSteps = new HashSet<>();
+        Set<Integer> splitSequences = new HashSet<>();
         String processRouteId = null;
         Integer processRouteVersion = null;
         Integer processStepCount = null;
@@ -253,8 +256,9 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             }
             int childCompleted = child.getCompletedQuantity() == null ? 0 : child.getCompletedQuantity();
             if (processSplit) {
-                if (child.getProcessStepNo() == null || !processSteps.add(child.getProcessStepNo())) {
-                    throw new IllegalStateException("Process child work orders must have unique process step numbers");
+                if (child.getProcessStepNo() == null || !processSteps.add(child.getProcessStepNo())
+                        || child.getSplitSequence() == null || !splitSequences.add(child.getSplitSequence())) {
+                    throw new IllegalStateException("Process child work orders must have unique process and split sequence numbers");
                 }
                 if (child.getProcessCode() == null || child.getProcessCode().isBlank()) {
                     throw new IllegalStateException("Process child work order is missing its process code");
@@ -282,7 +286,11 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             }
         }
         if (processSplit && (processStepCount == null || children.size() != processStepCount
-                || processSteps.size() != processStepCount)) {
+                || processSteps.size() != processStepCount || splitSequences.size() != processStepCount
+                || splitSequences.stream().mapToInt(Integer::intValue).min().orElse(0) != 1
+                || splitSequences.stream().mapToInt(Integer::intValue).max().orElse(0) != processStepCount
+                || !Objects.equals(parent.getProcessRouteVersion(), processRouteVersion)
+                || !Objects.equals(parent.getProcessStepCount(), processStepCount))) {
             throw new IllegalStateException("Process child work orders do not cover the complete route snapshot");
         }
         if (completedQuantity > parent.getQuantity()) {
