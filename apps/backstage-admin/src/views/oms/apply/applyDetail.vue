@@ -287,7 +287,7 @@ const completeStatusUpdate = () => {
           <el-col class="form-border font-small" style="height:52px"  :xs="24" :sm="18" :span="18">
             ￥
             <el-input-number size="small" v-model="updateStatusParam.returnAmount" :disabled="orderReturnApply.status !== 0"
-              style="width:200px;margin-left: 10px"></el-input-number>
+              class="apply-field"></el-input-number>
           </el-col>
         </el-row>
         <div v-show="orderReturnApply.status !== 3">
@@ -295,7 +295,7 @@ const completeStatusUpdate = () => {
             <el-col class="form-border form-left-bg font-small" :xs="24" :sm="6" :md="6" :span="6" style="height:52px;line-height:32px">{{ t('returnApplyDetail.receivingPoint') }}
             </el-col>
             <el-col class="form-border font-small" style="height:52px"  :xs="24" :sm="18" :span="18">
-              <el-select size="small" style="width:200px" :disabled="orderReturnApply.status !== 0"
+              <el-select size="small" class="apply-field" :disabled="orderReturnApply.status !== 0"
                 v-model="updateStatusParam.companyAddressId"
                 :placeholder="t('returnApplyDetail.selectAddress')">
                 <el-option v-for="address in companyAddressList" :key="address.id" :value="address.id"
@@ -357,7 +357,7 @@ const completeStatusUpdate = () => {
             style="height:52px;line-height:32px">{{ t('returnApplyDetail.handleRemark') }}</el-col>
           <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">
             <el-input size="small" v-model="updateStatusParam.handleNote"
-              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.handleRemarkPlaceholder')"></el-input>
+              class="apply-field" :placeholder="t('returnApplyDetail.handleRemarkPlaceholder')"></el-input>
           </el-col>
         </el-row>
       </div>
@@ -367,7 +367,7 @@ const completeStatusUpdate = () => {
             style="height:52px;line-height:32px">{{ t('returnApplyDetail.receiveRemark') }}</el-col>
           <el-col class="form-border font-small" :xs="24" :sm="18" :md="18" :span="18">
             <el-input size="small" v-model="updateStatusParam.receiveNote"
-              style="width:200px;margin-left: 10px" :placeholder="t('returnApplyDetail.receiveRemarkPlaceholder')"></el-input>
+              class="apply-field" :placeholder="t('returnApplyDetail.receiveRemarkPlaceholder')"></el-input>
           </el-col>
         </el-row>
       </div>
@@ -394,6 +394,10 @@ const completeStatusUpdate = () => {
   margin: 20px auto;
 }
 
+.apply-field {
+  width: 200px;
+}
+
 .standard-margin {
   margin-top: 15px;
 }
@@ -412,5 +416,16 @@ const completeStatusUpdate = () => {
 
 .form-left-bg {
   background: #F2F6FC;
+}
+@media (max-width: 768px) {
+  .apply-field {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .form-left-bg {
+    height: auto !important;
+    line-height: 1.5 !important;
+  }
 }
 </style>
