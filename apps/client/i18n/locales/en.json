@@ -98,6 +98,9 @@
     "hot": "Hot Searches",
     "loading": "Searching...",
     "no_results": "No results found",
+    "failed": "Search failed. Please try again.",
+    "image_search_failed": "Image search failed. Please try again.",
+    "image_permission_denied": "Photo library permission is required for image search."
     "clear_history": "Clear History",
     "correction_prefix": "Did you mean: ",
     "correction_apply": "Search",
