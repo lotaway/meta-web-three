@@ -253,14 +253,14 @@ yarn setup:ios-sdks
 
 What the script does:
 1. Reads the locked version numbers and download URLs from `scripts/download-sdks.js`
-2. Downloads the SDK archives and caches them in `.ios-sdk-cache/` (avoids re-downloading)
+2. Downloads the WeChat OpenSDK archive and caches it in `.sdk-cache/` (avoids re-downloading)
 3. Verifies SHA256 (if configured)
-4. Extracts and places the `.xcframework` files into the corresponding `turbo-module/*/ios/` directories
+4. Extracts WeChat OpenSDK into `modules/wechat-pay-module/ios`; Alipay is installed separately through CocoaPods
 
-> ⚠️ **Note**: WeChat/Alipay do not provide official direct download links. Before first use, contact operations/admin to configure an internal CDN URL. You can override via environment variables:
+> **WeChat archive configuration**: The default WeChat OpenSDK URL can be overridden. Set its SHA256 to enable integrity verification:
 > ```bash
-> WECHAT_SDK_URL=https://your-cdn.com/WeChatOpenSDK.zip \
-> ALIPAY_SDK_URL=https://your-cdn.com/AlipaySDK.zip \
+> WECHAT_IOS_SDK_URL=https://your-cdn.com/WeChatOpenSDK.zip \
+> WECHAT_IOS_SHA256=your_archive_sha256 \
 >   yarn setup:ios-sdks
 > ```
 
@@ -275,8 +275,10 @@ cd ios && pod install && cd ..
 
 | Platform | Management | Reason |
 |------|----------|------|
-| Android | Automatic via Gradle | Official AARs are published on Maven Central |
-| iOS | Script-based download | WeChat/Alipay do not publish to CocoaPods/SPM, only provide downloads from their websites |
+| Android Alipay | Maven Central dependency | `alipaysdk-android` is linked by the module Gradle file |
+| Android WeChat | Pending | Native payment SDK and callback flow are not integrated |
+| iOS Alipay | CocoaPods dependency | `AlipaySDK-iOS` is declared by the module podspec |
+| iOS WeChat | Script-staged XCFramework | The archive is staged locally; payment request/callback code is pending |
 
 **Why aren't the SDKs committed to Git?**
 1. **Copyright restrictions**: closed-source SDK licenses usually prohibit redistribution
