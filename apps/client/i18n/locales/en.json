@@ -637,6 +637,7 @@
     "couponUseTypeCategory": "Selected categories",
     "couponUseTypeProduct": "Selected products",
     "couponAccessibilityLabel": "{{name}}, ¥{{amount}}, minimum spend ¥{{minPoint}}",
+    "selectedCouponAccessibilityLabel": "Selected coupon: {{name}}, ¥{{amount}}",
     "couponsLoading": "Loading coupons...",
     "noAvailableCoupons": "No available coupons"
   },
