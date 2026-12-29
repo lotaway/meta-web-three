@@ -656,6 +656,7 @@
 - 已修复（client/checkout coupon）：优惠券选择器标题、金额门槛、有效期、使用范围、加载/空状态及读屏标签全部接入中英文 i18n；消息列表空状态移除硬编码中文 fallback。 同步移除消息会话状态和页面标题中已有翻译键的硬编码 fallback。 优惠券弹窗最大高度改为视口高度的 80%，避免小屏被固定 560px 高度挤出视口。
 - 已修复（client/product detail）：删除商品详情中固定显示的评论数 86，避免在没有真实评论数数据时展示虚构统计。
 - 已修复（client/auth errors）：认证会话与 API 通用请求/未知错误 fallback 改用 i18n，补齐中英文文案，清除 authSession/errors.ts 中硬编码中文错误消息。
+- 已修复（client/orders）：订单列表与详情对未知状态不再返回空字符串，改为显示本地化的未知状态文案。
 - 已补齐（client/passkey demo i18n）：Passkey 演示页标题、流程步骤、禁用说明、支付示例和登录成功提示全部接入中英文翻译。
 - 已修复（client/refund history i18n）：退款历史各状态标签改用中英文翻译，不再固定显示中文。
 - 已补齐（client/register a11y）：注册提交按钮增加本地化可访问名称，并暴露 disabled/busy 状态；登录入口改为 link 语义并增加本地化可访问名称。
