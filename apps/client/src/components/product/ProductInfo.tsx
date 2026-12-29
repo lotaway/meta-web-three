@@ -49,7 +49,7 @@ function ProductInfoList({ themeColors, t, onOpenSKU }: {
   onOpenSKU: (type: 'cart' | 'buy') => void;
 }) {
   return (
-    <View style={styles.cList}>
+    <View style={[styles.cList, { backgroundColor: themeColors.card }]}>
       <ProductInfoRow title={t('home.product.buy_type')} content={t('home.product.select_specs')} showArrow colors={themeColors} onPress={() => onOpenSKU('cart')} />
       <ProductInfoRow title={t('home.product.params')} content={t('home.product.view')} showArrow colors={themeColors} />
       <ProductInfoRow
@@ -114,13 +114,12 @@ const styles = StyleSheet.create({
     marginTop: 20,
     paddingTop: 15,
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+
   },
   statsText: {
     fontSize: 12,
   },
   cList: {
-    backgroundColor: '#fff',
     marginTop: 15,
     paddingHorizontal: 20,
   },
