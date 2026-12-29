@@ -204,7 +204,7 @@ const handleDialogConfirm = async () => {
         </el-table-column>
       </el-table>
     </div>
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="40%">
+    <el-dialog class="responsive-dialog" :title="dialogTitle" v-model="dialogVisible" width="min(640px, calc(100vw - 32px))">
       <el-form :model="flashSession" ref="flashSessionForm" label-width="150px">
         <el-form-item  :label="t('promotion.sessionName')">
           <el-input v-model="flashSession.name" style="width: 250px"></el-input>
@@ -237,5 +237,28 @@ const handleDialogConfirm = async () => {
 <style scoped>
 .operate-container {
   margin-top: 0;
+}
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
 }
 </style>
