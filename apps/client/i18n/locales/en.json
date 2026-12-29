@@ -602,5 +602,10 @@
     "remove_failed": "Unable to remove cart items. Please try again.",
     "update_failed": "Unable to update the cart item. Please try again.",
     "product_default_name": "Product"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "message": "An unexpected error occurred. Please try again.",
+    "retry": "Try again"
   }
 }
