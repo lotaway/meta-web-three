@@ -193,6 +193,7 @@
 - 已清理（client/service worker）：`BuildSW.js` 引用不存在的 tsconfig 与 `public/sw.js`，且仓库没有 Service Worker 注册/引用；删除失效脚本及 `build:sw`/`debug:sw` 命令。
 - 已加固（client/sdk tooling）：SDK ZIP 解压由 shell 字符串执行改为 `execFileSync` 参数数组，避免路径中的 shell 元字符被解释；解压失败保留原始 cause，不再误报为系统缺少 unzip。未执行下载或安装。
 - 已加固（client/contract tooling）：TypeChain 生成不再拼接 shell 命令或依赖通配符展开；改用 `execFileSync` 参数数组，并显式枚举生成的 ABI JSON 文件，避免输出路径中的 shell 元字符造成命令注入或文件参数错误。未执行生成脚本或构建。
+- 已加固（client/sdk tooling）：SDK 下载 URL 及所有重定向现在都必须使用 HTTPS，移除 HTTP 下载路径，避免环境变量配置或重定向将 SDK 下载降级为明文传输。未执行下载或安装。
 - 已修复（client/scanner）：示例原先调用不存在的 ScannerModule 常量/方法及不支持的 View props；现改用实际声明的 `isScanning`、`onScanSuccess`、`onError` 契约，显示扫码结果/错误并提供开始/停止操作，移除控制台日志。Android 摄像头权限由只检查权限改为通过 Expo Permissions manager 发起真实运行时授权，正确从 Expo 返回的 Android Bundle 读取 `granted` 字段，并保持 `Promise<boolean>` 与 iOS 契约一致；扫码页面现在处理权限 Promise 拒绝并提供本地化反馈；扫码分析器改为每个 View 复用一个实例，并在 View 卸载时释放，避免每帧创建分析器；拆分相机初始化、Preview/ImageAnalysis 创建和条码解析，函数均控制在 20 行以内，停止扫描后忽略迟到的相机 Provider 回调，Android 相机初始化/条码失败时清理 executor 并恢复可重试状态；iOS 相机初始化拆分为权限、Session、Preview、MetadataOutput 方法，权限拒绝或初始化失败后恢复可重试状态，并忽略用户停止后的迟到权限回调。未执行示例构建或设备验证。
 - 已修复（client/admin code principles）：移除管理端权限 store 中 `testMode=true && username==='admin'` 的硬编码菜单权限绕过；route name 改为显式字符串校验，route metadata 缺失时安全初始化；删除路由类型说明性注释。性能 measure 现在允许 startTime=0。推荐商品点击统计失败保留诊断日志。用户管理的编辑/状态/删除/批量删除在成功后等待列表刷新；媒体页增加列表/统计请求代次与卸载保护，删除后等待两类刷新，删除前校验 ID，非法/不可用统计不再伪装成 0。推荐商品卡片宽度统一使用响应式计算。优惠券页表单验证、重复提交保护与 locale 响应式选项已补齐。未执行构建或测试。
 - 已重构（admin/production）：生产订单生命周期操作将确认、执行、刷新和错误反馈拆分为短函数，统一取消/关闭处理，避免单个操作函数超过 20 行。
