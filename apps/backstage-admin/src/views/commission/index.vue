@@ -55,12 +55,20 @@ const loadLedger = async () => {
 }
 
 const queryByUser = () => {
+  if (!Number.isSafeInteger(userId.value) || userId.value <= 0) {
+    ElMessage.warning(t('commissionMessages.invalidUserId'))
+    return
+  }
   ledgerQuery.value.userId = userId.value
   loadBalance()
   loadLedger()
 }
 
 const handleBind = async () => {
+  if (!Number.isSafeInteger(bindUserId.value) || bindUserId.value <= 0 || !Number.isSafeInteger(bindParentUserId.value) || bindParentUserId.value <= 0 || bindUserId.value === bindParentUserId.value) {
+    ElMessage.warning(t('commissionMessages.invalidRelation'))
+    return
+  }
   try {
     await bindCommissionRelationAPI({ userId: bindUserId.value, parentUserId: bindParentUserId.value })
     ElMessage.success(t('message.operationSuccess'))
@@ -71,6 +79,10 @@ const handleBind = async () => {
 }
 
 const handleCalc = async () => {
+  if (!Number.isSafeInteger(calcForm.value.orderId) || calcForm.value.orderId <= 0 || !Number.isSafeInteger(calcForm.value.userId) || calcForm.value.userId <= 0 || !Number.isFinite(calcForm.value.payAmount) || calcForm.value.payAmount < 0 || !calcForm.value.availableAt) {
+    ElMessage.warning(t('commissionMessages.invalidCalculation'))
+    return
+  }
   try {
     await calculateCommissionAPI(calcForm.value)
     ElMessage.success(t('message.operationSuccess'))
@@ -81,6 +93,10 @@ const handleCalc = async () => {
 }
 
 const handleSettle = async () => {
+  if (!executeBefore.value.trim()) {
+    ElMessage.warning(t('commissionMessages.executeBeforeRequired'))
+    return
+  }
   try {
     await settleCommissionAPI({ executeBefore: executeBefore.value })
     ElMessage.success(t('message.operationSuccess'))
@@ -93,7 +109,7 @@ const handleSettle = async () => {
 const handleCancel = async (row: CommissionRecord) => {
   try {
     await ElMessageBox.confirm(t('commissionMessages.cancelConfirm', { orderId: row.orderId }), t('common.confirm'), {
-      confirmButtonText: 'Confirm', cancelButtonText: 'Cancel', type: 'warning',
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning',
     })
     await cancelCommissionAPI({ orderId: row.orderId })
     ElMessage.success(t('message.operationSuccess'))
@@ -109,13 +125,22 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
   }
   return map[status || ''] || 'info'
 }
+
+const getStatusLabel = (status: string) => {
+  const labels: Record<string, string> = {
+    PENDING: t('commissionMessages.statusPending'),
+    SETTLED: t('commissionMessages.statusSettled'),
+    CANCELLED: t('commissionMessages.statusCancelled'),
+  }
+  return labels[status] || status
+}
 </script>
 
 <template>
   <div class="commission-container">
     <el-card class="query-card">
       <el-form :inline="true">
-        <el-form-item label="User ID">
+        <el-form-item :label="t('commissionMessages.userId')">
           <el-input-number v-model="userId" :min="1" style="width: 160px" />
         </el-form-item>
         <el-form-item>
@@ -128,19 +153,19 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ balance?.totalAmount?.toFixed(2) || '-' }}</div>
-          <div class="stat-label">Total Commission</div>
+          <div class="stat-label">{{ t('commissionMessages.totalCommission') }}</div>
         </el-card>
       </el-col>
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ balance?.availableAmount?.toFixed(2) || '-' }}</div>
-          <div class="stat-label">Available</div>
+          <div class="stat-label">{{ t('commissionMessages.available') }}</div>
         </el-card>
       </el-col>
       <el-col :xs="24" :sm="12" :md="6">
         <el-card shadow="hover">
           <div class="stat-value">{{ balance?.frozenAmount?.toFixed(2) || '-' }}</div>
-          <div class="stat-label">Frozen</div>
+          <div class="stat-label">{{ t('commissionMessages.frozen') }}</div>
         </el-card>
       </el-col>
       <el-col :xs="24" :sm="12" :md="6">
@@ -150,29 +175,29 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
             <el-button size="small" @click="calcDialog = true">Calc</el-button>
             <el-button size="small" @click="settleDialog = true">Settle</el-button>
           </div>
-          <div class="stat-label">Actions</div>
+          <div class="stat-label">{{ t('commissionMessages.actions') }}</div>
         </el-card>
       </el-col>
     </el-row>
 
     <el-card class="table-card">
       <el-table :data="ledger" border stripe>
-        <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="orderId" label="Order ID" width="90" />
-        <el-table-column prop="userId" label="User ID" width="80" />
-        <el-table-column prop="parentUserId" label="Parent User" width="100" />
-        <el-table-column prop="amount" label="Amount" width="100">
+        <el-table-column prop="id" :label="t('common.id')" width="70" />
+        <el-table-column prop="orderId" :label="t('commissionMessages.orderId')" width="90" />
+        <el-table-column prop="userId" :label="t('commissionMessages.userId')" width="80" />
+        <el-table-column prop="parentUserId" :label="t('commissionMessages.parentUser')" width="100" />
+        <el-table-column prop="amount" :label="t('commissionMessages.amount')" width="100">
           <template #default="{ row }">¥{{ row.amount?.toFixed(2) }}</template>
         </el-table-column>
-        <el-table-column prop="commissionLevel" label="Level" width="80" />
-        <el-table-column prop="type" label="Type" width="100" />
-        <el-table-column prop="status" label="Status" width="100">
-          <template #default="{ row }"><el-tag :type="statusTag(row.status)">{{ row.status }}</el-tag></template>
+        <el-table-column prop="commissionLevel" :label="t('commissionMessages.level')" width="80" />
+        <el-table-column prop="type" :label="t('commissionMessages.type')" width="100" />
+        <el-table-column prop="status" :label="t('commissionMessages.status')" width="100">
+          <template #default="{ row }"><el-tag :type="statusTag(row.status)">{{ getStatusLabel(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="createTime" label="Created" width="170">
+        <el-table-column prop="createTime" :label="t('common.createdAt')" width="170">
           <template #default="{ row }">{{ row.createTime || '-' }}</template>
         </el-table-column>
-        <el-table-column label="Actions" width="120" fixed="right">
+        <el-table-column :label="t('common.actions')" width="120" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 'PENDING'" link type="danger" size="small" @click="handleCancel(row as CommissionRecord)">Cancel</el-button>
           </template>
@@ -180,10 +205,10 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
       </el-table>
     </el-card>
 
-    <el-dialog v-model="bindDialog" title="Bind Relation" width="min(400px, calc(100vw - 32px))">
+    <el-dialog v-model="bindDialog" :title="t('commissionMessages.bindRelation')" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="130px">
         <el-form-item label="User ID"><el-input-number v-model="bindUserId" :min="1" style="width: 100%" /></el-form-item>
-        <el-form-item label="Parent User ID"><el-input-number v-model="bindParentUserId" :min="1" style="width: 100%" /></el-form-item>
+        <el-form-item :label="t('commissionMessages.parentUserId')"><el-input-number v-model="bindParentUserId" :min="1" style="width: 100%" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="bindDialog = false">Cancel</el-button>
@@ -191,12 +216,12 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
       </template>
     </el-dialog>
 
-    <el-dialog v-model="calcDialog" title="Calculate Commission" width="450px">
+    <el-dialog v-model="calcDialog" :title="t('commissionMessages.calculateCommission')" width="min(450px, calc(100vw - 32px))">
       <el-form label-width="130px">
-        <el-form-item label="Order ID"><el-input-number v-model="calcForm.orderId" :min="1" style="width: 100%" /></el-form-item>
+        <el-form-item :label="t('commissionMessages.orderId')"><el-input-number v-model="calcForm.orderId" :min="1" style="width: 100%" /></el-form-item>
         <el-form-item label="User ID"><el-input-number v-model="calcForm.userId" :min="1" style="width: 100%" /></el-form-item>
-        <el-form-item label="Pay Amount"><el-input-number v-model="calcForm.payAmount" :min="0" :precision="2" style="width: 100%" /></el-form-item>
-        <el-form-item label="Available At"><el-input v-model="calcForm.availableAt" placeholder="YYYY-MM-DD HH:mm" /></el-form-item>
+        <el-form-item :label="t('commissionMessages.payAmount')"><el-input-number v-model="calcForm.payAmount" :min="0" :precision="2" style="width: 100%" /></el-form-item>
+        <el-form-item :label="t('commissionMessages.availableAt')"><el-date-picker v-model="calcForm.availableAt" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" :placeholder="t('commissionMessages.selectDateTime')" style="width: 100%" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="calcDialog = false">Cancel</el-button>
@@ -204,10 +229,10 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
       </template>
     </el-dialog>
 
-    <el-dialog v-model="settleDialog" title="Settle Commissions" width="min(400px, calc(100vw - 32px))">
+    <el-dialog v-model="settleDialog" :title="t('commissionMessages.settleCommissions')" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="130px">
-        <el-form-item label="Execute Before">
-          <el-input v-model="executeBefore" placeholder="YYYY-MM-DD HH:mm" />
+        <el-form-item :label="t('commissionMessages.executeBefore')">
+          <el-date-picker v-model="executeBefore" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" :placeholder="t('commissionMessages.selectDateTime')" style="width: 100%" />
         </el-form-item>
       </el-form>
       <template #footer>
