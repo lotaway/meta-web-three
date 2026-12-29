@@ -256,17 +256,17 @@ const {
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog :title="t('oms.order.detail.dialogModifyReceiver')" v-model="receiverDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogModifyReceiver')" v-model="receiverDialogVisible" width="min(600px, calc(100vw - 32px))">
       <el-form :model="receiverInfo" ref="receiverInfoForm" label-width="150px">
         <el-form-item :label="t('oms.order.detail.labelReceiverName')">
-          <el-input v-model="receiverInfo.receiverName" style="width: 200px"></el-input>
+          <el-input v-model="receiverInfo.receiverName" class="receiver-input"></el-input>
         </el-form-item>
         <el-form-item :label="t('oms.order.detail.labelReceiverPhone')">
-          <el-input v-model="receiverInfo.receiverPhone" style="width: 200px">
+          <el-input v-model="receiverInfo.receiverPhone" class="receiver-input">
           </el-input>
         </el-form-item>
         <el-form-item :label="t('oms.order.detail.labelReceiverPostCode')">
-          <el-input v-model="receiverInfo.receiverPostCode" style="width: 200px">
+          <el-input v-model="receiverInfo.receiverPostCode" class="receiver-input">
           </el-input>
         </el-form-item>
         <el-form-item :label="t('oms.order.detail.labelReceiverRegion')">
@@ -285,7 +285,7 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog :title="t('oms.order.detail.dialogModifyMoney')" v-model="moneyDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogModifyMoney')" v-model="moneyDialogVisible" width="min(600px, calc(100vw - 32px))">
       <div class="table-layout">
         <el-row>
           <el-col :xs="12" :sm="6" :span="6" class="table-cell-title">{{ t('oms.order.detail.productTotal') }}</el-col>
@@ -330,7 +330,7 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog :title="t('oms.order.detail.dialogCloseOrder')" v-model="closeDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogCloseOrder')" v-model="closeDialogVisible" width="min(600px, calc(100vw - 32px))">
       <el-form :model="closeInfo" label-width="150px">
         <el-form-item :label="t('oms.order.detail.labelOperationNote')">
           <el-input v-model="closeInfo.note" type="textarea" :rows="3">
@@ -344,7 +344,7 @@ const {
         </span>
       </template>
     </el-dialog>
-    <el-dialog :title="t('oms.order.detail.dialogMarkOrder')" v-model="markOrderDialogVisible" width="40%">
+    <el-dialog :title="t('oms.order.detail.dialogMarkOrder')" v-model="markOrderDialogVisible" width="min(600px, calc(100vw - 32px))">
       <el-form :model="markInfo" label-width="150px">
         <el-form-item :label="t('oms.order.detail.labelOperationNote')">
           <el-input v-model="markInfo.note" type="textarea" :rows="3">
@@ -364,21 +364,37 @@ const {
 
 <style scoped>
 .detail-container {
-  width: 80%;
-  padding: 20px 20px 20px 20px;
+  width: 100%;
+  max-width: 1440px;
+  box-sizing: border-box;
+  padding: 20px;
   margin: 20px auto;
+}
+
+.receiver-input {
+  width: 200px;
 }
 
 .operate-container {
   background: #F2F6FC;
-  height: 80px;
+  min-height: 80px;
+  height: auto;
   margin: -20px -20px 0;
-  line-height: 80px;
+  line-height: normal;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .operate-button-container {
-  float: right;
-  margin-right: 20px
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+  margin-right: 0;
+  float: none;
 }
 
 .table-layout {
@@ -388,15 +404,16 @@ const {
 }
 
 .table-cell {
-  height: 60px;
-  line-height: 40px;
+  min-height: 60px;
+  height: auto;
+  line-height: 1.5;
   border-right: 1px solid #DCDFE6;
   border-bottom: 1px solid #DCDFE6;
   padding: 10px;
   font-size: 14px;
   color: #606266;
   text-align: center;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .table-cell-title {
@@ -407,5 +424,45 @@ const {
   text-align: center;
   font-size: 14px;
   color: #303133;
+}
+@media (max-width: 768px) {
+  .detail-container {
+    padding: 12px;
+    margin: 0;
+  }
+
+  .receiver-input {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .operate-container {
+    margin: -12px -12px 0;
+    align-items: flex-start;
+  }
+
+  .operate-button-container {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .operate-button-container :deep(.el-button) {
+    margin-left: 0;
+  }
+
+  .detail-container :deep(.el-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .detail-container :deep(.el-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  .detail-container :deep(.el-dialog .el-form-item__content) {
+    margin-left: 0 !important;
+  }
 }
 </style>
