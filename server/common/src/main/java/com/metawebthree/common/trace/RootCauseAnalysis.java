@@ -3,19 +3,15 @@ package com.metawebthree.common.trace;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Root cause analysis result for performance bottlenecks
- * Identifies the likely root cause from a chain of slow spans
- */
 public class RootCauseAnalysis {
     private String traceId;
     private boolean rootCauseFound;
     private String rootCauseService;
     private String rootCauseMethod;
-    private String rootCauseType; // SLOW, ERROR, TIMEOUT, HIGH_ERROR_RATE
+    private String rootCauseType;
     private String rootCauseDetail;
     private long rootCauseDurationMs;
-    private double impactPercentage; // how much this root cause contributes to total latency
+    private double impactPercentage;
     private List<String> affectedDownstreamServices = new ArrayList<>();
     private List<String> diagnosisSteps = new ArrayList<>();
     private List<TraceRecord> suspectSpans = new ArrayList<>();
