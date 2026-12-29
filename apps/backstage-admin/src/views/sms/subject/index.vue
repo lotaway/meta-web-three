@@ -25,25 +25,29 @@ const listLoading = ref(false)
 let disposed = false
 let listRequestId = 0
 let dialogRequestId = 0
+const isCurrentListRequest = (requestId: number) => !disposed && requestId === listRequestId
+const applySubjectList = (data: Awaited<ReturnType<typeof getHomeRecommendSubjectListAPI>>['data']) => {
+  list.value = data.list ?? []
+  total.value = data.total ?? 0
+  multipleSelection.value = []
+}
+const reportSubjectListFailure = (error: unknown) => {
+  console.error('Failed to load home recommended subjects:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
   const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const res = await getHomeRecommendSubjectListAPI(params)
-    if (!disposed && requestId === listRequestId) {
-      list.value = res.data.list
-      total.value = res.data.total
-      multipleSelection.value = []
-    }
+    const response = await getHomeRecommendSubjectListAPI(params)
+    if (isCurrentListRequest(requestId)) applySubjectList(response.data)
   } catch (error: unknown) {
-    if (!disposed && requestId === listRequestId) {
-      console.error('Failed to load home recommended subjects:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    if (isCurrentListRequest(requestId)) reportSubjectListFailure(error)
   } finally {
-    if (!disposed && requestId === listRequestId) listLoading.value = false
+    if (isCurrentListRequest(requestId)) listLoading.value = false
   }
 }
 
@@ -166,6 +170,12 @@ const handleDialogSelectionChange = (val: CmsSubject[]) => {
   dialogData.value.multipleSelection = val
 }
 
+const confirmDialogAction = (message: string) => ElMessageBox.confirm(message, t('dialog.title'), {
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
+  type: 'warning'
+})
+
 const buildSubjectPayload = () => dialogData.value.multipleSelection.flatMap(item =>
   typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 && typeof item.title === 'string' && item.title.trim()
     ? [{ subjectId: item.id, subjectName: item.title }]
@@ -174,26 +184,19 @@ const buildSubjectPayload = () => dialogData.value.multipleSelection.flatMap(ite
 
 const handleSelectDialogConfirm = async () => {
   const payload = buildSubjectPayload()
-  if (!payload.length) {
-    ElMessage.warning({ message: t('promotion.selectRecord'), duration: 1000 })
-    return
-  }
+  if (!payload.length) return ElMessage.warning({ message: t('promotion.selectRecord'), duration: 1000 })
   try {
-    await ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmDialogAction(t('dialog.confirmAdd'))
     await homeRecommendSubjectCreateAPI(payload)
+    if (disposed) return
     selectDialogVisible.value = false
     dialogData.value.multipleSelection = []
     await getList()
     ElMessage.success({ type: 'success', message: t('promotion.addSuccess') })
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to add recommended subjects:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    if (disposed || error === 'cancel' || error === 'close') return
+    console.error('Failed to add recommended subjects:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -423,25 +426,25 @@ const formatRecommendStatus = (status: number) => {
 </template>
 
 <style>@media (max-width: 768px) {
-  .responsive-dialog .el-form-item) {
+  .responsive-dialog .el-form-item {
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
 
-  .responsive-dialog .el-form-item__label) {
+  .responsive-dialog .el-form-item__label {
     width: 100% !important;
     text-align: left;
   }
 
-  .responsive-dialog .el-form-item__content) {
+  .responsive-dialog .el-form-item__content {
     width: 100%;
     margin-left: 0 !important;
   }
 
-  .responsive-dialog .el-input),
-  .responsive-dialog .el-select),
-  .responsive-dialog .el-input-number) {
+  .responsive-dialog .el-input,
+  .responsive-dialog .el-select,
+  .responsive-dialog .el-input-number {
     max-width: 100%;
   }
 }
