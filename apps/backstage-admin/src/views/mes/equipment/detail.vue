@@ -149,27 +149,27 @@ const runEquipmentAction = async (
   }
 }
 
+const promptEquipmentTaskNumber = async () => {
+  const result = await ElMessageBox.prompt(t('mes.equipment.detail.enterTaskNo'), t('mes.equipment.detail.startTaskTitle'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    inputPattern: /.+/,
+    inputErrorMessage: t('mes.equipment.detail.enterTaskNo')
+  })
+  return result.value
+}
+
 const handleStartTask = async () => {
   const id = getEquipmentId()
   if (!id) return
   try {
-    const taskNo = await ElMessageBox.prompt(t('mes.equipment.detail.enterTaskNo'), t('mes.equipment.detail.startTaskTitle'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      inputPattern: /.+/,
-      inputErrorMessage: t('mes.equipment.detail.enterTaskNo')
-    })
-    if (!taskNo.value) return
-    await runEquipmentAction(
-      equipmentId => startTaskAPI(equipmentId, taskNo.value),
-      t('mes.equipment.detail.taskStarted'),
-      t('mes.equipment.detail.taskStartFailed')
-    )
+    const taskNo = await promptEquipmentTaskNumber()
+    if (!taskNo) return
+    await runEquipmentAction(equipmentId => startTaskAPI(equipmentId, taskNo), t('mes.equipment.detail.taskStarted'), t('mes.equipment.detail.taskStartFailed'))
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to start equipment task:', error)
-      ElMessage.error(t('mes.equipment.detail.taskStartFailed'))
-    }
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to start equipment task:', error)
+    ElMessage.error(t('mes.equipment.detail.taskStartFailed'))
   }
 }
 
