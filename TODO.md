@@ -657,6 +657,8 @@
 - 已修复（client/profile）：个人中心头部此前接收但未渲染头像，现显示用户头像并为昵称设置标题语义；订单区标题增加 header 语义，移除 ProfileHeader 未使用的颜色依赖。
 - 已修复（client/profile a11y）：ProfileMenuCell 对缺少 onPress 的菜单项改为普通 View 并隐藏箭头，不再渲染禁用 TouchableOpacity，避免视觉和读屏误报可操作按钮。
 - 已修复（client/dark theme surfaces）：首页分类/品牌/秒杀/商品区、分类导航栏、购物车商品卡、闪购结算摘要及个人中心卡片统一使用主题 surface 色，移除固定白底。
+- 已补齐（client/dark theme surfaces）：分类二级网格、购物车悬浮结算栏与数量步进器、搜索结果商品卡、商品详情信息列表、订单评价按钮统一使用当前主题 surface/border/text 色，移除固定白底/浅灰控件背景；不改变业务交互。未执行构建或测试。
+
 - 已修复（client/brand list）：品牌列表请求失败不再吞异常并伪装成空列表，增加本地化错误反馈；请求增加焦点离开失效保护，避免迟到响应覆盖页面；修复加载期间触发分页使首屏请求失效的问题；品牌列表标题、空状态和商品数读屏标签接入中英文 i18n。
 - 已修复（client/address list）：地址卡片原本以可点击容器包裹编辑/删除/设为默认等子按钮，形成嵌套触控目标；现改为普通容器，编辑行为由独立按钮承载，并为操作按钮和新增地址入口补充明确的无障碍名称。
 - 已补齐（client/brand detail/refund）：品牌详情商品卡片补充包含商品名和价格的中英文读屏标签；退款历史图标按钮补充本地化 accessibilityLabel。
