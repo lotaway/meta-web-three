@@ -1,8 +1,5 @@
 package com.metawebthree.common.log;
 
-/**
- * Log entry data structure
- */
 public class LogEntry {
     private String key;
     private long timestamp;
