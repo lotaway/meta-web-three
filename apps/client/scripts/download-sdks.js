@@ -14,7 +14,7 @@ const SDK_CONFIG = {
             version: '2.0.5',
             url: process.env.WECHAT_IOS_SDK_URL || 'https://dldir1.qq.com/WechatWebDev/opensdk/OpenSDK2.0.5.zip',
             sha256: process.env.WECHAT_IOS_SHA256 || '',
-            targetDir: path.join(__dirname, '../turbo-module/wechat-pay/ios'),
+            targetDir: path.join(__dirname, '../modules/wechat-pay-module/ios'),
             frameworkName: 'WeChatOpenSDK.xcframework',
             downloadType: 'direct',
         },
@@ -23,7 +23,7 @@ const SDK_CONFIG = {
             version: '15.8.40',
             url: process.env.ALIPAY_IOS_SDK_URL || 'https://mdn.alipayobjects.com/portal_mdssth/afts/file/A*uSEbRIcKuJMAAAAAgcAAAAgAAQAAAQ/AlipaySDK-standard-15.8.40.1.zip',
             sha256: process.env.ALIPAY_IOS_SHA256 || '',
-            targetDir: path.join(__dirname, '../turbo-module/alipay/ios'),
+            targetDir: path.join(__dirname, '../modules/alipay-module/ios'),
             frameworkName: 'AlipaySDK.xcframework',
             downloadType: 'direct',
             cocoapodName: 'AlipaySDK-iOS',
@@ -37,18 +37,18 @@ const SDK_CONFIG = {
             sha256: process.env.WECHAT_ANDROID_SHA256 || '',
             targetDir: path.join(__dirname, '../modules/wechat-pay-module/android/libs'),
             fileName: 'libwechat-sdk-core.aar',
-            downloadType: 'manual',
+            downloadType: 'maven',
             mavenDependency: 'com.tencent.mm.opensdk:wechat-sdk-android:6.8.0',
         },
         alipay: {
             name: 'Alipay SDK',
-            version: '15.8.40',
+            version: '15.8.43',
             url: process.env.ALIPAY_ANDROID_SDK_URL || '',
             sha256: process.env.ALIPAY_ANDROID_SHA256 || '',
             targetDir: path.join(__dirname, '../modules/alipay-module/android/libs'),
-            fileName: 'alipaysdk-15.8.40.aar',
+            fileName: 'alipaysdk-android-15.8.43.aar',
             downloadType: 'maven',
-            mavenDependency: 'com.alipay.sdk:alipaysdk:15.8.40',
+            mavenDependency: 'com.alipay.sdk:alipaysdk-android:15.8.43',
         },
     },
 }
@@ -161,7 +161,7 @@ async function downloadIOSSDK(key, config) {
         case 'manual':
             console.log(`  ⚠️  No download URL configured for ${config.name}`)
             console.log(`  💡 Please download manually, see README.md for instructions:`)
-            console.log(`     https://github.com/your-org/meta-web-three/blob/main/client/README.md`)
+            console.log(`     https://github.com/lotaway/meta-web-three/blob/master/apps/client/README.md`)
             console.log(`     Then place ${config.frameworkName} to: ${config.targetDir}`)
             break
     }
