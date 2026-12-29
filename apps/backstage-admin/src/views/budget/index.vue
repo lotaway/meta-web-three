@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -14,8 +14,10 @@ import { Search, Plus, Edit, Delete, Check, Close, Lock } from '@element-plus/ic
 import type { Budget } from '@/apis/budget'
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
 import { t } from '@/locales'
+import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
+const userStore = useUserStore()
 
 const listQuery = reactive({
   pageNum: 1,
@@ -34,32 +36,35 @@ onBeforeUnmount(() => {
   listRequestId += 1
 })
 
-const statusOptions = [
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Pending Approval', value: 'PENDING_APPROVAL' },
-  { label: 'Approved', value: 'APPROVED' },
-  { label: 'Rejected', value: 'REJECTED' },
-  { label: 'Closed', value: 'CLOSED' }
-]
+const currentYear = new Date().getFullYear()
+const statusOptions = computed(() => [
+  { label: t('budgetMessages.statusDraft'), value: 'DRAFT' },
+  { label: t('budgetMessages.statusPendingApproval'), value: 'PENDING_APPROVAL' },
+  { label: t('budgetMessages.statusApproved'), value: 'APPROVED' },
+  { label: t('budgetMessages.statusRejected'), value: 'REJECTED' },
+  { label: t('budgetMessages.statusClosed'), value: 'CLOSED' }
+])
 
-const periodOptions = [
-  { label: 'FY2025', value: 'FY2025' },
-  { label: 'FY2026', value: 'FY2026' },
-  { label: 'FY2027', value: 'FY2027' },
-  { label: 'Q1 2025', value: 'Q1_2025' },
-  { label: 'Q2 2025', value: 'Q2_2025' },
-  { label: 'Q3 2025', value: 'Q3_2025' },
-  { label: 'Q4 2025', value: 'Q4_2025' },
-  { label: 'Q1 2026', value: 'Q1_2026' },
-  { label: 'Q2 2026', value: 'Q2_2026' }
-]
+const periodOptions = computed(() => {
+  const years = [currentYear - 1, currentYear, currentYear + 1]
+  return [
+    ...years.map(year => ({
+      label: t('budgetMessages.fiscalYear', { year }),
+      value: `FY${year}`
+    })),
+    ...years.flatMap(year => [1, 2, 3, 4].map(quarter => ({
+      label: t('budgetMessages.quarter', { year, quarter }),
+      value: `Q${quarter}_${year}`
+    })))
+  ]
+})
 
-const typeOptions = [
-  { label: 'Annual', value: 'ANNUAL' },
-  { label: 'Quarterly', value: 'QUARTERLY' },
-  { label: 'Monthly', value: 'MONTHLY' },
-  { label: 'Project', value: 'PROJECT' }
-]
+const typeOptions = computed(() => [
+  { label: t('budgetMessages.typeAnnual'), value: 'ANNUAL' },
+  { label: t('budgetMessages.typeQuarterly'), value: 'QUARTERLY' },
+  { label: t('budgetMessages.typeMonthly'), value: 'MONTHLY' },
+  { label: t('budgetMessages.typeProject'), value: 'PROJECT' }
+])
 
 const getList = async () => {
   if (disposed) return
@@ -68,12 +73,20 @@ const getList = async () => {
   try {
     const params: { departmentId?: number; status?: string; period?: string } = {}
     if (listQuery.departmentId) params.departmentId = listQuery.departmentId
-    if (listQuery.status) params.status = listQuery.status
-    if (listQuery.period) params.period = listQuery.period
+    else if (listQuery.status) params.status = listQuery.status
+    else if (listQuery.period) params.period = listQuery.period
     const response = await listBudgetsAPI(params)
     if (disposed || requestId !== listRequestId) return
-    list.value = response.data || []
-    total.value = response.data?.length || 0
+    let budgets = response.data || []
+    if (listQuery.departmentId && listQuery.status) {
+      budgets = budgets.filter(budget => budget.status === listQuery.status)
+    }
+    if (listQuery.departmentId && listQuery.period || listQuery.status && listQuery.period) {
+      budgets = budgets.filter(budget => budget.period === listQuery.period)
+    }
+    total.value = budgets.length
+    const start = (listQuery.pageNum - 1) * listQuery.pageSize
+    list.value = budgets.slice(start, start + listQuery.pageSize)
   } catch (error: unknown) {
     if (disposed || requestId !== listRequestId) return
     console.error('Failed to load budget list:', error)
@@ -85,7 +98,7 @@ const getList = async () => {
 
 const handleSearch = () => {
   listQuery.pageNum = 1
-  getList()
+  void getList()
 }
 
 const handleReset = () => {
@@ -143,7 +156,7 @@ const handleSubmit = async (row: Budget) => {
   try {
     await submitBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
-    getList()
+    await getList()
   } catch (error: unknown) {
     ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
@@ -155,9 +168,14 @@ const handleApprove = async (row: Budget) => {
     return
   }
   try {
-    await approveBudgetAPI(row.id, 1, 'Admin')
+    const approverId = userStore.userInfo.id
+    if (!approverId || !Number.isSafeInteger(approverId) || approverId <= 0) {
+      ElMessage.warning(t('messages.operationFailed'))
+      return
+    }
+    await approveBudgetAPI(row.id, approverId, userStore.userInfo.username)
     ElMessage.success(t('messages.operationSuccess'))
-    getList()
+    await getList()
   } catch (error: unknown) {
     ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
@@ -171,7 +189,7 @@ const handleReject = async (row: Budget) => {
   try {
     await rejectBudgetAPI(row.id)
     ElMessage.success(t('messages.operationSuccess'))
-    getList()
+    await getList()
   } catch (error: unknown) {
     ElMessage.error(error instanceof Error ? error.message : t('messages.operationFailed'))
   }
@@ -202,9 +220,9 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
   return map[status] || 'info'
 }
 
-const formatAmount = (amount: number | undefined) => {
+const formatAmount = (amount: number | undefined, currency = 'CNY') => {
   if (amount === undefined || amount === null) return '-'
-  return new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' }).format(amount)
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'CNY' }).format(amount)
 }
 
 const formatDate = (date: string | null | undefined) => {
@@ -213,17 +231,18 @@ const formatDate = (date: string | null | undefined) => {
 }
 
 const handleSizeChange = (val: number) => {
+  listQuery.pageNum = 1
   listQuery.pageSize = val
-  getList()
+  void getList()
 }
 
 const handleCurrentChange = (val: number) => {
   listQuery.pageNum = val
-  getList()
+  void getList()
 }
 
 onMounted(() => {
-  getList()
+  void getList()
 })
 </script>
 
@@ -265,12 +284,12 @@ onMounted(() => {
         <el-table-column prop="departmentName" :label="t('fields.department')" width="120" />
         <el-table-column prop="totalAmount" :label="t('fields.totalAmount')" width="140">
           <template #default="{ row }">
-            {{ formatAmount(row.totalAmount) }}
+            {{ formatAmount(row.totalAmount, row.currency) }}
           </template>
         </el-table-column>
         <el-table-column prop="usedAmount" :label="t('fields.usedAmount')" width="140">
           <template #default="{ row }">
-            {{ formatAmount(row.usedAmount) }}
+            {{ formatAmount(row.usedAmount, row.currency) }}
           </template>
         </el-table-column>
         <el-table-column prop="status" :label="t('fields.status')" width="120">
