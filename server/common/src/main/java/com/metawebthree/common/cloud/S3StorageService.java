@@ -10,10 +10,6 @@ import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-/**
- * S3 兼容对象存储服务
- * 封装 DefaultS3Service 实现 StorageService 接口
- */
 @Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "s3")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
@@ -32,19 +28,18 @@ public class S3StorageService implements StorageService {
     @Override
     public String uploadFile(MultipartFile file, String fileName) {
         try {
-            // 使用日期作为前缀
             SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
             String datePath = sdf.format(new Date());
             String key = datePath + "/" + System.currentTimeMillis() + "_" + fileName;
-            
+
             s3Service.putObject(s3Config.getName(), key, file.getBytes());
-            
-            log.info("文件上传成功: {}", key);
-            
+
+            log.info("File uploaded successfully: {}", key);
+
             return getFileUrl(key);
         } catch (IOException e) {
-            log.error("文件上传失败: {}", e.getMessage(), e);
-            throw new RuntimeException("文件上传失败: " + e.getMessage(), e);
+            log.error("Failed to upload file to S3: {}", e.getMessage(), e);
+            throw new RuntimeException("Failed to upload file to S3: " + e.getMessage(), e);
         }
     }
 
