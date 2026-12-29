@@ -119,27 +119,25 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
+const validateProcurementForm = () => {
+  const form = formData.value
+  if (!form.supplierCode.trim()) return ElMessage.warning(t('procurementMessages.supplierCodeRequired')), false
+  if (!Number.isSafeInteger(form.warehouseId) || !form.warehouseId || form.warehouseId <= 0) return ElMessage.warning(t('procurementMessages.validWarehouseId')), false
+  if (!form.purchaseType || !Number.isFinite(form.totalAmount) || form.totalAmount <= 0) return ElMessage.warning(t('procurementMessages.validAmountAndType')), false
+  return true
+}
+
+const buildProcurementOrder = () => ({
+  ...formData.value,
+  supplierCode: formData.value.supplierCode.trim(),
+  orderNo: formData.value.orderNo.trim()
+})
+
 const handleSubmit = async () => {
-  if (dialogLoading.value) return
-  if (!formData.value.supplierCode.trim()) {
-    ElMessage.warning(t('procurementMessages.supplierCodeRequired'))
-    return
-  }
-  if (!Number.isSafeInteger(formData.value.warehouseId) || !formData.value.warehouseId || formData.value.warehouseId <= 0) {
-    ElMessage.warning(t('procurementMessages.validWarehouseId'))
-    return
-  }
-  if (!formData.value.purchaseType || !Number.isFinite(formData.value.totalAmount) || formData.value.totalAmount <= 0) {
-    ElMessage.warning(t('procurementMessages.validAmountAndType'))
-    return
-  }
+  if (dialogLoading.value || !validateProcurementForm()) return
   dialogLoading.value = true
   try {
-    await createProcurementOrderAPI({
-      ...formData.value,
-      supplierCode: formData.value.supplierCode.trim(),
-      orderNo: formData.value.orderNo.trim()
-    })
+    await createProcurementOrderAPI(buildProcurementOrder())
     if (disposed) return
     ElMessage.success(t('procurementMessages.createSuccess'))
     dialogVisible.value = false
@@ -153,49 +151,49 @@ const handleSubmit = async () => {
   }
 }
 
-const handleApprove = async (row: ProcurementOrder) => {
-  if (!row.orderNo || processingOrderNo.value) return
-  processingOrderNo.value = row.orderNo
+const confirmProcurementApproval = (orderNo: string) => ElMessageBox.confirm(
+  t('procurementMessages.approveConfirm', { orderNo }),
+  t('common.confirm'),
+  { confirmButtonText: t('procurementMessages.approve'), cancelButtonText: t('common.cancel'), type: 'warning' }
+).then(() => approveProcurementOrderAPI(orderNo))
+
+const promptProcurementRejection = async (orderNo: string) => {
+  const { value: reason } = await ElMessageBox.prompt(t('procurementMessages.rejectPrompt'), t('procurementMessages.rejectTitle'), {
+    confirmButtonText: t('procurementMessages.reject'),
+    cancelButtonText: t('common.cancel'),
+    inputValidator: value => Boolean(value.trim()) || t('procurementMessages.reasonRequired')
+  })
+  return rejectProcurementOrderAPI(orderNo, reason.trim())
+}
+
+const runProcurementAction = async (orderNo: string, action: () => Promise<unknown>, successMessage: string, failureMessage: string) => {
+  if (processingOrderNo.value) return
+  processingOrderNo.value = orderNo
   try {
-    await ElMessageBox.confirm(t('procurementMessages.approveConfirm', { orderNo: row.orderNo }), t('common.confirm'), {
-      confirmButtonText: t('procurementMessages.approve'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await approveProcurementOrderAPI(row.orderNo)
+    await action()
     if (disposed) return
-    ElMessage.success(t('procurementMessages.approveSuccess'))
+    ElMessage.success(successMessage)
     await getList()
   } catch (error: unknown) {
     if (disposed || error === 'cancel' || error === 'close') return
-    console.error('Failed to approve procurement order:', error)
-    ElMessage.error(t('procurementMessages.approveFailed'))
+    console.error('Failed to process procurement order:', error)
+    ElMessage.error(failureMessage)
   } finally {
     if (!disposed) processingOrderNo.value = null
   }
 }
 
-const handleReject = async (row: ProcurementOrder) => {
-  if (!row.orderNo || processingOrderNo.value) return
-  processingOrderNo.value = row.orderNo
-  try {
-    const { value: reason } = await ElMessageBox.prompt(t('procurementMessages.rejectPrompt'), t('procurementMessages.rejectTitle'), {
-      confirmButtonText: t('procurementMessages.reject'),
-      cancelButtonText: t('common.cancel'),
-      inputValidator: value => Boolean(value.trim()) || t('procurementMessages.reasonRequired')
-    })
-    await rejectProcurementOrderAPI(row.orderNo, reason.trim())
-    if (disposed) return
-    ElMessage.success(t('procurementMessages.rejectSuccess'))
-    await getList()
-  } catch (error: unknown) {
-    if (disposed || error === 'cancel' || error === 'close') return
-    console.error('Failed to reject procurement order:', error)
-    ElMessage.error(t('procurementMessages.rejectFailed'))
-  } finally {
-    if (!disposed) processingOrderNo.value = null
-  }
+const handleApprove = (row: ProcurementOrder) => {
+  if (!row.orderNo) return
+  return runProcurementAction(row.orderNo, () => confirmProcurementApproval(row.orderNo), t('procurementMessages.approveSuccess'), t('procurementMessages.approveFailed'))
 }
+
+const handleReject = (row: ProcurementOrder) => {
+  if (!row.orderNo) return
+  return runProcurementAction(row.orderNo, () => promptProcurementRejection(row.orderNo), t('procurementMessages.rejectSuccess'), t('procurementMessages.rejectFailed'))
+}
+
+
 
 const getStatusLabel = (status: string) => {
   const option = statusOptions.value.find(s => s.value === status)
