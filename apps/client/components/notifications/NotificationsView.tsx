@@ -201,6 +201,7 @@ function NotificationItemView({ item, colors, onPress, onLongPress, t, locale }:
       onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={t('notifications.item_accessibility', { title: item.title, content: item.content })}
+      accessibilityHint={t('notifications.long_press_to_delete')}
     >
       <View style={[styles.notificationIcon, { backgroundColor: typeColor + '15' }]}>
         <IconSymbol name={getNotificationIcon(item.icon, item.type)} size={24} color={typeColor} />
