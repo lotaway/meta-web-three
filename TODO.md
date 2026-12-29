@@ -188,6 +188,7 @@
 - 已修复（admin/MES work-order split）：管理端改为读取启用的持久化拆分规则，并按后端契约提交 splitRuleId/quantities；手动拆分校验正整数及子单数量总和；拆分入口状态修正为 DRAFT；规则创建接口开放已实现的 BY_PROCESS，隐藏尚未实现的 BY_BOM。未执行构建或测试。
 - 已修复（MES work-order split security）：拆分规则创建、规则查询、拆分执行和子工单查询端点分别要求 WORK_ORDER_CREATE、WORK_ORDER_READ、WORK_ORDER_UPDATE 权限，避免绕过 WorkOrderController 的权限边界。未执行测试。
 - 已修复（admin/MES work-order detail）：路由 ID 正则原包含双重转义，合法数字 ID 无法匹配并导致详情页错误返回列表；现恢复正确数字校验。未执行构建或测试。
+- 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已修复（client/home）：恢复品牌专区标题栏的“更多”入口；`SectionHeader` 显式声明可选 `onMorePress`，并通过中英文 i18n 提供可访问标签和按钮文案，避免调用方传入未声明属性且入口无实际渲染。
 - 已修复（client/home/a11y）：广告图片在可点击广告入口中设为装饰元素，避免屏幕阅读器重复朗读父级按钮名称；无链接广告仍保留图片替代文本。
 - 已修复（client/favorites/a11y）：收藏商品图片设为装饰元素，由父级商品按钮统一提供商品名称，避免读屏重复朗读。
