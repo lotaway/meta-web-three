@@ -4,7 +4,6 @@ import com.metawebthree.common.trace.BottleneckAnalysis;
 import com.metawebthree.common.trace.DistributedTraceService;
 import com.metawebthree.common.trace.RootCauseAnalysis;
 import com.metawebthree.common.trace.TraceRecord;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
@@ -16,8 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 public class AiTestService {
     
-    @Autowired
-    private DistributedTraceService traceService;
+    private final DistributedTraceService traceService;
     
     private final Map<String, ServicePerformanceHistory> performanceHistory = new ConcurrentHashMap<>();
     private final AtomicLong scenarioCounter = new AtomicLong(0);
@@ -27,6 +25,10 @@ public class AiTestService {
     private final TestFlowMarkdownFormatter markdownFormatter = new TestFlowMarkdownFormatter();
     private final AtomicLong diagnosisCounter = new AtomicLong(0);
     private final AiDiagnosisAdvisor diagnosisAdvisor = new AiDiagnosisAdvisor();
+
+    public AiTestService(DistributedTraceService traceService) {
+        this.traceService = traceService;
+    }
 
     public List<TestScenario> generatePerformanceTestScenarios(String targetService, String category) {
         return scenarioFactory.generatePerformanceTestScenarios(targetService, category);
@@ -106,12 +108,12 @@ public class AiTestService {
 
     public static class ServicePerformanceHistory {
         public final String serviceName;
-        public long totalCalls;
-        public long totalDurationMs;
-        public long maxResponseMs;
-        public long avgResponseMs;
-        public long errorCount;
-        public double errorRate;
+        public volatile long totalCalls;
+        public volatile long totalDurationMs;
+        public volatile long maxResponseMs;
+        public volatile long avgResponseMs;
+        public volatile long errorCount;
+        public volatile double errorRate;
         
         public ServicePerformanceHistory(String serviceName) {
             this.serviceName = serviceName;
