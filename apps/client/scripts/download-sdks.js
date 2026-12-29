@@ -198,62 +198,78 @@ function logMavenDependency(config) {
     console.log(`     Then place ${config.fileName} to: ${config.targetDir}`)
 }
 
-async function downloadDirectSDK(key, config, fileExtension, findFn) {
-    if (!config.url) {
-        console.log(`  ⚠️  No download URL configured`)
+function buildCachePath(key, config, fileExtension) {
+    return path.join(CACHE_DIR, `${key}-${config.version}${fileExtension}`)
+}
+
+async function ensureCachedDownload(config, cachePath) {
+    if (fs.existsSync(cachePath)) {
+        console.log(`  📋 Using cache: ${cachePath}`)
         return
     }
-
-    ensureDir(CACHE_DIR)
-    const cacheName = `${key}-${config.version}${fileExtension}`
-    const cachePath = path.join(CACHE_DIR, cacheName)
-
-    if (!fs.existsSync(cachePath)) {
-        console.log(`  ⬇️  Downloading SDK...`)
-        try {
-            await downloadFile(config.url, cachePath)
-        } catch (err) {
-            console.error(`  ❌ Download failed: ${err.message}`)
-            console.error(`  💡 Tip: Please download manually and place at: ${cachePath}`)
-            throw err
-        }
-    } else {
-        console.log(`  📋 Using cache: ${cachePath}`)
+    console.log('  ⬇️  Downloading SDK...')
+    try {
+        await downloadFile(config.url, cachePath)
+    } catch (error) {
+        console.error(`  ❌ Download failed: ${error.message}`)
+        console.error(`  💡 Tip: Please download manually and place at: ${cachePath}`)
+        throw error
     }
+}
 
-    if (config.sha256) {
-        const actual = sha256File(cachePath)
-        if (actual !== config.sha256) {
-            fs.unlinkSync(cachePath)
-            throw new Error(`SHA256 verification failed! Expected: ${config.sha256}, Actual: ${actual}`)
-        }
-        console.log(`  🔐 SHA256 verified`)
-    } else {
-        console.log(`  ⚠️  SHA256 not configured, skipping verification`)
+function verifyChecksum(config, cachePath) {
+    if (!config.sha256) {
+        console.log('  ⚠️  SHA256 not configured, skipping verification')
         console.log(`     Current SHA256: ${sha256File(cachePath)}`)
+        return
     }
+    const actual = sha256File(cachePath)
+    if (actual.toLowerCase() !== config.sha256.toLowerCase()) {
+        removeFile(cachePath)
+        throw new Error(`SHA256 verification failed! Expected: ${config.sha256}, Actual: ${actual}`)
+    }
+    console.log('  🔐 SHA256 verified')
+}
 
-    if (cachePath.endsWith('.zip')) {
-        const extractDir = path.join(CACHE_DIR, `${key}-${config.version}-extracted`)
-        console.log(`  📂 Extracting...`)
-        unzip(cachePath, extractDir)
-
+function installArchive(key, config, cachePath, findFn) {
+    const extractDir = path.join(CACHE_DIR, `${key}-${config.version}-extracted`)
+    console.log('  📂 Extracting...')
+    unzip(cachePath, extractDir)
+    try {
         const found = findFn(extractDir)
-        if (!found) {
-            throw new Error(`Could not find required file in extracted directory`)
-        }
-
+        if (!found) throw new Error('Could not find required file in extracted directory')
         ensureDir(config.targetDir)
         const destPath = path.join(config.targetDir, path.basename(found))
-        execSync(`cp -R "${found}" "${destPath}"`)
+        fs.cpSync(found, destPath, { recursive: true })
         console.log(`  ✅ Placed at: ${destPath}`)
-
-        execSync(`rm -rf "${extractDir}"`)
-    } else {
-        ensureDir(config.targetDir)
-        execSync(`cp "${cachePath}" "${config.targetDir}"`)
-        console.log(`  ✅ Copied to: ${config.targetDir}`)
+    } finally {
+        fs.rmSync(extractDir, { recursive: true, force: true })
     }
+}
+
+function installFile(config, cachePath) {
+    ensureDir(config.targetDir)
+    const fileName = config.fileName || path.basename(cachePath)
+    const destPath = path.join(config.targetDir, fileName)
+    fs.copyFileSync(cachePath, destPath)
+    console.log(`  ✅ Copied to: ${destPath}`)
+}
+
+function installCachedSDK(key, config, cachePath, findFn) {
+    if (cachePath.endsWith('.zip')) return installArchive(key, config, cachePath, findFn)
+    installFile(config, cachePath)
+}
+
+async function downloadDirectSDK(key, config, fileExtension, findFn) {
+    if (!config.url) {
+        console.log('  ⚠️  No download URL configured')
+        return
+    }
+    ensureDir(CACHE_DIR)
+    const cachePath = buildCachePath(key, config, fileExtension)
+    await ensureCachedDownload(config, cachePath)
+    verifyChecksum(config, cachePath)
+    installCachedSDK(key, config, cachePath, findFn)
 }
 
 async function main() {
