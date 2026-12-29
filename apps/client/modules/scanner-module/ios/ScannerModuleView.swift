@@ -36,16 +36,18 @@ class ScannerModuleView: ExpoView, AVCaptureMetadataOutputObjectsDelegate {
   }
 
   private func handleCameraPermission(_ granted: Bool) {
-    guard granted else {
-      DispatchQueue.main.async { self.onError(["message": "Camera permission not granted"]) }
-      return
+    DispatchQueue.main.async {
+      guard granted else {
+        self.reportCameraError("Camera permission not granted")
+        return
+      }
+      self.setupCamera()
     }
-    DispatchQueue.main.async { self.setupCamera() }
   }
 
   private func setupCamera() {
     guard let device = AVCaptureDevice.default(for: .video) else {
-      onError(["message": "Camera not available"])
+      reportCameraError("Camera not available")
       return
     }
     do {
@@ -54,17 +56,22 @@ class ScannerModuleView: ExpoView, AVCaptureMetadataOutputObjectsDelegate {
       captureSession = session
       startCaptureSession(session)
     } catch {
-      onError(["message": error.localizedDescription])
+      reportCameraError(error.localizedDescription)
     }
+  }
+
+  private func reportCameraError(_ message: String) {
+    isScanning = false
+    onError(["message": message])
   }
 
   private func configureSession(_ session: AVCaptureSession, device: AVCaptureDevice) throws {
     session.addInput(try AVCaptureDeviceInput(device: device))
-    session.addOutput(createMetadataOutput(session))
+    session.addOutput(createMetadataOutput())
     configurePreview(session)
   }
 
-  private func createMetadataOutput(_ session: AVCaptureSession) -> AVCaptureMetadataOutput {
+  private func createMetadataOutput() -> AVCaptureMetadataOutput {
     let output = AVCaptureMetadataOutput()
     output.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
     output.metadataObjectTypes = [.qr, .ean8, .ean13, .code128]
