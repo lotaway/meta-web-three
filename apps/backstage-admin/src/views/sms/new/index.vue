@@ -192,7 +192,7 @@ const handleDialogSizeChange = (val: number) => {
 const handleDialogCurrentChange = (val: number) => {
   dialogData.value.listQuery.pageNum = val
   getDialogList()
-};
+}
 
 const handleDialogSelectionChange = (val: PmsProduct[]) => {
   dialogData.value.multipleSelection = val
