@@ -186,6 +186,7 @@
   - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
 
 - [ ] 清理两个客户端里的代码原则违规项。
+- 已完善（quality gate）：扫描范围从零散目录扩展为整个 `apps/client` 与 `apps/backstage-admin/src`，覆盖此前遗漏的 adapters、contexts、containers、features、api、constants 等源目录；无法读取源目录时直接失败，避免静默漏扫。测试/e2e/generated/locales 仍按既定范围排除。尚未运行扫描，最终检查与违规修复留待测试阶段。
 - 已修复（client/admin code principles）：移除管理端权限 store 中 `testMode=true && username==='admin'` 的硬编码菜单权限绕过；route name 改为显式字符串校验，route metadata 缺失时安全初始化；删除路由类型说明性注释。性能 measure 现在允许 startTime=0。推荐商品点击统计失败保留诊断日志。用户管理的编辑/状态/删除/批量删除在成功后等待列表刷新；媒体页增加列表/统计请求代次与卸载保护，删除后等待两类刷新，删除前校验 ID，非法/不可用统计不再伪装成 0。推荐商品卡片宽度统一使用响应式计算。优惠券页表单验证、重复提交保护与 locale 响应式选项已补齐。未执行构建或测试。
 - 已重构（admin/production）：生产订单生命周期操作将确认、执行、刷新和错误反馈拆分为短函数，统一取消/关闭处理，避免单个操作函数超过 20 行。
 - 已重构（admin/DOM）：DOM 订单操作拆分为执行与错误处理函数，保留 ID 校验、重复提交保护、确认和刷新流程，缩短操作函数。
