@@ -637,6 +637,7 @@
     "couponUseTypeCategory": "指定分类可用",
     "couponUseTypeProduct": "指定商品可用",
     "couponAccessibilityLabel": "{{name}}，¥{{amount}}，满 ¥{{minPoint}} 可用",
+    "selectedCouponAccessibilityLabel": "已选择优惠券：{{name}}，¥{{amount}}",
     "couponsLoading": "正在加载优惠券...",
     "noAvailableCoupons": "暂无可用优惠券"
   },
