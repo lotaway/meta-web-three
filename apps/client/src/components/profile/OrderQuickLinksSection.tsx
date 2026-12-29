@@ -60,7 +60,7 @@ export default function OrderQuickLinksSection({ colors, isAuthenticated, router
   const orderStatusLinks = buildOrderStatusLinks(t, isAuthenticated, router)
 
   return (
-    <View style={styles.orderSection}>
+    <View style={[styles.orderSection, { backgroundColor: colors.card }]}>
       <OrderLinksHeader
         colors={colors}
         t={t}
@@ -77,7 +77,6 @@ export default function OrderQuickLinksSection({ colors, isAuthenticated, router
 
 const styles = StyleSheet.create({
   orderSection: {
-    backgroundColor: '#fff',
     marginHorizontal: 15,
     marginTop: 15,
     borderRadius: 8,
