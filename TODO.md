@@ -792,6 +792,7 @@
 - 已实现（digital shadow sync）：新增 `DeviceStateSyncPort` 与 MES 适配器，Digital Twin 设备注册/状态/心跳/位置更新会同步到绑定设备；EquipmentRepository 补齐 digitalTwinDeviceCode、坐标、旋转、IP/MAC/MQTT topic、心跳和运行时长字段的完整映射；绑定时拒绝重复设备绑定并增加数据库唯一索引；未知数字孪生状态明确拒绝，不再写入 null 状态。
 - 遗留（HIGH）：已补齐服务端 protocolVersion=1 命令 envelope（含稳定 `commandCode`）与 `/command/ack` QoS 1 消费；ACK 按 commandCode + equipmentCode 校验，重复同结果 ACK 幂等，冲突 ACK 不覆盖终态，发布端等待 broker QoS 1 PUBACK 后才标记 SENT，发布状态更新使用条件 SQL 避免迟到 ACK 被 SENT 覆盖。已记录设备端协议：持久化 commandCode、重复命令返回原 ACK、不重复执行、先持久化结果再发布 ACK。遗留：设备固件/边缘网关尚未实现或验证该协议；在真实设备完成幂等确认前不启用命令自动重试、DLQ 或人工重放。
   - 测试任务：模拟 ACK 在 publish 返回前到达、重复相同 ACK、冲突 ACK、设备编码不匹配、QoS 1 未确认重投，以及设备端持久化 commandCode 后重复收到命令不重复执行；真实设备/边缘网关联调通过前，不关闭本项。
+  - 数字影子同步回归：覆盖设备注册/状态/心跳/位置同步、未绑定设备、重复绑定拒绝、未知状态拒绝、EquipmentRepository 双向字段映射，以及数据库唯一索引迁移。
 - 已修复（admin/role allocation）：角色菜单/资源分配页统一校验 route roleId 和实体 ID，移除非空断言；菜单树与角色授权按顺序加载，避免 treeRef 尚未就绪时写入选中项；加载/保存增加状态，异常保留日志并使用中英文通用反馈，确认取消静默处理。
 
 - 已修复（admin/social commerce）：五类列表请求增加代次与卸载保护，移除硬编码英文反馈并补齐中英文界面文案；创建对话框改为有限类型处理，补齐拼团开始/结束时间、分享奖励上限/有效期和社群头像字段，提交前校验关键 ID、金额、人数及时间范围。
