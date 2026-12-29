@@ -36,6 +36,9 @@ public class WorkOrder {
     private Long splitRuleId;
     private Integer splitSequence;
     private String splitType;
+    private Long bomId;
+    private String bomVersion;
+    private LocalDateTime bomEffectiveAt;
     private LocalDateTime plannedStartTime;
     private LocalDateTime plannedEndTime;
     private LocalDateTime actualStartTime;
@@ -366,6 +369,12 @@ public class WorkOrder {
     public void setSplitType(String splitType) {
         this.splitType = splitType;
     }
+    public Long getBomId() { return bomId; }
+    public void setBomId(Long bomId) { this.bomId = bomId; }
+    public String getBomVersion() { return bomVersion; }
+    public void setBomVersion(String bomVersion) { this.bomVersion = bomVersion; }
+    public LocalDateTime getBomEffectiveAt() { return bomEffectiveAt; }
+    public void setBomEffectiveAt(LocalDateTime bomEffectiveAt) { this.bomEffectiveAt = bomEffectiveAt; }
 
     public LocalDateTime getPlannedStartTime() {
         return plannedStartTime;
