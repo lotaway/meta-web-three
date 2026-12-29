@@ -4,68 +4,95 @@ import { createCashPlanAPI, updateCashPlanAPI, listCashPlansAPI, deleteCashPlanA
 import type { CashPlan } from '@/apis/cash'
 import { getLocale, t } from '@/locales'
 
-export const useCashPlanManagement = () => {
-const listQuery = reactive({ status: '' })
-const list = ref<CashPlan[]>([])
-const listLoading = ref(true)
-const dialogVisible = ref(false)
-const detailVisible = ref(false)
-const saveLoading = ref(false)
-const editingId = ref<number | null>(null)
-const currentYear = new Date().getFullYear()
-const selectedPlan = ref<CashPlan | null>(null)
-const planForm = reactive({
-  planCode: '',
-  planName: '',
-  type: 'ANNUAL' as 'ANNUAL' | 'QUARTERLY' | 'MONTHLY' | 'WEEKLY',
-  period: `FY${currentYear}`,
-  startDate: '',
-  endDate: '',
-  departmentId: undefined as number | undefined,
-  departmentName: '',
-  remark: '',
-  lines: [] as Array<{
-    categoryCode: string
-    categoryName: string
-    flowDirection: 'INFLOW' | 'OUTFLOW'
-    plannedAmount: number
-    plannedDate: string
-    remark: string
-  }>
-})
+type CashPlanType = 'ANNUAL' | 'QUARTERLY' | 'MONTHLY' | 'WEEKLY'
 
-const statusOptions = computed(() => [
-  { label: t('cash.plan.draft'), value: 'DRAFT' },
-  { label: t('cash.plan.pending'), value: 'PENDING_APPROVAL' },
-  { label: t('cash.plan.approved'), value: 'APPROVED' },
-  { label: t('cash.plan.rejected'), value: 'REJECTED' },
-  { label: t('cash.plan.closed'), value: 'CLOSED' }
-])
+interface CashPlanLine {
+  categoryCode: string
+  categoryName: string
+  flowDirection: 'INFLOW' | 'OUTFLOW'
+  plannedAmount: number
+  plannedDate: string
+  remark: string
+}
 
-const typeOptions = computed(() => [
-  { label: t('cash.plan.annual'), value: 'ANNUAL' },
-  { label: t('cash.plan.quarterly'), value: 'QUARTERLY' },
-  { label: t('cash.plan.monthly'), value: 'MONTHLY' },
-  { label: t('cash.plan.weekly'), value: 'WEEKLY' }
-])
+interface CashPlanForm {
+  planCode: string
+  planName: string
+  type: CashPlanType
+  period: string
+  startDate: string
+  endDate: string
+  departmentId: number | undefined
+  departmentName: string
+  remark: string
+  lines: CashPlanLine[]
+}
 
-const periodOptions = computed(() => {
+function createCashPlanForm(currentYear: number): CashPlanForm {
+  return {
+    planCode: '', planName: '', type: 'ANNUAL', period: `FY${currentYear}`,
+    startDate: '', endDate: '', departmentId: undefined, departmentName: '',
+    remark: '', lines: []
+  }
+}
+
+function getIsoWeekCount(year: number) {
+  const date = new Date(Date.UTC(year, 11, 28))
+  const day = (date.getUTCDay() + 6) % 7
+  const thursday = new Date(date)
+  thursday.setUTCDate(date.getUTCDate() - day + 3)
+  const januaryFourth = new Date(Date.UTC(year, 0, 4))
+  const firstDay = (januaryFourth.getUTCDay() + 6) % 7
+  januaryFourth.setUTCDate(januaryFourth.getUTCDate() - firstDay + 3)
+  return 1 + Math.round((thursday.getTime() - januaryFourth.getTime()) / 604800000)
+}
+
+function getCashPlanPeriodOptions(currentYear: number, type: CashPlanType) {
   const years = Array.from({ length: 5 }, (_, index) => currentYear - 1 + index)
-  if (planForm.type === 'ANNUAL') return years.map(year => `FY${year}`)
-  if (planForm.type === 'QUARTERLY') return years.flatMap(year => [1, 2, 3, 4].map(quarter => `Q${quarter}_${year}`))
-  if (planForm.type === 'MONTHLY') return years.flatMap(year => Array.from({ length: 12 }, (_, index) => `M${year}_${String(index + 1).padStart(2, '0')}`))
-  return years.flatMap(year => {
-    const date = new Date(Date.UTC(year, 11, 28))
-    const day = (date.getUTCDay() + 6) % 7
-    const thursday = new Date(date)
-    thursday.setUTCDate(date.getUTCDate() - day + 3)
-    const januaryFourth = new Date(Date.UTC(year, 0, 4))
-    const firstDay = (januaryFourth.getUTCDay() + 6) % 7
-    januaryFourth.setUTCDate(januaryFourth.getUTCDate() - firstDay + 3)
-    const weekCount = 1 + Math.round((thursday.getTime() - januaryFourth.getTime()) / 604800000)
-    return Array.from({ length: weekCount }, (_, index) => `W${year}_${String(index + 1).padStart(2, '0')}`)
-  })
-})
+  if (type === 'ANNUAL') return years.map(year => `FY${year}`)
+  if (type === 'QUARTERLY') return years.flatMap(year => [1, 2, 3, 4].map(quarter => `Q${quarter}_${year}`))
+  if (type === 'MONTHLY') return years.flatMap(year => Array.from({ length: 12 }, (_, index) => `M${year}_${String(index + 1).padStart(2, '0')}`))
+  return years.flatMap(year => Array.from({ length: getIsoWeekCount(year) }, (_, index) => `W${year}_${String(index + 1).padStart(2, '0')}`))
+}
+
+function useCashPlanOptions(currentYear: number, planForm: CashPlanForm) {
+  return {
+    statusOptions: computed(() => [
+      { label: t('cash.plan.draft'), value: 'DRAFT' },
+      { label: t('cash.plan.pending'), value: 'PENDING_APPROVAL' },
+      { label: t('cash.plan.approved'), value: 'APPROVED' },
+      { label: t('cash.plan.rejected'), value: 'REJECTED' },
+      { label: t('cash.plan.closed'), value: 'CLOSED' }
+    ]),
+    typeOptions: computed(() => [
+      { label: t('cash.plan.annual'), value: 'ANNUAL' },
+      { label: t('cash.plan.quarterly'), value: 'QUARTERLY' },
+      { label: t('cash.plan.monthly'), value: 'MONTHLY' },
+      { label: t('cash.plan.weekly'), value: 'WEEKLY' }
+    ]),
+    periodOptions: computed(() => getCashPlanPeriodOptions(currentYear, planForm.type))
+  }
+}
+
+function useCashPlanState() {
+  const currentYear = new Date().getFullYear()
+  const planForm = reactive(createCashPlanForm(currentYear))
+  return {
+    listQuery: reactive({ status: '' }),
+    list: ref<CashPlan[]>([]),
+    listLoading: ref(true),
+    dialogVisible: ref(false),
+    detailVisible: ref(false),
+    saveLoading: ref(false),
+    editingId: ref<number | null>(null),
+    currentYear,
+    selectedPlan: ref<CashPlan | null>(null),
+    planForm,
+    ...useCashPlanOptions(currentYear, planForm)
+  }
+}
+
+type CashPlanState = ReturnType<typeof useCashPlanState>
 
 function getAnnualPeriodRange(match: RegExpExecArray) {
   const year = Number(match[1])
@@ -109,283 +136,179 @@ function formatCashPlanDate(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-const handlePeriodChange = () => {
-  const range = getCashPlanPeriodRange(planForm.period)
+function updateCashPlanPeriod(state: CashPlanState) {
+  const range = getCashPlanPeriodRange(state.planForm.period)
   if (!range) return
-  planForm.startDate = formatCashPlanDate(range.start)
-  planForm.endDate = formatCashPlanDate(range.end)
+  state.planForm.startDate = formatCashPlanDate(range.start)
+  state.planForm.endDate = formatCashPlanDate(range.end)
 }
 
-const handlePlanTypeChange = () => {
-  planForm.period = periodOptions.value.find(period => period.includes(String(currentYear))) || periodOptions.value[0] || ''
-  handlePeriodChange()
+function createCashPlanListActions(state: CashPlanState) {
+  const getList = async () => {
+    state.listLoading.value = true
+    try {
+      const response = await listCashPlansAPI({ status: state.listQuery.status })
+      state.list.value = response.data || []
+    } catch (error: unknown) {
+      console.error('Failed to load cash plan list:', error)
+      ElMessage.error(t('cash.plan.loadFailed'))
+    } finally {
+      state.listLoading.value = false
+    }
+  }
+  const handleSearch = () => void getList()
+  const handleReset = () => {
+    state.listQuery.status = ''
+    void getList()
+  }
+  return { getList, handleSearch, handleReset }
 }
 
-const getList = async () => {
-  listLoading.value = true
-  try {
-    const response = await listCashPlansAPI({ status: listQuery.status })
-    list.value = response.data || []
-  } catch (error) {
-    console.error('Failed to load cash plan list:', error)
-    ElMessage.error(t('cash.plan.loadFailed'))
-  } finally {
-    listLoading.value = false
+function resetCashPlanForm(state: CashPlanState) {
+  Object.assign(state.planForm, createCashPlanForm(state.currentYear))
+  updateCashPlanPeriod(state)
+}
+
+function buildCashPlanEditForm(row: CashPlan) {
+  return {
+    planCode: row.planCode, planName: row.planName, type: row.type, period: row.period,
+    startDate: row.startDate, endDate: row.endDate, departmentId: row.departmentId,
+    departmentName: row.departmentName, remark: row.remark || '',
+    lines: (row.lines || []).map(line => ({
+      categoryCode: line.categoryCode, categoryName: line.categoryName, flowDirection: line.flowDirection,
+      plannedAmount: line.plannedAmount, plannedDate: line.plannedDate, remark: line.remark || ''
+    }))
   }
 }
 
-const handleSearch = () => {
-  getList()
-}
-
-const handleReset = () => {
-  listQuery.status = ''
-  getList()
-}
-
-const handleAdd = () => {
-  editingId.value = null
-  Object.assign(planForm, {
-    planCode: '',
-    planName: '',
-    type: 'ANNUAL',
-    period: `FY${currentYear}`,
-    startDate: '',
-    endDate: '',
-    departmentId: undefined,
-    departmentName: '',
-    remark: '',
-    lines: []
-  })
-  handlePeriodChange()
-  dialogVisible.value = true
-}
-
-const handleAddLine = () => {
-  planForm.lines.push({
-    categoryCode: '',
-    categoryName: '',
-    flowDirection: 'INFLOW',
-    plannedAmount: 0,
-    plannedDate: '',
-    remark: ''
-  })
-}
-
-const validateCashPlanForm = () => {
-  if (!planForm.planCode.trim() || !planForm.planName.trim() || !planForm.type || !planForm.period || !planForm.startDate || !planForm.endDate || planForm.startDate > planForm.endDate) {
+function validateCashPlanForm(state: CashPlanState) {
+  const form = state.planForm
+  if (!form.planCode.trim() || !form.planName.trim() || !form.type || !form.period || !form.startDate || !form.endDate || form.startDate > form.endDate) {
     ElMessage.warning(t('cash.plan.requiredFields'))
     return false
   }
-  if (planForm.lines.length === 0) {
-    ElMessage.warning(t('cash.plan.linesRequired'))
-    return false
-  }
-  const invalidLine = planForm.lines.some(line => !line.categoryCode.trim() || !line.categoryName.trim() || !line.plannedDate || line.plannedAmount < 0 || line.plannedDate < planForm.startDate || line.plannedDate > planForm.endDate)
-  if (invalidLine) {
-    ElMessage.warning(t('cash.plan.invalidLine'))
-    return false
-  }
+  if (form.lines.length === 0) return ElMessage.warning(t('cash.plan.linesRequired')), false
+  const invalidLine = form.lines.some(line => !line.categoryCode.trim() || !line.categoryName.trim() || !line.plannedDate || line.plannedAmount < 0 || line.plannedDate < form.startDate || line.plannedDate > form.endDate)
+  if (invalidLine) return ElMessage.warning(t('cash.plan.invalidLine')), false
   return true
 }
 
-const buildCashPlanCreatePayload = () => ({
-  planCode: planForm.planCode,
-  planName: planForm.planName,
-  type: planForm.type,
-  period: planForm.period,
-  startDate: planForm.startDate,
-  endDate: planForm.endDate,
-  departmentId: planForm.departmentId,
-  departmentName: planForm.departmentName,
-  remark: planForm.remark,
-  lines: planForm.lines
-})
+function buildCashPlanCreatePayload(state: CashPlanState) {
+  const form = state.planForm
+  return {
+    planCode: form.planCode, planName: form.planName, type: form.type, period: form.period,
+    startDate: form.startDate, endDate: form.endDate, departmentId: form.departmentId,
+    departmentName: form.departmentName, remark: form.remark, lines: form.lines
+  }
+}
 
-const saveCashPlan = async (currentEditingId: number | null) => {
+async function saveCashPlan(state: CashPlanState, currentEditingId: number | null) {
+  const form = state.planForm
   if (currentEditingId === null) {
-    await createCashPlanAPI(buildCashPlanCreatePayload())
+    await createCashPlanAPI(buildCashPlanCreatePayload(state))
     ElMessage.success(t('cash.plan.createSuccess'))
     return
   }
   await updateCashPlanAPI(currentEditingId, {
-    planName: planForm.planName, startDate: planForm.startDate, endDate: planForm.endDate,
-    remark: planForm.remark, lines: planForm.lines
+    planName: form.planName, startDate: form.startDate, endDate: form.endDate,
+    remark: form.remark, lines: form.lines
   })
   ElMessage.success(t('cash.plan.updateSuccess'))
 }
 
-const handleCreate = async () => {
-  if (!validateCashPlanForm()) return
-  const currentEditingId = editingId.value
-  saveLoading.value = true
+async function handleCreateCashPlan(state: CashPlanState, getList: () => Promise<void>) {
+  if (!validateCashPlanForm(state)) return
+  const currentEditingId = state.editingId.value
+  state.saveLoading.value = true
   try {
-    await saveCashPlan(currentEditingId)
-    dialogVisible.value = false
+    await saveCashPlan(state, currentEditingId)
+    state.dialogVisible.value = false
     await getList()
   } catch (error: unknown) {
     console.error('Failed to save cash plan:', error)
     ElMessage.error(currentEditingId === null ? t('cash.plan.createFailed') : t('cash.plan.updateFailed'))
   } finally {
-    saveLoading.value = false
+    state.saveLoading.value = false
   }
 }
 
-const buildCashPlanEditForm = (row: CashPlan) => ({
-  planCode: row.planCode,
-  planName: row.planName,
-  type: row.type,
-  period: row.period,
-  startDate: row.startDate,
-  endDate: row.endDate,
-  departmentId: row.departmentId,
-  departmentName: row.departmentName,
-  remark: row.remark || '',
-  lines: (row.lines || []).map(line => ({
-    categoryCode: line.categoryCode, categoryName: line.categoryName, flowDirection: line.flowDirection,
-    plannedAmount: line.plannedAmount, plannedDate: line.plannedDate, remark: line.remark || ''
-  }))
-})
-
-const handleEdit = (row: CashPlan) => {
-  if (row.status !== 'DRAFT') return
-  editingId.value = row.id
-  Object.assign(planForm, buildCashPlanEditForm(row))
-  dialogVisible.value = true
+function createCashPlanFormActions(state: CashPlanState, getList: () => Promise<void>) {
+  const handlePeriodChange = () => updateCashPlanPeriod(state)
+  const handlePlanTypeChange = () => {
+    state.planForm.period = state.periodOptions.value.find(period => period.includes(String(state.currentYear))) || state.periodOptions.value[0] || ''
+    handlePeriodChange()
+  }
+  const handleAdd = () => {
+    state.editingId.value = null
+    resetCashPlanForm(state)
+    state.dialogVisible.value = true
+  }
+  const handleAddLine = () => state.planForm.lines.push({
+    categoryCode: '', categoryName: '', flowDirection: 'INFLOW', plannedAmount: 0, plannedDate: '', remark: ''
+  })
+  const handleCreate = () => handleCreateCashPlan(state, getList)
+  const handleEdit = (row: CashPlan) => {
+    if (row.status !== 'DRAFT') return
+    state.editingId.value = row.id
+    Object.assign(state.planForm, buildCashPlanEditForm(row))
+    state.dialogVisible.value = true
+  }
+  const handleView = (row: CashPlan) => {
+    state.selectedPlan.value = row
+    state.detailVisible.value = true
+  }
+  return { handlePeriodChange, handlePlanTypeChange, handleAdd, handleAddLine, handleCreate, handleEdit, handleView }
 }
 
-const handleView = (row: CashPlan) => {
-  selectedPlan.value = row
-  detailVisible.value = true
-}
-
-const handleDelete = async (row: CashPlan) => {
+async function runCashPlanAction(
+  row: CashPlan,
+  action: (id: number) => Promise<unknown>,
+  successKey: string,
+  failureKey: string,
+  getList: () => Promise<void>,
+  confirmKey?: string
+) {
   try {
-    await ElMessageBox.confirm(t('cash.plan.confirmDelete'), t('common.warning'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await deleteCashPlanAPI(row.id)
-    ElMessage.success(t('cash.plan.deleteSuccess'))
-    getList()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to delete cash plan:', error)
-      ElMessage.error(t('cash.plan.deleteFailed'))
-    }
+    if (confirmKey) await ElMessageBox.confirm(t(confirmKey), t('common.warning'), { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
+    await action(row.id)
+    ElMessage.success(t(successKey))
+    await getList()
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to process cash plan:', error)
+    ElMessage.error(t(failureKey))
   }
 }
 
-const handleSubmit = async (row: CashPlan) => {
-  try {
-    await submitCashPlanAPI(row.id)
-    ElMessage.success(t('cash.plan.submitSuccess'))
-    getList()
-  } catch (error) {
-    console.error('Failed to submit cash plan:', error)
-    ElMessage.error(t('cash.plan.submitFailed'))
-  }
-}
-
-const handleApprove = async (row: CashPlan) => {
-  try {
-    await approveCashPlanAPI(row.id)
-    ElMessage.success(t('cash.plan.approveSuccess'))
-    getList()
-  } catch (error) {
-    console.error('Failed to approve cash plan:', error)
-    ElMessage.error(t('cash.plan.approveFailed'))
-  }
-}
-
-const handleReject = async (row: CashPlan) => {
-  try {
-    await rejectCashPlanAPI(row.id)
-    ElMessage.success(t('cash.plan.rejectSuccess'))
-    getList()
-  } catch (error) {
-    console.error('Failed to reject cash plan:', error)
-    ElMessage.error(t('cash.plan.rejectFailed'))
-  }
-}
-
-const formatMoney = (value: number | undefined | null) => {
-  if (value === undefined || value === null) return '0.00'
-  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
-}
-
-const getTypeLabel = (type: string) => {
-  const typeMap: Record<string, string> = {
-    ANNUAL: t('cash.plan.annual'),
-    QUARTERLY: t('cash.plan.quarterly'),
-    MONTHLY: t('cash.plan.monthly'),
-    WEEKLY: t('cash.plan.weekly')
-  }
-  return typeMap[type] || type
-}
-
-const getFlowDirectionLabel = (direction: string) => {
-  return direction === 'INFLOW' ? t('cash.plan.inflow') : t('cash.plan.outflow')
-}
-
-const getStatusLabel = (status: string) => {
-  const statusMap: Record<string, string> = {
-    DRAFT: t('cash.plan.draft'),
-    PENDING_APPROVAL: t('cash.plan.pending'),
-    APPROVED: t('cash.plan.approved'),
-    REJECTED: t('cash.plan.rejected'),
-    CLOSED: t('cash.plan.closed')
-  }
-  return statusMap[status] || status
-}
-
-const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    DRAFT: 'info',
-    PENDING_APPROVAL: 'warning',
-    APPROVED: 'success',
-    REJECTED: 'danger'
-  }
-  return typeMap[status] || 'info'
-}
-
-onMounted(() => {
-  getList()
-})
-
+function createCashPlanWorkflowActions(getList: () => Promise<void>) {
   return {
-    listQuery,
-    list,
-    listLoading,
-    dialogVisible,
-    detailVisible,
-    saveLoading,
-    editingId,
-    currentYear,
-    selectedPlan,
-    planForm,
-    statusOptions,
-    typeOptions,
-    periodOptions,
-    handlePeriodChange,
-    handlePlanTypeChange,
-    getList,
-    handleSearch,
-    handleReset,
-    handleAdd,
-    handleAddLine,
-    handleCreate,
-    handleEdit,
-    handleView,
-    handleDelete,
-    handleSubmit,
-    handleApprove,
-    handleReject,
-    formatMoney,
-    getTypeLabel,
-    getFlowDirectionLabel,
-    getStatusLabel,
-    getStatusType
+    handleDelete: (row: CashPlan) => runCashPlanAction(row, deleteCashPlanAPI, 'cash.plan.deleteSuccess', 'cash.plan.deleteFailed', getList, 'cash.plan.confirmDelete'),
+    handleSubmit: (row: CashPlan) => runCashPlanAction(row, submitCashPlanAPI, 'cash.plan.submitSuccess', 'cash.plan.submitFailed', getList),
+    handleApprove: (row: CashPlan) => runCashPlanAction(row, approveCashPlanAPI, 'cash.plan.approveSuccess', 'cash.plan.approveFailed', getList),
+    handleReject: (row: CashPlan) => runCashPlanAction(row, rejectCashPlanAPI, 'cash.plan.rejectSuccess', 'cash.plan.rejectFailed', getList)
   }
+}
+
+function useCashPlanDisplay() {
+  const formatMoney = (value: number | undefined | null) => value == null ? '0.00' : new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  const getTypeLabel = (type: string) => ({ ANNUAL: t('cash.plan.annual'), QUARTERLY: t('cash.plan.quarterly'), MONTHLY: t('cash.plan.monthly'), WEEKLY: t('cash.plan.weekly') }[type] || type)
+  const getFlowDirectionLabel = (direction: string) => direction === 'INFLOW' ? t('cash.plan.inflow') : t('cash.plan.outflow')
+  const getStatusLabel = (status: string) => ({
+    DRAFT: t('cash.plan.draft'), PENDING_APPROVAL: t('cash.plan.pending'), APPROVED: t('cash.plan.approved'),
+    REJECTED: t('cash.plan.rejected'), CLOSED: t('cash.plan.closed')
+  }[status] || status)
+  const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => ({
+    DRAFT: 'info', PENDING_APPROVAL: 'warning', APPROVED: 'success', REJECTED: 'danger'
+  }[status] as 'primary' | 'success' | 'warning' | 'info' | 'danger' || 'info')
+  return { formatMoney, getTypeLabel, getFlowDirectionLabel, getStatusLabel, getStatusType }
+}
+
+export const useCashPlanManagement = () => {
+  const state = useCashPlanState()
+  const listActions = createCashPlanListActions(state)
+  const formActions = createCashPlanFormActions(state, listActions.getList)
+  const workflowActions = createCashPlanWorkflowActions(listActions.getList)
+  const display = useCashPlanDisplay()
+  onMounted(() => { void listActions.getList() })
+  return { ...state, ...listActions, ...formActions, ...workflowActions, ...display }
 }
