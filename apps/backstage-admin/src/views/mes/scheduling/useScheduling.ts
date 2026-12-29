@@ -1,5 +1,5 @@
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -226,54 +226,45 @@ async function submitOperations() {
   }
 }
 
-async function runForwardSchedule() {
+function applyScheduleResult(result: ScheduleResult) {
+  lastResult.value = result
+  const resultOptions = {
+    SUCCESS: { title: t('mes.scheduling.scheduleSuccess'), type: 'success' as const },
+    PARTIAL: { title: t('mes.scheduling.schedulePartial'), type: 'warning' as const }
+  }
+  const option = resultOptions[result.status as keyof typeof resultOptions]
+  resultTitle.value = option?.title ?? t('mes.scheduling.scheduleFailed')
+  resultType.value = option?.type ?? 'error'
+}
+
+async function executeSchedule(
+  runSchedule: typeof runForwardScheduleAPI,
+  loading: Ref<boolean>
+) {
   const workshopId = listQuery.value.workshopId
   if (!workshopId) {
     ElMessage.warning(t('mes.scheduling.workshopRequired'))
     return
   }
-  schedulingForward.value = true
+  loading.value = true
   try {
-    const res = await runForwardScheduleAPI(workshopId)
-    lastResult.value = res.data
-    resultTitle.value = res.data.status === 'SUCCESS'
-      ? t('mes.scheduling.scheduleSuccess') : res.data.status === 'PARTIAL'
-        ? t('mes.scheduling.schedulePartial') : t('mes.scheduling.scheduleFailed')
-    resultType.value = res.data.status === 'SUCCESS' ? 'success'
-      : res.data.status === 'PARTIAL' ? 'warning' : 'error'
-    getList()
-    loadResources()
+    const response = await runSchedule(workshopId)
+    applyScheduleResult(response.data)
+    await Promise.all([getList(), loadResources()])
   } catch (error: unknown) {
     console.error('Failed to run schedule:', error)
     ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
   } finally {
-    schedulingForward.value = false
+    loading.value = false
   }
 }
 
-async function runBackwardSchedule() {
-  const workshopId = listQuery.value.workshopId
-  if (!workshopId) {
-    ElMessage.warning(t('mes.scheduling.workshopRequired'))
-    return
-  }
-  schedulingBackward.value = true
-  try {
-    const res = await runBackwardScheduleAPI(workshopId)
-    lastResult.value = res.data
-    resultTitle.value = res.data.status === 'SUCCESS'
-      ? t('mes.scheduling.scheduleSuccess') : res.data.status === 'PARTIAL'
-        ? t('mes.scheduling.schedulePartial') : t('mes.scheduling.scheduleFailed')
-    resultType.value = res.data.status === 'SUCCESS' ? 'success'
-      : res.data.status === 'PARTIAL' ? 'warning' : 'error'
-    getList()
-    loadResources()
-  } catch (error: unknown) {
-    console.error('Failed to run schedule:', error)
-    ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
-  } finally {
-    schedulingBackward.value = false
-  }
+function runForwardSchedule() {
+  return executeSchedule(runForwardScheduleAPI, schedulingForward)
+}
+
+function runBackwardSchedule() {
+  return executeSchedule(runBackwardScheduleAPI, schedulingBackward)
 }
 
 async function handleStart(row: ScheduleOrder) {
