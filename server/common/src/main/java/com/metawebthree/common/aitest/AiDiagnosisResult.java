@@ -3,16 +3,12 @@ package com.metawebthree.common.aitest;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * AI root cause diagnosis result
- * Analyzes trace data, metrics, and logs to identify root causes
- */
 public class AiDiagnosisResult {
     private String diagnosisId;
     private String traceId;
     private boolean diagnosisSuccessful;
     private String rootCauseSummary;
-    private String rootCauseType; // SLOW_QUERY, RESOURCE_EXHAUSTION, CASCADE_FAILURE, CONFIGURATION_ERROR, NETWORK_ISSUE
+    private String rootCauseType;
     private String affectedService;
     private String affectedMethod;
     private List<String> evidenceChain = new ArrayList<>();
