@@ -134,7 +134,7 @@ public class CsWebSocketHandler extends TextWebSocketHandler {
         String content = requiredText(json, "content");
         String messageType = requiredText(json, "msgType");
         Long agentId = getAgentId(session);
-        Long senderId = Long.valueOf(getUserId(session));
+        Long senderId = agentId == null ? Long.valueOf(getUserId(session)) : agentId;
         String senderType = agentId == null ? "CUSTOMER" : "AGENT";
         String payload = objectMapper.writeValueAsString(Map.of(
                 "type", "NEW_MESSAGE",
@@ -143,8 +143,11 @@ public class CsWebSocketHandler extends TextWebSocketHandler {
                 "senderId", senderId,
                 "content", content,
                 "msgType", messageType));
+        if (agentId == null) {
+            if (conversation.getAgentId() != null) sessionManager.sendToAgent(conversation.getAgentId(), payload);
+            return;
+        }
         sessionManager.sendToCustomer(targetSessionId, payload);
-        if (conversation.getAgentId() != null) sessionManager.sendToAgent(conversation.getAgentId(), payload);
     }
 
     private void handleTyping(WebSocketSession session, JsonNode json) throws IOException {
