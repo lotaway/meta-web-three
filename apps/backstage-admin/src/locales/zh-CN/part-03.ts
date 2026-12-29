@@ -451,6 +451,10 @@ export default {
   },
   couponHistory: {
     couponName: '优惠券名称',
+    couponTypeAll: '全场赠券',
+    couponTypeMember: '会员赠券',
+    couponTypeShopping: '购物赠券',
+    couponTypeRegister: '注册赠券',
     useStatusUnused: '未使用',
     useStatusUsed: '已使用',
     useStatusExpired: '已过期',
