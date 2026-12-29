@@ -324,6 +324,6 @@ async function main() {
 }
 
 main().catch(error => {
-    console.error('\n❌ Error:', error.message)
+    console.error('\n❌ Error:', error)
     process.exitCode = 1
 })
