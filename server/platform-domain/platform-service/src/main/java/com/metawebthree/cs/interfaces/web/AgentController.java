@@ -91,12 +91,21 @@ public class AgentController {
     @Operation(summary = "在线列表")
     @GetMapping("/online")
     public ApiResponse<List<Agent>> onlineList(
+            @RequestHeader(HeaderConstants.USER_ROLE) String userRole) {
+        requireStaffRole(userRole);
+        return ApiResponse.success(agentService.listOnline());
+    }
+
+    @Operation(summary = "当前客服信息")
+    @GetMapping("/me")
+    public ApiResponse<Agent> myAgent(
             @RequestHeader(HeaderConstants.USER_ID) Long userId,
             @RequestHeader(HeaderConstants.USER_ROLE) String userRole) {
         requireStaffRole(userRole);
-        return ApiResponse.success(agentService.findByAdminId(userId)
-                .map(List::of)
-                .orElseGet(List::of));
+        return agentService.findByAdminId(userId)
+                .map(ApiResponse::success)
+                .orElse(ApiResponse.error(
+                        com.metawebthree.common.enums.ResponseStatus.NOT_FOUND));
     }
 
     @Operation(summary = "根据ID查询")
