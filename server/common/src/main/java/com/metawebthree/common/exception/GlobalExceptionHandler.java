@@ -101,10 +101,4 @@ public class GlobalExceptionHandler {
         return ApiResponse.error(ResponseStatus.SYSTEM_ERROR);
     }
 
-    @ExceptionHandler(Throwable.class)
-    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ApiResponse<?> handleThrowable(Throwable e) {
-        log.error("Unhandled error: {}", e.getMessage(), e);
-        return ApiResponse.error(ResponseStatus.SYSTEM_ERROR);
-    }
 }
