@@ -116,7 +116,7 @@ async function verifyPayment(orderId: number, transactionId: string, userId: num
 async function loadDefaultAddress(userId: number, t: Translate): Promise<MemberAddress | null> {
   try {
     const response = await addressApi.list3({ xUserId: userId })
-    if (!Array.isArray(response.data)) return null
+    if (!Array.isArray(response.data)) throw new TypeError('Invalid checkout address response')
     return response.data.find((address: MemberAddress) => address.defaultStatus === true) ?? response.data[0] ?? null
   } catch (error: unknown) {
     console.error('Failed to load checkout address:', error)
