@@ -9,16 +9,23 @@ import {
 
 function useSocketState() {
   const [connected, setConnected] = useState(false)
+  const wsRef = useRef<WebSocket | null>(null)
+  const activeRef = useRef(false)
+  const generationRef = useRef(0)
+  const handlersRef = useRef(new Map<string, MessageHandler[]>())
+  const pingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const retryCountRef = useRef(0)
   const state = useMemo<WebSocketState>(() => ({
-    wsRef: useRef<WebSocket | null>(null),
-    activeRef: useRef(false),
-    generationRef: useRef(0),
+    wsRef,
+    activeRef,
+    generationRef,
     setConnected,
-    handlersRef: useRef(new Map<string, MessageHandler[]>()),
-    pingTimerRef: useRef<ReturnType<typeof setInterval> | null>(null),
-    retryRef: useRef<ReturnType<typeof setTimeout> | null>(null),
-    retryCountRef: useRef(0),
-  }), [])
+    handlersRef,
+    pingTimerRef,
+    retryRef,
+    retryCountRef,
+  }), [setConnected])
   return { state, connected }
 }
 
