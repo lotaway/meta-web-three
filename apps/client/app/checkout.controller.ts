@@ -309,6 +309,11 @@ function handlePayResult(result: PayResult, orderId: number, productIds: number[
     case 'cancel':
       Alert.alert(t('orders.payment_cancelled'), t('orders.payment_cancelled_message'))
       break
+    case 'pending':
+      Alert.alert(t('orders.payment_pending'), t('orders.payment_pending_message', { orderId }), [
+        { text: t('common.ok'), onPress: () => router.replace('/orders') }
+      ])
+      break
     case 'fail':
       Alert.alert(t('orders.payment_failed'), t('orders.payment_retry'))
       break
