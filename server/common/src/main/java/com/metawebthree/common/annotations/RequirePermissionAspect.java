@@ -21,17 +21,7 @@ import com.metawebthree.common.constants.HeaderConstants;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-/**
- * Enforces {@link RequirePermission} in servlet services. Missing permission
- * checkers cause annotated requests to fail closed with HTTP 403.
- *
- * <p>When several checkers are present (for example the digital-twin and MES
- * checkers inside factory-service), permission is granted when any checker
- * grants it: each checker owns a disjoint set of permission codes. The aspect is
- * created by {@code PermissionAutoConfiguration}, not by component scanning, so
- * a service can no longer silently disable every permission annotation by
- * omitting one package from {@code scanBasePackages}.</p>
- */
+
 @Aspect
 public class RequirePermissionAspect {
 
@@ -50,36 +40,51 @@ public class RequirePermissionAspect {
 
     @Around("permissionPointcut()")
     public Object checkPermission(ProceedingJoinPoint joinPoint) throws Throwable {
+        Method targetMethod = resolveTargetMethod(joinPoint);
+        RequirePermission annotation = resolvePermission(targetMethod);
         List<PermissionChecker> checkers = permissionCheckers.orderedStream().toList();
-        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        Method method = signature.getMethod();
-        Method targetMethod = AopUtils.getMostSpecificMethod(method, joinPoint.getTarget().getClass());
+        requirePermissionCheckers(checkers);
+        validateTokenBlacklist();
+        requirePermission(checkers, annotation.value());
+        return joinPoint.proceed();
+    }
+
+    private Method resolveTargetMethod(ProceedingJoinPoint joinPoint) {
+        Method method = ((MethodSignature) joinPoint.getSignature()).getMethod();
+        return AopUtils.getMostSpecificMethod(method, joinPoint.getTarget().getClass());
+    }
+
+    private RequirePermission resolvePermission(Method targetMethod) {
         RequirePermission annotation = AnnotatedElementUtils.findMergedAnnotation(targetMethod, RequirePermission.class);
         if (annotation == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Permission annotation could not be resolved");
         }
+        return annotation;
+    }
+
+    private void requirePermissionCheckers(List<PermissionChecker> checkers) {
         if (checkers.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "No PermissionChecker is configured for this service");
         }
+    }
+
+    private void validateTokenBlacklist() {
         TokenBlacklistChecker blacklist = tokenBlacklistService.getIfAvailable();
-        if (blacklist != null) {
-            String originalToken = getRequestHeader("X-Original-Token");
-            if (originalToken != null && blacklist.isBlacklisted(originalToken)) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token has been revoked");
-            }
+        if (blacklist == null) return;
+        String originalToken = getRequestHeader("X-Original-Token");
+        if (originalToken != null && blacklist.isBlacklisted(originalToken)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token has been revoked");
         }
+    }
+
+    private void requirePermission(List<PermissionChecker> checkers, String permission) {
         Long userId = getUserIdFromRequest();
         if (userId == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing X-User-Id header");
         }
-        boolean granted = checkers.stream()
-                .anyMatch(checker -> checker.hasPermission(userId, annotation.value()));
-        if (!granted) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Permission denied: " + annotation.value());
-        }
-        return joinPoint.proceed();
+        boolean granted = checkers.stream().anyMatch(checker -> checker.hasPermission(userId, permission));
+        if (!granted) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Permission denied: " + permission);
     }
 
     private String getRequestHeader(String name) {
