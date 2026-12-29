@@ -125,7 +125,7 @@ public class AgentController {
         requireStaffRole(userRole);
         Agent agent = agentService.findById(agentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Agent not found"));
-        if (!userId.equals(agent.getAdminId())) {
+        if (!"ADMIN".equals(userRole) && !userId.equals(agent.getAdminId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Agent access denied");
         }
         return agent;
