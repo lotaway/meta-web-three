@@ -175,9 +175,10 @@ const confirmProductSubmission = async () => {
 }
 
 const finishCommit = async (isEdit: boolean) => {
-  if (saving.value || !(await confirmProductSubmission())) return
+  if (saving.value) return
   saving.value = true
   try {
+    if (!(await confirmProductSubmission())) return
     await saveProduct(isEdit)
     ElMessage.success(t('message.operationSuccess'))
     if (isEdit) await router.back()
