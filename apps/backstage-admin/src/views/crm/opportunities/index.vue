@@ -227,7 +227,10 @@ const fetchPipelineSummary = async () => {
       count: res.data.counts[i] ?? 0,
     }))
   } catch (error: unknown) {
-    if (!disposed) console.error('Failed to fetch pipeline summary:', error)
+    if (!disposed) {
+      console.error('Failed to fetch pipeline summary:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
   }
 }
 
