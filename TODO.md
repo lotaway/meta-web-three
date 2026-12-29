@@ -198,7 +198,7 @@
 - 已修复（admin/payment）：KYC 等级/状态、兑换订单状态/类型选项改为响应式中英文 i18n；统计、KYC、价格、订单加载和审核提交失败均显示用户反馈并记录异常。
 - 已修复（admin/budget）：预算状态/类型选项接入中英文 i18n，年度/季度筛选按当前年份动态生成；修复全量列表未做客户端分页及组合筛选只生效一项的问题，金额按预算币种格式化；预算审批人改由后端从认证请求头取得，不再使用固定 Admin/ID。
 - 已修复（admin/Solana token）：代币类型选项接入响应式中英文 i18n；销毁操作改为显式输入数量并二次确认，成功后刷新供应量；创建、查询、增发和销毁失败均提供用户反馈。
-- 已修复（admin/developer portal security）：开发者审核与订阅审核不再接受客户端伪造的 reviewedBy；改从 gateway 验证后的 X-User-Id/X-User-Name 记录审核人。订阅管理列表、批准、激活、拒绝和暂停端点统一校验 ADMIN 角色；管理端移除审核人输入和固定 admin 身份。
+- 已修复（admin/developer portal security）：开发者审核与订阅审核不再接受客户端伪造的 reviewedBy；改从 gateway 验证后的 X-User-Id/X-User-Name 记录审核人。订阅管理列表、批准、激活、拒绝和暂停端点统一校验 ADMIN 角色；管理端移除审核人输入和固定 admin 身份。 同步为开发者资料查询、API Key、OAuth、使用统计、计费、文档及 API Key 校验控制器增加服务端 ADMIN 防线，与 GatewayAuthConfig 的管理路由权限保持一致。
 - 已修复（admin/Solana commission/marketplace）：查询、设置上级、列表加载、创建、购买和取消上架失败均提供用户反馈；取消上架增加二次确认，输入地址统一 trim；默认支付 mint 提取为具名常量。
 - 已修复（admin/CRM opportunities）：销售阶段汇总加载失败增加用户反馈，避免只写控制台日志。
 - 已修复（client/profile）：优惠券数和未读消息数加载失败不再伪装成 0，统计区显示不可用占位，未读 badge 在数据不可用时隐藏。 用户资料主请求失败增加中英文提示，不再静默退化为访客资料。
