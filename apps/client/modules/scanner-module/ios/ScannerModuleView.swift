@@ -30,18 +30,17 @@ class ScannerModuleView: ExpoView, AVCaptureMetadataOutputObjectsDelegate {
   private func startCamera() {
     guard !isScanning else { return }
     isScanning = true
-
     AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-      guard granted else {
-        DispatchQueue.main.async {
-          self?.onError(["message": "Camera permission not granted"])
-        }
-        return
-      }
-      DispatchQueue.main.async {
-        self?.setupCamera()
-      }
+      self?.handleCameraPermission(granted)
     }
+  }
+
+  private func handleCameraPermission(_ granted: Bool) {
+    guard granted else {
+      DispatchQueue.main.async { self.onError(["message": "Camera permission not granted"]) }
+      return
+    }
+    DispatchQueue.main.async { self.setupCamera() }
   }
 
   private func setupCamera() {
@@ -49,31 +48,39 @@ class ScannerModuleView: ExpoView, AVCaptureMetadataOutputObjectsDelegate {
       onError(["message": "Camera not available"])
       return
     }
-
     do {
-      let input = try AVCaptureDeviceInput(device: device)
       let session = AVCaptureSession()
-      session.addInput(input)
-
-      let output = AVCaptureMetadataOutput()
-      session.addOutput(output)
-      output.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
-      output.metadataObjectTypes = [.qr, .ean8, .ean13, .code128]
-
-      let previewLayer = AVCaptureVideoPreviewLayer(session: session)
-      previewLayer.frame = bounds
-      previewLayer.videoGravity = .resizeAspectFill
-      layer.addSublayer(previewLayer)
-
+      try configureSession(session, device: device)
       captureSession = session
-      self.previewLayer = previewLayer
-
-      DispatchQueue.global(qos: .userInitiated).async {
-        session.startRunning()
-      }
+      startCaptureSession(session)
     } catch {
       onError(["message": error.localizedDescription])
     }
+  }
+
+  private func configureSession(_ session: AVCaptureSession, device: AVCaptureDevice) throws {
+    session.addInput(try AVCaptureDeviceInput(device: device))
+    session.addOutput(createMetadataOutput(session))
+    configurePreview(session)
+  }
+
+  private func createMetadataOutput(_ session: AVCaptureSession) -> AVCaptureMetadataOutput {
+    let output = AVCaptureMetadataOutput()
+    output.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
+    output.metadataObjectTypes = [.qr, .ean8, .ean13, .code128]
+    return output
+  }
+
+  private func configurePreview(_ session: AVCaptureSession) {
+    let previewLayer = AVCaptureVideoPreviewLayer(session: session)
+    previewLayer.frame = bounds
+    previewLayer.videoGravity = .resizeAspectFill
+    layer.addSublayer(previewLayer)
+    self.previewLayer = previewLayer
+  }
+
+  private func startCaptureSession(_ session: AVCaptureSession) {
+    DispatchQueue.global(qos: .userInitiated).async { session.startRunning() }
   }
 
   private func stopCamera() {
@@ -87,7 +94,6 @@ class ScannerModuleView: ExpoView, AVCaptureMetadataOutputObjectsDelegate {
   func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
     guard let metadataObject = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
           let value = metadataObject.stringValue else { return }
-
     stopCamera()
     onScanSuccess(["data": value])
   }
