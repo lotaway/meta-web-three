@@ -20,6 +20,21 @@ export interface NotificationItem {
   createTime: string
 }
 
+async function fetchNotificationItems(userId: number, selectedType: string | null): Promise<NotificationItem[]> {
+  const response = await notificationApi.listNotifications({ xUserId: userId, type: selectedType ?? undefined })
+  if (!Array.isArray(response.data)) throw new TypeError('Invalid notification list response')
+  return response.data as NotificationItem[]
+}
+
+function isCurrentNotificationRequest(requestId: number, currentRequestId: number, currentUserId: number | null, requestUserId: number) {
+  return requestId === currentRequestId && currentUserId === requestUserId
+}
+
+function reportNotificationLoadFailure(error: unknown, t: ReturnType<typeof useTranslation>['t']) {
+  console.error('Failed to load notifications:', error)
+  Alert.alert(t('common.error'), t('notifications.load_failed'))
+}
+
 export const useNotificationsController = () => {
   const { t, i18n } = useTranslation()
   const { userId, isLoading: authLoading } = useAuth()
@@ -43,23 +58,12 @@ export const useNotificationsController = () => {
       setLoading(false)
       return
     }
-
     setLoading(true)
-
     try {
-      const response = await notificationApi.listNotifications({
-        xUserId: requestUserId,
-        type: selectedType ?? undefined
-      })
-      if (!Array.isArray(response.data)) throw new TypeError('Invalid notification list response')
-      if (requestId === notificationRequestId.current && currentUserId.current === requestUserId) {
-        setNotifications(response.data as NotificationItem[])
-      }
+      const items = await fetchNotificationItems(requestUserId, selectedType)
+      if (isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)) setNotifications(items)
     } catch (error: unknown) {
-      if (requestId === notificationRequestId.current && currentUserId.current === requestUserId) {
-        console.error('Failed to load notifications:', error)
-        Alert.alert(t('common.error'), t('notifications.load_failed'))
-      }
+      if (isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)) reportNotificationLoadFailure(error, t)
     } finally {
       if (requestId === notificationRequestId.current) setLoading(false)
     }
