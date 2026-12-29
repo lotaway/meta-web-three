@@ -91,9 +91,13 @@ public class AgentController {
     @Operation(summary = "在线列表")
     @GetMapping("/online")
     public ApiResponse<List<Agent>> onlineList(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
             @RequestHeader(HeaderConstants.USER_ROLE) String userRole) {
         requireStaffRole(userRole);
-        return ApiResponse.success(agentService.listOnline());
+        return ApiResponse.success(agentService.findByAdminId(userId)
+                .filter(agent -> "ONLINE".equals(agent.getStatus()))
+                .map(List::of)
+                .orElseGet(List::of));
     }
 
     @Operation(summary = "根据ID查询")
