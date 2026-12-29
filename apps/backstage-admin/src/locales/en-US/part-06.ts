@@ -468,6 +468,7 @@ export default {
       participateFailed: 'Failed to participate in activity',
       claimRequired: 'Enter a winner address and select a valid rank',
       claimFailed: 'Failed to claim reward',
+      selectDateTime: 'Select date and time',
     },
     token: {
       title: 'Token Management',
