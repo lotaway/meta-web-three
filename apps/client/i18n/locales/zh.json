@@ -595,6 +595,7 @@
     "register_prompt": "请先输入用户名再注册 Passkey",
     "register_input_label": "用于标识该凭证的用户名",
     "unsupported": "设备不支持 Passkey，需要 iOS 16 或更高版本",
+    "disabled": "当前构建未启用 Passkey 功能",
     "busy": "有其他 Passkey 请求正在进行，请稍后再试",
     "auth_failed": "验证已取消或失败，请重试",
     "register_failed": "Passkey 注册失败",
