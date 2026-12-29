@@ -20,6 +20,11 @@ public class AlipayModule: Module {
         return
       }
 
+      guard !self.appId.isEmpty else {
+        promise.reject("APP_ID_MISSING", "Alipay appId is not initialized")
+        return
+      }
+
       AlipaySDK.defaultService().payOrder(
         orderString,
         fromScheme: "alipay\(self.appId)",
