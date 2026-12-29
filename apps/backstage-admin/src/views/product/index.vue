@@ -69,7 +69,7 @@ const getList = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === listRequestId) {
       console.error('Failed to load products:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   } finally {
     if (!disposed && requestId === listRequestId) loading.value = false
@@ -105,7 +105,7 @@ const handleEdit = (row: PmsProduct) => {
 
 const handleDelete = async (row: PmsProduct) => {
   if (!row.id || !Number.isSafeInteger(row.id)) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -118,7 +118,7 @@ const handleDelete = async (row: PmsProduct) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete product:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -144,7 +144,7 @@ const handleBatchDelete = async () => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to batch delete products:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -152,7 +152,7 @@ const handleBatchDelete = async () => {
 const handleUpdatePublishStatus = async (row: PmsProduct, status: number) => {
   const id = row.id
   if (!id || !Number.isSafeInteger(id)) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -161,14 +161,14 @@ const handleUpdatePublishStatus = async (row: PmsProduct, status: number) => {
     await getList()
   } catch (error: unknown) {
     console.error('Failed to update product publishStatus:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleUpdateNewStatus = async (row: PmsProduct, status: number) => {
   const id = row.id
   if (!id || !Number.isSafeInteger(id)) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -177,14 +177,14 @@ const handleUpdateNewStatus = async (row: PmsProduct, status: number) => {
     await getList()
   } catch (error: unknown) {
     console.error('Failed to update product newStatus:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
 const handleUpdateRecommendStatus = async (row: PmsProduct, status: number) => {
   const id = row.id
   if (!id || !Number.isSafeInteger(id)) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -193,7 +193,7 @@ const handleUpdateRecommendStatus = async (row: PmsProduct, status: number) => {
     await getList()
   } catch (error: unknown) {
     console.error('Failed to update product recommendStatus:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
