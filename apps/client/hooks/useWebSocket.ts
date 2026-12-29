@@ -17,14 +17,7 @@ function useSocketState() {
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const retryCountRef = useRef(0)
   const state = useMemo<WebSocketState>(() => ({
-    wsRef,
-    activeRef,
-    generationRef,
-    setConnected,
-    handlersRef,
-    pingTimerRef,
-    retryRef,
-    retryCountRef,
+    wsRef, activeRef, generationRef, setConnected, handlersRef, pingTimerRef, retryRef, retryCountRef
   }), [setConnected])
   return { state, connected }
 }
