@@ -6,14 +6,14 @@ import { Colors } from '@/constants/Colors'
 type AppColors = typeof Colors.light
 
 interface UserStatsSectionProps {
-  user: { integration: number; growth: number; couponCount: number }
+  user: { integration: number; growth: number; couponCount: number | null }
   colors: AppColors
 }
 
-function StatItem({ value, label, colors }: { value: number; label: string; colors: AppColors }) {
+function StatItem({ value, label, colors }: { value: number | null; label: string; colors: AppColors }) {
   return (
     <View style={styles.statItem}>
-      <Text style={[styles.statNum, { color: colors.fontColorDark }]}>{value}</Text>
+      <Text style={[styles.statNum, { color: colors.fontColorDark }]}>{value ?? '—'}</Text>
       <Text style={[styles.statLabel, { color: colors.fontColorLight }]}>{label}</Text>
     </View>
   )
