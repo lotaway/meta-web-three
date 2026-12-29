@@ -3,13 +3,10 @@ package com.metawebthree.common.aitest;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * AI-generated optimization suggestion based on historical performance data
- */
 public class OptimizationSuggestion {
     private String suggestionId;
-    private String category; // PERFORMANCE, RELIABILITY, SCALABILITY, COST
-    private String severity; // CRITICAL, HIGH, MEDIUM, LOW
+    private String category;
+    private String severity;
     private String title;
     private String description;
     private String currentBehavior;
@@ -18,7 +15,7 @@ public class OptimizationSuggestion {
     private String targetService;
     private String targetMethod;
     private List<String> evidence = new ArrayList<>();
-    private double confidenceScore; // 0.0 - 1.0
+    private double confidenceScore;
 
     public String getSuggestionId() {
         return suggestionId;
