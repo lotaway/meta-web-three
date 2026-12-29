@@ -22,7 +22,7 @@ public class WorkOrderSplitController {
     }
 
     public record RuleRequest(@NotBlank String ruleCode, @NotBlank String ruleName,
-            @NotNull @Pattern(regexp = "BY_QUANTITY|MANUAL") String splitType,
+            @NotNull @Pattern(regexp = "BY_QUANTITY|BY_PROCESS|MANUAL") String splitType,
             @Positive Integer splitQuantity, @Min(2) @Max(1000) Integer maxChildOrders) {}
     public record SplitRequest(@NotNull @Positive Long ruleId,
             @Size(min = 2, max = 1000) List<@NotNull @Positive Integer> quantities) {}
