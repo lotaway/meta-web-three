@@ -800,7 +800,7 @@
 - 已重构（common/code principles）：`RequirePermissionAspect` 拆分为权限注解解析、checker 检查、token 黑名单和授权验证；`ServiceGovernanceController` 拆分健康汇总与断路器映射；`ServiceGovernanceHealthIndicator` 拆分状态汇总并移除逐实例 debug 日志；`EncryptionAspect` 合并重复的加/解密字段遍历；MinIO 下载拆分对象读取和流读取。上述生产方法均控制在 20 行以内，并移除相关解释性注释。
 - 已加固（common/encryption）：新加密改用带随机 IV 和认证标签的 AES-GCM，密文带 `gcm:v1:` 版本前缀；解密保留旧 AES-ECB 格式兼容读取，避免现有数据库密文失效；PBKDF2 初始化拆分并清理密码字符数组。新增随机 nonce、旧密文兼容和篡改检测测试，未执行测试。
 
-- 已修复（common/cache）：`DistributedCacheService` 改为构造器注入，Redis 读写/清理/存在性检查失败均保留 cause 并抛出明确异常，不再吞掉故障；L2 操作成功后才更新/清理 L1，避免 Redis 失败时先改变本地缓存；有 TTL 的写入会先驱逐 L1，读取 Redis 时也只缓存剩余 TTL 大于本地 5 分钟过期时间的值，避免 L1 返回已过期数据。Redis 自动配置将可选 Caffeine 依赖隔离到独立条件配置，避免无 Caffeine 的 Redis 服务加载可选类型。未执行编译或测试，留待最终验证。
+- 已修复（common/cache）：`DistributedCacheService` 改为构造器注入，Redis 读写/清理/存在性检查失败均保留 cause 并抛出明确异常，不再吞掉故障；L2 操作成功后才更新/清理 L1，避免 Redis 失败时先改变本地缓存；有 TTL 的写入会先驱逐 L1，读取 Redis 时仅将无过期时间的值写入 L1，带 TTL 的值不进入 L1，避免 L1 返回已过期数据。Redis 自动配置将可选 Caffeine 依赖隔离到独立条件配置，避免无 Caffeine 的 Redis 服务加载可选类型。未执行编译或测试，留待最终验证。
 - 已重构（common/legacy audit）：`AuditLogService` 拆分请求上下文填充与查询条件构建，移除输出完整审计对象的 debug 日志，持久化失败抛出带 cause 的明确异常。
 - 已重构（common/config and legacy audit）：`LocalConfig.initialize` 拆分本地配置定位、YAML 解析与 PropertySource 注册，移除逐个输出 PropertySource 的噪声日志；`AuditLogQueryCondition.matches` 拆分身份、操作、时间和请求字段匹配，并将缺失操作时间视为不匹配而不是抛出空指针。未执行测试。
 
