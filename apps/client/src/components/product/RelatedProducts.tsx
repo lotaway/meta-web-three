@@ -159,7 +159,7 @@ export function RelatedProducts({ userId, scene = 'similar' }: RelatedProductsPr
   const { recommendations, loading } = useRecommendations(userId ?? authenticatedUserId, scene);
 
   return (
-    <View style={[styles.container, { backgroundColor: '#fff' }]}>
+    <View style={[styles.container, { backgroundColor: themeColors.card }]}>
       <RelatedProductsHeader colors={themeColors} t={t} />
       <View style={styles.content}>
         <RelatedContent loading={loading} recommendations={recommendations} colors={themeColors} />
