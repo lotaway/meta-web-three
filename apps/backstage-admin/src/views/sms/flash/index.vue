@@ -302,7 +302,7 @@ const formatActiveStatus = (row: SmsFlashPromotion) => {
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="40%">
+    <el-dialog class="responsive-dialog" :title="dialogTitle" v-model="dialogVisible" width="min(640px, calc(100vw - 32px))">
       <el-form :model="flashPromotion" ref="SmsFlashPromotionForm" label-width="150px">
         <el-form-item  :label="t('promotion.activityTitle')">
           <el-input v-model="flashPromotion.title" style="width: 250px"></el-input>
@@ -332,3 +332,29 @@ const formatActiveStatus = (row: SmsFlashPromotion) => {
   </div>
 </template>
 
+
+<style scoped>
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
+}
+</style>
