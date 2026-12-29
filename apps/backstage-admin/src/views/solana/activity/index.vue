@@ -72,18 +72,25 @@ function goToDetail(activity: Activity) {
   router.push({ name: 'solanaActivityDetail', query: { activityAddress: activity.activityAddress } })
 }
 
+function validateActivityForm() {
+  const form = formData.value
+  const valid = form.authority.trim() && Number.isSafeInteger(form.startTime) && Number.isSafeInteger(form.endTime)
+    && form.endTime > form.startTime && Number.isFinite(form.entryFee) && form.entryFee > 0
+  if (valid) return true
+  ElMessage.warning(t('solana.activity.invalidActivity'))
+  return false
+}
+
+function buildActivityPayload() {
+  return { ...formData.value, authority: formData.value.authority.trim() }
+}
+
 async function handleCreate() {
-  if (!formData.value.authority.trim() || !Number.isSafeInteger(formData.value.startTime) || !Number.isSafeInteger(formData.value.endTime) || formData.value.endTime <= formData.value.startTime || !Number.isFinite(formData.value.entryFee) || formData.value.entryFee <= 0) {
-    ElMessage.warning(t('solana.activity.invalidActivity'))
-    return
-  }
+  if (dialogLoading.value || !validateActivityForm()) return
   dialogLoading.value = true
   try {
-    const res = await createActivityAPI({
-      ...formData.value,
-      authority: formData.value.authority.trim()
-    })
-    activities.value.unshift(res.data)
+    const response = await createActivityAPI(buildActivityPayload())
+    activities.value.unshift(response.data)
     createDialogVisible.value = false
     ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
