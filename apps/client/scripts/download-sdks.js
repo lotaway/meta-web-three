@@ -137,19 +137,16 @@ function findFramework(dir, frameworkName) {
 async function downloadIOSSDK(key, config) {
     console.log(`\n📦 iOS - ${config.name} v${config.version}`)
 
-    const frameworkPath = path.join(config.targetDir, config.frameworkName)
-
-    if (fs.existsSync(frameworkPath)) {
-        console.log(`  ✅ Already exists: ${frameworkPath}`)
-        return
-    }
-
     switch (config.downloadType) {
-        case 'direct':
-            await downloadDirectSDK(key, config, '.zip', (extractDir) => {
-                return findFramework(extractDir, config.frameworkName)
-            })
+        case 'direct': {
+            const frameworkPath = path.join(config.targetDir, config.frameworkName)
+            if (fs.existsSync(frameworkPath)) {
+                console.log(`  ✅ Already exists: ${frameworkPath}`)
+                return
+            }
+            await downloadDirectSDK(key, config, '.zip', extractDir => findFramework(extractDir, config.frameworkName))
             break
+        }
         case 'cocoapods':
             console.log(`  ⚠️  Please install via CocoaPods:`)
             console.log(`     pod '${config.cocoapodName}'`)
