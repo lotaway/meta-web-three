@@ -71,21 +71,27 @@ const finishReasonOperate = (message: string) => {
   void getList()
 }
 
-const handleConfirm = async () => {
-  if (dialogLoading.value) return
-  if (!returnReason.value.name.trim() || !Number.isSafeInteger(returnReason.value.sort) || returnReason.value.sort < 0) {
-    ElMessage.warning(t('oms.returnReasonManagement.invalidForm'))
+const validateReturnReason = () => {
+  if (returnReason.value.name.trim() && Number.isSafeInteger(returnReason.value.sort) && returnReason.value.sort >= 0) return true
+  ElMessage.warning(t('oms.returnReasonManagement.invalidForm'))
+  return false
+}
+
+const saveReturnReason = async () => {
+  if (operateReasonId.value) {
+    await returnReasonUpdateAPI(operateReasonId.value, returnReason.value)
+    finishReasonOperate(t('oms.returnReasonManagement.updateSuccess'))
     return
   }
+  await returnReasonCreateAPI(returnReason.value)
+  finishReasonOperate(t('oms.returnReasonManagement.createSuccess'))
+}
+
+const handleConfirm = async () => {
+  if (dialogLoading.value || !validateReturnReason()) return
   dialogLoading.value = true
   try {
-    if (operateReasonId.value) {
-      await returnReasonUpdateAPI(operateReasonId.value, returnReason.value)
-      finishReasonOperate(t('oms.returnReasonManagement.updateSuccess'))
-    } else {
-      await returnReasonCreateAPI(returnReason.value)
-      finishReasonOperate(t('oms.returnReasonManagement.createSuccess'))
-    }
+    await saveReturnReason()
   } catch (error: unknown) {
     console.error('Failed to save return reason:', error)
     ElMessage.error(t('oms.returnReasonManagement.saveFailed'))
