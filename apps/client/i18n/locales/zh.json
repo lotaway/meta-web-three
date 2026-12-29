@@ -282,7 +282,12 @@
     "reason_mismatch": "商品与描述不符",
     "reason_shipping_delay": "发货太慢",
     "reason_seven_day": "七天无理由",
-    "reason_other": "其他"
+    "reason_other": "其他",
+    "status_pending": "待处理",
+    "status_approved": "商家已同意",
+    "status_rejected": "商家已拒绝",
+    "status_success": "退款成功",
+    "status_cancelled": "已取消"
   },
   "favorites": {
     "title": "我的收藏",
