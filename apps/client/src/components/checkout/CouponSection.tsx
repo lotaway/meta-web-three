@@ -44,10 +44,12 @@ interface CouponBadgeProps {
 }
 
 interface CouponItemProps extends CouponAmountProps {
+  selected: boolean
   onSelectCoupon: (coupon: AvailableCoupon) => void
 }
 
 interface CouponModalBodyProps {
+  selectedCoupon: AvailableCoupon | null
   colors: CouponColors
   loadingCoupons: boolean
   availableCoupons: AvailableCoupon[]
@@ -162,14 +164,15 @@ function CouponDetails({ coupon, colors }: CouponDetailsProps) {
   )
 }
 
-function CouponItem({ coupon, colors, onSelectCoupon }: CouponItemProps) {
+function CouponItem({ coupon, colors, selected, onSelectCoupon }: CouponItemProps) {
   const { t } = useTranslation()
   return (
     <TouchableOpacity
       style={[styles.couponItem, { borderColor: colors.border, backgroundColor: colors.card }]}
       onPress={() => onSelectCoupon(coupon)}
-      accessibilityRole="button"
+      accessibilityRole="radio"
       accessibilityLabel={t('cart.couponAccessibilityLabel', { name: coupon.name, amount: coupon.amount, minPoint: coupon.minPoint })}
+      accessibilityState={{ selected }}
     >
       <CouponAmount coupon={coupon} colors={colors} />
       <View style={[styles.couponItemDivider, { backgroundColor: colors.border }]} />
@@ -196,7 +199,7 @@ function CouponEmptyMessage({ colors }: { colors: CouponColors }) {
   )
 }
 
-function CouponModalBody({ colors, loadingCoupons, availableCoupons, onSelectCoupon }: CouponModalBodyProps) {
+function CouponModalBody({ selectedCoupon, colors, loadingCoupons, availableCoupons, onSelectCoupon }: CouponModalBodyProps) {
   if (loadingCoupons) {
     return <CouponLoadingMessage colors={colors} />
   }
@@ -208,7 +211,7 @@ function CouponModalBody({ colors, loadingCoupons, availableCoupons, onSelectCou
       data={availableCoupons}
       keyExtractor={(item) => String(item.id)}
       renderItem={({ item }) => (
-        <CouponItem coupon={item} colors={colors} onSelectCoupon={onSelectCoupon} />
+        <CouponItem coupon={item} colors={colors} selected={selectedCoupon?.id === item.id} onSelectCoupon={onSelectCoupon} />
       )}
       contentContainerStyle={styles.couponListContent}
     />
@@ -236,6 +239,7 @@ function CouponModalHeader({
 }
 
 function CouponModalContent({
+  selectedCoupon,
   colors,
   loadingCoupons,
   availableCoupons,
@@ -247,6 +251,7 @@ function CouponModalContent({
     <View style={[styles.modalContent, { backgroundColor: colors.background, maxHeight: height * 0.8 }]}>
       <CouponModalHeader colors={colors} onCloseModal={onCloseModal} />
       <CouponModalBody
+        selectedCoupon={selectedCoupon}
         colors={colors}
         loadingCoupons={loadingCoupons}
         availableCoupons={availableCoupons}
