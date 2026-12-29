@@ -138,7 +138,7 @@ async function updateRiskEventStatus(row: RiskEvent, status: 1 | 2, confirmMessa
   try {
     await updateRiskEventStatusAPI(eventId, status)
     await Promise.all([getEventList(), getStatistics()])
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to update risk event status:', error)
     ElMessage.error(t('message.operationFailed'))
