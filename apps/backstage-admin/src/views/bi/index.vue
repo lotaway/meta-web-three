@@ -64,10 +64,9 @@
 
       <el-tab-pane :label="t('bi.inventoryAnalysis')" name="inventory">
         <el-row :gutter="20" class="stat-cards">
-          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ inventoryTotalProducts }}</div><div class="stat-label">{{ t('bi.totalProducts') }}</div></div></el-card></el-col>
-          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ inventoryTotalQty }}</div><div class="stat-label">{{ t('bi.totalQuantity') }}</div></div></el-card></el-col>
-          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ inventoryTotalValue }}</div><div class="stat-label">{{ t('bi.inventoryValue') }}</div></div></el-card></el-col>
-          <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value warning">{{ inventoryLowStock }}</div><div class="stat-label">{{ t('bi.safetyStockAlert') }}</div></div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ inventoryTotalProducts }}</div><div class="stat-label">{{ t('bi.totalProducts') }}</div></div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ inventoryTotalQty }}</div><div class="stat-label">{{ t('bi.totalQuantity') }}</div></div></el-card></el-col>
+          <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-card"><div class="stat-value warning">{{ inventoryLowStock }}</div><div class="stat-label">{{ t('bi.safetyStockAlert') }}</div></div></el-card></el-col>
         </el-row>
         <el-card class="section-card" v-loading="loading">
           <template #header><span>{{ t('bi.safetyStockAlert') }}</span></template>
@@ -93,18 +92,25 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
-import { t } from '@/locales'
+import { getLocale, t } from '@/locales'
 import { ElMessage } from 'element-plus'
 import {
   getSalesTrend, getCategoryDistribution, getRegionalComparison,
-  getFinancialSummary, getSafetyStockAlerts, getProductionAnalytics, getSalesFunnel,
+  getFinancialSummary, getSafetyStockAlerts, getProductionAnalytics, getSalesFunnel, getAbcAnalysis,
 } from '@/apis/bi'
 import type { CategoryDistribution, FinancialSummary, ProductionAnalyticsResponse, SafetyStockAlert, OlapRow } from '@/apis/bi'
 
-const defaultStart = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10)
-const defaultEnd = new Date().toISOString().slice(0, 10)
+const formatLocalDate = (date: Date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
-const dateRange = ref<string[]>([defaultStart, defaultEnd])
+const defaultStart = formatLocalDate(new Date(new Date().getFullYear(), 0, 1))
+const defaultEnd = formatLocalDate(new Date())
+
+const dateRange = ref<string[] | null>([defaultStart, defaultEnd])
 const loading = ref(false)
 let disposed = false
 let loadRequestId = 0
@@ -114,7 +120,7 @@ const salesTrendRows = ref<{ date: string; amount: number; orderCount: number }[
 const categoryList = ref<CategoryDistribution[]>([])
 const regionList = ref<{ region: string; salesAmount: number; orderCount: number }[]>([])
 const financialData = ref<FinancialSummary>({ totalRevenue: 0, totalCost: 0, grossProfit: 0, netProfit: 0, orderCount: 0 })
-const inventoryOverview = ref({ totalProducts: 0, totalQuantity: 0, lowStockCount: 0, totalValue: 0 })
+const inventoryOverview = ref({ totalProducts: 0, totalQuantity: 0 })
 const safetyAlerts = ref<SafetyStockAlert[]>([])
 const productionData = ref<ProductionAnalyticsResponse>({
   totalOutput: 0,
@@ -133,15 +139,14 @@ const financialProfit = computed(() => financialData.value.netProfit)
 const financialMargin = computed(() => financialRevenue.value ? financialData.value.grossProfit / financialRevenue.value : 0)
 const inventoryTotalProducts = computed(() => inventoryOverview.value.totalProducts)
 const inventoryTotalQty = computed(() => inventoryOverview.value.totalQuantity)
-const inventoryTotalValue = computed(() => inventoryOverview.value.totalValue)
-const inventoryLowStock = computed(() => inventoryOverview.value.lowStockCount)
+const inventoryLowStock = computed(() => safetyAlerts.value.length)
 const productionYield = computed(() => productionData.value.yieldRate)
 const productionOutput = computed(() => productionData.value.totalOutput)
 const productionDefects = computed(() => productionData.value.defectCount)
 
 const formatMoney = (v: number | undefined | null) => {
   if (v == null) return '0.00'
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
+  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
 }
 
 const formatPercent = (v: number | undefined | null) => {
@@ -219,8 +224,17 @@ async function loadFinancialData(range: [string, string], requestId: number) {
 
 async function loadInventoryData(requestId: number) {
   try {
-    const response = await getSafetyStockAlerts()
-    if (!disposed && requestId === loadRequestId) safetyAlerts.value = response.data || []
+    const [alertsResponse, inventoryResponse] = await Promise.all([
+      getSafetyStockAlerts(),
+      getAbcAnalysis(),
+    ])
+    if (disposed || requestId !== loadRequestId) return
+    safetyAlerts.value = alertsResponse.data || []
+    const rows = inventoryResponse.data.rows || []
+    inventoryOverview.value = {
+      totalProducts: rows.length,
+      totalQuantity: rows.reduce((total, row: OlapRow) => total + (typeof row.quantity_sum === 'number' ? row.quantity_sum : 0), 0),
+    }
   } catch (error: unknown) {
     if (!disposed && requestId === loadRequestId) {
       console.error('Failed to load inventory data:', error)
@@ -249,8 +263,7 @@ async function loadProductionData(range: [string, string], requestId: number) {
 }
 
 async function loadAll() {
-  const startDate = dateRange.value[0]
-  const endDate = dateRange.value[1]
+  const [startDate, endDate] = dateRange.value || []
   if (!startDate || !endDate) return
   const range: [string, string] = [startDate, endDate]
   const requestId = ++loadRequestId
