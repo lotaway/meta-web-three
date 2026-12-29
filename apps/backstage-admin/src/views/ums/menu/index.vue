@@ -26,7 +26,7 @@ let listRequestId = 0
 const resetParentId = () => {
   listQuery.value.pageNum = 1
   const routeId = Array.isArray(route.query.parentId) ? route.query.parentId[0] : route.query.parentId
-  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : 0
+  const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : 0
   parentId.value = Number.isSafeInteger(id) && id > 0 ? id : 0
 }
 const getList = async () => {
