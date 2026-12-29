@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, reactive } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, onMounted, onBeforeUnmount, reactive, computed } from 'vue'
+import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
 import { Search, Plus, Edit, Delete } from '@element-plus/icons-vue'
 import {
   getCouponListAPI,
   couponCreateAPI,
   couponUpdateByIdAPI,
-  couponDeleteByIdAPI,
-  getCouponHistoryListAPI
+  couponDeleteByIdAPI
 } from '@/apis/promotion'
 import type { SmsCoupon, CouponQueryParam } from '@/types/coupon'
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/constants'
@@ -15,7 +14,6 @@ import { t } from '@/locales'
 
 const activeTab = ref('coupon')
 
-// Coupon state
 const couponListQuery = ref<CouponQueryParam>({
   pageNum: 1,
   pageSize: DEFAULT_PAGE_SIZE
@@ -39,7 +37,8 @@ const couponForm = reactive<SmsCoupon>({
   note: '',
   publishCount: 0
 })
-const couponFormRef = ref()
+const couponFormRef = ref<FormInstance>()
+const couponSubmitting = ref(false)
 let couponRequestId = 0
 let disposed = false
 
@@ -112,16 +111,23 @@ const handleCouponDelete = async (row: SmsCoupon) => {
     ElMessage.error(t('message.operationFailed'))
     return
   }
+  if (!(await confirmCouponDelete())) return
+  await deleteCoupon(couponId)
+}
+
+const confirmCouponDelete = async (): Promise<boolean> => {
   try {
-    await ElMessageBox.confirm(t('promotion.confirmDelete'), t('common.warning'), {
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(t('promotion.confirmDelete'), t('common.warning'), { type: 'warning' })
+    return true
   } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
+    if (error === 'cancel' || error === 'close') return false
     console.error('Failed to confirm coupon deletion:', error)
     ElMessage.error(t('message.operationFailed'))
-    return
+    return false
   }
+}
+
+const deleteCoupon = async (couponId: number) => {
   try {
     await couponDeleteByIdAPI(couponId)
     await getCouponList()
@@ -133,20 +139,31 @@ const handleCouponDelete = async (row: SmsCoupon) => {
 }
 
 const handleCouponSubmit = async () => {
+  if (couponSubmitting.value || !couponFormRef.value) return
+  const valid = await couponFormRef.value.validate().catch(() => false)
+  if (!valid) return
+  couponSubmitting.value = true
   try {
-    if (couponForm.id) {
-      await couponUpdateByIdAPI(couponForm.id, couponForm)
-      ElMessage.success(t('common.updateSuccess'))
-    } else {
-      await couponCreateAPI(couponForm)
-      ElMessage.success(t('common.createSuccess'))
-    }
-    await getCouponList()
+    await saveCoupon()
     couponDialogVisible.value = false
+    await getCouponList()
   } catch (error: unknown) {
     console.error('Failed to save coupon:', error)
     ElMessage.error(t('message.operationFailed'))
+  } finally {
+    couponSubmitting.value = false
   }
+}
+
+const saveCoupon = async () => {
+  const couponId = couponForm.id
+  if (typeof couponId === 'number' && Number.isSafeInteger(couponId) && couponId > 0) {
+    await couponUpdateByIdAPI(couponId, couponForm)
+    ElMessage.success(t('common.updateSuccess'))
+    return
+  }
+  await couponCreateAPI(couponForm)
+  ElMessage.success(t('common.createSuccess'))
 }
 
 const handleCouponSizeChange = (val: number) => {
@@ -159,25 +176,24 @@ const handleCouponCurrentChange = (val: number) => {
   getCouponList()
 }
 
-// Coupon type options
-const couponTypeOptions = [
+const couponTypeOptions = computed(() => [
   { value: 0, label: t('promotion.couponType0') },
   { value: 1, label: t('promotion.couponType1') },
   { value: 2, label: t('promotion.couponType2') },
   { value: 3, label: t('promotion.couponType3') }
-]
+])
 
-const platformOptions = [
+const platformOptions = computed(() => [
   { value: 0, label: t('promotion.platformAll') },
   { value: 1, label: t('promotion.platformMobile') },
   { value: 2, label: t('promotion.platformPC') }
-]
+])
 
-const useTypeOptions = [
+const useTypeOptions = computed(() => [
   { value: 0, label: t('promotion.useTypeAll') },
   { value: 1, label: t('promotion.useTypeCategory') },
   { value: 2, label: t('promotion.useTypeProduct') }
-]
+])
 
 onMounted(() => {
   getCouponList()
@@ -292,7 +308,7 @@ onMounted(() => {
       </el-form>
       <template #footer>
         <el-button @click="couponDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" @click="handleCouponSubmit">{{ t('common.submit') }}</el-button>
+        <el-button type="primary" :loading="couponSubmitting" @click="handleCouponSubmit">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
