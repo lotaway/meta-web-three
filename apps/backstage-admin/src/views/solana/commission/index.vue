@@ -50,7 +50,7 @@ async function handleSetUpline() {
     const res = await setUplineAPI(target, upline)
     commissionInfo.value = res.data
     setUplineDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to set Solana commission upline:', error)
     ElMessage.error(t('message.operationFailed'))
