@@ -7,12 +7,24 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Bean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 
 @AutoConfiguration(after = CommonFeatureAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 @ConditionalOnBean(DistributedTraceService.class)
-@Import({AiTestService.class, AiTestController.class})
 public class AiTestAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    AiTestService aiTestService(DistributedTraceService traceService) {
+        return new AiTestService(traceService);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    AiTestController aiTestController() {
+        return new AiTestController();
+    }
 }
