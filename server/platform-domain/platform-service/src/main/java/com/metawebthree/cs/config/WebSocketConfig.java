@@ -1,20 +1,28 @@
 package com.metawebthree.cs.config;
 
-import jakarta.websocket.server.ServerEndpointConfig;
-import org.springframework.context.annotation.Bean;
+import com.metawebthree.common.utils.InternalTokenUtil;
+import com.metawebthree.common.websocket.GatewayAuthenticatedHandshakeInterceptor;
+import com.metawebthree.cs.infrastructure.websocket.CsWebSocketHandler;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.socket.server.standard.ServerEndpointExporter;
+import org.springframework.web.socket.config.annotation.EnableWebSocket;
+import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
 @Configuration
-public class WebSocketConfig {
+@EnableWebSocket
+public class WebSocketConfig implements WebSocketConfigurer {
 
-    @Bean
-    public ServerEndpointExporter serverEndpointExporter() {
-        return new ServerEndpointExporter();
+    private final CsWebSocketHandler handler;
+    private final GatewayAuthenticatedHandshakeInterceptor handshakeInterceptor;
+
+    public WebSocketConfig(CsWebSocketHandler handler, InternalTokenUtil internalTokenUtil) {
+        this.handler = handler;
+        this.handshakeInterceptor = new GatewayAuthenticatedHandshakeInterceptor(internalTokenUtil);
     }
 
-    @Bean
-    public ServerEndpointConfig.Configurator serverEndpointConfigurator() {
-        return new ServerEndpointConfig.Configurator();
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        registry.addHandler(handler, "/ws/cs/**")
+                .addInterceptors(handshakeInterceptor);
     }
 }
