@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { computed, onMounted, inject, type Ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, inject, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getMemberLevelListAPI } from '@/apis/memberLevel'
 import type { PmsProductParam } from '@/types/product'
@@ -9,10 +9,12 @@ import type { PmsProductParam } from '@/types/product'
 const emit = defineEmits(['prev-step', 'next-step'])
 
 const compProductParam = inject('product-key') as Ref<PmsProductParam>
+let disposed = false
 
 const getMemberLevelList = async () => {
   try {
     const response = await getMemberLevelListAPI({ defaultStatus: 0 })
+    if (disposed) return
     const existingPrices = new Map(
       (compProductParam.value.memberPriceList ?? []).map(item => [item.memberLevelId, item.memberPrice])
     )
@@ -22,6 +24,7 @@ const getMemberLevelList = async () => {
       memberPrice: existingPrices.get(item.id) ?? 0
     }))
   } catch (error: unknown) {
+    if (disposed) return
     console.error('Failed to load member levels:', error)
     ElMessage.error(t('message.operationFailed'))
   }
@@ -29,6 +32,10 @@ const getMemberLevelList = async () => {
 
 onMounted(() => {
   void getMemberLevelList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
 })
 
 const isDisabledDate = (time: Date) => {
