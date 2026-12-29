@@ -151,8 +151,9 @@ public class EquipmentDTO {
     }
     
     public static class BindDigitalTwinRequest {
+        @jakarta.validation.constraints.NotBlank
         private String deviceCode;
-        
+
         public String getDeviceCode() { return deviceCode; }
         public void setDeviceCode(String deviceCode) { this.deviceCode = deviceCode; }
     }
