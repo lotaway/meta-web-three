@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   container: { flex:1 },
   center: { justifyContent: 'center', alignItems: 'center' },
   bannerImage: { resizeMode: 'cover' },
-  detailDesc: { backgroundColor: '#fff', marginTop: 15, paddingBottom: 20 },
+  detailDesc: { marginTop: 15, paddingBottom: 20 },
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
   headerLine: { width: 50, height: 1, marginHorizontal: 15 },
   headerText: { fontSize: 16, fontWeight: '600' },
