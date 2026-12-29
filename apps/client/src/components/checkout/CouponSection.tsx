@@ -1,5 +1,5 @@
 import React from 'react'
-import { View, Text, TouchableOpacity, Modal, FlatList } from 'react-native'
+import { View, Text, TouchableOpacity, Modal, FlatList, useWindowDimensions } from 'react-native'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { useTranslation } from 'react-i18next'
 import { Colors } from '@/constants/Colors'
@@ -242,8 +242,9 @@ function CouponModalContent({
   onSelectCoupon,
   onCloseModal,
 }: Omit<CouponSelectorModalProps, 'couponModalVisible'>) {
+  const { height } = useWindowDimensions()
   return (
-    <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
+    <View style={[styles.modalContent, { backgroundColor: colors.background, maxHeight: height * 0.8 }]}>
       <CouponModalHeader colors={colors} onCloseModal={onCloseModal} />
       <CouponModalBody
         colors={colors}
