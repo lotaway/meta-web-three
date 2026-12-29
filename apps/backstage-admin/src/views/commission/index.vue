@@ -180,7 +180,7 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
       </el-table>
     </el-card>
 
-    <el-dialog v-model="bindDialog" title="Bind Relation" width="400px">
+    <el-dialog v-model="bindDialog" title="Bind Relation" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="130px">
         <el-form-item label="User ID"><el-input-number v-model="bindUserId" :min="1" style="width: 100%" /></el-form-item>
         <el-form-item label="Parent User ID"><el-input-number v-model="bindParentUserId" :min="1" style="width: 100%" /></el-form-item>
@@ -204,7 +204,7 @@ const statusTag = (status?: string): 'success' | 'warning' | 'info' | 'danger' =
       </template>
     </el-dialog>
 
-    <el-dialog v-model="settleDialog" title="Settle Commissions" width="400px">
+    <el-dialog v-model="settleDialog" title="Settle Commissions" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="130px">
         <el-form-item label="Execute Before">
           <el-input v-model="executeBefore" placeholder="YYYY-MM-DD HH:mm" />
