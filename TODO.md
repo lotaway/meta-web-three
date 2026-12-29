@@ -317,7 +317,8 @@
 - 已补齐（admin/digital-twin responsive）：设备、车间、产线、告警和规则弹窗宽度改为视口约束，窄屏不会超出屏幕；移动端缩小容器内边距、允许工具栏换行并调整统计数字字号。未执行视口测试。
 - 已补齐（admin/MES production tasks responsive）：任务列表筛选工具栏改为可换行 flex 布局，移动端输入框/选择器占满可用宽度；任务详情完成弹窗宽度限制在视口内，详情表格使用固定布局以适应窄屏。未执行视口测试。
 - 已补齐（admin/MES labor/scheduling/work orders responsive）：人力资源与排程列表筛选栏支持换行，移动端输入/选择控件占满可用宽度；排程资源/工序弹窗、员工分配弹窗及工单拆分/取消弹窗宽度限制在视口内；工单详情头部和操作按钮允许换行，详情内容缩小移动端内边距。未执行视口测试。
-- 已清理（MES work-order split）：移除 `WorkOrderSplitServiceImpl` 中没有调用方的 `CodeRuleService` 字段、接口和多余构造器，保留单一构造器注入；`BY_BOM`、`BY_PROCESS` 与子工单合并仍是明确未实现能力，需先定义 BOM 版本/生效时间/单位换算/损耗率及工艺路线拆分/父子完工汇总规则。
+- 已清理（MES work-order split）：移除 `WorkOrderSplitServiceImpl` 中没有调用方的 `CodeRuleService` 字段、接口和多余构造器，保留单一构造器注入；BY_PROCESS 和数量/手动子工单合并已实现，BY_BOM 仍需先定义 BOM 版本/生效时间/单位换算/损耗率及物料需求持久化契约。
+- 已重构（MES work-order split）：将工序拆分、子工单合并和数量聚合拆分为单一职责 helper；`WorkOrderSplitServiceImpl` 452 行，方法均控制在 20 行以内；`WorkOrderPartition` 重构为 331 行，拆分校验、数量守恒、子单派生、条件匹配和预览均使用独立短方法，移除无效注释及未使用依赖。
 - 已实现（MES work-order split API）：拆分入口改为使用持久化规则及数量参数，移除未校验的临时子单生成逻辑；BY_QUANTITY/MANUAL 统一执行父单行锁、规则条件、数量守恒、子单持久化和父单取消；新增合并 API，数量拆分按子单 completedQuantity 求和，BY_PROCESS 按各工序完成量最小值聚合，要求所有子单 COMPLETED、工序唯一且 route/version/stepCount 快照一致，重复合并幂等。BY_PROCESS 按有效 ACTIVE 工艺路线生成逐工序子工单，并持久化工序代码、名称、步骤号、步骤总数、路线版本、工位、标准工时、质检点及前后工序快照；新增数据库迁移。BY_BOM 仍待确定物料单位换算与库存单位契约。未执行构建或测试。
 - [ ] MES work-order split strategies：实现 `BY_BOM`；先完成 BOM 版本、生效时间、单位换算、损耗率规则设计，再实现物料需求持久化及状态转换。BY_PROCESS 和数量/手动拆分合并已完成，剩余验证归入最终测试阶段。
 - 已补齐（admin/user/live/tenant/review/HRM responsive）：用户编辑/详情、直播管理、租户详情/店铺、评价详情/回复、部门/员工表单弹窗宽度改为视口约束，避免窄屏横向溢出。未执行视口测试。
