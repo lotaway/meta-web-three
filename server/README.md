@@ -246,7 +246,7 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 #### 数字影子边界（单向，不写回）
 本仓库的数字孪生能力定位为**数字影子（digital shadow）/ 可视化监控**：现场数据单向流入展示层，系统不自动向产线写回、不形成闭环控制。
 
-- **数据流**：现场来源（MQTT / 后续 PLC/OPC UA 适配器）→ `TelemetrySource` → `ScadaDomainService` → 关系库 / InfluxDB → WebSocket / REST → 前端展示。方向单一。
+- **数据流**：现场来源（MQTT / 后续 PLC/OPC UA 适配器）→ `TelemetrySource` → `ScadaDomainService` → 关系库 / InfluxDB → WebSocket / REST → 前端展示；数字孪生 `Device` 的注册、状态、心跳和位置更新另经 `DeviceStateSyncPort` 单向同步到已绑定的 MES `Equipment` 影子记录。MES 设备状态同步不向数字孪生设备或现场下发控制命令。
 - **MQTT 遥测消息**：topic 使用 `mes/equipment/{equipmentCode}/telemetry`；payload 必须包含 `timestamp`（Unix 毫秒或 ISO-8601）或设备生成的稳定 `eventId`。建议同时提供两者。设备重发同一消息时必须复用原 `eventId`，不得用同一 ID 表示不同内容；未提供 eventId 时，服务按 topic、设备、timestamp 和 point 内容生成稳定 ID。
 - **幂等写入**：每个 metric point 独立生成 eventId，关系库通过部分唯一索引去重；重复事件复用原始 SQL 记录和采集时间，再次写入 InfluxDB。没有 timestamp 和 eventId 的消息会进入遥测失败记录，不会被当作有效数据写入。
 - **失败遥测处理**：管理员可通过 `POST /api/mes/scada/telemetry/failures/{id}/replay` 重放 OPEN 失败记录；重放成功后自动标记 RESOLVED。重放复用 eventId，SQL/Influx 写入具备幂等性；失败时记录保持 OPEN，可修复设备映射或依赖后再次重放。
