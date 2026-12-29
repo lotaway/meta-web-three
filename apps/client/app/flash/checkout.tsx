@@ -49,13 +49,15 @@ function createSubmitHandler(token: string | null, payload: ReturnType<typeof bu
   }
 }
 
-function OrderSummary({ themeColors, quantity, flashPrice, totalAmount, t }: {
-  themeColors: AppColors;
-  quantity: number;
-  flashPrice: number;
-  totalAmount: number;
-  t: ReturnType<typeof useTranslation>['t'];
-}) {
+interface OrderSummaryProps {
+  themeColors: AppColors
+  quantity: number
+  flashPrice: number
+  totalAmount: number
+  t: ReturnType<typeof useTranslation>['t']
+}
+
+function OrderSummary({ themeColors, quantity, flashPrice, totalAmount, t }: OrderSummaryProps) {
   return (
     <View style={[styles.summaryCard, { backgroundColor: themeColors.card }]}>
       <Text style={[styles.sectionTitle, { color: themeColors.fontColorDark }]}>{t('flashCheckout.summary')}</Text>
