@@ -14,15 +14,6 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * AI-assisted testing and optimization service
- * 
- * Features:
- * - Intelligent performance test scenario generation based on service topology
- * - AI root cause diagnosis based on trace/metrics/log data
- * - Optimization suggestions based on historical data patterns
- * - Natural language test flow generation
- */
 @ConditionalOnMissingBean(AiTestService.class)
 @ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 public class AiTestService {
@@ -36,13 +27,11 @@ public class AiTestService {
     @Autowired
     private AlertService alertService;
     
-    // Historical data for pattern detection
     private final Map<String, ServicePerformanceHistory> performanceHistory = new ConcurrentHashMap<>();
     private final AtomicLong scenarioCounter = new AtomicLong(0);
     private final AtomicLong suggestionCounter = new AtomicLong(0);
     private final AtomicLong diagnosisCounter = new AtomicLong(0);
 
-    // Known service endpoints for test scenario generation
     private static final Map<String, List<ServiceEndpoint>> SERVICE_ENDPOINTS = new LinkedHashMap<>();
     
     static {
@@ -77,9 +66,6 @@ public class AiTestService {
         ));
     }
 
-    /**
-     * Generate performance test scenarios for a given service or all services
-     */
     public List<TestScenario> generatePerformanceTestScenarios(String targetService, String category) {
         List<TestScenario> scenarios = new ArrayList<>();
         
@@ -99,25 +85,20 @@ public class AiTestService {
         List<ServiceEndpoint> endpoints = SERVICE_ENDPOINTS.get(serviceName);
         if (endpoints == null) return scenarios;
         
-        // Get historical performance data for context
         ServicePerformanceHistory history = performanceHistory.get(serviceName);
         
-        // Scenario 1: Basic CRUD performance test
         if (category == null || "PERFORMANCE".equals(category)) {
             scenarios.add(generateCrudPerformanceScenario(serviceName, endpoints, history));
         }
         
-        // Scenario 2: Concurrent load test
         if (category == null || "STRESS".equals(category)) {
             scenarios.add(generateStressTestScenario(serviceName, endpoints, history));
         }
         
-        // Scenario 3: Reliability test (error handling)
         if (category == null || "RELIABILITY".equals(category)) {
             scenarios.add(generateReliabilityScenario(serviceName, endpoints, history));
         }
         
-        // Scenario 4: Cross-service chain test
         if (category == null || "FUNCTIONAL".equals(category)) {
             scenarios.add(generateCrossServiceScenario(serviceName, history));
         }
@@ -166,7 +147,6 @@ public class AiTestService {
         scenario.setTargetService(serviceName);
         scenario.setPriority("HIGH");
         
-        // Pick the most critical endpoint (POST/PUT for writes, or first GET)
         ServiceEndpoint criticalEndpoint = endpoints.stream()
                 .filter(e -> "POST".equals(e.method))
                 .findFirst()
@@ -241,7 +221,6 @@ public class AiTestService {
         scenario.setTargetService(serviceName);
         scenario.setPriority("MEDIUM");
         
-        // Generate a typical e-commerce flow
         if ("order-service".equals(serviceName)) {
             scenario.getSteps().add(createStep(1, "Query product inventory", "/inventory/{productId}", "GET", 1000));
             scenario.getSteps().add(createStep(2, "Get product details", "/product/{id}", "GET", 800));
@@ -281,17 +260,12 @@ public class AiTestService {
         if (history.errorRate > 1.0 || history.avgResponseMs > 1000) return "MEDIUM";
         return "LOW";
     }
-    
-    /**
-     * Perform AI root cause diagnosis for a given trace
-     * Analyzes trace data, correlates with metrics and logs
-     */
+
     public AiDiagnosisResult performAiDiagnosis(String traceId) {
         AiDiagnosisResult result = new AiDiagnosisResult();
         result.setDiagnosisId("DG-" + diagnosisCounter.incrementAndGet());
         result.setTraceId(traceId);
         
-        // Get trace records and root cause analysis
         List<TraceRecord> records = traceService.getTraceRecords(traceId);
         RootCauseAnalysis rootCause = traceService.performRootCauseAnalysis(traceId);
         BottleneckAnalysis bottleneck = traceService.analyzeBottlenecks(traceId);
@@ -306,11 +280,9 @@ public class AiTestService {
         result.setAffectedService(rootCause.getRootCauseService());
         result.setAffectedMethod(rootCause.getRootCauseMethod());
         
-        // Classify root cause type based on patterns
         String rootCauseType = classifyRootCause(records, rootCause);
         result.setRootCauseType(rootCauseType);
         
-        // Build summary
         if (rootCause.isRootCauseFound()) {
             result.setRootCauseSummary(String.format(
                 "Root cause: %s in %s.%s — %s (impact: %.1f%%)",
@@ -324,7 +296,6 @@ public class AiTestService {
             result.setRootCauseSummary("No significant performance issues found in this trace");
         }
         
-        // Build evidence chain
         List<String> evidence = new ArrayList<>();
         evidence.add(String.format("Trace contains %d spans, total duration: %dms",
                 records.size(), bottleneck.getTotalDurationMs()));
@@ -346,13 +317,10 @@ public class AiTestService {
         }
         result.setEvidenceChain(evidence);
         
-        // Generate remediation steps based on root cause type
         result.setRemediationSteps(generateRemediationSteps(rootCauseType, rootCause));
         
-        // Find similar historical incidents
         result.setSimilarHistoricalIncidents(findSimilarIncidents(rootCause));
         
-        // Calculate confidence score
         result.setConfidenceScore(calculateConfidenceScore(records, rootCause));
         
         return result;
@@ -361,18 +329,14 @@ public class AiTestService {
     private String classifyRootCause(List<TraceRecord> records, RootCauseAnalysis rootCause) {
         if (!rootCause.isRootCauseFound()) return "UNKNOWN";
         
-        // Check for cascade failure patterns
         long errorCount = records.stream().filter(r -> "ERROR".equals(r.getStatus())).count();
         if (errorCount > 2) return "CASCADE_FAILURE";
         
-        // Check for slow query patterns (single span dominates)
         if (rootCause.getImpactPercentage() > 60) return "SLOW_QUERY";
         
-        // Check for resource exhaustion (multiple slow spans)
         long slowCount = records.stream().filter(r -> r.getDurationMs() != null && r.getDurationMs() > 3000).count();
         if (slowCount > 2) return "RESOURCE_EXHAUSTION";
         
-        // Default to the root cause type from analysis
         return "ERROR".equals(rootCause.getRootCauseType()) ? "CONFIGURATION_ERROR" : "NETWORK_ISSUE";
     }
     
@@ -421,7 +385,6 @@ public class AiTestService {
     private List<String> findSimilarIncidents(RootCauseAnalysis rootCause) {
         List<String> incidents = new ArrayList<>();
         
-        // Check performance history for similar patterns
         for (Map.Entry<String, ServicePerformanceHistory> entry : performanceHistory.entrySet()) {
             ServicePerformanceHistory hist = entry.getValue();
             if (hist.errorRate > 5.0) {
@@ -442,22 +405,16 @@ public class AiTestService {
         
         double score = 0.5;
         
-        // More spans = more data = higher confidence
         score += Math.min(records.size() * 0.05, 0.2);
         
-        // Error evidence increases confidence
         long errorCount = records.stream().filter(r -> "ERROR".equals(r.getStatus())).count();
         score += Math.min(errorCount * 0.1, 0.15);
         
-        // Higher impact percentage increases confidence
         if (rootCause.getImpactPercentage() > 50) score += 0.15;
         
         return Math.min(score, 1.0);
     }
-    
-    /**
-     * Generate optimization suggestions based on historical performance data
-     */
+
     public List<OptimizationSuggestion> generateOptimizationSuggestions(String targetService) {
         List<OptimizationSuggestion> suggestions = new ArrayList<>();
         
@@ -468,7 +425,6 @@ public class AiTestService {
         for (ServicePerformanceHistory history : histories) {
             if (history == null) continue;
             
-            // High response time suggestion
             if (history.avgResponseMs > 1000) {
                 suggestions.add(createSuggestion(
                     history.serviceName, "PERFORMANCE", "HIGH",
@@ -482,7 +438,6 @@ public class AiTestService {
                 ));
             }
             
-            // High error rate suggestion
             if (history.errorRate > 2.0) {
                 suggestions.add(createSuggestion(
                     history.serviceName, "RELIABILITY", "CRITICAL",
@@ -496,7 +451,6 @@ public class AiTestService {
                 ));
             }
             
-            // Max response time too high
             if (history.maxResponseMs > 5000) {
                 suggestions.add(createSuggestion(
                     history.serviceName, "PERFORMANCE", "MEDIUM",
@@ -511,7 +465,6 @@ public class AiTestService {
             }
         }
         
-        // Add general best-practice suggestions if no specific issues found
         if (suggestions.isEmpty()) {
             suggestions.add(createSuggestion(
                 targetService != null ? targetService : "all", "SCALABILITY", "LOW",
@@ -544,11 +497,7 @@ public class AiTestService {
         s.setConfidenceScore(confidence);
         return s;
     }
-    
-    /**
-     * Generate a natural language test flow description
-     * Converts technical test scenarios into readable test procedures
-     */
+
     public String generateNaturalLanguageTestFlow(TestScenario scenario) {
         StringBuilder sb = new StringBuilder();
         
@@ -592,27 +541,17 @@ public class AiTestService {
         
         return sb.toString();
     }
-    
-    /**
-     * Record performance data for a service (called by PerformanceMetricsAspect)
-     * Used to build historical data for optimization suggestions
-     */
+
     public void recordServicePerformance(String serviceName, long durationMs, boolean isError) {
         ServicePerformanceHistory history = performanceHistory.computeIfAbsent(
                 serviceName, ServicePerformanceHistory::new);
         history.record(durationMs, isError);
     }
-    
-    /**
-     * Get performance history for a service
-     */
+
     public ServicePerformanceHistory getPerformanceHistory(String serviceName) {
         return performanceHistory.get(serviceName);
     }
-    
-    /**
-     * Internal class for tracking service performance history
-     */
+
     public static class ServicePerformanceHistory {
         public final String serviceName;
         public long totalCalls;
@@ -637,10 +576,7 @@ public class AiTestService {
             errorRate = totalCalls > 0 ? (double) errorCount / totalCalls * 100.0 : 0.0;
         }
     }
-    
-    /**
-     * Internal class representing a known service endpoint
-     */
+
     private static class ServiceEndpoint {
         final String serviceName;
         final String path;
