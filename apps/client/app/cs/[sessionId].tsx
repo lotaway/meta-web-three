@@ -180,7 +180,7 @@ function StatusBadge({ connected, colors, t }: Pick<ChatViewProps, 'connected' |
     <View style={styles.statusBar}>
       <View style={[styles.dot, { backgroundColor: connected ? '#52c41a' : '#ff4d4f' }]} />
       <Text style={{ fontSize: 12, color: colors.icon || '#999' }}>
-        {connected ? (t('cs.connected') || '已连接') : (t('cs.disconnected') || '未连接')}
+        {connected ? (t('cs.connected')) : (t('cs.disconnected'))}
       </Text>
     </View>
   )
@@ -192,10 +192,10 @@ function ChatInputBar({ colors, t, inputText, setInputText, handleSend }: Pick<C
       <TextInput
         style={[styles.input, { backgroundColor: colors.card || '#fff', color: colors.text, borderColor: colors.border || '#ddd' }]}
         value={inputText} onChangeText={setInputText}
-        placeholder={t('cs.input_placeholder') || '输入消息...'} accessibilityLabel={t('cs.input_placeholder') || 'Message'} multiline
+        placeholder={t('cs.input_placeholder')} accessibilityLabel={t('cs.input_placeholder')} multiline
       />
-      <TouchableOpacity style={[styles.sendBtn, { backgroundColor: colors.tint }]} onPress={handleSend} accessibilityRole="button" accessibilityLabel={t('common.send') || 'Send'}>
-        <Text style={styles.sendText}>{t('common.send') || '发送'}</Text>
+      <TouchableOpacity style={[styles.sendBtn, { backgroundColor: colors.tint }]} onPress={handleSend} accessibilityRole="button" accessibilityLabel={t('common.send')}>
+        <Text style={styles.sendText}>{t('common.send')}</Text>
       </TouchableOpacity>
     </View>
   )
@@ -206,10 +206,10 @@ function ChatView(props: ChatViewProps) {
   return (
     <KeyboardAvoidingView style={[styles.container, { backgroundColor: colors.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{
-        title: agentName || (t('cs.customer_service') || '客服'),
+        title: agentName || (t('cs.customer_service')),
         headerRight: () => (
-          <TouchableOpacity onPress={handleClose} accessibilityRole="button" accessibilityLabel={t('cs.close') || 'End conversation'}>
-            <Text style={{ color: colors.tint, marginRight: 12 }}>{t('cs.close') || '结束'}</Text>
+          <TouchableOpacity onPress={handleClose} accessibilityRole="button" accessibilityLabel={t('cs.close')}>
+            <Text style={{ color: colors.tint, marginRight: 12 }}>{t('cs.close')}</Text>
           </TouchableOpacity>
         ),
       }} />
