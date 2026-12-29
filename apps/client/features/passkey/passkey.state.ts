@@ -17,14 +17,14 @@ export function createErrorPasskeyState(errorMessage: string): PasskeyState {
 }
 
 export function createDisabledPasskeyResult(
-  noop: PasskeyHookResult['registerPasskey'],
+  disabledAction: () => Promise<void>,
 ): PasskeyHookResult {
   return {
     status: 'disabled',
     errorMessage: null,
     token: null,
-    registerPasskey: noop,
-    loginWithPasskey: async () => {},
+    registerPasskey: disabledAction,
+    loginWithPasskey: disabledAction,
     reset: () => {},
   }
 }
