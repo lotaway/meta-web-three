@@ -455,7 +455,7 @@ function SearchResultsView(props: SearchViewProps) {
         </>
       }
       ListEmptyComponent={aiMatches.length > 0 ? null : <EmptyState colors={props.colors} t={props.t} searchError={props.searchError} />}
-      renderItem={({ item }) => <ProductCard item={item} colors={props.colors} t={props.t} handleProductPress={props.handleProductPress} />}
+      renderItem={({ item }) => <ProductCard item={item} colors={props.colors} handleProductPress={props.handleProductPress} />}
     />
   )
 }
