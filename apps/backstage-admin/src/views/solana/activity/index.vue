@@ -32,6 +32,22 @@ const formData = ref<CreateActivityRequest>({
   paymentMint: 'So11111111111111111111111111111111111111112',
 })
 
+const startTimeValue = computed({
+  get: () => String(formData.value.startTime),
+  set: (value: string) => {
+    const timestamp = Number(value)
+    if (Number.isFinite(timestamp)) formData.value.startTime = timestamp
+  }
+})
+
+const endTimeValue = computed({
+  get: () => String(formData.value.endTime),
+  set: (value: string) => {
+    const timestamp = Number(value)
+    if (Number.isFinite(timestamp)) formData.value.endTime = timestamp
+  }
+})
+
 const participateForm = ref({ activityAddress: '', participant: '' })
 const participateDialogVisible = ref(false)
 const claimForm = ref({ activityAddress: '', winner: '', rank: 1 })
@@ -182,10 +198,10 @@ async function handleClaim() {
           <el-input-number v-model="formData.entryFee" :min="1" style="width: 100%" />
         </el-form-item>
         <el-form-item  :label="t('solana.activity.startTime')">
-          <el-input-number v-model="formData.startTime" :min="Math.floor(Date.now() / 1000)" style="width: 100%" />
+          <el-date-picker v-model="startTimeValue" type="datetime" value-format="X" :placeholder="t('solana.activity.selectDateTime')" style="width: 100%" />
         </el-form-item>
         <el-form-item  :label="t('solana.activity.endTime')">
-          <el-input-number v-model="formData.endTime" :min="formData.startTime + 1" style="width: 100%" />
+          <el-date-picker v-model="endTimeValue" type="datetime" value-format="X" :disabled-date="date => date.getTime() <= formData.startTime * 1000" :placeholder="t('solana.activity.selectDateTime')" style="width: 100%" />
         </el-form-item>
       </el-form>
       <template #footer>
