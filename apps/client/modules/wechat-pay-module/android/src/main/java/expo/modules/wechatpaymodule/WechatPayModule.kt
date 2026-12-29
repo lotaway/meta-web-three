@@ -9,7 +9,7 @@ class WechatPayModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("WechatPayModule")
 
-        Events("onPaymentResult", "onFinalConfirm")
+        Events("onFinalConfirm")
 
         AsyncFunction("isWechatInstalled") {
             val packageManager = appContext.reactContext?.packageManager
