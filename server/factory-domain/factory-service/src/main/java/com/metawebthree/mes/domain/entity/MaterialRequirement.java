@@ -220,6 +220,11 @@ public class MaterialRequirement {
     }
     
     public void calculateFromBom(BomBillOfMaterials bom, Integer quantity) {
+        calculateFromBom(bom, quantity, bom == null ? null : bom.getEffectiveDate());
+    }
+
+    public void calculateFromBom(
+            BomBillOfMaterials bom, Integer quantity, LocalDateTime effectiveAt) {
         if (bom == null || bom.getItems() == null) {
             throw new IllegalArgumentException("BOM is invalid");
         }
@@ -251,7 +256,9 @@ public class MaterialRequirement {
         this.productCode = bom.getProductCode();
         this.productName = bom.getProductName();
         this.quantity = quantity;
+        this.bomId = bom.getId();
         this.bomVersion = bom.getVersion();
+        this.bomEffectiveAt = effectiveAt;
         this.items = calculatedItems;
         this.updatedAt = LocalDateTime.now();
     }
