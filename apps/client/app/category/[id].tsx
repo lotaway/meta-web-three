@@ -14,9 +14,6 @@ import { styles } from '@/containers/category/category.styles'
 import { getProductColumns, useCategoryListController, type CategoryListController, type ProductDTOWithId } from './[id].controller'
 
 type CategoryListViewProps = CategoryListController
-type AppColors = CategoryListController['colors']
-type Translate = CategoryListController['t']
-
 function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListViewProps, 'colors' | 'handleProductPress'> & { item: ProductDTOWithId }) {
   const { width } = useWindowDimensions();
   const cardWidth = getProductCardWidth(width)
