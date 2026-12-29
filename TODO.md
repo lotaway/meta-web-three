@@ -144,6 +144,7 @@
     - 应用类型：分别验证 Servlet 与 Reactive 上下文，确认 Filter/Controller/Aspect 注册边界；已新增 `CommonWebAutoConfigurationTest` 的 Reactive context 用例，确保 Servlet 专属的 RestTemplate/Security/ExceptionHandler 默认装配不进入 Reactive 应用。
     - 连接副作用：使用 mock/spy 或无服务上下文验证未启用时没有连接、健康检查、消费者线程和网络请求。
   - [ ] 9. 完成兼容性与回归验证。
+    - BY_BOM 回归：覆盖唯一有效 MAIN BOM/无效版本/多版本重叠、父子层级和循环引用、单位/数量/损耗率校验、SUBASSEMBLY 递归子工单、MATERIAL/COMPONENT 需求归属、BigDecimal/NUMERIC 精度、实际报废与退料约束、并发重复拆分事务回滚及父单状态。
     - 当前尚未执行 Maven 测试/编译；需在可运行仓库的环境中执行 common 与受影响服务验证，并修复实际编译或上下文问题。
     - 已检查最新 master 的 Core Services Tests 工作流：编译与单元测试均在 Maven 模型读取阶段失败，根因是 `server/data-pipeline/pom.xml` 缺少 `</dependencies>`/`</project>` 及原有 build plugin；已恢复完整 POM 结构，并确认 data-pipeline 无 RocketMQ API 使用后移除未使用的 `rocketmq-spring-boot-starter`；待后续工作流验证。
     - 执行 `mvn dependency:tree` 复核所有服务的最终依赖闭包，确认 optional 依赖未意外传递、各服务直接依赖齐全。
