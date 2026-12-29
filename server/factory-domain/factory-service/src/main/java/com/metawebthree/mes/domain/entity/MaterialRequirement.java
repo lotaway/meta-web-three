@@ -132,6 +132,9 @@ public class MaterialRequirement {
             if (issuedQuantity == null || quantity > issuedQuantity) {
                 throw new IllegalArgumentException("Cancel quantity exceeds issued quantity");
             }
+            if (issuedQuantity - quantity < (scrapQuantity == null ? 0 : scrapQuantity)) {
+                throw new IllegalArgumentException("Cannot reverse issued quantity already recorded as scrap");
+            }
             this.issuedQuantity -= quantity;
             this.pendingQuantity = (pendingQuantity == null ? 0 : pendingQuantity) + quantity;
             this.status = issuedQuantity <= 0
