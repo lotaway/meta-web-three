@@ -210,6 +210,7 @@
 - 已修复（admin/Solana token）：增发/销毁成功后刷新链上代币信息失败时增加中英文警告，区分链上操作成功与页面状态刷新失败。
 - 已静态复查（client/a11y）：当前 48 个含 TouchableOpacity/Pressable 的页面与组件均有 accessibilityRole/Label/State，唯一未标注项是明确 `accessible={false}` 的模态遮罩；仍需补充自定义手势组件检查及 axe/视口自动化验证。
 - 已静态复查（client/code principles）：应用运行时代码未发现 `console.log`；命中项仅为构建/生成/测试脚本和示例，未做无意义删除。
+- 已静态复查（TS any）：GitHub 搜索命中的 14 个客户端/管理端源文件逐一复核后均无 `any` 类型声明或断言；搜索命中来自旧索引/非代码文本。
 - 已重构（admin/MES scheduling）：将状态/日期格式化与资源选项工厂提取到独立 helper，统一前后向排程执行及工单状态操作，拆分资源表单校验和持久化逻辑；`useScheduling.ts` 从 511 行缩减至 453 行，刷新操作等待完成。
 - 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已清理（admin/inventory-alert）：确认根目录 `views/inventory-alert/index.vue` 无路由或调用方，实际路由使用 `views/inventory/inventory-alert/index.vue`；删除未使用的重复页面，保留现有页面与其既有 i18n 配置。
