@@ -185,7 +185,7 @@
   - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
 
 - [ ] 清理两个客户端里的代码原则违规项。
-- 已修复（admin/MES work-order split）：管理端改为读取启用的持久化拆分规则，并按后端契约提交 splitRuleId/quantities；手动拆分校验正整数及子单数量总和；拆分入口状态修正为 DRAFT；规则创建接口开放已实现的 BY_PROCESS，隐藏尚未实现的 BY_BOM。未执行构建或测试。
+- 已修复（admin/MES work-order split）：管理端读取启用的持久化拆分规则，并按后端契约提交 splitRuleId/quantities；手动拆分校验正整数及子单数量总和；现已展示绑定有效 BOM ID 的 BY_BOM 规则，未绑定 BOM 的旧规则不会显示。未执行构建或测试。
 - 已修复（MES work-order split security）：拆分规则创建、规则查询、拆分执行和子工单查询端点分别要求 WORK_ORDER_CREATE、WORK_ORDER_READ、WORK_ORDER_UPDATE 权限，避免绕过 WorkOrderController 的权限边界。未执行测试。
 - 已修复（admin/MES work-order detail）：路由 ID 正则原包含双重转义，合法数字 ID 无法匹配并导致详情页错误返回列表；现恢复正确数字校验。未执行构建或测试。
 - 已修复（admin/MES process route form）：移除未使用的工艺路线校验 API 导入；提交异常保持 unknown 类型，避免直接断言 Error 后读取 undefined.message，并保留诊断日志。
@@ -203,7 +203,7 @@
 - 已重构（admin/MES scheduling）：将状态/日期格式化与资源选项工厂提取到独立 helper，统一前后向排程执行及工单状态操作，拆分资源表单校验和持久化逻辑；`useScheduling.ts` 从 511 行缩减至 453 行，刷新操作等待完成。
 - 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已清理（admin/inventory-alert）：确认根目录 `views/inventory-alert/index.vue` 无路由或调用方，实际路由使用 `views/inventory/inventory-alert/index.vue`；删除未使用的重复页面，保留现有页面与其既有 i18n 配置。
-- 已更新（MES work-order split docs）：修正 server README 中过期的拆分能力说明，记录 BY_QUANTITY/MANUAL/BY_PROCESS、父子单合并规则及 BY_BOM 未实现边界，并补齐实际拆分/查询/合并 API 路径。
+- 已更新（MES work-order split docs）：server README 现记录 BY_QUANTITY/MANUAL/BY_PROCESS/BY_BOM 能力、父子单合并规则、物料需求生命周期 API 及 BOM 版本快照契约。
 - 已清理（admin dead views）：删除未被任何路由或模块引用的 `data-analysis/realtime-dashboard.vue` 和 `cash/exchange/index.vue`；实时仪表盘数据已由首页使用，汇率 API 仍保留给实际调用方。
 - 已修复（client/home）：恢复品牌专区标题栏的“更多”入口；`SectionHeader` 显式声明可选 `onMorePress`，并通过中英文 i18n 提供可访问标签和按钮文案，避免调用方传入未声明属性且入口无实际渲染。
 - 已修复（client/home/a11y）：广告图片在可点击广告入口中设为装饰元素，避免屏幕阅读器重复朗读父级按钮名称；无链接广告仍保留图片替代文本。
@@ -337,13 +337,13 @@
 - 已补齐（admin/digital-twin responsive）：设备、车间、产线、告警和规则弹窗宽度改为视口约束，窄屏不会超出屏幕；移动端缩小容器内边距、允许工具栏换行并调整统计数字字号。未执行视口测试。
 - 已补齐（admin/MES production tasks responsive）：任务列表筛选工具栏改为可换行 flex 布局，移动端输入框/选择器占满可用宽度；任务详情完成弹窗宽度限制在视口内，详情表格使用固定布局以适应窄屏。未执行视口测试。
 - 已补齐（admin/MES labor/scheduling/work orders responsive）：人力资源与排程列表筛选栏支持换行，移动端输入/选择控件占满可用宽度；排程资源/工序弹窗、员工分配弹窗及工单拆分/取消弹窗宽度限制在视口内；工单详情头部和操作按钮允许换行，详情内容缩小移动端内边距。未执行视口测试。
-- 已清理（MES work-order split）：移除 `WorkOrderSplitServiceImpl` 中没有调用方的 `CodeRuleService` 字段、接口和多余构造器，保留单一构造器注入；BY_PROCESS 和数量/手动子工单合并已实现，BY_BOM 仍需先定义 BOM 版本/生效时间/单位换算/损耗率及物料需求持久化契约。
+- 已清理（MES work-order split）：移除 `WorkOrderSplitServiceImpl` 中没有调用方的 `CodeRuleService` 字段、接口和多余构造器；BY_BOM 已由独立 `BomWorkOrderSplitter` 实现层级展开、子工单生成、物料需求持久化和事务内父单取消。
 - 已重构（MES work-order split）：将工序拆分、子工单合并和数量聚合拆分为单一职责 helper；`WorkOrderSplitServiceImpl` 452 行，方法均控制在 20 行以内；`WorkOrderPartition` 重构为 331 行，拆分校验、数量守恒、子单派生、条件匹配和预览均使用独立短方法，移除无效注释及未使用依赖。
-- 已实现（MES work-order split API）：拆分入口改为使用持久化规则及数量参数，移除未校验的临时子单生成逻辑；BY_QUANTITY/MANUAL 统一执行父单行锁、规则条件、数量守恒、子单持久化和父单取消；新增合并 API，数量拆分按子单 completedQuantity 求和，BY_PROCESS 按各工序完成量最小值聚合，要求所有子单 COMPLETED、工序唯一且 route/version/stepCount 快照一致，重复合并幂等。BY_PROCESS 按有效 ACTIVE 工艺路线生成逐工序子工单，并持久化工序代码、名称、步骤号、步骤总数、路线版本、工位、标准工时、质检点及前后工序快照；新增数据库迁移。BY_BOM 仍待确定物料单位换算与库存单位契约。未执行构建或测试。
-- [ ] MES work-order split strategies：实现 `BY_BOM`；已确定第一阶段采用 SUBASSEMBLY 生成子工单、MATERIAL/COMPONENT 生成物料需求，BOM 单位直接作为领料单位且不做隐式换算，按 plannedStartTime 解析唯一有效 MAIN BOM。已补齐物料需求表迁移、数量字段改为 BigDecimal/NUMERIC、BOM ID/版本/生效时点快照字段、物料需求查询/确认/取消/领料/退料/实际报废登记 API 及事务行锁；取消状态不再错误重置为 DRAFT，实际报废不再按固定 1% 虚构。仍需实现 BOM 层级展开、规则 BOM ID 配置及 BY_BOM 整体事务幂等。BY_PROCESS 和数量/手动拆分合并已完成，剩余验证归入最终测试阶段。
-- 已修复（MES BOM requirement calculation）：BOM 物料数量和损耗率增加有限值/范围校验，需求计算改用 BigDecimal；物料需求明细现在持久化 unitCode、unitName、materialSpec，并拒绝空单位、无效数量及重复物料编码。BY_BOM 的拆分对象、单位换算主数据和需求状态流转仍待设计。未执行测试。
+- 已实现（MES work-order split API）：拆分入口使用持久化规则及数量参数；BY_QUANTITY/MANUAL 执行父单行锁、规则条件、数量守恒、子单持久化和父单取消；BY_PROCESS 按 ACTIVE 工艺路线生成逐工序子单并保存工序/路线快照；BY_BOM 按计划开始时间解析唯一有效 MAIN BOM，校验层级/循环/单位/损耗率，SUBASSEMBLY 递归生成子工单，MATERIAL/COMPONENT 生成物料需求，保存 BOM 快照并在同一事务取消父单。合并 API 保持子单 COMPLETED、工序唯一和路线快照校验。未执行构建或测试。
+- [x] MES work-order split strategies：`BY_BOM` 开发已完成。规则显式绑定 BOM ID；拆分按 plannedStartTime 解析唯一有效 ACTIVE MAIN BOM，SUBASSEMBLY 递归生成子工单，MATERIAL/COMPONENT 生成对应工单物料需求；BOM 单位作为领料单位，不做隐式换算；物料数量使用 BigDecimal/NUMERIC；子工单数量非正整数时拒绝；工单和需求均保存 BOM ID/版本/生效时点快照；事务内锁定父单、校验层级和幂等条件、创建子单/需求并取消父单。物料需求支持查询、确认、取消、领料、退料及实际报废登记。剩余仅为编译、数据库迁移和流程回归验证，归入最终测试阶段。
+- 已修复（MES BOM requirement calculation）：BOM 物料数量和损耗率增加有限值/范围校验，需求计算改用 BigDecimal；物料需求明细持久化 unitCode、unitName、materialSpec，拒绝空单位、无效数量及重复物料编码；实际报废与计划损耗分开记录。
 - 已补齐（MES BOM item validation）：BOM 明细创建和数量更新统一拒绝空物料编码、空单位、非有限值及非正数量，避免无效数据进入 BOM 主数据。
-- 已完成设计提案：`docs/mes-bom-split-design.md` 定义 BOM 版本/生效时间选择、严格单位契约、损耗计算、层级展开、物料需求状态、事务幂等和 API 约束；当前缺少库存基本单位主数据，子工单粒度仍需业务确认，未擅自启用 BY_BOM。
+- 已完成设计与实现：`docs/mes-bom-split-design.md` 记录 BOM 版本/生效时间选择、严格单位契约、损耗计算、层级展开、物料需求状态、事务幂等和 API 约束；无通用单位换算主数据时不做隐式换算。
 - 已补齐（admin/user/live/tenant/review/HRM responsive）：用户编辑/详情、直播管理、租户详情/店铺、评价详情/回复、部门/员工表单弹窗宽度改为视口约束，避免窄屏横向溢出。未执行视口测试。
 - 已补齐（admin/product/CRM/invoice/project responsive）：商品编辑、CRM 联系人/线索、发票详情和项目编辑弹窗宽度改为视口约束，避免固定 600px 弹窗超出窄屏。未执行视口测试。
 - 已补齐（admin/message/procurement/AI warehouse/warehouse/CRM tickets responsive）：消息编辑、采购操作、AI 仓储申请、仓库编辑及 CRM 工单表单弹窗宽度改为视口约束。未执行视口测试。
