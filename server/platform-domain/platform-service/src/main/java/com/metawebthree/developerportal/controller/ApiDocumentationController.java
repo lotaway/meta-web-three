@@ -1,5 +1,8 @@
 package com.metawebthree.developerportal.controller;
 
+import com.metawebthree.common.constants.HeaderConstants;
+import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.developerportal.service.ApiDocumentationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,6 +19,15 @@ import java.util.Map;
 public class ApiDocumentationController {
 
     private final ApiDocumentationService documentationService;
+
+    @ModelAttribute
+    public void ensureAdmin(
+        @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole
+    ) {
+        if (!"ADMIN".equals(userRole)) {
+            throw new BusinessException(ResponseStatus.FORBIDDEN);
+        }
+    }
 
     @Operation(summary = "Get OpenAPI documentation", description = "Get complete OpenAPI 3.0 documentation for all available APIs")
     @GetMapping("/openapi")
