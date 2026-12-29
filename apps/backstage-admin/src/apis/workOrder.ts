@@ -3,7 +3,7 @@ import http from '@/utils/http'
 export type WorkOrderStatus = 'DRAFT' | 'RELEASED' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
 export type WorkOrderPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'
 export type WorkOrderType = 'NORMAL' | 'REWORK' | 'REPAIR' | 'SAMPLE'
-export type SplitType = 'BY_BOM' | 'BY_PROCESS' | 'MANUAL'
+export type SplitType = 'BY_QUANTITY' | 'BY_BOM' | 'BY_PROCESS' | 'MANUAL'
 
 export interface WorkOrder {
   id?: number
@@ -62,9 +62,19 @@ export interface UpdateProgressRequest {
   quantity: number
 }
 
-export interface SplitWorkOrderRequest {
+export interface WorkOrderSplitRule {
+  id: number
+  ruleName: string
+  ruleCode: string
   splitType: SplitType
-  splitCount: number
+  enabled: boolean
+  splitQuantity?: number
+  maxChildOrders?: number
+}
+
+export interface SplitWorkOrderRequest {
+  splitRuleId: number
+  quantities?: number[]
 }
 
 export function createWorkOrderAPI(data: CreateWorkOrderRequest) {
@@ -192,6 +202,13 @@ export function updateProgressAPI(id: number, data: UpdateProgressRequest) {
     url: `/api/mes/work-orders/${id}/progress`,
     method: 'post',
     data,
+  })
+}
+
+export function getWorkOrderSplitRulesAPI() {
+  return http<WorkOrderSplitRule[]>({
+    url: '/api/mes/work-order-splits/rules',
+    method: 'get',
   })
 }
 
