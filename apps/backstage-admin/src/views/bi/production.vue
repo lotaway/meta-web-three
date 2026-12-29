@@ -111,19 +111,28 @@ async function loadOee(requestId: number) {
   }
 }
 
+const getDateRange = (): [string, string] | null => {
+  const range = dateRange.value
+  if (!range?.[0] || !range[1]) return null
+  return [range[0], range[1]]
+}
+
+const clearData = () => {
+  productionMeta.value = { totalOutput: 0, defectCount: 0, yieldRate: 0 }
+  yieldRows.value = []
+  oeeRows.value = []
+}
+
 async function loadData() {
-  const [startDate, endDate] = dateRange.value || []
+  const range = getDateRange()
   const requestId = ++loadRequestId
-  if (!startDate || !endDate) {
-    productionMeta.value = { totalOutput: 0, defectCount: 0, yieldRate: 0 }
-    yieldRows.value = []
-    oeeRows.value = []
+  if (!range) {
+    clearData()
     loading.value = false
     return
   }
   loading.value = true
   try {
-    const range: [string, string] = [startDate, endDate]
     await Promise.all([
       loadProductionMeta(range, requestId),
       loadYield(requestId),
