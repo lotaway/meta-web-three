@@ -45,7 +45,7 @@ function SpecOptionButton({ option, selected, colors, onSelect }: {
 }) {
   return (
     <TouchableOpacity
-      style={[styles.option, selected && { backgroundColor: colors.primary }]}
+      style={[styles.option, { backgroundColor: colors.background }, selected && { backgroundColor: colors.primary }]}
       onPress={onSelect}
       accessibilityRole="radio"
       accessibilityLabel={option.name}
@@ -334,7 +334,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#f5f5f5',
   },
   optionText: {
     fontSize: 14,
