@@ -464,6 +464,7 @@ export default {
       createFailed: 'Failed to create token',
       searchFailed: 'Failed to search token',
       notFound: 'Token not found',
+      refreshFailed: 'Token operation succeeded, but the latest token state could not be refreshed',
       back: 'Back',
       participateNow: 'Participate Now',
       claimNow: 'Claim Reward',
