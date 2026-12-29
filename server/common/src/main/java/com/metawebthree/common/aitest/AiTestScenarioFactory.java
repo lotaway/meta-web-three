@@ -73,12 +73,25 @@ final class AiTestScenarioFactory {
 
     List<TestScenario> generatePerformanceTestScenarios(String targetService, String category) {
         List<TestScenario> scenarios = new ArrayList<>();
-        if (targetService == null || targetService.isEmpty() || "all".equalsIgnoreCase(targetService)) {
-            SERVICE_ENDPOINTS.keySet().forEach(service -> scenarios.addAll(generateScenariosForService(service, category)));
+        String normalizedService = normalizeTargetService(targetService);
+        String normalizedCategory = normalizeCategory(category);
+        if (normalizedService == null) {
+            SERVICE_ENDPOINTS.keySet().forEach(service ->
+                    scenarios.addAll(generateScenariosForService(service, normalizedCategory)));
             return scenarios;
         }
-        scenarios.addAll(generateScenariosForService(targetService, category));
+        scenarios.addAll(generateScenariosForService(normalizedService, normalizedCategory));
         return scenarios;
+    }
+
+    private String normalizeTargetService(String targetService) {
+        if (targetService == null || targetService.isBlank()) return null;
+        String normalized = targetService.trim().toLowerCase(Locale.ROOT);
+        return "all".equals(normalized) ? null : normalized;
+    }
+
+    private String normalizeCategory(String category) {
+        return category == null || category.isBlank() ? null : category.trim().toUpperCase(Locale.ROOT);
     }
 
     private List<TestScenario> generateScenariosForService(String serviceName, String category) {
