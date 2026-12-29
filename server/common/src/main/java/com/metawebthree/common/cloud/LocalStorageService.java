@@ -12,10 +12,6 @@ import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-/**
- * 本地文件系统存储服务
- * 复用现有的 /media/upload/file 逻辑
- */
 @Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "local", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
@@ -36,30 +32,25 @@ public class LocalStorageService implements StorageService {
     @Override
     public String uploadFile(MultipartFile file, String fileName) {
         try {
-            // 使用日期作为子目录
             SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
             String datePath = sdf.format(new Date());
-            
-            // 构建完整的文件路径
+
             String objectName = datePath + "/" + System.currentTimeMillis() + "_" + fileName;
             File destFile = new File(uploadPath + objectName);
-            
-            // 确保父目录存在
+
             File parentDir = destFile.getParentFile();
             if (!parentDir.exists()) {
                 parentDir.mkdirs();
             }
-            
-            // 写入文件
+
             FileUtils.writeByteArrayToFile(destFile, file.getBytes());
-            
-            log.info("文件上传成功: {}", objectName);
-            
-            // 返回文件访问URL
+
+            log.info("File uploaded successfully: {}", objectName);
+
             return getFileUrl(objectName);
         } catch (IOException e) {
-            log.error("文件上传失败: {}", e.getMessage(), e);
-            throw new RuntimeException("文件上传失败: " + e.getMessage(), e);
+            log.error("Failed to upload file: {}", e.getMessage(), e);
+            throw new RuntimeException("Failed to upload file: " + e.getMessage(), e);
         }
     }
 
@@ -69,23 +60,21 @@ public class LocalStorageService implements StorageService {
             File file = new File(uploadPath + objectName);
             if (file.exists()) {
                 file.delete();
-                log.info("文件删除成功: {}", objectName);
+                log.info("File deleted successfully: {}", objectName);
             } else {
-                log.warn("文件不存在: {}", objectName);
+                log.warn("File does not exist: {}", objectName);
             }
         } catch (Exception e) {
-            log.error("文件删除失败: {}", e.getMessage(), e);
-            throw new RuntimeException("文件删除失败: " + e.getMessage(), e);
+            log.error("Failed to delete file: {}", e.getMessage(), e);
+            throw new RuntimeException("Failed to delete file: " + e.getMessage(), e);
         }
     }
 
     @Override
     public String getFileUrl(String objectName) {
-        // 如果配置了 baseUrl，使用 baseUrl
         if (baseUrl != null && !baseUrl.isEmpty()) {
             return baseUrl + "/" + objectName;
         }
-        // 否则返回相对路径
         return "/upload/file/" + objectName;
     }
 
@@ -98,8 +87,8 @@ public class LocalStorageService implements StorageService {
             }
             return null;
         } catch (IOException e) {
-            log.error("读取文件失败: {}", e.getMessage(), e);
-            throw new RuntimeException("读取文件失败: " + e.getMessage(), e);
+            log.error("Failed to read file: {}", e.getMessage(), e);
+            throw new RuntimeException("Failed to read file: " + e.getMessage(), e);
         }
     }
 
