@@ -346,7 +346,7 @@ onMounted(refreshAll)
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="orderDialog" :title="t('production.createOrder')" width="min(640px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog" v-model="orderDialog" :title="t('production.createOrder')" width="min(640px, calc(100vw - 32px))">
       <el-form :model="orderForm" label-width="120px">
         <el-form-item :label="t('production.productCode')"><el-input v-model="orderForm.productCode" /></el-form-item>
         <el-form-item :label="t('production.productName')"><el-input v-model="orderForm.productName" /></el-form-item>
@@ -365,7 +365,7 @@ onMounted(refreshAll)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="stationDialog" :title="t('production.createStation')" width="450px">
+    <el-dialog class="responsive-dialog" v-model="stationDialog" :title="t('production.createStation')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="stationForm" label-width="120px">
         <el-form-item :label="t('production.stationCode')"><el-input v-model="stationForm.stationCode" /></el-form-item>
         <el-form-item :label="t('production.stationName')"><el-input v-model="stationForm.stationName" /></el-form-item>
@@ -384,7 +384,7 @@ onMounted(refreshAll)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="assignDialog" :title="t('production.assignOrder')" width="min(400px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog" v-model="assignDialog" :title="t('production.assignOrder')" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="130px">
         <el-form-item :label="t('production.stationCode')"><el-input v-model="assignStationCode" /></el-form-item>
         <el-form-item :label="t('production.orderCode')"><el-input v-model="assignOrderCode" /></el-form-item>
@@ -395,7 +395,7 @@ onMounted(refreshAll)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="bindDialog" :title="t('production.createBinding')" width="450px">
+    <el-dialog class="responsive-dialog" v-model="bindDialog" :title="t('production.createBinding')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="bindForm" label-width="130px">
         <el-form-item :label="t('production.bindingType')">
           <el-select v-model="bindForm.bindingType" style="width:100%">
@@ -438,6 +438,29 @@ onMounted(refreshAll)
 
   .production-filter {
     width: 100%;
+  }
+}
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
   }
 }
 </style>
