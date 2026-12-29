@@ -208,7 +208,7 @@
 - 已静态复查（admin/error feedback）：当前管理端视图中 `console.error` 对应的异步失败分支均提供用户提示或可见结果状态，未发现仅记录日志而静默失败的视图操作。
 - 已修复（admin/i18n keys）：将多个不存在的 `common.operationFailed/queryFailed/submitFailed/operationSuccess` 引用统一改为实际存在的 `message.operationFailed/operationSuccess`，避免错误/成功提示显示为空。 同时补齐 `common.select/yes/no/back/create/status/close/view/unknown` 共享标签，并修正无效的 `common.noData` 引用。
 - 已修复（admin/Solana token）：增发/销毁成功后刷新链上代币信息失败时增加中英文警告，区分链上操作成功与页面状态刷新失败。
-- 已静态复查（client/a11y）：当前 48 个含 TouchableOpacity/Pressable 的页面与组件均有 accessibilityRole/Label/State，唯一未标注项是明确 `accessible={false}` 的模态遮罩；仍需补充自定义手势组件检查及 axe/视口自动化验证。 通知列表长按删除动作另增加本地化 accessibilityHint。
+- 已静态复查（client/a11y）：当前 48 个含 TouchableOpacity/Pressable 的页面与组件均有 accessibilityRole/Label/State，唯一未标注项是明确 `accessible={false}` 的模态遮罩；未发现 PanResponder/GestureDetector/Swipeable/onSwipe 自定义手势，通知列表长按删除已增加本地化 accessibilityHint。仍需 axe/视口自动化验证。
 - 已静态复查（client/code principles）：应用运行时代码未发现 `console.log`；命中项仅为构建/生成/测试脚本和示例，未做无意义删除。
 - 已静态复查（TS any）：GitHub 搜索命中的 14 个客户端/管理端源文件逐一复核后均无 `any` 类型声明或断言；搜索命中来自旧索引/非代码文本。
 - 已重构（admin/MES scheduling）：将状态/日期格式化与资源选项工厂提取到独立 helper，统一前后向排程执行及工单状态操作，拆分资源表单校验和持久化逻辑；`useScheduling.ts` 从 511 行缩减至 453 行，刷新操作等待完成。
