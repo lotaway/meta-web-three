@@ -239,6 +239,7 @@
     "review": "Review",
     "points_discount": "Points discount",
     "status_cancelled": "Cancelled",
+    "status_unknown": "Unknown status",
     "review_invalid_product": "Product information is invalid. Return to the order and try again.",
     "review_submit_success": "Your review was submitted.",
     "review_submit_failed": "Unable to submit your review. Please try again.",
