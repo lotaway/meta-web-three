@@ -74,6 +74,10 @@ const handleSearch = () => { query.pageNum = 1; getList() }
 const handleReset = () => { query.userId = undefined; query.pageNum = 1; getList() }
 
 const handleDelete = async (row: UserStorage) => {
+  if (!Number.isSafeInteger(row.id) || row.id <= 0) {
+    ElMessage.error(t('message.operationFailed'))
+    return
+  }
   try {
     await ElMessageBox.confirm(t('mediaPage.deleteConfirm'), t('common.confirm'), {
       confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning',
@@ -90,7 +94,8 @@ const handleDelete = async (row: UserStorage) => {
 }
 
 const formatBytes = (bytes: number): string => {
-  if (!bytes) return '0 B'
+  if (!Number.isFinite(bytes) || bytes < 0) return '—'
+  if (bytes === 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB']
   let i = 0
   let val = bytes
