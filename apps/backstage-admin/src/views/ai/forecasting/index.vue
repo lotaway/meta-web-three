@@ -251,9 +251,9 @@ const getStatusType = (status: string): StatusTagType => {
               </el-select>
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-              <el-button @click="handleReset">Reset</el-button>
-              <el-button type="success" :icon="Plus" @click="dialogVisible = true">Create Forecast</el-button>
+              <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+              <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
+              <el-button type="success" :icon="Plus" @click="dialogVisible = true">{{ t('aiForecasting.createForecast') }}</el-button>
             </el-form-item>
           </el-form>
         </el-card>
@@ -293,12 +293,8 @@ const getStatusType = (status: string): StatusTagType => {
             </el-table-column>
             <el-table-column :label="t('common.actions')" width="200" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status === 'PENDING'" type="success" size="small" :icon="Check" @click="handleConfirm(row as Forecast)">
-                  Confirm
-                </el-button>
-                <el-button v-if="row.status === 'CONFIRMED' || row.status === 'PENDING'" type="primary" size="small" :icon="Edit" @click="handleAdjust(row as Forecast)">
-                  Adjust
-                </el-button>
+                <el-button v-if="row.status === 'PENDING'" type="success" size="small" :icon="Check" @click="handleConfirm(row as Forecast)">{{ t('common.confirm') }}</el-button>
+                <el-button v-if="row.status === 'CONFIRMED' || row.status === 'PENDING'" type="primary" size="small" :icon="Edit" @click="handleAdjust(row as Forecast)">{{ t('aiForecasting.adjust') }}</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -309,8 +305,8 @@ const getStatusType = (status: string): StatusTagType => {
         <el-card class="search-card">
           <el-form :inline="true">
             <el-form-item>
-              <el-button type="success" :icon="Plus" @click="modelDialogVisible = true">Create Model</el-button>
-              <el-button :icon="Refresh" @click="getModels">Refresh</el-button>
+              <el-button type="success" :icon="Plus" @click="modelDialogVisible = true">{{ t('aiForecasting.createModel') }}</el-button>
+              <el-button :icon="Refresh" @click="getModels">{{ t('common.refresh') }}</el-button>
             </el-form-item>
           </el-form>
         </el-card>
@@ -336,12 +332,8 @@ const getStatusType = (status: string): StatusTagType => {
             </el-table-column>
             <el-table-column :label="t('common.actions')" width="200" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status === 'TRAINED'" type="success" size="small" @click="handleDeployModel(row as ForecastModel)">
-                  Deploy
-                </el-button>
-                <el-button v-if="row.status === 'DRAFT' || row.status === 'ARCHIVED'" type="primary" size="small" @click="handleTrainModel(row as ForecastModel)">
-                  Train
-                </el-button>
+                <el-button v-if="row.status === 'TRAINED'" type="success" size="small" @click="handleDeployModel(row as ForecastModel)">{{ t('aiForecasting.deploy') }}</el-button>
+                <el-button v-if="row.status === 'DRAFT' || row.status === 'ARCHIVED'" type="primary" size="small" @click="handleTrainModel(row as ForecastModel)">{{ t('aiForecasting.train') }}</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -368,8 +360,8 @@ const getStatusType = (status: string): StatusTagType => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">Create</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleCreate">{{ t('common.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -394,8 +386,8 @@ const getStatusType = (status: string): StatusTagType => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="modelDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="modelFormLoading" @click="handleCreateModel">Create</el-button>
+        <el-button @click="modelDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="modelFormLoading" @click="handleCreateModel">{{ t('common.create') }}</el-button>
       </template>
     </el-dialog>
 
@@ -406,8 +398,8 @@ const getStatusType = (status: string): StatusTagType => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="adjustDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="submitAdjust">Submit</el-button>
+        <el-button @click="adjustDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitAdjust">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
