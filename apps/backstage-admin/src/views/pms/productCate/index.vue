@@ -114,27 +114,16 @@ const handleUpdate = (index: number, row: PmsProductCategory) => {
 
 const handleDelete = async (row: PmsProductCategory) => {
   const categoryId = row.id
-  if (typeof categoryId !== 'number' || !Number.isSafeInteger(categoryId) || categoryId <= 0) {
-    ElMessage.error(t('message.operationFailed'))
-    return
-  }
+  if (typeof categoryId !== 'number' || !Number.isSafeInteger(categoryId) || categoryId <= 0) return ElMessage.error(t('message.operationFailed'))
   try {
     await ElMessageBox.confirm(t('dialog.confirmDeleteCategory'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
-  } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
-    console.error('Failed to confirm category deletion:', error)
-    ElMessage.error(t('message.deleteFailed'))
-    return
-  }
-  try {
     await productCategoryDeleteByIdAPI(categoryId)
     ElMessage.success(t('message.deleteSuccess'))
     await getList()
   } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete product category:', error)
     ElMessage.error(t('message.deleteFailed'))
   }
