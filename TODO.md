@@ -187,6 +187,8 @@
 
 - [ ] 清理两个客户端里的代码原则违规项。
 - 已修复（client/admin code principles）：移除管理端权限 store 中 `testMode=true && username==='admin'` 的硬编码菜单权限绕过；route name 改为显式字符串校验，route metadata 缺失时安全初始化；删除路由类型说明性注释。性能 measure 现在允许 startTime=0。推荐商品点击统计失败保留诊断日志。用户管理的编辑/状态/删除/批量删除在成功后等待列表刷新；媒体页增加列表/统计请求代次与卸载保护，删除后等待两类刷新，删除前校验 ID，非法/不可用统计不再伪装成 0。推荐商品卡片宽度统一使用响应式计算。优惠券页表单验证、重复提交保护与 locale 响应式选项已补齐。未执行构建或测试。
+- 已重构（admin/production）：生产订单生命周期操作将确认、执行、刷新和错误反馈拆分为短函数，统一取消/关闭处理，避免单个操作函数超过 20 行。
+- 已重构（admin/DOM）：DOM 订单操作拆分为执行与错误处理函数，保留 ID 校验、重复提交保护、确认和刷新流程，缩短操作函数。
 
 - 已修复（admin/MES work-order split）：管理端读取启用的持久化拆分规则，并按后端契约提交 splitRuleId/quantities；手动拆分校验正整数及子单数量总和；现已展示绑定有效 BOM ID 的 BY_BOM 规则，未绑定 BOM 的旧规则不会显示。未执行构建或测试。
 - 已修复（MES work-order split security）：拆分规则创建、规则查询、拆分执行和子工单查询端点分别要求 WORK_ORDER_CREATE、WORK_ORDER_READ、WORK_ORDER_UPDATE 权限，避免绕过 WorkOrderController 的权限边界。未执行测试。
