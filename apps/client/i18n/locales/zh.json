@@ -307,11 +307,6 @@
     "status_approved": "商家已同意",
     "status_rejected": "商家已拒绝",
     "status_success": "退款成功",
-    "status_cancelled": "已取消",
-    "status_pending": "待处理",
-    "status_approved": "商家已同意",
-    "status_rejected": "商家已拒绝",
-    "status_success": "退款成功",
     "status_cancelled": "已取消"
   },
   "favorites": {
@@ -563,7 +558,8 @@
     "mark_all_failed": "全部标记已读失败",
     "delete_failed": "删除通知失败",
     "item_accessibility": "{{title}}。{{content}}",
-    "long_press_to_delete": "长按可删除此通知"
+    "long_press_to_delete": "长按可删除此通知",
+    "unread_count_accessibility": "未读通知：{{count}}"
   },
   "brandAttention": {
     "title": "品牌关注",
