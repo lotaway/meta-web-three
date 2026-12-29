@@ -124,7 +124,7 @@ function CouponSummaryRow({
       style={[styles.section, { backgroundColor: colors.background }]}
       onPress={onOpenCouponSelector}
       accessibilityRole="button"
-      accessibilityLabel={selectedCoupon ? `${selectedCoupon.name}, ¥${selectedCoupon.amount}` : t('cart.selectCoupon')}
+      accessibilityLabel={selectedCoupon ? t('cart.selectedCouponAccessibilityLabel', { name: selectedCoupon.name, amount: selectedCoupon.amount }) : t('cart.selectCoupon')}
     >
       <CouponRowContent selectedCoupon={selectedCoupon} {...rowProps} colors={colors} />
     </TouchableOpacity>
