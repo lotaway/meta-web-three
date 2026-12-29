@@ -10,15 +10,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-/**
- * REST controller for AI-assisted testing and optimization
- * 
- * Endpoints:
- * - GET  /ai-test/scenarios         - Generate test scenarios
- * - GET  /ai-test/diagnosis/{traceId} - AI root cause diagnosis
- * - GET  /ai-test/suggestions       - Generate optimization suggestions
- * - POST /ai-test/test-flow         - Generate natural language test flow
- */
 @RestController
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnMissingBean(AiTestController.class)
@@ -28,12 +19,7 @@ public class AiTestController {
     
     @Autowired
     private AiTestService aiTestService;
-    
-    /**
-     * Generate performance test scenarios
-     * @param service Target service name (optional, defaults to all)
-     * @param category Test category: PERFORMANCE, STRESS, RELIABILITY, FUNCTIONAL (optional)
-     */
+
     @GetMapping("/scenarios")
     public ResponseEntity<?> generateScenarios(
             @RequestParam(value = "service", required = false) String service,
@@ -45,20 +31,13 @@ public class AiTestController {
             "scenarios", scenarios
         ));
     }
-    
-    /**
-     * Perform AI root cause diagnosis for a trace
-     */
+
     @GetMapping("/diagnosis/{traceId}")
     public ResponseEntity<?> diagnose(@PathVariable("traceId") String traceId) {
         AiDiagnosisResult result = aiTestService.performAiDiagnosis(traceId);
         return ResponseEntity.ok(result);
     }
-    
-    /**
-     * Generate optimization suggestions based on historical data
-     * @param service Target service name (optional)
-     */
+
     @GetMapping("/suggestions")
     public ResponseEntity<?> getSuggestions(
             @RequestParam(value = "service", required = false) String service) {
@@ -69,11 +48,7 @@ public class AiTestController {
             "suggestions", suggestions
         ));
     }
-    
-    /**
-     * Generate natural language test flow from a scenario
-     * Accepts a scenario in request body and returns readable test procedure
-     */
+
     @PostMapping("/test-flow")
     public ResponseEntity<?> generateTestFlow(@RequestBody TestScenario scenario) {
         String testFlow = aiTestService.generateNaturalLanguageTestFlow(scenario);
@@ -82,10 +57,7 @@ public class AiTestController {
             "testFlow", testFlow
         ));
     }
-    
-    /**
-     * Get performance history for a service
-     */
+
     @GetMapping("/history/{service}")
     public ResponseEntity<?> getPerformanceHistory(@PathVariable("service") String service) {
         AiTestService.ServicePerformanceHistory history = aiTestService.getPerformanceHistory(service);
