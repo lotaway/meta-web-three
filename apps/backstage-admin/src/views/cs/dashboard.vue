@@ -197,7 +197,7 @@ const switchAgent = async (id: number) => {
     if (disposed || requestId !== agentRequestId) return
     agent.value = response.data
     currentAgentId.value = id
-    const token = userStore.userInfo.token.replace(/^Bearer\\s+/i, '').trim()
+    const token = userStore.userInfo.token.replace(/^Bearer\s+/i, '').trim()
     csStore.connect(id, token)
     await loadActive(id)
   } catch (error: unknown) {
