@@ -5,6 +5,7 @@ import { passkeyApi, RP_ID } from '@/api/generated'
 import { getPasskeyErrorMessage } from '@/features/passkey/passkey.errors'
 import {
   createDisabledPasskeyResult,
+  createDisabledPasskeyState,
   createErrorPasskeyState,
   createIdlePasskeyState,
   createLoadingPasskeyState,
@@ -45,6 +46,10 @@ export function usePasskey(userId?: number): PasskeyHookResult {
   const disabledPasskeyAction = useCallback(async () => {
     throw new Error(t('passkey.disabled'))
   }, [t])
+  const resetDisabledPasskeyState = useCallback(() => {
+    requestId.current += 1
+    setState(createDisabledPasskeyState())
+  }, [])
 
   const reset = useCallback(() => {
     requestId.current += 1
@@ -124,7 +129,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
   }, [t])
 
   if (!FEATURE_PASSKEY_ENABLED) {
-    return createDisabledPasskeyResult(disabledPasskeyAction)
+    return createDisabledPasskeyResult(disabledPasskeyAction, resetDisabledPasskeyState)
   }
 
   return {
