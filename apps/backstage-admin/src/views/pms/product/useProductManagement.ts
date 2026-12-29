@@ -127,9 +127,10 @@ function useProductFilterLoader(disposed: DisposedRef, state: ProductFilterState
     try {
       const response = await getBrandListAPI({ pageNum: 1, pageSize: 100 })
       if (!disposed.value && requestId === brandRequestId) {
-        state.brandOptions.value = response.data.list
-          .filter(item => getPositiveId(item.id) !== null)
-          .map(item => ({ label: item.name, value: getPositiveId(item.id)! }))
+        state.brandOptions.value = response.data.list.flatMap(item => {
+          const id = getPositiveId(item.id)
+          return id === null ? [] : [{ label: item.name, value: id }]
+        })
       }
     } catch (error: unknown) {
       if (!disposed.value && requestId === brandRequestId) reportProductFilterFailure(error, 'Failed to load product brands:')
@@ -191,8 +192,8 @@ function getProductSkuSp(row: PmsSkuStock, index: number) {
   }
 }
 
-function isCurrentSkuRequest(disposed: DisposedRef, state: ProductSkuState, productId: number, requestId: number, currentRequestId: number) {
-  return !disposed.value && requestId === currentRequestId && state.editSkuInfo.productId === productId
+function isCurrentSkuRequest(disposed: DisposedRef, state: ProductSkuState, productId: number, requestId: number, currentRequestId: Ref<number>) {
+  return !disposed.value && requestId === currentRequestId.value && state.editSkuInfo.productId === productId
 }
 
 function resetSkuEditor(state: ProductSkuState, row: PmsProduct, productId: number) {
@@ -207,7 +208,7 @@ function resetSkuEditor(state: ProductSkuState, row: PmsProduct, productId: numb
   })
 }
 
-async function loadSkuAttributes(disposed: DisposedRef, state: ProductSkuState, row: PmsProduct, productId: number, requestId: number, currentRequestId: number) {
+async function loadSkuAttributes(disposed: DisposedRef, state: ProductSkuState, row: PmsProduct, productId: number, requestId: number, currentRequestId: Ref<number>) {
   if (!row.productAttributeCategoryId) return
   const response = await getProductAttributeListAPI(row.productAttributeCategoryId, { pageNum: 1, pageSize: 10, type: 0 })
   if (isCurrentSkuRequest(disposed, state, productId, requestId, currentRequestId)) state.editSkuInfo.productAttr = response.data.list
@@ -219,7 +220,7 @@ function reportSkuLoadFailure(error: unknown, state: ProductSkuState) {
   state.editSkuInfo.dialogVisible = false
 }
 
-async function loadSkuEditor(disposed: DisposedRef, state: ProductSkuState, row: PmsProduct, productId: number, requestId: number, currentRequestId: number) {
+async function loadSkuEditor(disposed: DisposedRef, state: ProductSkuState, row: PmsProduct, productId: number, requestId: number, currentRequestId: Ref<number>) {
   try {
     const response = await getSkuListByPidAPI(productId, { keyword: undefined })
     if (!isCurrentSkuRequest(disposed, state, productId, requestId, currentRequestId)) return
@@ -236,15 +237,15 @@ function showOperationMessage(message: string, type: 'warning' | 'success') {
 
 function useProductSkuController(disposed: DisposedRef) {
   const state = useProductSkuState()
-  let skuRequestId = 0
+  const skuRequestIdRef = ref(0)
   let skuSearchRequestId = 0
   const handleShowSkuEditDialog = async (row: PmsProduct) => {
     const productId = getPositiveId(row.id)
     if (productId === null) return ElMessage.error(t('message.operationFailed'))
-    const requestId = ++skuRequestId
+    const requestId = ++skuRequestIdRef.value
     skuSearchRequestId += 1
     resetSkuEditor(state, row, productId)
-    await loadSkuEditor(disposed, state, row, productId, requestId, skuRequestId)
+    await loadSkuEditor(disposed, state, row, productId, requestId, skuRequestIdRef)
   }
   const handleSearchEditSku = async () => {
     const productId = state.editSkuInfo.productId
