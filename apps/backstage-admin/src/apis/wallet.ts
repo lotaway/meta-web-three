@@ -20,12 +20,19 @@ export interface WalletQueryParam {
   status?: string
 }
 
+export interface WalletListResponse {
+  list: Wallet[]
+  total: number
+  pageNum: number
+  pageSize: number
+}
+
 export function createWalletAPI(data: { userId: string; chainType: string; address: string }) {
-  return http<Wallet>({ url: '/api/v1/wallets', method: 'post', data })
+  return http<Wallet>({ url: '/api/admin/wallet', method: 'post', data })
 }
 
 export function getWalletByIdAPI(id: number) {
-  return http<Wallet>({ url: `/api/v1/wallets/${id}`, method: 'get' })
+  return http<Wallet>({ url: `/api/admin/wallet/${id}`, method: 'get' })
 }
 
 export function getWalletByUserIdAPI(userId: string) {
@@ -33,22 +40,22 @@ export function getWalletByUserIdAPI(userId: string) {
 }
 
 export function getWalletsAPI(params?: WalletQueryParam) {
-  return http<Wallet[]>({ url: '/api/v1/wallets', method: 'get', params })
+  return http<WalletListResponse>({ url: '/api/admin/wallet/list', method: 'get', params })
 }
 
 export function depositAPI(id: number, amount: number) {
-  return http<Wallet>({ url: `/api/v1/wallets/${id}/deposit`, method: 'post', data: { amount } })
+  return http<Wallet>({ url: `/api/admin/wallet/${id}/deposit`, method: 'post', data: { amount } })
 }
 
 export function withdrawAPI(id: number, amount: number) {
-  return http<Wallet>({ url: `/api/v1/wallets/${id}/withdraw`, method: 'post', data: { amount } })
+  return http<Wallet>({ url: `/api/admin/wallet/${id}/withdraw`, method: 'post', data: { amount } })
 }
 
 export function freezeWalletAPI(id: number) {
-  return http<Wallet>({ url: `/api/v1/wallets/${id}/freeze`, method: 'post' })
+  return http<Wallet>({ url: `/api/admin/wallet/${id}/freeze`, method: 'post' })
 }
 
 export function activateWalletAPI(id: number) {
-  return http<Wallet>({ url: `/api/v1/wallets/${id}/activate`, method: 'post' })
+  return http<Wallet>({ url: `/api/admin/wallet/${id}/unfreeze`, method: 'post' })
 }
 
