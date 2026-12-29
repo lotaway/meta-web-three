@@ -232,6 +232,7 @@
 - 已修复（admin/recommendation i18n）：推荐管理页的看板指标、规则筛选/表格/表单、空状态和操作文案全部接入中英文 locale，移除该页面硬编码英文；同步补齐两套语言资源。
 - 已修复（admin/AI forecasting i18n）：预测管理与模型管理页面的标签、筛选、表格、状态、表单、按钮和校验提示接入中英文 locale，避免语言切换后页面残留硬编码英文。 同时移除列表查询固定使用 warehouseId=1 的限制，新增仓库 ID 输入，并实际按仓库、SKU 和状态筛选结果。
 - 已修复（admin/commission）：佣金管理页接入中英文文案，状态值本地化；用户/上级用户/订单/金额参数增加提交前校验，日期字段改用带格式的日期时间选择器，避免自由文本格式不一致。
+- 已修复（admin/RMA）：修复 `views/rma/index.vue` 中重复拼接的多份 SFC 片段、被截断的 `formatAmount` 和重复 `:loading` 属性；将业务状态与操作逻辑抽取至 `useRmaManagement.ts`，样式移至 `index.scss`，主页面收敛为单一模板。未执行构建或测试，留待最终验证。
 - 已修复（admin/home/data-analysis）：首页移除固定统计数字、静态日期和 setTimeout 伪造的图表加载，改为调用实时仪表盘、库存、用户画像、昨日销售和日期范围销售接口；数据分析 API 类型与后端 DTO 对齐，库存/分类销售表格改用真实字段，补齐中英文文案，并增加请求代次和卸载保护。未执行构建或测试，留待最终验证。
 - [x] Wallet transaction ledger：新增 `tb_wallet_transaction` 持久化表及增量 SQL，记录钱包、用户、操作人、充值/提现类型、金额、变更前后余额和时间；钱包行使用 `SELECT ... FOR UPDATE` 防止并发余额更新丢失，余额更新与流水写入处于同一事务；新增按钱包分页查询的管理员 API，并恢复管理端交易历史列表。未执行构建或测试，验收归入 Wallet admin API tests。
 - [ ] Wallet admin API tests：验证管理员列表分页/筛选、跨用户详情、创建、充值/提现、ACTIVE/FROZEN 状态转换及非管理员拒绝访问；当前实现尚未运行测试。
