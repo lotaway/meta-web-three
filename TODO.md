@@ -608,10 +608,8 @@
   - 问题（HIGH）：`apps/client/test/quality-gate.test.ts` 只断言 `quality.config.ts` 中的常量值，不扫描文件/函数规模、不会执行 a11y、响应式、视觉或性能测试；因此 `yarn test:quality` 虽通过，不能构成五维质量门禁。现有视觉基线仍仅 home 单屏/单 Android 配置。
   - 建议：使 CI 实际执行多视口视觉回归、axe、布局溢出检查、性能采样及文件/函数静态分析，并让任务在这些真实检查均通过后结案。
 
-- [ ] 撤销已泄露的 classic PAT 并从 git 历史中清除（已撤销、历史保留，接受风险）。
-  - 说明：PAT 已确认撤销（历史记录 revocation 401），用户决定不重写历史、接受残留风险；撤销证据单独留档，不在此回写 token。
-  - 问题（HIGH）：泄露的 PAT 仍可从对象库取回（`git show 3c07b882:package.json` 仍含完整 `ghp_...`），该提交仍在 master，历史清除未完成。
-  - 建议：如授权重写则 `git filter-repo`/BFG 重写并协调强推、用失败模式 gitleaks 全历史校验；否则本项以"已撤销、历史保留（接受风险）"结案，不再追踪历史清除。
+- [x] 已撤销泄露的 classic PAT；按既定决定保留历史残留并接受风险，不重写 Git 历史。
+  - 说明：PAT 已确认撤销（历史记录 revocation 401），撤销证据单独留档；历史对象仍可检索到旧 token 字符串，但该凭据已失效。后续如需清除历史，必须另行授权协调强推。
 
 - [ ] 验证 Zookeeper + gateway + 数字孪生 WebSocket 身份链路。
   - 已修复：明确采用管理端普通 JWT，不再要求不存在的“数字孪生专用账号”；浏览器仅在 WebSocket upgrade 时通过 query token 传递 JWT，gateway 校验后移除 query token、生成共享 HMAC internal token 并注入可信用户上下文；factory handshake 校验 internal token 与 userId，并只允许 ADMIN/MANAGER；gateway RBAC 同步限制 `/factory-service/ws/**`。
