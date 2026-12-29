@@ -50,29 +50,28 @@ function toText(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined
 }
 
+const ORDER_STATUS_MAP: Record<string, number> = {
+  CREATED: 0,
+  PENDING_PAYMENT: 0,
+  PAID: 1,
+  SHIPPED: 2,
+  DELIVERED: 3,
+  COMPLETED: 3,
+  CANCELED: 4,
+  CANCELLED: 4,
+  CLOSED: 4,
+  REFUNDING: 5,
+  REFUNDED: 5,
+  FAILED: 5
+}
+
 function toOrderStatus(value: unknown): number {
-  switch (value) {
-    case 'CREATED':
-    case 'PENDING_PAYMENT':
-      return 0
-    case 'PAID':
-      return 1
-    case 'SHIPPED':
-      return 2
-    case 'DELIVERED':
-    case 'COMPLETED':
-      return 3
-    case 'CANCELED':
-    case 'CANCELLED':
-    case 'CLOSED':
-      return 4
-    case 'REFUNDING':
-    case 'REFUNDED':
-    case 'FAILED':
-      return 5
-    default:
-      return -1
-  }
+  return typeof value === 'string' ? ORDER_STATUS_MAP[value] ?? -1 : -1
+}
+
+function getOrderItemPrice(item: Record<string, unknown>, quantity: number) {
+  const lineTotal = toNumber(item.totalPrice)
+  return toNumber(item.unitPrice ?? item.productPrice, quantity > 0 ? lineTotal / quantity : lineTotal)
 }
 
 function mapOrderItem(value: unknown): OrderItemViewModel | null {
@@ -82,18 +81,13 @@ function mapOrderItem(value: unknown): OrderItemViewModel | null {
   const productName = toText(item.productName)
   if (!productId || !productName) return null
   const productQuantity = toNumber(item.quantity ?? item.productQuantity)
-  const lineTotal = toNumber(item.totalPrice)
-  const productPrice = toNumber(
-    item.unitPrice ?? item.productPrice,
-    productQuantity > 0 ? lineTotal / productQuantity : lineTotal
-  )
   return {
     productId,
     productName,
     productPic: toText(item.imageUrl) ?? toText(item.productPic) ?? '',
-    productPrice,
+    productPrice: getOrderItemPrice(item, productQuantity),
     productQuantity,
-    productAttr: toText(item.productAttr),
+    productAttr: toText(item.productAttr)
   }
 }
 
@@ -106,37 +100,39 @@ export function unwrapApiData(value: unknown): unknown {
   return response?.data ?? value
 }
 
-export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | null {
-  const data = asRecord(unwrapApiData(value))
-  if (!data) return null
-  const order = asRecord(data.order) ?? data
-  const id = toNumber(order.id)
-  if (!id) return null
-  const rawItems = Array.isArray(data.items)
-    ? data.items
-    : Array.isArray(data.orderItems)
-      ? data.orderItems
-      : []
-  const orderItems = rawItems.map(mapOrderItem).filter((item): item is OrderItemViewModel => item !== null)
-  const itemTotal = orderItems.reduce((sum, item) => sum + item.productPrice * item.productQuantity, 0)
+function getOrderItems(data: Record<string, unknown>): OrderItemViewModel[] {
+  const rawItems = Array.isArray(data.items) ? data.items : Array.isArray(data.orderItems) ? data.orderItems : []
+  return rawItems.map(mapOrderItem).filter((item): item is OrderItemViewModel => item !== null)
+}
+
+function getOrderAmounts(order: Record<string, unknown>, data: Record<string, unknown>, items: OrderItemViewModel[]) {
+  const itemTotal = items.reduce((sum, item) => sum + item.productPrice * item.productQuantity, 0)
   const totalAmount = toNumber(order.totalAmount, itemTotal || toNumber(order.orderAmount ?? data.totalPrice))
-  const payAmount = toNumber(order.payAmount ?? order.orderAmount, totalAmount)
   return {
-    id,
-    orderSn: toText(order.orderNo) ?? toText(order.orderSn) ?? String(id),
-    status: toOrderStatus(order.orderStatus ?? order.status),
     totalAmount,
     freightAmount: toNumber(order.freightAmount ?? data.freightAmount),
     couponAmount: toNumber(order.couponAmount ?? data.couponAmount),
     promotionAmount: toNumber(order.promotionAmount),
     integrationAmount: toNumber(order.integrationAmount),
     discountAmount: toNumber(order.discountAmount),
-    payAmount,
-    orderItems,
+    payAmount: toNumber(order.payAmount ?? order.orderAmount, totalAmount)
+  }
+}
+
+function getOrderMetadata(order: Record<string, unknown>, id: number) {
+  return {
+    id,
+    orderSn: toText(order.orderNo) ?? toText(order.orderSn) ?? String(id),
+    status: toOrderStatus(order.orderStatus ?? order.status),
     createTime: toText(order.createdAt) ?? toText(order.createTime),
     paymentTime: toText(order.paymentTime),
     payType: toNumber(order.paymentType ?? order.payType),
-    note: toText(order.orderRemark) ?? toText(order.note),
+    note: toText(order.orderRemark) ?? toText(order.note)
+  }
+}
+
+function getOrderAddress(order: Record<string, unknown>) {
+  return {
     receiverName: toText(order.receiverName),
     receiverPhone: toText(order.receiverPhone),
     receiverPostCode: toText(order.receiverPostCode),
@@ -145,14 +141,24 @@ export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | nul
     receiverRegion: toText(order.receiverRegion),
     receiverDetailAddress: toText(order.receiverDetailAddress),
     deliveryCompanyName: toText(order.deliveryCompany) ?? toText(order.deliveryCompanyName),
-    deliveryCompanyPhone: toText(order.deliveryPhone) ?? toText(order.deliveryCompanyPhone),
+    deliveryCompanyPhone: toText(order.deliveryPhone) ?? toText(order.deliveryCompanyPhone)
   }
+}
+
+export function normalizeOrderDetail(value: unknown): OrderDetailViewModel | null {
+  const data = asRecord(unwrapApiData(value))
+  if (!data) return null
+  const order = asRecord(data.order) ?? data
+  const id = toNumber(order.id)
+  if (!id) return null
+  const orderItems = getOrderItems(data)
+  return { ...getOrderMetadata(order, id), ...getOrderAmounts(order, data, orderItems), orderItems, ...getOrderAddress(order) }
 }
 
 export function normalizeOrderList(value: unknown): OrderDetailViewModel[] {
   const data = unwrapApiData(value)
   if (!Array.isArray(data)) throw new TypeError('Invalid order list response')
-  return data
-    .map(item => normalizeOrderDetail(item))
-    .filter((item): item is OrderDetailViewModel => item !== null)
+  const orders = data.map(item => normalizeOrderDetail(item)).filter((item): item is OrderDetailViewModel => item !== null)
+  if (data.length > 0 && orders.length === 0) throw new TypeError('Invalid order list items')
+  return orders
 }
