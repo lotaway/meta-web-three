@@ -5,6 +5,10 @@ export const useCsStore = defineStore('cs', () => {
   const wsConnected = ref(false)
   const ws = ref<WebSocket | null>(null)
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  let activeAgentId: number | null = null
+  let socketAgentId: number | null = null
+  let active = false
 
   function buildWsUrl(agentId: number) {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -13,44 +17,96 @@ export const useCsStore = defineStore('cs', () => {
     return `${protocol}//${host}:${port}/ws/cs/agent-${agentId}`
   }
 
+  function clearHeartbeat() {
+    if (!heartbeatTimer) return
+    clearInterval(heartbeatTimer)
+    heartbeatTimer = null
+  }
+
+  function clearReconnect() {
+    if (!reconnectTimer) return
+    clearTimeout(reconnectTimer)
+    reconnectTimer = null
+  }
+
+  function scheduleReconnect(agentId: number) {
+    if (!active || activeAgentId !== agentId || reconnectTimer) return
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null
+      if (active && activeAgentId === agentId) connect(agentId)
+    }, 3000)
+  }
+
+  function startHeartbeat(socket: WebSocket) {
+    clearHeartbeat()
+    heartbeatTimer = setInterval(() => {
+      if (ws.value !== socket || socket.readyState !== WebSocket.OPEN) {
+        clearHeartbeat()
+        return
+      }
+      socket.send(JSON.stringify({ type: 'PING' }))
+    }, 30000)
+  }
+
   function bindSocketEvents(socket: WebSocket, agentId: number) {
     socket.onopen = () => {
+      if (!active || activeAgentId !== agentId || ws.value !== socket) {
+        socket.close()
+        return
+      }
       wsConnected.value = true
       socket.send(JSON.stringify({ type: 'REGISTER_AGENT', agentId }))
-      heartbeatTimer = setInterval(() => {
-        if (socket.readyState === WebSocket.OPEN) {
-          socket.send(JSON.stringify({ type: 'PING' }))
-        }
-      }, 30000)
+      startHeartbeat(socket)
     }
     socket.onclose = () => {
+      if (ws.value !== socket) return
+      clearHeartbeat()
+      ws.value = null
+      socketAgentId = null
       wsConnected.value = false
-      if (heartbeatTimer) clearInterval(heartbeatTimer)
-      setTimeout(() => connect(agentId), 3000)
+      scheduleReconnect(agentId)
     }
     socket.onerror = () => {
-      wsConnected.value = false
+      if (ws.value === socket) wsConnected.value = false
     }
   }
 
   function connect(agentId: number) {
-    if (ws.value && ws.value.readyState === WebSocket.OPEN) return
+    if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+      throw new Error('agentId must be a positive safe integer')
+    }
+    active = true
+    activeAgentId = agentId
+    if (socketAgentId === agentId && ws.value
+      && [WebSocket.CONNECTING, WebSocket.OPEN].includes(ws.value.readyState)) return
+    clearReconnect()
+    clearHeartbeat()
+    const previousSocket = ws.value
+    ws.value = null
+    socketAgentId = null
+    previousSocket?.close()
     const socket = new WebSocket(buildWsUrl(agentId))
-    bindSocketEvents(socket, agentId)
     ws.value = socket
+    socketAgentId = agentId
+    bindSocketEvents(socket, agentId)
   }
 
   function disconnect() {
-    if (heartbeatTimer) clearInterval(heartbeatTimer)
-    if (ws.value) ws.value.close()
+    active = false
+    activeAgentId = null
+    clearReconnect()
+    clearHeartbeat()
+    const socket = ws.value
     ws.value = null
+    socketAgentId = null
     wsConnected.value = false
+    socket?.close()
   }
 
   function sendMessage(sessionId: string, msgType: string, content: string) {
-    if (ws.value && ws.value.readyState === WebSocket.OPEN) {
-      ws.value.send(JSON.stringify({ type: 'SEND_MESSAGE', sessionId, msgType, content }))
-    }
+    if (!sessionId.trim() || !msgType.trim() || !content.trim()) return
+    if (ws.value?.readyState !== WebSocket.OPEN) return
+    ws.value.send(JSON.stringify({ type: 'SEND_MESSAGE', sessionId, msgType, content }))
   }
 
   return { wsConnected, connect, disconnect, sendMessage }
