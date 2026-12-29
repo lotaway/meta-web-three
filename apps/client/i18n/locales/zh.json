@@ -516,7 +516,8 @@
     "mark_all_success": "已全部标记为已读",
     "mark_all_failed": "全部标记已读失败",
     "delete_failed": "删除通知失败",
-    "item_accessibility": "{{title}}。{{content}}"
+    "item_accessibility": "{{title}}。{{content}}",
+    "long_press_to_delete": "长按可删除此通知"
   },
   "brandAttention": {
     "title": "品牌关注",
