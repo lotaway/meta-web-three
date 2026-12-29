@@ -34,24 +34,25 @@ type SetOrder = React.Dispatch<React.SetStateAction<OrderDetailViewModel | null>
 type SetAmount = React.Dispatch<React.SetStateAction<string>>
 type SetHistory = React.Dispatch<React.SetStateAction<RefundHistoryItem[]>>
 
+function applyRefundOrder(order: OrderDetailViewModel, setOrder: SetOrder, setRefundAmount: SetAmount) {
+  setOrder(order)
+  setRefundAmount(String(order.payAmount))
+}
+
+function reportRefundOrderLoadFailure(error: unknown, t: Translate) {
+  console.error('Failed to load order:', error)
+  Alert.alert(t('common.error'), t('refund.load_order_failed'))
+}
+
 async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefundAmount: SetAmount, setLoading: SetBoolean, t: Translate, isCurrent: () => boolean): Promise<void> {
-  if (!orderId) {
-    setLoading(false)
-    return
-  }
+  if (!orderId) return setLoading(false)
   setLoading(true)
   try {
     const response = await fetchRefundOrder(orderId)
     const order = normalizeOrderDetail(response)
-    if (isCurrent() && order) {
-      setOrder(order)
-      setRefundAmount(String(order.payAmount))
-    }
+    if (isCurrent() && order) applyRefundOrder(order, setOrder, setRefundAmount)
   } catch (error: unknown) {
-    if (isCurrent()) {
-      console.error('Failed to load order:', error)
-      Alert.alert(t('common.error'), t('refund.load_order_failed'))
-    }
+    if (isCurrent()) reportRefundOrderLoadFailure(error, t)
   } finally {
     if (isCurrent()) setLoading(false)
   }
@@ -88,29 +89,19 @@ async function requestPhotoPermission(t: Translate): Promise<boolean> {
   }
 }
 
-async function pickProofImage(
-  proofImages: string[],
-  setProofImages: SetProofImages,
-  t: Translate
-): Promise<void> {
-  if (proofImages.length >= 5) {
-    Alert.alert(t('common.error'), t('refund.max_proof_images'))
-    return
-  }
-  if (!(await requestPhotoPermission(t))) return
+async function selectProofImage(setProofImages: SetProofImages, t: Translate) {
   try {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.8,
-    })
-    if (!result.canceled && result.assets.length > 0) {
-      setProofImages(prev => [...prev, result.assets[0].uri])
-    }
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.8 })
+    if (!result.canceled && result.assets.length > 0) setProofImages(previous => [...previous, result.assets[0].uri])
   } catch (error: unknown) {
     console.error('Failed to open photo library:', error)
     Alert.alert(t('common.error'), t('refund.image_picker_failed'))
   }
+}
+
+async function pickProofImage(proofImages: string[], setProofImages: SetProofImages, t: Translate): Promise<void> {
+  if (proofImages.length >= 5) return Alert.alert(t('common.error'), t('refund.max_proof_images'))
+  if (await requestPhotoPermission(t)) await selectProofImage(setProofImages, t)
 }
 
 function getReasonText(reasonId: number | null, t: Translate) {
@@ -164,25 +155,24 @@ function isRefundInputValid(ctx: RefundSubmitContext): boolean {
   return true
 }
 
+async function executeRefundSubmission(ctx: RefundSubmitContext, orderId: number) {
+  const payload = buildRefundPayload(orderId, getReasonText(ctx.selectedReason, ctx.t), ctx.refundAmount, ctx.description, ctx.proofImages, ctx.refundType)
+  await callRefundApi(orderId, payload)
+  showSubmitSuccess(ctx.router, ctx.t)
+}
+
+function reportRefundSubmitFailure(error: unknown, ctx: RefundSubmitContext) {
+  console.error('Failed to submit refund:', error)
+  Alert.alert(ctx.t('common.error'), ctx.t('refund.submit_failed'))
+}
+
 async function submitRefund(ctx: RefundSubmitContext): Promise<void> {
-  if (!isRefundInputValid(ctx)) return
-  const orderId = ctx.orderId
-  if (orderId === null) return
+  if (!isRefundInputValid(ctx) || ctx.orderId === null) return
   ctx.setSubmitting(true)
   try {
-    const payload = buildRefundPayload(
-      orderId,
-      getReasonText(ctx.selectedReason, ctx.t),
-      ctx.refundAmount,
-      ctx.description,
-      ctx.proofImages,
-      ctx.refundType
-    )
-    await callRefundApi(orderId, payload)
-    return showSubmitSuccess(ctx.router, ctx.t)
+    await executeRefundSubmission(ctx, ctx.orderId)
   } catch (error: unknown) {
-    console.error('Failed to submit refund:', error)
-    Alert.alert(ctx.t('common.error'), ctx.t('refund.submit_failed'))
+    reportRefundSubmitFailure(error, ctx)
   } finally {
     ctx.setSubmitting(false)
   }
