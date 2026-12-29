@@ -77,27 +77,28 @@ const handleEdit = (row: BankAccount) => {
   dialogVisible.value = true
 }
 
+const saveBankAccount = async (isCreate: boolean) => {
+  if (isCreate) {
+    await createBankAccountAPI({ ...accountForm })
+    ElMessage.success(t('cash.account.createSuccess'))
+    return
+  }
+  await updateBankAccountAPI(editingId.value!, { accountName: accountForm.accountName, remark: accountForm.remark })
+  ElMessage.success(t('cash.account.updateSuccess'))
+}
+
 const handleSave = async () => {
-  const valid = await accountFormRef.value?.validate().catch(() => false)
-  if (!valid) return
+  if (!await accountFormRef.value?.validate().catch(() => false)) return
+  const isCreate = editingId.value === null
   saveLoading.value = true
   try {
-    if (editingId.value === null) {
-      await createBankAccountAPI({ ...accountForm })
-      ElMessage.success(t('cash.account.createSuccess'))
-    } else {
-      await updateBankAccountAPI(editingId.value, {
-        accountName: accountForm.accountName,
-        remark: accountForm.remark
-      })
-      ElMessage.success(t('cash.account.updateSuccess'))
-    }
+    await saveBankAccount(isCreate)
     dialogVisible.value = false
     editingId.value = null
     await getList()
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to save bank account:', error)
-    ElMessage.error(editingId.value === null ? t('cash.account.createFailed') : t('cash.account.updateFailed'))
+    ElMessage.error(isCreate ? t('cash.account.createFailed') : t('cash.account.updateFailed'))
   } finally {
     saveLoading.value = false
   }
