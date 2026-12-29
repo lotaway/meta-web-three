@@ -20,52 +20,38 @@ public class LocalConfig implements ApplicationContextInitializer<ConfigurableAp
     
     @Override
     public void initialize(ConfigurableApplicationContext applicationContext) {
-        log.info("=== LocalConfig ApplicationContextInitializer starting ===");
-        
         ConfigurableEnvironment environment = applicationContext.getEnvironment();
-        
-        Resource localConfig = new ClassPathResource("application-common-local.yml");
-        
-        if (!localConfig.exists()) {
-            localConfig = new FileSystemResource("application-common-local.yml");
-            log.info("Trying to load local config from file system: {}", localConfig.getFilename());
-        } else {
-            log.info("Found local config in classpath: {}", localConfig.getFilename());
+        Resource config = findLocalConfig();
+        if (!config.exists()) {
+            log.info("No application-common-local.yml found");
+            return;
         }
-        
-        if (localConfig.exists()) {
-            log.info("Loading local config file: {}", localConfig.getFilename());
-            YamlPropertiesFactoryBean yamlFactory = new YamlPropertiesFactoryBean();
-            yamlFactory.setResources(localConfig);
-            Properties props = yamlFactory.getObject();
-            
-            if (props != null && !props.isEmpty()) {
-                log.info("Successfully parsed YAML file with {} properties", props.size());
-                
-                PropertiesPropertySource localPropertySource = new PropertiesPropertySource("localConfig", props);
-                MutablePropertySources propertySources = environment.getPropertySources();
-                if (propertySources.contains("localConfig")) {
-                    propertySources.remove("localConfig");
-                    log.info("Removed existing localConfig PropertySource");
-                }
-                
-                propertySources.addAfter(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, localPropertySource);
-                log.info("Added localConfig below system properties and environment variables");
-                log.info("Current PropertySources order:");
-                propertySources.forEach(ps -> {
-                    if (ps.getName().contains("local") || ps.getName().contains("common")) {
-                        log.info("  - {}: {}", ps.getName(), ps.getClass().getSimpleName());
-                    }
-                });
-                
-            } else {
-                log.warn("YAML file parsed but no properties found");
-            }
-            
-        } else {
-            log.warn("Local config file not found in classpath or file system: application-common-local.yml");
+        Properties properties = loadProperties(config);
+        if (properties.isEmpty()) {
+            log.warn("Local configuration contains no properties");
+            return;
         }
-        
-        log.info("=== LocalConfig ApplicationContextInitializer completed ===");
+        registerProperties(environment, properties);
+        log.info("Loaded {} local configuration properties", properties.size());
     }
+
+    private Resource findLocalConfig() {
+        Resource classpath = new ClassPathResource("application-common-local.yml");
+        return classpath.exists() ? classpath : new FileSystemResource("application-common-local.yml");
+    }
+
+    private Properties loadProperties(Resource config) {
+        YamlPropertiesFactoryBean yamlFactory = new YamlPropertiesFactoryBean();
+        yamlFactory.setResources(config);
+        Properties properties = yamlFactory.getObject();
+        return properties == null ? new Properties() : properties;
+    }
+
+    private void registerProperties(ConfigurableEnvironment environment, Properties properties) {
+        MutablePropertySources sources = environment.getPropertySources();
+        if (sources.contains("localConfig")) sources.remove("localConfig");
+        sources.addAfter(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                new PropertiesPropertySource("localConfig", properties));
+    }
+
 }
