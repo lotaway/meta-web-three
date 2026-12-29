@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, Refresh, Check, Edit, Document } from '@element-plus/icons-vue'
@@ -51,20 +51,20 @@ const modelFormData = ref({
   trainingDays: 30
 })
 
-const statusOptions = [
+const statusOptions = computed(() => [
   { label: t('aiForecasting.statusPending'), value: 'PENDING' },
   { label: t('aiForecasting.statusConfirmed'), value: 'CONFIRMED' },
   { label: t('aiForecasting.statusAdjusted'), value: 'ADJUSTED' },
   { label: t('aiForecasting.statusActualRecorded'), value: 'ACTUAL_RECORDED' }
-]
+])
 
-const modelStatusOptions = [
+const modelStatusOptions = computed(() => [
   { label: t('aiForecasting.modelStatusDraft'), value: 'DRAFT' },
   { label: t('aiForecasting.modelStatusTraining'), value: 'TRAINING' },
   { label: t('aiForecasting.modelStatusTrained'), value: 'TRAINED' },
   { label: t('aiForecasting.modelStatusDeployed'), value: 'DEPLOYED' },
   { label: t('aiForecasting.modelStatusArchived'), value: 'ARCHIVED' }
-]
+])
 
 const algorithmOptions = [
   { label: 'ARIMA', value: 'ARIMA' },
@@ -237,12 +237,12 @@ const handleDeployModel = async (row: ForecastModel) => {
 }
 
 const getStatusLabel = (status: string) => {
-  const option = statusOptions.find(s => s.value === status)
+  const option = statusOptions.value.find(s => s.value === status)
   return option?.label || status
 }
 
 const getModelStatusLabel = (status: string) => {
-  const option = modelStatusOptions.find(s => s.value === status)
+  const option = modelStatusOptions.value.find(s => s.value === status)
   return option?.label || status
 }
 
