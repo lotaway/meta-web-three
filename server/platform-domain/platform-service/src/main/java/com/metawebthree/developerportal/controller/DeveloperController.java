@@ -80,13 +80,19 @@ public class DeveloperController {
 
     @Operation(summary = "Get developer profile", description = "Get current developer profile by ID")
     @GetMapping("/{developerId}")
-    public ApiResponse<DeveloperResponse> getDeveloper(@PathVariable String developerId) {
+    public ApiResponse<DeveloperResponse> getDeveloper(
+            @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+            @PathVariable String developerId) {
+        ensureAdmin(userRole);
         return ApiResponse.success(developerService.getDeveloper(developerId));
     }
 
     @Operation(summary = "Get developer by email", description = "Find developer by email address")
     @GetMapping("/by-email/{email}")
-    public ApiResponse<DeveloperResponse> getDeveloperByEmail(@PathVariable String email) {
+    public ApiResponse<DeveloperResponse> getDeveloperByEmail(
+            @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+            @PathVariable String email) {
+        ensureAdmin(userRole);
         return ApiResponse.success(developerService.getDeveloperByEmail(email));
     }
 
