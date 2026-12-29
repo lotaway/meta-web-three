@@ -33,6 +33,11 @@ const lowStockList = ref<InventoryAnalysisDTO[]>([])
 const overstockList = ref<InventoryAnalysisDTO[]>([])
 const categorySalesList = ref<CategorySalesDTO[]>([])
 const activeTab = ref('inventory')
+let disposed = false
+let overviewRequest = 0
+let lowStockRequest = 0
+let overstockRequest = 0
+let categorySalesRequest = 0
 
 const getStatistics = async () => {
   try {
@@ -121,6 +126,14 @@ onMounted(() => {
   getStatistics()
   getLowStockList()
   getOverstockList()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  overviewRequest++
+  lowStockRequest++
+  overstockRequest++
+  categorySalesRequest++
 })
 </script>
 
