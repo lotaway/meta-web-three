@@ -160,8 +160,8 @@ export function submitBudgetAPI(id: number) {
   return http({ url: `/api/budget/${id}/submit`, method: 'post' })
 }
 
-export function approveBudgetAPI(id: number, approverId: number, approverName: string) {
-  return http({ url: `/api/budget/${id}/approve`, method: 'post', data: { approverId, approverName } })
+export function approveBudgetAPI(id: number) {
+  return http({ url: `/api/budget/${id}/approve`, method: 'post' })
 }
 
 export function rejectBudgetAPI(id: number) {
