@@ -8,19 +8,21 @@ import { BLOCKCHAIN_ENABLED } from '@/utils/env'
 
 function applyMenuToRoute(menu: UmsMenu, route: RouteRecordExt) {
   if (menu.title != null && menu.title !== '') {
-    route.meta!.title = t(`menu.${menu.title}`) || menu.title
+    route.meta ??= {}
+    route.meta.title = t(`menu.${menu.title}`) || menu.title
   }
-  if (menu.icon != null && menu.title !== '') {
-    route.meta!.icon = menu.icon
+  if (menu.icon != null && menu.icon !== '') {
+    route.meta ??= {}
+    route.meta.icon = menu.icon
   }
   if (menu.hidden != null) route.hidden = menu.hidden !== 0
   if (menu.sort != null) route.sort = menu.sort
 }
 
 function hasPermission(menus: UmsMenu[], route: RouteRecordExt) {
-  if (!route.name) return true
+  if (typeof route.name !== 'string' || route.name.length === 0) return true
 
-  const currMenu = getMenu(route.name as string, menus)
+  const currMenu = getMenu(route.name, menus)
   if (currMenu) {
     applyMenuToRoute(currMenu, route)
     return true
@@ -70,10 +72,7 @@ function compare(a: RouteRecordExt, b: RouteRecordExt) {
 export const usePermissionStore = defineStore('permission', () => {
   const routers = shallowRef(constantRouterMap)
   const addRouters = shallowRef<RouteRecordExt[]>([])
-  const testMode = true
-
-  const filterRouteByMenu = (route: RouteRecordExt, menus: UmsMenu[], username: string) => {
-    if (testMode && username === 'admin') return true
+  const filterRouteByMenu = (route: RouteRecordExt, menus: UmsMenu[]) => {
     if (!hasPermission(menus, route)) return false
     if (route.children && route.children.length > 0) {
       route.children = route.children.filter(child => hasPermission(menus, child))
@@ -82,8 +81,7 @@ export const usePermissionStore = defineStore('permission', () => {
   }
 
   const generateRoutes = (data: { menus: UmsMenu[]; username: string }) => {
-    const { menus, username } = data
-    let accessedRouters = asyncRouterMap.filter(v => filterRouteByMenu(v, menus, username))
+    let accessedRouters = asyncRouterMap.filter(route => filterRouteByMenu(route, data.menus))
     if (!isBlockchainEnabled) accessedRouters = filterBlockchainRoutes(accessedRouters)
     sortRouters(accessedRouters)
     addRouters.value = accessedRouters
