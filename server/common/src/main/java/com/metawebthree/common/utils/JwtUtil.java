@@ -3,6 +3,7 @@ package com.metawebthree.common.utils;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtParser;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.JwtParserBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
@@ -14,7 +15,6 @@ import org.springframework.beans.factory.annotation.Value;
 
 import java.security.Key;
 import java.nio.charset.StandardCharsets;
-import java.security.SignatureException;
 import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
@@ -71,7 +71,7 @@ public class JwtUtil {
     }
 
     public Claims decode(String token) throws ExpiredJwtException, UnsupportedJwtException, MalformedJwtException,
-            SignatureException, IllegalArgumentException {
+            IllegalArgumentException {
         JwtParserBuilder builder = Jwts.parserBuilder();
         builder.setSigningKey(getSignKey());
         JwtParser parser = builder.build();
@@ -81,8 +81,7 @@ public class JwtUtil {
     public Optional<Claims> tryDecode(String token) {
         try {
             return Optional.of(decode(token));
-        } catch (ExpiredJwtException | UnsupportedJwtException | MalformedJwtException | SignatureException
-                 | IllegalArgumentException e) {
+        } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }
     }
