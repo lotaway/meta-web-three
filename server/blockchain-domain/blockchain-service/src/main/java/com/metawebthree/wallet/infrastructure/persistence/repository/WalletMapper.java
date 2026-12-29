@@ -12,6 +12,9 @@ import java.util.Optional;
 @Mapper
 public interface WalletMapper extends BaseMapper<Wallet> {
 
+    @Select("SELECT * FROM tb_wallet WHERE id = #{id} FOR UPDATE")
+    Wallet findByIdForUpdate(@Param("id") Long id);
+
     @Select("SELECT * FROM tb_wallet WHERE user_id = #{userId} AND chain_type = #{chainType} LIMIT 1")
     Optional<Wallet> findByUserIdAndChainType(@Param("userId") String userId, @Param("chainType") String chainType);
 

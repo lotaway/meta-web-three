@@ -1,6 +1,7 @@
 package com.metawebthree.wallet.interfaces.admin;
 
 import com.metawebthree.common.annotations.RequirePermission;
+import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.common.dto.ApiResponse;
 import com.metawebthree.wallet.application.command.WalletCommandService;
 import com.metawebthree.wallet.application.dto.WalletDTO;
@@ -58,14 +59,18 @@ public class WalletAdminController {
 
     @PostMapping("/{id}/deposit")
     @RequirePermission(WalletPermission.WALLET_ADMIN)
-    public ApiResponse<WalletDTO> deposit(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request) {
-        return ApiResponse.success(commandService.depositAsAdmin(id, request.get("amount")));
+    public ApiResponse<WalletDTO> deposit(@PathVariable Long id,
+                                          @RequestBody Map<String, BigDecimal> request,
+                                          @RequestHeader(HeaderConstants.USER_ID) String operatorId) {
+        return ApiResponse.success(commandService.depositAsAdmin(id, request.get("amount"), operatorId));
     }
 
     @PostMapping("/{id}/withdraw")
     @RequirePermission(WalletPermission.WALLET_ADMIN)
-    public ApiResponse<WalletDTO> withdraw(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request) {
-        return ApiResponse.success(commandService.withdrawAsAdmin(id, request.get("amount")));
+    public ApiResponse<WalletDTO> withdraw(@PathVariable Long id,
+                                           @RequestBody Map<String, BigDecimal> request,
+                                           @RequestHeader(HeaderConstants.USER_ID) String operatorId) {
+        return ApiResponse.success(commandService.withdrawAsAdmin(id, request.get("amount"), operatorId));
     }
 
     @PostMapping("/{id}/freeze")
