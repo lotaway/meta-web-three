@@ -112,7 +112,8 @@ function reportOrdersLoadFailure(error: unknown, t: Translate) {
 
 async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
   if (!ctx.userId) {
-    if (ctx.isCurrent()) ctx.setOrders([])
+    if (!ctx.isCurrent()) return
+    ctx.setOrders([])
     clearOrdersLoad(ctx.loadingRef, ctx.loadingMoreRef, ctx.setLoading, ctx.setLoadingMore)
     return
   }
