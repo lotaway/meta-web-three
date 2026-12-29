@@ -6,6 +6,8 @@ import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
+import io.minio.StatObjectArgs;
+import io.minio.errors.ErrorResponseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -28,10 +30,16 @@ public class MinioService {
     private final MinioConfig minioConfig;
 
     public String uploadFile(MultipartFile file) {
+        return uploadFile(file, file.getOriginalFilename());
+    }
+
+    public String uploadFile(MultipartFile file, String fileName) {
         try {
-            String filename = file.getOriginalFilename();
+            String resolvedFileName = fileName == null || fileName.isBlank()
+                    ? "upload"
+                    : fileName;
             SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
-            String objectName = sdf.format(new Date()) + "/" + System.currentTimeMillis() + "_" + filename;
+            String objectName = sdf.format(new Date()) + "/" + System.currentTimeMillis() + "_" + resolvedFileName;
 
             boolean exists = minioClient.bucketExists(
                     BucketExistsArgs.builder().bucket(minioConfig.getBucketName()).build());
@@ -41,14 +49,15 @@ public class MinioService {
                         MakeBucketArgs.builder().bucket(minioConfig.getBucketName()).build());
             }
 
-            InputStream inputStream = file.getInputStream();
-            minioClient.putObject(
-                    PutObjectArgs.builder()
-                            .bucket(minioConfig.getBucketName())
-                            .object(objectName)
-                            .contentType(file.getContentType())
-                            .stream(inputStream, file.getSize(), -1)
-                            .build());
+            try (InputStream inputStream = file.getInputStream()) {
+                minioClient.putObject(
+                        PutObjectArgs.builder()
+                                .bucket(minioConfig.getBucketName())
+                                .object(objectName)
+                                .contentType(file.getContentType())
+                                .stream(inputStream, file.getSize(), -1)
+                                .build());
+            }
 
             log.info("File uploaded successfully: {}", objectName);
             return getFileUrl(objectName);
@@ -109,16 +118,21 @@ public class MinioService {
     }
 
     public boolean fileExists(String objectName) {
+        String key = extractObjectKey(objectName);
         try {
-            String key = extractObjectKey(objectName);
             minioClient.statObject(
-                    io.minio.StatObjectArgs.builder()
+                    StatObjectArgs.builder()
                             .bucket(minioConfig.getBucketName())
                             .object(key)
                             .build());
             return true;
+        } catch (ErrorResponseException e) {
+            if ("NoSuchKey".equals(e.errorResponse().code())) {
+                return false;
+            }
+            throw new IllegalStateException("Failed to check MinIO object existence: " + key, e);
         } catch (Exception e) {
-            return false;
+            throw new IllegalStateException("Failed to check MinIO object existence: " + key, e);
         }
     }
 }
