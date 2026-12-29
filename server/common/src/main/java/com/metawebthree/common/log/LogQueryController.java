@@ -11,9 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-/**
- * REST controller for log querying and aggregation
- */
 @RestController
 @ConditionalOnClass(name = "org.rocksdb.RocksDB")
 @ConditionalOnMissingBean(LogQueryController.class)
@@ -25,19 +22,13 @@ public class LogQueryController {
     
     @Autowired
     private LogQueryService logQueryService;
-    
-    /**
-     * Query logs with multi-dimensional filtering
-     */
+
     @PostMapping("/query")
     public ResponseEntity<?> queryLogs(@RequestBody LogQueryRequest request) {
         List<LogEntry> logs = logQueryService.queryLogs(request);
         return ResponseEntity.ok(logs);
     }
-    
-    /**
-     * Query logs by time range (convenience endpoint)
-     */
+
     @GetMapping("/query")
     public ResponseEntity<?> queryLogs(
             @RequestParam(value = "startTime", required = false) Long startTime,
@@ -58,10 +49,7 @@ public class LogQueryController {
         List<LogEntry> logs = logQueryService.queryLogs(request);
         return ResponseEntity.ok(logs);
     }
-    
-    /**
-     * Get log statistics (aggregation by level, time, etc.)
-     */
+
     @GetMapping("/statistics")
     public ResponseEntity<?> getLogStatistics(
             @RequestParam(value = "startTime", required = false) Long startTime,
@@ -70,10 +58,7 @@ public class LogQueryController {
         LogStatistics stats = logQueryService.getLogStatistics(startTime, endTime);
         return ResponseEntity.ok(stats);
     }
-    
-    /**
-     * Get log level distribution
-     */
+
     @GetMapping("/statistics/levels")
     public ResponseEntity<?> getLogLevelDistribution(
             @RequestParam(value = "startTime", required = false) Long startTime,
@@ -84,10 +69,7 @@ public class LogQueryController {
         
         return ResponseEntity.ok(levelCounts);
     }
-    
-    /**
-     * Search logs by keyword (convenience endpoint)
-     */
+
     @GetMapping("/search")
     public ResponseEntity<?> searchLogs(
             @RequestParam("keyword") String keyword,
