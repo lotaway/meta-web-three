@@ -111,14 +111,15 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             throw new IllegalArgumentException("A process route is required for BY_PROCESS split");
         }
 
-        Long routeKey;
+        ProcessRoute route = null;
         try {
-            routeKey = Long.valueOf(routeId);
-        } catch (NumberFormatException error) {
-            throw new IllegalArgumentException("Process route ID must be numeric: " + routeId, error);
+            route = processRouteRepository.findById(Long.valueOf(routeId)).orElse(null);
+        } catch (NumberFormatException ignored) {
+            route = processRouteRepository.findByRouteCode(routeId).orElse(null);
         }
-        ProcessRoute route = processRouteRepository.findById(routeKey)
-                .orElseThrow(() -> new IllegalArgumentException("Process route not found: " + routeId));
+        if (route == null) {
+            throw new IllegalArgumentException("Process route not found: " + routeId);
+        }
         if (route.getStatus() != ProcessRoute.RouteStatus.ACTIVE) {
             throw new IllegalStateException("Only ACTIVE process routes can be used for work-order splitting");
         }
