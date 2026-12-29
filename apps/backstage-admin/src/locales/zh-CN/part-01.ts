@@ -26,6 +26,7 @@ export default {
     home: '首页',
     logout: '退出',
     loadFailed: '加载失败',
+    fillRequiredFields: '请填写所有必填项',
     createSuccess: '创建成功',
     createFailed: '创建失败',
     updateSuccess: '更新成功',
