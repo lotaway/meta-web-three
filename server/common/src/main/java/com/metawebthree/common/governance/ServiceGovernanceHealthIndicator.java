@@ -14,12 +14,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Health indicator for service governance components
- * 
- * Reports health status of circuit breakers and rate limiters
- * for monitoring and observability.
- */
 @Slf4j
 @RequiredArgsConstructor
 public class ServiceGovernanceHealthIndicator implements HealthIndicator {
@@ -31,15 +25,12 @@ public class ServiceGovernanceHealthIndicator implements HealthIndicator {
     public Health health() {
         Map<String, Object> details = new HashMap<>();
         
-        // Check circuit breakers
         Map<String, String> circuitBreakerStatus = checkCircuitBreakers();
         details.put("circuitBreakers", circuitBreakerStatus);
         
-        // Check rate limiters
         Map<String, String> rateLimiterStatus = checkRateLimiters();
         details.put("rateLimiters", rateLimiterStatus);
         
-        // Determine overall status
         boolean hasOpenCircuitBreaker = circuitBreakerStatus.values().stream()
                 .anyMatch(status -> "OPEN".equals(status));
         
@@ -62,7 +53,6 @@ public class ServiceGovernanceHealthIndicator implements HealthIndicator {
             CircuitBreaker.State state = cb.getState();
             status.put(name, state.name());
             
-            // Log detailed metrics
             CircuitBreaker.Metrics metrics = cb.getMetrics();
             log.debug("CircuitBreaker '{}' metrics: failureRate={}, slowCallRate={}, bufferedCalls={}, failedCalls={}",
                     name,
@@ -82,7 +72,6 @@ public class ServiceGovernanceHealthIndicator implements HealthIndicator {
             String name = rl.getName();
             RateLimiter.Metrics metrics = rl.getMetrics();
             
-            // Report if rate limiter is under pressure
             int availablePermissions = metrics.getAvailablePermissions();
             int numberOfWaitingThreads = metrics.getNumberOfWaitingThreads();
             
@@ -98,9 +87,6 @@ public class ServiceGovernanceHealthIndicator implements HealthIndicator {
         return status;
     }
 
-    /**
-     * Get detailed metrics for a specific circuit breaker
-     */
     public Map<String, Object> getCircuitBreakerMetrics(String name) {
         Optional<CircuitBreaker> cbOpt = circuitBreakerRegistry.getAllCircuitBreakers().stream()
                 .filter(cb -> cb.getName().equals(name))
@@ -124,9 +110,6 @@ public class ServiceGovernanceHealthIndicator implements HealthIndicator {
         );
     }
 
-    /**
-     * Get detailed metrics for a specific rate limiter
-     */
     public Map<String, Object> getRateLimiterMetrics(String name) {
         Optional<RateLimiter> rlOpt = rateLimiterRegistry.getAllRateLimiters().stream()
                 .filter(rl -> rl.getName().equals(name))
