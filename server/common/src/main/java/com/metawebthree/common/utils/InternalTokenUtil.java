@@ -9,15 +9,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Base64;
 
-/**
- * Signs and validates the short-lived gateway-to-service trust token.
- *
- * <p>Instances are created by {@code InternalTokenAutoConfiguration} from
- * {@code internal-token.*} properties, so the gateway and every downstream
- * service use the same secret and validity window. This class deliberately has
- * no stereotype annotation: a component-scanned bean would be configured
- * differently depending on which packages an application happens to scan.</p>
- */
 public class InternalTokenUtil {
 
     private static final String HMAC_ALGORITHM = "HmacSHA256";
