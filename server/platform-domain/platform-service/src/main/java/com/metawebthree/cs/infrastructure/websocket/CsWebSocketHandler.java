@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.cs.domain.model.Agent;
 import com.metawebthree.cs.domain.model.Conversation;
+import com.metawebthree.cs.domain.model.enums.MessageType;
 import com.metawebthree.cs.domain.repository.AgentRepository;
 import com.metawebthree.cs.domain.repository.ConversationRepository;
 import org.slf4j.Logger;
@@ -149,7 +150,15 @@ public class CsWebSocketHandler extends TextWebSocketHandler {
                 "senderType", agentId == null ? "CUSTOMER" : "AGENT",
                 "senderId", senderId,
                 "content", requiredText(json, "content"),
-                "msgType", requiredText(json, "msgType")));
+                "msgType", requiredClientMessageType(json)));
+    }
+
+    private String requiredClientMessageType(JsonNode json) {
+        MessageType messageType = MessageType.valueOf(requiredText(json, "msgType"));
+        if (messageType == MessageType.SYSTEM) {
+            throw new IllegalArgumentException("SYSTEM messages cannot be sent by clients");
+        }
+        return messageType.name();
     }
 
     private void broadcastMessage(
