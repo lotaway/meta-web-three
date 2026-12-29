@@ -10,7 +10,7 @@ interface ProfileMenuCellProps {
   color: string
   onPress?: () => void
   showBorder?: boolean
-  badge?: number
+  badge?: number | null
 }
 
 export default function ProfileMenuCell({ icon, title, color, onPress, showBorder = true, badge }: ProfileMenuCellProps) {
