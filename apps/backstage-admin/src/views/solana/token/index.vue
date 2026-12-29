@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
-import { Plus, Search, Coin, Delete } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, Search, Coin } from '@element-plus/icons-vue'
 import {
   createSolanaTokenAPI,
   getSolanaTokenAPI,
@@ -19,6 +19,7 @@ const listLoading = ref(false)
 const createDialogVisible = ref(false)
 const detailDialogVisible = ref(false)
 const mintDialogVisible = ref(false)
+const burnDialogVisible = ref(false)
 const dialogLoading = ref(false)
 
 const selectedToken = ref<SolanaToken | null>(null)
@@ -33,11 +34,11 @@ const formData = ref<CreateTokenRequest>({
   ownerAddress: '',
 })
 
-const tokenTypeOptions = [
-  { label: 'Token (同质化代币)', value: 'TOKEN' },
-  { label: 'NFT (非同质化代币)', value: 'NFT' },
-  { label: 'SFT (半同质化代币)', value: 'SFT' },
-]
+const tokenTypeOptions = computed(() => [
+  { label: t('solana.token.typeToken'), value: 'TOKEN' },
+  { label: t('solana.token.typeNft'), value: 'NFT' },
+  { label: t('solana.token.typeSft'), value: 'SFT' }
+])
 
 const mintForm = ref({
   mintAddress: '',
@@ -69,22 +70,36 @@ async function handleCreate() {
   dialogLoading.value = true
   try {
     const res = await createSolanaTokenAPI(formData.value)
-    tokenList.value.unshift(res.data)
+    upsertToken(res.data)
     createDialogVisible.value = false
     resetForm()
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('create token failed', e)
+  } catch (error: unknown) {
+    console.error('Create Solana token failed:', error)
+    ElMessage.error(t('solana.token.createFailed'))
   } finally {
     dialogLoading.value = false
   }
 }
 
-function applySearchResult(token: SolanaToken) {
-  const exists = tokenList.value.find(item => item.mintAddress === token.mintAddress)
-  if (!exists) {
-    tokenList.value.unshift(token)
+function upsertToken(token: SolanaToken) {
+  const index = tokenList.value.findIndex(item => item.mintAddress === token.mintAddress)
+  if (index === -1) tokenList.value.unshift(token)
+  else tokenList.value[index] = token
+  if (selectedToken.value?.mintAddress === token.mintAddress) selectedToken.value = token
+}
+
+async function refreshToken(mintAddress: string) {
+  try {
+    const response = await getSolanaTokenAPI(mintAddress)
+    if (response.data) upsertToken(response.data)
+  } catch (error: unknown) {
+    console.error('Failed to refresh Solana token:', error)
   }
+}
+
+function applySearchResult(token: SolanaToken) {
+  upsertToken(token)
   selectedToken.value = token
   detailDialogVisible.value = true
 }
@@ -99,9 +114,12 @@ async function handleSearch() {
     const res = await getSolanaTokenAPI(searchMintAddress.value)
     if (res.data) {
       applySearchResult(res.data)
+    } else {
+      ElMessage.warning(t('solana.token.notFound'))
     }
-  } catch (e) {
-    console.error('query token failed', e)
+  } catch (error: unknown) {
+    console.error('Query Solana token failed:', error)
+    ElMessage.error(t('solana.token.searchFailed'))
   } finally {
     listLoading.value = false
   }
@@ -128,22 +146,48 @@ async function handleMint() {
     await mintSolanaTokenAPI(mintForm.value.mintAddress, mintForm.value.recipient, mintForm.value.amount)
     mintDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('mint failed', e)
+    await refreshToken(mintForm.value.mintAddress)
+  } catch (error: unknown) {
+    console.error('Mint Solana token failed:', error)
+    ElMessage.error(t('solana.token.mintFailed'))
   } finally {
     dialogLoading.value = false
   }
 }
 
-async function handleBurn(token: SolanaToken) {
-  burnForm.value.mintAddress = token.mintAddress
-  burnForm.value.amount = 1
+function showBurn(token: SolanaToken) {
+  selectedToken.value = token
+  burnForm.value = { mintAddress: token.mintAddress, amount: 1 }
+  burnDialogVisible.value = true
+}
+
+async function handleBurn() {
+  if (!burnForm.value.amount || burnForm.value.amount <= 0) {
+    ElMessage.warning(t('common.fillRequiredFields'))
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      t('solana.token.burnConfirm', { amount: burnForm.value.amount }),
+      t('solana.token.burn'),
+      { type: 'warning' }
+    )
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm token burn:', error)
+      ElMessage.error(t('solana.token.burnFailed'))
+    }
+    return
+  }
   dialogLoading.value = true
   try {
     await burnSolanaTokenAPI(burnForm.value.mintAddress, burnForm.value.amount)
-    ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('burn failed', e)
+    burnDialogVisible.value = false
+    ElMessage.success(t('solana.token.burnSuccess'))
+    await refreshToken(burnForm.value.mintAddress)
+  } catch (error: unknown) {
+    console.error('Burn Solana token failed:', error)
+    ElMessage.error(t('solana.token.burnFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -198,7 +242,7 @@ async function handleBurn(token: SolanaToken) {
             <el-button link type="success" size="small" @click="showMint(row as SolanaToken)">
               {{ t('solana.token.mint') }}
             </el-button>
-            <el-button link type="danger" size="small" @click="handleBurn(row as SolanaToken)">
+            <el-button link type="danger" size="small" @click="showBurn(row as SolanaToken)">
               {{ t('solana.token.burn') }}
             </el-button>
           </template>
@@ -272,6 +316,22 @@ async function handleBurn(token: SolanaToken) {
         <el-button @click="mintDialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="dialogLoading" @click="handleMint">
           {{ t('common.confirm') }}
+        </el-button>
+      </template>
+    </el-dialog>
+    <el-dialog v-model="burnDialogVisible" :title="t('solana.token.burn')" width="min(500px, calc(100vw - 32px))">
+      <el-form :model="burnForm" label-width="120px">
+        <el-form-item :label="t('solana.token.mintAddress')">
+          <el-input v-model="burnForm.mintAddress" disabled />
+        </el-form-item>
+        <el-form-item :label="t('solana.token.amount')" required>
+          <el-input-number v-model="burnForm.amount" :min="1" :precision="0" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="burnDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="danger" :loading="dialogLoading" @click="handleBurn">
+          {{ t('solana.token.burn') }}
         </el-button>
       </template>
     </el-dialog>
