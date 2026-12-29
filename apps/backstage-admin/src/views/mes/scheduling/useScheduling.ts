@@ -25,8 +25,8 @@ import {
 import {
   createResourceStatusOptions,
   createResourceTypeOptions,
-  formatScheduleDate,
-  formatScheduleDateTime,
+  formatScheduleDate as formatDate,
+  formatScheduleDateTime as formatDateTime,
   getOperationStatusType as getOpStatusType,
   getResourceStatusType,
   getSchedulePriorityType as getPriorityType,
