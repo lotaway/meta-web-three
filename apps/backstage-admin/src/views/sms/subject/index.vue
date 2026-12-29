@@ -192,7 +192,7 @@ const handleSelectDialogConfirm = async () => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to add recommended subjects:', error)
-      ElMessage.error(t('common.submitFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
