@@ -1,6 +1,5 @@
 package com.metawebthree.common.autoconfigure;
 
-import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -14,9 +13,11 @@ import com.metawebthree.common.metrics.PerformanceMetricsController;
 import com.metawebthree.common.metrics.PerformanceMetricsService;
 
 @AutoConfiguration
-@ConditionalOnClass(name = "org.apache.dubbo.config.annotation.DubboService")
+@ConditionalOnClass(name = {
+        "org.apache.dubbo.config.annotation.DubboService",
+        "io.micrometer.core.instrument.MeterRegistry"
+})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnClass(MeterRegistry.class)
 @ConditionalOnBean(MeterRegistry.class)
 @ConditionalOnProperty(prefix = "meta.common.features.metrics", name = "enabled", havingValue = "true")
 public class MetricsFeatureAutoConfiguration {
