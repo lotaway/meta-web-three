@@ -219,9 +219,9 @@ const getEventIcon = (type: string): Component => {
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
-          <el-button type="success" :icon="Plus" @click="productDialogVisible = true">Register Product</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
+          <el-button type="success" :icon="Plus" @click="productDialogVisible = true">{{ t('traceabilityMessages.registerProduct') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -245,12 +245,8 @@ const getEventIcon = (type: string): Component => {
         </el-table-column>
         <el-table-column :label="t('common.actions')" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" :icon="View" @click="handleViewTrace(row)">
-              Trace
-            </el-button>
-            <el-button type="success" size="small" :icon="Check" @click="handleVerify(row)">
-              Verify
-            </el-button>
+            <el-button type="primary" size="small" :icon="View" @click="handleViewTrace(row)">{{ t('traceabilityMessages.trace') }}</el-button>
+            <el-button type="success" size="small" :icon="Check" @click="handleVerify(row)">{{ t('traceabilityMessages.verify') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -268,18 +264,18 @@ const getEventIcon = (type: string): Component => {
           <el-input v-model="formData.batchNumber" :placeholder="t('traceabilityMessages.enterBatchNumber')" />
         </el-form-item>
         <el-form-item :label="t('traceabilityMessages.productionDate')">
-          <el-date-picker v-model="formData.productionDate" type="date" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
+          <el-date-picker v-model="formData.productionDate" type="date" value-format="YYYY-MM-DD" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
         </el-form-item>
         <el-form-item :label="t('traceabilityMessages.expirationDate')">
-          <el-date-picker v-model="formData.expirationDate" type="date" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
+          <el-date-picker v-model="formData.expirationDate" type="date" value-format="YYYY-MM-DD" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
         </el-form-item>
         <el-form-item :label="t('traceabilityMessages.manufacturer')">
-          <el-input v-model="formData.manufacturer" placeholder="Enter manufacturer" />
+          <el-input v-model="formData.manufacturer" :placeholder="t('traceabilityMessages.enterManufacturer')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="productDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleRegister">Register</el-button>
+        <el-button @click="productDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleRegister">{{ t('traceabilityMessages.register') }}</el-button>
       </template>
     </el-dialog>
 
@@ -322,12 +318,12 @@ const getEventIcon = (type: string): Component => {
       </div>
 
       <template #footer>
-        <el-button @click="traceDialogVisible = false">Close</el-button>
-        <el-button type="primary" :disabled="!selectedTrace" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.traceId || 0">Add Event</el-button>
+        <el-button @click="traceDialogVisible = false">{{ t('common.close') }}</el-button>
+        <el-button type="primary" :disabled="!selectedTrace" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.traceId || 0">{{ t('traceabilityMessages.addEvent') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="eventDialogVisible" title="Add Trace Event" width="min(500px, calc(100vw - 32px))">
+    <el-dialog v-model="eventDialogVisible" :title="t('traceabilityMessages.addTraceEvent')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="eventFormData" label-width="120px">
         <el-form-item :label="t('traceabilityMessages.eventType')">
           <el-select v-model="eventFormData.eventType" style="width: 100%">
@@ -345,8 +341,8 @@ const getEventIcon = (type: string): Component => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="eventDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleAddEvent">Add</el-button>
+        <el-button @click="eventDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleAddEvent">{{ t('common.add') }}</el-button>
       </template>
     </el-dialog>
   </div>
