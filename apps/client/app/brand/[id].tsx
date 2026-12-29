@@ -36,9 +36,10 @@ async function loadBrandDetailData(brandId: number): Promise<{ brand: Brand | nu
     brandApi.details({ id: brandId }),
     brandApi.listProducts1({ id: brandId }),
   ]);
+  if (!Array.isArray(productsRes.data)) throw new TypeError('Invalid brand products response')
   return {
     brand: detailRes.data ?? null,
-    products: Array.isArray(productsRes.data) ? withRequiredIds(productsRes.data) : [],
+    products: withRequiredIds(productsRes.data),
   };
 }
 
