@@ -31,7 +31,10 @@ public class WechatPayModule: Module {
     }
 
     Function("emitFinalConfirmEvent") { (message: String) in
-      self.sendEvent("onFinalConfirm", ["message": message])
+      self.sendEvent("onFinalConfirm", [
+        "message": message,
+        "timestamp": Int64(Date().timeIntervalSince1970 * 1000)
+      ])
     }
   }
 }
