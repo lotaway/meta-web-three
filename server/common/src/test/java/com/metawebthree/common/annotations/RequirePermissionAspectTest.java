@@ -117,6 +117,7 @@ class RequirePermissionAspectTest {
         Mockito.when(signature.getMethod()).thenReturn(method);
         ProceedingJoinPoint joinPoint = Mockito.mock(ProceedingJoinPoint.class);
         Mockito.when(joinPoint.getSignature()).thenReturn(signature);
+        Mockito.when(joinPoint.getTarget()).thenReturn(this);
         Mockito.when(joinPoint.proceed()).thenReturn("ok");
         return joinPoint;
     }
