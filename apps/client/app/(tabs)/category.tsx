@@ -77,7 +77,7 @@ function SecondaryCategoryList({ secondaryCategories, colors, screenWidth }: { s
   const imageSize = Math.min(70, Math.max(40, Math.floor((screenWidth - 100) / columns - 16)))
   return (
     <ScrollView style={styles.rightAside} showsVerticalScrollIndicator={false}>
-      <View style={styles.sList}>
+      <View style={[styles.sList, { backgroundColor: colors.card }]}>
         {secondaryCategories.map((subCategory) => (
           <SecondaryCategoryItem key={subCategory.id} subCategory={subCategory} colors={colors} itemWidth={itemWidth} imageSize={imageSize} />
         ))}
@@ -145,7 +145,6 @@ const styles = StyleSheet.create({
   sList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    backgroundColor: '#fff',
     marginTop: 10,
     paddingVertical: 10,
     borderRadius: 8,
