@@ -629,6 +629,10 @@ export default {
     captchaPlaceholder: '图形验证码',
     emailCodePlaceholder: '邮箱验证码',
     captchaImageAlt: '注册图形验证码',
+    captchaLoadFailed: '加载验证码失败',
+    refreshCaptcha: '刷新验证码',
+    codeSendFailed: '发送邮箱验证码失败',
+    submitFailed: '提交注册申请失败',
     submit: '提交注册',
     backToLogin: '返回登录',
 
