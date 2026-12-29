@@ -187,6 +187,8 @@
 
 - [ ] 清理两个客户端里的代码原则违规项。
 - 已完善（quality gate）：扫描范围从零散目录扩展为整个 `apps/client` 与 `apps/backstage-admin`，覆盖此前遗漏的 adapters、contexts、containers、features、api、constants 及管理端工具配置；无法读取源目录时直接失败，避免静默漏扫。测试/e2e/generated/locales 仍按既定范围排除。尚未运行扫描，最终检查与违规修复留待测试阶段。
+- 已重构（client/profile code principles）：将 ProfileMenuCell 拆分为内容、静态展示和交互展示组件，所有函数均控制在 20 行以内；保留默认边框、主题色和通知未读数无障碍名称。未执行构建或测试。
+- 已重构（client/tooling code principles）：拆分 ZIP 打包、Java 枚举转换和合约 ABI 生成脚本中的超长函数；删除未被主流程调用的目录复制/额外 Solidity 枚举生成代码及其未声明的 `solc` 依赖，移除生成脚本中的调试输出，补齐打包失败的非零退出状态。未执行脚本或构建。
 - 已修复（client/admin code principles）：移除管理端权限 store 中 `testMode=true && username==='admin'` 的硬编码菜单权限绕过；route name 改为显式字符串校验，route metadata 缺失时安全初始化；删除路由类型说明性注释。性能 measure 现在允许 startTime=0。推荐商品点击统计失败保留诊断日志。用户管理的编辑/状态/删除/批量删除在成功后等待列表刷新；媒体页增加列表/统计请求代次与卸载保护，删除后等待两类刷新，删除前校验 ID，非法/不可用统计不再伪装成 0。推荐商品卡片宽度统一使用响应式计算。优惠券页表单验证、重复提交保护与 locale 响应式选项已补齐。未执行构建或测试。
 - 已重构（admin/production）：生产订单生命周期操作将确认、执行、刷新和错误反馈拆分为短函数，统一取消/关闭处理，避免单个操作函数超过 20 行。
 - 已重构（admin/DOM）：DOM 订单操作拆分为执行与错误处理函数，保留 ID 校验、重复提交保护、确认和刷新流程，缩短操作函数。
@@ -649,9 +651,6 @@
 - [x] 补齐两个客户端的响应式与可访问性开发缺口（实现完成；实际视口/读屏自动化验收单独留待最终测试）。
 - 已修复（admin/responsive dialog）：修正物流弹窗、角色管理、资源管理和资源分类四处响应式 CSS 选择器多余的右括号；此前移动端表单标签/内容纵向布局规则无法正确匹配，现恢复窄屏下标签与输入控件满宽布局。未执行构建或视口测试。
 - 已修复（client/profile a11y）：个人中心通知菜单原本通过 `accessibilityLabel=title` 覆盖子节点文本，读屏无法获知未读数量；新增中英文动态无障碍文案并将实际未读数纳入按钮名称。未执行读屏/自动化测试。
-- 已重构（client/profile code principles）：将 ProfileMenuCell 拆分为内容、静态展示和交互展示组件，所有函数均控制在 20 行以内；保留默认边框、主题色和通知未读数无障碍名称。未执行构建或测试。
-- 已重构（client/tooling code principles）：拆分 ZIP 打包、Java 枚举转换和合约 ABI 生成脚本中的超长函数；删除未被主流程调用的目录复制/额外 Solidity 枚举生成代码及其未声明的 `solc` 依赖，移除生成脚本中的调试输出，补齐打包失败的非零退出状态。未执行脚本或构建。
-- 已修复（admin/responsive dialog）：修正物流弹窗、角色管理、资源管理和资源分类四处响应式 CSS 选择器多余的右括号；此前移动端表单标签/内容纵向布局规则无法正确匹配，现恢复窄屏下标签与输入控件满宽布局。未执行构建或视口测试。
   - 已完成（client）：登录与重置密码页所有按钮/输入框补 `accessibilityRole`/`accessibilityLabel`/`accessibilityState`，并把剩余硬编码中文改为 i18n；浅色主题 primary/secondary/textSecondary/fontColorLight 调至 WCAG AA（≥4.5:1），新增对比度回归测试；client jest 14 suites/126 tests、`tsc` 通过。（c64cc720）
   - 已修复（client）：搜索页的返回、输入框、清空关键词、图片搜索、搜索提交、纠错操作、历史清理、AI 匹配卡片、历史/热门词条和商品卡片均补充语义化 accessibilityRole/Label/State；新增中英文搜索无障碍文案。
 - 已补齐（client/a11y）：优惠券、收藏、地址列表/编辑、订单评价/退款、注册、设置、扫码、品牌列表/详情等页面的返回按钮补充按钮角色和本地化标签；分类页商品卡片、排序/价格排序、分类筛选及选项补充语义标签与选中状态；客户服务会话列表及聊天输入/发送/关闭控件补充无障碍标签。订单列表/详情与空购物车入口已由后续订单页面重构同步补齐。
