@@ -377,7 +377,7 @@ const formatDateTime = (time: string) => {
         </span>
       </template>
     </el-dialog>
-    <el-dialog class="responsive-dialog" :title="t('ums.assignRoles')" v-model="allocDialogVisible" width="30%">
+    <el-dialog class="responsive-dialog" :title="t('ums.assignRoles')" v-model="allocDialogVisible" width="min(640px, calc(100vw - 32px))">
       <el-select v-model="allocRoleIds" multiple :placeholder="t('ums.adminManagement.selectRole')" size="default" style="width: 80%">
         <el-option v-for="item in allRoleList" :key="item.id" :label="item.name" :value="item.id!">
         </el-option>
