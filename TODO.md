@@ -166,6 +166,7 @@
 - 已完成（warehouse）：删除生产环境 `WarehouseServiceHttpClient`，改为直接调用同一服务内的 `WarehouseApplicationService.queryWarehouse()`，移除自 HTTP、RestTemplate、伪造响应 DTO 及吞异常返回 null 的路径。dev mock 保留。
 - 已修复（warehouse）：`listWarehouses(status)` 不再固定返回空列表；Repository 增加可选状态筛选查询，Application Service 映射并返回仓库 DTO。
 - 遗留（warehouse distance）：仓库模型没有经纬度字段，DOM 订单只提供区域字符串；当前 50/200/500/9999 距离值仍是估算占位，不能作为真实运输距离或运费依据。需先确定仓库/收货地址坐标模型与地理编码来源，再实现真实距离计算。
+- 已修复生产安全边界：`WarehouseServiceLocalClient` 不再返回 50/200/500/9999 估算距离；DOM 仓库评分遇到 null、负数或非有限距离时跳过该仓库，避免用虚假距离参与仓库选择和运费计算。实际坐标字段、地理编码及真实距离计算仍待模型决策，不将此保护措施视为距离功能完成。
   - 已完成：`docs/service-dependency-snapshot.md` 修正 `UserQueryPortImpl` 已改纯 Dubbo（删除过时的 HTTP 直连描述），并按本轮补全的映射更新 admin 前缀清单。（fffdaed3）
   - 已修复（data-pipeline）：`/ws/dashboard` 增加 HMAC `X-Internal-Token` + `X-User-Id` 握手校验；移除 `setAllowedOrigins("*")`，默认仅同源，允许通过 `DATA_PIPELINE_WS_ALLOWED_ORIGINS` 显式配置来源；服务显式启用 common internal-token、Zookeeper discovery，并通过 gateway `lb:ws://data-pipeline` 路由，Compose 向服务注入与 gateway 相同的 `INTERNAL_TOKEN_SECRET`。
   - 已启用 Data Pipeline Servlet internal-token filter，覆盖 `/api/analytics/**`、`/api/lineage/**`、`/api/olap/**` REST 接口与 WebSocket 握手；Gateway 将 `/data-pipeline/api/**` 统一限制为 ADMIN，WebSocket 路径原有 ADMIN 限制保留。
@@ -189,6 +190,7 @@
 - 已修复（client/favorites/a11y）：收藏商品图片设为装饰元素，由父级商品按钮统一提供商品名称，避免读屏重复朗读。
 - 已修复（trade/logistics）：移除两个订单 RPC 实现中的固定顺丰公司、伪造单号和固定轨迹；无物流字段时返回空响应，AI 物流工具明确报告暂无物流信息，RPC 异常不再被伪装为空物流结果，用户侧查询客户端也不再返回空冒号字符串。
 - 已补齐（client/brand responsive）：品牌详情商品网格按视口宽度切换 2/3/4 列，并按列数与间距动态计算卡片尺寸，避免平板和桌面仍固定两列。
+- 已修复（client/home responsive）：首页分类入口支持窄屏换行并限制单项最大宽度；品牌、商品及 Banner 样式移除被动态尺寸覆盖的固定宽高，避免静态样式与响应式计算产生冲突。
 - 已修复（admin/payment）：Tab 切换回调使用 Element Plus 的 `TabPaneName`，不再使用 `any`；KYC 审核提交前校验审核记录 ID，避免空 ID 发起请求。
 - 已修复（admin/settlement）：结算确认、处理、完成、失败、取消和退款操作将异常统一收窄为 `unknown`；用户取消不提示错误，真实失败通过共享 `getErrorMessage` 显示操作失败信息。
 - 已修复（admin/PMS product attributes）：SKU 刷新、价格同步和库存同步的确认框取消/关闭仍保持静默；真实执行异常改为记录诊断日志并显示本地化操作失败提示，不再被空 catch 吞掉。
@@ -196,6 +198,7 @@
 - 已修复（client/scanner）：Web 扫码器增加媒体请求代次控制；停止扫描或组件卸载后，迟到的 getUserMedia 结果会立即释放媒体轨道，play 失败也会清理资源；异常按 `unknown` 处理。
 - 已修复（admin/traceability）：产品和追溯 DTO 与后端实际返回字段对齐；查看追溯通过 productId 查询真实 traceId，按 traceId 读取记录和事件；验证商品时从追溯记录读取 batchNumber，不再使用列表中不存在的字段；状态筛选调整为后端支持的 ACTIVE/INACTIVE。
 - 已修复（client/home）：首页内容 props 从 `any` 改为 `MallHomeContent | null`，适配器模型使用 type-only import。
+- 已修复（client/product diagnostics）：商品浏览/加购行为记录失败及限时购信息请求异常不再静默吞掉，保留非阻断业务流程的诊断日志。
 - 已修复（client/product ids）：新增 `withRequiredId(s)` API 边界收窄工具；品牌列表、品牌详情、分类商品、搜索商品在进入 UI 前过滤无效 ID，移除对应导航路径中的非空断言；首页广告/品牌/商品/分类适配器不再用 `0` 伪造缺失 ID，商品详情缺少有效 ID 时返回空状态。
 - 已修复（client identity safety）：地址列表在 API 边界过滤缺失 ID；注册推荐人 ID 使用显式解析校验；个人中心在 `currentUser` 为空时回退访客模型，已加载子组件接收非空用户类型，passkey 登录 ID 不再使用非空断言。 个人中心用户信息、未读通知和优惠券请求增加认证状态请求序号，账号切换或卸载后忽略旧响应。
 - 已修复（client invalid-id fallbacks）：分类容器和购物车列表不再把缺失 ID 转成 `0`；相关商品卡片校验 productId 后才允许导航，推荐点击事件也校验推荐记录 ID。 `useCart.addItem` 对服务端返回的 cartItemId 做正数校验，缺失或无效时抛错，不再返回 `0` 作为伪 ID。
@@ -206,6 +209,7 @@
 - 已修复（client/types）：性能监控的 lazy observer 参数从 `any` 改为 `Element | null`；Alipay/WeChat 支付事件 data 从 `any` 改为 `unknown`，保留 native provider 原始数据但要求调用方显式收窄。
 - 已复核（type safety）：对本轮涉及的 apps/client 与 backstage-admin TS/TSX 命中项复查后，已清理显式 `any`、`any[]` 和不必要的双重断言；剩余原生桥接边界保留 `unknown`，完整代码原则审计仍需继续检查命名、函数长度和复杂度。
 - 已重构（event code principles）：订单事件构建/Outbox 持久化、通用领域事件发布、数字孪生 Kafka 发送拆分为单一职责短函数；WebSocket 消费端按事件类型 switch 分发，移除连续长 if/else 链。仍需继续审计其他模块函数长度、共享状态和错误处理。
+- 已修复（blockchain/wallet）：移除 WalletDomainServiceImpl 中已过时的“内存 Map、尚未接入 Repository”说明；钱包创建日志不再记录完整地址，充值/提现日志不再记录用户 ID 和金额。
 - 已修复（admin/reporting）：二进制响应绕过 JSON envelope 拦截逻辑，新增 `downloadBlob` 返回真实 Blob；三个财务报表导出不再将 CommonResult 强制断言成 Blob。
 - 已修复（admin/reporting）：报表 composable 恢复完整状态/动作导出，页面重新绑定所有查询、子 Tab、加载状态、报表数据、格式化和导出方法；同时移除 SFC 中重复的 script setup 开标签。
 - 已重构（admin/reporting）：三类报表查询统一通过泛型 `loadReport` 处理校验、loading、响应和错误；三类导出统一走 `exportReport`/`downloadBlob`，消除重复流程并将函数拆短。
@@ -347,6 +351,7 @@
 - 已修复（client/checkout i18n）：收货地址为空时的占位文案与按钮 accessibilityLabel 不再硬编码中文，新增 `cart.selectAddress` 中英文文案并由 checkout 页面传入。未执行读屏或设备验证。
 - 已收敛（client/error handling）：AuthContext、地址编辑/列表、退款提交及注册后的自动登录异常捕获明确使用 `unknown`；地址读取/保存/删除/默认地址更新和退款提交补齐诊断日志，同时保留既有本地化用户提示。未执行构建或测试。
 - 已修复（client/payment safety）：WeChat 原生 Android/iOS 模块此前 `pay()` 仅打印参数并正常 resolve，统一支付层因此错误返回 success；现未集成 SDK 时明确 reject，支付入口先检查微信客户端可用性，避免假成功。checkout 暂时禁用未实现的微信支付选项并显示本地化不可用状态，默认支付方式改为 Alipay；支付方式标题/名称接入中英文 i18n。原生支付联调与支付回归测试留待最终验证。
+- 已补齐（client/wechat detection）：Android 通过 PackageManager 和 manifest package visibility 查询微信安装状态；iOS 通过 weixin URL scheme 查询，并由 Expo config plugin 注册所需的 URL query schemes。README 已修正为“客户端检测可用、原生支付 SDK 尚未集成”，不再标记支付平台已支持。 Android 配置插件不再生成依赖缺失微信 SDK 的 WXPayEntryActivity，避免仅配置 App ID 就触发原生编译失败；真实支付回调待 SDK 集成时再添加。
 - 已修复（client/userinfo）：用户资料加载增加账号/请求序号与卸载保护，账号切换时先清空上一账号资料；未登录状态结束 loading，不再永久停留加载页；资料加载/保存异常统一收窄为 `unknown` 并保留诊断日志。未执行构建或测试。
 - 已修复（client/wallet）：钱包数据请求增加账号/请求序号隔离与卸载保护，账号切换时先清空上一账号积分/成长值/佣金数据；旧请求不再覆盖当前账号状态或错误提示，异常收窄为 `unknown`。未执行构建或测试。
 - 已修复（client/userinfo）：用户资料加载增加账号/请求序号与卸载保护，账号切换时先清空上一账号资料；未登录状态结束 loading，不再永久停留加载页；资料加载/保存异常统一收窄为 `unknown` 并保留诊断日志。未执行构建或测试。
@@ -606,10 +611,8 @@
   - 问题（HIGH）：`apps/client/test/quality-gate.test.ts` 只断言 `quality.config.ts` 中的常量值，不扫描文件/函数规模、不会执行 a11y、响应式、视觉或性能测试；因此 `yarn test:quality` 虽通过，不能构成五维质量门禁。现有视觉基线仍仅 home 单屏/单 Android 配置。
   - 建议：使 CI 实际执行多视口视觉回归、axe、布局溢出检查、性能采样及文件/函数静态分析，并让任务在这些真实检查均通过后结案。
 
-- [ ] 撤销已泄露的 classic PAT 并从 git 历史中清除（已撤销、历史保留，接受风险）。
-  - 说明：PAT 已确认撤销（历史记录 revocation 401），用户决定不重写历史、接受残留风险；撤销证据单独留档，不在此回写 token。
-  - 问题（HIGH）：泄露的 PAT 仍可从对象库取回（`git show 3c07b882:package.json` 仍含完整 `ghp_...`），该提交仍在 master，历史清除未完成。
-  - 建议：如授权重写则 `git filter-repo`/BFG 重写并协调强推、用失败模式 gitleaks 全历史校验；否则本项以"已撤销、历史保留（接受风险）"结案，不再追踪历史清除。
+- [x] 已撤销泄露的 classic PAT；按既定决定保留历史残留并接受风险，不重写 Git 历史。
+  - 说明：PAT 已确认撤销（历史记录 revocation 401），撤销证据单独留档；历史对象仍可检索到旧 token 字符串，但该凭据已失效。后续如需清除历史，必须另行授权协调强推。
 
 - [ ] 验证 Zookeeper + gateway + 数字孪生 WebSocket 身份链路。
   - 已修复：明确采用管理端普通 JWT，不再要求不存在的“数字孪生专用账号”；浏览器仅在 WebSocket upgrade 时通过 query token 传递 JWT，gateway 校验后移除 query token、生成共享 HMAC internal token 并注入可信用户上下文；factory handshake 校验 internal token 与 userId，并只允许 ADMIN/MANAGER；gateway RBAC 同步限制 `/factory-service/ws/**`。
@@ -670,9 +673,9 @@
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
-- [ ] 补齐 demo profile 自足性。
-  - 问题（MEDIUM）：仅记录新增配置，未提供从干净环境启动 demo profile 的自动化验收；当前 TODO 无法证明导入链及依赖服务在该 profile 下可用。
-  - 建议：加入独立 profile 上下文测试或 compose 冒烟，并验证配置导入、端口和必要依赖。
+- [ ] 补齐 demo profile 自足性（配置开发已完成，启动验收留待测试阶段）。
+  - 已完成：application-demo.yml 不再导入带固定局域网地址的 application-common-dev.yml；独立提供可由环境变量覆盖的 PostgreSQL、Zookeeper、Kafka 连接配置，并将 Zookeeper/Dubbo 服务发现命名空间隔离为 /demo/metawebthree，避免与 dev/prod 注册项混用。内部令牌仍通过 INTERNAL_TOKEN_SECRET 注入，不在 demo 配置中提供固定密钥；模拟遥测默认关闭。
+  - 测试任务：在干净环境启动 SPRING_PROFILES_ACTIVE=demo，验证配置导入、数据库连接、Zookeeper/Dubbo 注册、Kafka 事件发布及必要端口；验证 demo 数据不会写入 dev/prod 注册命名空间。
 
 - [x] 处理休眠的 demo 种子 SQL。
   - 已删除 `factory-service/src/main/resources/db/data.sql`：全仓库无脚本引用或 `spring.sql.init.data-locations` 配置，该文件与 `@Profile("demo")` 的 `DigitalTwinDevDataInitializer` 重复，且 INSERT 不具备幂等性，手工误执行会污染共享数据库。演示数据唯一入口保留为受 `demo` profile 保护的应用初始化器；其幂等/隔离行为的数据库验证仍留在最终测试阶段。

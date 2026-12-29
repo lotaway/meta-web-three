@@ -83,6 +83,10 @@ and [apps/backstage-admin/README.md](./apps/backstage-admin/README.md#api-client
 
 > The digital-twin desktop app now lives in its own repository (`lotaway/meta-note`) and is no longer part of this monorepo. Its backend (`server/gateway`, `server/factory-domain/factory-service`) still lives here.
 
+### Factory demo profile
+
+Run `factory-service` with `SPRING_PROFILES_ACTIVE=demo`. The profile uses local defaults for PostgreSQL (`localhost:5432/metawebthree`), Zookeeper (`localhost:2181`) and Kafka (`localhost:9092`); override them with `DATASOURCE_URL`, `DATASOURCE_USERNAME`, `DATASOURCE_PASSWORD`, `ZOOKEEPER_CONNECT_STRING` and `KAFKA_BOOTSTRAP_SERVERS`. Set `INTERNAL_TOKEN_SECRET` to the same value used by the gateway when accessing the service through the gateway. Demo service discovery uses the isolated `/demo/metawebthree` namespace. Simulated telemetry remains disabled unless `TELEMETRY_SIMULATED_ENABLED=true`.
+
 ### 4. Frontend Pages
 - [Backstage Admin](apps/backstage-admin/) — enterprise admin panel (Vue 3 + Element Plus)
 - [Customer Client App](apps/client/) — customer mobile app (React Native / Expo)

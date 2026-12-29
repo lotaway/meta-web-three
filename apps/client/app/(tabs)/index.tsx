@@ -290,7 +290,6 @@ const styles = StyleSheet.create({
     height: 180,
   },
   bannerImage: {
-    width: 345,
     height: 160,
     marginHorizontal: 15,
     borderRadius: 8,
@@ -298,13 +297,20 @@ const styles = StyleSheet.create({
   },
   cateSection: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-around',
+    columnGap: 12,
+    rowGap: 16,
+    paddingHorizontal: 12,
     paddingVertical: 20,
     backgroundColor: '#fff',
     marginTop: 10,
   },
   cateItem: {
     alignItems: 'center',
+    flexGrow: 1,
+    flexBasis: 64,
+    maxWidth: 100,
   },
   cateIconBox: {
     width: 50,
@@ -316,6 +322,7 @@ const styles = StyleSheet.create({
   },
   cateName: {
     fontSize: 13,
+    textAlign: 'center',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -353,7 +360,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   brandItem: {
-    width: 167.5,
     marginHorizontal: 5,
     padding: 10,
     marginBottom: 10,
@@ -396,13 +402,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   productItem: {
-    width: 172.5,
     marginHorizontal: 5,
     marginBottom: 20,
   },
   productImage: {
-    width: 172.5,
-    height: 172.5,
     borderRadius: 8,
   },
   productInfo: {
