@@ -1,8 +1,5 @@
 package com.metawebthree.common.trace;
 
-/**
- * Trace record for storing span information
- */
 public class TraceRecord {
     private String traceId;
     private String spanId;
