@@ -104,25 +104,29 @@ const saveHomeAdvertise = async () => {
   return t('message.createSuccess')
 }
 
-const onSubmit = async () => {
-  if (!homeAdvertiseFrom.value) return
+const validateHomeAdvertiseForm = async () => {
+  if (!homeAdvertiseFrom.value) return false
   const valid = await homeAdvertiseFrom.value.validate().catch(() => false)
-  if (!valid) {
-    ElMessage.error(t('promotion.validationFailed'))
-    return
-  }
+  if (!valid) ElMessage.error(t('promotion.validationFailed'))
+  return valid
+}
+
+const confirmHomeAdvertiseSubmit = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
+    return true
   } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
+    if (error === 'cancel' || error === 'close') return false
     console.error('Failed to confirm advertisement submission:', error)
     ElMessage.error(t('message.operationFailed'))
-    return
+    return false
   }
+}
+
+const onSubmit = async () => {
+  if (!await validateHomeAdvertiseForm() || !await confirmHomeAdvertiseSubmit()) return
   try {
     ElMessage.success(await saveHomeAdvertise())
     if (props.isEdit) router.back()
