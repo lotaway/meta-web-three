@@ -219,31 +219,35 @@ const handleEdit = (row: UmsMemberLevel) => {
   dialogVisible.value = true
 }
 
-const handleSubmit = async () => {
-  if (submitLoading.value || !formRef.value) return
+const validateMemberLevelForm = async () => {
+  if (!formRef.value) return false
   try {
     await formRef.value.validate()
   } catch {
+    return false
+  }
+  if (form.name.trim() && Number.isSafeInteger(form.growthPoint) && form.growthPoint >= 0) return true
+  ElMessage.warning(t('message.operationFailed'))
+  return false
+}
+
+const saveMemberLevel = async () => {
+  if (isEdit.value) {
+    const id = form.id
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid member level ID')
+    await updateMemberLevelAPI(id, form)
+    ElMessage.success(t('common.updateSuccess'))
     return
   }
-  if (!form.name.trim() || !Number.isSafeInteger(form.growthPoint) || form.growthPoint < 0) {
-    ElMessage.warning(t('message.operationFailed'))
-    return
-  }
+  await createMemberLevelAPI(form)
+  ElMessage.success(t('common.createSuccess'))
+}
+
+const handleSubmit = async () => {
+  if (submitLoading.value || !await validateMemberLevelForm()) return
   submitLoading.value = true
   try {
-    if (isEdit.value) {
-      const id = form.id
-      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-        ElMessage.warning(t('message.operationFailed'))
-        return
-      }
-      await updateMemberLevelAPI(id, form)
-      ElMessage.success(t('common.updateSuccess'))
-    } else {
-      await createMemberLevelAPI(form)
-      ElMessage.success(t('common.createSuccess'))
-    }
+    await saveMemberLevel()
     dialogVisible.value = false
     await getList()
   } catch (error: unknown) {
@@ -256,16 +260,9 @@ const handleSubmit = async () => {
 
 const handleDelete = async (row: UmsMemberLevel) => {
   const id = row.id
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
-    ElMessage.warning(t('message.operationFailed'))
-    return
-  }
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return ElMessage.warning(t('message.operationFailed'))
   try {
-    await ElMessageBox.confirm(t('dialog.confirmDeleteMemberLevel'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(t('dialog.confirmDeleteMemberLevel'), t('dialog.title'), { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
     await deleteMemberLevelAPI(id)
     ElMessage.success(t('common.deleteSuccess'))
     await getList()
