@@ -246,6 +246,12 @@ const getModelStatusLabel = (status: string) => {
   return option?.label || status
 }
 
+const getModelTypeLabel = (modelType: string) => {
+  if (modelType === 'DEMAND_FORECAST') return t('aiForecasting.demandForecast')
+  if (modelType === 'SALES_FORECAST') return t('aiForecasting.salesForecast')
+  return modelType
+}
+
 type StatusTagType = 'info' | 'warning' | 'primary' | 'success' | 'danger'
 
 const getStatusType = (status: string): StatusTagType => {
@@ -347,7 +353,11 @@ const getStatusType = (status: string): StatusTagType => {
           <el-table v-loading="modelLoading" :data="modelList" border stripe>
             <el-table-column :label="t('common.id')" prop="id" width="80" />
             <el-table-column :label="t('aiForecasting.modelName')" prop="modelName" min-width="150" />
-            <el-table-column :label="t('aiForecasting.modelType')" prop="modelType" min-width="120" />
+            <el-table-column :label="t('aiForecasting.modelType')" prop="modelType" min-width="120">
+              <template #default="{ row }">
+                {{ getModelTypeLabel(row.modelType) }}
+              </template>
+            </el-table-column>
             <el-table-column :label="t('aiForecasting.algorithm')" prop="algorithm" min-width="100" />
             <el-table-column :label="t('aiForecasting.trainingDays')" prop="trainingDays" min-width="120" />
             <el-table-column :label="t('aiForecasting.status')" min-width="120">
