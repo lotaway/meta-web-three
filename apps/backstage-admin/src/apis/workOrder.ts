@@ -24,6 +24,9 @@ export interface WorkOrder {
   splitRuleId?: number
   splitSequence?: number
   splitType?: SplitType
+  bomId?: number
+  bomVersion?: string
+  bomEffectiveAt?: string
   plannedStartTime?: string
   plannedEndTime?: string
   actualStartTime?: string
