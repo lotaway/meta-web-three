@@ -21,6 +21,16 @@ public class WorkOrder {
     private Priority priority;
     private String workshopId;
     private String processRouteId;
+    private String processCode;
+    private String processName;
+    private Integer processStepNo;
+    private Integer processStepCount;
+    private Integer processRouteVersion;
+    private Long processWorkstationId;
+    private Integer processStandardTime;
+    private String processQualityCheckpoint;
+    private Integer processPredecessorStepNo;
+    private Integer processSuccessorStepNo;
     private Long codeRuleId;
     private Long parentWorkOrderId;
     private Long splitRuleId;
@@ -294,6 +304,28 @@ public class WorkOrder {
     public void setProcessRouteId(String processRouteId) {
         this.processRouteId = processRouteId;
     }
+
+    public String getProcessCode() { return processCode; }
+    public void setProcessCode(String processCode) { this.processCode = processCode; }
+    public String getProcessName() { return processName; }
+    public void setProcessName(String processName) { this.processName = processName; }
+    public Integer getProcessStepNo() { return processStepNo; }
+    public void setProcessStepNo(Integer processStepNo) { this.processStepNo = processStepNo; }
+    public Integer getProcessStepCount() { return processStepCount; }
+    public void setProcessStepCount(Integer processStepCount) { this.processStepCount = processStepCount; }
+    public Integer getProcessRouteVersion() { return processRouteVersion; }
+    public void setProcessRouteVersion(Integer processRouteVersion) { this.processRouteVersion = processRouteVersion; }
+    public Long getProcessWorkstationId() { return processWorkstationId; }
+    public void setProcessWorkstationId(Long processWorkstationId) { this.processWorkstationId = processWorkstationId; }
+
+    public Integer getProcessStandardTime() { return processStandardTime; }
+    public void setProcessStandardTime(Integer processStandardTime) { this.processStandardTime = processStandardTime; }
+    public String getProcessQualityCheckpoint() { return processQualityCheckpoint; }
+    public void setProcessQualityCheckpoint(String processQualityCheckpoint) { this.processQualityCheckpoint = processQualityCheckpoint; }
+    public Integer getProcessPredecessorStepNo() { return processPredecessorStepNo; }
+    public void setProcessPredecessorStepNo(Integer processPredecessorStepNo) { this.processPredecessorStepNo = processPredecessorStepNo; }
+    public Integer getProcessSuccessorStepNo() { return processSuccessorStepNo; }
+    public void setProcessSuccessorStepNo(Integer processSuccessorStepNo) { this.processSuccessorStepNo = processSuccessorStepNo; }
 
     public Long getCodeRuleId() {
         return codeRuleId;

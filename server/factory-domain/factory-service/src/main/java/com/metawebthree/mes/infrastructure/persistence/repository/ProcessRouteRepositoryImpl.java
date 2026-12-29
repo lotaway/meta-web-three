@@ -89,6 +89,10 @@ public class ProcessRouteRepositoryImpl implements ProcessRouteRepository {
         entity.setProductCode(doObj.getProductCode());
         entity.setVersion(doObj.getVersion());
         entity.setStatus(ProcessRoute.RouteStatus.valueOf(doObj.getStatus()));
+        entity.setEffectiveDate(doObj.getEffectiveDate());
+        entity.setExpiryDate(doObj.getExpiryDate());
+        entity.setCreatedAt(doObj.getCreatedAt());
+        entity.setUpdatedAt(doObj.getUpdatedAt());
         
         if (doObj.getSteps() != null && !doObj.getSteps().isEmpty()) {
             try {
@@ -114,6 +118,10 @@ public class ProcessRouteRepositoryImpl implements ProcessRouteRepository {
         doObj.setProductCode(entity.getProductCode());
         doObj.setVersion(entity.getVersion());
         doObj.setStatus(entity.getStatus() != null ? entity.getStatus().name() : null);
+        doObj.setEffectiveDate(entity.getEffectiveDate());
+        doObj.setExpiryDate(entity.getExpiryDate());
+        doObj.setCreatedAt(entity.getCreatedAt());
+        doObj.setUpdatedAt(entity.getUpdatedAt());
         
         if (entity.getSteps() != null) {
             try {

@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>校验拆分前置条件（父工单状态、规则启用状态、已有子工单等）；</li>
  *   <li>按 {@code BY_QUANTITY} / {@code MANUAL} 策略计算子工单数量（数量守恒）；</li>
  *   <li>派生子工单（保留父工单元数据、生成子工单号、绑定父子关系）；</li>
- *   <li>对 {@code BY_BOM} / {@code BY_PROCESS} 明确拒绝执行（能力未启用）。</li>
+ *   <li>对 {@code BY_BOM} 明确拒绝执行（物料单位换算契约尚未建立）。</li>
  * </ol>
  *
  * <p>数量守恒：子工单数量之和必须等于父工单数量，父工单数量本身保持不变，
@@ -73,14 +73,23 @@ public class WorkOrderPartition {
      * @return 派生的子工单列表
      */
     public List<WorkOrder> execute(WorkOrder parentWorkOrder, Long splitRuleId, List<Integer> quantities) {
+        if (parentWorkOrder == null || parentWorkOrder.getId() == null) {
+            throw new IllegalArgumentException("Persisted parent work order is required");
+        }
+        if (splitRuleId == null) {
+            throw new IllegalArgumentException("Split rule ID must not be null");
+        }
         WorkOrderSplitRule rule = rules.findById(splitRuleId)
-                .orElseThrow(() -> new IllegalArgumentException("Split rule not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Split rule not found: " + splitRuleId));
 
         // 以仓储中的权威状态为准（父工单可能已被其他事务修改）
         WorkOrder parent = orders.findByIdForUpdate(parentWorkOrder.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Parent work order not found: " + parentWorkOrder.getId()));
 
         validate(parent, rule);
+        if (!conditionsMatch(parent, rule)) {
+            throw new IllegalStateException("Work order does not satisfy split rule conditions");
+        }
         rejectIfChildrenExist(parent.getId());
 
         List<WorkOrder> children;
@@ -101,6 +110,9 @@ public class WorkOrderPartition {
         for (WorkOrder child : children) {
             orders.save(child);
         }
+        parent.setSplitRuleId(rule.getId());
+        parent.setSplitSequence(0);
+        parent.setSplitType(rule.getSplitType());
         parent.setStatus(WorkOrder.WorkOrderStatus.CANCELLED);
         parent.setStatusCode(WorkOrder.WorkOrderStatus.CANCELLED.name());
         parent.setUpdatedAt(java.time.LocalDateTime.now());
