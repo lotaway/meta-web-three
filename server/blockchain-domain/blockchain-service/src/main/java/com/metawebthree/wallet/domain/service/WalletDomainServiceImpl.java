@@ -11,10 +11,6 @@ import java.math.BigDecimal;
 @Slf4j
 public class WalletDomainServiceImpl implements WalletDomainService {
 
-    // In a full implementation, this would be a WalletRepository
-    // For now, we use an in-memory map with userId-based access control
-    // TODO: Replace with actual MyBatisPlus repository integration
-
     @Override
     @Transactional
     public Wallet createWallet(String userId, String chainType, String address) {
@@ -30,8 +26,7 @@ public class WalletDomainServiceImpl implements WalletDomainService {
         }
 
         Wallet wallet = new Wallet(userId, chainType, address);
-        log.info("Wallet created: id={}, userId={}, chainType={}, address={}", 
-                wallet.getId(), userId, chainType, address);
+        log.info("Wallet created: id={}, chainType={}", wallet.getId(), chainType);
         return wallet;
     }
 
@@ -53,8 +48,7 @@ public class WalletDomainServiceImpl implements WalletDomainService {
             throw new IllegalArgumentException("Deposit amount must be positive");
         }
         wallet.deposit(amount);
-        log.info("Wallet deposited: id={}, userId={}, amount={}", 
-                wallet.getId(), userId, amount);
+        log.info("Wallet deposit applied: id={}", wallet.getId());
     }
 
     @Override
@@ -75,8 +69,7 @@ public class WalletDomainServiceImpl implements WalletDomainService {
             throw new IllegalArgumentException("Withdraw amount must be positive");
         }
         wallet.withdraw(amount);
-        log.info("Wallet withdrawn: id={}, userId={}, amount={}", 
-                wallet.getId(), userId, amount);
+        log.info("Wallet withdrawal applied: id={}", wallet.getId());
     }
 
     @Override
