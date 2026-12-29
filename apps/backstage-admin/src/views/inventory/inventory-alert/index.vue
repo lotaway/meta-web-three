@@ -267,12 +267,17 @@ const handleResolve = (row: InventoryAlert) => {
   resolveDialogVisible.value = true
 }
 
+const refreshInventoryAlertData = () => Promise.all([loadAlertList(), loadStatistics()])
+const isValidResolveAlertId = () => Number.isSafeInteger(resolveForm.alertId) && resolveForm.alertId > 0
+
+const reportResolveFailure = (error: unknown) => {
+  console.error('Failed to resolve inventory alert:', error)
+  ElMessage.error(t('inventoryAlertPage.resolveFailed'))
+}
+
 const submitResolve = async () => {
   if (resolveLoading.value) return
-  if (!Number.isSafeInteger(resolveForm.alertId) || resolveForm.alertId <= 0) {
-    ElMessage.error(t('inventoryAlertPage.invalidAlertId'))
-    return
-  }
+  if (!isValidResolveAlertId()) return ElMessage.error(t('inventoryAlertPage.invalidAlertId'))
   resolveLoading.value = true
   processingAlertId.value = resolveForm.alertId
   try {
@@ -280,11 +285,9 @@ const submitResolve = async () => {
     if (disposed) return
     ElMessage.success(t('inventoryAlertPage.resolveSuccess'))
     resolveDialogVisible.value = false
-    await Promise.all([loadAlertList(), loadStatistics()])
+    await refreshInventoryAlertData()
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to resolve inventory alert:', error)
-    ElMessage.error(t('inventoryAlertPage.resolveFailed'))
+    if (!disposed) reportResolveFailure(error)
   } finally {
     if (!disposed) {
       resolveLoading.value = false
@@ -293,19 +296,21 @@ const submitResolve = async () => {
   }
 }
 
+const confirmIgnoreAlert = () => ElMessageBox.confirm(t('inventoryAlertPage.ignoreConfirm'), t('common.warning'), {
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
+  type: 'warning'
+})
+
 const handleIgnore = async (row: InventoryAlert) => {
   if (!Number.isSafeInteger(row.id) || row.id <= 0 || processingAlertId.value !== null) return
   processingAlertId.value = row.id
   try {
-    await ElMessageBox.confirm(t('inventoryAlertPage.ignoreConfirm'), t('common.warning'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmIgnoreAlert()
     await ignoreInventoryAlertAPI(row.id)
     if (disposed) return
     ElMessage.success(t('inventoryAlertPage.ignoreSuccess'))
-    await Promise.all([loadAlertList(), loadStatistics()])
+    await refreshInventoryAlertData()
   } catch (error: unknown) {
     if (disposed || error === 'cancel' || error === 'close') return
     console.error('Failed to ignore inventory alert:', error)
