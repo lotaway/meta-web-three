@@ -1,0 +1,125 @@
+import { readdir, readFile } from 'node:fs/promises'
+import { basename, dirname, extname, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+const sourceRoots = [
+  'apps/client/app',
+  'apps/client/components',
+  'apps/client/hooks',
+  'apps/client/src',
+  'apps/client/modules',
+  'apps/client/turbo-module',
+  'apps/backstage-admin/src'
+]
+const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.vue', '.css', '.scss'])
+const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'e2e', 'generated', 'locales'])
+const violations = []
+let scannedFiles = 0
+
+async function collectFiles(directory) {
+  let entries
+  try {
+    entries = await readdir(directory, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  const files = []
+  for (const entry of entries) {
+    if (entry.isDirectory() && !excluded.has(entry.name)) {
+      files.push(...await collectFiles(resolve(directory, entry.name)))
+      continue
+    }
+    if (!entry.isFile() || !extensions.has(extname(entry.name))) continue
+    if (basename(entry.name).startsWith('generated.')) continue
+    files.push(resolve(directory, entry.name))
+  }
+  return files
+}
+
+function countLines(source) {
+  return source.split(/\r?\n/).length
+}
+
+function getFunctionName(node) {
+  if (node.name?.getText) return node.name.getText()
+  if (ts.isVariableDeclaration(node.parent) && node.parent.name) return node.parent.name.getText()
+  return ts.SyntaxKind[node.kind]
+}
+
+function inspectScript(file, source, lineOffset, scriptKind) {
+  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind)
+  for (const diagnostic of sourceFile.parseDiagnostics) {
+    const position = sourceFile.getLineAndCharacterOfPosition(diagnostic.start ?? 0)
+    violations.push({
+      file,
+      line: lineOffset + position.line + 1,
+      message: 'TypeScript/JavaScript syntax error'
+    })
+  }
+  function visit(node) {
+    const isFunction = ts.isFunctionDeclaration(node)
+      || ts.isMethodDeclaration(node)
+      || ts.isConstructorDeclaration(node)
+      || ts.isGetAccessor(node)
+      || ts.isSetAccessor(node)
+      || ts.isArrowFunction(node)
+      || ts.isFunctionExpression(node)
+    if (isFunction) {
+      const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line
+      const end = sourceFile.getLineAndCharacterOfPosition(node.end).line
+      const lineCount = end - start + 1
+      if (lineCount > 20) {
+        violations.push({
+          file,
+          line: lineOffset + start + 1,
+          message: 'function ' + getFunctionName(node) + ' has ' + lineCount + ' lines; maximum is 20'
+        })
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
+}
+
+async function inspectFile(file) {
+  const source = await readFile(file, 'utf8')
+  const lineCount = countLines(source)
+  if (lineCount > 500) {
+    violations.push({ file, line: 1, message: 'file has ' + lineCount + ' lines; maximum is 500' })
+  }
+  const extension = extname(file)
+  if (extension === '.css' || extension === '.scss') return
+  if (extension !== '.vue') {
+    const kind = extension === '.tsx' || extension === '.jsx' ? ts.ScriptKind.TSX : extension === '.js' ? ts.ScriptKind.JS : ts.ScriptKind.TS
+    inspectScript(file, source, 0, kind)
+    return
+  }
+  const scriptPattern = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g
+  for (const match of source.matchAll(scriptPattern)) {
+    const start = match.index ?? 0
+    const lineOffset = countLines(source.slice(0, start)) - 1
+    const attributes = match[0].slice(0, match[0].indexOf('>'))
+    const kind = /lang=["']tsx["']/.test(attributes) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+    inspectScript(file, match[1], lineOffset, kind)
+  }
+}
+
+for (const sourceRoot of sourceRoots) {
+  const files = await collectFiles(resolve(root, sourceRoot))
+  for (const file of files) {
+    await inspectFile(file)
+    scannedFiles++
+  }
+}
+
+if (violations.length) {
+  for (const violation of violations) {
+    process.stderr.write(relative(root, violation.file) + ':' + violation.line + ' ' + violation.message + '\n')
+  }
+  process.stderr.write('Code quality gate failed with ' + violations.length + ' violation(s) across ' + scannedFiles + ' files.\n')
+  process.exitCode = 1
+} else {
+  process.stdout.write('Code quality gate passed: ' + scannedFiles + ' source files; files <= 500 lines and functions <= 20 lines.\n')
+}
