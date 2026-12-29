@@ -42,7 +42,9 @@ export function usePasskey(userId?: number): PasskeyHookResult {
   useEffect(() => () => {
     requestId.current += 1
   }, [userId])
-  const registerDisabledAction = useCallback(async (_userName: string) => {}, [])
+  const disabledPasskeyAction = useCallback(async () => {
+    throw new Error(t('passkey.disabled'))
+  }, [t])
 
   const reset = useCallback(() => {
     requestId.current += 1
@@ -122,7 +124,7 @@ export function usePasskey(userId?: number): PasskeyHookResult {
   }, [t])
 
   if (!FEATURE_PASSKEY_ENABLED) {
-    return createDisabledPasskeyResult(registerDisabledAction)
+    return createDisabledPasskeyResult(disabledPasskeyAction)
   }
 
   return {
