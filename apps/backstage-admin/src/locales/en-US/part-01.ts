@@ -26,6 +26,7 @@ export default {
     home: 'Home',
     logout: 'Logout',
     loadFailed: 'Failed to load',
+    fillRequiredFields: 'Please fill in all required fields',
     createSuccess: 'Created successfully',
     createFailed: 'Creation failed',
     updateSuccess: 'Updated successfully',
