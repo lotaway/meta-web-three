@@ -36,8 +36,9 @@ const getSummary = async () => {
       pendingReconciliationCount: 0,
       draftPlanCount: 0
     }
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load cash summary:', error)
+    ElMessage.error({ message: t('cash.summaryLoadFailed'), duration: MESSAGE_DURATION_SHORT })
   }
 }
 
@@ -45,8 +46,9 @@ const getRecentTransfers = async () => {
   try {
     const response = await listCashTransfersAPI({ status: 'PENDING_APPROVAL' })
     recentTransfers.value = (response.data || []).slice(0, 5)
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load recent transfers:', error)
+    ElMessage.error({ message: t('cash.transfersLoadFailed'), duration: MESSAGE_DURATION_SHORT })
   }
 }
 
@@ -54,8 +56,9 @@ const getRecentReconciliations = async () => {
   try {
     const response = await listBankReconciliationsAPI({ status: 'PENDING_APPROVAL' })
     recentReconciliations.value = (response.data || []).slice(0, 5)
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Failed to load recent reconciliations:', error)
+    ElMessage.error({ message: t('cash.reconciliationsLoadFailed'), duration: MESSAGE_DURATION_SHORT })
   }
 }
 
@@ -75,14 +78,14 @@ onMounted(async () => {
 
 const getStatusLabel = (status: string) => {
   const statusMap: Record<string, string> = {
-    DRAFT: 'Draft',
-    PENDING_APPROVAL: 'Pending',
-    APPROVED: 'Approved',
-    REJECTED: 'Rejected',
-    EXECUTED: 'Executed',
-    CANCELLED: 'Cancelled'
+    DRAFT: t('cash.statusDraft'),
+    PENDING_APPROVAL: t('cash.statusPending'),
+    APPROVED: t('cash.statusApproved'),
+    REJECTED: t('cash.statusRejected'),
+    EXECUTED: t('cash.statusExecuted'),
+    CANCELLED: t('cash.statusCancelled')
   }
-  return statusMap[status] || status
+  return statusMap[status] || t('cash.statusUnknown')
 }
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
