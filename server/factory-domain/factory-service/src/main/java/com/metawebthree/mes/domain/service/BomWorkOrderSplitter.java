@@ -3,11 +3,13 @@ package com.metawebthree.mes.domain.service;
 import com.metawebthree.mes.domain.entity.BomBillOfMaterials;
 import com.metawebthree.mes.domain.entity.BomItem;
 import com.metawebthree.mes.domain.entity.MaterialRequirement;
+import com.metawebthree.mes.domain.entity.ProcessRoute;
 import com.metawebthree.mes.domain.entity.MaterialRequirement.MaterialRequirementItem;
 import com.metawebthree.mes.domain.entity.WorkOrder;
 import com.metawebthree.mes.domain.entity.WorkOrderSplitRule;
 import com.metawebthree.mes.domain.repository.BomRepository;
 import com.metawebthree.mes.domain.repository.MaterialRequirementRepository;
+import com.metawebthree.mes.domain.repository.ProcessRouteRepository;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import org.springframework.stereotype.Service;
 
@@ -29,14 +31,17 @@ public class BomWorkOrderSplitter {
     private final BomRepository bomRepository;
     private final WorkOrderRepository workOrderRepository;
     private final MaterialRequirementRepository requirementRepository;
+    private final ProcessRouteRepository processRouteRepository;
 
     public BomWorkOrderSplitter(
             BomRepository bomRepository,
             WorkOrderRepository workOrderRepository,
-            MaterialRequirementRepository requirementRepository) {
+            MaterialRequirementRepository requirementRepository,
+            ProcessRouteRepository processRouteRepository) {
         this.bomRepository = bomRepository;
         this.workOrderRepository = workOrderRepository;
         this.requirementRepository = requirementRepository;
+        this.processRouteRepository = processRouteRepository;
     }
 
     public List<WorkOrder> split(WorkOrder parent, WorkOrderSplitRule rule) {
@@ -260,6 +265,7 @@ public class BomWorkOrderSplitter {
                 && sequence > context.rule().getMaxChildOrders()) {
             throw new IllegalArgumentException("BOM child work-order count exceeds maxChildOrders");
         }
+        ProcessRoute route = resolveSubassemblyRoute(item.getMaterialCode(), context.effectiveAt());
         WorkOrder child = new WorkOrder();
         child.createWithType(
                 createChildWorkOrderNo(owner.getWorkOrderNo(), sequence),
@@ -267,10 +273,28 @@ public class BomWorkOrderSplitter {
                 item.getMaterialName(),
                 quantity,
                 owner.getWorkshopId(),
-                owner.getProcessRouteId(),
+                String.valueOf(route.getId()),
                 owner.getTypeCode());
+        child.setProcessRouteVersion(route.getVersion());
+        child.setProcessStepCount(route.getSteps().size());
         copyChildMetadata(child, owner, context, sequence);
         return child;
+    }
+
+    private ProcessRoute resolveSubassemblyRoute(String productCode, LocalDateTime effectiveAt) {
+        List<ProcessRoute> routes = processRouteRepository.findByProductCode(productCode).stream()
+                .filter(route -> route.getStatus() == ProcessRoute.RouteStatus.ACTIVE)
+                .filter(route -> route.getEffectiveDate() == null || !route.getEffectiveDate().isAfter(effectiveAt))
+                .filter(route -> route.getExpiryDate() == null || route.getExpiryDate().isAfter(effectiveAt))
+                .toList();
+        if (routes.size() != 1) {
+            throw new IllegalStateException("Subassembly must have exactly one effective ACTIVE process route: " + productCode);
+        }
+        ProcessRoute route = routes.get(0);
+        if (route.getSteps() == null || route.getSteps().isEmpty() || !route.validateSequence().valid()) {
+            throw new IllegalStateException("Subassembly process route is invalid: " + productCode);
+        }
+        return route;
     }
 
     private String createChildWorkOrderNo(String parentNo, int sequence) {
