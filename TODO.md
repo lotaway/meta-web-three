@@ -720,8 +720,9 @@
   - 后续独立决策：若需要 Web 端避免 JavaScript 读取 token 的 XSS 风险，应单独设计 gateway 支持的 HttpOnly cookie 会话；这不阻塞当前移动端 SecureStore token 流程。
 
 - [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
-  - 问题（HIGH）：`apps/client/test/quality-gate.test.ts` 只断言 `quality.config.ts` 中的常量值，不扫描文件/函数规模、不会执行 a11y、响应式、视觉或性能测试；因此 `yarn test:quality` 虽通过，不能构成五维质量门禁。现有视觉基线仍仅 home 单屏/单 Android 配置。
-  - 建议：使 CI 实际执行多视口视觉回归、axe、布局溢出检查、性能采样及文件/函数静态分析，并让任务在这些真实检查均通过后结案。
+  - 已实现（code dimension）：新增 `apps/client/scripts/quality-code-gate.mjs`，通过 TypeScript AST 扫描 `apps/client` 与 `apps/backstage-admin` 源码，检查文件不超过 500 行、函数不超过 20 行，并检查 TS/JS 语法解析错误；Vue SFC 的 script block 也纳入函数扫描。两个应用均提供 `yarn quality:code` 一键命令并在 README 说明范围/限制。尚未运行该扫描器，执行与违规修复留待测试验证阶段。
+  - 遗留（HIGH）：尚未实现多视口视觉回归、axe 可访问性自动化、布局溢出检查及性能采样；现有视觉基线仍仅 home 单屏/单 Android 配置。
+  - 建议：使 CI/本地质量流程实际执行多视口视觉回归、axe、布局溢出检查及性能采样，并让任务在这些真实检查均通过后结案。
 
 - [x] 已撤销泄露的 classic PAT；按既定决定保留历史残留并接受风险，不重写 Git 历史。
   - 说明：PAT 已确认撤销（历史记录 revocation 401），撤销证据单独留档；历史对象仍可检索到旧 token 字符串，但该凭据已失效。后续如需清除历史，必须另行授权协调强推。
