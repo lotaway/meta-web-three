@@ -319,7 +319,7 @@ onMounted(refreshAll)
 
       <el-tab-pane :label="t('production.stationBindings')" name="bindings">
         <div class="section-toolbar">
-          <el-select v-model="selectedStationForBindings" :placeholder="t('production.selectStation')" @change="loadBindings" style="width:200px; margin-right:8px">
+          <el-select v-model="selectedStationForBindings" :placeholder="t('production.selectStation')" @change="loadBindings" class="production-filter">
             <el-option v-for="s in stations" :key="s.stationCode" :label="s.stationName" :value="s.stationCode" />
           </el-select>
           <el-button v-if="selectedStationForBindings" type="primary" :icon="Plus" @click="bindForm.workstationCode = selectedStationForBindings; bindDialog = true">{{ t('production.bind') }}</el-button>
