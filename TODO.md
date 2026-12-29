@@ -191,6 +191,7 @@
 - 已修复（trade/logistics）：移除两个订单 RPC 实现中的固定顺丰公司、伪造单号和固定轨迹；无物流字段时返回空响应，AI 物流工具明确报告暂无物流信息，RPC 异常不再被伪装为空物流结果，用户侧查询客户端也不再返回空冒号字符串。
 - 已补齐（client/brand responsive）：品牌详情商品网格按视口宽度切换 2/3/4 列，并按列数与间距动态计算卡片尺寸，避免平板和桌面仍固定两列。
 - 已修复（client/home responsive）：首页分类入口支持窄屏换行并限制单项最大宽度；品牌、商品及 Banner 样式移除被动态尺寸覆盖的固定宽高，避免静态样式与响应式计算产生冲突。
+- 已修复（client/product responsive）：商品详情轮播图完全使用当前视口宽度计算尺寸，移除被动态尺寸覆盖的 375px 固定宽高和空样式对象。
 - 已修复（admin/payment）：Tab 切换回调使用 Element Plus 的 `TabPaneName`，不再使用 `any`；KYC 审核提交前校验审核记录 ID，避免空 ID 发起请求。
 - 已修复（admin/settlement）：结算确认、处理、完成、失败、取消和退款操作将异常统一收窄为 `unknown`；用户取消不提示错误，真实失败通过共享 `getErrorMessage` 显示操作失败信息。
 - 已修复（admin/PMS product attributes）：SKU 刷新、价格同步和库存同步的确认框取消/关闭仍保持静默；真实执行异常改为记录诊断日志并显示本地化操作失败提示，不再被空 catch 吞掉。
