@@ -224,7 +224,7 @@ const handleActivate = async (row: RecommendationRule) => {
   if (!id) return
   try {
     await activateRecommendationRuleAPI(id)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getRuleList()
     getStatistics()
   } catch (error: unknown) {
@@ -238,7 +238,7 @@ const handlePause = async (row: RecommendationRule) => {
   if (!id) return
   try {
     await pauseRecommendationRuleAPI(id)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     getRuleList()
     getStatistics()
   } catch (error: unknown) {
