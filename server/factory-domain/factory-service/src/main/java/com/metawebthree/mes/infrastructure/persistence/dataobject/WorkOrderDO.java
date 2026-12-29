@@ -38,6 +38,7 @@ public class WorkOrderDO {
     private String processCode;
     private String processName;
     private Integer processStepNo;
+    private Integer processStepCount;
     private Integer processRouteVersion;
     private Long processWorkstationId;
     private Long codeRuleId;

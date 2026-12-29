@@ -125,6 +125,7 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         entity.setProcessCode(doObj.getProcessCode());
         entity.setProcessName(doObj.getProcessName());
         entity.setProcessStepNo(doObj.getProcessStepNo());
+        entity.setProcessStepCount(doObj.getProcessStepCount());
         entity.setProcessRouteVersion(doObj.getProcessRouteVersion());
         entity.setProcessWorkstationId(doObj.getProcessWorkstationId());
         entity.setCodeRuleId(doObj.getCodeRuleId());
@@ -161,6 +162,7 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         doObj.setProcessCode(entity.getProcessCode());
         doObj.setProcessName(entity.getProcessName());
         doObj.setProcessStepNo(entity.getProcessStepNo());
+        doObj.setProcessStepCount(entity.getProcessStepCount());
         doObj.setProcessRouteVersion(entity.getProcessRouteVersion());
         doObj.setProcessWorkstationId(entity.getProcessWorkstationId());
         doObj.setCodeRuleId(entity.getCodeRuleId());

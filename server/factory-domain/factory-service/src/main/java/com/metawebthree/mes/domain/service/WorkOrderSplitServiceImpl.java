@@ -172,6 +172,7 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             child.setProcessCode(step.getProcessCode());
             child.setProcessName(step.getProcessName());
             child.setProcessStepNo(step.getStepNo());
+            child.setProcessStepCount(steps.size());
             child.setProcessRouteVersion(route.getVersion());
             child.setProcessWorkstationId(step.getWorkstationId());
             child.setPriority(parent.getPriority());
@@ -186,6 +187,9 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             workOrderRepository.save(child);
         }
         parent.setProcessRouteId(routeId);
+        parent.setSplitRuleId(splitRule.getId());
+        parent.setSplitSequence(0);
+        parent.setSplitType("BY_PROCESS");
         parent.setStatus(WorkOrder.WorkOrderStatus.CANCELLED);
         parent.setStatusCode(WorkOrder.WorkOrderStatus.CANCELLED.name());
         parent.setUpdatedAt(LocalDateTime.now());
@@ -236,6 +240,7 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
         Set<Integer> processSteps = new HashSet<>();
         String processRouteId = null;
         Integer processRouteVersion = null;
+        Integer processStepCount = null;
         for (WorkOrder child : children) {
             if (!Objects.equals(parentWorkOrderId, child.getParentWorkOrderId())) {
                 throw new IllegalStateException("Child work order has an invalid parent reference");
@@ -257,9 +262,11 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
                 if (processRouteId == null) {
                     processRouteId = child.getProcessRouteId();
                     processRouteVersion = child.getProcessRouteVersion();
+                    processStepCount = child.getProcessStepCount();
                 } else if (!Objects.equals(processRouteId, child.getProcessRouteId())
-                        || !Objects.equals(processRouteVersion, child.getProcessRouteVersion())) {
-                    throw new IllegalStateException("Process child work orders must use the same route version");
+                        || !Objects.equals(processRouteVersion, child.getProcessRouteVersion())
+                        || !Objects.equals(processStepCount, child.getProcessStepCount())) {
+                    throw new IllegalStateException("Process child work orders must use the same route snapshot");
                 }
                 completedQuantity = Math.min(completedQuantity, childCompleted);
             } else {
@@ -273,6 +280,10 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
                     && (actualEnd == null || child.getActualEndTime().isAfter(actualEnd))) {
                 actualEnd = child.getActualEndTime();
             }
+        }
+        if (processSplit && (processStepCount == null || children.size() != processStepCount
+                || processSteps.size() != processStepCount)) {
+            throw new IllegalStateException("Process child work orders do not cover the complete route snapshot");
         }
         if (completedQuantity > parent.getQuantity()) {
             throw new IllegalStateException("Merged completed quantity exceeds parent quantity");

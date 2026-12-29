@@ -19,6 +19,7 @@ public class WorkOrderDTO {
     private String processCode;
     private String processName;
     private Integer processStepNo;
+    private Integer processStepCount;
     private Integer processRouteVersion;
     private Long processWorkstationId;
     private Long parentWorkOrderId;
@@ -50,6 +51,7 @@ public class WorkOrderDTO {
         dto.setProcessCode(workOrder.getProcessCode());
         dto.setProcessName(workOrder.getProcessName());
         dto.setProcessStepNo(workOrder.getProcessStepNo());
+        dto.setProcessStepCount(workOrder.getProcessStepCount());
         dto.setProcessRouteVersion(workOrder.getProcessRouteVersion());
         dto.setProcessWorkstationId(workOrder.getProcessWorkstationId());
         dto.setParentWorkOrderId(workOrder.getParentWorkOrderId());
@@ -96,6 +98,8 @@ public class WorkOrderDTO {
     public void setProcessName(String processName) { this.processName = processName; }
     public Integer getProcessStepNo() { return processStepNo; }
     public void setProcessStepNo(Integer processStepNo) { this.processStepNo = processStepNo; }
+    public Integer getProcessStepCount() { return processStepCount; }
+    public void setProcessStepCount(Integer processStepCount) { this.processStepCount = processStepCount; }
     public Integer getProcessRouteVersion() { return processRouteVersion; }
     public void setProcessRouteVersion(Integer processRouteVersion) { this.processRouteVersion = processRouteVersion; }
     public Long getProcessWorkstationId() { return processWorkstationId; }
