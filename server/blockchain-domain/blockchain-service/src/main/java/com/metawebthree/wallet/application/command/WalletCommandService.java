@@ -43,6 +43,22 @@ public class WalletCommandService {
         return toDTO(walletRepository.save(wallet));
     }
 
+    @Transactional
+    public WalletDTO freeze(Long walletId) {
+        Wallet wallet = walletRepository.findById(walletId)
+            .orElseThrow(() -> new IllegalArgumentException("Wallet not found"));
+        walletDomainService.freeze(wallet);
+        return toDTO(walletRepository.save(wallet));
+    }
+
+    @Transactional
+    public WalletDTO unfreeze(Long walletId) {
+        Wallet wallet = walletRepository.findById(walletId)
+            .orElseThrow(() -> new IllegalArgumentException("Wallet not found"));
+        walletDomainService.unfreeze(wallet);
+        return toDTO(walletRepository.save(wallet));
+    }
+
     private WalletDTO toDTO(Wallet wallet) {
         return new WalletDTO(wallet.getId(), wallet.getUserId(), wallet.getChainType(),
             wallet.getAddress(), wallet.getBalance(), wallet.getStatus());
