@@ -47,33 +47,54 @@ function ScannerDemoContent(props: ScannerDemoProps) {
   );
 }
 
-function useScannerDemo() {
+type ScannerState = ReturnType<typeof useScannerState>
+
+function useScannerState() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const onStart = async () => {
-    setErrorMessage('');
-    try {
-      const granted = await ScannerModule.requestCameraPermissionAsync();
-      if (!granted) {
-        setErrorMessage('Camera permission not granted');
-        return;
-      }
-      setIsScanning(true);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Camera permission request failed');
-    }
+  return { isScanning, setIsScanning, scanResult, setScanResult, errorMessage, setErrorMessage };
+}
+
+async function startScanner(state: ScannerState) {
+  state.setErrorMessage('');
+  try {
+    const granted = await ScannerModule.requestCameraPermissionAsync();
+    if (!granted) return state.setErrorMessage('Camera permission not granted');
+    state.setIsScanning(true);
+  } catch (error) {
+    state.setErrorMessage(error instanceof Error ? error.message : 'Camera permission request failed');
+  }
+}
+
+function handleScanSuccess(state: ScannerState, event: ScanSuccessEvent) {
+  state.setScanResult(event.nativeEvent.data);
+  state.setIsScanning(false);
+}
+
+function handleScanError(state: ScannerState, event: ScannerErrorEvent) {
+  state.setErrorMessage(event.nativeEvent.message);
+  state.setIsScanning(false);
+}
+
+function useScannerActions(state: ScannerState) {
+  return {
+    onStart: () => startScanner(state),
+    onStop: () => state.setIsScanning(false),
+    onScanSuccess: (event: ScanSuccessEvent) => handleScanSuccess(state, event),
+    onError: (event: ScannerErrorEvent) => handleScanError(state, event),
   };
-  const onStop = () => setIsScanning(false);
-  const onScanSuccess = (event: ScanSuccessEvent) => {
-    setScanResult(event.nativeEvent.data);
-    setIsScanning(false);
+}
+
+function useScannerDemo() {
+  const state = useScannerState();
+  const actions = useScannerActions(state);
+  return {
+    isScanning: state.isScanning,
+    scanResult: state.scanResult,
+    errorMessage: state.errorMessage,
+    ...actions,
   };
-  const onError = (event: ScannerErrorEvent) => {
-    setErrorMessage(event.nativeEvent.message);
-    setIsScanning(false);
-  };
-  return { isScanning, scanResult, errorMessage, onStart, onStop, onScanSuccess, onError };
 }
 
 export default function App() {
