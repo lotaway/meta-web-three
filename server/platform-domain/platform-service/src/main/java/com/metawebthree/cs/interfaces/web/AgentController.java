@@ -95,7 +95,6 @@ public class AgentController {
             @RequestHeader(HeaderConstants.USER_ROLE) String userRole) {
         requireStaffRole(userRole);
         return ApiResponse.success(agentService.findByAdminId(userId)
-                .filter(agent -> "ONLINE".equals(agent.getStatus()))
                 .map(List::of)
                 .orElseGet(List::of));
     }
