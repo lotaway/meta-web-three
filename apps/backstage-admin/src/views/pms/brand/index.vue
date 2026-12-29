@@ -157,12 +157,16 @@ const getBatchBrandOperation = () => {
   const selectedIds = multipleSelection.value.flatMap(item =>
     typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : []
   )
-  return selectedIds.length ? { ids: selectedIds.join(','), showStatus } : null
+  if (!selectedIds.length) {
+    ElMessage.warning(t('message.selectOneRecord'))
+    return null
+  }
+  return { ids: selectedIds.join(','), showStatus }
 }
 
 const handleBatchOperate = async () => {
   const operation = getBatchBrandOperation()
-  if (!operation) return ElMessage.warning(t('message.selectOneRecord'))
+  if (!operation) return
   try {
     await brandUpdateShowStatusAPI(operation)
     await getList()
