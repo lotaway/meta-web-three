@@ -1,4 +1,4 @@
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import {
@@ -25,6 +25,8 @@ const total = ref(0)
 const detailDialogVisible = ref(false)
 const createDialogVisible = ref(false)
 const transactionDialogVisible = ref(false)
+const balanceActionDialogVisible = ref(false)
+const transactionActionType = ref<'deposit' | 'withdraw'>('deposit')
 const dialogLoading = ref(false)
 
 const selectedWallet = ref<Wallet | null>(null)
@@ -50,24 +52,24 @@ const chainTypeOptions = [
   { label: 'Polkadot', value: 'POLKADOT' }
 ]
 
-const statusOptions = [
-  { label: 'Active', value: 'ACTIVE' },
-  { label: 'Frozen', value: 'FROZEN' },
-  { label: 'Closed', value: 'CLOSED' }
-]
+const statusOptions = computed(() => [
+  { label: t('walletMessages.statusActive'), value: 'ACTIVE' },
+  { label: t('walletMessages.statusFrozen'), value: 'FROZEN' },
+  { label: t('walletMessages.statusClosed'), value: 'CLOSED' }
+])
 
-const transactionTypeOptions = [
-  { label: 'Deposit', value: 'DEPOSIT' },
-  { label: 'Withdraw', value: 'WITHDRAW' },
-  { label: 'Transfer In', value: 'TRANSFER_IN' },
-  { label: 'Transfer Out', value: 'TRANSFER_OUT' }
-]
+const transactionTypeOptions = computed(() => [
+  { label: t('walletMessages.deposit'), value: 'DEPOSIT' },
+  { label: t('walletMessages.withdraw'), value: 'WITHDRAW' },
+  { label: t('walletMessages.transferIn'), value: 'TRANSFER_IN' },
+  { label: t('walletMessages.transferOut'), value: 'TRANSFER_OUT' }
+])
 
-const transactionStatusOptions = [
-  { label: 'Pending', value: 'PENDING' },
-  { label: 'Confirmed', value: 'CONFIRMED' },
-  { label: 'Failed', value: 'FAILED' }
-]
+const transactionStatusOptions = computed(() => [
+  { label: t('walletMessages.statusPending'), value: 'PENDING' },
+  { label: t('walletMessages.statusConfirmed'), value: 'CONFIRMED' },
+  { label: t('walletMessages.statusFailed'), value: 'FAILED' }
+])
 
 const getList = async () => {
   listLoading.value = true
@@ -95,13 +97,17 @@ const handleReset = () => {
 }
 
 const handleCreate = async () => {
-  if (!formData.value.userId || !formData.value.address) {
-    ElMessage.warning('Please fill in required fields')
+  if (!formData.value.userId.trim() || !formData.value.address.trim()) {
+    ElMessage.warning(t('walletMessages.requiredFields'))
     return
   }
   dialogLoading.value = true
   try {
-    await createWalletAPI(formData.value)
+    await createWalletAPI({
+      ...formData.value,
+      userId: formData.value.userId.trim(),
+      address: formData.value.address.trim()
+    })
     ElMessage.success(t('message.operationSuccess'))
     createDialogVisible.value = false
     formData.value = { userId: '', chainType: 'ETHEREUM', address: '' }
@@ -139,8 +145,8 @@ const handleViewTransactions = async (row: Wallet) => {
 }
 
 const handleDeposit = async () => {
-  if (transactionForm.value.amount <= 0) {
-    ElMessage.warning('Please enter a valid amount')
+  if (!Number.isFinite(transactionForm.value.amount) || transactionForm.value.amount <= 0) {
+    ElMessage.warning(t('walletMessages.invalidAmount'))
     return
   }
   dialogLoading.value = true
@@ -148,6 +154,7 @@ const handleDeposit = async () => {
     await depositAPI(transactionForm.value.id, transactionForm.value.amount)
     ElMessage.success(t('message.operationSuccess'))
     transactionForm.value = { id: 0, amount: 0 }
+    balanceActionDialogVisible.value = false
     getList()
   } catch (error) {
     ElMessage.error(t('message.operationFailed'))
@@ -157,8 +164,8 @@ const handleDeposit = async () => {
 }
 
 const handleWithdraw = async () => {
-  if (transactionForm.value.amount <= 0) {
-    ElMessage.warning('Please enter a valid amount')
+  if (!Number.isFinite(transactionForm.value.amount) || transactionForm.value.amount <= 0) {
+    ElMessage.warning(t('walletMessages.invalidAmount'))
     return
   }
   dialogLoading.value = true
@@ -166,6 +173,7 @@ const handleWithdraw = async () => {
     await withdrawAPI(transactionForm.value.id, transactionForm.value.amount)
     ElMessage.success(t('message.operationSuccess'))
     transactionForm.value = { id: 0, amount: 0 }
+    balanceActionDialogVisible.value = false
     getList()
   } catch (error) {
     ElMessage.error(t('message.operationFailed'))
@@ -195,7 +203,7 @@ const handleActivate = async (row: Wallet) => {
 }
 
 const getStatusLabel = (status: string) => {
-  const option = statusOptions.find(s => s.value === status)
+  const option = statusOptions.value.find(s => s.value === status)
   return option?.label || status
 }
 
@@ -205,12 +213,12 @@ const getChainTypeLabel = (type: string) => {
 }
 
 const getTransactionTypeLabel = (type: string) => {
-  const option = transactionTypeOptions.find(t => t.value === type)
+  const option = transactionTypeOptions.value.find(t => t.value === type)
   return option?.label || type
 }
 
 const getTransactionStatusLabel = (status: string) => {
-  const option = transactionStatusOptions.find(s => s.value === status)
+  const option = transactionStatusOptions.value.find(s => s.value === status)
   return option?.label || status
 }
 
@@ -242,13 +250,13 @@ const getChainTypeColor = (type: string): string => {
 const openTransactionDialog = (row: Wallet, type: 'deposit' | 'withdraw') => {
   selectedWallet.value = row
   transactionForm.value = { id: row.id, amount: 0 }
+  transactionActionType.value = type
   detailDialogVisible.value = false
-  createDialogVisible.value = false
-  if (type === 'deposit') {
-    detailDialogVisible.value = true
-  } else {
-    detailDialogVisible.value = true
-  }
+  balanceActionDialogVisible.value = true
+}
+
+const handleTransactionAction = () => {
+  return transactionActionType.value === 'deposit' ? handleDeposit() : handleWithdraw()
 }
 
   return {
@@ -260,6 +268,8 @@ const openTransactionDialog = (row: Wallet, type: 'deposit' | 'withdraw') => {
     detailDialogVisible,
     createDialogVisible,
     transactionDialogVisible,
+    balanceActionDialogVisible,
+    transactionActionType,
     dialogLoading,
     selectedWallet,
     transactions,
@@ -286,6 +296,7 @@ const openTransactionDialog = (row: Wallet, type: 'deposit' | 'withdraw') => {
     getTransactionStatusLabel,
     getStatusType,
     getChainTypeColor,
-    openTransactionDialog
+    openTransactionDialog,
+    handleTransactionAction
   }
 }
