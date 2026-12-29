@@ -40,31 +40,31 @@ const {
 
     <el-card class="dashboard-card">
       <div class="dashboard-header">
-        <span class="dashboard-title">Recommendation Dashboard</span>
+        <span class="dashboard-title">{{ t('recommendation.dashboardTitle') }}</span>
       </div>
       <el-row :gutter="20">
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalRules }}</div>
-            <div class="metric-label">Total Rules</div>
+            <div class="metric-label">{{ t('recommendation.totalRules') }}</div>
           </div>
         </el-col>
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box active">
             <div class="metric-value">{{ statistics.activeRules }}</div>
-            <div class="metric-label">Active Rules</div>
+            <div class="metric-label">{{ t('recommendation.activeRules') }}</div>
           </div>
         </el-col>
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalRecommendations }}</div>
-            <div class="metric-label">Total Recommendations</div>
+            <div class="metric-label">{{ t('recommendation.totalRecommendations') }}</div>
           </div>
         </el-col>
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalClicks }}</div>
-            <div class="metric-label">Total Clicks</div>
+            <div class="metric-label">{{ t('recommendation.totalClicks') }}</div>
           </div>
         </el-col>
       </el-row>
@@ -72,29 +72,29 @@ const {
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">{{ statistics.totalConversions }}</div>
-            <div class="metric-label">Total Conversions</div>
+            <div class="metric-label">{{ t('recommendation.totalConversions') }}</div>
           </div>
         </el-col>
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box highlight">
             <div class="metric-value">{{ statistics.avgClickThroughRate }}%</div>
-            <div class="metric-label">Avg Click-Through Rate</div>
+            <div class="metric-label">{{ t('recommendation.avgClickThroughRate') }}</div>
           </div>
         </el-col>
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box highlight">
             <div class="metric-value">{{ statistics.avgConversionRate }}%</div>
-            <div class="metric-label">Avg Conversion Rate</div>
+            <div class="metric-label">{{ t('recommendation.avgConversionRate') }}</div>
           </div>
         </el-col>
         <el-col :xs="24" :sm="12" :md="6">
           <div class="metric-box">
             <div class="metric-value">
-              <el-tag v-if="statistics.avgClickThroughRate > 3.5" type="success">Good</el-tag>
-              <el-tag v-else-if="statistics.avgClickThroughRate > 1.5" type="warning">Normal</el-tag>
-              <el-tag v-else type="danger">Low</el-tag>
+              <el-tag v-if="statistics.avgClickThroughRate > 3.5" type="success">{{ t('recommendation.good') }}</el-tag>
+              <el-tag v-else-if="statistics.avgClickThroughRate > 1.5" type="warning">{{ t('recommendation.normal') }}</el-tag>
+              <el-tag v-else type="danger">{{ t('recommendation.low') }}</el-tag>
             </div>
-            <div class="metric-label">CTR Health</div>
+            <div class="metric-label">{{ t('recommendation.ctrHealth') }}</div>
           </div>
         </el-col>
       </el-row>
@@ -104,7 +104,7 @@ const {
       <el-col :xs="24" :md="12">
         <el-card class="distribution-card">
           <template #header>
-            <span>Scene Distribution</span>
+            <span>{{ t('recommendation.sceneDistribution') }}</span>
           </template>
           <div class="distribution-list">
             <div v-for="(count, scene) in statistics.sceneDistribution" :key="scene" class="dist-item">
@@ -112,14 +112,14 @@ const {
               <el-progress :percentage="Math.round(count / Math.max(...Object.values(statistics.sceneDistribution)) * 100)" :stroke-width="16" />
               <span class="dist-count">{{ count }}</span>
             </div>
-            <div v-if="Object.keys(statistics.sceneDistribution).length === 0" class="empty-hint">No data</div>
+            <div v-if="Object.keys(statistics.sceneDistribution).length === 0" class="empty-hint">{{ t('recommendation.noData') }}</div>
           </div>
         </el-card>
       </el-col>
       <el-col :xs="24" :md="12">
         <el-card class="distribution-card">
           <template #header>
-            <span>Algorithm Distribution</span>
+            <span>{{ t('recommendation.algorithmDistribution') }}</span>
           </template>
           <div class="distribution-list">
             <div v-for="(count, algo) in statistics.algorithmDistribution" :key="algo" class="dist-item">
@@ -135,26 +135,26 @@ const {
 
     <el-card class="section-card">
       <el-tabs v-model="activeTab">
-        <el-tab-pane label="Rule Management" name="rules">
+        <el-tab-pane label="{{ t('recommendation.ruleManagement') }}" name="rules">
 
           <el-form :inline="true" :model="query" class="search-form">
-            <el-form-item label="Rule Name">
-              <el-input v-model="query.ruleName" placeholder="Rule name" clearable />
+            <el-form-item label="{{ t('recommendation.ruleName') }}">
+              <el-input v-model="query.ruleName" placeholder="{{ t('recommendation.ruleNamePlaceholder') }}" clearable />
             </el-form-item>
             <el-form-item label="Scene">
-              <el-select v-model="query.scene" placeholder="Select scene" clearable>
+              <el-select v-model="query.scene" placeholder="{{ t('recommendation.selectScene') }}" clearable>
                 <el-option v-for="item in sceneOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
             <el-form-item label="Status">
-              <el-select v-model="query.status" placeholder="Select status" clearable>
+              <el-select v-model="query.status" placeholder="{{ t('recommendation.selectStatus') }}" clearable>
                 <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
             <el-form-item>
               <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
               <el-button :icon="Refresh" @click="handleReset">{{ t('common.reset') }}</el-button>
-              <el-button type="success" :icon="Plus" @click="handleAdd">Add Rule</el-button>
+              <el-button type="success" :icon="Plus" @click="handleAdd">{{ t('recommendation.addRule') }}</el-button>
             </el-form-item>
           </el-form>
 
@@ -162,7 +162,7 @@ const {
             <el-table-column prop="id" label="ID" width="60" />
             <el-table-column prop="ruleName" label="Rule Name" width="150" />
             <el-table-column prop="scene" label="Scene" width="120" />
-            <el-table-column prop="type" label="Type" width="120">
+            <el-table-column prop="type" label="{{ t('recommendation.type') }}" width="120">
               <template #default="{ row }">
                 <el-tag :type="getTypeTagType(row.type as string)">
                   {{ row.type }}
@@ -176,13 +176,13 @@ const {
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="priority" label="Priority" width="70" />
-            <el-table-column prop="maxItems" label="Max Items" width="80" />
-            <el-table-column prop="boostFactor" label="Boost Factor" width="90" />
-            <el-table-column prop="conditions" label="Conditions" min-width="140" show-overflow-tooltip />
-            <el-table-column label="Actions" width="180" fixed="right">
+            <el-table-column prop="priority" label="{{ t('recommendation.priority') }}" width="70" />
+            <el-table-column prop="maxItems" label="{{ t('recommendation.maxItems') }}" width="80" />
+            <el-table-column prop="boostFactor" label="{{ t('recommendation.boostFactor') }}" width="90" />
+            <el-table-column prop="conditions" label="{{ t('recommendation.conditions') }}" min-width="140" show-overflow-tooltip />
+            <el-table-column label="{{ t('recommendation.actions') }}" width="180" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" size="small" @click="handleEdit(row as RecommendationRule)">Edit</el-button>
+                <el-button link type="primary" size="small" @click="handleEdit(row as RecommendationRule)">{{ t('common.edit') }}</el-button>
                 <el-button v-if="row.status === 'DRAFT' || row.status === 'PAUSED'" link type="success" size="small" @click="handleActivate(row as RecommendationRule)">
                   <el-icon><VideoPlay /></el-icon>
                 </el-button>
@@ -212,7 +212,7 @@ const {
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form ref="ruleFormRef" :model="ruleForm" label-width="120px">
         <el-form-item label="Rule Name" required>
-          <el-input v-model="ruleForm.ruleName" placeholder="Enter rule name" />
+          <el-input v-model="ruleForm.ruleName" placeholder="{{ t('recommendation.enterRuleName') }}" />
         </el-form-item>
         <el-form-item label="Scene" required>
           <el-select v-model="ruleForm.scene" placeholder="Select scene">
@@ -220,7 +220,7 @@ const {
           </el-select>
         </el-form-item>
         <el-form-item label="Type" required>
-          <el-select v-model="ruleForm.type" placeholder="Select type">
+          <el-select v-model="ruleForm.type" placeholder="{{ t('recommendation.selectType') }}">
             <el-option v-for="item in ruleTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
@@ -234,15 +234,15 @@ const {
           <el-input-number v-model="ruleForm.boostFactor" :min="0.1" :max="10" :step="0.1" :precision="1" />
         </el-form-item>
         <el-form-item label="Conditions">
-          <el-input v-model="ruleForm.conditions" type="textarea" :rows="3" placeholder="Enter conditions (JSON or SQL like)" />
+          <el-input v-model="ruleForm.conditions" type="textarea" :rows="3" placeholder="{{ t('recommendation.enterConditions') }}" />
         </el-form-item>
-        <el-form-item label="Exclusions">
-          <el-input v-model="ruleForm.exclusions" type="textarea" :rows="3" placeholder="Enter exclusions (comma separated SKUs)" />
+        <el-form-item label="{{ t('recommendation.exclusions') }}">
+          <el-input v-model="ruleForm.exclusions" type="textarea" :rows="3" placeholder="{{ t('recommendation.enterExclusions') }}" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">Cancel</el-button>
-        <el-button type="primary" @click="handleSubmit">Submit</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="handleSubmit">{{ t('common.submit') }}</el-button>
       </template>
     </el-dialog>
   </div>
