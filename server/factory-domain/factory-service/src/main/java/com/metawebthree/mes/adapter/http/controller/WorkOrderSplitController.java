@@ -1,5 +1,7 @@
 package com.metawebthree.mes.adapter.http.controller;
 
+import com.metawebthree.common.annotations.RequirePermission;
+import com.metawebthree.mes.common.MesPermissions;
 import com.metawebthree.mes.domain.entity.WorkOrder;
 import com.metawebthree.mes.domain.entity.WorkOrderSplitRule;
 import com.metawebthree.mes.domain.repository.WorkOrderSplitRuleRepository;
@@ -28,6 +30,7 @@ public class WorkOrderSplitController {
             @Size(min = 2, max = 1000) List<@NotNull @Positive Integer> quantities) {}
 
     @PostMapping("/rules")
+    @RequirePermission(MesPermissions.WORK_ORDER_CREATE)
     public WorkOrderSplitRule createRule(@Valid @RequestBody RuleRequest request) {
         if ("BY_QUANTITY".equals(request.splitType()) && request.splitQuantity() == null)
             throw new IllegalArgumentException("BY_QUANTITY requires splitQuantity");
@@ -39,14 +42,17 @@ public class WorkOrderSplitController {
     }
 
     @GetMapping("/rules")
+    @RequirePermission(MesPermissions.WORK_ORDER_READ)
     public List<WorkOrderSplitRule> listRules() { return rules.findAll(); }
 
     @GetMapping("/rules/{id}")
+    @RequirePermission(MesPermissions.WORK_ORDER_READ)
     public WorkOrderSplitRule rule(@PathVariable Long id) {
         return rules.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PostMapping("/{parentId}")
+    @RequirePermission(MesPermissions.WORK_ORDER_UPDATE)
     public List<WorkOrder> split(@PathVariable Long parentId, @Valid @RequestBody SplitRequest request) {
         WorkOrder parent = new WorkOrder();
         parent.setId(parentId);
@@ -57,5 +63,6 @@ public class WorkOrderSplitController {
     }
 
     @GetMapping("/{parentId}/children")
+    @RequirePermission(MesPermissions.WORK_ORDER_READ)
     public List<WorkOrder> children(@PathVariable Long parentId) { return service.getChildWorkOrders(parentId); }
 }
