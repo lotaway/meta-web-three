@@ -48,6 +48,34 @@ function reportUnreadCountFailure(error: unknown, t: ReturnType<typeof useTransl
   Alert.alert(t('common.error'), t('notifications.unread_count_failed'))
 }
 
+interface NotificationLoadContext {
+  userId: number | null
+  selectedType: string | null
+  setNotifications: React.Dispatch<React.SetStateAction<NotificationItem[]>>
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>
+  t: ReturnType<typeof useTranslation>['t']
+  isCurrent: () => boolean
+}
+
+async function runNotificationLoad(context: NotificationLoadContext) {
+  if (!context.userId) {
+    context.setNotifications([])
+    context.setLoading(false)
+    return
+  }
+  context.setLoading(true)
+  try {
+    const items = await fetchNotificationItems(context.userId, context.selectedType)
+    if (context.isCurrent()) context.setNotifications(items)
+  } catch (error: unknown) {
+    if (!context.isCurrent()) return
+    context.setNotifications([])
+    reportNotificationLoadFailure(error, context.t)
+  } finally {
+    if (context.isCurrent()) context.setLoading(false)
+  }
+}
+
 export const useNotificationsController = () => {
   const { t, i18n } = useTranslation()
   const { userId, isLoading: authLoading } = useAuth()
@@ -63,26 +91,17 @@ export const useNotificationsController = () => {
   const notificationRequestId = useRef(0)
   const unreadRequestId = useRef(0)
 
-  const loadNotifications = useCallback(async () => {
+  const loadNotifications = useCallback(() => {
     const requestId = ++notificationRequestId.current
     const requestUserId = userId
-    if (!requestUserId) {
-      setNotifications([])
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    try {
-      const items = await fetchNotificationItems(requestUserId, selectedType)
-      if (isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)) setNotifications(items)
-    } catch (error: unknown) {
-      if (isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)) {
-        setNotifications([])
-        reportNotificationLoadFailure(error, t)
-      }
-    } finally {
-      if (requestId === notificationRequestId.current) setLoading(false)
-    }
+    void runNotificationLoad({
+      userId: requestUserId,
+      selectedType,
+      setNotifications,
+      setLoading,
+      t,
+      isCurrent: () => isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)
+    })
   }, [selectedType, t, userId])
 
   const loadUnreadCount = useCallback(async () => {
