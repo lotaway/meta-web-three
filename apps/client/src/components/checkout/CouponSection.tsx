@@ -166,7 +166,7 @@ function CouponItem({ coupon, colors, onSelectCoupon }: CouponItemProps) {
   const { t } = useTranslation()
   return (
     <TouchableOpacity
-      style={[styles.couponItem, { borderColor: colors.border }]}
+      style={[styles.couponItem, { borderColor: colors.border, backgroundColor: colors.card }]}
       onPress={() => onSelectCoupon(coupon)}
       accessibilityRole="button"
       accessibilityLabel={t('cart.couponAccessibilityLabel', { name: coupon.name, amount: coupon.amount, minPoint: coupon.minPoint })}
@@ -354,7 +354,6 @@ const styles = {
     borderRadius: 12,
     borderWidth: 1,
     overflow: 'hidden' as const,
-    backgroundColor: '#fff',
   },
   couponItemLeft: {
     width: 90,
