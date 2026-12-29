@@ -78,28 +78,26 @@ async function loadFlashInfo(id: RouteId): Promise<FlashInfo | null> {
   }
 }
 
+function getSelectedProductSkuId(args: SkuConfirmArgs) {
+  return args.sku ? Number(args.sku.skuId) : args.productSkuId
+}
+
+function reportAddToCartFailure(error: unknown, t: Translate) {
+  const message = error instanceof Error ? error.message : t('common.error')
+  Alert.alert(t('common.error'), message)
+}
+
 async function addSelectedSkuToCart(args: SkuConfirmArgs): Promise<void> {
-  if (!args.userId) {
-    router.push('/auth/login')
-    return
-  }
-  const productSkuId = args.sku ? Number(args.sku.skuId) : args.productSkuId
-  if (!productSkuId) {
-    Alert.alert(args.t('common.error'), args.t('home.product.add_to_cart_failed'))
-    return
-  }
+  if (!args.userId) return router.push('/auth/login')
+  const productSkuId = getSelectedProductSkuId(args)
+  if (!productSkuId) return Alert.alert(args.t('common.error'), args.t('home.product.add_to_cart_failed'))
   try {
-    const cartItemId = await args.addItem({
-      productId: Number(args.id),
-      quantity: args.quantity,
-      productSkuId,
-    })
+    const cartItemId = await args.addItem({ productId: Number(args.id), quantity: args.quantity, productSkuId })
     if (cartItemId <= 0) throw new Error(args.t('home.product.add_to_cart_failed'))
     recordProductBehavior(args.userId, String(args.id), 'CART')
     Alert.alert(args.t('common.success'), args.t('home.product.added_to_cart'))
-  } catch (error) {
-    const message = error instanceof Error ? error.message : args.t('common.error')
-    Alert.alert(args.t('common.error'), message)
+  } catch (error: unknown) {
+    reportAddToCartFailure(error, args.t)
   }
 }
 
@@ -184,7 +182,7 @@ function ProductDetailBody({ productDetails, colors, t, contentWidth, productIma
   );
 }
 
-function ProductDetailFooter({ productDetails, flashInfo, onOpenSKU, skuSelectorVisible, skuActionType, productImages, specs, skus, onSKUConfirm }: {
+interface ProductDetailFooterProps {
   productDetails: ProductDetailVM
   flashInfo: FlashInfo | null
   onOpenSKU: (type: SkuActionType) => void
@@ -194,24 +192,21 @@ function ProductDetailFooter({ productDetails, flashInfo, onOpenSKU, skuSelector
   specs: SpecGroup[]
   skus: SKUInfo[]
   onSKUConfirm: SKUConfirmHandler
-}) {
+}
+
+function ProductDetailFooter({ productDetails, flashInfo, onOpenSKU, skuSelectorVisible, skuActionType, productImages, specs, skus, onSKUConfirm }: ProductDetailFooterProps) {
   return (
     <>
       <ActionButtons productDetails={productDetails} flashInfo={flashInfo} onOpenSKU={onOpenSKU} />
-      <SkuSelector
-        visible={skuSelectorVisible}
-        productImage={productImages[0]}
-        productName={productDetails?.name}
-        productPrice={String(productDetails.price)}
-        productOriginalPrice={String(productDetails.originalPrice)}
-        specs={specs}
-        skus={skus}
+      <SkuSelector visible={skuSelectorVisible} productImage={productImages[0]} productName={productDetails.name}
+        productPrice={String(productDetails.price)} productOriginalPrice={String(productDetails.originalPrice)}
+        specs={specs} skus={skus}
         onClose={() => onSKUConfirm({}, null, 0, true, productDetails.skuId)}
         onConfirm={(selectedSpecs, sku, quantity) => onSKUConfirm(selectedSpecs, sku, quantity, false, productDetails.skuId)}
         actionType={skuActionType}
       />
     </>
-  );
+  )
 }
 
 function useProductDetailState() {
