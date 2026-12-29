@@ -41,7 +41,7 @@ export const usePokayokeRuleStore = defineStore('pokayokeRule', () => {
     } catch (error: unknown) {
       if (requestId === listRequestId) {
         console.error('Failed to fetch poka-yoke rules:', error)
-        ElMessage.error(t('common.queryFailed'))
+        ElMessage.error(t('message.operationFailed'))
         rules.value = []
         total.value = 0
       }
@@ -62,7 +62,7 @@ export const usePokayokeRuleStore = defineStore('pokayokeRule', () => {
     } catch (error: unknown) {
       if (requestId === detailRequestId) {
         console.error('Failed to fetch poka-yoke rule detail:', error)
-        ElMessage.error(t('common.queryFailed'))
+        ElMessage.error(t('message.operationFailed'))
         currentRule.value = null
       }
       return null
