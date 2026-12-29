@@ -213,27 +213,34 @@ const switchAgent = async (id: number) => {
   }
 }
 
+const applyAgentStatus = async (currentAgent: Agent) => {
+  if (currentAgent.status === 'ONLINE') {
+    await agentOfflineAPI(currentAgent.id)
+    csStore.disconnect()
+    if (!disposed && agent.value?.id === currentAgent.id) agent.value.status = 'OFFLINE'
+    return
+  }
+  await agentOnlineAPI(currentAgent.id)
+  if (!disposed && agent.value?.id === currentAgent.id) {
+    agent.value.status = 'ONLINE'
+    connectAgentSocket(currentAgent.id)
+  }
+}
+
+const reportAgentStatusFailure = (error: unknown) => {
+  if (disposed) return
+  console.error('Failed to update customer service agent status:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const toggleStatus = async () => {
   const currentAgent = agent.value
   if (!currentAgent || statusLoading.value) return
   statusLoading.value = true
   try {
-    if (currentAgent.status === 'ONLINE') {
-      await agentOfflineAPI(currentAgent.id)
-      csStore.disconnect()
-      if (!disposed && agent.value?.id === currentAgent.id) agent.value.status = 'OFFLINE'
-    } else {
-      await agentOnlineAPI(currentAgent.id)
-      if (!disposed && agent.value?.id === currentAgent.id) {
-        agent.value.status = 'ONLINE'
-        connectAgentSocket(currentAgent.id)
-      }
-    }
+    await applyAgentStatus(currentAgent)
   } catch (error: unknown) {
-    if (!disposed) {
-      console.error('Failed to update customer service agent status:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    reportAgentStatusFailure(error)
   } finally {
     statusLoading.value = false
   }
