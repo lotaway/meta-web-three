@@ -657,6 +657,7 @@
 - 已修复（client/product detail）：删除商品详情中固定显示的评论数 86，避免在没有真实评论数数据时展示虚构统计。
 - 已修复（client/auth errors）：认证会话与 API 通用请求/未知错误 fallback 改用 i18n，补齐中英文文案，清除 authSession/errors.ts 中硬编码中文错误消息。
 - 已修复（client/orders）：订单列表与详情对未知状态不再返回空字符串，改为显示本地化的未知状态文案。
+- 已修复（client/performance）：性能标记时间为 0 时不再误判为不存在；删除懒加载 hook 中未使用的 callback ref。
 - 已补齐（client/passkey demo i18n）：Passkey 演示页标题、流程步骤、禁用说明、支付示例和登录成功提示全部接入中英文翻译。
 - 已修复（client/refund history i18n）：退款历史各状态标签改用中英文翻译，不再固定显示中文。
 - 已补齐（client/register a11y）：注册提交按钮增加本地化可访问名称，并暴露 disabled/busy 状态；登录入口改为 link 语义并增加本地化可访问名称。
