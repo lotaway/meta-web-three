@@ -92,7 +92,7 @@ function inspectScript(file, source, lineOffset, scriptKind) {
 }
 
 function inspectVueScripts(file, source) {
-  const scriptPattern = /<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g
+  const scriptPattern = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g
   for (const match of source.matchAll(scriptPattern)) {
     const start = match.index ?? 0
     const lineOffset = countLines(source.slice(0, start)) - 1
