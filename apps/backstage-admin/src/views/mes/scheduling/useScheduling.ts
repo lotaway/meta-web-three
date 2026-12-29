@@ -217,7 +217,7 @@ async function submitOperations() {
     await addOperationsAPI(opsForm.value.orderId, opsForm.value.operations)
     ElMessage.success(t('mes.scheduling.opsAdded'))
     opsDialogVisible.value = false
-    getList()
+    await getList()
   } catch (error: unknown) {
     console.error('Failed to add schedule operations:', error)
     ElMessage.error(t('mes.scheduling.opsAddFailed'))
@@ -335,7 +335,7 @@ async function handleDeleteResource(row: ScheduleResource) {
       { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
     await deleteResourceAPI(row.id)
     ElMessage.success(t('common.deleteSuccess'))
-    loadResources()
+    await loadResources()
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete scheduling resource:', error)
