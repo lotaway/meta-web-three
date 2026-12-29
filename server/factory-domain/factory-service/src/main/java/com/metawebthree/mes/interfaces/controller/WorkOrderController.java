@@ -299,12 +299,12 @@ public class WorkOrderController {
     }
     
     public static class SplitRequest {
-        private String splitType;
-        private Integer splitCount;
-        
-        public String getSplitType() { return splitType; }
-        public void setSplitType(String splitType) { this.splitType = splitType; }
-        public Integer getSplitCount() { return splitCount; }
-        public void setSplitCount(Integer splitCount) { this.splitCount = splitCount; }
+        private Long splitRuleId;
+        private List<Integer> quantities;
+
+        public Long getSplitRuleId() { return splitRuleId; }
+        public void setSplitRuleId(Long splitRuleId) { this.splitRuleId = splitRuleId; }
+        public List<Integer> getQuantities() { return quantities; }
+        public void setQuantities(List<Integer> quantities) { this.quantities = quantities; }
     }
 }
