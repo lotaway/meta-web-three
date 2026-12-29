@@ -289,7 +289,7 @@ public class MaterialRequirement {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public void issueItem(Long itemId, Double quantity) {
+    public void issueItem(Long itemId, BigDecimal quantity) {
         if (!RequirementStatus.CONFIRMED.name().equals(status)
                 && !RequirementStatus.PARTIALLY_ISSUED.name().equals(status)) {
             throw new IllegalStateException("Only confirmed material requirements can be issued");
@@ -302,7 +302,7 @@ public class MaterialRequirement {
         updatedAt = LocalDateTime.now();
     }
 
-    public void recordScrap(Long itemId, Double quantity) {
+    public void recordScrap(Long itemId, BigDecimal quantity) {
         if (!RequirementStatus.ISSUED.name().equals(status)
                 && !RequirementStatus.PARTIALLY_ISSUED.name().equals(status)) {
             throw new IllegalStateException("Scrap can only be recorded against issued material requirements");
@@ -311,7 +311,7 @@ public class MaterialRequirement {
         updatedAt = LocalDateTime.now();
     }
 
-    public void cancelIssueItem(Long itemId, Double quantity) {
+    public void cancelIssueItem(Long itemId, BigDecimal quantity) {
         if (!RequirementStatus.ISSUED.name().equals(status)
                 && !RequirementStatus.PARTIALLY_ISSUED.name().equals(status)) {
             throw new IllegalStateException("Only issued material requirements can reverse issued quantities");
