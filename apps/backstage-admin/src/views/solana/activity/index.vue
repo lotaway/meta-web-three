@@ -61,10 +61,6 @@ async function handleCreate() {
     ElMessage.warning(t('solana.activity.invalidActivity'))
     return
   }
-  if (!formData.value.authority.trim()) {
-    ElMessage.warning(t('common.fillRequiredFields'))
-    return
-  }
   dialogLoading.value = true
   try {
     const res = await createActivityAPI({
