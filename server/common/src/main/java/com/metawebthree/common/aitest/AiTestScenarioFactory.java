@@ -181,7 +181,16 @@ final class AiTestScenarioFactory {
         invalid.setRequestBody("{\"invalid\": \"data\"}");
         invalid.setExpectedStatus("400");
         scenario.getSteps().add(invalid);
-        scenario.getSteps().add(createStep(2, "Verify service recovery after error", endpoint.path, "GET", 1000));
+        ServiceEndpoint recoveryEndpoint = selectReadEndpoint(SERVICE_ENDPOINTS.get(serviceName));
+        scenario.getSteps().add(createStep(2, "Verify service remains available after invalid input",
+                recoveryEndpoint.path, recoveryEndpoint.method, 1000));
+    }
+
+    private ServiceEndpoint selectReadEndpoint(List<ServiceEndpoint> endpoints) {
+        return endpoints.stream()
+                .filter(endpoint -> "GET".equals(endpoint.method))
+                .findFirst()
+                .orElse(endpoints.get(0));
     }
 
     private void applyReliabilityExpectation(TestScenario scenario) {
@@ -206,7 +215,7 @@ final class AiTestScenarioFactory {
         }
         ServiceEndpoint endpoint = SERVICE_ENDPOINTS.getOrDefault(serviceName, List.of()).get(0);
         scenario.getSteps().add(createStep(1, "Call " + serviceName + " primary endpoint",
-                endpoint.path, "GET", 1500));
+                endpoint.path, endpoint.method, 1500));
     }
 
     private void addOrderFlowSteps(TestScenario scenario) {
