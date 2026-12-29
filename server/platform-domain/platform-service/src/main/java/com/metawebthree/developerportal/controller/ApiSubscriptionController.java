@@ -27,30 +27,44 @@ public class ApiSubscriptionController {
     @Operation(summary = "Request API subscription", description = "Submit a request to subscribe to specific API endpoints")
     @PostMapping("/{developerId}")
     public ResponseEntity<ApiSubscriptionResponse> requestSubscription(
+        @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
         @PathVariable String developerId,
         @Valid @RequestBody ApiSubscriptionRequest request
     ) {
+        ensureAdmin(userRole);
         ApiSubscriptionResponse response = subscriptionService.requestSubscription(developerId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(summary = "Get subscription", description = "Get subscription details by ID")
     @GetMapping("/{subscriptionId}")
-    public ResponseEntity<ApiSubscriptionResponse> getSubscription(@PathVariable String subscriptionId) {
+    public ResponseEntity<ApiSubscriptionResponse> getSubscription(
+        @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+        @PathVariable String subscriptionId
+    ) {
+        ensureAdmin(userRole);
         ApiSubscriptionResponse response = subscriptionService.getSubscription(subscriptionId);
         return ResponseEntity.ok(response);
     }
 
     @Operation(summary = "List developer subscriptions", description = "Get all subscriptions for a developer")
     @GetMapping("/developer/{developerId}")
-    public ResponseEntity<List<ApiSubscriptionResponse>> getDeveloperSubscriptions(@PathVariable String developerId) {
+    public ResponseEntity<List<ApiSubscriptionResponse>> getDeveloperSubscriptions(
+        @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+        @PathVariable String developerId
+    ) {
+        ensureAdmin(userRole);
         List<ApiSubscriptionResponse> response = subscriptionService.getDeveloperSubscriptions(developerId);
         return ResponseEntity.ok(response);
     }
 
     @Operation(summary = "Cancel subscription", description = "Cancel an active subscription")
     @PostMapping("/{subscriptionId}/cancel")
-    public ResponseEntity<ApiSubscriptionResponse> cancelSubscription(@PathVariable String subscriptionId) {
+    public ResponseEntity<ApiSubscriptionResponse> cancelSubscription(
+        @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+        @PathVariable String subscriptionId
+    ) {
+        ensureAdmin(userRole);
         ApiSubscriptionResponse response = subscriptionService.cancelSubscription(subscriptionId);
         return ResponseEntity.ok(response);
     }
