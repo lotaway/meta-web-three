@@ -253,12 +253,13 @@ public class EquipmentController {
 
         Equipment equipment = equipmentRepository.findByIdForUpdate(id)
             .orElseThrow(() -> EquipmentException.notFound(id));
-        boolean alreadyBound = equipmentRepository.findByDigitalTwinDeviceCode(request.getDeviceCode())
+        String deviceCode = request.getDeviceCode().trim();
+        boolean alreadyBound = equipmentRepository.findByDigitalTwinDeviceCode(deviceCode)
                 .stream().anyMatch(existing -> !id.equals(existing.getId()));
         if (alreadyBound) {
             throw new IllegalStateException("Digital twin device is already bound to another equipment record");
         }
-        equipment.bindDigitalTwinDevice(request.getDeviceCode());
+        equipment.bindDigitalTwinDevice(deviceCode);
         equipmentRepository.update(equipment);
         
         return ResponseEntity.ok(EquipmentDTO.fromEntity(equipment));
