@@ -25,18 +25,19 @@ const total = ref(0)
 const listLoading = ref(false)
 let disposed = false
 let listRequestId = 0
+const applyAdvertiseListResponse = (data: Awaited<ReturnType<typeof getHomeAdvertiseListAPI>>['data']) => {
+  list.value = data.list
+  total.value = data.total
+  multipleSelection.value = []
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
-  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const res = await getHomeAdvertiseListAPI(params)
-    if (!disposed && requestId === listRequestId) {
-      list.value = res.data.list
-      total.value = res.data.total
-      multipleSelection.value = []
-    }
+    const response = await getHomeAdvertiseListAPI({ ...listQuery.value })
+    if (!disposed && requestId === listRequestId) applyAdvertiseListResponse(response.data)
   } catch (error: unknown) {
     if (!disposed && requestId === listRequestId) {
       console.error('Failed to load home advertisements:', error)
