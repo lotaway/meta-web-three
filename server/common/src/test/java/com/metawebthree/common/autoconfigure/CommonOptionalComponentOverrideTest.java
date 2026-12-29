@@ -1,8 +1,10 @@
 package com.metawebthree.common.autoconfigure;
 
 import com.metawebthree.common.aitest.AiTestController;
+import com.metawebthree.common.trace.DistributedTraceService;
 import com.metawebthree.common.utils.RocksDBManager;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,10 +13,11 @@ import static org.mockito.Mockito.mock;
 class CommonOptionalComponentOverrideTest {
 
     @Test
-    void customAiTestControllerOverridesTheScannedDefault() {
+    void customAiTestControllerOverridesTheDefault() {
         AiTestController custom = mock(AiTestController.class);
         new WebApplicationContextRunner()
-                .withUserConfiguration(AiTestController.class)
+                .withConfiguration(AutoConfigurations.of(CommonFeatureAutoConfiguration.class, AiTestAutoConfiguration.class))
+                .withBean(DistributedTraceService.class, () -> mock(DistributedTraceService.class))
                 .withBean(AiTestController.class, () -> custom)
                 .withPropertyValues("meta.common.features.ai-test.enabled=true")
                 .run(context -> {
@@ -24,10 +27,10 @@ class CommonOptionalComponentOverrideTest {
     }
 
     @Test
-    void customRocksDbManagerOverridesTheScannedDefault() {
+    void customRocksDbManagerOverridesTheDefault() {
         RocksDBManager custom = mock(RocksDBManager.class);
         new WebApplicationContextRunner()
-                .withUserConfiguration(RocksDBManager.class)
+                .withConfiguration(AutoConfigurations.of(RocksDBManagerAutoConfiguration.class))
                 .withBean(RocksDBManager.class, () -> custom)
                 .withPropertyValues("meta.common.features.rocksdb-manager.enabled=true")
                 .run(context -> {
