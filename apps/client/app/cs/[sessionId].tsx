@@ -89,26 +89,30 @@ function useChatState() {
 
 type ChatState = ReturnType<typeof useChatState>
 
-function useChatEffects(sessionId: RouteSessionId, state: ChatState, fetchMessages: ReturnType<typeof useConversation>['fetchMessages'], on: ChatOn) {
+function useChatSessionMessages(sessionId: RouteSessionId, state: ChatState, fetchMessages: ReturnType<typeof useConversation>['fetchMessages']) {
   useEffect(() => {
     let active = true
     state.setMessages([])
     state.setAgentName('')
-    if (sessionId) {
-      fetchMessages(sessionId).then(messages => {
-        if (active) state.setMessages(messages)
-      })
-    }
-    return () => {
-      active = false
-    }
+    if (sessionId) fetchMessages(sessionId).then(messages => { if (active) state.setMessages(messages) })
+    return () => { active = false }
   }, [sessionId, fetchMessages])
-  useEffect(() => {
-    return registerChatListeners(sessionId || '', on, state.setMessages, state.setAgentName)
-  }, [on, sessionId])
+}
+
+function useChatSessionListeners(sessionId: RouteSessionId, state: ChatState, on: ChatOn) {
+  useEffect(() => registerChatListeners(sessionId || '', on, state.setMessages, state.setAgentName), [on, sessionId])
+}
+
+function useChatAutoScroll(state: ChatState) {
   useEffect(() => {
     state.flatListRef.current?.scrollToEnd({ animated: true })
   }, [state.messages])
+}
+
+function useChatEffects(sessionId: RouteSessionId, state: ChatState, fetchMessages: ReturnType<typeof useConversation>['fetchMessages'], on: ChatOn) {
+  useChatSessionMessages(sessionId, state, fetchMessages)
+  useChatSessionListeners(sessionId, state, on)
+  useChatAutoScroll(state)
 }
 
 function useChatHandlers(sessionId: RouteSessionId, state: ChatState, sendMessage: ReturnType<typeof useConversation>['sendMessage'], closeConversation: ReturnType<typeof useConversation>['closeConversation'], currentSessionId: React.MutableRefObject<RouteSessionId>) {
