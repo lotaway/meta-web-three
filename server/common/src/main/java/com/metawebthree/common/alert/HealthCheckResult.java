@@ -2,9 +2,6 @@ package com.metawebthree.common.alert;
 
 import java.time.LocalDateTime;
 
-/**
- * Health check result containing alert status
- */
 public class HealthCheckResult {
     private LocalDateTime timestamp;
     private String status;
