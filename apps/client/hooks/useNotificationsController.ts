@@ -138,6 +138,28 @@ function useUnreadCountLoader(userId: UserId, state: NotificationState, t: Trans
   }, [state.unreadRequestId, state.setUnreadCount, state.currentUserId, t, userId])
 }
 
+function createNotificationFocusEffect(
+  authLoading: boolean,
+  userId: UserId,
+  state: NotificationState,
+  loadNotifications: () => void,
+  loadUnreadCount: () => void
+) {
+  if (authLoading) return
+  if (!userId) {
+    state.setNotifications([])
+    state.setUnreadCount(0)
+    state.setLoading(false)
+    return
+  }
+  loadNotifications()
+  void loadUnreadCount()
+  return () => {
+    state.notificationRequestId.current += 1
+    state.unreadRequestId.current += 1
+  }
+}
+
 function useNotificationFocusRefresh(
   authLoading: boolean,
   userId: UserId,
@@ -145,21 +167,10 @@ function useNotificationFocusRefresh(
   loadNotifications: () => void,
   loadUnreadCount: () => void
 ) {
-  useFocusEffect(useCallback(() => {
-    if (authLoading) return
-    if (!userId) {
-      state.setNotifications([])
-      state.setUnreadCount(0)
-      state.setLoading(false)
-      return
-    }
-    loadNotifications()
-    void loadUnreadCount()
-    return () => {
-      state.notificationRequestId.current += 1
-      state.unreadRequestId.current += 1
-    }
-  }, [authLoading, loadNotifications, loadUnreadCount, state.setNotifications, state.setUnreadCount, state.setLoading, state.notificationRequestId, state.unreadRequestId, userId]))
+  useFocusEffect(useCallback(
+    () => createNotificationFocusEffect(authLoading, userId, state, loadNotifications, loadUnreadCount),
+    [authLoading, loadNotifications, loadUnreadCount, state.setNotifications, state.setUnreadCount, state.setLoading, state.notificationRequestId, state.unreadRequestId, userId]
+  ))
 }
 
 function useMarkNotificationRead(userId: UserId, state: NotificationState, t: Translate) {
@@ -223,6 +234,15 @@ function useNotificationNavigation(router: ReturnType<typeof useRouter>, markNot
   }, [markNotificationRead, router])
 }
 
+function useNotificationActions(userId: UserId, state: NotificationState, t: Translate, router: ReturnType<typeof useRouter>) {
+  const markNotificationRead = useMarkNotificationRead(userId, state, t)
+  const markAllNotificationsRead = useMarkAllNotificationsRead(userId, state, t)
+  const deleteNotification = useDeleteNotification(userId, state, t)
+  const confirmDelete = useConfirmNotificationDelete(deleteNotification, t)
+  const onPress = useNotificationNavigation(router, markNotificationRead)
+  return { onMarkAllRead: markAllNotificationsRead, onPress, onLongPress: confirmDelete }
+}
+
 export const useNotificationsController = () => {
   const { t, i18n } = useTranslation()
   const { userId, isLoading: authLoading } = useAuth()
@@ -232,16 +252,11 @@ export const useNotificationsController = () => {
   const loadNotifications = useNotificationListLoader(userId, state, t)
   const loadUnreadCount = useUnreadCountLoader(userId, state, t)
   useNotificationFocusRefresh(authLoading, userId, state, loadNotifications, loadUnreadCount)
-  const markNotificationRead = useMarkNotificationRead(userId, state, t)
-  const markAllNotificationsRead = useMarkAllNotificationsRead(userId, state, t)
-  const deleteNotification = useDeleteNotification(userId, state, t)
-  const confirmDelete = useConfirmNotificationDelete(deleteNotification, t)
-  const onPress = useNotificationNavigation(router, markNotificationRead)
+  const actions = useNotificationActions(userId, state, t, router)
   return {
     colors, notifications: state.notifications, loading: state.loading,
     selectedType: state.selectedType, unreadCount: state.unreadCount,
     locale: i18n.language, t, onBack: () => router.back(),
-    onMarkAllRead: markAllNotificationsRead, onSelectType: state.setSelectedType,
-    onPress, onLongPress: confirmDelete
+    onSelectType: state.setSelectedType, ...actions
   }
 }
