@@ -151,13 +151,16 @@ function buildRmaPayload(form: RmaFormData) {
   }
 }
 
-function useRmaCreateActions(state: RmaState, disposed: DisposedRef, getList: () => Promise<void>, t: Translate) {
-  const handleAdd = () => {
+function useRmaAddAction(state: RmaState, t: Translate) {
+  return () => {
     state.currentRmaId.value = null
     state.dialogTitle.value = t('rma.createRma')
     state.dialogVisible.value = true
   }
-  const handleSubmit = async (form: RmaFormData) => {
+}
+
+function useRmaSubmitAction(state: RmaState, disposed: DisposedRef, getList: () => Promise<void>, t: Translate) {
+  return async (form: RmaFormData) => {
     if (state.dialogLoading.value || !validateRmaForm(form, t)) return
     state.dialogLoading.value = true
     try {
@@ -172,30 +175,41 @@ function useRmaCreateActions(state: RmaState, disposed: DisposedRef, getList: ()
       if (!disposed.value) state.dialogLoading.value = false
     }
   }
-  return { handleAdd, handleSubmit }
 }
 
-function useRmaDetailActions(state: RmaState, disposed: DisposedRef, t: Translate) {
-  let requestId = 0
+function useRmaCreateActions(state: RmaState, disposed: DisposedRef, getList: () => Promise<void>, t: Translate) {
+  return {
+    handleAdd: useRmaAddAction(state, t),
+    handleSubmit: useRmaSubmitAction(state, disposed, getList, t)
+  }
+}
+
+function useRmaDetailLoader(state: RmaState, disposed: DisposedRef, t: Translate) {
+  const requestId = ref(0)
   const loadRmaDetail = async (id: number, currentRequestId: number) => {
     try {
       const response = await getRmaByIdAPI(id)
-      if (disposed.value || currentRequestId !== requestId) return
+      if (disposed.value || currentRequestId !== requestId.value) return
       state.detailData.value = response.data
       state.detailVisible.value = true
     } catch (error: unknown) {
-      if (!disposed.value && currentRequestId === requestId) reportRmaFailure(error, t)
+      if (!disposed.value && currentRequestId === requestId.value) reportRmaFailure(error, t)
     } finally {
-      if (!disposed.value && currentRequestId === requestId) state.detailLoading.value = false
+      if (!disposed.value && currentRequestId === requestId.value) state.detailLoading.value = false
     }
   }
+  return { requestId, loadRmaDetail }
+}
+
+function useRmaDetailActions(state: RmaState, disposed: DisposedRef, t: Translate) {
+  const loader = useRmaDetailLoader(state, disposed, t)
   const handleView = async (row: RmaOrder) => {
     if (!isValidId(row.id)) return ElMessage.warning(t('rma.invalidRmaId'))
-    const currentRequestId = ++requestId
+    const requestId = ++loader.requestId.value
     state.detailVisible.value = false
     state.detailData.value = null
     state.detailLoading.value = true
-    await loadRmaDetail(row.id, currentRequestId)
+    await loader.loadRmaDetail(row.id, requestId)
   }
   return { handleView }
 }
@@ -215,16 +229,7 @@ async function executeRmaAction(id: number, action: (id: number) => Promise<unkn
   await getList()
 }
 
-async function runRmaAction(
-  row: RmaOrder,
-  confirmKey: string,
-  successKey: string,
-  action: (id: number) => Promise<unknown>,
-  state: RmaState,
-  disposed: DisposedRef,
-  getList: () => Promise<void>,
-  t: Translate
-) {
+async function runRmaAction(row: RmaOrder, confirmKey: string, successKey: string, action: (id: number) => Promise<unknown>, state: RmaState, disposed: DisposedRef, getList: () => Promise<void>, t: Translate) {
   if (!isValidId(row.id)) return ElMessage.warning(t('rma.invalidRmaId'))
   if (state.actionLoading.value) return
   state.actionLoading.value = true
@@ -264,13 +269,16 @@ async function saveInspection(rmaId: number, form: Omit<RmaInspection, 'rmaId'>,
   await getList()
 }
 
-function useRmaInspectionActions(state: RmaState, disposed: DisposedRef, getList: () => Promise<void>, t: Translate) {
-  const handleRecordInspection = (row: RmaOrder) => {
+function useRmaInspectionDialogAction(state: RmaState, t: Translate) {
+  return (row: RmaOrder) => {
     if (!isValidId(row.id)) return ElMessage.warning(t('rma.invalidRmaId'))
     state.currentRmaId.value = row.id
     state.inspectionVisible.value = true
   }
-  const submitInspection = async (form: Omit<RmaInspection, 'rmaId'>) => {
+}
+
+function useRmaInspectionSubmitAction(state: RmaState, disposed: DisposedRef, getList: () => Promise<void>, t: Translate) {
+  return async (form: Omit<RmaInspection, 'rmaId'>) => {
     const rmaId = state.currentRmaId.value
     if (!isValidId(rmaId) || state.dialogLoading.value) return
     const validationError = getInspectionValidationError(form)
@@ -284,7 +292,13 @@ function useRmaInspectionActions(state: RmaState, disposed: DisposedRef, getList
       if (!disposed.value) state.dialogLoading.value = false
     }
   }
-  return { handleRecordInspection, submitInspection }
+}
+
+function useRmaInspectionActions(state: RmaState, disposed: DisposedRef, getList: () => Promise<void>, t: Translate) {
+  return {
+    handleRecordInspection: useRmaInspectionDialogAction(state, t),
+    submitInspection: useRmaInspectionSubmitAction(state, disposed, getList, t)
+  }
 }
 
 function getDispositionValidationError(form: Omit<RmaDisposition, 'rmaId'>) {
