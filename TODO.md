@@ -615,7 +615,7 @@
 - 已完成（client/auth）：找回密码页的密码不一致校验、重置成功/失败提示和确认按钮改为中英文 i18n；移除硬编码中文及英文 OK 文案。
 - 已修复（client/auth）：登录页尚未接入处理器的微信/Apple 图标不再伪装成可点击按钮，改为带中英文不可用说明的静态标识；注册入口增加 link 语义和可访问名称。
 - 已修复（client/profile）：补充实际使用的 `useRef` React hook import，并移除未使用的 `TouchableOpacity` import，避免 profile 页面因未定义 hook 引用而编译失败。
-- 遗留（HIGH，client）：其他 TSX 文件的 a11y 标注仍稀疏；尚无溢出/横竖屏视口测试。
+- 遗留（HIGH，client）：源码静态扫描已覆盖当前检索到的 47 个 TSX 文件中的 TouchableOpacity、10 个 TextInput、Switch 和 ErrorBoundary Pressable，均发现可访问名称/角色标注；尚需继续检查自定义交互组件，并补充 axe、溢出及横竖屏视口测试。静态扫描不是自动化测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
   - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度。
