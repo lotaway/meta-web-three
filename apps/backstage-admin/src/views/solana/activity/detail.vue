@@ -119,7 +119,7 @@ async function fetchDetail() {
     activity.value = res.data
   } catch (error: unknown) {
     console.error('Failed to fetch activity detail:', error)
-    ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
     loading.value = false
   }
@@ -147,7 +147,7 @@ async function handleParticipateSubmit() {
     await fetchDetail()
   } catch (error: unknown) {
     console.error('Failed to participate in activity:', error)
-    ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
     submitting.value = false
   }
@@ -169,7 +169,7 @@ async function handleClaimSubmit() {
     await fetchDetail()
   } catch (error: unknown) {
     console.error('Failed to claim activity reward:', error)
-    ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
   } finally {
     submitting.value = false
   }
