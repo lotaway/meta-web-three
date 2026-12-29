@@ -1,3 +1,5 @@
+import i18n from '@/i18n'
+
 export class ApiError extends Error {
   public readonly code: string
   public readonly status: number
@@ -25,7 +27,7 @@ export class ApiError extends Error {
       : undefined
     const message = typeof body?.message === 'string' && body.message.trim()
       ? body.message
-      : response.statusText || '请求失败'
+      : response.statusText || i18n.t('common.request_failed', { defaultValue: 'Request failed' })
     const code = typeof body?.code === 'string' || typeof body?.code === 'number'
       ? String(body.code)
       : String(response.status)
@@ -85,7 +87,7 @@ export function isApiError(error: unknown): error is ApiError {
 
 export function assertSuccess(
   envelope: { code?: string; message?: string } | null | undefined,
-  fallbackMessage = '请求失败'
+  fallbackMessage = i18n.t('common.request_failed', { defaultValue: 'Request failed' })
 ): void {
   if (!envelope?.code) {
     throw new ApiError(fallbackMessage, ErrorCodes.RESPONSE_CONTRACT_ERROR)
@@ -104,5 +106,5 @@ export function getErrorMessage(error: unknown): string {
   if (typeof error === 'string') {
     return error
   }
-  return '未知错误'
+  return i18n.t('common.unknown_error', { defaultValue: 'Unknown error' })
 }
