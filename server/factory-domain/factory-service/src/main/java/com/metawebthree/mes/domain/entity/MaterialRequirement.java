@@ -112,6 +112,19 @@ public class MaterialRequirement {
             this.updatedAt = LocalDateTime.now();
         }
         
+        public void recordScrap(Double quantity) {
+            if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
+                throw new IllegalArgumentException("Scrap quantity must be a positive finite number");
+            }
+            double issued = issuedQuantity == null ? 0 : issuedQuantity;
+            double scrap = scrapQuantity == null ? 0 : scrapQuantity;
+            if (scrap + quantity > issued) {
+                throw new IllegalArgumentException("Scrap quantity cannot exceed issued quantity");
+            }
+            scrapQuantity = scrap + quantity;
+            updatedAt = LocalDateTime.now();
+        }
+
         public void cancelIssue(Double quantity) {
             if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
                 throw new IllegalArgumentException("Cancel quantity must be a positive finite number");
@@ -261,6 +274,15 @@ public class MaterialRequirement {
         status = isFullyIssued()
                 ? RequirementStatus.ISSUED.name()
                 : RequirementStatus.PARTIALLY_ISSUED.name();
+        updatedAt = LocalDateTime.now();
+    }
+
+    public void recordScrap(Long itemId, Double quantity) {
+        if (!RequirementStatus.ISSUED.name().equals(status)
+                && !RequirementStatus.PARTIALLY_ISSUED.name().equals(status)) {
+            throw new IllegalStateException("Scrap can only be recorded against issued material requirements");
+        }
+        findItem(itemId).recordScrap(quantity);
         updatedAt = LocalDateTime.now();
     }
 
