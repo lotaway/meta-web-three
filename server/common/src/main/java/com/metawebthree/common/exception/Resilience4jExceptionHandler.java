@@ -4,7 +4,6 @@ import com.metawebthree.common.dto.ApiResponse;
 import com.metawebthree.common.enums.ResponseStatus;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,7 +16,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @ConditionalOnClass(name = "io.github.resilience4j.ratelimiter.RequestNotPermitted")
 @ConditionalOnProperty(prefix = "meta.common.features.resilience4j-exception-handler", name = "enabled", havingValue = "true")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnMissingBean(Resilience4jExceptionHandler.class)
 public class Resilience4jExceptionHandler {
 
     @ExceptionHandler(RequestNotPermitted.class)
