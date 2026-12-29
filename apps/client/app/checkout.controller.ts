@@ -293,7 +293,9 @@ async function handlePaymentWithOrder(
 
 async function markPurchased(productIds: number[], userId: number): Promise<void> {
   if (productIds.length === 0) return
-  await recommendationHooks.markPurchasedByProducts(userId, productIds).catch(() => undefined)
+  await recommendationHooks.markPurchasedByProducts(userId, productIds).catch(error => {
+    console.error('Failed to record purchased recommendations:', error)
+  })
 }
 
 function handlePayResult(result: PayResult, orderId: number, productIds: number[], userId: number, t: Translate): void {
