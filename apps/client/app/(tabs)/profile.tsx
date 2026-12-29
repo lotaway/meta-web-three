@@ -126,6 +126,7 @@ async function loadProfileData(
     if (!setters.isCurrent()) return
     console.error('Failed to load user profile:', error)
     setters.setCurrentUser(buildGuestUser(t))
+    Alert.alert(t('common.error'), t('profile.load_failed'))
   } finally {
     if (setters.isCurrent()) setters.setIsLoading(false)
   }
