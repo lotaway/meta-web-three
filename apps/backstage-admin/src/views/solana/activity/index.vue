@@ -32,6 +32,22 @@ const formData = ref<CreateActivityRequest>({
   paymentMint: 'So11111111111111111111111111111111111111112',
 })
 
+const startTimeValue = computed({
+  get: () => String(formData.value.startTime),
+  set: (value: string) => {
+    const timestamp = Number(value)
+    if (Number.isFinite(timestamp)) formData.value.startTime = timestamp
+  }
+})
+
+const endTimeValue = computed({
+  get: () => String(formData.value.endTime),
+  set: (value: string) => {
+    const timestamp = Number(value)
+    if (Number.isFinite(timestamp)) formData.value.endTime = timestamp
+  }
+})
+
 const participateForm = ref({ activityAddress: '', participant: '' })
 const participateDialogVisible = ref(false)
 const claimForm = ref({ activityAddress: '', winner: '', rank: 1 })
@@ -42,8 +58,9 @@ async function fetchActivities() {
   try {
     const res = await getActivitiesAPI()
     activities.value = res.data || []
-  } catch (e) {
-    console.error('fetch activities failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to load Solana activities', error)
+    ElMessage.error(t('solana.activity.loadFailed'))
   } finally {
     listLoading.value = false
   }
@@ -56,18 +73,22 @@ function goToDetail(activity: Activity) {
 }
 
 async function handleCreate() {
-  if (!formData.value.authority) {
-    ElMessage.warning(t('common.fillRequiredFields'))
+  if (!formData.value.authority.trim() || !Number.isSafeInteger(formData.value.startTime) || !Number.isSafeInteger(formData.value.endTime) || formData.value.endTime <= formData.value.startTime || !Number.isFinite(formData.value.entryFee) || formData.value.entryFee <= 0) {
+    ElMessage.warning(t('solana.activity.invalidActivity'))
     return
   }
   dialogLoading.value = true
   try {
-    const res = await createActivityAPI(formData.value)
+    const res = await createActivityAPI({
+      ...formData.value,
+      authority: formData.value.authority.trim()
+    })
     activities.value.unshift(res.data)
     createDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('create activity failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to create Solana activity', error)
+    ElMessage.error(t('solana.activity.createFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -79,14 +100,18 @@ function showParticipate(activity: Activity) {
 }
 
 async function handleParticipate() {
-  if (!participateForm.value.participant) return
+  if (!participateForm.value.participant.trim()) {
+    ElMessage.warning(t('solana.activity.participantRequired'))
+    return
+  }
   dialogLoading.value = true
   try {
-    await participateActivityAPI(participateForm.value.activityAddress, participateForm.value.participant)
+    await participateActivityAPI(participateForm.value.activityAddress, participateForm.value.participant.trim())
     participateDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('participate failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to participate in Solana activity', error)
+    ElMessage.error(t('solana.activity.participateFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -98,14 +123,18 @@ function showClaim(activity: Activity) {
 }
 
 async function handleClaim() {
-  if (!claimForm.value.winner) return
+  if (!claimForm.value.winner.trim() || ![1, 2, 3].includes(claimForm.value.rank)) {
+    ElMessage.warning(t('solana.activity.claimRequired'))
+    return
+  }
   dialogLoading.value = true
   try {
-    await claimRewardAPI(claimForm.value.activityAddress, claimForm.value.winner, claimForm.value.rank)
+    await claimRewardAPI(claimForm.value.activityAddress, claimForm.value.winner.trim(), claimForm.value.rank)
     claimDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('claim failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to claim Solana activity reward', error)
+    ElMessage.error(t('solana.activity.claimFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -126,7 +155,7 @@ async function handleClaim() {
 
     <el-card shadow="never">
       <el-table :data="activities" v-loading="listLoading" stripe style="width: 100%">
-        <el-table-column label="Activity Address" min-width="180" show-overflow-tooltip>
+        <el-table-column  :label="t('solana.activity.activityAddress')" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
             <el-link type="primary" :underline="false" @click="goToDetail(row as Activity)">
               {{ row.activityAddress }}
@@ -134,7 +163,7 @@ async function handleClaim() {
             </el-link>
           </template>
         </el-table-column>
-        <el-table-column prop="authority" label="Authority" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="authority"  :label="t('solana.activity.authority')" min-width="160" show-overflow-tooltip />
         <el-table-column :label="t('solana.activity.entryFee')" width="100">
           <template #default="{ row }">{{ row.entryFee }}</template>
         </el-table-column>
@@ -168,11 +197,11 @@ async function handleClaim() {
         <el-form-item :label="t('solana.activity.entryFee')" required>
           <el-input-number v-model="formData.entryFee" :min="1" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Start Time">
-          <el-input-number v-model="formData.startTime" :min="Math.floor(Date.now() / 1000)" style="width: 100%" />
+        <el-form-item  :label="t('solana.activity.startTime')">
+          <el-date-picker v-model="startTimeValue" type="datetime" value-format="X" :placeholder="t('solana.activity.selectDateTime')" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="End Time">
-          <el-input-number v-model="formData.endTime" :min="formData.startTime + 1" style="width: 100%" />
+        <el-form-item  :label="t('solana.activity.endTime')">
+          <el-date-picker v-model="endTimeValue" type="datetime" value-format="X" :disabled-date="date => date.getTime() <= formData.startTime * 1000" :placeholder="t('solana.activity.selectDateTime')" style="width: 100%" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -198,11 +227,11 @@ async function handleClaim() {
         <el-form-item :label="t('solana.activity.winner')" required>
           <el-input v-model="claimForm.winner" />
         </el-form-item>
-        <el-form-item label="Rank" required>
+        <el-form-item  :label="t('solana.activity.rank')" required>
           <el-radio-group v-model="claimForm.rank">
-            <el-radio :value="1">1st</el-radio>
-            <el-radio :value="2">2nd</el-radio>
-            <el-radio :value="3">3rd</el-radio>
+            <el-radio :value="1">{{ t('solana.activity.first') }}</el-radio>
+            <el-radio :value="2">{{ t('solana.activity.second') }}</el-radio>
+            <el-radio :value="3">{{ t('solana.activity.third') }}</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
@@ -217,6 +246,8 @@ async function handleClaim() {
 <style scoped>
 .page-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
