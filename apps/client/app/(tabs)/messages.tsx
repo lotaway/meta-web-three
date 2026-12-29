@@ -18,9 +18,9 @@ function getStatusLabel(status: string, t: Translate) {
 }
 
 function getChannelLabel(item: Conversation, t: Translate) {
-  if (item.channel === 'PRODUCT') return t('cs.from_product') || '商品咨询'
-  if (item.channel === 'ORDER') return t('cs.from_order') || '订单咨询'
-  return t('cs.from_shop') || '店铺咨询'
+  if (item.channel === 'PRODUCT') return t('cs.from_product')
+  if (item.channel === 'ORDER') return t('cs.from_order')
+  return t('cs.from_shop')
 }
 
 interface ConversationItemProps {
