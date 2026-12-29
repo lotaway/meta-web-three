@@ -480,10 +480,11 @@ psql -v ON_ERROR_STOP=1 -f server/factory-domain/factory-service/src/main/resour
 | 拆单规则 | `POST/GET /api/mes/work-order-splits/rules` |
 | 拆单与子单查询 | `POST /api/mes/work-orders/{id}/split`、`POST /api/mes/work-order-splits/{parentId}`、`GET /api/mes/work-orders/parent/{parentId}` |
 | 子单合并 | `POST /api/mes/work-orders/{id}/merge` |
+| 物料需求查询与状态 | `GET /api/mes/material-requirements/{id}`、`GET /api/mes/material-requirements/work-order/{workOrderNo}`、`POST /api/mes/material-requirements/{id}/confirm`、`POST /api/mes/material-requirements/{id}/cancel`、`POST /api/mes/material-requirements/{id}/items/{itemId}/issue`、`POST /api/mes/material-requirements/{id}/items/{itemId}/cancel-issue` |
 
 拆单支持 `BY_QUANTITY`、`MANUAL` 和 `BY_PROCESS`，仅允许已保存的草稿工单。数量拆分按规则中的 splitQuantity 生成子单，手动拆分要求各子单为正整数且总量等于父单数量；工序拆分按生效的 ACTIVE 工艺路线为每个工序生成子单，并保存工序与路线版本快照。拆分在事务中执行父单行锁、规则条件校验、子单持久化及父单取消，父单转为 `CANCELLED` 防止重复拆分。
 
-合并要求所有子单均为 `COMPLETED`；数量/手动拆分按子单 completedQuantity 求和，工序拆分按各工序完成量最小值聚合，并校验工序唯一性及路线版本快照。重复合并由父单状态和行锁保护。`BY_BOM` 尚未实现，需先明确 BOM 版本/生效时间、单位换算、损耗率和物料需求持久化契约。
+合并要求所有子单均为 `COMPLETED`；数量/手动拆分按子单 completedQuantity 求和，工序拆分按各工序完成量最小值聚合，并校验工序唯一性及路线版本快照。重复合并由父单状态和行锁保护。`BY_BOM` 仍未开放；第一阶段契约已确定为 SUBASSEMBLY 生成子工单、MATERIAL/COMPONENT 生成物料需求，BOM 单位直接作为领料单位且不做隐式换算。物料需求已有独立持久化表、BOM 版本快照和确认/取消/领料/退料接口；待完成 BOM 层级展开、规则 BOM ID 配置及拆单事务幂等后再开放 BY_BOM。
 
 设备转换首先校验类型有效性；已绑定通用状态机时以该状态机为规则来源，未绑定时使用设备类型专属状态配置和转换规则，两者不叠加。未实现执行器的条件表达式、事件动作及自动/超时转换不能被手动入口绕过。本次未新增前端页面，也未完成目标环境部署和网关端到端验收。
 
