@@ -191,6 +191,7 @@
 - 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已清理（admin/inventory-alert）：确认根目录 `views/inventory-alert/index.vue` 无路由或调用方，实际路由使用 `views/inventory/inventory-alert/index.vue`；删除未使用的重复页面，保留现有页面与其既有 i18n 配置。
 - 已更新（MES work-order split docs）：修正 server README 中过期的拆分能力说明，记录 BY_QUANTITY/MANUAL/BY_PROCESS、父子单合并规则及 BY_BOM 未实现边界，并补齐实际拆分/查询/合并 API 路径。
+- 已清理（admin dead views）：删除未被任何路由或模块引用的 `data-analysis/realtime-dashboard.vue` 和 `cash/exchange/index.vue`；实时仪表盘数据已由首页使用，汇率 API 仍保留给实际调用方。
 - 已修复（client/home）：恢复品牌专区标题栏的“更多”入口；`SectionHeader` 显式声明可选 `onMorePress`，并通过中英文 i18n 提供可访问标签和按钮文案，避免调用方传入未声明属性且入口无实际渲染。
 - 已修复（client/home/a11y）：广告图片在可点击广告入口中设为装饰元素，避免屏幕阅读器重复朗读父级按钮名称；无链接广告仍保留图片替代文本。
 - 已修复（client/favorites/a11y）：收藏商品图片设为装饰元素，由父级商品按钮统一提供商品名称，避免读屏重复朗读。
