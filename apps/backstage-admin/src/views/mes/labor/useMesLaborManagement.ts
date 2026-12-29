@@ -153,7 +153,7 @@ async function loadAssignments() {
 
 function getRequiredId(id?: number): number | null {
   if (!Number.isSafeInteger(id) || !id || id <= 0) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return null
   }
   return id
