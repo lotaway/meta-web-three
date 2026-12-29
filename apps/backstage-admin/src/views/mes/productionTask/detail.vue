@@ -160,10 +160,15 @@ const goBack = () => {
   router.back()
 }
 
-const loadTask = async () => {
+const getProductionTaskId = () => {
   const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
   const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
-  if (!Number.isSafeInteger(id) || id <= 0) {
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+const loadTask = async () => {
+  const id = getProductionTaskId()
+  if (!id) {
     ElMessage.error(t('mes.productionTask.loadFailed'))
     goBack()
     return
