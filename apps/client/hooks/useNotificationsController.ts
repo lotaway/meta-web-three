@@ -138,6 +138,12 @@ function useUnreadCountLoader(userId: UserId, state: NotificationState, t: Trans
   }, [state.unreadRequestId, state.setUnreadCount, state.currentUserId, t, userId])
 }
 
+function resetNotificationState(state: NotificationState) {
+  state.setNotifications([])
+  state.setUnreadCount(0)
+  state.setLoading(false)
+}
+
 function createNotificationFocusEffect(
   authLoading: boolean,
   userId: UserId,
@@ -147,9 +153,7 @@ function createNotificationFocusEffect(
 ) {
   if (authLoading) return
   if (!userId) {
-    state.setNotifications([])
-    state.setUnreadCount(0)
-    state.setLoading(false)
+    resetNotificationState(state)
     return
   }
   loadNotifications()
