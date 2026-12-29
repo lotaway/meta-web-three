@@ -37,6 +37,7 @@ class ScannerModuleView: ExpoView, AVCaptureMetadataOutputObjectsDelegate {
 
   private func handleCameraPermission(_ granted: Bool) {
     DispatchQueue.main.async {
+      guard self.isScanning else { return }
       guard granted else {
         self.reportCameraError("Camera permission not granted")
         return
