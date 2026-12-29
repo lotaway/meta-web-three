@@ -8,12 +8,12 @@ import { IconSymbol } from '@/components/ui/IconSymbol'
 type Translate = ReturnType<typeof useTranslation>['t']
 type AppColors = typeof Colors.light
 
-const REFUND_STATUS_MAP: Record<number, { text: string; color: string }> = {
-  0: { text: '待处理', color: '#FF6B35' },
-  1: { text: '商家已同意', color: '#5fcda2' },
-  2: { text: '商家已拒绝', color: '#FF3B30' },
-  3: { text: '退款成功', color: '#4A90E2' },
-  4: { text: '已取消', color: '#8E8E93' },
+const REFUND_STATUS_MAP: Record<number, { textKey: string; color: string }> = {
+  0: { textKey: 'refund.status_pending', color: '#FF6B35' },
+  1: { textKey: 'refund.status_approved', color: '#5fcda2' },
+  2: { textKey: 'refund.status_rejected', color: '#FF3B30' },
+  3: { textKey: 'refund.status_success', color: '#4A90E2' },
+  4: { textKey: 'refund.status_cancelled', color: '#8E8E93' },
 }
 
 export interface RefundHistoryItem {
@@ -29,12 +29,13 @@ interface RefundHistoryListProps {
   refundHistory: RefundHistoryItem[]
 }
 
-function getRefundStatus(status: number, colors: AppColors) {
-  return REFUND_STATUS_MAP[status] || { text: '-', color: colors.textSecondary }
+function getRefundStatus(status: number, colors: AppColors, t: Translate) {
+  const statusInfo = REFUND_STATUS_MAP[status]
+  return statusInfo ? { text: t(statusInfo.textKey), color: statusInfo.color } : { text: '-', color: colors.textSecondary }
 }
 
-function HistoryItem({ item, colors }: { item: RefundHistoryItem; colors: AppColors }) {
-  const statusInfo = getRefundStatus(item.status, colors)
+function HistoryItem({ item, colors, t }: { item: RefundHistoryItem; colors: AppColors; t: Translate }) {
+  const statusInfo = getRefundStatus(item.status, colors, t)
   return (
     <View style={[styles.historyItem, { borderBottomColor: colors.border }]}>
       <View style={styles.historyItemHeader}>
@@ -68,7 +69,7 @@ function HistoryContent({ colors, t, refundHistory }: { colors: AppColors; t: Tr
     <FlatList
       data={refundHistory}
       keyExtractor={(item) => String(item.id)}
-      renderItem={({ item }) => <HistoryItem item={item} colors={colors} />}
+      renderItem={({ item }) => <HistoryItem item={item} colors={colors} t={t} />}
     />
   )
 }
