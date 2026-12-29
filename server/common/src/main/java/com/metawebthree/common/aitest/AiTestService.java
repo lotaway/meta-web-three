@@ -281,5 +281,4 @@ public class AiTestService {
             errorRate = totalCalls > 0 ? (double) errorCount / totalCalls * 100.0 : 0.0;
         }
     }
-
-
+}
