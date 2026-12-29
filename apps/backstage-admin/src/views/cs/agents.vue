@@ -24,7 +24,7 @@
         </el-table-column>
       </el-table>
     </el-card>
-    <el-dialog v-model="showDialog" :title="t('cs.agents.dialogTitle')" width="400px">
+    <el-dialog v-model="showDialog" :title="t('cs.agents.dialogTitle')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="form" label-width="80px">
         <el-form-item :label="t('cs.agents.adminIdLabel')"><el-input v-model.number="form.adminId" type="number" /></el-form-item>
         <el-form-item :label="t('cs.agents.nicknameLabel')"><el-input v-model="form.nickname" /></el-form-item>

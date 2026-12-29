@@ -384,7 +384,7 @@ onMounted(refreshAll)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="assignDialog" :title="t('production.assignOrder')" width="400px">
+    <el-dialog v-model="assignDialog" :title="t('production.assignOrder')" width="min(400px, calc(100vw - 32px))">
       <el-form label-width="130px">
         <el-form-item :label="t('production.stationCode')"><el-input v-model="assignStationCode" /></el-form-item>
         <el-form-item :label="t('production.orderCode')"><el-input v-model="assignOrderCode" /></el-form-item>

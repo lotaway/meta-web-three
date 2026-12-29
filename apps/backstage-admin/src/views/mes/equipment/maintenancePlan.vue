@@ -125,7 +125,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="executeDialogVisible" :title="t('mes.equipment.maintenancePlan.executeTitle')" width="400px">
+    <el-dialog v-model="executeDialogVisible" :title="t('mes.equipment.maintenancePlan.executeTitle')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="executeForm" label-width="100px">
         <el-form-item :label="t('mes.equipment.maintenancePlan.result')">
           <el-input v-model="executeForm.result" type="textarea" :rows="3" :placeholder="t('mes.equipment.maintenancePlan.resultPlaceholder')" />

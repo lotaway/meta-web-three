@@ -400,7 +400,7 @@ onMounted(refreshAll)
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="keyDialog"  :title="t('developerPortal.createApiKey')" width="400px">
+    <el-dialog v-model="keyDialog"  :title="t('developerPortal.createApiKey')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="keyForm" label-width="110px">
         <el-form-item  :label="t('developerPortal.keyName')"><el-input v-model="keyForm.keyName" /></el-form-item>
         <el-form-item  :label="t('developerPortal.scopes')"><el-input v-model="keyForm.scopes"  :placeholder="t('developerPortal.scopesPlaceholder')" /></el-form-item>

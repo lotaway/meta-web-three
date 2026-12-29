@@ -108,7 +108,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="assignVisible" :title="t('crm.ticket.assign')" width="400px">
+    <el-dialog v-model="assignVisible" :title="t('crm.ticket.assign')" width="min(400px, calc(100vw - 32px))">
       <el-form>
         <el-form-item :label="t('crm.ticket.assignedTo')">
           <el-input v-model="assignTo" />
@@ -120,7 +120,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="resolveVisible" :title="t('crm.ticket.resolve')" width="400px">
+    <el-dialog v-model="resolveVisible" :title="t('crm.ticket.resolve')" width="min(400px, calc(100vw - 32px))">
       <el-form>
         <el-form-item :label="t('crm.ticket.resolution')">
           <el-input v-model="resolutionText" type="textarea" />

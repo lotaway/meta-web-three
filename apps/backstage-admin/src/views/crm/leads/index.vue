@@ -132,7 +132,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="disqualifyVisible" :title="t('crm.lead.disqualify')" width="400px">
+    <el-dialog v-model="disqualifyVisible" :title="t('crm.lead.disqualify')" width="min(400px, calc(100vw - 32px))">
       <el-form>
         <el-form-item :label="t('crm.lead.disqualifyReason')">
           <el-input v-model="disqualifyReason" type="textarea" />

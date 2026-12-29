@@ -102,7 +102,7 @@
       <el-pagination v-model:current-page="queryParams.pageNum" v-model:page-size="queryParams.pageSize" :page-sizes="[10, 20, 50, 100]" :total="total" layout="total, sizes, prev, pager, next, jumper" @current-change="handlePageChange" @size-change="handlePageSizeChange" />
     </el-card>
 
-    <el-dialog v-model="resolveDialogVisible"  :title="t('inventoryAlertPage.resolveTitle')" width="400px">
+    <el-dialog v-model="resolveDialogVisible"  :title="t('inventoryAlertPage.resolveTitle')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="resolveForm" label-width="100px">
         <el-form-item  :label="t('inventoryAlertPage.alertId')">
           <el-input :value="resolveForm.alertId" disabled />
