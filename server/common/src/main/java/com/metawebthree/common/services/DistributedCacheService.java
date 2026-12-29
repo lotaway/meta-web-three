@@ -103,7 +103,7 @@ public class DistributedCacheService {
     private void cacheReadValue(Cache localCache, String key, String redisKey, Object value) {
         if (localCache == null || value == null) return;
         Long ttl = redisTemplate.getExpire(redisKey, TimeUnit.MILLISECONDS);
-        if (ttl == null || ttl == -2 || ttl >= 0 && ttl <= TimeUnit.MINUTES.toMillis(5)) return;
+        if (ttl == null || ttl != -1) return;
         localCache.put(key, value);
     }
 
