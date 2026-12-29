@@ -73,7 +73,7 @@ async function handleCreate() {
     upsertToken(res.data)
     createDialogVisible.value = false
     resetForm()
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
     console.error('Create Solana token failed:', error)
     ElMessage.error(t('solana.token.createFailed'))
@@ -146,7 +146,7 @@ async function handleMint() {
   try {
     await mintSolanaTokenAPI(mintForm.value.mintAddress, mintForm.value.recipient, mintForm.value.amount)
     mintDialogVisible.value = false
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
     await refreshToken(mintForm.value.mintAddress)
   } catch (error: unknown) {
     console.error('Mint Solana token failed:', error)
