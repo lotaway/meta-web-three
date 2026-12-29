@@ -41,22 +41,35 @@ function applyBrandsPage(newBrands: BrandWithId[], isRefresh: boolean, state: Br
   state.pageNumRef.current += 1
 }
 
-async function loadBrandsData(
-  isRefresh: boolean,
-  state: BrandListState,
-  t: Translate,
+interface BrandLoadContext {
+  isRefresh: boolean
+  state: BrandListState
+  t: Translate
   isCurrent: () => boolean
-) {
-  if (state.loadingRef.current || state.loadingMoreRef.current) return
-  if (!isRefresh && !state.hasMoreRef.current) return
+}
+
+function beginBrandLoad(isRefresh: boolean, state: BrandListState) {
   if (isRefresh) {
     state.loadingRef.current = true
     state.setLoading(true)
     state.pageNumRef.current = 1
-  } else {
-    state.loadingMoreRef.current = true
-    state.setLoadingMore(true)
+    return
   }
+  state.loadingMoreRef.current = true
+  state.setLoadingMore(true)
+}
+
+function finishBrandLoad(state: BrandListState, isCurrent: () => boolean) {
+  if (!isCurrent()) return
+  state.loadingRef.current = false
+  state.loadingMoreRef.current = false
+  state.setLoading(false)
+  state.setLoadingMore(false)
+}
+
+async function loadBrandsData({ isRefresh, state, t, isCurrent }: BrandLoadContext) {
+  if (state.loadingRef.current || state.loadingMoreRef.current || (!isRefresh && !state.hasMoreRef.current)) return
+  beginBrandLoad(isRefresh, state)
   try {
     const newBrands = await fetchBrandsData(state.pageNumRef.current)
     if (isCurrent()) applyBrandsPage(newBrands, isRefresh, state)
@@ -65,12 +78,7 @@ async function loadBrandsData(
     console.error('Failed to load brands:', error)
     Alert.alert(t('common.error'), t('brand.load_failed'))
   } finally {
-    if (isCurrent()) {
-      state.loadingRef.current = false
-      state.loadingMoreRef.current = false
-      state.setLoading(false)
-      state.setLoadingMore(false)
-    }
+    finishBrandLoad(state, isCurrent)
   }
 }
 
@@ -98,36 +106,36 @@ function createBrandListActions(router: AppRouter) {
 
 type BrandListActions = ReturnType<typeof createBrandListActions>;
 
-function useBrandListController() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
-  const state = useBrandListState();
-  const loadBrands = useCallback(async (isRefresh = false) => {
-    if (state.loadingRef.current || state.loadingMoreRef.current) return
-    if (!isRefresh && !state.hasMoreRef.current) return
+function useBrandLoadAction(state: BrandListState, t: Translate) {
+  return useCallback(async (isRefresh = false) => {
+    if (state.loadingRef.current || state.loadingMoreRef.current || (!isRefresh && !state.hasMoreRef.current)) return
     const requestId = ++state.requestIdRef.current
-    await loadBrandsData(
-      isRefresh,
-      state,
-      t,
-      () => requestId === state.requestIdRef.current
-    )
-  }, [state.setBrands, state.setHasMore, state.setLoading, state.setLoadingMore, state.pageNumRef, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.hasMoreRef, state.setLoading, state.setLoadingMore, t])
-  useFocusEffect(
-    useCallback(() => {
-      void loadBrands(true)
-      return () => {
-        state.requestIdRef.current += 1
-        state.loadingRef.current = false
-        state.loadingMoreRef.current = false
-        state.setLoading(false)
-        state.setLoadingMore(false)
-      }
-    }, [loadBrands, state.requestIdRef])
-  );
-  return { t, colors, ...state, loadBrands, ...createBrandListActions(router) };
+    await loadBrandsData({ isRefresh, state, t, isCurrent: () => requestId === state.requestIdRef.current })
+  }, [state, t])
+}
+
+function useBrandFocusRefresh(loadBrands: (isRefresh?: boolean) => Promise<void>, state: BrandListState) {
+  useFocusEffect(useCallback(() => {
+    void loadBrands(true)
+    return () => {
+      state.requestIdRef.current += 1
+      state.loadingRef.current = false
+      state.loadingMoreRef.current = false
+      state.setLoading(false)
+      state.setLoadingMore(false)
+    }
+  }, [loadBrands, state]))
+}
+
+function useBrandListController() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const colorScheme = useColorScheme() ?? 'light'
+  const colors = Colors[colorScheme]
+  const state = useBrandListState()
+  const loadBrands = useBrandLoadAction(state, t)
+  useBrandFocusRefresh(loadBrands, state)
+  return { t, colors, ...state, loadBrands, ...createBrandListActions(router) }
 }
 
 interface BrandListViewProps extends BrandListState, BrandListActions {
