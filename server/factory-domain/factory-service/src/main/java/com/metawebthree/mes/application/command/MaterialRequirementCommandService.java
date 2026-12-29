@@ -34,13 +34,13 @@ public class MaterialRequirementCommandService {
         return repository.save(requirement);
     }
 
-    public MaterialRequirement cancelIssueItem(Long id, Long itemId, Double quantity) {
+    public MaterialRequirement cancelIssueItem(Long id, Long itemId, BigDecimal quantity) {
         MaterialRequirement requirement = findForUpdate(id);
         requirement.cancelIssueItem(itemId, quantity);
         return repository.save(requirement);
     }
 
-    public MaterialRequirement recordScrap(Long id, Long itemId, Double quantity) {
+    public MaterialRequirement recordScrap(Long id, Long itemId, BigDecimal quantity) {
         MaterialRequirement requirement = findForUpdate(id);
         requirement.recordScrap(itemId, quantity);
         return repository.save(requirement);
