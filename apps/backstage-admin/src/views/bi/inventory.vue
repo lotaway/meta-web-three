@@ -6,10 +6,9 @@
 
     <div v-loading="loading" class="stat-cards-wrapper">
     <el-row :gutter="20" class="stat-cards">
-      <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ totalProducts }}</div><div class="stat-label">{{ t('bi.totalProducts') }}</div></div></el-card></el-col>
-      <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ totalQty }}</div><div class="stat-label">{{ t('bi.totalQuantity') }}</div></div></el-card></el-col>
-      <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ formatMoney(inventoryValue) }}</div><div class="stat-label">{{ t('bi.inventoryValue') }}</div></div></el-card></el-col>
-      <el-col :xs="24" :sm="12" :md="6"><el-card shadow="hover"><div class="stat-card"><div class="stat-value warning">{{ alertCount }}</div><div class="stat-label">{{ t('bi.safetyStockAlert') }}</div></div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ totalProducts }}</div><div class="stat-label">{{ t('bi.totalProducts') }}</div></div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-card"><div class="stat-value">{{ totalQty }}</div><div class="stat-label">{{ t('bi.totalQuantity') }}</div></div></el-card></el-col>
+      <el-col :xs="24" :sm="12" :md="8"><el-card shadow="hover"><div class="stat-card"><div class="stat-value warning">{{ alertCount }}</div><div class="stat-label">{{ t('bi.safetyStockAlert') }}</div></div></el-card></el-col>
     </el-row>
     </div>
 
@@ -40,26 +39,27 @@ import { t } from '@/locales'
 import { ElMessage } from 'element-plus'
 import { getErrorMessage } from '@/utils/errorBoundary'
 import { getSafetyStockAlerts, getInventoryTurnover, getAbcAnalysis } from '@/apis/bi'
-import type { SafetyStockAlert, InventoryTurnover } from '@/apis/bi'
+import type { SafetyStockAlert, InventoryTurnover, OlapRow } from '@/apis/bi'
 
 const loading = ref(false)
 const alerts = ref<SafetyStockAlert[]>([])
 const turnoverRows = ref<InventoryTurnover[]>([])
-const abcValue = ref(0)
-
-const totalProducts = computed(() => alerts.value.length)
-const totalQty = computed(() => alerts.value.reduce((s, r) => s + r.quantity, 0))
-const inventoryValue = computed(() => abcValue.value)
+const totalProducts = ref(0)
+const totalQty = ref(0)
 const alertCount = computed(() => alerts.value.filter(r => r.quantity < r.minStock).length)
-
-const formatMoney = (v: number) => new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2 }).format(v || 0)
 
 async function loadAbc() {
   try {
-    const res = await getAbcAnalysis() as { rows?: Array<{ inventoryValue?: number }> }
-    const rows = res?.rows || []
-    abcValue.value = rows.reduce((s, r) => s + (r.inventoryValue || 0), 0)
-  } catch (error: unknown) { abcValue.value = 0; ElMessage.error(getErrorMessage(error, t('message.operationFailed'))) }
+    const response = await getAbcAnalysis()
+    const rows = response.data.rows || []
+    totalProducts.value = rows.length
+    totalQty.value = rows.reduce((total, row: OlapRow) => total + (typeof row.quantity_sum === 'number' ? row.quantity_sum : 0), 0)
+  } catch (error: unknown) {
+    totalProducts.value = 0
+    totalQty.value = 0
+    console.error('Failed to load inventory summary:', error)
+    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+  }
 }
 
 async function loadAlerts() {
