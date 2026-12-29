@@ -68,8 +68,9 @@ const saveConfig = async () => {
     ElMessage.success(t('aiShopping.configSaved'))
     configForm.value = { configKey: '', configValue: '', description: '' }
     loadConfigs()
-  } catch (e) {
-    console.error('[saveConfig]', e)
+  } catch (error: unknown) {
+    console.error('Failed to save AI shopping configuration:', error)
+    ElMessage.error(t('aiShopping.saveConfigFailed'))
   }
 }
 
@@ -79,9 +80,10 @@ const removeConfig = async (row: AiShoppingConfig) => {
     await deleteAiShoppingConfigAPI(row.configKey)
     ElMessage.success(t('aiShopping.configDeleted'))
     loadConfigs()
-  } catch (e) {
-    if ((e as { message?: string }).message) return
-    console.error('[removeConfig]', e)
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
+    console.error('Failed to delete AI shopping configuration:', error)
+    ElMessage.error(t('aiShopping.deleteConfigFailed'))
   }
 }
 
@@ -108,8 +110,9 @@ const rebuildIndex = async (type: string) => {
     const res = await rebuildAiShoppingIndexAPI(type)
     ElMessage.success(t('aiShopping.indexRebuildStarted', { type: res.data?.type }))
     setTimeout(loadIndexStatus, 3000)
-  } catch (e) {
-    console.error('[rebuildIndex]', e)
+  } catch (error: unknown) {
+    console.error('Failed to rebuild AI shopping index:', error)
+    ElMessage.error(t('aiShopping.rebuildIndexFailed'))
   } finally {
     indexLoading.value = false
   }
@@ -143,8 +146,9 @@ const loadLogs = async () => {
   try {
     const res = await getAiShoppingLogsAPI(50)
     logs.value = (res.data as AiSearchLog[]) || []
-  } catch (e) {
-    console.error('[loadLogs]', e)
+  } catch (error: unknown) {
+    console.error('Failed to load AI shopping logs:', error)
+    ElMessage.error(t('aiShopping.loadLogsFailed'))
   }
 }
 
