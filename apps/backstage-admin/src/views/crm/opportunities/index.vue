@@ -109,7 +109,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="closeWonVisible" :title="t('crm.opportunity.closeWon')" width="400px">
+    <el-dialog v-model="closeWonVisible" :title="t('crm.opportunity.closeWon')" width="min(400px, calc(100vw - 32px))">
       <el-form>
         <el-form-item :label="t('crm.opportunity.actualCloseDate')">
           <el-date-picker v-model="closeWonDate" type="date" style="width:100%" />
@@ -124,7 +124,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="closeLostVisible" :title="t('crm.opportunity.closeLost')" width="400px">
+    <el-dialog v-model="closeLostVisible" :title="t('crm.opportunity.closeLost')" width="min(400px, calc(100vw - 32px))">
       <el-form>
         <el-form-item :label="t('crm.opportunity.closeLostReason')">
           <el-input v-model="closeLostReason" type="textarea" />
