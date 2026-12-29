@@ -18,7 +18,9 @@
     "ok": "确定",
     "no_more_data": "没有更多数据了",
     "back": "返回",
-    "more": "更多"
+    "more": "更多",
+    "request_failed": "请求失败",
+    "unknown_error": "未知错误"
   },
   "auth": {
     "login_title": "登录",
