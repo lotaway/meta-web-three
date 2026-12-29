@@ -42,7 +42,7 @@ async function handleDelist(listing: Listing) {
   try {
     await delistListingAPI(listing.listingAddress, listing.seller)
     listings.value = listings.value.filter(l => l.listingAddress !== listing.listingAddress)
-    ElMessage.success(t('common.operationSuccess'))
+    ElMessage.success(t('message.operationSuccess'))
   } catch (e) {
     console.error('delist failed', e)
   } finally {
