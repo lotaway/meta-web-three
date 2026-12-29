@@ -83,6 +83,13 @@ public class GatewayAuthConfig {
         routeRoles.put("/factory-service/ws/**", List.of("ADMIN", "MANAGER"));
         routeRoles.put("/platform-service/ws/cs/agent-*", List.of("ADMIN", "MANAGER"));
         routeRoles.put("/platform-service/ws/cs/**", List.of("ADMIN", "MANAGER", "USER"));
+        routeRoles.put("/platform-service/cs/agent/**", List.of("ADMIN", "MANAGER"));
+        routeRoles.put("/platform-service/cs/conversation/agent", List.of("ADMIN", "MANAGER"));
+        routeRoles.put("/platform-service/cs/conversation/queuing", List.of("ADMIN", "MANAGER"));
+        routeRoles.put("/platform-service/cs/quick-reply/**", List.of("ADMIN", "MANAGER"));
+        routeRoles.put("/platform-service/cs/work-order/**", List.of("ADMIN", "MANAGER"));
+        routeRoles.put("/platform-service/cs/transfer/**", List.of("ADMIN", "MANAGER"));
+        routeRoles.put("/platform-service/cs/**", List.of("ADMIN", "MANAGER", "USER"));
         routeRoles.put("/blockchain-service/**", List.of("ADMIN", "MANAGER", "USER"));
         // Merchant routes
         routeRoles.put("/mall-catalog-service/merchant/**", List.of("MERCHANT"));
