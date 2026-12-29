@@ -87,8 +87,12 @@ const handleSubmit = async () => {
     submitting.value = true
     try {
       await saveProcessTemplate()
-    } catch (error) {
-      ElMessage.error(t('mes.processTemplate.submitFailed') + (error as Error).message)
+    } catch (error: unknown) {
+      console.error('Failed to save process template:', error)
+      const detail = error instanceof Error ? error.message.trim() : ''
+      ElMessage.error(detail
+        ? `${t('mes.processTemplate.submitFailed')}: ${detail}`
+        : t('mes.processTemplate.submitFailed'))
     } finally {
       submitting.value = false
     }
@@ -107,7 +111,8 @@ const loadData = async () => {
     if (res.data) {
       Object.assign(form, res.data)
     }
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to load process template:', error)
     ElMessage.error(t('mes.processTemplate.loadFailed'))
   }
 }
