@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 const path = require('node:path')
-const { execSync } = require('node:child_process')
+const { execFileSync } = require('node:child_process')
 const dotenv = require('dotenv')
 
 dotenv.config({ path: path.resolve(__dirname, '../.env.development') })
@@ -30,14 +30,20 @@ function copyAbiFiles() {
   fs.readdirSync(contractsPath, { recursive: true }).filter(isContractArtifact).forEach(writeAbiFiles)
 }
 
-function getTypechainCommand() {
-  const typechain = `npx typechain --target ethers-v6 --out-dir ${targetPath}/types ${targetPath}/*.json`
-  return process.platform === 'win32' ? `set NODE_ENV=production && ${typechain}` : `NODE_ENV=production ${typechain}`
+function getAbiJsonFiles() {
+  return fs.readdirSync(targetPath)
+    .filter(file => file.endsWith('.json') && !file.endsWith('.dbg.json'))
+    .map(file => path.join(targetPath, file))
 }
 
 function generateContractTypeFiles() {
+  const abiFiles = getAbiJsonFiles()
+  if (abiFiles.length === 0) throw new Error('No contract ABI JSON files were generated')
   console.log('Generating contract ABI and type files.')
-  execSync(getTypechainCommand(), { shell: true })
+  execFileSync('npx', ['--no-install', 'typechain', '--target', 'ethers-v6', '--out-dir', path.join(targetPath, 'types'), ...abiFiles], {
+    env: { ...process.env, NODE_ENV: 'production' },
+    stdio: 'inherit'
+  })
   console.log('Contract ABI and type generation completed.')
 }
 
