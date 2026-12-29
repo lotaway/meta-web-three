@@ -146,9 +146,8 @@ vite.config.ts.timestamp-*
 .gradle
 
 # iOS SDK frameworks (auto-downloaded by scripts/download-sdks.js)
-turbo-module/wechat-pay/ios/WeChatOpenSDK.xcframework
-turbo-module/alipay/ios/AlipaySDKCore.xcframework
-.ios-sdk-cache/
+modules/wechat-pay-module/ios/WeChatOpenSDK.xcframework
+.sdk-cache/
 
 # Generated files 
 src/generated
