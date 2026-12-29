@@ -41,8 +41,9 @@ public class DistributedCacheService {
             if (cached != null) return (T) cached.get();
         }
         try {
-            Object value = redisTemplate.opsForValue().get(redisKey(cacheName, key));
-            if (value != null && localCache != null) localCache.put(key, value);
+            String redisKey = redisKey(cacheName, key);
+            Object value = redisTemplate.opsForValue().get(redisKey);
+            cacheReadValue(localCache, key, redisKey, value);
             return (T) value;
         } catch (Exception exception) {
             throw cacheFailure("read", cacheName, exception);
@@ -62,8 +63,7 @@ public class DistributedCacheService {
     public void put(String cacheName, String key, Object value, long ttl, TimeUnit timeUnit) {
         try {
             redisTemplate.opsForValue().set(redisKey(cacheName, key), value, ttl, timeUnit);
-            Cache localCache = caffeineCacheManager.getCache(cacheName);
-            if (localCache != null) localCache.put(key, value);
+            evictLocalValue(cacheName, key);
         } catch (Exception exception) {
             throw cacheFailure("write with TTL", cacheName, exception);
         }
@@ -98,6 +98,18 @@ public class DistributedCacheService {
         } catch (Exception exception) {
             throw cacheFailure("check key", cacheName, exception);
         }
+    }
+
+    private void cacheReadValue(Cache localCache, String key, String redisKey, Object value) {
+        if (localCache == null || value == null) return;
+        Long ttl = redisTemplate.getExpire(redisKey, TimeUnit.MILLISECONDS);
+        if (ttl == null || ttl == -2 || ttl >= 0 && ttl <= TimeUnit.MINUTES.toMillis(5)) return;
+        localCache.put(key, value);
+    }
+
+    private void evictLocalValue(String cacheName, String key) {
+        Cache localCache = caffeineCacheManager.getCache(cacheName);
+        if (localCache != null) localCache.evict(key);
     }
 
     private String redisKey(String cacheName, String key) {
