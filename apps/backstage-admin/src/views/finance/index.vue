@@ -214,7 +214,7 @@ const {
       </el-tab-pane>
     </el-tabs>
 
-    <el-dialog v-model="subjectDialog" :title="t('finance.createSubject')"  width="450px">
+    <el-dialog class="responsive-dialog" v-model="subjectDialog" :title="t('finance.createSubject')"  width="min(450px, calc(100vw - 32px))">
       <el-form :model="subjectForm" label-width="120px">
         <el-form-item :label="t('finance.code')" ><el-input v-model="subjectForm.subjectCode" /></el-form-item>
         <el-form-item :label="t('finance.name')" ><el-input v-model="subjectForm.subjectName" /></el-form-item>
@@ -237,7 +237,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="accountDialog" :title="t('finance.createAccount')"  width="450px">
+    <el-dialog class="responsive-dialog" v-model="accountDialog" :title="t('finance.createAccount')"  width="min(450px, calc(100vw - 32px))">
       <el-form :model="accountForm" label-width="120px">
         <el-form-item :label="t('finance.code')" ><el-input v-model="accountForm.accountCode" /></el-form-item>
         <el-form-item :label="t('finance.name')" ><el-input v-model="accountForm.accountName" /></el-form-item>
@@ -261,7 +261,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="voucherDialog" :title="t('finance.createVoucher')"  width="450px">
+    <el-dialog class="responsive-dialog" v-model="voucherDialog" :title="t('finance.createVoucher')"  width="min(450px, calc(100vw - 32px))">
       <el-form :model="voucherForm" label-width="120px">
         <el-form-item :label="t('finance.voucherNumber')" ><el-input v-model="voucherForm.voucherNo" /></el-form-item>
         <el-form-item :label="t('finance.type')" >
@@ -278,7 +278,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="arDialog" :title="t('finance.createAr')"  width="min(400px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog" v-model="arDialog" :title="t('finance.createAr')"  width="min(400px, calc(100vw - 32px))">
       <el-form :model="arForm" label-width="130px">
         <el-form-item :label="t('finance.customer')" ><el-input v-model="arForm.customerOrSupplierName" /></el-form-item>
         <el-form-item :label="t('finance.amount')" ><el-input-number v-model="arForm.amount" :min="0" style="width:100%" /></el-form-item>
@@ -290,7 +290,7 @@ const {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="apDialog" :title="t('finance.createAp')"  width="min(400px, calc(100vw - 32px))">
+    <el-dialog class="responsive-dialog" v-model="apDialog" :title="t('finance.createAp')"  width="min(400px, calc(100vw - 32px))">
       <el-form :model="apForm" label-width="130px">
         <el-form-item :label="t('finance.supplier')" ><el-input v-model="apForm.customerOrSupplierName" /></el-form-item>
         <el-form-item :label="t('finance.amount')" ><el-input-number v-model="apForm.amount" :min="0" style="width:100%" /></el-form-item>
@@ -310,4 +310,27 @@ const {
 .stat-value { font-size: 28px; font-weight: bold; color: #303133; text-align: center; }
 .stat-label { font-size: 14px; color: #909399; text-align: center; margin-top: 5px; }
 .section-toolbar { margin-bottom: 12px; }
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
+}
 </style>
