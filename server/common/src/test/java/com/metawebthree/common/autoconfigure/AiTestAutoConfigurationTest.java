@@ -2,8 +2,6 @@ package com.metawebthree.common.autoconfigure;
 
 import com.metawebthree.common.aitest.AiTestController;
 import com.metawebthree.common.aitest.AiTestService;
-import com.metawebthree.common.alert.AlertService;
-import com.metawebthree.common.metrics.PerformanceMetricsService;
 import com.metawebthree.common.trace.DistributedTraceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -28,7 +26,7 @@ class AiTestAutoConfigurationTest {
     }
 
     @Test
-    void aiTestingRequiresTraceMetricsAndAlertFeatures() {
+    void aiTestingRequiresTraceFeature() {
         runner.withPropertyValues("meta.common.features.ai-test.enabled=true")
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(AiTestService.class);
@@ -37,11 +35,9 @@ class AiTestAutoConfigurationTest {
     }
 
     @Test
-    void aiTestingIsRegisteredWhenAllRequiredFeaturesAreAvailable() {
+    void aiTestingIsRegisteredWhenTraceFeatureIsAvailable() {
         runner.withPropertyValues("meta.common.features.ai-test.enabled=true")
                 .withBean(DistributedTraceService.class, () -> mock(DistributedTraceService.class))
-                .withBean(PerformanceMetricsService.class, () -> mock(PerformanceMetricsService.class))
-                .withBean(AlertService.class, () -> mock(AlertService.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(AiTestService.class);
                     assertThat(context).hasSingleBean(AiTestController.class);
