@@ -22,10 +22,10 @@ class AppsdkPackage : BaseReactPackage() {
       moduleInfos[AppsdkModule.NAME] = ReactModuleInfo(
         AppsdkModule.NAME,
         AppsdkModule.NAME,
-        false,  // canOverrideExistingModule
-        false,  // needsEagerInit
-        false,  // isCxxModule
-        true // isTurboModule
+        false,
+        false,
+        false,
+        true
       )
       moduleInfos
     }
