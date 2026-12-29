@@ -3,16 +3,12 @@ package com.metawebthree.common.aitest;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Represents an AI-generated test scenario
- * Contains test steps, expected results, and performance expectations
- */
 public class TestScenario {
     private String scenarioId;
     private String name;
     private String description;
-    private String category; // PERFORMANCE, RELIABILITY, FUNCTIONAL, STRESS
-    private String priority; // HIGH, MEDIUM, LOW
+    private String category;
+    private String priority;
     private List<TestStep> steps = new ArrayList<>();
     private PerformanceExpectation performanceExpectation;
     private List<String> prerequisites = new ArrayList<>();
