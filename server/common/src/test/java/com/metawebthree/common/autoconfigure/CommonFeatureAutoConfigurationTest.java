@@ -32,7 +32,10 @@ class CommonFeatureAutoConfigurationTest {
 
     @Test
     void encryptionCanBeEnabledIndependently() {
-        runner.withPropertyValues("meta.common.features.encryption.enabled=true")
+        runner.withPropertyValues(
+                        "meta.common.features.encryption.enabled=true",
+                        "security.encryption.password=test-encryption-password-with-at-least-32-bytes",
+                        "security.encryption.salt=test-encryption-salt-2026")
                 .run(context -> {
                     assertThat(context).hasSingleBean(EncryptionService.class);
                     assertThat(context).hasSingleBean(EncryptionAspect.class);
