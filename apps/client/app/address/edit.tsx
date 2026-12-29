@@ -144,7 +144,7 @@ async function loadAddressById(
 
 function showSaveSuccess(t: Translate, router: AppRouter) {
   Alert.alert(t('common.success'), t('address.save_success'), [
-    { text: 'OK', onPress: () => router.back() },
+    { text: t('common.ok'), onPress: () => router.back() },
   ])
 }
 
