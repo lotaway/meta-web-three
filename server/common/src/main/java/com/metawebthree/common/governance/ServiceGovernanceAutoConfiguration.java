@@ -23,8 +23,17 @@ import java.time.Duration;
 @ConditionalOnClass(value = CircuitBreakerRegistry.class, name = "org.apache.dubbo.config.annotation.DubboService")
 @ConditionalOnProperty(prefix = "meta.common.features.service-governance", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(ServiceGovernanceProperties.class)
-@Import({ServiceGovernanceAspect.class, ServiceGovernanceController.class})
+@Import(ServiceGovernanceController.class)
 public class ServiceGovernanceAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ServiceGovernanceAspect serviceGovernanceAspect(
+            CircuitBreakerRegistry circuitBreakerRegistry,
+            RateLimiterRegistry rateLimiterRegistry,
+            ServiceGovernanceProperties properties) {
+        return new ServiceGovernanceAspect(circuitBreakerRegistry, rateLimiterRegistry, properties);
+    }
 
     @Bean
     @ConditionalOnMissingBean
