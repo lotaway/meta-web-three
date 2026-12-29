@@ -201,7 +201,7 @@ const handleSubmit = async () => {
     await updateUserAPI(editingId.value, userForm)
     ElMessage.success(t('ums.userManagement.updateSuccess'))
     dialogVisible.value = false
-    getUserList()
+    await getUserList()
   } catch (error: unknown) {
     console.error('Failed to update user:', error)
     ElMessage.error(t('ums.userManagement.updateFailed'))
@@ -223,7 +223,7 @@ const handleStatusChange = async (row: User) => {
     )
     await updateUserStatusAPI(row.id, newStatus)
     ElMessage.success(t('ums.userManagement.statusUpdated'))
-    getUserList()
+    await getUserList()
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to update user status:', error)
@@ -246,7 +246,7 @@ const handleDelete = async (row: User) => {
     )
     await deleteUserAPI(row.id)
     ElMessage.success(t('ums.userManagement.deleteSuccess'))
-    getUserList()
+    await getUserList()
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete user:', error)
@@ -282,7 +282,7 @@ const handleBatchDelete = async () => {
     }
     await deleteUsersBatchAPI(selectedIds.join(','))
     ElMessage.success(t('ums.userManagement.batchDeleteSuccess'))
-    getUserList()
+    await getUserList()
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to batch delete users:', error)
