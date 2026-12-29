@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
 import { getHomeNewProductListAPI, homeNewProductUpdateRecommendStatusAPI, homeNewProductDeleteByIdsAPI, homeNewProductCreateAPI, homeNewProductUpdateSortByIdAPI } from '@/apis/newProduct'
@@ -31,23 +31,21 @@ const listLoading = ref(false)
 let disposed = false
 let listRequestId = 0
 let dialogRequestId = 0
+const applyListResult = (data: { list: SmsHomeNewProduct[]; total: number }) => {
+  list.value = data.list
+  total.value = data.total
+  multipleSelection.value = []
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
-  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const res = await getHomeNewProductListAPI(params)
-    if (!disposed && requestId === listRequestId) {
-      list.value = res.data.list
-      total.value = res.data.total
-      multipleSelection.value = []
-    }
+    const response = await getHomeNewProductListAPI({ ...listQuery.value })
+    if (!disposed && requestId === listRequestId) applyListResult(response.data)
   } catch (error: unknown) {
-    if (!disposed && requestId === listRequestId) {
-      console.error('Failed to load home new products:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    if (!disposed && requestId === listRequestId) showOperationError('Failed to load home new products:', error)
   } finally {
     if (!disposed && requestId === listRequestId) listLoading.value = false
   }
@@ -90,7 +88,7 @@ const operates = computed(() => [
     value: 2
   }
 ])
-const operateType = ref()
+const operateType = ref<number>()
 
 const sortDialogVisible = ref(false)
 const sortDialogData = ref<{ sort: number; id: number | null }>({ sort: 0, id: null })
@@ -146,27 +144,15 @@ const batchOperateHandlers: Record<number, (ids: number[]) => Promise<void>> = {
   2: ids => deleteNewProducts(ids)
 }
 
+const getSelectedProductIds = () => multipleSelection.value.flatMap(item =>
+  isValidId(item.id) ? [item.id] : []
+)
+
 const handleBatchOperate = async () => {
-  if (multipleSelection.value.length < 1) {
-    ElMessage.warning({
-      message: t('promotion.selectRecord'),
-      duration: 1000
-    })
-    return
-  }
-  const handler = batchOperateHandlers[operateType.value as number]
-  if (!handler) {
-    ElMessage.warning({
-      message: t('promotion.selectBatchOperation'),
-      duration: 1000
-    })
-    return
-  }
-  const ids = multipleSelection.value.flatMap(item => typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0 ? [item.id] : [])
-  if (!ids.length) {
-    ElMessage.warning(t('promotion.selectRecord'))
-    return
-  }
+  const handler = batchOperateHandlers[operateType.value ?? -1]
+  const ids = getSelectedProductIds()
+  if (!ids.length) return ElMessage.warning(t('promotion.selectRecord'))
+  if (!handler) return ElMessage.warning(t('promotion.selectBatchOperation'))
   await handler(ids)
 }
 
@@ -198,39 +184,48 @@ const handleDialogSelectionChange = (val: PmsProduct[]) => {
   dialogData.value.multipleSelection = val
 }
 
-const confirmAddNewProduct = () => ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
-  confirmButtonText: t('common.confirm'),
-  cancelButtonText: t('common.cancel'),
-  type: 'warning'
-})
+const isDialogCancellation = (error: unknown) => error === 'cancel' || error === 'close'
+
+const showOperationError = (context: string, error: unknown) => {
+  console.error(context, error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
+const executeConfirmedAction = async (
+  loading: Ref<boolean>,
+  confirmMessage: string,
+  successMessage: string,
+  errorContext: string,
+  action: () => Promise<void>
+) => {
+  if (loading.value || disposed) return
+  loading.value = true
+  try {
+    await ElMessageBox.confirm(confirmMessage, t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    await action()
+    if (!disposed) ElMessage.success(successMessage)
+  } catch (error: unknown) {
+    if (!disposed && !isDialogCancellation(error)) showOperationError(errorContext, error)
+  } finally {
+    if (!disposed) loading.value = false
+  }
+}
 
 const handleSelectDialogConfirm = async () => {
-  if (dialogSubmitLoading.value) return
   const products = buildSelectedProducts(dialogData.value.multipleSelection)
-  if (!products.length) {
-    ElMessage.warning({
-      message: t('promotion.selectRecord'),
-      duration: 1000
+  if (!products.length) return ElMessage.warning(t('promotion.selectRecord'))
+  await executeConfirmedAction(dialogSubmitLoading, t('dialog.confirmAdd'), t('promotion.addSuccess'),
+    'Failed to add home new products:', async () => {
+      await homeNewProductCreateAPI(products)
+      if (disposed) return
+      selectDialogVisible.value = false
+      dialogData.value.multipleSelection = []
+      await getList()
     })
-    return
-  }
-  dialogSubmitLoading.value = true
-  try {
-    await confirmAddNewProduct()
-    await homeNewProductCreateAPI(products)
-    if (disposed) return
-    selectDialogVisible.value = false
-    dialogData.value.multipleSelection = []
-    await getList()
-    ElMessage.success(t('promotion.addSuccess'))
-  } catch (error: unknown) {
-    if (!disposed && error !== 'cancel' && error !== 'close') {
-      console.error('Failed to add home new products:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-  } finally {
-    if (!disposed) dialogSubmitLoading.value = false
-  }
 }
 
 const handleEditSort = (row: SmsHomeNewProduct) => {
@@ -241,75 +236,34 @@ const handleEditSort = (row: SmsHomeNewProduct) => {
 
 const handleUpdateSort = async () => {
   const { id, sort } = sortDialogData.value
-  if (!isValidId(id) || !Number.isSafeInteger(sort) || sort < 0 || sortLoading.value) return
-  sortLoading.value = true
-  try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+  if (!isValidId(id) || !Number.isSafeInteger(sort) || sort < 0) return
+  await executeConfirmedAction(sortLoading, t('dialog.confirmChangeSort'), t('promotion.updateSuccess'),
+    'Failed to update home new product sort:', async () => {
+      await homeNewProductUpdateSortByIdAPI({ id, sort })
+      if (disposed) return
+      sortDialogVisible.value = false
+      await getList()
     })
-    await homeNewProductUpdateSortByIdAPI({ id, sort })
-    if (disposed) return
-    sortDialogVisible.value = false
-    await getList()
-    ElMessage.success(t('promotion.updateSuccess'))
-  } catch (error: unknown) {
-    if (!disposed && error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update home new product sort:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-  } finally {
-    if (!disposed) sortLoading.value = false
-  }
 }
 
 const updateRecommendStatus = async (ids: number[], status: number) => {
   const validIds = ids.filter(isValidId)
-  if (!validIds.length || (status !== 0 && status !== 1) || operationLoading.value) return
-  operationLoading.value = true
-  try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+  if (!validIds.length || (status !== 0 && status !== 1)) return
+  await executeConfirmedAction(operationLoading, t('dialog.confirmChangeRecommend'),
+    t('promotion.updateSuccess'), 'Failed to update home new product recommendation:', async () => {
+      await homeNewProductUpdateRecommendStatusAPI({ ids: validIds.join(','), recommendStatus: status })
+      await getList()
     })
-    await homeNewProductUpdateRecommendStatusAPI({ ids: validIds.join(','), recommendStatus: status })
-    if (disposed) return
-    ElMessage.success(t('promotion.updateSuccess'))
-  } catch (error: unknown) {
-    if (!disposed && error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update home new product recommendation:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-  } finally {
-    if (!disposed) operationLoading.value = false
-  }
-  await getList()
 }
 
 const deleteNewProducts = async (ids: number[]) => {
   const validIds = ids.filter(isValidId)
-  if (!validIds.length || operationLoading.value) return
-  operationLoading.value = true
-  try {
-    await ElMessageBox.confirm(t('dialog.confirmDeleteRecommend'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+  if (!validIds.length) return
+  await executeConfirmedAction(operationLoading, t('dialog.confirmDeleteRecommend'),
+    t('promotion.deleteSuccess'), 'Failed to delete home new products:', async () => {
+      await homeNewProductDeleteByIdsAPI({ ids: validIds.join(',') })
+      await getList()
     })
-    await homeNewProductDeleteByIdsAPI({ ids: validIds.join(',') })
-    if (disposed) return
-    ElMessage.success(t('promotion.deleteSuccess'))
-    await getList()
-  } catch (error: unknown) {
-    if (!disposed && error !== 'cancel' && error !== 'close') {
-      console.error('Failed to delete home new products:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-  } finally {
-    if (!disposed) operationLoading.value = false
-  }
 }
 
 const getDialogList = async () => {
