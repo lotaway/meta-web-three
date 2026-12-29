@@ -17,7 +17,7 @@
     "debug:sw": "node tools/BuildSW.js --sourceMap",
     "generate:api": "node tools/generate-api.js",
     "generate:enum": "node tools/JEnumToTS.js",
-    "generate:contract:abi": "node tools/CopyContractABIToTs.js",
+    "generate:contract:abi": "node tools/CopyContractABIToTS.js",
     "pkg": "node tools/PackageOutput.js",
     "package": "yarn build && yarn pkg",
     "setup:sdk": "cd ./turbo-module/appsdk && yarn install && yarn bob build",
