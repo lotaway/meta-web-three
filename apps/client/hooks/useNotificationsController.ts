@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { Alert } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
@@ -22,6 +22,7 @@ export interface NotificationItem {
 
 type Translate = ReturnType<typeof useTranslation>['t']
 type UserId = number | null
+type NotificationErrorKey = 'notifications.load_failed' | 'notifications.unread_count_failed' | 'notifications.mark_read_failed' | 'notifications.mark_all_failed' | 'notifications.delete_failed'
 
 interface NotificationState {
   notifications: NotificationItem[]
@@ -32,8 +33,8 @@ interface NotificationState {
   setSelectedType: Dispatch<SetStateAction<string | null>>
   unreadCount: number
   setUnreadCount: Dispatch<SetStateAction<number>>
-  currentUserId: React.MutableRefObject<UserId>
-  notificationRequestId: React.MutableRefObject<number>
+  currentUserId: MutableRefObject<UserId>
+  notificationRequestId: MutableRefObject<number>
   unreadRequestId: React.MutableRefObject<number>
 }
 
@@ -55,7 +56,7 @@ function isCurrentNotificationRequest(requestId: number, currentRequestId: numbe
   return requestId === currentRequestId && currentUserId === requestUserId
 }
 
-function reportNotificationFailure(error: unknown, t: Translate, messageKey: string) {
+function reportNotificationFailure(error: unknown, t: Translate, messageKey: NotificationErrorKey) {
   console.error('Notification operation failed:', error)
   Alert.alert(t('common.error'), t(messageKey))
 }
