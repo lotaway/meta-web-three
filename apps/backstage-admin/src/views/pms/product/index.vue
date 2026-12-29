@@ -142,7 +142,7 @@ const {
         </el-table-column>
         <el-table-column :label="t('product.skuStock')" width="100" align="center">
           <template #default="scope">
-            <el-button type="primary" :icon="Edit" size="large"
+            <el-button type="primary" :icon="Edit" size="large" :aria-label="t('common.edit')" :title="t('common.edit')"
               @click="handleShowSkuEditDialog(scope.row as PmsProduct)" circle></el-button>
           </template>
         </el-table-column>
