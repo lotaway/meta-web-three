@@ -196,6 +196,11 @@ const confirmDialogAction = (message: string) => ElMessageBox.confirm(message, t
   type: 'warning'
 })
 
+const closeSelectionDialog = () => {
+  selectDialogVisible.value = false
+  dialogData.value.multipleSelection = []
+}
+
 const handleSelectDialogConfirm = async () => {
   if (dialogSubmitLoading.value) return
   const products = buildSelectedProducts()
@@ -205,8 +210,7 @@ const handleSelectDialogConfirm = async () => {
     await confirmDialogAction(t('dialog.confirmAdd'))
     await homeRecommendProductCreateAPI(products)
     if (disposed) return
-    selectDialogVisible.value = false
-    dialogData.value.multipleSelection = []
+    closeSelectionDialog()
     await getList()
     ElMessage.success(t('promotion.addSuccess'))
   } catch (error: unknown) {
