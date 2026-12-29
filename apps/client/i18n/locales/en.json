@@ -73,7 +73,19 @@
     "password_reset_success": "Password reset successfully. Please sign in.",
     "password_reset_failed": "Failed to reset password",
     "wechat_login": "WeChat sign-in unavailable",
-    "apple_login": "Apple sign-in unavailable"
+    "apple_login": "Apple sign-in unavailable",
+    "profile_validation_failed": "Failed to validate the user profile",
+    "invalid_user_profile": "The user profile is invalid",
+    "invalid_stored_session": "The saved session is invalid",
+    "invalid_login_response": "The login response is invalid",
+    "sso_login_failed": "SSO login failed",
+    "login_info_validation_failed": "Failed to validate login information",
+    "invalid_sso_login_response": "The SSO login response is invalid",
+    "invalid_sso_profile": "The SSO user profile is invalid",
+    "phone_login_failed": "Phone login failed",
+    "invalid_phone_login_response": "The phone login response is invalid",
+    "invalid_phone_profile": "The phone login profile is invalid",
+    "sso_register_failed": "SSO registration failed"
   },
   "search": {
     "back": "Go back",
