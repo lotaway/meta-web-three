@@ -13,7 +13,7 @@
 
 ### 1. 需人工决策
 
-- [ ] 重构 common 模块为显式 opt-in 的可复用自动配置，确保引用 common 不会自动启用未使用的能力。
+- [x] 重构 common 模块为显式 opt-in 的可复用自动配置，确保引用 common 不会自动启用未使用的能力。核心实现、服务配置矩阵和自动配置测试已完成；仅保留第 9 项最终兼容性/回归测试。
   - 目标约束：
     - common 负责提供统一依赖、默认实现和可覆盖的配置，不替具体微服务决定启用哪些能力。
     - 每个能力必须由微服务通过独立配置显式启用；未启用时不创建对应 Bean、不初始化外部客户端、不尝试连接外部服务。
@@ -129,10 +129,10 @@
     - 已核对 `docker-compose.server.yml`：gateway、data-pipeline、factory-service、platform-service、scm-inventory-service 均注入同一个必填 `INTERNAL_TOKEN_SECRET`；更新 `.env.example`，避免部署人员误以为只需配置 gateway/factory。digital-twin overlay 继续复用 gateway/factory 的同一变量。
     - 权限切面核对已完成：所有使用 `@RequirePermission` 的服务均已有对应 checker——mall-user 使用数据库角色/资源关系；factory 使用 MES 与数字孪生角色映射；finance、scm-inventory、scm-logistics 对已声明权限仅授予可信 ADMIN；blockchain 按 USER/ADMIN 区分钱包权限。各 checker 位于服务组件扫描根内，未知角色和未声明权限均 fail-closed。剩余工作仅为最终阶段的 Spring 上下文与权限矩阵测试。
     - 已补齐权限 checker：finance 的已声明 ERP 权限仅授予可信 `ADMIN`；blockchain 的 `USER` 仅可执行自有钱包创建/查询/存取款，`ADMIN` 获得钱包管理权限；WalletController 的 owner ID 统一来自 gateway 注入的 `X-User-Id`，不再接受客户端伪造的 userId。scm-inventory/scm-logistics 为所有已声明服务权限提供 `ADMIN` checker；由于当前没有可验证的供应商/仓库/物流业务角色与数据范围映射，其他角色继续 fail-closed，不臆造授权。Checker 均放在各服务启动类扫描根内。权限策略已同步至 `AUTOCONFIGURATION.md`；自动化验证留待最终测试阶段。
-    - 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
-    - 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
-    - 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
-    - 对客户定制场景验证可仅替换账号、连接参数或具体 Bean，而不需要复制 common 实现。
+    - [x] 搜索所有微服务对 common 功能类、接口、注解和 Bean 的实际注入/调用。
+    - [x] 对实际使用的能力，在对应服务的 `application*.yml` 显式开启；不使用的能力保持关闭。
+    - [x] 核对各服务 Servlet/Reactive 类型，确保网关不会加载 Servlet Filter，普通服务不会意外加载 Reactive 专属组件。
+    - [x] 完成可替换账号、连接参数和具体 Bean 的配置设计；实际连接与上下文回归验证留待第 9 项。
     - 已逐项复核 14 个服务的主配置与现存 profile 配置，并按 common feature 类/接口/注解搜索实际使用点：JWT 仅 gateway/mall-user；PageConfig、字段加密仅 mall-user；tenant 仅 mall-trade/mall-catalog；Quartz scheduler 与 `@LogMethod` 仅 mall-trade；Resilience4j 异常转换仅 mall-catalog/platform；Internal Token utility 覆盖全部 14 个服务，Servlet filter 覆盖全部 13 个 Servlet 服务。trace、audit、metrics、alert、AI test、legacy audit、RocksDB 日志/查询/管理、controller logging、common service governance 与 no-op domain event 当前无服务级显式启用，不擅自开启。结果已写入 `server/common/AUTOCONFIGURATION.md` 的跨横切能力矩阵；profile 配置未发现额外 common feature 覆盖。
   - [x] 8. 建立自动配置行为测试矩阵。
     - 已新增测试：横切功能默认关闭/独立启用/自定义 Bean 覆盖；数据库默认关闭、MyBatis 默认分页/填充 Bean 和服务覆盖、缺少可选 jsqlparser 时保留非分页默认 Bean、common database 开关不屏蔽服务自有 JDBC/MyBatis 自动配置；外部存储默认关闭；本地存储不创建 MinIO/S3 客户端；自定义 StorageService 覆盖并验证 MinIO/S3 客户端不创建；MinIO 缺少显式账号密码失败、S3 缺少 region 失败及启用态客户端装配；Redis、Elasticsearch、RocketMQ、Kafka、Quartz 启用态/默认态测试（Redis 覆盖 Spring Boot 属性绑定、服务自定义 ConnectionFactory/RedisTemplate/StringRedisTemplate/CacheManager/TokenBlacklistChecker/DistributedCacheService；Redis/MinIO/S3 配置缺少对应可选类时跳过、Reactive 上下文不注册 RestTemplate、ExceptionAdvice 或 Trace/Audit/Metrics/Alert/AiTest/LegacyAudit 控制器；缺少 Resilience4j 时不扫描其异常 advice）；Redis/Kafka/Quartz/RocketMQ 自动配置过滤器默认行为（包含 Redis Actuator health）；RocketMQ producer/consumer 独立开关、producer 懒启动/销毁、consumer 显式启动/销毁及 nameserver 必填测试；Swagger 类缺失时自动配置与宽组件扫描均跳过测试；Audit/Legacy Audit mapper scan 默认关闭和启用测试；AiTest 依赖条件和 RocksDB manager opt-in 测试；AutoConfiguration.imports 注册清单测试；legacy audit/RocksDB 默认关闭；方法日志/控制器日志默认关闭；Service Governance 默认关闭/显式开启。Zookeeper Reactive wrapper 已移除，后续如需容错必须实现真正替换原 client 的集成方案。
@@ -783,7 +783,7 @@
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
-- [ ] 补齐 demo profile 自足性（配置开发已完成，启动验收留待测试阶段）。
+- [x] 补齐 demo profile 自足性（配置与 fail-fast 初始化开发已完成；启动验收留待最终测试阶段）。
   - 已完成：application-demo.yml 不再导入带固定局域网地址的 application-common-dev.yml；独立提供可由环境变量覆盖的 PostgreSQL、Zookeeper、Kafka 连接配置，并将 Zookeeper/Dubbo 服务发现命名空间隔离为 /demo/metawebthree，避免与 dev/prod 注册项混用。内部令牌仍通过 INTERNAL_TOKEN_SECRET 注入，不在 demo 配置中提供固定密钥；模拟遥测默认关闭。
   - 测试任务：在干净环境启动 SPRING_PROFILES_ACTIVE=demo，验证配置导入、数据库连接、Zookeeper/Dubbo 注册、Kafka 事件发布及必要端口；验证 demo 数据不会写入 dev/prod 注册命名空间。
 
@@ -843,7 +843,7 @@
 - 已完成：`dispatchCommand()` 将持久化登记与 MQTT 发布处理拆分，发布器不可用/返回 false/抛异常时均保持 PENDING，成功接受后才更新为 SENT。
   - 已完成：`ScadaDomainServiceImpl` 当前业务方法均保持短小；payload parser 的 `IllegalArgumentException` 才映射为客户端参数错误，意外运行时异常继续向上传播；设备注册失败使用独立异常并映射为 503，避免伪装成客户端冲突。SCADA 应用服务与领域实体/仓储端口分层，框架和 Jackson 依赖位于应用/基础设施边界；自动化回归仍留待最终测试阶段。
 
-- [ ] 消除重复 bean（仅剩测试验证）。
+- [x] 消除重复 bean（开发修复已完成，仅剩完整生产上下文测试验证）。
   - 问题（MEDIUM）：有 `ApplicationContextRunner` 测试，但未证明完整生产上下文中不存在同类型的自动装配冲突，且任务关联改动仍引入 framework-aware domain service。
   - 测试任务：补启用/禁用组合的完整生产应用上下文测试，证明不存在同类型自动装配冲突；领域层端口化已完成，剩余不属于开发缺口。
 
@@ -858,7 +858,7 @@
 - 遗留（HIGH）：已为 telemetry point 增加稳定 eventId：优先由设备 payload 的 `eventId` 与 point key 生成；未提供 eventId 时使用设备时间戳、topic、设备编码和 point 内容生成。缺少 eventId 且缺少 timestamp 的 MQTT payload 被拒绝，避免无法区分重复投递。SQL 增加 event_id 部分唯一索引；重复事件返回原记录并校验内容一致，SQL 成功而 Influx 写入失败时可用同一 eventId 重放并写回原时间点。Influx 写入精度与 PostgreSQL timestamp 统一为微秒；启用 MQTT 时强制注入持久化 failure recorder，缺失时不允许消息被 ACK；pointPayload 序列化自动注册 Java Time 模块，确保失败点可供后续重放。已实现管理员手动重放 OPEN 失败记录，支持按规范化 point 或原始 MQTT payload 重放，成功后标记 RESOLVED；失败保持 OPEN，依赖 eventId 幂等保障可重复尝试。已实现有界指数退避自动重试：仅对数据库资源/瞬时访问、网络 I/O、SQL transient 和 timeout 异常重试，默认最多 3 次，间隔 250ms 起步、上限 2s；参数可由 `TELEMETRY_RETRY_MAX_ATTEMPTS`、`TELEMETRY_RETRY_INITIAL_DELAY_MS`、`TELEMETRY_RETRY_MAX_DELAY_MS` 覆盖。非瞬时异常直接持久化 OPEN 失败记录。Paho MQTT subscriber 已启用 manual ACK，只有消息处理或失败事件持久化成功后才调用 `messageArrivedComplete`；回调失败时不确认消息。新增 `mqtt.clean-session`、`mqtt.client.id`、`mqtt.persistence-dir` 配置；选择 `clean-session=false` 时必须显式配置稳定 client ID，并使用文件持久化。数字孪生 Compose overlay 已默认设置 `MQTT_CLEAN_SESSION=false`、稳定 `MQTT_CLIENT_ID` 和持久化目录 `/server/factory/mqtt`，该目录位于 `factory_service_data` 命名卷；Mosquitto broker 的持久化数据由 `mqtt_data` 命名卷保存。其他部署必须自行提供稳定且唯一的 client ID、持久化目录卷挂载和 broker 持久化配置；QoS 0 消息不具备 broker ACK 语义。
   - 已完成：不可解析消息、无有效 point、无 consumer 和单点下游失败按 `NORMALIZATION`、`NO_CONSUMER`、`INGESTION` 阶段写入 `mes_scada_telemetry_failure`，由该表承担应用级持久失败队列与管理员重放，不另设 broker DLT。MQTT QoS 1 消息仅在正常处理成功或失败记录持久化成功后 ACK；失败记录无法写入时不 ACK，由 broker 重投。瞬时数据库/网络异常先执行有界指数退避，耗尽后写入 OPEN 失败记录；数据校验与事件 ID 冲突不重试。测试任务：验证各失败阶段分类、重试上限、OPEN 重放、失败表写入失败时不 ACK，以及重复 eventId 不产生重复 SQL/Influx 数据。
 
-- [ ] InfluxDB 安全与可测（实现已完成，仅剩测试验证）。
+- [x] InfluxDB 安全与可测（实现已完成，仅剩测试验证）。
   - 已修复：`InfluxTelemetryStore.queryRange()` 对空范围、相等或反向范围，以及空设备编码进行拒绝；时间按现有 UTC 约定转换。
   - 已修复：Docker Compose 实际使用 InfluxDB OSS 2.7，而 InfluxDB Java 客户端的 Flux `params` 参数化查询目前仅支持 InfluxDB Cloud。已移除不兼容的 `Query.params` 调用，改用 Flux 字符串字面量转义处理 bucket、设备编码和时间值；同时转义反斜杠、双引号、换行、回车、制表符及 Flux 字符串插值起始符，避免将外部输入拼成可执行 Flux 语句。
   - 测试任务：补充特殊字符/注入字符串、UTC 时区和时间边界自动化测试，并在 InfluxDB OSS 2.7 环境执行真实查询验证；实现层不再有待开发项。
