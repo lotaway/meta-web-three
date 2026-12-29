@@ -48,7 +48,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
     } catch (error: unknown) {
       if (requestId === listRequestId) {
         console.error('Failed to fetch process route list:', error)
-        ElMessage.error(t('common.queryFailed'))
+        ElMessage.error(t('message.operationFailed'))
         routeList.value = []
         total.value = 0
       }
@@ -69,7 +69,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
     } catch (error: unknown) {
       if (requestId === detailRequestId) {
         console.error('Failed to fetch process route detail:', error)
-        ElMessage.error(t('common.queryFailed'))
+        ElMessage.error(t('message.operationFailed'))
         currentRoute.value = null
       }
       return null
@@ -83,7 +83,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
       return await getProcessRouteByCodeAPI(routeCode)
     } catch (error: unknown) {
       console.error('Failed to fetch process route by code:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
       return null
     }
   }
@@ -93,7 +93,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
       return await getProcessRouteByProductAPI(productCode)
     } catch (error: unknown) {
       console.error('Failed to fetch process route by product:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
       return []
     }
   }
@@ -123,7 +123,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
       return true
     } catch (error: unknown) {
       console.error('Failed to delete process route:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
       return false
     } finally {
       loading.value = false
@@ -141,7 +141,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
       return await getFirstStepAPI(id)
     } catch (error: unknown) {
       console.error('Failed to fetch first process step:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
       return null
     }
   }
@@ -151,7 +151,7 @@ export const useProcessRouteStore = defineStore('processRoute', () => {
       return await getNextStepAPI(id, stepNo)
     } catch (error: unknown) {
       console.error('Failed to fetch next process step:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
       return null
     }
   }
