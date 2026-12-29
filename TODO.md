@@ -210,6 +210,8 @@
 - 已补齐（client/a11y/i18n）：地址编辑保存按钮暴露本地化名称及 disabled/busy 状态；客服聊天输入、发送、关闭和连接状态移除硬编码中英文 fallback，统一使用现有 locale key。
 - 已清理（client/i18n）：消息 Tab 与客服咨询来源改用已有翻译键；闪购下单、支付参数及物流请求不再在底层适配器写入硬编码英文 fallback，界面统一使用本地化错误提示。
 - 已修复（admin/AI shopping）：配置保存/删除、索引重建和日志加载失败增加中英文用户反馈；删除确认仅对明确 cancel/close 静默，不再因任意异常对象含 message 字段而吞掉真实 API 错误。
+- 已修复（admin/AI shopping）：移除配置/日志/索引状态响应的冗余类型断言；为三类并发读取增加请求代次与卸载保护，索引重建后的延迟刷新定时器在卸载时清理；配置保存、删除和开关操作等待列表刷新；Provider 测试选项使用显式联合类型并阻止并发提交。未执行构建或测试。
+
 - 已静态复查（admin/error feedback）：当前管理端视图中 `console.error` 对应的异步失败分支均提供用户提示或可见结果状态，未发现仅记录日志而静默失败的视图操作。
 - 已修复（admin/i18n keys）：将多个不存在的 `common.operationFailed/queryFailed/submitFailed/operationSuccess` 引用统一改为实际存在的 `message.operationFailed/operationSuccess`，避免错误/成功提示显示为空。 同时补齐 `common.select/yes/no/back/create/status/close/view/unknown` 共享标签，并修正无效的 `common.noData` 引用。
 - 已修复（admin/Solana token）：增发/销毁成功后刷新链上代币信息失败时增加中英文警告，区分链上操作成功与页面状态刷新失败。
