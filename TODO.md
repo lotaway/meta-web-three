@@ -441,6 +441,8 @@
   - 已重构（client/search）：将超过 20 行的 `SearchHistorySection` 拆分为独立 `SearchHistoryTag` 组件，保持历史项展示和点击行为不变。
 - 已拆分（client file size）：分类页样式迁至 `containers/category/category.styles.ts`，搜索热门词迁至 `constants/search.ts`；本轮分类路由与搜索路由分别降至 455/498 行，低于 500 行上限。
   - 已重构（admin/i18n）：将 4,000 行级的 `en-US.ts`、`zh-CN.ts` 拆分为按业务域分组的 locale 模块，单个模块均控制在 500 行以内，入口文件只负责组合；同时删除两份 locale 中重复且内容完全相同的 `assetCard` 顶层键。
+- 已重构（admin/SMS new product）：`views/sms/new/index.vue` 从 510 行缩减至 452 行，抽出产品 ID/选择映射 helper，合并重复确认/异常/加载流程；当前页面扫描函数均不超过 20 行。修复 responsive-dialog CSS 选择器多余右括号，原移动端表单样式此前无法匹配 Element Plus 节点。未执行构建或测试。
+
   - 已清理（client/admin）：按 `CODE_PINCEPLES/CODE_PRICEPLES` 删除已扫描文件中的解释性注释与注释掉的旧配置，覆盖 API 模块、权限/订单 store、locale、Vite/ESLint/Metro/Jest/Detox 配置、Expo 模块及 OMS/SMS/UMS/AI Warehouse 页面与组件；未修改运行逻辑。全量注释扫描及其余命名、函数长度、文件长度、抽象边界等规范审计仍未完成。 已继续清理 scanner-module example 的入口与 Metro 配置注释。
 - 已重构（client/types）：支付方式图标改用 `IconSymbolName` 联合类型，补齐消息、钱包、信用卡图标映射，移除 `PaymentSection` 的 `as any`；订单快捷入口的颜色、Expo Router 路由和图标均改为明确类型，并移除未使用主题状态；浏览器内存信息读取通过扩展 `Performance.memory` 类型消除 `any`。对应 PR #338–#340 已合并。
 - 已清理（comments）：移除两个客户端 33 个 first-party source/style/config 文件中的解释性注释和注释掉的旧配置；Java enum/ABI 生成器不再输出注释，保留 Expo prebuild 识别所需的 generated-region 标记。PR #361 已合并。仍需检查后续新增代码、其他未纳入扫描的目录及命名/函数长度/文件长度/抽象职责违规。
