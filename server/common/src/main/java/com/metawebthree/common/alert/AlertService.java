@@ -10,9 +10,6 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Real-time alerting service for exception tracing and monitoring
- */
 public class AlertService {
 
     private static final Logger logger = LoggerFactory.getLogger(AlertService.class);
@@ -21,10 +18,7 @@ public class AlertService {
     private HealthEndpoint healthEndpoint;
     
     private final Map<String, AlertRecord> alertHistory = new HashMap<>();
-    
-    /**
-     * Check system health and trigger alerts if necessary
-     */
+
     public HealthCheckResult checkSystemHealth() {
         HealthComponent health = healthEndpoint.health();
         HealthCheckResult result = new HealthCheckResult();
@@ -39,10 +33,7 @@ public class AlertService {
         
         return result;
     }
-    
-    /**
-     * Record exception for tracing
-     */
+
     public void recordException(String serviceName, String methodName, Exception ex) {
         AlertRecord record = new AlertRecord();
         record.setTimestamp(LocalDateTime.now());
@@ -55,7 +46,6 @@ public class AlertService {
         String key = serviceName + ":" + methodName + ":" + System.currentTimeMillis();
         alertHistory.put(key, record);
         
-        // Keep only last 1000 records
         if (alertHistory.size() > 1000) {
             alertHistory.entrySet().removeIf(entry -> 
                 alertHistory.size() > 1000 && entry.getValue().getTimestamp()
@@ -63,10 +53,7 @@ public class AlertService {
             );
         }
     }
-    
-    /**
-     * Trigger an alert with specified type and message
-     */
+
     public void triggerAlert(String alertType, String message) {
         AlertRecord record = new AlertRecord();
         record.setTimestamp(LocalDateTime.now());
@@ -76,13 +63,9 @@ public class AlertService {
         String key = alertType + ":" + System.currentTimeMillis();
         alertHistory.put(key, record);
         
-        // Log alert for real-time monitoring
         logger.error("[ALERT] {}: {}", alertType, message);
     }
-    
-    /**
-     * Get recent alert history for tracing
-     */
+
     public Map<String, AlertRecord> getRecentAlerts(int hours) {
         LocalDateTime since = LocalDateTime.now().minusHours(hours);
         Map<String, AlertRecord> recent = new HashMap<>();
@@ -95,10 +78,7 @@ public class AlertService {
         
         return recent;
     }
-    
-    /**
-     * Clear old alert history
-     */
+
     public void cleanupOldAlerts(int daysToKeep) {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(daysToKeep);
         alertHistory.entrySet().removeIf(entry -> 
