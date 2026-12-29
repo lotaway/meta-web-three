@@ -187,9 +187,15 @@ function validateCashPlanForm(state: CashPlanState) {
     ElMessage.warning(t('cash.plan.requiredFields'))
     return false
   }
-  if (form.lines.length === 0) return ElMessage.warning(t('cash.plan.linesRequired')), false
+  if (form.lines.length === 0) {
+    ElMessage.warning(t('cash.plan.linesRequired'))
+    return false
+  }
   const invalidLine = form.lines.some(line => !line.categoryCode.trim() || !line.categoryName.trim() || !line.plannedDate || line.plannedAmount < 0 || line.plannedDate < form.startDate || line.plannedDate > form.endDate)
-  if (invalidLine) return ElMessage.warning(t('cash.plan.invalidLine')), false
+  if (invalidLine) {
+    ElMessage.warning(t('cash.plan.invalidLine'))
+    return false
+  }
   return true
 }
 
@@ -291,15 +297,21 @@ function createCashPlanWorkflowActions(getList: () => Promise<void>) {
 
 function useCashPlanDisplay() {
   const formatMoney = (value: number | undefined | null) => value == null ? '0.00' : new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
-  const getTypeLabel = (type: string) => ({ ANNUAL: t('cash.plan.annual'), QUARTERLY: t('cash.plan.quarterly'), MONTHLY: t('cash.plan.monthly'), WEEKLY: t('cash.plan.weekly') }[type] || type)
-  const getFlowDirectionLabel = (direction: string) => direction === 'INFLOW' ? t('cash.plan.inflow') : t('cash.plan.outflow')
-  const getStatusLabel = (status: string) => ({
-    DRAFT: t('cash.plan.draft'), PENDING_APPROVAL: t('cash.plan.pending'), APPROVED: t('cash.plan.approved'),
-    REJECTED: t('cash.plan.rejected'), CLOSED: t('cash.plan.closed')
-  }[status] || status)
-  const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => ({
+  const typeLabels: Record<string, string> = {
+    ANNUAL: t('cash.plan.annual'), QUARTERLY: t('cash.plan.quarterly'),
+    MONTHLY: t('cash.plan.monthly'), WEEKLY: t('cash.plan.weekly')
+  }
+  const statusLabels: Record<string, string> = {
+    DRAFT: t('cash.plan.draft'), PENDING_APPROVAL: t('cash.plan.pending'),
+    APPROVED: t('cash.plan.approved'), REJECTED: t('cash.plan.rejected'), CLOSED: t('cash.plan.closed')
+  }
+  const statusTypes: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     DRAFT: 'info', PENDING_APPROVAL: 'warning', APPROVED: 'success', REJECTED: 'danger'
-  }[status] as 'primary' | 'success' | 'warning' | 'info' | 'danger' || 'info')
+  }
+  const getTypeLabel = (type: string) => typeLabels[type] || type
+  const getFlowDirectionLabel = (direction: string) => direction === 'INFLOW' ? t('cash.plan.inflow') : t('cash.plan.outflow')
+  const getStatusLabel = (status: string) => statusLabels[status] || status
+  const getStatusType = (status: string) => statusTypes[status] || 'info'
   return { formatMoney, getTypeLabel, getFlowDirectionLabel, getStatusLabel, getStatusType }
 }
 
