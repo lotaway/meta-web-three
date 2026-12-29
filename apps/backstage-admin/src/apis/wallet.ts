@@ -11,16 +11,6 @@ export interface Wallet {
   updatedAt?: string
 }
 
-export interface WalletTransaction {
-  id: number
-  walletId: number
-  type: 'DEPOSIT' | 'WITHDRAW' | 'TRANSFER_IN' | 'TRANSFER_OUT'
-  amount: number
-  fee?: number
-  txHash?: string
-  status: 'PENDING' | 'CONFIRMED' | 'FAILED'
-  createdAt: string
-}
 
 export interface WalletQueryParam {
   pageNum?: number
@@ -62,10 +52,3 @@ export function activateWalletAPI(id: number) {
   return http<Wallet>({ url: `/api/v1/wallets/${id}/activate`, method: 'post' })
 }
 
-export function getWalletTransactionsAPI(walletId: number, params?: { pageNum?: number; pageSize?: number }) {
-  return http<WalletTransaction[]>({
-    url: `/api/v1/wallets/${walletId}/transactions`,
-    method: 'get',
-    params,
-  })
-}
