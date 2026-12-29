@@ -244,8 +244,48 @@ public class MaterialRequirement {
         if (!RequirementStatus.DRAFT.name().equals(this.status)) {
             throw new IllegalStateException("Only draft material requirements can be confirmed");
         }
+        if (items.isEmpty()) {
+            throw new IllegalStateException("Material requirement must contain at least one item");
+        }
         this.status = RequirementStatus.CONFIRMED.name();
         this.updatedAt = LocalDateTime.now();
+    }
+
+    public void issueItem(Long itemId, Double quantity) {
+        if (!RequirementStatus.CONFIRMED.name().equals(status)
+                && !RequirementStatus.PARTIALLY_ISSUED.name().equals(status)) {
+            throw new IllegalStateException("Only confirmed material requirements can be issued");
+        }
+        MaterialRequirementItem item = findItem(itemId);
+        item.issue(quantity);
+        status = isFullyIssued()
+                ? RequirementStatus.ISSUED.name()
+                : RequirementStatus.PARTIALLY_ISSUED.name();
+        updatedAt = LocalDateTime.now();
+    }
+
+    public void cancelIssueItem(Long itemId, Double quantity) {
+        if (!RequirementStatus.ISSUED.name().equals(status)
+                && !RequirementStatus.PARTIALLY_ISSUED.name().equals(status)) {
+            throw new IllegalStateException("Only issued material requirements can reverse issued quantities");
+        }
+        MaterialRequirementItem item = findItem(itemId);
+        item.cancelIssue(quantity);
+        boolean hasIssuedQuantity = items.stream()
+                .map(MaterialRequirementItem::getIssuedQuantity)
+                .anyMatch(issued -> issued != null && issued > 0);
+        status = hasIssuedQuantity
+                ? RequirementStatus.PARTIALLY_ISSUED.name()
+                : RequirementStatus.CONFIRMED.name();
+        updatedAt = LocalDateTime.now();
+    }
+
+    private MaterialRequirementItem findItem(Long itemId) {
+        if (itemId == null) throw new IllegalArgumentException("Material requirement item ID is required");
+        return items.stream()
+                .filter(item -> itemId.equals(item.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Material requirement item not found: " + itemId));
     }
 
     public void cancel() {
