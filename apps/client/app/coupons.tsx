@@ -57,7 +57,10 @@ function isCouponItem(value: unknown): value is CouponItem {
 }
 
 function toCouponItems(data: unknown): CouponItem[] {
-  return Array.isArray(data) ? data.filter(isCouponItem) : []
+  if (!Array.isArray(data)) throw new TypeError('Invalid coupon list response')
+  const items = data.filter(isCouponItem)
+  if (data.length > 0 && items.length === 0) throw new TypeError('Invalid coupon list items')
+  return items
 }
 
 function getCouponStatusLabel(useStatus: number, t: Translate) {
