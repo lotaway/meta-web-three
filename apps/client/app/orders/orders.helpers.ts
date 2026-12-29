@@ -29,7 +29,7 @@ export function getStatusText(status: number, t: Translate): string {
     3: t('orders.status_completed'),
     4: t('orders.status_refund'),
   }
-  return statusTexts[status] || ''
+  return statusTexts[status] || t('orders.status_unknown')
 }
 
 export function getStatusColor(status: number, colors: AppColors): string {
