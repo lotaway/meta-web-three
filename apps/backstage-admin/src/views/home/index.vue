@@ -56,25 +56,35 @@ const formatAmount = (value: number | null | undefined) => {
   return new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(Number(value))
 }
 
-const loadDashboard = async () => {
-  dashboardLoading.value = true
-  const todayString = toDateString(new Date())
-  const yesterdayString = toDateString(addDays(new Date(), -1))
-  const monthStart = toDateString(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
-  const results = await Promise.allSettled([
-    getRealTimeDashboardAPI(),
-    getInventoryOverviewAPI(),
-    getUserPortraitAPI(monthStart, todayString),
-    getDailySalesAPI(yesterdayString)
-  ])
+const getDashboardDateRange = () => {
+  const today = new Date()
+  return {
+    today: toDateString(today),
+    yesterday: toDateString(addDays(today, -1)),
+    monthStart: toDateString(new Date(today.getFullYear(), today.getMonth(), 1))
+  }
+}
 
-  if (!active) return
+const fetchDashboardResults = (dates: ReturnType<typeof getDashboardDateRange>) => Promise.allSettled([
+  getRealTimeDashboardAPI(),
+  getInventoryOverviewAPI(),
+  getUserPortraitAPI(dates.monthStart, dates.today),
+  getDailySalesAPI(dates.yesterday)
+])
+
+const applyDashboardResults = (results: Awaited<ReturnType<typeof fetchDashboardResults>>) => {
   if (results[0].status === 'fulfilled') dashboard.value = results[0].value.data
   if (results[1].status === 'fulfilled') inventory.value = results[1].value.data
   if (results[2].status === 'fulfilled') userPortrait.value = results[2].value.data
   if (results[3].status === 'fulfilled') yesterdaySales.value = results[3].value.data?.totalAmount ?? null
-
   if (results.some(result => result.status === 'rejected')) ElMessage.error(t('home.loadFailed'))
+}
+
+const loadDashboard = async () => {
+  dashboardLoading.value = true
+  const results = await fetchDashboardResults(getDashboardDateRange())
+  if (!active) return
+  applyDashboardResults(results)
   dashboardLoading.value = false
 }
 
