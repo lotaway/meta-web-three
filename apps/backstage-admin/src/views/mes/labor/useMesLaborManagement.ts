@@ -392,16 +392,7 @@ function useMesLaborLifecycle(loaders: ReturnType<typeof useMesLaborLoaders>, di
   useMesLaborLifecycle(loaders, disposed)
 }
 
-export const useMesLaborManagement = () => {
-  const { t } = useI18n()
-  const router = useRouter()
-  const state = useMesLaborState()
-  const disposed = ref(false)
-  const loaders = useMesLaborLoaders(disposed, state, t)
-  const operatorActions = useOperatorActions(router, loaders.loadOperators, t)
-  const attendanceActions = useAttendanceActions(loaders.loadAttendance, t)
-  const timeRecordActions = useTimeRecordActions(loaders.loadTimeRecords, t)
-  const assignmentActions = useAssignmentActions(state, loaders.loadAssignments, t)
+function useMesLaborLifecycle(loaders: ReturnType<typeof useMesLaborLoaders>, disposed: DisposedRef) {
   onMounted(() => {
     void loaders.loadOperators()
     void loaders.loadAttendance()
@@ -409,8 +400,32 @@ export const useMesLaborManagement = () => {
     void loaders.loadAssignments()
   })
   onBeforeUnmount(() => { disposed.value = true })
+}
+
+function useMesLaborActionControllers(
+  router: ReturnType<typeof useRouter>,
+  state: MesLaborState,
+  loaders: ReturnType<typeof useMesLaborLoaders>,
+  t: Translate
+) {
   return {
-    t, ...state, ...loaders, ...operatorActions, ...attendanceActions, ...timeRecordActions, ...assignmentActions,
+    ...useOperatorActions(router, loaders.loadOperators, t),
+    ...useAttendanceActions(loaders.loadAttendance, t),
+    ...useTimeRecordActions(loaders.loadTimeRecords, t),
+    ...useAssignmentActions(state, loaders.loadAssignments, t)
+  }
+}
+
+export const useMesLaborManagement = () => {
+  const { t } = useI18n()
+  const router = useRouter()
+  const state = useMesLaborState()
+  const disposed = ref(false)
+  const loaders = useMesLaborLoaders(disposed, state, t)
+  useMesLaborLifecycle(loaders, disposed)
+  const actions = useMesLaborActionControllers(router, state, loaders, t)
+  return {
+    t, ...state, ...loaders, ...actions,
     getOpStatusType, getSkillLevelType, getAttStatusType, getRecStatusType, formatDT
   }
 }
