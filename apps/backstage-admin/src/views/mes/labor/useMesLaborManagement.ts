@@ -1,4 +1,4 @@
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -9,149 +9,205 @@ import {
   approveTimeRecordAPI, rejectTimeRecordAPI, getTimeRecordListAPI,
   deleteTimeRecordAPI,
   createAssignmentAPI, endAssignmentAPI, getAssignmentListAPI,
-  type Operator, type Attendance, type TimeRecord, type WorkCenterAssignment,
+  type Operator, type Attendance, type TimeRecord, type WorkCenterAssignment
 } from '@/apis/labor'
 
-export const useMesLaborManagement = () => {
-const { t } = useI18n()
-const router = useRouter()
-const activeTab = ref('operators')
+type DisposedRef = Ref<boolean>
+type Translate = ReturnType<typeof useI18n>['t']
 
-const operatorLoading = ref(false)
-const attendanceLoading = ref(false)
-const timeRecordLoading = ref(false)
-const assignmentLoading = ref(false)
-
-const allOperators = ref<Operator[]>([])
-const operatorList = computed(() => {
-  const keyword = operatorQuery.value.operatorCode.trim().toLowerCase()
-  return allOperators.value.filter(operator => !keyword || operator.operatorCode.toLowerCase().includes(keyword))
-})
-const attendanceList = ref<Attendance[]>([])
-const timeRecordList = ref<TimeRecord[]>([])
-const assignmentList = ref<WorkCenterAssignment[]>([])
-
-const operatorQuery = ref<{ operatorCode: string; department: string; status: Operator['status'] | '' }>({ operatorCode: '', department: '', status: '' })
-const timeRecordQuery = ref<{ operatorId: string; status: TimeRecord['status'] | '' }>({ operatorId: '', status: '' })
-const showAssignDialog = ref(false)
-const assignSubmitting = ref(false)
-const assignForm = ref({ operatorId: 0, workCenterId: '', workCenterName: '', shiftType: 'DAY' as const })
-let disposed = false
-let operatorRequestId = 0
-let attendanceRequestId = 0
-let timeRecordRequestId = 0
-let assignmentRequestId = 0
-
-const operatorStatusOptions = [
-  { value: 'ACTIVE', label: 'mes.labor.operatorStatusACTIVE' },
-  { value: 'INACTIVE', label: 'mes.labor.operatorStatusINACTIVE' },
-  { value: 'ON_LEAVE', label: 'mes.labor.operatorStatusON_LEAVE' },
-  { value: 'TERMINATED', label: 'mes.labor.operatorStatusTERMINATED' },
-]
-const recordStatusOptions = [
-  { value: 'DRAFT', label: 'mes.labor.recordStatusDRAFT' },
-  { value: 'SUBMITTED', label: 'mes.labor.recordStatusSUBMITTED' },
-  { value: 'APPROVED', label: 'mes.labor.recordStatusAPPROVED' },
-  { value: 'REJECTED', label: 'mes.labor.recordStatusREJECTED' },
-]
-
-function getOpStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { ACTIVE: 'success', INACTIVE: 'info', ON_LEAVE: 'warning', TERMINATED: 'danger' }
-  return map[s] || 'info'
+function useOperatorState() {
+  const operatorLoading = ref(false)
+  const allOperators = ref<Operator[]>([])
+  const operatorQuery = ref<{ operatorCode: string; department: string; status: Operator['status'] | '' }>({
+    operatorCode: '', department: '', status: ''
+  })
+  const operatorList = computed(() => {
+    const keyword = operatorQuery.value.operatorCode.trim().toLowerCase()
+    return allOperators.value.filter(operator => !keyword || operator.operatorCode.toLowerCase().includes(keyword))
+  })
+  const operatorStatusOptions = [
+    { value: 'ACTIVE', label: 'mes.labor.operatorStatusACTIVE' },
+    { value: 'INACTIVE', label: 'mes.labor.operatorStatusINACTIVE' },
+    { value: 'ON_LEAVE', label: 'mes.labor.operatorStatusON_LEAVE' },
+    { value: 'TERMINATED', label: 'mes.labor.operatorStatusTERMINATED' }
+  ]
+  return { operatorLoading, allOperators, operatorQuery, operatorList, operatorStatusOptions }
 }
-function getSkillLevelType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { TRAINEE: 'info', JUNIOR: 'primary', MIDDLE: 'warning', SENIOR: 'danger', MASTER: 'success' }
-  return map[s] || 'info'
-}
-function getAttStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { PRESENT: 'success', LATE: 'warning', ABSENT: 'danger', HALF_DAY: 'info', OVERTIME: 'primary', VACATION: 'info', SICK: 'warning', BUSINESS_TRIP: 'primary' }
-  return map[s] || 'info'
-}
-function getRecStatusType(s: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
-  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = { DRAFT: 'info', SUBMITTED: 'primary', APPROVED: 'success', REJECTED: 'danger' }
-  return map[s] || 'info'
-}
-function formatDT(dt: string) { return dt ? new Date(dt).toLocaleString() : '-' }
 
-async function loadOperators() {
-  if (disposed) return
-  const requestId = ++operatorRequestId
-  operatorLoading.value = true
-  try {
-    const params: { department?: string; status?: Operator['status'] } = {}
-    if (operatorQuery.value.department) params.department = operatorQuery.value.department
-    if (operatorQuery.value.status) params.status = operatorQuery.value.status
-    const res = await getOperatorListAPI(params)
-    if (!disposed && requestId === operatorRequestId) allOperators.value = res.data || []
-  } catch (error: unknown) {
-    if (!disposed && requestId === operatorRequestId) {
-      console.error('Failed to load operators:', error)
-      ElMessage.error(t('mes.labor.loadFailed'))
-    }
-  } finally {
-    if (!disposed && requestId === operatorRequestId) operatorLoading.value = false
+function useAttendanceState() {
+  const attendanceLoading = ref(false)
+  const attendanceList = ref<Attendance[]>([])
+  return { attendanceLoading, attendanceList }
+}
+
+function useTimeRecordState() {
+  const timeRecordLoading = ref(false)
+  const timeRecordList = ref<TimeRecord[]>([])
+  const timeRecordQuery = ref<{ operatorId: string; status: TimeRecord['status'] | '' }>({ operatorId: '', status: '' })
+  const recordStatusOptions = [
+    { value: 'DRAFT', label: 'mes.labor.recordStatusDRAFT' },
+    { value: 'SUBMITTED', label: 'mes.labor.recordStatusSUBMITTED' },
+    { value: 'APPROVED', label: 'mes.labor.recordStatusAPPROVED' },
+    { value: 'REJECTED', label: 'mes.labor.recordStatusREJECTED' }
+  ]
+  return { timeRecordLoading, timeRecordList, timeRecordQuery, recordStatusOptions }
+}
+
+function useAssignmentState() {
+  const assignmentLoading = ref(false)
+  const assignmentList = ref<WorkCenterAssignment[]>([])
+  const showAssignDialog = ref(false)
+  const assignSubmitting = ref(false)
+  const assignForm = ref({ operatorId: 0, workCenterId: '', workCenterName: '', shiftType: 'DAY' as const })
+  return { assignmentLoading, assignmentList, showAssignDialog, assignSubmitting, assignForm }
+}
+
+function useMesLaborState() {
+  const activeTab = ref('operators')
+  return { activeTab, ...useOperatorState(), ...useAttendanceState(), ...useTimeRecordState(), ...useAssignmentState() }
+}
+
+type MesLaborState = ReturnType<typeof useMesLaborState>
+
+function getOpStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
+    ACTIVE: 'success', INACTIVE: 'info', ON_LEAVE: 'warning', TERMINATED: 'danger'
   }
+  return map[status] || 'info'
 }
-async function loadAttendance() {
-  if (disposed) return
-  const requestId = ++attendanceRequestId
-  attendanceLoading.value = true
-  try {
-    const res = await getAttendanceListAPI()
-    if (!disposed && requestId === attendanceRequestId) attendanceList.value = res.data || []
-  } catch (error: unknown) {
-    if (!disposed && requestId === attendanceRequestId) {
-      console.error('Failed to load attendance:', error)
-      ElMessage.error(t('mes.labor.loadFailed'))
-    }
-  } finally {
-    if (!disposed && requestId === attendanceRequestId) attendanceLoading.value = false
+
+function getSkillLevelType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
+    TRAINEE: 'info', JUNIOR: 'primary', MIDDLE: 'warning', SENIOR: 'danger', MASTER: 'success'
   }
+  return map[status] || 'info'
 }
-const buildTimeRecordQuery = () => {
-  const params: { operatorId?: number; status?: TimeRecord['status'] } = {}
-  const operatorId = Number(timeRecordQuery.value.operatorId)
-  if (Number.isSafeInteger(operatorId) && operatorId > 0) params.operatorId = operatorId
-  if (timeRecordQuery.value.status) params.status = timeRecordQuery.value.status
+
+function getAttStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
+    PRESENT: 'success', LATE: 'warning', ABSENT: 'danger', HALF_DAY: 'info',
+    OVERTIME: 'primary', VACATION: 'info', SICK: 'warning', BUSINESS_TRIP: 'primary'
+  }
+  return map[status] || 'info'
+}
+
+function getRecStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
+    DRAFT: 'info', SUBMITTED: 'primary', APPROVED: 'success', REJECTED: 'danger'
+  }
+  return map[status] || 'info'
+}
+
+function formatDT(value: string) {
+  return value ? new Date(value).toLocaleString() : '-'
+}
+
+function reportLaborFailure(error: unknown, operation: string, messageKey: string, t: Translate) {
+  console.error(operation, error)
+  ElMessage.error(t(messageKey))
+}
+
+function buildOperatorParams(state: MesLaborState) {
+  const params: { department?: string; status?: Operator['status'] } = {}
+  if (state.operatorQuery.value.department) params.department = state.operatorQuery.value.department
+  if (state.operatorQuery.value.status) params.status = state.operatorQuery.value.status
   return params
 }
 
-async function loadTimeRecords() {
-  if (disposed) return
-  const requestId = ++timeRecordRequestId
-  timeRecordLoading.value = true
-  try {
-    const res = await getTimeRecordListAPI(buildTimeRecordQuery())
-    if (!disposed && requestId === timeRecordRequestId) timeRecordList.value = res.data || []
-  } catch (error: unknown) {
-    if (!disposed && requestId === timeRecordRequestId) reportTimeRecordLoadFailure(error)
-  } finally {
-    if (!disposed && requestId === timeRecordRequestId) timeRecordLoading.value = false
-  }
-}
-
-const reportTimeRecordLoadFailure = (error: unknown) => {
-  console.error('Failed to load time records:', error)
-  ElMessage.error(t('mes.labor.loadFailed'))
-}
-async function loadAssignments() {
-  if (disposed) return
-  const requestId = ++assignmentRequestId
-  assignmentLoading.value = true
-  try {
-    const res = await getAssignmentListAPI()
-    if (!disposed && requestId === assignmentRequestId) assignmentList.value = res.data || []
-  } catch (error: unknown) {
-    if (!disposed && requestId === assignmentRequestId) {
-      console.error('Failed to load work center assignments:', error)
-      ElMessage.error(t('mes.labor.loadFailed'))
+function useOperatorLoader(disposed: DisposedRef, state: MesLaborState, t: Translate) {
+  let requestId = 0
+  const loadOperators = async () => {
+    if (disposed.value) return
+    const currentRequestId = ++requestId
+    state.operatorLoading.value = true
+    try {
+      const response = await getOperatorListAPI(buildOperatorParams(state))
+      if (!disposed.value && currentRequestId === requestId) state.allOperators.value = response.data || []
+    } catch (error: unknown) {
+      if (!disposed.value && currentRequestId === requestId) reportLaborFailure(error, 'Failed to load operators:', 'mes.labor.loadFailed', t)
+    } finally {
+      if (!disposed.value && currentRequestId === requestId) state.operatorLoading.value = false
     }
-  } finally {
-    if (!disposed && requestId === assignmentRequestId) assignmentLoading.value = false
+  }
+  return loadOperators
+}
+
+function useAttendanceLoader(disposed: DisposedRef, state: MesLaborState, t: Translate) {
+  let requestId = 0
+  const loadAttendance = async () => {
+    if (disposed.value) return
+    const currentRequestId = ++requestId
+    state.attendanceLoading.value = true
+    try {
+      const response = await getAttendanceListAPI()
+      if (!disposed.value && currentRequestId === requestId) state.attendanceList.value = response.data || []
+    } catch (error: unknown) {
+      if (!disposed.value && currentRequestId === requestId) reportLaborFailure(error, 'Failed to load attendance:', 'mes.labor.loadFailed', t)
+    } finally {
+      if (!disposed.value && currentRequestId === requestId) state.attendanceLoading.value = false
+    }
+  }
+  return loadAttendance
+}
+
+function buildTimeRecordQuery(state: MesLaborState) {
+  const params: { operatorId?: number; status?: TimeRecord['status'] } = {}
+  const operatorId = Number(state.timeRecordQuery.value.operatorId)
+  if (Number.isSafeInteger(operatorId) && operatorId > 0) params.operatorId = operatorId
+  if (state.timeRecordQuery.value.status) params.status = state.timeRecordQuery.value.status
+  return params
+}
+
+function reportTimeRecordLoadFailure(error: unknown, t: Translate) {
+  reportLaborFailure(error, 'Failed to load time records:', 'mes.labor.loadFailed', t)
+}
+
+function useTimeRecordLoader(disposed: DisposedRef, state: MesLaborState, t: Translate) {
+  let requestId = 0
+  const loadTimeRecords = async () => {
+    if (disposed.value) return
+    const currentRequestId = ++requestId
+    state.timeRecordLoading.value = true
+    try {
+      const response = await getTimeRecordListAPI(buildTimeRecordQuery(state))
+      if (!disposed.value && currentRequestId === requestId) state.timeRecordList.value = response.data || []
+    } catch (error: unknown) {
+      if (!disposed.value && currentRequestId === requestId) reportTimeRecordLoadFailure(error, t)
+    } finally {
+      if (!disposed.value && currentRequestId === requestId) state.timeRecordLoading.value = false
+    }
+  }
+  return loadTimeRecords
+}
+
+function useAssignmentLoader(disposed: DisposedRef, state: MesLaborState, t: Translate) {
+  let requestId = 0
+  const loadAssignments = async () => {
+    if (disposed.value) return
+    const currentRequestId = ++requestId
+    state.assignmentLoading.value = true
+    try {
+      const response = await getAssignmentListAPI()
+      if (!disposed.value && currentRequestId === requestId) state.assignmentList.value = response.data || []
+    } catch (error: unknown) {
+      if (!disposed.value && currentRequestId === requestId) reportLaborFailure(error, 'Failed to load work center assignments:', 'mes.labor.loadFailed', t)
+    } finally {
+      if (!disposed.value && currentRequestId === requestId) state.assignmentLoading.value = false
+    }
+  }
+  return loadAssignments
+}
+
+function useMesLaborLoaders(disposed: DisposedRef, state: MesLaborState, t: Translate) {
+  return {
+    loadOperators: useOperatorLoader(disposed, state, t),
+    loadAttendance: useAttendanceLoader(disposed, state, t),
+    loadTimeRecords: useTimeRecordLoader(disposed, state, t),
+    loadAssignments: useAssignmentLoader(disposed, state, t)
   }
 }
 
-function getRequiredId(id?: number): number | null {
+function getRequiredId(id: number | undefined, t: Translate): number | null {
   if (!Number.isSafeInteger(id) || !id || id <= 0) {
     ElMessage.error(t('message.operationFailed'))
     return null
@@ -159,222 +215,184 @@ function getRequiredId(id?: number): number | null {
   return id
 }
 
-function handleFilter() { loadOperators() }
-function handleCreate() { router.push({ name: 'laborForm' }) }
-function handleView(row: Operator) { const id = getRequiredId(row.id); if (id) router.push({ name: 'laborDetail', query: { id } }) }
-function handleEdit(row: Operator) { const id = getRequiredId(row.id); if (id) router.push({ name: 'laborForm', query: { id } }) }
-async function handleDelete(row: Operator) {
-  const id = getRequiredId(row.id)
-  if (!id) return
-  try {
-    await ElMessageBox.confirm(t('mes.labor.confirmDelete'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await deleteOperatorAPI(id)
-    ElMessage.success(t('common.deleteSuccess'))
-    loadOperators()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to delete operator:', error)
-      ElMessage.error(t('mes.labor.deleteFailed'))
+function isDismissed(error: unknown) {
+  return error === 'cancel' || error === 'close'
+}
+
+function useOperatorActions(router: ReturnType<typeof useRouter>, state: MesLaborState, loadOperators: () => Promise<void>, t: Translate) {
+  const handleFilter = () => { void loadOperators() }
+  const handleCreate = () => router.push({ name: 'laborForm' })
+  const handleView = (row: Operator) => {
+    const id = getRequiredId(row.id, t)
+    if (id) router.push({ name: 'laborDetail', query: { id } })
+  }
+  const handleEdit = (row: Operator) => {
+    const id = getRequiredId(row.id, t)
+    if (id) router.push({ name: 'laborForm', query: { id } })
+  }
+  const handleDelete = async (row: Operator) => {
+    const id = getRequiredId(row.id, t)
+    if (!id) return
+    try {
+      await ElMessageBox.confirm(t('mes.labor.confirmDelete'), t('common.warning'), {
+        confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+      })
+      await deleteOperatorAPI(id)
+      ElMessage.success(t('common.deleteSuccess'))
+      await loadOperators()
+    } catch (error: unknown) {
+      if (!isDismissed(error)) reportLaborFailure(error, 'Failed to delete operator:', 'mes.labor.deleteFailed', t)
     }
+  }
+  return { handleFilter, handleCreate, handleView, handleEdit, handleDelete }
+}
+
+async function promptOperatorId(titleKey: string, t: Translate) {
+  const result = await ElMessageBox.prompt(t('mes.labor.operatorIdPrompt'), t(titleKey), {
+    inputPattern: /^[1-9]\d*$/,
+    inputErrorMessage: t('mes.labor.operatorIdInvalid')
+  })
+  const id = Number(result.value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+async function runClockAction(
+  titleKey: string,
+  successKey: string,
+  failureKey: string,
+  action: (id: number) => Promise<unknown>,
+  loadAttendance: () => Promise<void>,
+  t: Translate
+) {
+  try {
+    const id = await promptOperatorId(titleKey, t)
+    if (id === null) return
+    await action(id)
+    ElMessage.success(t(successKey))
+    await loadAttendance()
+  } catch (error: unknown) {
+    if (!isDismissed(error)) reportLaborFailure(error, 'Failed to update attendance:', failureKey, t)
   }
 }
 
-async function handleClockIn() {
-  try {
-    const { value: oid } = await ElMessageBox.prompt(t('mes.labor.operatorIdPrompt'), t('mes.labor.clockIn'),
-      { inputPattern: /^[1-9]\d*$/, inputErrorMessage: t('mes.labor.operatorIdInvalid') })
-    const operatorId = Number(oid)
-    if (!Number.isSafeInteger(operatorId) || operatorId <= 0) return
-    await clockInAPI(operatorId)
-    ElMessage.success(t('mes.labor.clockInSuccess'))
-    loadAttendance()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to clock in operator:', error)
-      ElMessage.error(t('mes.labor.clockInFailed'))
-    }
-  }
+function useAttendanceActions(loadAttendance: () => Promise<void>, t: Translate) {
+  const handleClockIn = () => runClockAction('mes.labor.clockIn', 'mes.labor.clockInSuccess', 'mes.labor.clockInFailed', clockInAPI, loadAttendance, t)
+  const handleClockOut = () => runClockAction('mes.labor.clockOut', 'mes.labor.clockOutSuccess', 'mes.labor.clockOutFailed', clockOutAPI, loadAttendance, t)
+  return { handleClockIn, handleClockOut }
 }
-async function handleClockOut() {
+
+interface TimeRecordActionOptions {
+  successKey: string
+  failureKey: string
+  confirmKey?: string
+  promptTitleKey?: string
+}
+
+async function runTimeRecordAction(
+  row: TimeRecord,
+  action: (id: number, value?: string) => Promise<unknown>,
+  options: TimeRecordActionOptions,
+  loadTimeRecords: () => Promise<void>,
+  t: Translate
+) {
+  const id = getRequiredId(row.id, t)
+  if (!id) return
   try {
-    const { value: oid } = await ElMessageBox.prompt(t('mes.labor.operatorIdPrompt'), t('mes.labor.clockOut'),
-      { inputPattern: /^[1-9]\d*$/, inputErrorMessage: t('mes.labor.operatorIdInvalid') })
-    const operatorId = Number(oid)
-    if (!Number.isSafeInteger(operatorId) || operatorId <= 0) return
-    await clockOutAPI(operatorId)
-    ElMessage.success(t('mes.labor.clockOutSuccess'))
-    loadAttendance()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to clock out operator:', error)
-      ElMessage.error(t('mes.labor.clockOutFailed'))
+    if (options.confirmKey) {
+      await ElMessageBox.confirm(t(options.confirmKey), t('common.warning'), {
+        confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+      })
     }
+    const value = options.promptTitleKey
+      ? (await ElMessageBox.prompt(t('mes.labor.approvedByPrompt'), t(options.promptTitleKey), {
+        inputPattern: /.+/, inputErrorMessage: t('mes.labor.approvedByRequired')
+      })).value
+      : undefined
+    await action(id, value)
+    ElMessage.success(t(options.successKey))
+    await loadTimeRecords()
+  } catch (error: unknown) {
+    if (!isDismissed(error)) reportLaborFailure(error, 'Failed to update time record:', options.failureKey, t)
   }
 }
 
-async function handleEndRecord(row: TimeRecord) {
-  const id = getRequiredId(row.id)
-  if (!id) return
-  try {
-    await endTimeRecordAPI(id)
-    ElMessage.success(t('mes.labor.endSuccess'))
-    loadTimeRecords()
-  } catch (error: unknown) {
-    console.error('Failed to end time record:', error)
-    ElMessage.error(t('mes.labor.endRecordFailed'))
-  }
-}
-async function handleSubmitRecord(row: TimeRecord) {
-  const id = getRequiredId(row.id)
-  if (!id) return
-  try {
-    await submitTimeRecordAPI(id)
-    ElMessage.success(t('mes.labor.submitSuccess'))
-    loadTimeRecords()
-  } catch (error: unknown) {
-    console.error('Failed to submit time record:', error)
-    ElMessage.error(t('mes.labor.submitRecordFailed'))
-  }
-}
-async function handleApproveRecord(row: TimeRecord) {
-  const id = getRequiredId(row.id)
-  if (!id) return
-  try {
-    const { value } = await ElMessageBox.prompt(t('mes.labor.approvedByPrompt'), t('mes.labor.approve'),
-      { inputPattern: /.+/, inputErrorMessage: t('mes.labor.approvedByRequired') })
-    await approveTimeRecordAPI(id, value)
-    ElMessage.success(t('mes.labor.approveSuccess'))
-    loadTimeRecords()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to approve time record:', error)
-      ElMessage.error(t('mes.labor.approveFailed'))
-    }
-  }
-}
-async function handleRejectRecord(row: TimeRecord) {
-  const id = getRequiredId(row.id)
-  if (!id) return
-  try {
-    const { value } = await ElMessageBox.prompt(t('mes.labor.approvedByPrompt'), t('mes.labor.reject'),
-      { inputPattern: /.+/, inputErrorMessage: t('mes.labor.approvedByRequired') })
-    await rejectTimeRecordAPI(id, value)
-    ElMessage.success(t('mes.labor.rejectSuccess'))
-    loadTimeRecords()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to reject time record:', error)
-      ElMessage.error(t('mes.labor.rejectFailed'))
-    }
-  }
-}
-async function handleDeleteRecord(row: TimeRecord) {
-  const id = getRequiredId(row.id)
-  if (!id) return
-  try {
-    await ElMessageBox.confirm(t('mes.labor.confirmDeleteRecord'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
-    await deleteTimeRecordAPI(id)
-    ElMessage.success(t('common.deleteSuccess'))
-    loadTimeRecords()
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to delete time record:', error)
-      ElMessage.error(t('mes.labor.deleteRecordFailed'))
-    }
-  }
+function useTimeRecordActions(loadTimeRecords: () => Promise<void>, t: Translate) {
+  const handleEndRecord = (row: TimeRecord) => runTimeRecordAction(row, id => endTimeRecordAPI(id), {
+    successKey: 'mes.labor.endSuccess', failureKey: 'mes.labor.endRecordFailed'
+  }, loadTimeRecords, t)
+  const handleSubmitRecord = (row: TimeRecord) => runTimeRecordAction(row, id => submitTimeRecordAPI(id), {
+    successKey: 'mes.labor.submitSuccess', failureKey: 'mes.labor.submitRecordFailed'
+  }, loadTimeRecords, t)
+  const handleApproveRecord = (row: TimeRecord) => runTimeRecordAction(row, (id, value) => approveTimeRecordAPI(id, value ?? ''), {
+    successKey: 'mes.labor.approveSuccess', failureKey: 'mes.labor.approveFailed', promptTitleKey: 'mes.labor.approve'
+  }, loadTimeRecords, t)
+  const handleRejectRecord = (row: TimeRecord) => runTimeRecordAction(row, (id, value) => rejectTimeRecordAPI(id, value ?? ''), {
+    successKey: 'mes.labor.rejectSuccess', failureKey: 'mes.labor.rejectFailed', promptTitleKey: 'mes.labor.reject'
+  }, loadTimeRecords, t)
+  const handleDeleteRecord = (row: TimeRecord) => runTimeRecordAction(row, id => deleteTimeRecordAPI(id), {
+    successKey: 'common.deleteSuccess', failureKey: 'mes.labor.deleteRecordFailed', confirmKey: 'mes.labor.confirmDeleteRecord'
+  }, loadTimeRecords, t)
+  return { handleEndRecord, handleSubmitRecord, handleApproveRecord, handleRejectRecord, handleDeleteRecord }
 }
 
-async function handleEndAssignment(row: WorkCenterAssignment) {
-  const id = getRequiredId(row.id)
+function useAssignmentActions(state: MesLaborState, loadAssignments: () => Promise<void>, t: Translate) {
+  const handleEndAssignment = (row: WorkCenterAssignment) => runAssignmentEnd(row, loadAssignments, t)
+  const submitAssignment = () => runAssignmentCreate(state, loadAssignments, t)
+  return { handleEndAssignment, submitAssignment }
+}
+
+async function runAssignmentEnd(row: WorkCenterAssignment, loadAssignments: () => Promise<void>, t: Translate) {
+  const id = getRequiredId(row.id, t)
   if (!id) return
   try {
-    await ElMessageBox.confirm(t('mes.labor.confirmEndAssignment'), t('common.warning'),
-      { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' })
+    await ElMessageBox.confirm(t('mes.labor.confirmEndAssignment'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+    })
     await endAssignmentAPI(id)
     ElMessage.success(t('mes.labor.endAssignmentSuccess'))
-    loadAssignments()
+    await loadAssignments()
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to end work center assignment:', error)
-      ElMessage.error(t('mes.labor.endAssignmentFailed'))
-    }
+    if (!isDismissed(error)) reportLaborFailure(error, 'Failed to end work center assignment:', 'mes.labor.endAssignmentFailed', t)
   }
 }
 
-async function submitAssignment() {
-  if (!Number.isSafeInteger(assignForm.value.operatorId) || assignForm.value.operatorId <= 0 || !assignForm.value.workCenterId.trim()) {
+async function runAssignmentCreate(state: MesLaborState, loadAssignments: () => Promise<void>, t: Translate) {
+  if (!Number.isSafeInteger(state.assignForm.value.operatorId) || state.assignForm.value.operatorId <= 0 || !state.assignForm.value.workCenterId.trim()) {
     ElMessage.warning(t('mes.labor.operatorIdInvalid'))
     return
   }
-  assignSubmitting.value = true
+  state.assignSubmitting.value = true
   try {
-    await createAssignmentAPI(assignForm.value)
+    await createAssignmentAPI(state.assignForm.value)
     ElMessage.success(t('mes.labor.createAssignmentSuccess'))
-    showAssignDialog.value = false
-    loadAssignments()
+    state.showAssignDialog.value = false
+    await loadAssignments()
   } catch (error: unknown) {
-    console.error('Failed to create work center assignment:', error)
-    ElMessage.error(t('message.operationFailed'))
+    reportLaborFailure(error, 'Failed to create work center assignment:', 'message.operationFailed', t)
   } finally {
-    assignSubmitting.value = false
+    state.assignSubmitting.value = false
   }
 }
 
-onMounted(() => {
-  loadOperators()
-  loadAttendance()
-  loadTimeRecords()
-  loadAssignments()
-})
-
-onBeforeUnmount(() => {
-  disposed = true
-  operatorRequestId += 1
-  attendanceRequestId += 1
-  timeRecordRequestId += 1
-  assignmentRequestId += 1
-})
-
+export const useMesLaborManagement = () => {
+  const { t } = useI18n()
+  const router = useRouter()
+  const state = useMesLaborState()
+  const disposed = ref(false)
+  const loaders = useMesLaborLoaders(disposed, state, t)
+  const operatorActions = useOperatorActions(router, state, loaders.loadOperators, t)
+  const attendanceActions = useAttendanceActions(loaders.loadAttendance, t)
+  const timeRecordActions = useTimeRecordActions(loaders.loadTimeRecords, t)
+  const assignmentActions = useAssignmentActions(state, loaders.loadAssignments, t)
+  onMounted(() => {
+    void loaders.loadOperators()
+    void loaders.loadAttendance()
+    void loaders.loadTimeRecords()
+    void loaders.loadAssignments()
+  })
+  onBeforeUnmount(() => { disposed.value = true })
   return {
-    t,
-    activeTab,
-    operatorLoading,
-    attendanceLoading,
-    timeRecordLoading,
-    assignmentLoading,
-    operatorList,
-    attendanceList,
-    timeRecordList,
-    assignmentList,
-    operatorQuery,
-    timeRecordQuery,
-    showAssignDialog,
-    assignSubmitting,
-    assignForm,
-    operatorStatusOptions,
-    recordStatusOptions,
-    getOpStatusType,
-    getSkillLevelType,
-    getAttStatusType,
-    getRecStatusType,
-    formatDT,
-    loadTimeRecords,
-    handleFilter,
-    handleCreate,
-    handleView,
-    handleEdit,
-    handleDelete,
-    handleClockIn,
-    handleClockOut,
-    handleEndRecord,
-    handleSubmitRecord,
-    handleApproveRecord,
-    handleRejectRecord,
-    handleDeleteRecord,
-    handleEndAssignment,
-    submitAssignment
+    t, ...state, ...loaders, ...operatorActions, ...attendanceActions, ...timeRecordActions, ...assignmentActions,
+    getOpStatusType, getSkillLevelType, getAttStatusType, getRecStatusType, formatDT
   }
-
 }
