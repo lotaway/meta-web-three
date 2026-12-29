@@ -7,6 +7,8 @@ import {
   View,
 } from 'react-native'
 import { IconSymbol } from '@/components/ui/IconSymbol'
+import { Colors } from '@/constants/Colors'
+import { useColorScheme } from '@/hooks/useColorScheme'
 import { PasskeyActionButton } from '@/features/passkey/PasskeyActionButton'
 import { passkeyStyles } from '@/features/passkey/passkey.styles'
 import { PasskeyStatusNotice } from '@/features/passkey/PasskeyStatusNotice'
@@ -39,7 +41,7 @@ function createRegisterHandler(
   }
 }
 
-function PasskeyDemoHeader() {
+function PasskeyDemoHeader({ colors }: { colors: typeof Colors.light }) {
   const { t } = useTranslation()
 
   return (
@@ -47,7 +49,7 @@ function PasskeyDemoHeader() {
       <View style={passkeyStyles.iconWrap}>
         <IconSymbol name="faceid" size={22} color="#fff" />
       </View>
-      <Text style={passkeyStyles.title}>{t('passkey.title')}</Text>
+      <Text style={[passkeyStyles.title, { color: colors.text }]}>{t('passkey.title')}</Text>
     </View>
   )
 }
@@ -73,19 +75,20 @@ function RegisterSection({ inputName, setInputName, status, onRegister }: {
   setInputName: (name: string) => void;
   status: PasskeyStatus;
   onRegister: () => void;
+  colors: typeof Colors.light;
 }) {
   const { t } = useTranslation()
 
   return (
     <View style={passkeyStyles.section}>
-      <Text style={passkeyStyles.sectionLabel}>{t('passkey.register_section')}</Text>
+      <Text style={[passkeyStyles.sectionLabel, { color: colors.textSecondary }]}>{t('passkey.register_section')}</Text>
       <TextInput
-        style={passkeyStyles.input}
+        style={[passkeyStyles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
         value={inputName}
         onChangeText={setInputName}
         placeholder={t('passkey.register_input_label')}
         accessibilityLabel={t('passkey.register_input_label')}
-        placeholderTextColor="#b0b3ba"
+        placeholderTextColor={colors.textSecondary}
         editable={status !== 'loading'}
       />
       <RegisterActionButton status={status} onRegister={onRegister} />
@@ -93,12 +96,12 @@ function RegisterSection({ inputName, setInputName, status, onRegister }: {
   )
 }
 
-function LoginSection({ status, onLogin }: { status: PasskeyStatus; onLogin: () => void }) {
+function LoginSection({ status, onLogin, colors }: { status: PasskeyStatus; onLogin: () => void; colors: typeof Colors.light }) {
   const { t } = useTranslation()
 
   return (
     <View style={passkeyStyles.section}>
-      <Text style={passkeyStyles.sectionLabel}>{t('passkey.login_section')}</Text>
+      <Text style={[passkeyStyles.sectionLabel, { color: colors.textSecondary }]}>{t('passkey.login_section')}</Text>
       <PasskeyActionButton
         label={t('passkey.login_button')}
         onPress={onLogin}
@@ -122,8 +125,8 @@ function RegisterArea({ userId, inputName, setInputName, status, onRegister }: {
   if (userId === undefined) return null
   return (
     <>
-      <RegisterSection inputName={inputName} setInputName={setInputName} status={status} onRegister={onRegister} />
-      <View style={passkeyStyles.divider} />
+      <RegisterSection inputName={inputName} setInputName={setInputName} status={status} onRegister={onRegister} colors={colors} />
+      <View style={[passkeyStyles.divider, { backgroundColor: colors.border }]} />
     </>
   )
 }
@@ -140,13 +143,14 @@ function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage
   onReset: () => void;
 }) {
   const { t } = useTranslation()
+  const colors = Colors[useColorScheme() ?? 'light']
 
   return (
-    <View style={passkeyStyles.card}>
-      <PasskeyDemoHeader />
-      <Text style={passkeyStyles.description}>{t('passkey.description')}</Text>
+    <View style={[passkeyStyles.card, { backgroundColor: colors.card }]}>
+      <PasskeyDemoHeader colors={colors} />
+      <Text style={[passkeyStyles.description, { color: colors.textSecondary }]}>{t('passkey.description')}</Text>
       <RegisterArea userId={userId} inputName={inputName} setInputName={setInputName} status={status} onRegister={onRegister} />
-      <LoginSection status={status} onLogin={onLogin} />
+      <LoginSection status={status} onLogin={onLogin} colors={colors} />
       <PasskeyStatusNotice
         status={status}
         token={token}
