@@ -16,8 +16,8 @@ interface ProfileMenuCellProps {
 export default function ProfileMenuCell({ icon, title, color, onPress, showBorder = true, badge }: ProfileMenuCellProps) {
   const colorScheme = useColorScheme() ?? 'light'
   const colors = Colors[colorScheme]
-  return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !onPress }} disabled={!onPress} style={[styles.menuCell, showBorder && styles.bottomBorder]} onPress={onPress}>
+  const content = (
+    <>
       <View style={styles.menuLeft}>
         <IconSymbol name={icon} size={20} color={color} />
         <Text style={[styles.menuTitle, { color: colors.fontColorDark }]}>{title}</Text>
@@ -27,7 +27,22 @@ export default function ProfileMenuCell({ icon, title, color, onPress, showBorde
           </View>
         )}
       </View>
-      <IconSymbol name="chevron.right" size={16} color={colors.fontColorLight} />
+      {onPress && <IconSymbol name="chevron.right" size={16} color={colors.fontColorLight} />}
+    </>
+  )
+
+  if (!onPress) {
+    return <View style={[styles.menuCell, showBorder && styles.bottomBorder, { borderBottomColor: colors.border }]}>{content}</View>
+  }
+
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={[styles.menuCell, showBorder && styles.bottomBorder, { borderBottomColor: colors.border }]}
+      onPress={onPress}
+    >
+      {content}
     </TouchableOpacity>
   )
 }
