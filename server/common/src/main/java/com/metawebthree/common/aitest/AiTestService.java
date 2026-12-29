@@ -33,75 +33,58 @@ public class AiTestService {
     }
 
     public AiDiagnosisResult performAiDiagnosis(String traceId) {
+        AiDiagnosisResult result = createDiagnosisResult(traceId);
+        List<TraceRecord> records = traceService.getTraceRecords(traceId);
+        if (records.isEmpty()) return markMissingTrace(result);
+        RootCauseAnalysis rootCause = traceService.performRootCauseAnalysis(traceId);
+        BottleneckAnalysis bottleneck = traceService.analyzeBottlenecks(traceId);
+        populateDiagnosis(result, records, rootCause, bottleneck);
+        return result;
+    }
+
+    private AiDiagnosisResult createDiagnosisResult(String traceId) {
         AiDiagnosisResult result = new AiDiagnosisResult();
         result.setDiagnosisId("DG-" + diagnosisCounter.incrementAndGet());
         result.setTraceId(traceId);
-        
-        List<TraceRecord> records = traceService.getTraceRecords(traceId);
-        RootCauseAnalysis rootCause = traceService.performRootCauseAnalysis(traceId);
-        BottleneckAnalysis bottleneck = traceService.analyzeBottlenecks(traceId);
-        
-        if (records.isEmpty()) {
-            result.setDiagnosisSuccessful(false);
-            result.setRootCauseSummary("No trace data available for diagnosis");
-            return result;
-        }
-        
+        return result;
+    }
+
+    private AiDiagnosisResult markMissingTrace(AiDiagnosisResult result) {
+        result.setDiagnosisSuccessful(false);
+        result.setRootCauseSummary("No trace data available for diagnosis");
+        return result;
+    }
+
+    private void populateDiagnosis(
+            AiDiagnosisResult result,
+            List<TraceRecord> records,
+            RootCauseAnalysis rootCause,
+            BottleneckAnalysis bottleneck) {
         result.setDiagnosisSuccessful(true);
         result.setAffectedService(rootCause.getRootCauseService());
         result.setAffectedMethod(rootCause.getRootCauseMethod());
-        
         String rootCauseType = diagnosisAdvisor.classifyRootCause(records, rootCause);
         result.setRootCauseType(rootCauseType);
-        
-        if (rootCause.isRootCauseFound()) {
-            result.setRootCauseSummary(String.format(
+        setRootCauseSummary(result, rootCause);
+        result.setEvidenceChain(diagnosisAdvisor.buildEvidenceChain(records, bottleneck));
+        result.setRemediationSteps(diagnosisAdvisor.generateRemediationSteps(rootCauseType, rootCause));
+        result.setSimilarHistoricalIncidents(diagnosisAdvisor.findSimilarIncidents(performanceHistory.values()));
+        result.setConfidenceScore(diagnosisAdvisor.calculateConfidenceScore(records, rootCause));
+    }
+
+    private void setRootCauseSummary(AiDiagnosisResult result, RootCauseAnalysis rootCause) {
+        if (!rootCause.isRootCauseFound()) {
+            result.setRootCauseSummary("No significant performance issues found in this trace");
+            return;
+        }
+        result.setRootCauseSummary(String.format(
                 "Root cause: %s in %s.%s — %s (impact: %.1f%%)",
                 rootCause.getRootCauseType(),
                 rootCause.getRootCauseService(),
                 rootCause.getRootCauseMethod(),
                 rootCause.getRootCauseDetail(),
-                rootCause.getImpactPercentage()
-            ));
-        } else {
-            result.setRootCauseSummary("No significant performance issues found in this trace");
-        }
-        
-        List<String> evidence = new ArrayList<>();
-        evidence.add(String.format("Trace contains %d spans, total duration: %dms",
-                records.size(), bottleneck.getTotalDurationMs()));
-        
-        if (bottleneck.isBottleneckDetected()) {
-            evidence.add(String.format("Bottleneck: %s.%s (%.1f%% of total time)",
-                    bottleneck.getBottleneckService(), bottleneck.getBottleneckMethod(),
-                    bottleneck.getBottleneckPercentage()));
-        }
-        
-        long errorCount = records.stream().filter(r -> "ERROR".equals(r.getStatus())).count();
-        if (errorCount > 0) {
-            evidence.add(String.format("%d error spans detected in trace", errorCount));
-        }
-        
-        long slowCount = records.stream().filter(r -> r.getDurationMs() != null && r.getDurationMs() > 3000).count();
-        if (slowCount > 0) {
-            evidence.add(String.format("%d slow spans (>3s) detected", slowCount));
-        }
-        result.setEvidenceChain(evidence);
-        
-        result.setRemediationSteps(diagnosisAdvisor.generateRemediationSteps(rootCauseType, rootCause));
-        
-        result.setSimilarHistoricalIncidents(diagnosisAdvisor.findSimilarIncidents(performanceHistory.values()));
-        
-        result.setConfidenceScore(diagnosisAdvisor.calculateConfidenceScore(records, rootCause));
-        
-        return result;
+                rootCause.getImpactPercentage()));
     }
-
-
-    
-
-
-
 
     public List<OptimizationSuggestion> generateOptimizationSuggestions(String targetService) {
         return optimizationAdvisor.generateOptimizationSuggestions(targetService, performanceHistory.values());
@@ -134,7 +117,7 @@ public class AiTestService {
             this.serviceName = serviceName;
         }
         
-        public void record(long durationMs, boolean isError) {
+        public synchronized void record(long durationMs, boolean isError) {
             totalCalls++;
             totalDurationMs += durationMs;
             if (durationMs > maxResponseMs) {
