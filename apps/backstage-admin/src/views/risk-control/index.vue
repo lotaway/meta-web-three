@@ -74,7 +74,7 @@ const getStatistics = async () => {
   } catch (error: unknown) {
     if (!disposed && requestId === statisticsRequestId) {
       console.error('Failed to load risk statistics:', error)
-      ElMessage.error(t('common.queryFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -92,7 +92,7 @@ const getEventList = async () => {
   } catch (error: unknown) {
     if (disposed || requestId !== eventRequestId) return
     console.error('Failed to load risk events:', error)
-    ElMessage.error(t('common.queryFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     if (!disposed && requestId === eventRequestId) loading.value = false
   }
@@ -124,7 +124,7 @@ const handleEventView = (row: RiskEvent) => {
 async function updateRiskEventStatus(row: RiskEvent, status: 1 | 2, confirmMessage: string) {
   const eventId = row.id
   if (typeof eventId !== 'number' || !Number.isSafeInteger(eventId) || eventId <= 0) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -132,7 +132,7 @@ async function updateRiskEventStatus(row: RiskEvent, status: 1 | 2, confirmMessa
   } catch (error: unknown) {
     if (error === 'cancel' || error === 'close') return
     console.error('Failed to confirm risk event action:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -141,7 +141,7 @@ async function updateRiskEventStatus(row: RiskEvent, status: 1 | 2, confirmMessa
     ElMessage.success(t('common.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to update risk event status:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
