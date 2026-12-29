@@ -13,7 +13,7 @@ const sourceRoots = [
   'apps/client/turbo-module',
   'apps/backstage-admin/src'
 ]
-const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.vue', '.css', '.scss'])
+const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.css', '.scss'])
 const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'e2e', 'generated', 'locales'])
 const violations = []
 let scannedFiles = 0
@@ -39,7 +39,8 @@ async function collectFiles(directory) {
 }
 
 function countLines(source) {
-  return source.split(/\r?\n/).length
+  const lines = source.split(/\r?\n/).length
+  return source.endsWith('\n') ? lines - 1 : lines
 }
 
 function getFunctionName(node) {
@@ -92,7 +93,7 @@ async function inspectFile(file) {
   const extension = extname(file)
   if (extension === '.css' || extension === '.scss') return
   if (extension !== '.vue') {
-    const kind = extension === '.tsx' || extension === '.jsx' ? ts.ScriptKind.TSX : extension === '.js' ? ts.ScriptKind.JS : ts.ScriptKind.TS
+    const kind = extension === '.tsx' || extension === '.jsx' ? ts.ScriptKind.TSX : extension === '.js' || extension === '.mjs' || extension === '.cjs' ? ts.ScriptKind.JS : ts.ScriptKind.TS
     inspectScript(file, source, 0, kind)
     return
   }
