@@ -113,6 +113,10 @@ const getTypeTagType = (type: string): 'success' | 'warning' | 'danger' | 'info'
   return map[type] || 'info'
 }
 
+const getSceneLabel = (scene: string) => sceneOptions.value.find(item => item.value === scene)?.label ?? scene
+const getTypeLabel = (type: string) => ruleTypeOptions.value.find(item => item.value === type)?.label ?? type
+const getStatusLabel = (status: string) => statusOptions.value.find(item => item.value === status)?.label ?? status
+
 
 const getStatistics = async () => {
   if (disposed) return
@@ -289,6 +293,9 @@ onBeforeUnmount(() => {
     statusOptions,
     getStatusTagType,
     getTypeTagType,
+    getSceneLabel,
+    getTypeLabel,
+    getStatusLabel,
     getStatistics,
     getRuleList,
     handleSearch,
