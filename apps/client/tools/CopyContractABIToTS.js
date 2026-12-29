@@ -1,155 +1,55 @@
 const fs = require('node:fs')
 const path = require('node:path')
-const solc = require('solc')
-const {execSync} = require('child_process')
-const dotenv = require("dotenv")
-dotenv.config({ path: path.resolve(__dirname, '../.env.development') });
-dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
+const { execSync } = require('node:child_process')
+const dotenv = require('dotenv')
 
-const CONTRACT_PROJECT_PATH = path.resolve(__dirname, process.env.CONTRACT_ROOT_DIR ?? '../../contract')
-const CONTRACTS_PATH = path.resolve(__dirname, CONTRACT_PROJECT_PATH, 'artifacts/contracts')
-const TARGET_PATH = path.resolve(__dirname, '../src/generated/contract')
+dotenv.config({ path: path.resolve(__dirname, '../.env.development') })
+dotenv.config({ path: path.resolve(__dirname, '../.env.local') })
 
-function copyDirectory(source, target) {
-    if (!fs.existsSync(target)) {
-        fs.mkdirSync(target, { recursive: true })
-    }
+const contractProjectPath = path.resolve(__dirname, process.env.CONTRACT_ROOT_DIR ?? '../../contract')
+const contractsPath = path.join(contractProjectPath, 'artifacts/contracts')
+const targetPath = path.resolve(__dirname, '../src/generated/contract')
 
-    const files = fs.readdirSync(source)
+function isContractArtifact(file) {
+  return file.endsWith('.json') && !file.endsWith('.dbg.json')
+}
 
-    files.forEach(file => {
-        const sourcePath = path.join(source, file)
-        const targetPath = path.join(target, file)
-
-        if (fs.lstatSync(sourcePath).isDirectory()) {
-            copyDirectory(sourcePath, targetPath)
-        } else {
-            fs.copyFileSync(sourcePath, targetPath)
-        }
-    })
+function writeAbiFiles(file) {
+  const filePath = path.join(contractsPath, file)
+  const content = JSON.parse(fs.readFileSync(filePath, 'utf8'))
+  const contractName = path.basename(file, '.json')
+  const abiPath = path.join(targetPath, `${contractName}Abi.ts`)
+  const jsonPath = path.join(targetPath, `${contractName}.json`)
+  fs.writeFileSync(abiPath, `export const ${contractName}Abi = ${JSON.stringify(content.abi, null, 2)} as const;\n`)
+  fs.writeFileSync(jsonPath, JSON.stringify(content))
+  console.log(`Generated ${abiPath} and ${jsonPath}`)
 }
 
 function copyAbiFiles() {
-    const targetDir = path.resolve(__dirname, TARGET_PATH)
-    if (!fs.existsSync(targetDir)) {
-        fs.mkdirSync(targetDir, { recursive: true })
-    }
-    const files = fs.readdirSync(CONTRACTS_PATH, { recursive: true })
+  fs.mkdirSync(targetPath, { recursive: true })
+  fs.readdirSync(contractsPath, { recursive: true }).filter(isContractArtifact).forEach(writeAbiFiles)
+}
 
-    files.forEach(file => {
-        if (file.endsWith('.json') && !file.endsWith('.dbg.json')) {
-            const filePath = path.join(CONTRACTS_PATH, file)
-            const content = JSON.parse(fs.readFileSync(filePath, 'utf8'))
-            const contractName = path.basename(file, '.json')
-            const targetAbiFile = path.join(targetDir, `${contractName}Abi.ts`)
-            const abiContent = `export const ${contractName}Abi = ${JSON.stringify(content.abi, null, 2)} as const;\n`
-            fs.writeFileSync(targetAbiFile, abiContent)
-            const targetJSONFile = path.join(targetDir, `${contractName}.json`)
-            fs.writeFileSync(targetJSONFile, JSON.stringify(content))
-            console.log(`Generated ${targetAbiFile} and ${targetJSONFile}`)
-        }
-    })
+function getTypechainCommand() {
+  const typechain = `npx typechain --target ethers-v6 --out-dir ${targetPath}/types ${targetPath}/*.json`
+  return process.platform === 'win32' ? `set NODE_ENV=production && ${typechain}` : `NODE_ENV=production ${typechain}`
 }
 
 function generateContractTypeFiles() {
-    console.log("generateContractABIAndTypeFiles start...")
-    const targetDir = path.resolve(__dirname, TARGET_PATH)
-    if (process.platform === 'win32') {
-        execSync(`set NODE_ENV=production && npx typechain --target ethers-v6 --out-dir ${targetDir}/types ${targetDir}/*.json`, {
-            shell: true
-        })
-    } else {
-        execSync(`NODE_ENV=production npx typechain --target ethers-v6 --out-dir ${targetDir}/types ${targetDir}/*.json`)
-    }
-    console.log("generateContractABIAndTypeFiles done.")
+  console.log('Generating contract ABI and type files.')
+  execSync(getTypechainCommand(), { shell: true })
+  console.log('Contract ABI and type generation completed.')
 }
 
-function findEnums(ast) {
-    const enums = []
-
-    function visit(node) {
-        if (node.nodeType === 'EnumDefinition') {
-            const enumDef = {
-                name: node.name,
-                members: node.members.map((member) => member.name),
-                documentation: node.documentation?.text
-            }
-            enums.push(enumDef)
-        }
-        for (const key in node) {
-            if (typeof node[key] === 'object' && node[key] !== null) {
-                visit(node[key])
-            }
-        }
-    }
-
-    visit(ast)
-    return enums
+function main() {
+  copyAbiFiles()
+  generateContractTypeFiles()
 }
 
-function generateEnumTS(enumDef) {
-    const members = enumDef.members
-        .map((member, index) => `  ${member} = ${index}`)
-        .join(',\n')
-
-    return `export enum ${enumDef.name} {
-${members}
-}`
+try {
+  main()
+  console.log('Done.')
+} catch (error) {
+  console.error('Contract ABI generation failed:', error)
+  process.exitCode = 1
 }
-
-async function generateEnumsFromSolidity(solidityFilePath, outputPath) {
-    const source = fs.readFileSync(solidityFilePath, 'utf8')
-    const input = {
-        language: 'Solidity',
-        sources: {
-            [path.basename(solidityFilePath)]: {
-                content: source
-            }
-        },
-        settings: {
-            outputSelection: {
-                '*': {
-                    '*': ['ast']
-                }
-            }
-        }
-    }
-    const output = JSON.parse(solc.compile(JSON.stringify(input)))
-    console.log("output", output.sources)
-    const ast = output.sources[path.basename(solidityFilePath)].ast
-    const enums = findEnums(ast)
-    const tsCode = enums
-        .map(enumDef => generateEnumTS(enumDef))
-        .join('\n\n')
-    fs.writeFileSync(outputPath, tsCode)
-    console.log(`Generated enums in ${outputPath}`)
-}
-
-async function generateExtra(contractSrcPath) {
-    if (!fs.existsSync(TARGET_PATH)) {
-        fs.mkdirSync(TARGET_PATH, { recursive: true })
-    }
-    const entries = fs.readdirSync(contractSrcPath)
-    entries
-        .filter(file => file.endsWith('.sol'))
-        .forEach(file => {
-            const solidityPath = path.join(contractSrcPath, file)
-            const outputPath = path.join(TARGET_PATH, `${path.basename(file, '.sol')}.enums.ts`)
-            generateEnumsFromSolidity(solidityPath, outputPath)
-                .catch(console.error)
-        })
-    return entries.filter(file => fs.isDirectory(file)).map(dir => generateExtra(path.join(contractSrcPath, dir)))
-}
-
-async function main() {
-    copyAbiFiles()
-    generateContractTypeFiles()
-
-}
-
-main().then(() => {
-    console.log("Done.")
-})
-    .catch(err => {
-        console.error(err)
-    })
