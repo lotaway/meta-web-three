@@ -33,6 +33,8 @@ public class EmailVerificationCodeService {
                                         long ttlMinutes,
                                         boolean emailEnabled,
                                         String emailSubject) {
+        if (codeLength < 4 || codeLength > 10) throw new IllegalArgumentException("codeLength must be between 4 and 10");
+        if (ttlMinutes <= 0) throw new IllegalArgumentException("ttlMinutes must be positive");
         this.cacheService = cacheService;
         this.messageService = messageService;
         this.cacheName = cacheName;
@@ -52,11 +54,10 @@ public class EmailVerificationCodeService {
     }
 
     public boolean verifyCode(String email, String code) {
-        if (email == null || code == null) {
-            return false;
-        }
-        String cached = cacheService.get(cacheName, normalize(email));
-        cacheService.evict(cacheName, normalize(email));
+        if (email == null || email.isBlank() || code == null || code.isBlank()) return false;
+        String normalized = normalize(email);
+        String cached = cacheService.get(cacheName, normalized);
+        cacheService.evict(cacheName, normalized);
         if (cached == null) {
             return false;
         }
@@ -73,12 +74,12 @@ public class EmailVerificationCodeService {
                     .build());
         } catch (Exception e) {
             cacheService.evict(cacheName, email);
-            log.warn("Email verification code delivery failed for {}: {}", email, e.getMessage());
+            log.warn("Email verification code delivery failed", e);
             throw new BusinessException(ResponseStatus.EMAIL_VERIFICATION_CODE_SEND_FAILED);
         }
         if (!response.getSuccess()) {
             cacheService.evict(cacheName, email);
-            log.warn("Email verification code delivery rejected for {}", email);
+            log.warn("Email verification code delivery rejected");
             throw new BusinessException(ResponseStatus.EMAIL_VERIFICATION_CODE_SEND_FAILED);
         }
     }
@@ -92,6 +93,7 @@ public class EmailVerificationCodeService {
     }
 
     private String normalize(String email) {
+        if (email == null || email.isBlank()) throw new IllegalArgumentException("Email must not be blank");
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
