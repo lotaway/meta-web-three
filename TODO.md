@@ -197,6 +197,7 @@
 - 已修复（admin/coupon editor）：优惠券类型与使用平台选项改用响应式 i18n，移除对硬编码中文常量数组的依赖。 同步删除已无引用的 couponTypes/couponPlatforms 常量。
 - 已修复（admin/payment）：KYC 等级/状态、兑换订单状态/类型选项改为响应式中英文 i18n；统计、KYC、价格、订单加载和审核提交失败均显示用户反馈并记录异常。
 - 已修复（admin/settlement i18n）：补齐结算管理页面缺失的 settlement 命名空间中英文文案，退款金额校验提示改为本地化，避免页面直接显示原始翻译键或英文硬编码。
+- 已修复（admin/cash dashboard）：待审批调拨/对账及资金汇总加载失败增加用户反馈；资金状态标签改为中英文 i18n，未知状态不再显示原始枚举值。
 - 已修复（admin/budget）：预算状态/类型选项接入中英文 i18n，年度/季度筛选按当前年份动态生成；修复全量列表未做客户端分页及组合筛选只生效一项的问题，金额按预算币种格式化；预算审批人改由后端从认证请求头取得，不再使用固定 Admin/ID。
 - 已修复（admin/Solana token）：代币类型选项接入响应式中英文 i18n；销毁操作改为显式输入数量并二次确认，成功后刷新供应量；创建、查询、增发和销毁失败均提供用户反馈。
 - 已修复（admin/developer portal security）：开发者审核与订阅审核不再接受客户端伪造的 reviewedBy；改从 gateway 验证后的 X-User-Id/X-User-Name 记录审核人。订阅管理列表、批准、激活、拒绝和暂停端点统一校验 ADMIN 角色；管理端移除审核人输入和固定 admin 身份。 同步为开发者资料查询、API Key、OAuth、使用统计、计费、文档及 API Key 校验控制器增加服务端 ADMIN 防线，与 GatewayAuthConfig 的管理路由权限保持一致。
