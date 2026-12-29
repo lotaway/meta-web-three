@@ -9,6 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.cache.caffeine.CaffeineCacheManager;
+import org.springframework.beans.factory.ObjectProvider;
 
 import com.metawebthree.common.auth.TokenBlacklistChecker;
 import com.metawebthree.common.auth.TokenBlacklistService;
@@ -28,8 +30,10 @@ public class RedisCacheAutoConfiguration {
             "com.github.benmanes.caffeine.cache.Caffeine"
     })
     @ConditionalOnMissingBean
-    DistributedCacheService distributedCacheService() {
-        return new DistributedCacheService();
+    DistributedCacheService distributedCacheService(
+            RedisTemplate<String, Object> redisTemplate,
+            ObjectProvider<CaffeineCacheManager> caffeineCacheManagerProvider) {
+        return new DistributedCacheService(redisTemplate, caffeineCacheManagerProvider);
     }
 
     @Bean
