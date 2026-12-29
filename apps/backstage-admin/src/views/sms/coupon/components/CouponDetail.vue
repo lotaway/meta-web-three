@@ -56,22 +56,23 @@ let categoryRequestId = 0
 let productRequestId = 0
 const productCateOptions = ref<ElCascaderDataVo[]>([])
 const selectProductCate = ref<number[]>([])
+const mapProductCategoryOptions = (items: Awaited<ReturnType<typeof getProductCategoryListWithChildrenAPI>>['data']) => items.flatMap(item => {
+  const id = item.id
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
+  const children = (item.children ?? []).flatMap(child => {
+    const childId = child.id
+    return typeof childId === 'number' && Number.isSafeInteger(childId) && childId > 0
+      ? [{ label: child.name, value: childId }]
+      : []
+  })
+  return [{ label: item.name, value: id, children }]
+})
+
 const getProductCateList = async () => {
   const requestId = ++categoryRequestId
   try {
-    const res = await getProductCategoryListWithChildrenAPI()
-    if (disposed || requestId !== categoryRequestId) return
-    productCateOptions.value = res.data.flatMap(item => {
-      const id = item.id
-      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
-      const children = (item.children ?? []).flatMap(child => {
-        const childId = child.id
-        return typeof childId === 'number' && Number.isSafeInteger(childId) && childId > 0
-          ? [{ label: child.name, value: childId }]
-          : []
-      })
-      return [{ label: item.name, value: id, children }]
-    })
+    const response = await getProductCategoryListWithChildrenAPI()
+    if (!disposed && requestId === categoryRequestId) productCateOptions.value = mapProductCategoryOptions(response.data)
   } catch (error: unknown) {
     if (disposed || requestId !== categoryRequestId) return
     console.error('Failed to load product category list:', error)
@@ -176,25 +177,31 @@ const submitCoupon = async () => {
   }
 }
 
-const onSubmit = async () => {
-  if (!couponFrom.value) return
+const validateCouponForm = async () => {
+  if (!couponFrom.value) return false
   const isValid = await couponFrom.value.validate().catch(() => false)
-  if (!isValid) {
-    showSubmitMessage(t('coupon.validationFailed'), 'error')
-    return
-  }
+  if (!isValid) showSubmitMessage(t('coupon.validationFailed'), 'error')
+  return isValid
+}
+
+const confirmCouponSubmission = async () => {
   try {
     await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
+    return true
   } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
+    if (error === 'cancel' || error === 'close') return false
     console.error('Failed to confirm coupon submission:', error)
     ElMessage.error(t('message.operationFailed'))
-    return
+    return false
   }
+}
+
+const onSubmit = async () => {
+  if (!(await validateCouponForm()) || !(await confirmCouponSubmission())) return
   await submitCoupon()
 }
 
@@ -205,6 +212,13 @@ const resetForm = () => {
   coupon.value = Object.assign({}, defaultCoupon)
 }
 
+const mapProductOptions = (items: Awaited<ReturnType<typeof getProductListAPI>>['data']['list']) => items.flatMap(item => {
+  const id = item.id
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+    ? [{ productId: id, productName: item.name, productSn: item.productSn }]
+    : []
+})
+
 const searchProductMethod = async (query: string) => {
   const requestId = ++productRequestId
   if (!query.trim()) {
@@ -214,14 +228,8 @@ const searchProductMethod = async (query: string) => {
   }
   selectProductLoading.value = true
   try {
-    const res = await getProductListAPI({ pageNum: 1, pageSize: 10, keyword: query })
-    if (disposed || requestId !== productRequestId) return
-    selectProductOptions.value = res.data.list.flatMap(item => {
-      const id = item.id
-      return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
-        ? [{ productId: id, productName: item.name, productSn: item.productSn }]
-        : []
-    })
+    const response = await getProductListAPI({ pageNum: 1, pageSize: 10, keyword: query })
+    if (!disposed && requestId === productRequestId) selectProductOptions.value = mapProductOptions(response.data.list)
   } catch (error: unknown) {
     if (!disposed && requestId === productRequestId) {
       console.error('Failed to search products:', error)
