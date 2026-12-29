@@ -20,20 +20,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
-/**
- * Service Governance Controller
- * 
- * Provides REST endpoints for monitoring and managing circuit breakers and rate limiters.
- * 
- * Endpoints:
- * - GET /governance/health - Overall health status
- * - GET /governance/circuit-breakers - List all circuit breakers
- * - GET /governance/circuit-breakers/{name} - Get specific circuit breaker details
- * - POST /governance/circuit-breakers/{name}/open - Force open a circuit breaker
- * - POST /governance/circuit-breakers/{name}/close - Close a circuit breaker
- * - GET /governance/rate-limiters - List all rate limiters
- * - GET /governance/rate-limiters/{name} - Get specific rate limiter details
- */
+
 @RestController
 @ConditionalOnClass(name = "io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry")
 @ConditionalOnProperty(prefix = "meta.common.features.service-governance", name = "enabled", havingValue = "true")
@@ -49,41 +36,39 @@ public class ServiceGovernanceController {
 
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> health() {
-        Map<String, Object> response = new HashMap<>();
-        
-        // Circuit breaker summary
-        List<Map<String, Object>> cbList = StreamSupport.stream(
-                circuitBreakerRegistry.getAllCircuitBreakers().spliterator(), false)
+        List<Map<String, Object>> circuitBreakers = getCircuitBreakerSummaries();
+        List<Map<String, Object>> rateLimiters = getRateLimiterSummaries();
+        return ResponseEntity.ok(buildHealthResponse(circuitBreakers, rateLimiters));
+    }
+
+    private List<Map<String, Object>> getCircuitBreakerSummaries() {
+        return StreamSupport.stream(circuitBreakerRegistry.getAllCircuitBreakers().spliterator(), false)
                 .map(this::mapCircuitBreaker)
                 .collect(Collectors.toList());
-        
-        long openCount = cbList.stream()
-                .filter(cb -> "OPEN".equals(cb.get("state")))
-                .count();
-        
-        // Rate limiter summary
-        List<Map<String, Object>> rlList = StreamSupport.stream(
-                rateLimiterRegistry.getAllRateLimiters().spliterator(), false)
+    }
+
+    private List<Map<String, Object>> getRateLimiterSummaries() {
+        return StreamSupport.stream(rateLimiterRegistry.getAllRateLimiters().spliterator(), false)
                 .map(this::mapRateLimiter)
                 .collect(Collectors.toList());
-        
-        long pressuredCount = rlList.stream()
-                .filter(rl -> "PRESSURED".equals(rl.get("status")))
-                .count();
-        
+    }
+
+    private Map<String, Object> buildHealthResponse(
+            List<Map<String, Object>> circuitBreakers,
+            List<Map<String, Object>> rateLimiters) {
+        long openCount = countByValue(circuitBreakers, "state", "OPEN");
+        long pressuredCount = countByValue(rateLimiters, "status", "PRESSURED");
+        Map<String, Object> response = new HashMap<>();
         response.put("status", openCount > 0 ? "DEGRADED" : "UP");
         response.put("circuitBreakers", Map.of(
-                "total", cbList.size(),
-                "open", openCount,
-                "instances", cbList
-        ));
+                "total", circuitBreakers.size(), "open", openCount, "instances", circuitBreakers));
         response.put("rateLimiters", Map.of(
-                "total", rlList.size(),
-                "pressured", pressuredCount,
-                "instances", rlList
-        ));
-        
-        return ResponseEntity.ok(response);
+                "total", rateLimiters.size(), "pressured", pressuredCount, "instances", rateLimiters));
+        return response;
+    }
+
+    private long countByValue(List<Map<String, Object>> items, String key, String expectedValue) {
+        return items.stream().filter(item -> expectedValue.equals(item.get(key))).count();
     }
 
     @GetMapping("/circuit-breakers")
@@ -183,27 +168,31 @@ public class ServiceGovernanceController {
     }
 
     private Map<String, Object> mapCircuitBreakerDetails(CircuitBreaker cb) {
-        CircuitBreaker.Metrics metrics = cb.getMetrics();
-        CircuitBreakerConfig config = cb.getCircuitBreakerConfig();
         Map<String, Object> details = new HashMap<>();
         details.put("name", cb.getName());
         details.put("state", cb.getState().name());
-        details.put("metrics", Map.of(
+        details.put("metrics", mapCircuitBreakerMetrics(cb.getMetrics()));
+        details.put("config", mapCircuitBreakerConfig(cb.getCircuitBreakerConfig()));
+        return details;
+    }
+
+    private Map<String, Object> mapCircuitBreakerMetrics(CircuitBreaker.Metrics metrics) {
+        return Map.of(
                 "failureRate", metrics.getFailureRate(),
                 "slowCallRate", metrics.getSlowCallRate(),
                 "bufferedCalls", metrics.getNumberOfBufferedCalls(),
                 "failedCalls", metrics.getNumberOfFailedCalls(),
                 "slowCalls", metrics.getNumberOfSlowCalls(),
                 "successfulCalls", metrics.getNumberOfSuccessfulCalls(),
-                "notPermittedCalls", metrics.getNumberOfNotPermittedCalls()
-        ));
-        details.put("config", Map.of(
+                "notPermittedCalls", metrics.getNumberOfNotPermittedCalls());
+    }
+
+    private Map<String, Object> mapCircuitBreakerConfig(CircuitBreakerConfig config) {
+        return Map.of(
                 "slidingWindowSize", config.getSlidingWindowSize(),
                 "minimumNumberOfCalls", config.getMinimumNumberOfCalls(),
                 "failureRateThreshold", config.getFailureRateThreshold(),
-                "slowCallDurationThreshold", config.getSlowCallDurationThreshold().toMillis() + "ms"
-        ));
-        return details;
+                "slowCallDurationThreshold", config.getSlowCallDurationThreshold().toMillis() + "ms");
     }
 
     private Map<String, Object> mapRateLimiter(RateLimiter rl) {
