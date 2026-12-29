@@ -111,11 +111,5 @@ export const useCsStore = defineStore('cs', () => {
     socket?.close()
   }
 
-  function sendMessage(sessionId: string, msgType: string, content: string) {
-    if (!sessionId.trim() || !msgType.trim() || !content.trim()) return
-    if (ws.value?.readyState !== WebSocket.OPEN) return
-    ws.value.send(JSON.stringify({ type: 'SEND_MESSAGE', sessionId, msgType, content }))
-  }
-
-  return { wsConnected, connect, disconnect, sendMessage }
+  return { wsConnected, connect, disconnect }
 })
