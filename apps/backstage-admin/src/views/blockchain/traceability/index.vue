@@ -63,22 +63,28 @@ const traceTypeOptions = computed(() => [
   { label: t('traceabilityMessages.sale'), value: 'SALE' }
 ])
 
+const buildTraceabilityQuery = () => ({
+  pageNum: listQuery.value.pageNum,
+  pageSize: listQuery.value.pageSize,
+  productId: listQuery.value.productId || undefined,
+  status: listQuery.value.status || undefined
+})
+
+const reportTraceabilityLoadFailure = (error: unknown) => {
+  console.error('Failed to load traceable products', error)
+  list.value = []
+  total.value = 0
+  ElMessage.error(t('traceabilityMessages.loadProductsFailed'))
+}
+
 const getList = async () => {
   listLoading.value = true
   try {
-    const res = await getProductListAPI({
-      pageNum: listQuery.value.pageNum,
-      pageSize: listQuery.value.pageSize,
-      productId: listQuery.value.productId || undefined,
-      status: listQuery.value.status || undefined
-    })
-    list.value = res.data.list ?? []
-    total.value = res.data.total ?? list.value.length
+    const response = await getProductListAPI(buildTraceabilityQuery())
+    list.value = response.data.list ?? []
+    total.value = response.data.total ?? list.value.length
   } catch (error: unknown) {
-    console.error('Failed to load traceable products', error)
-    list.value = []
-    total.value = 0
-    ElMessage.error(t('traceabilityMessages.loadProductsFailed'))
+    reportTraceabilityLoadFailure(error)
   } finally {
     listLoading.value = false
   }
@@ -95,27 +101,41 @@ const handleReset = () => {
   getList()
 }
 
+const validateTraceabilityForm = () => {
+  const form = formData.value
+  if (form.productId.trim() && form.productName.trim() && form.batchNumber.trim()) return true
+  ElMessage.warning(t('traceabilityMessages.requiredFields'))
+  return false
+}
+
+const buildTraceabilityPayload = () => ({
+  ...formData.value,
+  productId: formData.value.productId.trim(),
+  productName: formData.value.productName.trim(),
+  batchNumber: formData.value.batchNumber.trim(),
+  manufacturer: formData.value.manufacturer.trim()
+})
+
+const resetTraceabilityForm = () => {
+  formData.value = { productId: '', productName: '', batchNumber: '', productionDate: '', expirationDate: '', manufacturer: '' }
+}
+
+const reportTraceabilityRegisterFailure = (error: unknown) => {
+  console.error('Failed to register traceable product', error)
+  ElMessage.error(t('traceabilityMessages.registerFailed'))
+}
+
 const handleRegister = async () => {
-  if (!formData.value.productId.trim() || !formData.value.productName.trim() || !formData.value.batchNumber.trim()) {
-    ElMessage.warning(t('traceabilityMessages.requiredFields'))
-    return
-  }
+  if (dialogLoading.value || !validateTraceabilityForm()) return
   dialogLoading.value = true
   try {
-    await registerProductAPI({
-      ...formData.value,
-      productId: formData.value.productId.trim(),
-      productName: formData.value.productName.trim(),
-      batchNumber: formData.value.batchNumber.trim(),
-      manufacturer: formData.value.manufacturer.trim()
-    })
+    await registerProductAPI(buildTraceabilityPayload())
     ElMessage.success(t('traceabilityMessages.registerSuccess'))
     productDialogVisible.value = false
-    formData.value = { productId: '', productName: '', batchNumber: '', productionDate: '', expirationDate: '', manufacturer: '' }
-    getList()
+    resetTraceabilityForm()
+    await getList()
   } catch (error: unknown) {
-    console.error('Failed to register traceable product', error)
-    ElMessage.error(t('traceabilityMessages.registerFailed'))
+    reportTraceabilityRegisterFailure(error)
   } finally {
     dialogLoading.value = false
   }
@@ -170,24 +190,30 @@ const handleAddEvent = async () => {
   }
 }
 
+const getLatestTraceId = async (productId: string) => {
+  const response = await getProductTraceIdsAPI(productId)
+  return [...(response.data ?? [])].sort((a, b) => b - a)[0] ?? null
+}
+
+const verifyTraceRecord = async (productId: string, traceId: number) => {
+  const trace = await getTraceRecordAPI(traceId)
+  return verifyProductAPI(productId, trace.data.batchNumber)
+}
+
+const reportTraceabilityVerificationFailure = (error: unknown) => {
+  console.error('Failed to verify traceable product', error)
+  ElMessage.error(t('traceabilityMessages.verificationRequestFailed'))
+}
+
 const handleVerify = async (row: ProductInfo) => {
   try {
-    const traceIdsResponse = await getProductTraceIdsAPI(row.productId)
-    const traceId = [...(traceIdsResponse.data ?? [])].sort((a, b) => b - a)[0]
-    if (!traceId) {
-      ElMessage.warning(t('traceabilityMessages.noTraceRecord'))
-      return
-    }
-    const trace = await getTraceRecordAPI(traceId)
-    const response = await verifyProductAPI(row.productId, trace.data.batchNumber)
-    if (response.data?.verified) {
-      ElMessage.success(t('traceabilityMessages.verified'))
-    } else {
-      ElMessage.warning(t('traceabilityMessages.verificationFailed'))
-    }
+    const traceId = await getLatestTraceId(row.productId)
+    if (!traceId) return ElMessage.warning(t('traceabilityMessages.noTraceRecord'))
+    const response = await verifyTraceRecord(row.productId, traceId)
+    if (response.data?.verified) ElMessage.success(t('traceabilityMessages.verified'))
+    else ElMessage.warning(t('traceabilityMessages.verificationFailed'))
   } catch (error: unknown) {
-    console.error('Failed to verify traceable product', error)
-    ElMessage.error(t('traceabilityMessages.verificationRequestFailed'))
+    reportTraceabilityVerificationFailure(error)
   }
 }
 
