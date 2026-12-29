@@ -420,7 +420,7 @@ function SearchStartContent(props: SearchViewProps) {
 
 function ProductCard({ item, colors, handleProductPress }: SearchViewProps & { item: ProductDTOWithId }) {
   return (
-    <TouchableOpacity style={styles.productCard} onPress={() => handleProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
+    <TouchableOpacity style={[styles.productCard, { backgroundColor: colors.card }]} onPress={() => handleProductPress(item.id)} accessibilityRole="button" accessibilityLabel={item.name}>
       <Image accessible={false} source={{ uri: item.imageUrl || '' }} style={styles.productImage} />
       <View style={styles.productInfo}>
         <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>
