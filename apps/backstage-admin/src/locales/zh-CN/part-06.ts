@@ -197,6 +197,8 @@ export default {
     enterExclusions: '输入排除商品 SKU，以逗号分隔',
   },
   aiForecasting: {
+    warehouseId: '仓库 ID',
+    warehouseIdRequired: '请输入有效的仓库 ID',
     forecastManagement: '预测管理',
     skuCode: '商品编码',
     enterSkuCode: '请输入商品编码',
