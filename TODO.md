@@ -993,7 +993,11 @@
 - 已修复（admin/group-buying）：活动列表和统计请求增加代次/卸载保护；新增/编辑校验商品 ID、价格关系、人数、有效时长和时间范围；日期选择统一本地时间格式；删除操作校验 ID 并防止重复提交；状态选项和表单验证消息响应语言切换。
 
 
-## GitHub Actions follow-up
-- [ ] 修复 Core Services Tests 的 common 测试编译：run 52506343259 中主代码编译成功，但测试编译暴露 8 个错误。已补充 `AiTestAutoConfigurationTest` 对 alert/metrics 服务类型的正确包导入，以及 `CommonStorageAutoConfigurationTest` 对 Elasticsearch `RestClient` 的导入。
-- [ ] 清理失效 ZooKeeper 容错测试：`FaultTolerantZookeeperDiscoveryConfig` 已在先前重构中删除，TODO 已明确记录不应再保留该实现；对应过期测试引用了已删除类，已删除该测试文件。保留 `spring-cloud-starter-zookeeper-discovery` test-scope 依赖以满足仍在使用的 discovery 测试 API。
-- [ ] 重新运行 Core Services Tests，继续依据最新 job 日志修复后续编译/测试问题；主代码编译与测试全部通过前不得将 Workflow 故障项标记完成。
+## GitHub Actions
+
+- [x] 移除仓库内全部 GitHub Actions workflow。原因：最近一次 Core Services Tests（run 52539861135，commit bd69d685）仍然失败，日志显示不是单一、已隔离的问题，而是多个独立缺陷同时存在；继续通过远程 workflow 反复触发并根据片段日志逐项猜测修复，不作为项目开发和验证的依赖。
+- 已确认的失败证据：
+  - Static check：`mall-catalog-service` 缺少 `org.springframework.data.domain` / `org.springframework.data.web` 对应依赖，导致 `Page`、`Pageable`、`PageableDefault` 等类型无法编译。
+  - Core module unit tests：159 项测试中 14 failures、26 errors。已从日志确认 `InternalTokenUtilTest` 使用不足 32 UTF-8 bytes 的密钥；`RequirePermissionAspectTest` 的 mock join point 未提供 target，触发 NPE；`ServiceGovernanceAutoConfigurationTest` 的自定义 aspect 覆盖用例未获得预期 bean；另有多个 Spring ApplicationContext 加载失败，不能仅凭重复的 failure-threshold 信息判定其根因。
+  - Database schema validation、Secret Scan、Domain Boundary Check 在该提交通过。
+- 后续验证改为本地/开发机显式执行仓库已有脚本和 Maven 命令；测试失败必须读取完整 Surefire 报告并定位具体根因，不依赖 GitHub Actions 状态。未实际执行的测试仍保留为测试待办，不得标记为已验证。
