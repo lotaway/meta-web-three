@@ -31,7 +31,7 @@ function useMarks() {
 function useMarkMeasure(marksRef: MarksRef, measuresRef: MeasuresRef) {
   return useCallback((name: string, startMarkName: string, endMarkName?: string) => {
     const startTime = marksRef.current.get(startMarkName)
-    if (!startTime) return null
+    if (startTime === undefined) return null
     const endTime = endMarkName
       ? marksRef.current.get(endMarkName)
       : performance.now()
