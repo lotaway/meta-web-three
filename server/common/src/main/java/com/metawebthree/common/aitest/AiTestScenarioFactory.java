@@ -1,154 +1,144 @@
 package com.metawebthree.common.aitest;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 final class AiTestScenarioFactory {
 
-    private final Map<String, AiTestService.AiTestService.ServicePerformanceHistory> performanceHistory;
+    private static final Map<String, List<ServiceEndpoint>> SERVICE_ENDPOINTS = createServiceEndpoints();
+
+    private final Map<String, AiTestService.ServicePerformanceHistory> performanceHistory;
     private final AtomicLong scenarioCounter;
 
     AiTestScenarioFactory(
-            Map<String, AiTestService.AiTestService.ServicePerformanceHistory> performanceHistory,
+            Map<String, AiTestService.ServicePerformanceHistory> performanceHistory,
             AtomicLong scenarioCounter) {
         this.performanceHistory = performanceHistory;
         this.scenarioCounter = scenarioCounter;
     }
 
-    private static final Map<String, List<ServiceEndpoint>> SERVICE_ENDPOINTS = new LinkedHashMap<>();
-    
-    static {
-        SERVICE_ENDPOINTS.put("order-service", Arrays.asList(
-            new ServiceEndpoint("order-service", "/order/create", "POST", "Create a new order"),
-            new ServiceEndpoint("order-service", "/order/{id}", "GET", "Get order details"),
-            new ServiceEndpoint("order-service", "/order/list", "GET", "List orders"),
-            new ServiceEndpoint("order-service", "/order/{id}/close", "POST", "Close an order"),
-            new ServiceEndpoint("order-service", "/order/{id}/pay", "POST", "Pay for an order")
-        ));
-        SERVICE_ENDPOINTS.put("product-service", Arrays.asList(
-            new ServiceEndpoint("product-service", "/product/{id}", "GET", "Get product details"),
-            new ServiceEndpoint("product-service", "/product/list", "GET", "List products"),
-            new ServiceEndpoint("product-service", "/product/search", "GET", "Search products"),
-            new ServiceEndpoint("product-service", "/product/create", "POST", "Create a product")
-        ));
-        SERVICE_ENDPOINTS.put("user-service", Arrays.asList(
-            new ServiceEndpoint("user-service", "/user/{id}", "GET", "Get user info"),
-            new ServiceEndpoint("user-service", "/user/register", "POST", "Register user"),
-            new ServiceEndpoint("user-service", "/user/login", "POST", "User login"),
-            new ServiceEndpoint("user-service", "/user/{id}/profile", "PUT", "Update profile")
-        ));
-        SERVICE_ENDPOINTS.put("payment-service", Arrays.asList(
-            new ServiceEndpoint("payment-service", "/payment/create", "POST", "Create payment"),
-            new ServiceEndpoint("payment-service", "/payment/{id}", "GET", "Get payment status"),
-            new ServiceEndpoint("payment-service", "/payment/refund", "POST", "Refund payment")
-        ));
-        SERVICE_ENDPOINTS.put("inventory-service", Arrays.asList(
-            new ServiceEndpoint("inventory-service", "/inventory/{productId}", "GET", "Get inventory"),
-            new ServiceEndpoint("inventory-service", "/inventory/deduct", "POST", "Deduct inventory"),
-            new ServiceEndpoint("inventory-service", "/inventory/restock", "POST", "Restock inventory")
-        ));
+    private static Map<String, List<ServiceEndpoint>> createServiceEndpoints() {
+        Map<String, List<ServiceEndpoint>> endpoints = new LinkedHashMap<>();
+        endpoints.put("order-service", Arrays.asList(
+                new ServiceEndpoint("/order/create", "POST", "Create a new order"),
+                new ServiceEndpoint("/order/{id}", "GET", "Get order details"),
+                new ServiceEndpoint("/order/list", "GET", "List orders"),
+                new ServiceEndpoint("/order/{id}/close", "POST", "Close an order"),
+                new ServiceEndpoint("/order/{id}/pay", "POST", "Pay for an order")));
+        endpoints.put("product-service", Arrays.asList(
+                new ServiceEndpoint("/product/{id}", "GET", "Get product details"),
+                new ServiceEndpoint("/product/list", "GET", "List products"),
+                new ServiceEndpoint("/product/search", "GET", "Search products"),
+                new ServiceEndpoint("/product/create", "POST", "Create a product")));
+        endpoints.put("user-service", Arrays.asList(
+                new ServiceEndpoint("/user/{id}", "GET", "Get user info"),
+                new ServiceEndpoint("/user/register", "POST", "Register user"),
+                new ServiceEndpoint("/user/login", "POST", "User login"),
+                new ServiceEndpoint("/user/{id}/profile", "PUT", "Update profile")));
+        endpoints.put("payment-service", Arrays.asList(
+                new ServiceEndpoint("/payment/create", "POST", "Create payment"),
+                new ServiceEndpoint("/payment/{id}", "GET", "Get payment status"),
+                new ServiceEndpoint("/payment/refund", "POST", "Refund payment")));
+        endpoints.put("inventory-service", Arrays.asList(
+                new ServiceEndpoint("/inventory/{productId}", "GET", "Get inventory"),
+                new ServiceEndpoint("/inventory/deduct", "POST", "Deduct inventory"),
+                new ServiceEndpoint("/inventory/restock", "POST", "Restock inventory")));
+        return Collections.unmodifiableMap(endpoints);
     }
-
 
     List<TestScenario> generatePerformanceTestScenarios(String targetService, String category) {
         List<TestScenario> scenarios = new ArrayList<>();
-        
         if (targetService == null || targetService.isEmpty() || "all".equalsIgnoreCase(targetService)) {
-            for (String service : SERVICE_ENDPOINTS.keySet()) {
-                scenarios.addAll(generateScenariosForService(service, category));
-            }
-        } else {
-            scenarios.addAll(generateScenariosForService(targetService, category));
+            SERVICE_ENDPOINTS.keySet().forEach(service -> scenarios.addAll(generateScenariosForService(service, category)));
+            return scenarios;
         }
-        
+        scenarios.addAll(generateScenariosForService(targetService, category));
         return scenarios;
     }
 
     private List<TestScenario> generateScenariosForService(String serviceName, String category) {
-        List<TestScenario> scenarios = new ArrayList<>();
         List<ServiceEndpoint> endpoints = SERVICE_ENDPOINTS.get(serviceName);
-        if (endpoints == null) return scenarios;
-        
+        if (endpoints == null) return List.of();
         AiTestService.ServicePerformanceHistory history = performanceHistory.get(serviceName);
-        
-        if (category == null || "PERFORMANCE".equals(category)) {
-            scenarios.add(generateCrudPerformanceScenario(serviceName, endpoints, history));
-        }
-        
-        if (category == null || "STRESS".equals(category)) {
-            scenarios.add(generateStressTestScenario(serviceName, endpoints, history));
-        }
-        
-        if (category == null || "RELIABILITY".equals(category)) {
-            scenarios.add(generateReliabilityScenario(serviceName, endpoints, history));
-        }
-        
-        if (category == null || "FUNCTIONAL".equals(category)) {
-            scenarios.add(generateCrossServiceScenario(serviceName, history));
-        }
-        
+        List<TestScenario> scenarios = new ArrayList<>();
+        addScenario(scenarios, category, "PERFORMANCE", () -> generateCrudPerformanceScenario(serviceName, endpoints, history));
+        addScenario(scenarios, category, "STRESS", () -> generateStressTestScenario(serviceName, endpoints));
+        addScenario(scenarios, category, "RELIABILITY", () -> generateReliabilityScenario(serviceName, endpoints));
+        addScenario(scenarios, category, "FUNCTIONAL", () -> generateCrossServiceScenario(serviceName));
         return scenarios;
     }
 
-    private TestScenario generateCrudPerformanceScenario(String serviceName, List<ServiceEndpoint> endpoints, AiTestService.ServicePerformanceHistory history) {
-        TestScenario scenario = new TestScenario();
-        scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
-        scenario.setName(serviceName + " CRUD Performance Test");
-        scenario.setDescription("Performance test for " + serviceName + " basic CRUD operations");
-        scenario.setCategory("PERFORMANCE");
-        scenario.setTargetService(serviceName);
-        scenario.setPriority(determinePriority(history));
-        
-        int stepOrder = 1;
-        for (ServiceEndpoint endpoint : endpoints) {
-            TestStep step = new TestStep();
-            step.setOrder(stepOrder++);
-            step.setAction(endpoint.description);
-            step.setEndpoint(endpoint.path);
-            step.setMethod(endpoint.method);
-            step.setExpectedStatus("200");
-            step.setExpectedMaxDurationMs(history != null ? Math.max(history.avgResponseMs * 3, 1000) : 1000);
-            scenario.getSteps().add(step);
-        }
-        
-        PerformanceExpectation expectation = new PerformanceExpectation();
-        expectation.setMaxResponseTimeMs(history != null ? Math.max(history.maxResponseMs * 2, 3000) : 3000);
-        expectation.setAvgResponseTimeMs(history != null ? Math.max(history.avgResponseMs * 2, 500) : 500);
-        expectation.setMaxErrorRatePercent(1.0);
-        expectation.setMinThroughputRps(100);
-        expectation.setMaxP99LatencyMs(history != null ? Math.max(history.avgResponseMs * 5, 2000) : 2000);
-        scenario.setPerformanceExpectation(expectation);
-        
+    private void addScenario(
+            List<TestScenario> scenarios,
+            String requestedCategory,
+            String category,
+            java.util.function.Supplier<TestScenario> factory) {
+        if (requestedCategory == null || category.equals(requestedCategory)) scenarios.add(factory.get());
+    }
+
+    private TestScenario generateCrudPerformanceScenario(
+            String serviceName,
+            List<ServiceEndpoint> endpoints,
+            AiTestService.ServicePerformanceHistory history) {
+        TestScenario scenario = createScenario(serviceName, "CRUD Performance Test",
+                "Performance test for " + serviceName + " basic CRUD operations", "PERFORMANCE",
+                determinePriority(history));
+        addCrudSteps(scenario, endpoints, history);
+        applyCrudExpectation(scenario, history);
         return scenario;
     }
 
-    private TestScenario generateStressTestScenario(String serviceName, List<ServiceEndpoint> endpoints, AiTestService.ServicePerformanceHistory history) {
-        TestScenario scenario = new TestScenario();
-        scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
-        scenario.setName(serviceName + " Stress Test");
-        scenario.setDescription("Stress test for " + serviceName + " under high concurrent load");
-        scenario.setCategory("STRESS");
-        scenario.setTargetService(serviceName);
-        scenario.setPriority("HIGH");
-        
-        ServiceEndpoint criticalEndpoint = endpoints.stream()
-                .filter(e -> "POST".equals(e.method))
-                .findFirst()
-                .orElse(endpoints.get(0));
-        
-        TestStep step = new TestStep();
-        step.setOrder(1);
-        step.setAction("Concurrent load test: " + criticalEndpoint.description);
-        step.setEndpoint(criticalEndpoint.path);
-        step.setMethod(criticalEndpoint.method);
-        step.setExpectedStatus("200");
-        step.setExpectedMaxDurationMs(5000);
-        scenario.getSteps().add(step);
-        
+    private void addCrudSteps(
+            TestScenario scenario,
+            List<ServiceEndpoint> endpoints,
+            AiTestService.ServicePerformanceHistory history) {
+        long maxDuration = history == null ? 1000 : Math.max(history.avgResponseMs * 3, 1000);
+        for (int index = 0; index < endpoints.size(); index++) {
+            ServiceEndpoint endpoint = endpoints.get(index);
+            scenario.getSteps().add(createStep(index + 1, endpoint.description, endpoint.path, endpoint.method, maxDuration));
+        }
+    }
+
+    private void applyCrudExpectation(
+            TestScenario scenario,
+            AiTestService.ServicePerformanceHistory history) {
+        PerformanceExpectation expectation = new PerformanceExpectation();
+        expectation.setMaxResponseTimeMs(history == null ? 3000 : Math.max(history.maxResponseMs * 2, 3000));
+        expectation.setAvgResponseTimeMs(history == null ? 500 : Math.max(history.avgResponseMs * 2, 500));
+        expectation.setMaxErrorRatePercent(1.0);
+        expectation.setMinThroughputRps(100);
+        expectation.setMaxP99LatencyMs(history == null ? 2000 : Math.max(history.avgResponseMs * 5, 2000));
+        scenario.setPerformanceExpectation(expectation);
+    }
+
+    private TestScenario generateStressTestScenario(String serviceName, List<ServiceEndpoint> endpoints) {
+        TestScenario scenario = createScenario(serviceName, "Stress Test",
+                "Stress test for " + serviceName + " under high concurrent load", "STRESS", "HIGH");
+        ServiceEndpoint endpoint = selectCriticalEndpoint(endpoints);
+        scenario.getSteps().add(createStep(1, "Concurrent load test: " + endpoint.description,
+                endpoint.path, endpoint.method, 5000));
+        addStressPrerequisites(scenario, serviceName);
+        applyStressExpectation(scenario);
+        return scenario;
+    }
+
+    private ServiceEndpoint selectCriticalEndpoint(List<ServiceEndpoint> endpoints) {
+        return endpoints.stream().filter(endpoint -> "POST".equals(endpoint.method))
+                .findFirst().orElse(endpoints.get(0));
+    }
+
+    private void addStressPrerequisites(TestScenario scenario, String serviceName) {
         scenario.getPrerequisites().add("Ensure " + serviceName + " is running and healthy");
         scenario.getPrerequisites().add("Configure load generator for 100-500 concurrent users");
         scenario.getPrerequisites().add("Monitor system resources during test");
-        
+    }
+
+    private void applyStressExpectation(TestScenario scenario) {
         PerformanceExpectation expectation = new PerformanceExpectation();
         expectation.setMaxResponseTimeMs(5000);
         expectation.setAvgResponseTimeMs(1000);
@@ -156,74 +146,78 @@ final class AiTestScenarioFactory {
         expectation.setMinThroughputRps(50);
         expectation.setMaxP99LatencyMs(3000);
         scenario.setPerformanceExpectation(expectation);
-        
+    }
+
+    private TestScenario generateReliabilityScenario(String serviceName, List<ServiceEndpoint> endpoints) {
+        TestScenario scenario = createScenario(serviceName, "Reliability Test",
+                "Test " + serviceName + " error handling and recovery", "RELIABILITY", "HIGH");
+        addReliabilitySteps(scenario, serviceName, endpoints.get(0));
+        applyReliabilityExpectation(scenario);
         return scenario;
     }
 
-    private TestScenario generateReliabilityScenario(String serviceName, List<ServiceEndpoint> endpoints, AiTestService.ServicePerformanceHistory history) {
-        TestScenario scenario = new TestScenario();
-        scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
-        scenario.setName(serviceName + " Reliability Test");
-        scenario.setDescription("Test " + serviceName + " error handling and recovery");
-        scenario.setCategory("RELIABILITY");
-        scenario.setTargetService(serviceName);
-        scenario.setPriority("HIGH");
-        
-        TestStep invalidInput = new TestStep();
-        invalidInput.setOrder(1);
-        invalidInput.setAction("Send invalid input to " + serviceName);
-        invalidInput.setEndpoint(endpoints.get(0).path);
-        invalidInput.setMethod(endpoints.get(0).method);
-        invalidInput.setRequestBody("{\"invalid\": \"data\"}");
-        invalidInput.setExpectedStatus("400");
-        invalidInput.setExpectedMaxDurationMs(500);
-        scenario.getSteps().add(invalidInput);
-        
-        TestStep validRequest = new TestStep();
-        validRequest.setOrder(2);
-        validRequest.setAction("Verify service recovery after error");
-        validRequest.setEndpoint(endpoints.get(0).path);
-        validRequest.setMethod("GET");
-        validRequest.setExpectedStatus("200");
-        validRequest.setExpectedMaxDurationMs(1000);
-        scenario.getSteps().add(validRequest);
-        
+    private void addReliabilitySteps(TestScenario scenario, String serviceName, ServiceEndpoint endpoint) {
+        TestStep invalid = createStep(1, "Send invalid input to " + serviceName, endpoint.path, endpoint.method, 500);
+        invalid.setRequestBody("{\"invalid\": \"data\"}");
+        invalid.setExpectedStatus("400");
+        scenario.getSteps().add(invalid);
+        scenario.getSteps().add(createStep(2, "Verify service recovery after error", endpoint.path, "GET", 1000));
+    }
+
+    private void applyReliabilityExpectation(TestScenario scenario) {
         PerformanceExpectation expectation = new PerformanceExpectation();
         expectation.setMaxResponseTimeMs(1000);
         expectation.setMaxErrorRatePercent(0.0);
         scenario.setPerformanceExpectation(expectation);
-        
+    }
+
+    private TestScenario generateCrossServiceScenario(String serviceName) {
+        TestScenario scenario = createScenario(serviceName, "Cross-Service Chain Test",
+                "Test " + serviceName + " in a typical cross-service business flow", "FUNCTIONAL", "MEDIUM");
+        addCrossServiceSteps(scenario, serviceName);
+        applyCrossServiceExpectation(scenario);
         return scenario;
     }
 
-    private TestScenario generateCrossServiceScenario(String serviceName, AiTestService.ServicePerformanceHistory history) {
-        TestScenario scenario = new TestScenario();
-        scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
-        scenario.setName(serviceName + " Cross-Service Chain Test");
-        scenario.setDescription("Test " + serviceName + " in a typical cross-service business flow");
-        scenario.setCategory("FUNCTIONAL");
-        scenario.setTargetService(serviceName);
-        scenario.setPriority("MEDIUM");
-        
+    private void addCrossServiceSteps(TestScenario scenario, String serviceName) {
         if ("order-service".equals(serviceName)) {
-            scenario.getSteps().add(createStep(1, "Query product inventory", "/inventory/{productId}", "GET", 1000));
-            scenario.getSteps().add(createStep(2, "Get product details", "/product/{id}", "GET", 800));
-            scenario.getSteps().add(createStep(3, "Create order", "/order/create", "POST", 2000));
-            scenario.getSteps().add(createStep(4, "Process payment", "/payment/create", "POST", 3000));
-            scenario.getSteps().add(createStep(5, "Deduct inventory", "/inventory/deduct", "POST", 1000));
-        } else {
-            scenario.getSteps().add(createStep(1, "Call " + serviceName + " primary endpoint", 
-                    SERVICE_ENDPOINTS.getOrDefault(serviceName, Collections.emptyList())
-                            .stream().findFirst().map(e -> e.path).orElse("/" + serviceName + "/list"),
-                    "GET", 1500));
+            addOrderFlowSteps(scenario);
+            return;
         }
-        
+        ServiceEndpoint endpoint = SERVICE_ENDPOINTS.getOrDefault(serviceName, List.of()).get(0);
+        scenario.getSteps().add(createStep(1, "Call " + serviceName + " primary endpoint",
+                endpoint.path, "GET", 1500));
+    }
+
+    private void addOrderFlowSteps(TestScenario scenario) {
+        scenario.getSteps().add(createStep(1, "Query product inventory", "/inventory/{productId}", "GET", 1000));
+        scenario.getSteps().add(createStep(2, "Get product details", "/product/{id}", "GET", 800));
+        scenario.getSteps().add(createStep(3, "Create order", "/order/create", "POST", 2000));
+        scenario.getSteps().add(createStep(4, "Process payment", "/payment/create", "POST", 3000));
+        scenario.getSteps().add(createStep(5, "Deduct inventory", "/inventory/deduct", "POST", 1000));
+    }
+
+    private void applyCrossServiceExpectation(TestScenario scenario) {
         PerformanceExpectation expectation = new PerformanceExpectation();
         expectation.setMaxResponseTimeMs(5000);
         expectation.setAvgResponseTimeMs(1500);
         expectation.setMaxErrorRatePercent(1.0);
         scenario.setPerformanceExpectation(expectation);
-        
+    }
+
+    private TestScenario createScenario(
+            String serviceName,
+            String name,
+            String description,
+            String category,
+            String priority) {
+        TestScenario scenario = new TestScenario();
+        scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
+        scenario.setName(serviceName + " " + name);
+        scenario.setDescription(description);
+        scenario.setCategory(category);
+        scenario.setTargetService(serviceName);
+        scenario.setPriority(priority);
         return scenario;
     }
 
@@ -245,17 +239,5 @@ final class AiTestScenarioFactory {
         return "LOW";
     }
 
-    private static class ServiceEndpoint {
-        final String serviceName;
-        final String path;
-        final String method;
-        final String description;
-
-        ServiceEndpoint(String serviceName, String path, String method, String description) {
-            this.serviceName = serviceName;
-            this.path = path;
-            this.method = method;
-            this.description = description;
-        }
-    }
+    private record ServiceEndpoint(String path, String method, String description) {}
 }
