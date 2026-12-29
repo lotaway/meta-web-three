@@ -292,7 +292,7 @@ onMounted(refreshAll)
 
       <el-tab-pane :label="t('developerPortal.apiKeys')" name="api-keys">
         <div class="section-toolbar">
-          <el-select v-model="selectedDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadApiKeys" style="width:220px; margin-right:8px">
+          <el-select v-model="selectedDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadApiKeys" class="developer-select">
             <el-option v-for="d in approvedDevs" :key="d.developerId" :label="d.email" :value="d.developerId" />
           </el-select>
           <el-button v-if="selectedDevId" type="primary" @click="keyForm.developerId = selectedDevId; keyDialog = true">{{ t('developerPortal.createKey') }}</el-button>
@@ -349,7 +349,7 @@ onMounted(refreshAll)
 
       <el-tab-pane :label="t('developerPortal.oauthApps')" name="oauth">
         <div class="section-toolbar">
-          <el-select v-model="selectedOAuthDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadOAuthApps" style="width:220px; margin-right:8px">
+          <el-select v-model="selectedOAuthDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadOAuthApps" class="developer-select">
             <el-option v-for="d in approvedDevs" :key="d.developerId" :label="d.email" :value="d.developerId" />
           </el-select>
           <el-button v-if="selectedOAuthDevId" type="primary" @click="oauthForm.developerId = selectedOAuthDevId; oauthDialog = true">{{ t('developerPortal.createApp') }}</el-button>
@@ -371,7 +371,7 @@ onMounted(refreshAll)
 
       <el-tab-pane :label="t('developerPortal.usageStats')" name="usage">
         <div class="section-toolbar">
-          <el-select v-model="usageDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadUsage" style="width:220px">
+          <el-select v-model="usageDevId"  :placeholder="t('developerPortal.selectDeveloper')" @change="loadUsage" class="developer-select">
             <el-option v-for="d in approvedDevs" :key="d.developerId" :label="d.email" :value="d.developerId" />
           </el-select>
         </div>
@@ -407,7 +407,7 @@ onMounted(refreshAll)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="oauthDialog"  :title="t('developerPortal.createOAuthApp')" width="450px">
+    <el-dialog v-model="oauthDialog"  :title="t('developerPortal.createOAuthApp')" width="min(450px, calc(100vw - 32px))">
       <el-form :model="oauthForm" label-width="120px">
         <el-form-item  :label="t('developerPortal.appName')"><el-input v-model="oauthForm.appName" /></el-form-item>
         <el-form-item  :label="t('developerPortal.redirectUris')"><el-input v-model="oauthForm.redirectUris"  :placeholder="t('developerPortal.redirectUrisPlaceholder')" /></el-form-item>
@@ -423,5 +423,30 @@ onMounted(refreshAll)
 <style scoped>
 .dp-container { padding: 20px; }
 .toolbar { margin-bottom: 16px; }
-.section-toolbar { margin-bottom: 12px; }
+.section-toolbar {
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.developer-select {
+  width: 220px;
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .dp-container {
+    padding: 12px;
+  }
+
+  .section-toolbar {
+    align-items: stretch;
+  }
+
+  .developer-select {
+    width: 100%;
+  }
+}
 </style>
