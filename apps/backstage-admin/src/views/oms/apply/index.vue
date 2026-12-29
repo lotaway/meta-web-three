@@ -35,19 +35,26 @@ onBeforeUnmount(() => {
   listRequestId += 1
 })
 
+const applyReturnApplyList = (response: Awaited<ReturnType<typeof getReturnApplyListAPI>>['data']) => {
+  list.value = response.records || []
+  total.value = response.total || 0
+}
+
+const normalizeReturnApplyPage = () => {
+  const lastPage = Math.max(1, Math.ceil(total.value / listQuery.value.pageSize))
+  if (listQuery.value.pageNum <= lastPage) return false
+  listQuery.value.pageNum = lastPage
+  return true
+}
+
 const getList = async () => {
   const requestId = ++listRequestId
   listLoading.value = true
   try {
     const response = await getReturnApplyListAPI({ ...listQuery.value })
     if (disposed || requestId !== listRequestId) return
-    list.value = response.data.records || []
-    total.value = response.data.total || 0
-    const lastPage = Math.max(1, Math.ceil(total.value / listQuery.value.pageSize))
-    if (listQuery.value.pageNum > lastPage) {
-      listQuery.value.pageNum = lastPage
-      await getList()
-    }
+    applyReturnApplyList(response.data)
+    if (normalizeReturnApplyPage()) await getList()
   } catch (error: unknown) {
     if (disposed || requestId !== listRequestId) return
     console.error('Failed to load return applications:', error)
@@ -84,19 +91,21 @@ const handleViewDetail = (row: OmsOrderReturnApply) => {
   router.push({ path: '/oms/returnApplyDetail', query: { id: row.id } })
 }
 
+const getSelectedReturnApplyIds = () => {
+  const ids = multipleSelection.value.map(item => item.id)
+  if (ids.length && ids.every(id => Number.isSafeInteger(id) && id > 0)) return ids
+  ElMessage.warning(t('returnApplyList.selectApplications'))
+  return null
+}
+
 const batchDeleteReturnApply = async () => {
   if (deleteLoading.value) return
-  const ids = multipleSelection.value.map(item => item.id)
-  if (!ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) {
-    ElMessage.warning(t('returnApplyList.selectApplications'))
-    return
-  }
+  const ids = getSelectedReturnApplyIds()
+  if (!ids) return
   deleteLoading.value = true
   try {
     await ElMessageBox.confirm(t('dialog.confirmDelete'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
     })
     await returnApplyDeleteByIdsAPI({ ids: ids.join(',') })
     if (disposed) return
