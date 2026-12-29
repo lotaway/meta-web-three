@@ -56,7 +56,7 @@ const getCouponList = async () => {
   } catch (error: unknown) {
     if (disposed || requestId !== couponRequestId) return
     console.error('Failed to load coupons:', error)
-    ElMessage.error(t('common.queryFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     if (!disposed && requestId === couponRequestId) couponLoading.value = false
   }
@@ -109,7 +109,7 @@ const handleCouponEdit = (row: SmsCoupon) => {
 const handleCouponDelete = async (row: SmsCoupon) => {
   const couponId = row.id
   if (typeof couponId !== 'number' || !Number.isSafeInteger(couponId) || couponId <= 0) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -119,7 +119,7 @@ const handleCouponDelete = async (row: SmsCoupon) => {
   } catch (error: unknown) {
     if (error === 'cancel' || error === 'close') return
     console.error('Failed to confirm coupon deletion:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
@@ -128,7 +128,7 @@ const handleCouponDelete = async (row: SmsCoupon) => {
     ElMessage.success(t('common.deleteSuccess'))
   } catch (error: unknown) {
     console.error('Failed to delete coupon:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
@@ -145,7 +145,7 @@ const handleCouponSubmit = async () => {
     couponDialogVisible.value = false
   } catch (error: unknown) {
     console.error('Failed to save coupon:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
