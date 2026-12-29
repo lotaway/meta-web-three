@@ -115,6 +115,9 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
         try {
             route = processRouteRepository.findById(Long.valueOf(routeId)).orElse(null);
         } catch (NumberFormatException ignored) {
+            route = null;
+        }
+        if (route == null) {
             route = processRouteRepository.findByRouteCode(routeId).orElse(null);
         }
         if (route == null) {
