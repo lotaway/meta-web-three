@@ -18,7 +18,8 @@ public class DataBucketMap<Data> {
     }
 
     public synchronized Integer remove(Data data) {
-        activeConnections.remove(data);
+        AtomicInteger active = activeConnections.get(data);
+        if (active == null || active.get() == 0) activeConnections.remove(data, active);
         return dataMap.remove(data);
     }
 
@@ -104,8 +105,8 @@ public class DataBucketMap<Data> {
 
     public synchronized void release(Data data) {
         AtomicInteger active = activeConnections.get(data);
-        if (active != null) {
-            active.updateAndGet(connections -> Math.max(0, connections - 1));
-        }
+        if (active == null) return;
+        int remaining = active.updateAndGet(connections -> Math.max(0, connections - 1));
+        if (remaining == 0 && !dataMap.containsKey(data)) activeConnections.remove(data, active);
     }
 }
