@@ -122,62 +122,54 @@ const handleAdd = () => {
   }
 }
 
+const isValidAdminId = (id: unknown): id is number => typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+const isDialogDismissed = (error: unknown) => error === 'cancel' || error === 'close'
+
+const confirmAdminDialogAction = async (message: string) => {
+  try {
+    await ElMessageBox.confirm(message, t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    return true
+  } catch (error: unknown) {
+    if (isDialogDismissed(error)) return false
+    throw error
+  }
+}
+
 const handleStatusChange = async (_index: number, row: UmsAdmin) => {
   const adminId = row.id
-  if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) {
+  if (!isValidAdminId(adminId)) {
     ElMessage.error(t('message.operationFailed'))
     await getList()
     return
   }
   try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeStatus'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm admin status change:', error)
-      ElMessage.error(t('ums.adminManagement.statusUpdateFailed'))
+    if (!await confirmAdminDialogAction(t('dialog.confirmChangeStatus'))) {
+      await getList()
+      return
     }
-    await getList()
-    return
-  }
-  try {
     await adminUpdateStatusByIdAPI(adminId, { status: row.status })
     ElMessage.success(t('message.modifySuccess'))
   } catch (error: unknown) {
     console.error('Failed to update admin status:', error)
     ElMessage.error(t('ums.adminManagement.statusUpdateFailed'))
-  } finally {
-    await getList()
   }
+  await getList()
 }
 
 const handleDelete = async (_index: number, row: UmsAdmin) => {
   const adminId = row.id
-  if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) {
-    ElMessage.error(t('message.operationFailed'))
-    return
-  }
+  if (!isValidAdminId(adminId)) return ElMessage.error(t('message.operationFailed'))
   try {
-    await ElMessageBox.confirm(t('dialog.confirmDeleteUser'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm admin deletion:', error)
-      ElMessage.error(t('ums.adminManagement.deleteFailed'))
-    }
-    return
-  }
-  try {
+    if (!await confirmAdminDialogAction(t('dialog.confirmDeleteUser'))) return
     await adminDeleteByIdAPI(adminId)
     await getList()
     ElMessage.success(t('common.deleteSuccess'))
   } catch (error: unknown) {
+    if (isDialogDismissed(error)) return
     console.error('Failed to delete admin:', error)
     ElMessage.error(t('ums.adminManagement.deleteFailed'))
   }
@@ -227,22 +219,14 @@ const handleDialogConfirm = async () => {
 }
 
 const handleAllocDialogConfirm = async () => {
+  const adminId = allocAdminId.value
+  if (!isValidAdminId(adminId)) return ElMessage.error(t('message.operationFailed'))
   try {
-    await ElMessageBox.confirm(t('dialog.confirmAction'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    const adminId = allocAdminId.value
-    if (typeof adminId !== 'number' || !Number.isSafeInteger(adminId) || adminId <= 0) {
-      ElMessage.error(t('message.operationFailed'))
-      return
-    }
+    if (!await confirmAdminDialogAction(t('dialog.confirmAction'))) return
     await adminRoleUpdateAPI({ adminId, roleIds: allocRoleIds.value.join(',') })
     ElMessage.success(t('ums.assignSuccess'))
     allocDialogVisible.value = false
   } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
     console.error('Failed to assign roles:', error)
     ElMessage.error(t('ums.adminManagement.assignRolesFailed'))
   }
