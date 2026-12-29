@@ -15,15 +15,23 @@ interface ProductInfoRowProps {
 }
 
 export function ProductInfoRow({ title, content, showArrow, colors, contentStyle, onPress }: ProductInfoRowProps) {
-  return (
-    <TouchableOpacity style={styles.infoRow} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `${title}: ${content}` : undefined} disabled={!onPress}>
+  const rowContent = (
+    <>
       <Text style={[styles.rowTitle, { color: colors.fontColorLight }]}>{title}</Text>
       <Text numberOfLines={1} style={[styles.rowContent, { color: colors.fontColorDark }, contentStyle]}>
         {content}
       </Text>
-      {showArrow && <IconSymbol name="chevron.right" size={14} color={colors.fontColorLight} />}
+      {showArrow && onPress && <IconSymbol name="chevron.right" size={14} color={colors.fontColorLight} />}
+    </>
+  )
+
+  if (!onPress) return <View style={styles.infoRow}>{rowContent}</View>
+
+  return (
+    <TouchableOpacity style={styles.infoRow} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}: ${content}`}>
+      {rowContent}
     </TouchableOpacity>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
