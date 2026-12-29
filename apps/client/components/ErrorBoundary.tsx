@@ -1,9 +1,12 @@
 import React, { Component, type ReactNode } from 'react'
 import { View, Text, Pressable, StyleSheet } from 'react-native'
 import { withTranslation, type WithTranslation } from 'react-i18next'
+import { Colors } from '@/constants/Colors'
+import { useColorScheme } from '@/hooks/useColorScheme'
 
 interface Props extends WithTranslation {
   children: ReactNode
+  colors: typeof Colors.light
 }
 
 interface State {
@@ -22,15 +25,15 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   render() {
-    const { t } = this.props
+    const { t, colors } = this.props
 
     if (this.state.hasError) {
       return (
-        <View style={styles.container}>
-          <Text style={styles.title}>{t('errors.unexpected.title')}</Text>
-          <Text style={styles.message}>{t('errors.unexpected.message')}</Text>
+        <View style={[styles.container, { backgroundColor: colors.background }]}>
+          <Text style={[styles.title, { color: colors.text }]}>{t('errors.unexpected.title')}</Text>
+          <Text style={[styles.message, { color: colors.textSecondary }]}>{t('errors.unexpected.message')}</Text>
           <Pressable
-            style={styles.button}
+            style={[styles.button, { backgroundColor: colors.primary }]}
             onPress={() => this.setState({ hasError: false })}
             accessibilityRole="button"
             accessibilityLabel={t('errors.unexpected.retry')}
@@ -51,22 +54,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
-    backgroundColor: '#f5f5f5',
   },
   title: {
     fontSize: 20,
     fontWeight: 'bold',
     marginBottom: 10,
-    color: '#333',
   },
   message: {
     fontSize: 14,
-    color: '#666',
     textAlign: 'center',
     marginBottom: 20,
   },
   button: {
-    backgroundColor: '#007AFF',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
@@ -77,4 +76,9 @@ const styles = StyleSheet.create({
   },
 })
 
-export default withTranslation()(ErrorBoundary)
+const TranslatedErrorBoundary = withTranslation()(ErrorBoundary)
+
+export default function ThemedErrorBoundary({ children }: { children: ReactNode }) {
+  const colors = Colors[useColorScheme() ?? 'light']
+  return <TranslatedErrorBoundary colors={colors}>{children}</TranslatedErrorBoundary>
+}
