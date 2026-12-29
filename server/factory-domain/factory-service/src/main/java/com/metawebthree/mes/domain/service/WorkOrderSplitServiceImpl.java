@@ -238,6 +238,9 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
         }
         String splitType = children.get(0).getSplitType();
         boolean processSplit = "BY_PROCESS".equals(splitType);
+        if (!Objects.equals(parent.getSplitType(), splitType)) {
+            throw new IllegalStateException("Parent and child split strategies do not match");
+        }
         if (!processSplit && !"BY_QUANTITY".equals(splitType) && !"MANUAL".equals(splitType)) {
             throw new UnsupportedOperationException("Merge is not implemented for split type: " + splitType);
         }
@@ -253,8 +256,9 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             if (!Objects.equals(parentWorkOrderId, child.getParentWorkOrderId())) {
                 throw new IllegalStateException("Child work order has an invalid parent reference");
             }
-            if (!Objects.equals(splitType, child.getSplitType())) {
-                throw new IllegalStateException("Parent contains mixed split strategies");
+            if (!Objects.equals(splitType, child.getSplitType())
+                    || !Objects.equals(parent.getSplitRuleId(), child.getSplitRuleId())) {
+                throw new IllegalStateException("Parent contains inconsistent split metadata");
             }
             if (child.getStatus() != WorkOrder.WorkOrderStatus.COMPLETED) {
                 throw new IllegalStateException("All child work orders must be COMPLETED before merge");
@@ -294,6 +298,7 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
                 || processSteps.size() != processStepCount || splitSequences.size() != processStepCount
                 || splitSequences.stream().mapToInt(Integer::intValue).min().orElse(0) != 1
                 || splitSequences.stream().mapToInt(Integer::intValue).max().orElse(0) != processStepCount
+                || !Objects.equals(parent.getProcessRouteId(), processRouteId)
                 || !Objects.equals(parent.getProcessRouteVersion(), processRouteVersion)
                 || !Objects.equals(parent.getProcessStepCount(), processStepCount))) {
             throw new IllegalStateException("Process child work orders do not cover the complete route snapshot");
