@@ -1,15 +1,15 @@
 # MES BY_BOM 拆单设计
 
-状态：第一阶段业务契约已确定，实施中。SUBASSEMBLY 生成子工单，MATERIAL/COMPONENT 生成物料需求；BOM 单位直接作为领料单位，不执行隐式换算。
+状态：第一阶段业务契约和开发实现已完成；编译、迁移与流程回归验证尚未执行。SUBASSEMBLY 生成子工单，MATERIAL/COMPONENT 生成物料需求；BOM 单位作为需求/领料单位，不执行隐式换算。
 
 ## 当前实现边界
 
-- `WorkOrderSplitRule` 已有 `bomId`，但规则创建 API 尚未暴露该字段。
+- `WorkOrderSplitRule` 规则创建 API 已暴露并校验 `bomId`，仅接受有效 ACTIVE MAIN BOM。
 - `BomBillOfMaterials` 已有产品编码、版本、版本状态、BOM 类型、生效时间和失效时间。
 - `BomItem` 已有物料编码、单位编码、数量、损耗率、层级、父级物料编码及 `MATERIAL/COMPONENT/SUBASSEMBLY` 类型。
-- `MaterialRequirement` 与明细仓储已存在；现已增加独立命令服务、查询/确认/取消/领料/退料 API 及主表行锁，但尚未接入 BY_BOM 拆单流程。
+- `MaterialRequirement` 与明细仓储已接入 BY_BOM；独立命令服务支持查询/确认/取消/领料/退料/实际报废登记，所有写操作通过主表行锁串行化。
 - 工厂域及供应链域没有通用物料基本单位/单位换算主数据。替代料的 `conversionRate` 是替代关系换算，不应当被当作通用单位换算。
-- 物料需求领域状态与 Proto 状态枚举仍不一致：领域模型有 `DRAFT/CONFIRMED/ISSUED/PARTIALLY_ISSUED/COMPLETED/CANCELLED`，Proto 有 `PENDING/PARTIALLY_ISSUED/ISSUED/CANCELLED`；领域取消已改为 `CANCELLED`，但 Proto/API 状态映射仍需统一。
+- 物料需求领域状态与 Proto 状态枚举仍不一致：领域模型有 `DRAFT/CONFIRMED/ISSUED/PARTIALLY_ISSUED/COMPLETED/CANCELLED`，Proto 有 `PENDING/PARTIALLY_ISSUED/ISSUED/CANCELLED`；当前 BY_BOM 管理 API 直接返回领域状态，Proto 状态映射仍需在后续统一。
 
 ## 1. BOM 版本与生效时间
 
@@ -92,15 +92,15 @@ BY_BOM 拆单必须在一个事务内完成：
 
 ## 7. API 与管理端
 
-- BY_BOM 规则创建/更新必须显式指定 BOM ID，且仅允许启用有效的 MAIN BOM。
+- BY_BOM 规则创建必须显式指定 BOM ID，且仅允许 ACTIVE MAIN BOM；拆分时再次按计划开始时间确认其唯一有效性。
 - 拆分执行仍使用现有 `splitRuleId` 契约，不接收客户端自行计算的物料数量。
 - 物料需求已有按 ID/工单号查询、确认、领料、退料/冲销和取消入口；领料数量由服务端校验，不信任客户端传入的剩余数量。
-- 管理端只展示当前启用且后端已实现的拆分策略；BY_BOM 在服务端完整实现前保持不可选。
+- 管理端只展示当前启用且后端已实现的拆分策略；BY_BOM 规则必须绑定 BOM ID 才会展示。
 
 ## 已确定的第一阶段契约
 
 - `SUBASSEMBLY` 生成子工单，`MATERIAL` 与 `COMPONENT` 生成物料需求。
-- BOM 明细单位直接作为物料需求/领料单位，不执行隐式换算；库存侧单位不一致时拒绝生成。
+- BOM 明细单位直接作为物料需求/领料单位，不执行隐式换算；不执行隐式换算；当前没有库存基本单位主数据，因此暂不宣称已校验库存单位一致性。
 - 只有唯一有效的 MAIN BOM 可以用于拆分；指定 BOM 不匹配时失败，不回退其他版本。
 - 不含 SUBASSEMBLY 的 BOM 仍允许执行 BY_BOM，只生成父工单物料需求并取消父工单。
 - 物料需求取消状态使用 `CANCELLED`；已领料需求不得直接取消，已领数量必须通过退料/冲销接口处理。
