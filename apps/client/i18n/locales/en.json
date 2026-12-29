@@ -428,6 +428,7 @@
   },
   "profile": {
     "nickname_guest": "Guest",
+    "load_failed": "Unable to load your profile. Please try again later.",
     "passkey_security": "Passkey security authentication",
     "passkey_login_success": "Passkey sign-in succeeded",
     "passkey_token_saved": "Token saved",
