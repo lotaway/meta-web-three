@@ -133,9 +133,8 @@ async function loadAvailableCoupons(
   setLoadingCoupons(true)
   try {
     const response = await couponApi.listCoupons({ useStatus: 0 })
-    if (Array.isArray(response.data)) {
-      setAvailableCoupons(response.data as AvailableCoupon[])
-    }
+    if (!Array.isArray(response.data)) throw new TypeError('Invalid checkout coupon response')
+    setAvailableCoupons(response.data as AvailableCoupon[])
   } catch (error: unknown) {
     console.error('Failed to load checkout coupons:', error)
     Alert.alert(t('common.error'), t('orders.coupons_load_failed'))
