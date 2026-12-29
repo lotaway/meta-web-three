@@ -344,32 +344,41 @@ async function handleDeleteResource(row: ScheduleResource) {
   }
 }
 
-async function submitResource() {
-  if (!resourceForm.value.resourceCode || !resourceForm.value.resourceName || !resourceForm.value.workshopId) {
-    ElMessage.warning(resourceForm.value.workshopId ? t('mes.scheduling.resourceRequired') : t('mes.scheduling.workshopRequired'))
+function validateResourceForm() {
+  const form = resourceForm.value
+  if (form.resourceCode && form.resourceName && form.workshopId) return true
+  ElMessage.warning(form.workshopId ? t('mes.scheduling.resourceRequired') : t('mes.scheduling.workshopRequired'))
+  return false
+}
+
+async function saveResource() {
+  const form = resourceForm.value
+  if (form.id) {
+    await updateResourceAPI(form.id, {
+      resourceName: form.resourceName,
+      capacityPerShift: form.capacityPerShift,
+      status: form.status,
+      description: form.description
+    })
+    ElMessage.success(t('mes.scheduling.updateResourceSuccess'))
     return
   }
+  await createResourceAPI({
+    resourceCode: form.resourceCode,
+    resourceName: form.resourceName,
+    resourceType: form.resourceType,
+    workshopId: form.workshopId,
+    capacityPerShift: form.capacityPerShift,
+    description: form.description
+  })
+  ElMessage.success(t('mes.scheduling.createResourceSuccess'))
+}
+
+async function submitResource() {
+  if (!validateResourceForm()) return
   resourceSubmitting.value = true
   try {
-    if (resourceForm.value.id) {
-      await updateResourceAPI(resourceForm.value.id, {
-        resourceName: resourceForm.value.resourceName,
-        capacityPerShift: resourceForm.value.capacityPerShift,
-        status: resourceForm.value.status,
-        description: resourceForm.value.description,
-      })
-      ElMessage.success(t('mes.scheduling.updateResourceSuccess'))
-    } else {
-      await createResourceAPI({
-        resourceCode: resourceForm.value.resourceCode,
-        resourceName: resourceForm.value.resourceName,
-        resourceType: resourceForm.value.resourceType,
-        workshopId: resourceForm.value.workshopId,
-        capacityPerShift: resourceForm.value.capacityPerShift,
-        description: resourceForm.value.description,
-      })
-      ElMessage.success(t('mes.scheduling.createResourceSuccess'))
-    }
+    await saveResource()
     resourceDialogVisible.value = false
     await loadResources()
   } catch (error: unknown) {
