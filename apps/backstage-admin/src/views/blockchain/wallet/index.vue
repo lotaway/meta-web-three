@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Search, Plus, View, Lock, Unlock, Money } from '@element-plus/icons-vue'
 import { formatDateTime } from '@/utils/datetime'
-import type { Wallet, WalletTransaction } from '@/apis/wallet'
+import type { Wallet } from '@/apis/wallet'
 import { useWalletManagement } from './useWalletManagement'
 
 const {
@@ -9,7 +9,6 @@ const {
   listQuery,
   list,
   listLoading,
-  total,
   detailDialogVisible,
   createDialogVisible,
   balanceActionDialogVisible,
@@ -20,13 +19,10 @@ const {
   transactionForm,
   chainTypeOptions,
   statusOptions,
-  getList,
   handleSearch,
   handleReset,
   handleCreate,
   handleViewDetail,
-  handleDeposit,
-  handleWithdraw,
   handleFreeze,
   handleActivate,
   getStatusLabel,
