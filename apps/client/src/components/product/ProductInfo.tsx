@@ -38,7 +38,6 @@ function ProductIntro({ productDetails, themeColors, t }: {
       <View style={styles.statsBar}>
         <Text style={[styles.statsText, { color: themeColors.fontColorLight }]}>{t('home.product.sales')}: {productDetails.sale}</Text>
         <Text style={[styles.statsText, { color: themeColors.fontColorLight }]}>{t('home.product.stock')}: {productDetails.stock}</Text>
-        <Text style={[styles.statsText, { color: themeColors.fontColorLight }]}>{t('home.product.comments')}: 86</Text>
       </View>
     </View>
   );
