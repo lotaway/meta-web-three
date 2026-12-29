@@ -287,6 +287,11 @@
     "status_approved": "Approved by merchant",
     "status_rejected": "Rejected by merchant",
     "status_success": "Refund successful",
+    "status_cancelled": "Cancelled",
+    "status_pending": "Pending",
+    "status_approved": "Approved by merchant",
+    "status_rejected": "Rejected by merchant",
+    "status_success": "Refund successful",
     "status_cancelled": "Cancelled"
   },
   "favorites": {
