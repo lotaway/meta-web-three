@@ -7,7 +7,6 @@ import { formatDate, formatDateTime } from '@/utils/datetime'
 import { Search } from '@element-plus/icons-vue'
 import { getCouponByIdAPI, getCouponHistoryListAPI } from '@/apis/coupon'
 import type { CouponHistoryQueryParam, SmsCoupon, SmsCouponHistory } from '@/types/coupon'
-import { couponTypes } from '@/utils/constant'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -79,8 +78,13 @@ const handleCurrentChange = (value: number) => {
 }
 
 const formatType = (type: number) => {
-  const found = couponTypes.find(option => option.value === type)
-  return found ? found.label : t('couponHistory.unknown')
+  const labels: Record<number, string> = {
+    0: t('couponHistory.couponTypeAll'),
+    1: t('couponHistory.couponTypeMember'),
+    2: t('couponHistory.couponTypeShopping'),
+    3: t('couponHistory.couponTypeRegister')
+  }
+  return labels[type] ?? t('couponHistory.unknown')
 }
 
 const formatUseType = (useType: number) => {
