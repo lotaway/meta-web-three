@@ -266,9 +266,13 @@ public class BomWorkOrderSplitter {
             throw new IllegalArgumentException("BOM child work-order count exceeds maxChildOrders");
         }
         ProcessRoute route = resolveSubassemblyRoute(item.getMaterialCode(), context.effectiveAt());
+        String childWorkOrderNo = createChildWorkOrderNo(owner.getWorkOrderNo(), sequence);
+        if (workOrderRepository.findByWorkOrderNo(childWorkOrderNo).isPresent()) {
+            throw new IllegalStateException("Generated child work-order number already exists: " + childWorkOrderNo);
+        }
         WorkOrder child = new WorkOrder();
         child.createWithType(
-                createChildWorkOrderNo(owner.getWorkOrderNo(), sequence),
+                childWorkOrderNo,
                 item.getMaterialCode(),
                 item.getMaterialName(),
                 quantity,
