@@ -5,11 +5,11 @@ import java.util.concurrent.atomic.AtomicLong;
 
 final class AiTestScenarioFactory {
 
-    private final Map<String, AiTestService.ServicePerformanceHistory> performanceHistory;
+    private final Map<String, AiTestService.AiTestService.ServicePerformanceHistory> performanceHistory;
     private final AtomicLong scenarioCounter;
 
     AiTestScenarioFactory(
-            Map<String, AiTestService.ServicePerformanceHistory> performanceHistory,
+            Map<String, AiTestService.AiTestService.ServicePerformanceHistory> performanceHistory,
             AtomicLong scenarioCounter) {
         this.performanceHistory = performanceHistory;
         this.scenarioCounter = scenarioCounter;
@@ -69,7 +69,7 @@ final class AiTestScenarioFactory {
         List<ServiceEndpoint> endpoints = SERVICE_ENDPOINTS.get(serviceName);
         if (endpoints == null) return scenarios;
         
-        ServicePerformanceHistory history = performanceHistory.get(serviceName);
+        AiTestService.ServicePerformanceHistory history = performanceHistory.get(serviceName);
         
         if (category == null || "PERFORMANCE".equals(category)) {
             scenarios.add(generateCrudPerformanceScenario(serviceName, endpoints, history));
@@ -90,7 +90,7 @@ final class AiTestScenarioFactory {
         return scenarios;
     }
 
-    private TestScenario generateCrudPerformanceScenario(String serviceName, List<ServiceEndpoint> endpoints, ServicePerformanceHistory history) {
+    private TestScenario generateCrudPerformanceScenario(String serviceName, List<ServiceEndpoint> endpoints, AiTestService.ServicePerformanceHistory history) {
         TestScenario scenario = new TestScenario();
         scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
         scenario.setName(serviceName + " CRUD Performance Test");
@@ -122,7 +122,7 @@ final class AiTestScenarioFactory {
         return scenario;
     }
 
-    private TestScenario generateStressTestScenario(String serviceName, List<ServiceEndpoint> endpoints, ServicePerformanceHistory history) {
+    private TestScenario generateStressTestScenario(String serviceName, List<ServiceEndpoint> endpoints, AiTestService.ServicePerformanceHistory history) {
         TestScenario scenario = new TestScenario();
         scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
         scenario.setName(serviceName + " Stress Test");
@@ -160,7 +160,7 @@ final class AiTestScenarioFactory {
         return scenario;
     }
 
-    private TestScenario generateReliabilityScenario(String serviceName, List<ServiceEndpoint> endpoints, ServicePerformanceHistory history) {
+    private TestScenario generateReliabilityScenario(String serviceName, List<ServiceEndpoint> endpoints, AiTestService.ServicePerformanceHistory history) {
         TestScenario scenario = new TestScenario();
         scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
         scenario.setName(serviceName + " Reliability Test");
@@ -196,7 +196,7 @@ final class AiTestScenarioFactory {
         return scenario;
     }
 
-    private TestScenario generateCrossServiceScenario(String serviceName, ServicePerformanceHistory history) {
+    private TestScenario generateCrossServiceScenario(String serviceName, AiTestService.ServicePerformanceHistory history) {
         TestScenario scenario = new TestScenario();
         scenario.setScenarioId("TS-" + scenarioCounter.incrementAndGet());
         scenario.setName(serviceName + " Cross-Service Chain Test");
@@ -238,7 +238,7 @@ final class AiTestScenarioFactory {
         return step;
     }
 
-    private String determinePriority(ServicePerformanceHistory history) {
+    private String determinePriority(AiTestService.ServicePerformanceHistory history) {
         if (history == null) return "MEDIUM";
         if (history.errorRate > 5.0 || history.avgResponseMs > 2000) return "HIGH";
         if (history.errorRate > 1.0 || history.avgResponseMs > 1000) return "MEDIUM";
