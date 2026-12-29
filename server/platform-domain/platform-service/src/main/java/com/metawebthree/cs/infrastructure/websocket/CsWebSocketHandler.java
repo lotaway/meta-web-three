@@ -44,8 +44,15 @@ public class CsWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws IOException {
-        String userId = getUserId(session);
-        String userRole = getUserRole(session);
+        String userId;
+        String userRole;
+        try {
+            userId = getUserId(session);
+            userRole = getUserRole(session);
+        } catch (IllegalArgumentException e) {
+            closeRejectedSession(session);
+            return;
+        }
         String pathSessionId = getPathSessionId(session);
         if (pathSessionId.startsWith("agent-")) {
             registerAgent(session, pathSessionId, userId, userRole);
