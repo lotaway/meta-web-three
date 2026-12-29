@@ -100,7 +100,10 @@ const validateNumericProductField = (value: string, isValid: (number: number) =>
 const validateProduct = () => {
   const productId = Number(formData.value.productId)
   const price = Number(formData.value.price)
-  if (!isValidRoomId(productId)) return ElMessage.warning(t('liveMessages.validProductId')), false
+  if (!isValidRoomId(productId)) {
+    ElMessage.warning(t('liveMessages.validProductId'))
+    return false
+  }
   if (!validateNumericProductField(formData.value.price, value => Number.isSafeInteger(value) && value >= 0, 'liveMessages.validPrice')) return false
   if (!validateNumericProductField(formData.value.discountPrice, value => Number.isSafeInteger(value) && value >= 0 && value <= price, 'liveMessages.validDiscountPrice')) return false
   return validateNumericProductField(formData.value.stock, value => Number.isSafeInteger(value) && value >= 0, 'liveMessages.validStock')
