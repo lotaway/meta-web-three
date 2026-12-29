@@ -63,13 +63,14 @@ function openAdvertise(link: string) {
 }
 
 function BannerItem({ item, width }: { item: AdvertiseItem; width: number }) {
-  const image = <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} accessible={!item.link} accessibilityLabel={item.name} />
-  if (!item.link) return <View>{image}</View>
+  const link = item.link
+  const image = <Image source={{ uri: item.pic }} style={[styles.bannerImage, { width: width - 30 }]} accessible={!link} accessibilityLabel={item.name} />
+  if (!link) return <View>{image}</View>
   return (
     <TouchableOpacity
       activeOpacity={0.9}
-      onPress={() => openAdvertise(item.link!)}
-      accessibilityRole={/^https?:\/\//i.test(item.link) ? 'link' : 'button'}
+      onPress={() => openAdvertise(link)}
+      accessibilityRole={/^https?:\/\//i.test(link) ? 'link' : 'button'}
       accessibilityLabel={item.name}
     >
       {image}
