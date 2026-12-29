@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, MagicStick } from '@element-plus/icons-vue'
 import {
@@ -22,18 +22,26 @@ const activeTab = ref('config')
 const loading = ref(false)
 
 const configs = ref<AiShoppingConfig[]>([])
+let disposed = false
+let configRequestId = 0
+let indexStatusRequestId = 0
+let logsRequestId = 0
+let indexRefreshTimer: ReturnType<typeof setTimeout> | undefined
 const configForm = ref({ configKey: '', configValue: '', description: '' })
 
 const ENABLED_KEY = 'ai-shopping.enabled'
 const aiEnabled = ref(false)
 
 const loadConfigs = async () => {
+  const requestId = ++configRequestId
   try {
     const res = await listAiShoppingConfigsAPI()
-    configs.value = (res.data as AiShoppingConfig[]) || []
-    const enabledRow = configs.value.find((c) => c.configKey === ENABLED_KEY)
-    aiEnabled.value = enabledRow ? enabledRow.configValue === 'true' : false
+    if (disposed || requestId !== configRequestId) return
+    configs.value = res.data ?? []
+    const enabledRow = configs.value.find((config) => config.configKey === ENABLED_KEY)
+    aiEnabled.value = enabledRow?.configValue === 'true'
   } catch (error: unknown) {
+    if (disposed || requestId !== configRequestId) return
     console.error('Failed to load AI shopping configuration:', error)
     ElMessage.error(t('aiShopping.loadConfigFailed'))
   }
@@ -50,7 +58,7 @@ const toggleAiEnabled = async (value: boolean) => {
       }
     }
     ElMessage.success(value ? t('aiShopping.enabled') : t('aiShopping.disabled'))
-    loadConfigs()
+    await loadConfigs()
   } catch (error: unknown) {
     console.error('Failed to toggle AI shopping:', error)
     aiEnabled.value = !value
@@ -67,7 +75,7 @@ const saveConfig = async () => {
     await saveAiShoppingConfigAPI(configForm.value)
     ElMessage.success(t('aiShopping.configSaved'))
     configForm.value = { configKey: '', configValue: '', description: '' }
-    loadConfigs()
+    await loadConfigs()
   } catch (error: unknown) {
     console.error('Failed to save AI shopping configuration:', error)
     ElMessage.error(t('aiShopping.saveConfigFailed'))
@@ -79,7 +87,7 @@ const removeConfig = async (row: AiShoppingConfig) => {
     await ElMessageBox.confirm(t('aiShopping.confirmDeleteConfig', { key: row.configKey }), t('dialog.title'), { type: 'warning' })
     await deleteAiShoppingConfigAPI(row.configKey)
     ElMessage.success(t('aiShopping.configDeleted'))
-    loadConfigs()
+    await loadConfigs()
   } catch (error: unknown) {
     if (error === 'cancel' || error === 'close') return
     console.error('Failed to delete AI shopping configuration:', error)
@@ -95,10 +103,13 @@ const indexStatus = ref<AiIndexStatus | null>(null)
 const indexLoading = ref(false)
 
 const loadIndexStatus = async () => {
+  const requestId = ++indexStatusRequestId
   try {
     const res = await getAiShoppingIndexStatusAPI()
-    indexStatus.value = res.data as AiIndexStatus
+    if (disposed || requestId !== indexStatusRequestId) return
+    indexStatus.value = res.data ?? null
   } catch (error: unknown) {
+    if (disposed || requestId !== indexStatusRequestId) return
     console.error('Failed to load AI shopping index status:', error)
     ElMessage.error(t('aiShopping.loadIndexStatusFailed'))
   }
@@ -109,7 +120,11 @@ const rebuildIndex = async (type: string) => {
   try {
     const res = await rebuildAiShoppingIndexAPI(type)
     ElMessage.success(t('aiShopping.indexRebuildStarted', { type: res.data?.type }))
-    setTimeout(loadIndexStatus, 3000)
+    if (indexRefreshTimer) clearTimeout(indexRefreshTimer)
+    indexRefreshTimer = setTimeout(() => {
+      indexRefreshTimer = undefined
+      void loadIndexStatus()
+    }, 3000)
   } catch (error: unknown) {
     console.error('Failed to rebuild AI shopping index:', error)
     ElMessage.error(t('aiShopping.rebuildIndexFailed'))
@@ -118,10 +133,11 @@ const rebuildIndex = async (type: string) => {
   }
 }
 
-const providerTesting = ref('')
-const providerResults = ref<Record<string, string>>({})
+type AiProviderType = 'embedding' | 'image' | 'llm'
+const providerTesting = ref<AiProviderType | ''>('')
+const providerResults = ref<Partial<Record<AiProviderType, string>>>({})
 
-const testProvider = async (type: string) => {
+const testProvider = async (type: AiProviderType) => {
   providerTesting.value = type
   try {
     const res = await testAiProviderAPI(type)
@@ -143,10 +159,13 @@ const testProvider = async (type: string) => {
 
 const logs = ref<AiSearchLog[]>([])
 const loadLogs = async () => {
+  const requestId = ++logsRequestId
   try {
     const res = await getAiShoppingLogsAPI(50)
-    logs.value = (res.data as AiSearchLog[]) || []
+    if (disposed || requestId !== logsRequestId) return
+    logs.value = res.data ?? []
   } catch (error: unknown) {
+    if (disposed || requestId !== logsRequestId) return
     console.error('Failed to load AI shopping logs:', error)
     ElMessage.error(t('aiShopping.loadLogsFailed'))
   }
@@ -154,8 +173,11 @@ const loadLogs = async () => {
 
 const refreshAll = async () => {
   loading.value = true
-  await Promise.all([loadConfigs(), loadIndexStatus(), loadLogs()])
-  loading.value = false
+  try {
+    await Promise.all([loadConfigs(), loadIndexStatus(), loadLogs()])
+  } finally {
+    loading.value = false
+  }
 }
 
 const searchTypeLabels = computed<Record<string, string>>(() => ({
@@ -166,9 +188,17 @@ const searchTypeLabels = computed<Record<string, string>>(() => ({
 }))
 
 onMounted(() => {
-  loadConfigs()
-  loadIndexStatus()
-  loadLogs()
+  void loadConfigs()
+  void loadIndexStatus()
+  void loadLogs()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  configRequestId++
+  indexStatusRequestId++
+  logsRequestId++
+  if (indexRefreshTimer) clearTimeout(indexRefreshTimer)
 })
 </script>
 
@@ -231,7 +261,7 @@ onMounted(() => {
                 <el-table-column prop="description"  :label="t('aiShopping.description')" min-width="120" show-overflow-tooltip />
                 <el-table-column  :label="t('common.actions')" width="80" align="center">
                   <template #default="{ row }">
-                    <el-button link type="danger" @click="removeConfig(row as AiShoppingConfig)">{{ t('common.delete') }}</el-button>
+                    <el-button link type="danger" @click="removeConfig(row)">{{ t('common.delete') }}</el-button>
                   </template>
                 </el-table-column>
               </el-table>
@@ -253,7 +283,7 @@ onMounted(() => {
             <el-descriptions-item :label="t('aiShopping.imageCollection')">{{ indexStatus.collectionImage }}</el-descriptions-item>
             <el-descriptions-item :label="t('aiShopping.status')">
               <el-tag :type="String(indexStatus.status?.status || '').toLowerCase().includes('idle') ? 'success' : 'warning'">
-                {{ (indexStatus.status?.status as string) || '-' }}
+                {{ String(indexStatus.status?.status ?? '-') }}
               </el-tag>
             </el-descriptions-item>
             <el-descriptions-item :label="t('aiShopping.productCount')" :span="2">
@@ -283,8 +313,9 @@ onMounted(() => {
             <el-button
               v-for="providerType in ['embedding', 'image', 'llm']"
               :key="providerType"
-              :loading="providerTesting === providerType"
-              @click="testProvider(providerType)"
+               :loading="providerTesting === providerType"
+              :disabled="Boolean(providerTesting)"
+              @click="testProvider(providerType as AiProviderType)"
             >
               {{ providerType === 'embedding' ? t('aiShopping.testTextEmbedding') : providerType === 'image' ? t('aiShopping.testImageEmbedding') : t('aiShopping.testLlm') }}
             </el-button>
