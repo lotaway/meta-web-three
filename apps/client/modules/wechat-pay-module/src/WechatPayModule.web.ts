@@ -1,4 +1,4 @@
-import { WechatPayModuleType, WechatPayParams } from './WechatPayModule'
+import type { WechatPayModuleType, WechatPayParams } from './WechatPayModule'
 
 export class WechatPayModuleWeb implements WechatPayModuleType {
   init(_appId: string): void {
