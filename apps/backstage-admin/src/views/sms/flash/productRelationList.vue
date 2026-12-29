@@ -362,7 +362,7 @@ const getDialogList = async () => {
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog  :title="t('promotion.selectProduct')" v-model="selectDialogVisible" width="50%">
+    <el-dialog class="responsive-dialog"  :title="t('promotion.selectProduct')" v-model="selectDialogVisible" width="min(960px, calc(100vw - 32px))">
       <el-input v-model="dialogData.listQuery.keyword" style="width: 250px;margin-bottom: 20px" size="small"
          :placeholder="t('promotion.productNameSearch')">
         <template #append>
@@ -395,7 +395,7 @@ const getDialogList = async () => {
         </div>
       </template>
     </el-dialog>
-    <el-dialog  :title="t('promotion.editFlashProduct')" v-model="editDialogVisible" width="40%">
+    <el-dialog class="responsive-dialog"  :title="t('promotion.editFlashProduct')" v-model="editDialogVisible" width="min(640px, calc(100vw - 32px))">
       <el-form :model="flashProductRelation" ref="flashProductRelationForm" label-width="150px"
         v-if="flashProductRelation?.product">
         <el-form-item  :label="t('promotion.productName')">
@@ -442,5 +442,28 @@ const getDialogList = async () => {
 
 .input-width {
   width: 200px;
+}
+@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
 }
 </style>
