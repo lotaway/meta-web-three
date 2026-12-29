@@ -67,27 +67,29 @@ const formatStatus = (status?: number) => {
 const formatRegion = (address?: OmsCompanyAddress) =>
   [address?.province, address?.city, address?.region].filter(Boolean).join(' ')
 
+const applyReturnApplyDetail = (id: number, response: Awaited<ReturnType<typeof getReturnApplyByIdAPI>>) => {
+  orderReturnApply.value = response.data
+  updateStatusParam.value.id = id
+  if (response.data.status !== 1 && response.data.status !== 2) return
+  updateStatusParam.value.returnAmount = response.data.returnAmount
+  updateStatusParam.value.companyAddressId = response.data.companyAddressId
+}
+
+const reportDetailLoadFailure = (error: unknown) => {
+  console.error('Failed to load return application:', error)
+  ElMessage.error(t('returnApplyDetail.loadFailed'))
+}
+
 const getDetail = async () => {
   const id = applicationId.value
-  if (!id) {
-    ElMessage.error(t('returnApplyDetail.invalidId'))
-    return
-  }
+  if (!id) return ElMessage.error(t('returnApplyDetail.invalidId'))
   const requestId = ++detailRequestId
   loading.value = true
   try {
     const response = await getReturnApplyByIdAPI(id)
-    if (disposed || requestId !== detailRequestId) return
-    orderReturnApply.value = response.data
-    updateStatusParam.value.id = id
-    if (response.data.status === 1 || response.data.status === 2) {
-      updateStatusParam.value.returnAmount = response.data.returnAmount
-      updateStatusParam.value.companyAddressId = response.data.companyAddressId
-    }
+    if (!disposed && requestId === detailRequestId) applyReturnApplyDetail(id, response)
   } catch (error: unknown) {
-    if (disposed || requestId !== detailRequestId) return
-    console.error('Failed to load return application:', error)
-    ElMessage.error(t('returnApplyDetail.loadFailed'))
+    if (!disposed && requestId === detailRequestId) reportDetailLoadFailure(error)
   } finally {
     if (!disposed && requestId === detailRequestId) loading.value = false
   }
@@ -121,49 +123,67 @@ const handleViewOrder = () => {
   router.push({ path: '/oms/orderDetail', query: { id: orderId } })
 }
 
-const handleUpdateStatus = async (status: number) => {
-  const id = applicationId.value
-  if (!id || submitting.value || !orderReturnApply.value) return
-  if (![1, 2, 3].includes(status)) return
-  if (status === 1) {
-    const amount = updateStatusParam.value.returnAmount
-    if (!Number.isFinite(amount) || amount < 0 || amount > totalAmount.value) {
-      ElMessage.warning(t('returnApplyDetail.invalidRefundAmount'))
-      return
-    }
-    if (!Number.isSafeInteger(updateStatusParam.value.companyAddressId) || updateStatusParam.value.companyAddressId <= 0) {
-      ElMessage.warning(t('returnApplyDetail.selectAddress'))
-      return
-    }
-  }
+const validateStatusUpdate = (status: number) => {
+  if (![1, 2, 3].includes(status)) return false
+  if (status === 1 && !validateRefundStatus()) return false
   if (status === 3 && !updateStatusParam.value.handleNote.trim()) {
     ElMessage.warning(t('returnApplyDetail.rejectionReasonRequired'))
-    return
+    return false
   }
+  return true
+}
+
+const validateRefundStatus = () => {
+  const amount = updateStatusParam.value.returnAmount
+  if (!Number.isFinite(amount) || amount < 0 || amount > totalAmount.value) {
+    ElMessage.warning(t('returnApplyDetail.invalidRefundAmount'))
+    return false
+  }
+  if (!Number.isSafeInteger(updateStatusParam.value.companyAddressId) || updateStatusParam.value.companyAddressId <= 0) {
+    ElMessage.warning(t('returnApplyDetail.selectAddress'))
+    return false
+  }
+  return true
+}
+
+const confirmStatusUpdate = () => ElMessageBox.confirm(
+  t('returnApplyDetail.confirmStatusChange'),
+  t('common.confirm'),
+  { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
+)
+
+const buildStatusUpdatePayload = (id: number, status: number) => ({
+  ...updateStatusParam.value,
+  id,
+  status,
+  handleNote: updateStatusParam.value.handleNote.trim(),
+  receiveNote: updateStatusParam.value.receiveNote.trim()
+})
+
+const reportStatusUpdateFailure = (error: unknown) => {
+  if (error === 'cancel' || error === 'close') return
+  console.error('Failed to update return application:', error)
+  ElMessage.error(t('returnApplyDetail.operationFailed'))
+}
+
+const handleUpdateStatus = async (status: number) => {
+  const id = applicationId.value
+  if (!id || submitting.value || !orderReturnApply.value || !validateStatusUpdate(status)) return
+  submitting.value = true
   try {
-    await ElMessageBox.confirm(t('returnApplyDetail.confirmStatusChange'), t('common.confirm'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    submitting.value = true
-    await returnApplyUpdateStatusAPI(id, {
-      ...updateStatusParam.value,
-      id,
-      status,
-      handleNote: updateStatusParam.value.handleNote.trim(),
-      receiveNote: updateStatusParam.value.receiveNote.trim()
-    })
-    if (disposed) return
-    ElMessage.success(t('returnApplyDetail.operationSuccess'))
-    router.back()
+    await confirmStatusUpdate()
+    await returnApplyUpdateStatusAPI(id, buildStatusUpdatePayload(id, status))
+    if (!disposed) completeStatusUpdate()
   } catch (error: unknown) {
-    if (disposed || error === 'cancel' || error === 'close') return
-    console.error('Failed to update return application:', error)
-    ElMessage.error(t('returnApplyDetail.operationFailed'))
+    if (!disposed) reportStatusUpdateFailure(error)
   } finally {
     if (!disposed) submitting.value = false
   }
+}
+
+const completeStatusUpdate = () => {
+  ElMessage.success(t('returnApplyDetail.operationSuccess'))
+  router.back()
 }
 </script>
 

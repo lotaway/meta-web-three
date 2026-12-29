@@ -122,33 +122,46 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleCreate = async () => {
-  if (submitting.value) return
-  if (!form.invoiceNo.trim() || !form.orderNo.trim() || !form.customerName.trim() || !form.customerTaxNo.trim()) {
+const validateInvoiceForm = () => {
+  const required = form.invoiceNo.trim() && form.orderNo.trim() &&
+    form.customerName.trim() && form.customerTaxNo.trim()
+  if (!required) {
     ElMessage.warning(t('invoiceMessages.requiredFields'))
-    return
+    return false
   }
-  if (!Number.isSafeInteger(form.customerId) || form.customerId <= 0 || !Number.isFinite(form.amount) || form.amount <= 0) {
+  const validAmount = Number.isSafeInteger(form.customerId) && form.customerId > 0 &&
+    Number.isFinite(form.amount) && form.amount > 0
+  if (!validAmount) {
     ElMessage.warning(t('invoiceMessages.invalidAmountOrCustomer'))
-    return
+    return false
   }
+  return true
+}
+
+const buildInvoicePayload = () => ({
+  ...form,
+  invoiceNo: form.invoiceNo.trim(),
+  orderNo: form.orderNo.trim(),
+  customerName: form.customerName.trim(),
+  customerTaxNo: form.customerTaxNo.trim()
+})
+
+const reportInvoiceCreateFailure = (error: unknown) => {
+  console.error('Failed to create invoice:', error)
+  ElMessage.error(t('invoiceMessages.createFailed'))
+}
+
+const handleCreate = async () => {
+  if (submitting.value || !validateInvoiceForm()) return
   submitting.value = true
   try {
-    await createInvoiceAPI({
-      ...form,
-      invoiceNo: form.invoiceNo.trim(),
-      orderNo: form.orderNo.trim(),
-      customerName: form.customerName.trim(),
-      customerTaxNo: form.customerTaxNo.trim()
-    })
+    await createInvoiceAPI(buildInvoicePayload())
     if (disposed) return
     ElMessage.success({ message: t('invoiceMessages.createSuccess'), duration: MESSAGE_DURATION_SHORT })
     dialogVisible.value = false
     await getList()
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to create invoice:', error)
-    ElMessage.error(t('invoiceMessages.createFailed'))
+    if (!disposed) reportInvoiceCreateFailure(error)
   } finally {
     if (!disposed) submitting.value = false
   }

@@ -552,6 +552,7 @@
   - 已重构（admin）：拆分 payment、cash/plan、warehouse、asset/card、reporting、settlement、recommendation、blockchain/wallet 与 Pms ProductAttrDetail 页面状态逻辑至独立 composables，页面和 composable 均控制在 500 行以内；移除仅显示提示的 KYC 查看占位操作，报表导出文件名改为中英文 i18n，数字格式使用当前 locale。
 - 已修复（admin/project）：项目列表的“查看”操作改为调用现有 `getProjectById` 并展示完整只读详情，不再弹出提示占位；项目列表/删除/提交失败均提供错误反馈，确认取消不误报失败；项目页面表格、表单、校验、状态及详情文案全部接入中英文 i18n。
 - 已重构（admin/finance）：将财务总览状态与 API 操作抽取至 `useFinanceDashboard.ts`，页面从 582 行降至 314 行；移除 `any` 状态与响应断言，补齐标准成本/成本差异/财务比率响应类型；并行加载改为逐项保留成功结果、对失败项统一提示，账户冻结/解冻/关闭不再裸 `.then()`；财务总览表格、表单、枚举状态和操作反馈接入中英文 i18n。
+- 已重构（admin views）：售后申请、售后详情、AI 预测、发票、银行对账、DOM、供应商页面的长函数拆分为单一职责方法；新增 `forecasting.utils.ts` 提取预测表单映射与筛选。相关页面均低于 500 行，方法均控制在 20 行以内。
 - 已重构（admin composables）：RMA、社交电商、MES 工时、PMS 商品及拼团管理 composable 的长函数拆分为短方法；新增 `groupBuying.utils.ts` 承载表单校验、活动数据映射和团队/订单状态展示。上述 5 个 composable 均低于 500 行，方法均控制在 20 行以内。
 - 已清理（client/admin）：移除一批 API、工具、客户端基础设施和 30 余个管理端 Vue 页面中的解释性注释；保留 ESLint/TypeScript 等功能性指令。MES 人员工时与排程详情页不再静默吞掉加载/操作异常，确认取消与实际失败分开处理，并移除状态映射中的 `any`。该项仍需继续扫描未覆盖源文件和硬编码文案。
 - 已清理（client/admin）：移除没有调用方且只返回网络状态的 `useCachedQuery`、仅清零本地计数的伪离线同步队列及其导出，保留真正工作的 React Query 持久化 Provider；删除商品属性编辑器的调试日志；登录页不再输出错误对象或无效表单参数到控制台，认证错误继续由统一 HTTP 拦截器向用户反馈。

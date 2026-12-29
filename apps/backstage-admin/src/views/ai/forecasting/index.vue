@@ -18,6 +18,16 @@ import {
   type ForecastQueryParam
 } from '@/apis/forecasting'
 import { formatDateTime } from '@/utils/datetime'
+import {
+  getForecastWarehouseId,
+  filterForecasts,
+  isForecastFormValid,
+  buildForecastPayload,
+  getInitialForecastForm,
+  isModelFormValid,
+  buildModelPayload,
+  getInitialModelForm
+} from './forecasting.utils'
 
 const { t } = useI18n()
 
@@ -79,27 +89,27 @@ const adjustForm = ref({ id: 0, newQuantity: 0 })
 const getList = async () => {
   listLoading.value = true
   try {
-    const warehouseId = Number(listQuery.value.warehouseId)
-    if (!Number.isSafeInteger(warehouseId) || warehouseId <= 0) {
-      ElMessage.warning(t('aiForecasting.warehouseIdRequired'))
-      list.value = []
-      total.value = 0
-      return
-    }
+    const warehouseId = getForecastWarehouseId(listQuery.value.warehouseId)
+    if (warehouseId === null) return clearForecastList()
     const response = await getForecastByWarehouseAPI(warehouseId)
-    const skuCode = listQuery.value.skuCode?.trim().toLowerCase()
-    const status = listQuery.value.status
-    list.value = (response.data || []).filter(item =>
-      (!skuCode || item.skuCode.toLowerCase().includes(skuCode))
-      && (!status || item.status === status)
-    )
+    list.value = filterForecasts(response.data || [], listQuery.value)
     total.value = list.value.length
   } catch (error: unknown) {
-    console.error('Failed to load forecasts', error)
-    ElMessage.error(t('message.operationFailed'))
+    reportForecastLoadFailure(error)
   } finally {
     listLoading.value = false
   }
+}
+
+const clearForecastList = () => {
+  ElMessage.warning(t('aiForecasting.warehouseIdRequired'))
+  list.value = []
+  total.value = 0
+}
+
+const reportForecastLoadFailure = (error: unknown) => {
+  console.error('Failed to load forecasts', error)
+  ElMessage.error(t('message.operationFailed'))
 }
 
 const getModels = async () => {
@@ -127,26 +137,28 @@ const handleReset = () => {
   getList()
 }
 
+const validateForecastForm = () => {
+  if (isForecastFormValid(formData.value)) return true
+  ElMessage.warning(t('aiForecasting.requiredFields'))
+  return false
+}
+
+const reportForecastCreateFailure = (error: unknown) => {
+  console.error('Failed to create forecast', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const handleCreate = async () => {
-  if (!formData.value.skuCode.trim() || !Number.isSafeInteger(formData.value.warehouseId) || formData.value.warehouseId <= 0 || !formData.value.forecastDate) {
-    ElMessage.warning(t('aiForecasting.requiredFields'))
-    return
-  }
+  if (dialogLoading.value || !validateForecastForm()) return
   dialogLoading.value = true
   try {
-    await createForecastAPI({
-      ...formData.value,
-      skuCode: formData.value.skuCode.trim(),
-      skuName: formData.value.skuName.trim(),
-      modelName: formData.value.modelName.trim() || undefined
-    })
+    await createForecastAPI(buildForecastPayload(formData.value))
     ElMessage.success(t('message.operationSuccess'))
     dialogVisible.value = false
-    formData.value = { skuCode: '', skuName: '', warehouseId: 1, forecastDate: '', quantity: 100, modelName: '' }
-    getList()
+    formData.value = getInitialForecastForm()
+    await getList()
   } catch (error: unknown) {
-    console.error('Failed to create forecast', error)
-    ElMessage.error(t('message.operationFailed'))
+    reportForecastCreateFailure(error)
   } finally {
     dialogLoading.value = false
   }
@@ -191,24 +203,28 @@ const handleRecordActual = async (row: Forecast) => {
   }
 }
 
+const validateModelForm = () => {
+  if (isModelFormValid(modelFormData.value)) return true
+  ElMessage.warning(t('aiForecasting.modelNameRequired'))
+  return false
+}
+
+const reportModelCreateFailure = (error: unknown) => {
+  console.error('Failed to create forecast model', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const handleCreateModel = async () => {
-  if (!modelFormData.value.modelName.trim()) {
-    ElMessage.warning(t('aiForecasting.modelNameRequired'))
-    return
-  }
+  if (modelFormLoading.value || !validateModelForm()) return
   modelFormLoading.value = true
   try {
-    await createModelAPI({
-      ...modelFormData.value,
-      modelName: modelFormData.value.modelName.trim()
-    })
+    await createModelAPI(buildModelPayload(modelFormData.value))
     ElMessage.success(t('message.operationSuccess'))
     modelDialogVisible.value = false
-    modelFormData.value = { modelName: '', modelType: 'DEMAND_FORECAST', algorithm: 'ARIMA', trainingDays: 30 }
-    getModels()
+    modelFormData.value = getInitialModelForm()
+    await getModels()
   } catch (error: unknown) {
-    console.error('Failed to create forecast model', error)
-    ElMessage.error(t('message.operationFailed'))
+    reportModelCreateFailure(error)
   } finally {
     modelFormLoading.value = false
   }

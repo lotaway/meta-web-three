@@ -142,50 +142,65 @@ const handleView = async (row: AfterSale) => {
   }
 }
 
-const handleProcess = async (row: AfterSale) => {
-  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
-  const requestId = ++detailRequestId
+const initializeProcessDialog = (row: AfterSale) => {
   currentAfterSale.value = row
-  processForm.value = {
-    id: row.id,
-    status: 3,
-    rejectReason: '',
-    remark: ''
-  }
+  processForm.value = { id: row.id, status: 3, rejectReason: '', remark: '' }
   detailMode.value = false
   dialogVisible.value = true
-  dialogLoading.value = true
+}
+
+const loadAfterSaleDetail = async (id: number, requestId: number) => {
   try {
-    const response = await getAfterSaleByIdAPI(row.id)
-    if (disposed || requestId !== detailRequestId) return
-    currentAfterSale.value = response.data
+    const response = await getAfterSaleByIdAPI(id)
+    if (!disposed && requestId === detailRequestId) currentAfterSale.value = response.data
   } catch (error: unknown) {
-    if (disposed || requestId !== detailRequestId) return
-    console.error('Failed to load after-sale details:', error)
-    ElMessage.error(t('afterSaleManagement.loadDetailsFailed'))
+    if (!disposed && requestId === detailRequestId) reportAfterSaleDetailFailure(error)
   } finally {
     if (!disposed && requestId === detailRequestId) dialogLoading.value = false
   }
 }
 
+const reportAfterSaleDetailFailure = (error: unknown) => {
+  console.error('Failed to load after-sale details:', error)
+  ElMessage.error(t('afterSaleManagement.loadDetailsFailed'))
+}
+
+const handleProcess = async (row: AfterSale) => {
+  if (typeof row.id !== 'number' || !Number.isSafeInteger(row.id) || row.id <= 0) return
+  const requestId = ++detailRequestId
+  initializeProcessDialog(row)
+  dialogLoading.value = true
+  await loadAfterSaleDetail(row.id, requestId)
+}
+
+const validateProcessForm = () => {
+  if (!currentAfterSale.value || !Number.isSafeInteger(processForm.value.id) || processForm.value.id <= 0) return false
+  if (processForm.value.status !== 4 || processForm.value.rejectReason.trim()) return true
+  ElMessage.warning(t('afterSaleManagement.rejectReasonRequired'))
+  return false
+}
+
+const completeAfterSaleProcess = async () => {
+  ElMessage.success(t('afterSaleManagement.processSuccess'))
+  dialogVisible.value = false
+  await Promise.all([getList(), getStatistics()])
+}
+
+const reportAfterSaleProcessFailure = (error: unknown) => {
+  console.error('Failed to process after-sale:', error)
+  ElMessage.error(t('afterSaleManagement.processFailed'))
+}
+
 const handleSubmitProcess = async () => {
-  if (!currentAfterSale.value || !Number.isSafeInteger(processForm.value.id) || processForm.value.id <= 0) return
-  if (processForm.value.status === 4 && !processForm.value.rejectReason.trim()) {
-    ElMessage.warning(t('afterSaleManagement.rejectReasonRequired'))
-    return
-  }
+  if (dialogLoading.value || !validateProcessForm()) return
   dialogLoading.value = true
   try {
     await processAfterSaleAPI(processForm.value)
-    ElMessage.success(t('afterSaleManagement.processSuccess'))
-    dialogVisible.value = false
-    getList()
-    getStatistics()
+    if (!disposed) await completeAfterSaleProcess()
   } catch (error: unknown) {
-    console.error('Failed to process after-sale:', error)
-    ElMessage.error(t('afterSaleManagement.processFailed'))
+    if (!disposed) reportAfterSaleProcessFailure(error)
   } finally {
-    dialogLoading.value = false
+    if (!disposed) dialogLoading.value = false
   }
 }
 

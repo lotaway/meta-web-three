@@ -126,27 +126,32 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const loadSupplier = async (row: Supplier, readOnly: boolean) => {
-  if (!isValidId(row.id)) {
-    ElMessage.warning(t('supplier.invalidSupplierId'))
-    return
-  }
-  const requestId = ++detailRequestId
-  dialogLoading.value = true
+const loadSupplierDetail = async (row: Supplier, readOnly: boolean, requestId: number) => {
   try {
     const response = await getSupplierByIdAPI(row.id)
-    if (disposed || requestId !== detailRequestId) return
-    formData.value = response.data ?? row
-    isEdit.value = !readOnly
-    viewMode.value = readOnly
-    dialogVisible.value = true
+    if (!disposed && requestId === detailRequestId) {
+      formData.value = response.data ?? row
+      isEdit.value = !readOnly
+      viewMode.value = readOnly
+      dialogVisible.value = true
+    }
   } catch (error: unknown) {
-    if (disposed || requestId !== detailRequestId) return
-    console.error('Failed to load supplier details:', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed && requestId === detailRequestId) reportSupplierDetailFailure(error)
   } finally {
     if (!disposed && requestId === detailRequestId) dialogLoading.value = false
   }
+}
+
+const reportSupplierDetailFailure = (error: unknown) => {
+  console.error('Failed to load supplier details:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
+const loadSupplier = async (row: Supplier, readOnly: boolean) => {
+  if (!isValidId(row.id)) return ElMessage.warning(t('supplier.invalidSupplierId'))
+  const requestId = ++detailRequestId
+  dialogLoading.value = true
+  await loadSupplierDetail(row, readOnly, requestId)
 }
 
 const handleEdit = (row: Supplier) => loadSupplier(row, false)
@@ -185,29 +190,38 @@ const buildSupplierPayload = (): Supplier => ({
   paymentTerms: formData.value.paymentTerms?.trim() || undefined
 })
 
+const validateSupplierId = (supplierId: number | undefined) => {
+  if (!isEdit.value || isValidId(supplierId)) return true
+  ElMessage.warning(t('supplier.invalidSupplierId'))
+  return false
+}
+
+const saveSupplier = (supplierId: number | undefined, payload: Supplier) =>
+  isEdit.value && isValidId(supplierId)
+    ? updateSupplierAPI(supplierId, payload)
+    : createSupplierAPI(payload)
+
+const completeSupplierSave = async () => {
+  dialogVisible.value = false
+  ElMessage.success(t('message.operationSuccess'))
+  await getList()
+}
+
+const reportSupplierSaveFailure = (error: unknown) => {
+  console.error('Failed to save supplier:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const handleSubmit = async () => {
   if (dialogLoading.value || viewMode.value || !validateSupplierForm()) return
-  const payload = buildSupplierPayload()
   const supplierId = formData.value.id
-  if (isEdit.value && !isValidId(supplierId)) {
-    ElMessage.warning(t('supplier.invalidSupplierId'))
-    return
-  }
+  if (!validateSupplierId(supplierId)) return
   dialogLoading.value = true
   try {
-    if (isEdit.value && isValidId(supplierId)) {
-      await updateSupplierAPI(supplierId, payload)
-    } else {
-      await createSupplierAPI(payload)
-    }
-    if (disposed) return
-    dialogVisible.value = false
-    ElMessage.success(t('message.operationSuccess'))
-    await getList()
+    await saveSupplier(supplierId, buildSupplierPayload())
+    if (!disposed) await completeSupplierSave()
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to save supplier:', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed) reportSupplierSaveFailure(error)
   } finally {
     if (!disposed) dialogLoading.value = false
   }
@@ -216,24 +230,32 @@ const handleSubmit = async () => {
 const getLevelLabel = (level: string) =>
   levelOptions.value.find(item => item.value === level)?.label ?? level
 
+const confirmSupplierAssessment = (level: string) => ElMessageBox.confirm(
+  t('supplier.assessmentConfirm', { level: getLevelLabel(level) }),
+  t('dialog.title'),
+  { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
+)
+
+const completeSupplierAssessment = async () => {
+  ElMessage.success(t('message.operationSuccess'))
+  await getList()
+}
+
+const reportAssessmentFailure = (error: unknown) => {
+  if (isDismissed(error)) return
+  console.error('Failed to update supplier assessment:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const handleAssessment = async (row: Supplier, level: string) => {
   if (!isValidId(row.id) || !levelOptions.value.some(item => item.value === level) || assessmentLoadingId.value !== null) return
-  const supplierId = row.id
-  assessmentLoadingId.value = supplierId
+  assessmentLoadingId.value = row.id
   try {
-    await ElMessageBox.confirm(t('supplier.assessmentConfirm', { level: getLevelLabel(level) }), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await updateSupplierAssessmentAPI(supplierId, level)
-    if (disposed) return
-    ElMessage.success(t('message.operationSuccess'))
-    await getList()
+    await confirmSupplierAssessment(level)
+    await updateSupplierAssessmentAPI(row.id, level)
+    if (!disposed) await completeSupplierAssessment()
   } catch (error: unknown) {
-    if (disposed || isDismissed(error)) return
-    console.error('Failed to update supplier assessment:', error)
-    ElMessage.error(t('message.operationFailed'))
+    if (!disposed) reportAssessmentFailure(error)
   } finally {
     if (!disposed) assessmentLoadingId.value = null
   }
