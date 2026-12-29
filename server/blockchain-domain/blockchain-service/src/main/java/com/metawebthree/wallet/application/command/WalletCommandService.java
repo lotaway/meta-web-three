@@ -44,6 +44,22 @@ public class WalletCommandService {
     }
 
     @Transactional
+    public WalletDTO depositAsAdmin(Long walletId, java.math.BigDecimal amount) {
+        Wallet wallet = walletRepository.findById(walletId)
+            .orElseThrow(() -> new IllegalArgumentException("Wallet not found"));
+        walletDomainService.deposit(wallet, amount, wallet.getUserId());
+        return toDTO(walletRepository.save(wallet));
+    }
+
+    @Transactional
+    public WalletDTO withdrawAsAdmin(Long walletId, java.math.BigDecimal amount) {
+        Wallet wallet = walletRepository.findById(walletId)
+            .orElseThrow(() -> new IllegalArgumentException("Wallet not found"));
+        walletDomainService.withdraw(wallet, amount, wallet.getUserId());
+        return toDTO(walletRepository.save(wallet));
+    }
+
+    @Transactional
     public WalletDTO freeze(Long walletId) {
         Wallet wallet = walletRepository.findById(walletId)
             .orElseThrow(() -> new IllegalArgumentException("Wallet not found"));
