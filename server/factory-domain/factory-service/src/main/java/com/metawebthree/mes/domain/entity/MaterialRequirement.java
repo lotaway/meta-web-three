@@ -236,9 +236,9 @@ public class MaterialRequirement {
             if (item == null || item.getMaterialCode() == null || !materialCodes.add(item.getMaterialCode())) {
                 throw new IllegalStateException("BOM contains an invalid or duplicate material code");
             }
-            if ("SUBASSEMBLY".equals(item.getItemType())
+            if (!"MATERIAL".equals(item.getItemType()) && !"COMPONENT".equals(item.getItemType())
                     || item.getParentMaterialCode() != null && !item.getParentMaterialCode().isBlank()) {
-                throw new IllegalStateException("Hierarchical BOM must be expanded by the BY_BOM split service");
+                throw new IllegalStateException("Only root-level material and component items can be calculated directly");
             }
             BigDecimal requiredQuantity = calculateRequiredQuantity(item, quantity);
             MaterialRequirementItem requirementItem = new MaterialRequirementItem();
