@@ -190,20 +190,19 @@ const buildHomeBrandList = (): SmsHomeBrand[] =>
     isValidId(item.id) ? [{ brandId: item.id, brandName: item.name }] : []
   )
 
+const confirmDialogAction = (message: string) => ElMessageBox.confirm(message, t('dialog.title'), {
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
+  type: 'warning'
+})
+
 const handleSelectDialogConfirm = async () => {
   if (dialogSubmitLoading.value) return
   const brands = buildHomeBrandList()
-  if (!brands.length) {
-    ElMessage.warning(t('promotion.selectRecord'))
-    return
-  }
+  if (!brands.length) return ElMessage.warning(t('promotion.selectRecord'))
   dialogSubmitLoading.value = true
   try {
-    await ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmDialogAction(t('dialog.confirmAdd'))
     await homeBrandCreateAPI(brands)
     if (disposed) return
     selectDialogVisible.value = false
@@ -230,11 +229,7 @@ const handleUpdateSort = async () => {
   if (!isValidId(id) || !Number.isSafeInteger(sort) || sort < 0 || sortLoading.value) return
   sortLoading.value = true
   try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeSort'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmDialogAction(t('dialog.confirmChangeSort'))
     await homeBrandUpdateSortAPI({ id, sort })
     if (disposed) return
     sortDialogVisible.value = false
@@ -253,22 +248,16 @@ const updateRecommendStatus = async (ids: number[], status: number) => {
   const validIds = ids.filter(isValidId)
   if (!validIds.length || (status !== 0 && status !== 1)) return
   try {
-    await ElMessageBox.confirm(t('dialog.confirmChangeRecommend'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmDialogAction(t('dialog.confirmChangeRecommend'))
     await homeBrandUpdateRecommendStatusAPI({ ids: validIds.join(','), recommendStatus: status })
     if (disposed) return
     ElMessage.success(t('promotion.updateSuccess'))
+    await getList()
   } catch (error: unknown) {
-    if (disposed) return
-    if (!isDismissed(error)) {
-      console.error('Failed to update home brand recommendation:', error)
-      ElMessage.error(t('promotion.updateFailed'))
-    }
+    if (disposed || isDismissed(error)) return
+    console.error('Failed to update home brand recommendation:', error)
+    ElMessage.error(t('promotion.updateFailed'))
   }
-  await getList()
 }
 
 const deleteBrands = async (ids: number[]) => {
