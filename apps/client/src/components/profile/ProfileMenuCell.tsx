@@ -37,7 +37,7 @@ function ProfileMenuContent({ icon, title, color, badge, onPress, colors }: Prof
   )
 }
 
-function ProfileMenuStatic({ icon, title, color, showBorder, badge, colors }: ProfileMenuCellProps & { colors: ProfileMenuColors }) {
+function ProfileMenuStatic({ icon, title, color, showBorder = true, badge, colors }: ProfileMenuCellProps & { colors: ProfileMenuColors }) {
   return (
     <View style={[styles.menuCell, showBorder && styles.bottomBorder, { borderBottomColor: colors.border }]}>
       <ProfileMenuContent icon={icon} title={title} color={color} badge={badge} colors={colors} />
@@ -45,7 +45,7 @@ function ProfileMenuStatic({ icon, title, color, showBorder, badge, colors }: Pr
   )
 }
 
-function ProfileMenuAction({ icon, title, color, showBorder, badge, badgeAccessibilityLabel, onPress, colors }: ProfileMenuCellProps & { onPress: () => void; colors: ProfileMenuColors }) {
+function ProfileMenuAction({ icon, title, color, showBorder = true, badge, badgeAccessibilityLabel, onPress, colors }: ProfileMenuCellProps & { onPress: () => void; colors: ProfileMenuColors }) {
   return (
     <TouchableOpacity
       accessibilityRole="button"
