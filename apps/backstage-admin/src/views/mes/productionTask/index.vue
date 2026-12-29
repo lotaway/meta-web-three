@@ -191,7 +191,7 @@ const handleDelete = async (row: ProductionTask) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete production task:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
