@@ -249,11 +249,15 @@ public class EquipmentController {
     @PostMapping("/{id}/bind-digital-twin")
     public ResponseEntity<EquipmentDTO> bindDigitalTwin(
             @PathVariable Long id,
-            @RequestBody EquipmentDTO.BindDigitalTwinRequest request) {
-        
+            @jakarta.validation.Valid @RequestBody EquipmentDTO.BindDigitalTwinRequest request) {
+
         Equipment equipment = equipmentRepository.findByIdForUpdate(id)
             .orElseThrow(() -> EquipmentException.notFound(id));
-        
+        boolean alreadyBound = equipmentRepository.findByDigitalTwinDeviceCode(request.getDeviceCode())
+                .stream().anyMatch(existing -> !id.equals(existing.getId()));
+        if (alreadyBound) {
+            throw new IllegalStateException("Digital twin device is already bound to another equipment record");
+        }
         equipment.bindDigitalTwinDevice(request.getDeviceCode());
         equipmentRepository.update(equipment);
         
