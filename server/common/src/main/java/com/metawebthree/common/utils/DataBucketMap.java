@@ -19,7 +19,7 @@ public class DataBucketMap<Data> {
 
     public synchronized Integer remove(Data data) {
         AtomicInteger active = activeConnections.get(data);
-        if (active == null || active.get() == 0) activeConnections.remove(data, active);
+        if (active != null && active.get() == 0) activeConnections.remove(data, active);
         return dataMap.remove(data);
     }
 
