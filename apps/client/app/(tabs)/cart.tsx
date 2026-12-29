@@ -162,15 +162,15 @@ function EmptyCartView({ colors, t, onGoShopping }: { colors: AppColors; t: Tran
   );
 }
 
-function QuantityStepper({ item, onUpdateQuantity, t }: { item: ShoppingCartItem; onUpdateQuantity: CartHandlers['onUpdateQuantity']; t: Translate }) {
+function QuantityStepper({ item, colors, onUpdateQuantity, t }: { item: ShoppingCartItem; colors: AppColors; onUpdateQuantity: CartHandlers['onUpdateQuantity']; t: Translate }) {
   return (
-    <View style={styles.stepBox}>
+    <View style={[styles.stepBox, { backgroundColor: colors.background }]}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.decreaseQuantity', { productName: item.productName })} onPress={() => onUpdateQuantity(item.id, -1)} style={styles.stepBtn}>
-        <Text style={styles.stepText}>-</Text>
+        <Text style={[styles.stepText, { color: colors.text }]}>-</Text>
       </TouchableOpacity>
-      <Text style={styles.stepVal}>{item.quantity}</Text>
+      <Text style={[styles.stepVal, { color: colors.text }]}>{item.quantity}</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.increaseQuantity', { productName: item.productName })} onPress={() => onUpdateQuantity(item.id, 1)} style={styles.stepBtn}>
-        <Text style={styles.stepText}>+</Text>
+        <Text style={[styles.stepText, { color: colors.text }]}>+</Text>
       </TouchableOpacity>
     </View>
   );
@@ -188,7 +188,7 @@ function CartItemRow({ item, colors, onToggleCheck, onUpdateQuantity, onRemove, 
         <Text style={[styles.attr, { color: colors.fontColorLight }]}>{item.spDataStr}</Text>
         <View style={styles.priceRow}>
           <Text style={[styles.price, { color: colors.primary }]}>¥{item.price}</Text>
-          <QuantityStepper item={item} onUpdateQuantity={onUpdateQuantity} t={t} />
+          <QuantityStepper item={item} colors={colors} onUpdateQuantity={onUpdateQuantity} t={t} />
         </View>
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('cart.removeItem', { productName: item.productName })} onPress={() => onRemove([item.id])} style={styles.delBtn}><IconSymbol name="xmark" size={16} color={colors.fontColorLight} /></TouchableOpacity>
@@ -214,7 +214,7 @@ function goToCheckout(selectedItems: CheckoutItemParam[]) {
 
 function CartActionBar({ selectedItems, selectedTotal, isAllSelected, colors, onToggleAll, t }: Pick<CartViewProps, 'selectedItems' | 'colors' | 'onToggleAll'> & { selectedTotal: string; isAllSelected: boolean; t: Translate }) {
   return (
-    <View style={styles.actionSection}>
+    <View style={[styles.actionSection, { backgroundColor: colors.card }]}>
       <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: isAllSelected }} accessibilityLabel={t('cart.selectAll')} onPress={onToggleAll} style={styles.allCheck}>
         <IconSymbol name={isAllSelected ? 'checkmark.circle.fill' : 'circle'} size={24} color={isAllSelected ? colors.primary : colors.fontColorDisabled} />
         <Text style={[styles.allCheckText, { color: colors.fontColorBase }]}>{t('cart.selectAll')}</Text>
@@ -315,7 +315,6 @@ const styles = StyleSheet.create({
   stepBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
     borderRadius: 4,
   },
   stepBtn: {
@@ -326,7 +325,6 @@ const styles = StyleSheet.create({
   },
   stepText: {
     fontSize: 18,
-    color: '#333',
   },
   stepVal: {
     width: 40,
@@ -345,7 +343,6 @@ const styles = StyleSheet.create({
     right: 15,
     bottom: 20,
     height: 60,
-    backgroundColor: '#fff',
     borderRadius: 30,
     flexDirection: 'row',
     alignItems: 'center',
