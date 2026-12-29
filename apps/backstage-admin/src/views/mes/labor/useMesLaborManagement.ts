@@ -219,7 +219,7 @@ function isDismissed(error: unknown) {
   return error === 'cancel' || error === 'close'
 }
 
-function useOperatorActions(router: ReturnType<typeof useRouter>, state: MesLaborState, loadOperators: () => Promise<void>, t: Translate) {
+function useOperatorActions(router: ReturnType<typeof useRouter>, loadOperators: () => Promise<void>, t: Translate) {
   const handleFilter = () => { void loadOperators() }
   const handleCreate = () => router.push({ name: 'laborForm' })
   const handleView = (row: Operator) => {
@@ -380,7 +380,7 @@ export const useMesLaborManagement = () => {
   const state = useMesLaborState()
   const disposed = ref(false)
   const loaders = useMesLaborLoaders(disposed, state, t)
-  const operatorActions = useOperatorActions(router, state, loaders.loadOperators, t)
+  const operatorActions = useOperatorActions(router, loaders.loadOperators, t)
   const attendanceActions = useAttendanceActions(loaders.loadAttendance, t)
   const timeRecordActions = useTimeRecordActions(loaders.loadTimeRecords, t)
   const assignmentActions = useAssignmentActions(state, loaders.loadAssignments, t)
