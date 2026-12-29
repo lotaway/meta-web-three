@@ -17,30 +17,21 @@ public class AlertAspect {
     public Object monitorServiceMethod(ProceedingJoinPoint joinPoint) throws Throwable {
         String className = joinPoint.getTarget().getClass().getSimpleName();
         String methodName = joinPoint.getSignature().getName();
-        
         long startTime = System.currentTimeMillis();
-        
         try {
             Object result = joinPoint.proceed();
-            
-            long executionTime = System.currentTimeMillis() - startTime;
-            
-            if (executionTime > 5000) {
-                alertService.triggerAlert(
-                    "SLOW_METHOD",
-                    String.format("Method %s.%s executed in %d ms", className, methodName, executionTime)
-                );
-            }
-            
+            alertSlowMethod(className, methodName, System.currentTimeMillis() - startTime);
             return result;
-            
-        } catch (Exception ex) {
-            long executionTime = System.currentTimeMillis() - startTime;
-            
-            alertService.recordException(className, methodName, ex);
-            
-            throw ex;
+        } catch (Exception e) {
+            alertService.recordException(className, methodName, e);
+            throw e;
         }
+    }
+
+    private void alertSlowMethod(String className, String methodName, long executionTime) {
+        if (executionTime <= 5000) return;
+        alertService.triggerAlert("SLOW_METHOD",
+                String.format("Method %s.%s executed in %d ms", className, methodName, executionTime));
     }
 
     @Around("@within(org.springframework.web.bind.annotation.RestController)")
