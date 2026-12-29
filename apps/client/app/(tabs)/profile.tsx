@@ -108,20 +108,19 @@ async function loadAuthenticatedProfile(userId: number, t: Translate, setters: P
   setters.setUnreadNotifications(unreadNotifications)
 }
 
-async function loadProfileData(
-  isAuthenticated: boolean,
-  userId: number | null | undefined,
-  t: Translate,
-  setters: ProfileLoaderSetters,
-) {
+interface ProfileLoadContext {
+  isAuthenticated: boolean
+  userId: number | null | undefined
+  t: Translate
+  setters: ProfileLoaderSetters
+}
+
+async function loadProfileData({ isAuthenticated, userId, t, setters }: ProfileLoadContext) {
   if (!setters.isCurrent()) return
   setters.setIsLoading(true)
   try {
-    if (isAuthenticated && userId) {
-      await loadAuthenticatedProfile(userId, t, setters)
-    } else {
-      setters.setCurrentUser(buildGuestUser(t))
-    }
+    if (isAuthenticated && userId) await loadAuthenticatedProfile(userId, t, setters)
+    else setters.setCurrentUser(buildGuestUser(t))
   } catch (error: unknown) {
     if (!setters.isCurrent()) return
     console.error('Failed to load user profile:', error)
@@ -132,27 +131,31 @@ async function loadProfileData(
   }
 }
 
-function useProfileData(isAuthenticated: boolean, userId: number | null | undefined, t: Translate) {
+function useProfileState() {
   const [isLoading, setIsLoading] = useState(true)
   const [currentUser, setCurrentUser] = useState<MallUserAccount | null>(null)
   const [unreadNotifications, setUnreadNotifications] = useState<number | null>(0)
+  return { isLoading, setIsLoading, currentUser, setCurrentUser, unreadNotifications, setUnreadNotifications }
+}
 
+type ProfileState = ReturnType<typeof useProfileState>
+
+function useProfileLoader(isAuthenticated: boolean, userId: number | null | undefined, t: Translate, state: ProfileState) {
   const requestIdRef = useRef(0)
   useEffect(() => {
     const requestId = ++requestIdRef.current
-    const setters = {
-      setCurrentUser,
-      setIsLoading,
-      setUnreadNotifications,
-      isCurrent: () => requestId === requestIdRef.current
-    }
-    void loadProfileData(isAuthenticated, userId, t, setters)
-    return () => {
-      requestIdRef.current += 1
-    }
+    void loadProfileData({
+      isAuthenticated, userId, t,
+      setters: { setCurrentUser: state.setCurrentUser, setIsLoading: state.setIsLoading, setUnreadNotifications: state.setUnreadNotifications, isCurrent: () => requestId === requestIdRef.current }
+    })
+    return () => { requestIdRef.current += 1 }
   }, [isAuthenticated, userId, t])
+}
 
-  return { isLoading, currentUser, unreadNotifications }
+function useProfileData(isAuthenticated: boolean, userId: number | null | undefined, t: Translate) {
+  const state = useProfileState()
+  useProfileLoader(isAuthenticated, userId, t, state)
+  return { isLoading: state.isLoading, currentUser: state.currentUser, unreadNotifications: state.unreadNotifications }
 }
 
 function buildLanguageAction(i18n: { changeLanguage: (language: string) => Promise<unknown> }, language: string, label: string) {
