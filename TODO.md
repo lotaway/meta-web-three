@@ -663,6 +663,8 @@
 - 已补齐（client/dark theme surfaces）：SKU 未选中规格、地址编辑保存按钮和全局 ErrorBoundary 页面改用主题 surface/text/primary 色，避免深色模式下固定浅灰背景、深色按钮及浅色错误页；ErrorBoundary 保留 class 捕获边界并由主题 wrapper 注入颜色。未执行构建或测试。
 - 已修复（client/search flow）：商品搜索失败不再伪装成空结果，图片搜索失败/图库权限拒绝会显示明确错误；图片 URI 请求检查 HTTP 状态；图片选择器异步返回增加请求代次校验，避免旧图片搜索覆盖用户后续输入的关键词搜索；搜索历史读取异常现在记录日志。抽取搜索状态/结果组件，`search.tsx` 收敛至 489 行，函数均不超过 20 行。中英文错误提示已补齐。未执行构建或测试。
 - 已重构（client/code principles）：订单列表页面将请求状态、分页/账号切换失效保护和焦点刷新抽取至 `orders.controller.ts`；页面由 480 行降至 297 行，控制器 203 行，函数均不超过 20 行。Checkout controller 的订单加载、支付结果和异常处理拆分为独立函数，全部函数不超过 20 行；订单旧请求清理增加当前请求校验。未执行构建或测试。
+- 已重构（client/category code principles）：分类商品页将分类/商品请求、分页状态、筛选排序和请求失效保护抽取至 `[id].controller.ts`；页面由 466 行缩至 170 行，控制器 314 行，函数均不超过 20 行。补回缺失的 `resolveNextSortType`，价格排序现在可在升序/降序间切换；分类筛选与排序变化仍会触发新列表请求。未执行构建或测试。
+
 
 
 
