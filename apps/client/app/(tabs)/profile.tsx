@@ -29,7 +29,7 @@ interface MallUserAccount {
   avatar?: string
   integration: number
   growth: number
-  couponCount: number
+  couponCount: number | null
 }
 
 function requireAuth(authenticated: boolean, router: AppRouter, callback: () => void) {
@@ -54,7 +54,7 @@ function buildGuestUser(t: Translate): MallUserAccount {
   }
 }
 
-function buildAuthenticatedUser(user: UserInfo, t: Translate, couponCount: number): MallUserAccount {
+function buildAuthenticatedUser(user: UserInfo, t: Translate, couponCount: number | null): MallUserAccount {
   return {
     id: user.id,
     nickname: user.nickname || user.username || t('profile.nickname_guest'),
@@ -65,30 +65,30 @@ function buildAuthenticatedUser(user: UserInfo, t: Translate, couponCount: numbe
   }
 }
 
-async function loadUnreadCount(userId: number): Promise<number> {
+async function loadUnreadCount(userId: number): Promise<number | null> {
   try {
     const response = await notificationApi.getUnreadCount({ xUserId: userId })
     return response.data ?? 0
   } catch (error: unknown) {
     console.error('Failed to load unread count:', error)
-    return 0
+    return null
   }
 }
 
-async function loadCouponCount(): Promise<number> {
+async function loadCouponCount(): Promise<number | null> {
   try {
     const response = await couponApi.listCoupons({})
     return response.data?.length ?? 0
   } catch (error: unknown) {
     console.error('Failed to load coupon count:', error)
-    return 0
+    return null
   }
 }
 
 interface ProfileLoaderSetters {
   setCurrentUser: (user: MallUserAccount) => void
   setIsLoading: (loading: boolean) => void
-  setUnreadNotifications: (count: number) => void
+  setUnreadNotifications: (count: number | null) => void
   isCurrent: () => boolean
 }
 
@@ -134,7 +134,7 @@ async function loadProfileData(
 function useProfileData(isAuthenticated: boolean, userId: number | null | undefined, t: Translate) {
   const [isLoading, setIsLoading] = useState(true)
   const [currentUser, setCurrentUser] = useState<MallUserAccount | null>(null)
-  const [unreadNotifications, setUnreadNotifications] = useState(0)
+  const [unreadNotifications, setUnreadNotifications] = useState<number | null>(0)
 
   const requestIdRef = useRef(0)
   useEffect(() => {
