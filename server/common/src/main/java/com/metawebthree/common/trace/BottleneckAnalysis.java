@@ -1,8 +1,5 @@
 package com.metawebthree.common.trace;
 
-/**
- * Bottleneck analysis result
- */
 public class BottleneckAnalysis {
     private String traceId;
     private boolean bottleneckDetected;
