@@ -13,7 +13,6 @@ type Translate = ReturnType<typeof useTranslation>['t']
 type SetMessages = React.Dispatch<React.SetStateAction<CsMessage[]>>
 type SetString = React.Dispatch<React.SetStateAction<string>>
 type ChatOn = ReturnType<typeof useWebSocket>['on']
-type ChatSend = ReturnType<typeof useWebSocket>['send']
 type FlatListRef = React.RefObject<FlatList>
 type RouteSessionId = string | undefined
 
@@ -112,7 +111,7 @@ function useChatEffects(sessionId: RouteSessionId, state: ChatState, fetchMessag
   }, [state.messages])
 }
 
-function useChatHandlers(sessionId: RouteSessionId, state: ChatState, sendMessage: ReturnType<typeof useConversation>['sendMessage'], closeConversation: ReturnType<typeof useConversation>['closeConversation'], send: ChatSend, currentSessionId: React.MutableRefObject<RouteSessionId>) {
+function useChatHandlers(sessionId: RouteSessionId, state: ChatState, sendMessage: ReturnType<typeof useConversation>['sendMessage'], closeConversation: ReturnType<typeof useConversation>['closeConversation'], currentSessionId: React.MutableRefObject<RouteSessionId>) {
   const handleSend = useCallback(async () => {
     if (!state.inputText.trim() || !sessionId) return
     const text = state.inputText.trim()
@@ -122,8 +121,7 @@ function useChatHandlers(sessionId: RouteSessionId, state: ChatState, sendMessag
   const handleClose = useCallback(async () => {
     if (!sessionId) return
     await closeConversation(sessionId)
-    send({ type: 'CLOSE_SESSION', sessionId })
-  }, [sessionId, closeConversation, send])
+  }, [sessionId, closeConversation])
   return { handleSend, handleClose }
 }
 
@@ -135,10 +133,10 @@ function useChatController() {
   const colorScheme = useColorScheme()
   const colors = Colors[colorScheme ?? 'light']
   const { fetchMessages, sendMessage, closeConversation } = useConversation()
-  const { connected, send, on } = useWebSocket(sessionId || null)
+  const { connected, on } = useWebSocket(sessionId || null)
   const state = useChatState()
   useChatEffects(sessionId, state, fetchMessages, on)
-  return { t, colors, connected, sessionId, ...state, ...useChatHandlers(sessionId, state, sendMessage, closeConversation, send, currentSessionId) }
+  return { t, colors, connected, sessionId, ...state, ...useChatHandlers(sessionId, state, sendMessage, closeConversation, currentSessionId) }
 }
 
 interface ChatViewProps extends ChatState, ReturnType<typeof useChatHandlers> {
