@@ -218,6 +218,8 @@
     "address_load_failed": "Failed to load delivery address.",
     "coupons_load_failed": "Failed to load available coupons.",
     "payment_success_message": "Order {{orderId}} has been paid.",
+    "payment_pending": "Payment is being processed",
+    "payment_pending_message": "Order {{orderId}} is awaiting payment confirmation. Check its status in your orders before trying again.",
     "payment_cancelled": "Payment cancelled",
     "payment_cancelled_message": "You cancelled the payment.",
     "payment_failed": "Payment failed",
