@@ -240,10 +240,7 @@ public class MaterialRequirement {
                     || item.getParentMaterialCode() != null && !item.getParentMaterialCode().isBlank()) {
                 throw new IllegalStateException("Hierarchical BOM must be expanded by the BY_BOM split service");
             }
-            BigDecimal scrapRate = item.getScrapRate() == null ? BigDecimal.ZERO : BigDecimal.valueOf(item.getScrapRate());
-            BigDecimal requiredQuantity = BigDecimal.valueOf(item.getQuantity())
-                    .multiply(BigDecimal.valueOf(quantity))
-                    .divide(BigDecimal.ONE.subtract(scrapRate), MathContext.DECIMAL128);
+            BigDecimal requiredQuantity = calculateRequiredQuantity(item, quantity);
             MaterialRequirementItem requirementItem = new MaterialRequirementItem();
             requirementItem.create(
                     this.id,
@@ -265,6 +262,22 @@ public class MaterialRequirement {
         this.updatedAt = LocalDateTime.now();
     }
     
+    private BigDecimal calculateRequiredQuantity(BomItem item, Integer quantity) {
+        Double itemQuantity = item.getQuantity();
+        Double itemScrapRate = item.getScrapRate();
+        if (itemQuantity == null || !Double.isFinite(itemQuantity) || itemQuantity <= 0) {
+            throw new IllegalStateException("BOM item quantity must be positive and finite");
+        }
+        if (itemScrapRate != null
+                && (!Double.isFinite(itemScrapRate) || itemScrapRate < 0 || itemScrapRate >= 1)) {
+            throw new IllegalStateException("BOM item scrap rate must be between zero and one");
+        }
+        BigDecimal scrapRate = itemScrapRate == null ? BigDecimal.ZERO : BigDecimal.valueOf(itemScrapRate);
+        return BigDecimal.valueOf(itemQuantity)
+                .multiply(BigDecimal.valueOf(quantity))
+                .divide(BigDecimal.ONE.subtract(scrapRate), MathContext.DECIMAL128);
+    }
+
     public void confirm() {
         if (!RequirementStatus.DRAFT.name().equals(this.status)) {
             throw new IllegalStateException("Only draft material requirements can be confirmed");
