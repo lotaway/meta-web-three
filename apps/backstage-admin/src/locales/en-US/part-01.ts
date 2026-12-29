@@ -53,6 +53,7 @@ export default {
     endDate: 'End date',
     openSidebar: 'Open sidebar',
     closeSidebar: 'Close sidebar',
+    unknown: 'Unknown',
   },
   userAction: {
     collections: 'Collections',
