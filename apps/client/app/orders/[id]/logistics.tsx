@@ -112,31 +112,30 @@ function reportLogisticsLoadFailure(error: unknown, t: Translate) {
   Alert.alert(t('common.error'), t('logistics.load_failed'))
 }
 
-async function loadLogisticsData(
-  orderId: OrderId,
-  setTraces: SetTraces,
-  setLogisticsInfo: SetLogisticsInfo,
-  setAvailable: SetBoolean,
-  setLoading: SetBoolean,
-  t: Translate,
+interface LogisticsLoadContext {
+  orderId: OrderId
+  state: LogisticsState
+  t: Translate
   isCurrent: () => boolean
-): Promise<void> {
+}
+
+async function loadLogisticsData({ orderId, state, t, isCurrent }: LogisticsLoadContext) {
   const id = normalizeOrderId(orderId)
   if (!id) {
-    if (isCurrent()) setLoading(false)
+    if (isCurrent()) state.setLoading(false)
     return
   }
   if (!isCurrent()) return
-  resetLogisticsState(setTraces, setLogisticsInfo, setAvailable)
-  setLoading(true)
+  resetLogisticsState(state.setTraces, state.setLogisticsInfo, state.setAvailable)
+  state.setLoading(true)
   try {
     const response = await apiClient.get<unknown>(`/mall-trade-service/order/${encodeURIComponent(id)}/logistics`)
     const data = mapLogisticsResponse(response)
-    if (isCurrent()) applyLogisticsState(data, setTraces, setLogisticsInfo, setAvailable)
+    if (isCurrent()) applyLogisticsState(data, state.setTraces, state.setLogisticsInfo, state.setAvailable)
   } catch (error: unknown) {
     if (isCurrent()) reportLogisticsLoadFailure(error, t)
   } finally {
-    if (isCurrent()) setLoading(false)
+    if (isCurrent()) state.setLoading(false)
   }
 }
 
@@ -198,7 +197,7 @@ function useLogisticsController() {
   useEffect(() => {
     const currentRequestId = ++requestId.current
     const isCurrent = () => currentRequestId === requestId.current
-    loadLogisticsData(orderId, state.setTraces, state.setLogisticsInfo, state.setAvailable, state.setLoading, t, isCurrent)
+    void loadLogisticsData({ orderId, state, t, isCurrent })
     return () => {
       requestId.current += 1
     }
