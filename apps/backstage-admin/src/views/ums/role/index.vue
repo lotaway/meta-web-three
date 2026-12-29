@@ -260,7 +260,7 @@ const common = (key: string) => t(`common.${key}`)
         :page-size="listQuery.pageSize" :page-sizes="[5, 10, 15]" :total="total">
       </el-pagination>
     </div>
-    <el-dialog v-model="dialogVisible" :title="isEdit ? i18n('dialogTitleEdit') : i18n('dialogTitleAdd')" width="40%">
+    <el-dialog class="responsive-dialog" v-model="dialogVisible" :title="isEdit ? i18n('dialogTitleEdit') : i18n('dialogTitleAdd')" width="min(640px, calc(100vw - 32px))">
       <el-form :model="role" label-width="150px" size="default">
         <el-form-item :label="i18n('roleNameLabel')">
           <el-input v-model="role.name" style="width: 250px"></el-input>
@@ -285,4 +285,27 @@ const common = (key: string) => t(`common.${key}`)
   </div>
 </template>
 
-<style></style>
+<style>@media (max-width: 768px) {
+  :deep(.responsive-dialog .el-form-item) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :deep(.responsive-dialog .el-form-item__label) {
+    width: 100% !important;
+    text-align: left;
+  }
+
+  :deep(.responsive-dialog .el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+
+  :deep(.responsive-dialog .el-input),
+  :deep(.responsive-dialog .el-select),
+  :deep(.responsive-dialog .el-input-number) {
+    max-width: 100%;
+  }
+}
+</style>
