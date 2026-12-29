@@ -1,5 +1,7 @@
 package com.metawebthree.cs.interfaces.web;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.common.dto.ApiResponse;
 import com.metawebthree.cs.application.ConversationService;
@@ -8,6 +10,7 @@ import com.metawebthree.cs.domain.model.Conversation;
 import com.metawebthree.cs.domain.model.enums.ChannelType;
 import com.metawebthree.cs.domain.repository.AgentRepository;
 import com.metawebthree.cs.domain.repository.ConversationRepository;
+import com.metawebthree.cs.infrastructure.websocket.SessionManager;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @RestController
@@ -35,14 +39,20 @@ public class ConversationController {
     private final ConversationService conversationService;
     private final AgentRepository agentRepository;
     private final ConversationRepository conversationRepository;
+    private final SessionManager sessionManager;
+    private final ObjectMapper objectMapper;
 
     public ConversationController(
             ConversationService conversationService,
             AgentRepository agentRepository,
-            ConversationRepository conversationRepository) {
+            ConversationRepository conversationRepository,
+            SessionManager sessionManager,
+            ObjectMapper objectMapper) {
         this.conversationService = conversationService;
         this.agentRepository = agentRepository;
         this.conversationRepository = conversationRepository;
+        this.sessionManager = sessionManager;
+        this.objectMapper = objectMapper;
     }
 
     @Operation(summary = "创建会话")
@@ -63,6 +73,7 @@ public class ConversationController {
             @RequestParam String sessionId) {
         requireConversationAccess(userId, userRole, sessionId);
         conversationService.close(sessionId);
+        publishSessionClosed(sessionId, findConversation(sessionId));
         return ApiResponse.success();
     }
 
@@ -80,6 +91,7 @@ public class ConversationController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "score must be between 1 and 5");
         }
         conversationService.rate(sessionId, score);
+        publishRating(sessionId, conversation.getAgentId(), score);
         return ApiResponse.success();
     }
 
@@ -111,6 +123,34 @@ public class ConversationController {
             @RequestHeader(HeaderConstants.USER_ROLE) String userRole) {
         requireStaffRole(userRole);
         return ApiResponse.success(conversationService.listQueuing());
+    }
+
+    private void publishSessionClosed(String sessionId, Conversation conversation) {
+        publishToParticipants(Map.of("type", "SESSION_CLOSED", "sessionId", sessionId), sessionId,
+                conversation.getAgentId());
+    }
+
+    private void publishRating(String sessionId, Long agentId, Integer score) {
+        if (agentId == null) return;
+        publishToAgent(Map.of("type", "RATED", "sessionId", sessionId, "score", score), agentId);
+    }
+
+    private void publishToParticipants(Map<String, Object> payload, String sessionId, Long agentId) {
+        String message = serialize(payload);
+        sessionManager.sendToCustomer(sessionId, message);
+        if (agentId != null) sessionManager.sendToAgent(agentId, message);
+    }
+
+    private void publishToAgent(Map<String, Object> payload, Long agentId) {
+        sessionManager.sendToAgent(agentId, serialize(payload));
+    }
+
+    private String serialize(Map<String, Object> payload) {
+        try {
+            return objectMapper.writeValueAsString(payload);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to serialize customer service event", e);
+        }
     }
 
     private Conversation requireConversationAccess(Long userId, String userRole, String sessionId) {
