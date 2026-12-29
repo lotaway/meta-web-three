@@ -1,5 +1,7 @@
 package com.metawebthree.mes.domain.entity;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.time.LocalDateTime;
 
 public class BomItem {
@@ -71,24 +73,33 @@ public class BomItem {
     }
     
     public void applyScrapRate(Double scrapRate) {
-        if (scrapRate == null || scrapRate < 0 || scrapRate > 1) {
-            throw new IllegalArgumentException("Scrap rate must be between 0 and 1");
+        if (scrapRate == null || !Double.isFinite(scrapRate) || scrapRate < 0 || scrapRate >= 1) {
+            throw new IllegalArgumentException("Scrap rate must be between 0 and less than 1");
         }
         this.scrapRate = scrapRate;
         this.updatedAt = LocalDateTime.now();
     }
     
     public Double calculateActualQuantity() {
-        if (quantity == null || scrapRate == null) {
-            return quantity;
+        if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
+            throw new IllegalStateException("BOM item quantity must be a positive finite number");
         }
-        // 实际用量 = 基本用量 / (1 - 报废率)
-        return quantity / (1 - scrapRate);
+        double rate = scrapRate == null ? 0.0 : scrapRate;
+        if (!Double.isFinite(rate) || rate < 0 || rate >= 1) {
+            throw new IllegalStateException("BOM item scrap rate must be between 0 and less than 1");
+        }
+        return BigDecimal.valueOf(quantity)
+                .divide(BigDecimal.ONE.subtract(BigDecimal.valueOf(rate)), MathContext.DECIMAL128)
+                .doubleValue();
     }
-    
+
     public Double calculateMaterialDemand(Integer productQuantity) {
-        Double actualQty = calculateActualQuantity();
-        return actualQty * productQuantity.doubleValue();
+        if (productQuantity == null || productQuantity <= 0) {
+            throw new IllegalArgumentException("Product quantity must be positive");
+        }
+        return BigDecimal.valueOf(calculateActualQuantity())
+                .multiply(BigDecimal.valueOf(productQuantity))
+                .doubleValue();
     }
     
     public void setSubstituteItem(Long substituteItemId) {
