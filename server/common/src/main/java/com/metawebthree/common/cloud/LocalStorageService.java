@@ -9,6 +9,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
@@ -32,21 +34,14 @@ public class LocalStorageService implements StorageService {
     @Override
     public String uploadFile(MultipartFile file, String fileName) {
         try {
+            String safeFileName = normalizeFileName(fileName);
             SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
             String datePath = sdf.format(new Date());
-
-            String objectName = datePath + "/" + System.currentTimeMillis() + "_" + fileName;
-            File destFile = new File(uploadPath + objectName);
-
-            File parentDir = destFile.getParentFile();
-            if (!parentDir.exists()) {
-                parentDir.mkdirs();
-            }
-
+            String objectName = datePath + "/" + System.currentTimeMillis() + "_" + safeFileName;
+            File destFile = resolveFile(objectName);
+            FileUtils.forceMkdir(destFile.getParentFile());
             FileUtils.writeByteArrayToFile(destFile, file.getBytes());
-
             log.info("File uploaded successfully: {}", objectName);
-
             return getFileUrl(objectName);
         } catch (IOException e) {
             log.error("Failed to upload file: {}", e.getMessage(), e);
@@ -57,14 +52,14 @@ public class LocalStorageService implements StorageService {
     @Override
     public void deleteFile(String objectName) {
         try {
-            File file = new File(uploadPath + objectName);
+            File file = resolveFile(objectName);
             if (file.exists()) {
-                file.delete();
+                FileUtils.forceDelete(file);
                 log.info("File deleted successfully: {}", objectName);
             } else {
                 log.warn("File does not exist: {}", objectName);
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to delete file: {}", e.getMessage(), e);
             throw new RuntimeException("Failed to delete file: " + e.getMessage(), e);
         }
@@ -72,7 +67,8 @@ public class LocalStorageService implements StorageService {
 
     @Override
     public String getFileUrl(String objectName) {
-        if (baseUrl != null && !baseUrl.isEmpty()) {
+        resolveFile(objectName);
+        if (baseUrl != null && !baseUrl.isBlank()) {
             return baseUrl + "/" + objectName;
         }
         return "/upload/file/" + objectName;
@@ -81,8 +77,8 @@ public class LocalStorageService implements StorageService {
     @Override
     public byte[] getFile(String objectName) {
         try {
-            File file = new File(uploadPath + objectName);
-            if (file.exists()) {
+            File file = resolveFile(objectName);
+            if (file.isFile()) {
                 return FileUtils.readFileToByteArray(file);
             }
             return null;
@@ -94,7 +90,30 @@ public class LocalStorageService implements StorageService {
 
     @Override
     public boolean fileExists(String objectName) {
-        File file = new File(uploadPath + objectName);
-        return file.exists();
+        return resolveFile(objectName).isFile();
+    }
+
+    private File resolveFile(String objectName) {
+        if (objectName == null || objectName.isBlank()) {
+            throw new IllegalArgumentException("Storage object name must not be blank");
+        }
+        Path root = Paths.get(uploadPath).toAbsolutePath().normalize();
+        Path target = root.resolve(objectName).normalize();
+        if (!target.startsWith(root)) {
+            throw new IllegalArgumentException("Storage object path is outside the configured directory");
+        }
+        return target.toFile();
+    }
+
+    private String normalizeFileName(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return "upload";
+        }
+        String normalized = fileName.replace('\\', '/');
+        String safeFileName = normalized.substring(normalized.lastIndexOf('/') + 1);
+        if (safeFileName.isBlank() || ".".equals(safeFileName) || "..".equals(safeFileName)) {
+            throw new IllegalArgumentException("Invalid upload file name");
+        }
+        return safeFileName;
     }
 }
