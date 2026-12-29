@@ -1,0 +1,41 @@
+.dom-container {
+  padding: 20px;
+}
+
+.search-card {
+  margin-bottom: 20px;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.table-card {
+  min-height: 400px;
+}
+
+.detail-items-table {
+  margin-top: 16px;
+}
+
+.fulfillment-section {
+  margin-top: 16px;
+}
+
+.fulfillment-section h4 {
+  margin-bottom: 8px;
+}
+
+.items-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
