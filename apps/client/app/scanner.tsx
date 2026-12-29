@@ -178,31 +178,35 @@ function LastResultBox({ lastResult, colors, t }: { lastResult: string; colors: 
   )
 }
 
-function IdleView({ colors, lastResult, handleStartScan, handlePickImage, t }: Pick<ScannerViewProps, 'colors' | 'lastResult' | 'handleStartScan' | 'handlePickImage' | 't'>) {
+type IdleViewProps = Pick<ScannerViewProps, 'colors' | 'lastResult' | 'handleStartScan' | 'handlePickImage' | 't'>
+
+function StartScanButton({ colors, handleStartScan, t }: IdleViewProps) {
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('scanner.start_scan')} style={[styles.startBtn, { backgroundColor: colors.primary }]} onPress={handleStartScan}>
+      <IconSymbol name="camera.viewfinder" size={20} color="#fff" />
+      <Text style={styles.startBtnText}>{t('scanner.start_scan')}</Text>
+    </TouchableOpacity>
+  )
+}
+
+function GalleryButton({ colors, handlePickImage, t }: IdleViewProps) {
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('scanner.choose_from_gallery')} style={[styles.galleryBtn, { borderColor: colors.border }]} onPress={handlePickImage}>
+      <IconSymbol name="photo" size={16} color={colors.fontColorBase} />
+      <Text style={[styles.galleryBtnText, { color: colors.fontColorBase }]}>{t('scanner.choose_from_gallery')}</Text>
+    </TouchableOpacity>
+  )
+}
+
+function IdleView({ colors, lastResult, ...actions }: IdleViewProps) {
   return (
     <View style={styles.idleContainer}>
       <IconSymbol name="qrcode" size={80} color={colors.primary} />
-      <Text style={[styles.idleTitle, { color: colors.fontColorDark }]}>{t('scanner.idle_title')}</Text>
-      <Text style={[styles.idleDesc, { color: colors.fontColorLight }]}>{t('scanner.idle_description')}</Text>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={t('scanner.start_scan')}
-        style={[styles.startBtn, { backgroundColor: colors.primary }]}
-        onPress={handleStartScan}
-      >
-        <IconSymbol name="camera.viewfinder" size={20} color="#fff" />
-        <Text style={styles.startBtnText}>{t('scanner.start_scan')}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={t('scanner.choose_from_gallery')}
-        style={[styles.galleryBtn, { borderColor: colors.border }]}
-        onPress={handlePickImage}
-      >
-        <IconSymbol name="photo" size={16} color={colors.fontColorBase} />
-        <Text style={[styles.galleryBtnText, { color: colors.fontColorBase }]}>{t('scanner.choose_from_gallery')}</Text>
-      </TouchableOpacity>
-      {lastResult ? <LastResultBox lastResult={lastResult} colors={colors} t={t} /> : null}
+      <Text style={[styles.idleTitle, { color: colors.fontColorDark }]}>{actions.t('scanner.idle_title')}</Text>
+      <Text style={[styles.idleDesc, { color: colors.fontColorLight }]}>{actions.t('scanner.idle_description')}</Text>
+      <StartScanButton {...actions} colors={colors} />
+      <GalleryButton {...actions} colors={colors} />
+      {lastResult ? <LastResultBox lastResult={lastResult} colors={colors} t={actions.t} /> : null}
     </View>
   )
 }
