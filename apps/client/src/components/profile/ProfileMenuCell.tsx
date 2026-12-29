@@ -11,9 +11,10 @@ interface ProfileMenuCellProps {
   onPress?: () => void
   showBorder?: boolean
   badge?: number | null
+  badgeAccessibilityLabel?: string
 }
 
-export default function ProfileMenuCell({ icon, title, color, onPress, showBorder = true, badge }: ProfileMenuCellProps) {
+export default function ProfileMenuCell({ icon, title, color, onPress, showBorder = true, badge, badgeAccessibilityLabel }: ProfileMenuCellProps) {
   const colorScheme = useColorScheme() ?? 'light'
   const colors = Colors[colorScheme]
   const content = (
@@ -38,7 +39,7 @@ export default function ProfileMenuCell({ icon, title, color, onPress, showBorde
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={badgeAccessibilityLabel ?? title}
       style={[styles.menuCell, showBorder && styles.bottomBorder, { borderBottomColor: colors.border }]}
       onPress={onPress}
     >
