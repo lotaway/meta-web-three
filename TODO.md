@@ -633,7 +633,7 @@
 - 已补齐（client/a11y）：商品详情页底部的加入购物车、立即购买、秒杀购买按钮增加可访问性标签；收藏按钮暴露 selected 状态；个人中心订单快捷入口和查看全部按钮增加 role/label；未接入会员开通页面的 VIP CTA 明确标记为 disabled，避免读屏用户误认为可操作。
 - 已补齐（client/a11y）：订单商品行增加按钮语义、商品名称标签和图片替代文本；评价按钮增加按钮语义及中英文标签。
 - 已修复（client/profile）：个人中心头部此前接收但未渲染头像，现显示用户头像并为昵称设置标题语义；订单区标题增加 header 语义，移除 ProfileHeader 未使用的颜色依赖。
-- 已修复（client/profile a11y）：ProfileMenuCell 对缺少 onPress 的占位菜单项显式声明 disabled accessibilityState，避免读屏将无操作项目误报为可用按钮。
+- 已修复（client/profile a11y）：ProfileMenuCell 对缺少 onPress 的菜单项改为普通 View 并隐藏箭头，不再渲染禁用 TouchableOpacity，避免视觉和读屏误报可操作按钮。
 - 已修复（client/brand list）：品牌列表请求失败不再吞异常并伪装成空列表，增加本地化错误反馈；请求增加焦点离开失效保护，避免迟到响应覆盖页面；修复加载期间触发分页使首屏请求失效的问题；品牌列表标题、空状态和商品数读屏标签接入中英文 i18n。
 - 已修复（client/address list）：地址卡片原本以可点击容器包裹编辑/删除/设为默认等子按钮，形成嵌套触控目标；现改为普通容器，编辑行为由独立按钮承载，并为操作按钮和新增地址入口补充明确的无障碍名称。
 - 已补齐（client/brand detail/refund）：品牌详情商品卡片补充包含商品名和价格的中英文读屏标签；退款历史图标按钮补充本地化 accessibilityLabel。
