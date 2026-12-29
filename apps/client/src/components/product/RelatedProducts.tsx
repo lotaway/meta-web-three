@@ -72,7 +72,9 @@ function RecommendationCard({ item, colors }: { item: RecommendationItem; colors
   const accessibilityLabel = item.reason?.trim() || t('home.product.related.title');
   const handlePress = () => {
     if (item.id != null && Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0) {
-      recommendationHooks.markClicked(Number(item.id)).catch(() => undefined);
+      recommendationHooks.markClicked(Number(item.id)).catch(error => {
+        console.error('Failed to record recommendation click:', error)
+      });
     }
     router.push({ pathname: '/product/[id]', params: { id: productIdNum } });
   };
