@@ -1,4 +1,4 @@
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getDevicesAPI, registerDeviceAPI, updateDeviceStatusAPI,
@@ -9,312 +9,328 @@ import {
   getAlertRulesAPI, createAlertRuleAPI, updateAlertRuleAPI,
   enableAlertRuleAPI, disableAlertRuleAPI, deleteAlertRuleAPI,
   type DigitalTwinDevice, type StatsSummary,
-  type Workshop, type ProductionLine, type Alert, type AlertRule, type AlertRuleForm,
+  type Workshop, type ProductionLine, type Alert, type AlertRule, type AlertRuleForm
 } from '@/apis/digitalTwin'
 import { useI18n } from 'vue-i18n'
 import { useDigitalTwinEvents } from '@/composables/useDigitalTwinEvents'
 
-export const useDigitalTwinManagement = () => {
-const { t } = useI18n()
+type DisposedRef = Ref<boolean>
+type Translate = ReturnType<typeof useI18n>['t']
+type Action = () => Promise<unknown>
 
-const activeTab = ref('dashboard')
-const loading = ref(false)
-let disposed = false
-let refreshRequestId = 0
-const requestIds = {
-  stats: 0,
-  devices: 0,
-  workshops: 0,
-  lines: 0,
-  alerts: 0,
-  rules: 0,
+function useDashboardState() {
+  const activeTab = ref('dashboard')
+  const loading = ref(false)
+  const stats = ref<StatsSummary>({ onlineDeviceCount: 0, activeAlertCount: 0, averageEfficiency: 0 })
+  return { activeTab, loading, stats }
 }
 
-const stats = ref<StatsSummary>({ onlineDeviceCount: 0, activeAlertCount: 0, averageEfficiency: 0 })
-const loadStats = async () => {
-  const requestId = ++requestIds.stats
-  try {
-    const res = await getStatsSummaryAPI()
-    if (!disposed && requestId === requestIds.stats) stats.value = res.data
-  } catch (error: unknown) {
-    if (!disposed && requestId === requestIds.stats) {
-      console.error('[loadStats]', error)
-      ElMessage.error(t('common.loadFailed'))
+function useDeviceState() {
+  const devices = ref<DigitalTwinDevice[]>([])
+  const deviceDialog = ref(false)
+  const deviceForm = ref({ deviceCode: '', deviceName: '', deviceType: 'CNC', workshopId: '', productionLineId: '' })
+  return { devices, deviceDialog, deviceForm }
+}
+
+function useWorkshopState() {
+  const workshops = ref<Workshop[]>([])
+  const workshopDialog = ref(false)
+  const workshopForm = ref({ workshopCode: '', workshopName: '', description: '' })
+  return { workshops, workshopDialog, workshopForm }
+}
+
+function useProductionLineState() {
+  const lines = ref<ProductionLine[]>([])
+  const lineDialog = ref(false)
+  const lineForm = ref({ lineCode: '', lineName: '', workshopId: '', capacity: 10 })
+  return { lines, lineDialog, lineForm }
+}
+
+function useAlertState() {
+  const alerts = ref<Alert[]>([])
+  const alertDialog = ref(false)
+  const alertForm = ref({ deviceCode: '', workshopId: '', level: 'WARNING', type: 'PRODUCTION', title: '', description: '' })
+  return { alerts, alertDialog, alertForm }
+}
+
+function useRuleState() {
+  const rules = ref<AlertRule[]>([])
+  const ruleDialog = ref(false)
+  const ruleForm = ref<AlertRuleForm>({
+    ruleCode: '', ruleName: '', description: '', deviceType: '', deviceCode: '',
+    workshopId: '', metricType: 'TEMPERATURE', operator: 'GT', thresholdValue: 80,
+    durationSeconds: 60, level: 'WARNING', alertType: 'PRODUCTION',
+    titleTemplate: '', descriptionTemplate: '', enabled: true
+  })
+  const editRuleId = ref<number>()
+  return { rules, ruleDialog, ruleForm, editRuleId }
+}
+
+function useDigitalTwinState() {
+  return {
+    ...useDashboardState(),
+    ...useDeviceState(),
+    ...useWorkshopState(),
+    ...useProductionLineState(),
+    ...useAlertState(),
+    ...useRuleState()
+  }
+}
+
+type DigitalTwinState = ReturnType<typeof useDigitalTwinState>
+
+function reportDigitalTwinLoadFailure(error: unknown, operation: string, t: Translate) {
+  console.error(operation, error)
+  ElMessage.error(t('common.loadFailed'))
+}
+
+function useLatestDataLoader<T>(
+  disposed: DisposedRef,
+  request: () => Promise<{ data?: T | null }>,
+  apply: (data: T | null | undefined) => void,
+  operation: string,
+  t: Translate
+) {
+  let requestId = 0
+  return async () => {
+    const currentRequestId = ++requestId
+    try {
+      const response = await request()
+      if (!disposed.value && currentRequestId === requestId) apply(response.data)
+    } catch (error: unknown) {
+      if (!disposed.value && currentRequestId === requestId) reportDigitalTwinLoadFailure(error, operation, t)
     }
   }
 }
 
-const devices = ref<DigitalTwinDevice[]>([])
-const loadDevices = async () => {
-  const requestId = ++requestIds.devices
-  try {
-    const res = await getDevicesAPI()
-    if (!disposed && requestId === requestIds.devices) devices.value = res.data ?? []
-  } catch (error: unknown) {
-    if (!disposed && requestId === requestIds.devices) {
-      console.error('[loadDevices]', error)
-      ElMessage.error(t('common.loadFailed'))
+function useDigitalTwinLoaders(disposed: DisposedRef, state: DigitalTwinState, t: Translate) {
+  const loadStats = useLatestDataLoader(disposed, getStatsSummaryAPI, data => {
+    if (data) state.stats.value = data
+  }, '[loadStats]', t)
+  const loadDevices = useLatestDataLoader(disposed, getDevicesAPI, data => {
+    state.devices.value = data ?? []
+  }, '[loadDevices]', t)
+  const loadWorkshops = useLatestDataLoader(disposed, getWorkshopsAPI, data => {
+    state.workshops.value = data ?? []
+  }, '[loadWorkshops]', t)
+  const loadLines = useLatestDataLoader(disposed, getProductionLinesAPI, data => {
+    state.lines.value = data ?? []
+  }, '[loadLines]', t)
+  const loadAlerts = useLatestDataLoader(disposed, getActiveAlertsAPI, data => {
+    state.alerts.value = data ?? []
+  }, '[loadAlerts]', t)
+  const loadRules = useLatestDataLoader(disposed, getAlertRulesAPI, data => {
+    state.rules.value = data ?? []
+  }, '[loadRules]', t)
+  return { loadStats, loadDevices, loadWorkshops, loadLines, loadAlerts, loadRules }
+}
+
+function useDigitalTwinRefresh(disposed: DisposedRef, state: DigitalTwinState, loaders: ReturnType<typeof useDigitalTwinLoaders>) {
+  let requestId = 0
+  const refreshAll = async () => {
+    const currentRequestId = ++requestId
+    state.loading.value = true
+    try {
+      await Promise.all([
+        loaders.loadStats(), loaders.loadDevices(), loaders.loadWorkshops(),
+        loaders.loadLines(), loaders.loadAlerts(), loaders.loadRules()
+      ])
+    } finally {
+      if (!disposed.value && currentRequestId === requestId) state.loading.value = false
     }
   }
-}
-const deviceDialog = ref(false)
-const deviceForm = ref({ deviceCode: '', deviceName: '', deviceType: 'CNC', workshopId: '', productionLineId: '' })
-
-const createDevice = async () => {
-  try {
-    await registerDeviceAPI(deviceForm.value)
-    ElMessage.success(t('digitalTwinMessages.registerDeviceSuccess'))
-    deviceDialog.value = false
-    if (!wsConnected.value) await loadDevices()
-  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.registerDeviceFailed')) }
+  return refreshAll
 }
 
-const updateStatus = async (code: string, status: string) => {
-  try {
-    await updateDeviceStatusAPI(code, status)
-    ElMessage.success(t('digitalTwinMessages.statusUpdated'))
-    if (!wsConnected.value) await Promise.all([loadDevices(), loadStats()])
-  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.updateStatusFailed')) }
+function useDigitalTwinLifecycle(refreshAll: () => Promise<void>, disposed: DisposedRef) {
+  onMounted(() => { void refreshAll() })
+  onBeforeUnmount(() => { disposed.value = true })
 }
 
-const workshops = ref<Workshop[]>([])
-const loadWorkshops = async () => {
-  const requestId = ++requestIds.workshops
+function reportDigitalTwinActionFailure(error: unknown, messageKey: string, t: Translate) {
+  console.error('Digital twin operation failed:', error)
+  ElMessage.error(t(messageKey))
+}
+
+async function runDigitalTwinAction(action: Action, successKey: string, failureKey: string, t: Translate, afterSuccess: () => Promise<void> | void) {
   try {
-    const res = await getWorkshopsAPI()
-    if (!disposed && requestId === requestIds.workshops) workshops.value = res.data ?? []
+    await action()
+    ElMessage.success(t(successKey))
+    await afterSuccess()
   } catch (error: unknown) {
-    if (!disposed && requestId === requestIds.workshops) {
-      console.error('[loadWorkshops]', error)
-      ElMessage.error(t('common.loadFailed'))
-    }
+    reportDigitalTwinActionFailure(error, failureKey, t)
   }
 }
-const workshopDialog = ref(false)
-const workshopForm = ref({ workshopCode: '', workshopName: '', description: '' })
-const createWs = async () => {
-  try {
-    await createWorkshopAPI(workshopForm.value)
-    ElMessage.success(t('digitalTwinMessages.workshopCreated'))
-    workshopDialog.value = false
-    if (!wsConnected.value) loadWorkshops()
-  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.createWorkshopFailed')) }
+
+function useDeviceActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  const createDevice = () => runDigitalTwinAction(
+    () => registerDeviceAPI(state.deviceForm.value),
+    'digitalTwinMessages.registerDeviceSuccess',
+    'digitalTwinMessages.registerDeviceFailed',
+    t,
+    async () => {
+      state.deviceDialog.value = false
+      if (!wsConnected.value) await loaders.loadDevices()
+    }
+  )
+  const updateStatus = (code: string, status: string) => runDigitalTwinAction(
+    () => updateDeviceStatusAPI(code, status),
+    'digitalTwinMessages.statusUpdated',
+    'digitalTwinMessages.updateStatusFailed',
+    t,
+    async () => {
+      if (!wsConnected.value) await Promise.all([loaders.loadDevices(), loaders.loadStats()])
+    }
+  )
+  return { createDevice, updateStatus }
 }
 
-const lines = ref<ProductionLine[]>([])
-const loadLines = async () => {
-  const requestId = ++requestIds.lines
-  try {
-    const res = await getProductionLinesAPI()
-    if (!disposed && requestId === requestIds.lines) lines.value = res.data ?? []
-  } catch (error: unknown) {
-    if (!disposed && requestId === requestIds.lines) {
-      console.error('[loadLines]', error)
-      ElMessage.error(t('common.loadFailed'))
+function useWorkshopActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  const createWs = () => runDigitalTwinAction(
+    () => createWorkshopAPI(state.workshopForm.value),
+    'digitalTwinMessages.workshopCreated',
+    'digitalTwinMessages.createWorkshopFailed',
+    t,
+    async () => {
+      state.workshopDialog.value = false
+      if (!wsConnected.value) await loaders.loadWorkshops()
     }
-  }
-}
-const lineDialog = ref(false)
-const lineForm = ref({ lineCode: '', lineName: '', workshopId: '', capacity: 10 })
-const createPl = async () => {
-  try {
-    await createProductionLineAPI(lineForm.value)
-    ElMessage.success(t('digitalTwinMessages.productionLineCreated'))
-    lineDialog.value = false
-    if (!wsConnected.value) loadLines()
-  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.createProductionLineFailed')) }
+  )
+  return { createWs }
 }
 
-const alerts = ref<Alert[]>([])
-const loadAlerts = async () => {
-  const requestId = ++requestIds.alerts
-  try {
-    const res = await getActiveAlertsAPI()
-    if (!disposed && requestId === requestIds.alerts) alerts.value = res.data ?? []
-  } catch (error: unknown) {
-    if (!disposed && requestId === requestIds.alerts) {
-      console.error('[loadAlerts]', error)
-      ElMessage.error(t('common.loadFailed'))
+function useProductionLineActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  const createPl = () => runDigitalTwinAction(
+    () => createProductionLineAPI(state.lineForm.value),
+    'digitalTwinMessages.productionLineCreated',
+    'digitalTwinMessages.createProductionLineFailed',
+    t,
+    async () => {
+      state.lineDialog.value = false
+      if (!wsConnected.value) await loaders.loadLines()
     }
-  }
+  )
+  return { createPl }
 }
-const { connected: wsConnected } = useDigitalTwinEvents(devices, workshops, lines, alerts, stats)
-const alertDialog = ref(false)
-const alertForm = ref({ deviceCode: '', workshopId: '', level: 'WARNING', type: 'PRODUCTION', title: '', description: '' })
-const createAlert = async () => {
-  try {
-    await createAlertAPI(alertForm.value)
-    ElMessage.success(t('digitalTwinMessages.alertCreated'))
-    alertDialog.value = false
-    if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
-  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.createAlertFailed')) }
-}
-const promptRequiredValue = async (message: string, title: string) => {
+
+async function promptRequiredValue(message: string, title: string) {
   const { value } = await ElMessageBox.prompt(message, title)
   return value.trim()
 }
 
-const ackAlert = async (id: number) => {
+async function runAlertPromptAction(action: Action, successKey: string, t: Translate, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>) {
   try {
-    const acknowledgedBy = await promptRequiredValue(t('digitalTwinMessages.enterName'), t('digitalTwinMessages.acknowledgeTitle'))
-    if (!acknowledgedBy) return
-    await acknowledgeAlertAPI(id, acknowledgedBy)
-    ElMessage.success(t('message.operationSuccess'))
-    if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
+    await action()
+    ElMessage.success(t(successKey))
+    if (!wsConnected.value) await Promise.all([loaders.loadAlerts(), loaders.loadStats()])
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to acknowledge digital twin alert:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    if (error !== 'cancel' && error !== 'close') reportDigitalTwinActionFailure(error, 'message.operationFailed', t)
   }
 }
 
-const resolveAlert = async (id: number) => {
-  try {
+function useAlertActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  const createAlert = () => runDigitalTwinAction(
+    () => createAlertAPI(state.alertForm.value),
+    'digitalTwinMessages.alertCreated',
+    'digitalTwinMessages.createAlertFailed',
+    t,
+    async () => {
+      state.alertDialog.value = false
+      if (!wsConnected.value) await Promise.all([loaders.loadAlerts(), loaders.loadStats()])
+    }
+  )
+  const ackAlert = (id: number) => runAlertPromptAction(async () => {
+    const acknowledgedBy = await promptRequiredValue(t('digitalTwinMessages.enterName'), t('digitalTwinMessages.acknowledgeTitle'))
+    if (acknowledgedBy) await acknowledgeAlertAPI(id, acknowledgedBy)
+  }, 'message.operationSuccess', t, wsConnected, loaders)
+  const resolveAlert = (id: number) => runAlertPromptAction(async () => {
     const solution = await promptRequiredValue(t('digitalTwinMessages.enterSolution'), t('digitalTwinMessages.resolveTitle'))
     if (!solution) return
     const resolvedBy = await promptRequiredValue(t('digitalTwinMessages.enterResolverName'), t('digitalTwinMessages.resolveTitle'))
-    if (!resolvedBy) return
-    await resolveAlertAPI(id, solution, resolvedBy)
-    ElMessage.success(t('message.operationSuccess'))
-    if (!wsConnected.value) await Promise.all([loadAlerts(), loadStats()])
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to resolve digital twin alert:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-  }
+    if (resolvedBy) await resolveAlertAPI(id, solution, resolvedBy)
+  }, 'message.operationSuccess', t, wsConnected, loaders)
+  return { createAlert, ackAlert, resolveAlert }
 }
 
-const rules = ref<AlertRule[]>([])
-const loadRules = async () => {
-  const requestId = ++requestIds.rules
-  try {
-    const res = await getAlertRulesAPI()
-    if (!disposed && requestId === requestIds.rules) rules.value = res.data ?? []
-  } catch (error: unknown) {
-    if (!disposed && requestId === requestIds.rules) {
-      console.error('[loadRules]', error)
-      ElMessage.error(t('common.loadFailed'))
-    }
-  }
-}
-const ruleDialog = ref(false)
-const ruleForm = ref<AlertRuleForm>({
-  ruleCode: '', ruleName: '', description: '', deviceType: '', deviceCode: '',
-  workshopId: '', metricType: 'TEMPERATURE', operator: 'GT', thresholdValue: 80,
-  durationSeconds: 60, level: 'WARNING', alertType: 'PRODUCTION',
-  titleTemplate: '', descriptionTemplate: '', enabled: true,
-})
-const editRuleId = ref<number | undefined>(undefined)
-
-const openRuleForm = (rule?: AlertRule) => {
-  editRuleId.value = rule?.id
-  ruleForm.value = rule ? { ...rule } : {
+function createEmptyAlertRule(): AlertRuleForm {
+  return {
     ruleCode: '', ruleName: '', description: '', deviceType: '', deviceCode: '',
     workshopId: '', metricType: 'TEMPERATURE', operator: 'GT', thresholdValue: 80,
     durationSeconds: 60, level: 'WARNING', alertType: 'PRODUCTION',
-    titleTemplate: '', descriptionTemplate: '', enabled: true,
-  }
-  ruleDialog.value = true
-}
-
-const saveRule = async () => {
-  try {
-    if (editRuleId.value) {
-      await updateAlertRuleAPI(editRuleId.value, ruleForm.value)
-    } else {
-      await createAlertRuleAPI(ruleForm.value)
-    }
-    ElMessage.success(t('digitalTwinMessages.ruleSaved'))
-    ruleDialog.value = false
-    loadRules()
-  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.saveRuleFailed')) }
-}
-
-const toggleRule = async (id: number, enable: boolean) => {
-  try {
-    if (enable) await enableAlertRuleAPI(id)
-    else await disableAlertRuleAPI(id)
-    ElMessage.success(t(enable ? 'digitalTwinMessages.ruleEnabled' : 'digitalTwinMessages.ruleDisabled'))
-    loadRules()
-  } catch (error: unknown) { console.error(error); ElMessage.error(t('digitalTwinMessages.toggleRuleFailed')) }
-}
-
-const removeRule = async (id: number) => {
-  try {
-    await ElMessageBox.confirm(t('digitalTwinMessages.deleteRuleConfirm'), t('common.confirm'), { type: 'warning' })
-    await deleteAlertRuleAPI(id)
-    ElMessage.success(t('digitalTwinMessages.ruleDeleted'))
-    loadRules()
-  } catch (e: unknown) { if (e !== 'cancel') { console.error(e); ElMessage.error(t('message.operationFailed')) } }
-}
-
-const refreshAll = async () => {
-  const requestId = ++refreshRequestId
-  loading.value = true
-  try {
-    await Promise.all([loadStats(), loadDevices(), loadWorkshops(), loadLines(), loadAlerts(), loadRules()])
-  } finally {
-    if (!disposed && requestId === refreshRequestId) loading.value = false
+    titleTemplate: '', descriptionTemplate: '', enabled: true
   }
 }
 
-onMounted(refreshAll)
-
-onBeforeUnmount(() => {
-  disposed = true
-  refreshRequestId += 1
-  Object.keys(requestIds).forEach(key => {
-    requestIds[key as keyof typeof requestIds] += 1
-  })
-})
-
-const statusTag = (s?: string): 'success' | 'warning' | 'danger' | 'info' => {
-  const m: Record<string, 'success' | 'warning' | 'danger' | 'info'> = { RUNNING: 'success', IDLE: 'info', MAINTENANCE: 'warning', ERROR: 'danger', OFFLINE: 'danger' }
-  return m[s || ''] || 'info'
-}
-const levelTag = (l?: string): 'success' | 'warning' | 'danger' | 'info' => {
-  const m: Record<string, 'success' | 'warning' | 'danger' | 'info'> = { INFO: 'info', WARNING: 'warning', ERROR: 'danger', CRITICAL: 'danger' }
-  return m[l || ''] || 'info'
-}
-
-  return {
+function useRuleActions(state: DigitalTwinState, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  const openRuleForm = (rule?: AlertRule) => {
+    state.editRuleId.value = rule?.id
+    state.ruleForm.value = rule ? { ...rule } : createEmptyAlertRule()
+    state.ruleDialog.value = true
+  }
+  const saveRule = () => runDigitalTwinAction(
+    () => state.editRuleId.value
+      ? updateAlertRuleAPI(state.editRuleId.value, state.ruleForm.value)
+      : createAlertRuleAPI(state.ruleForm.value),
+    'digitalTwinMessages.ruleSaved',
+    'digitalTwinMessages.saveRuleFailed',
     t,
-    activeTab,
-    loading,
-    stats,
-    devices,
-    deviceDialog,
-    deviceForm,
-    createDevice,
-    updateStatus,
-    workshops,
-    workshopDialog,
-    workshopForm,
-    createWs,
-    lines,
-    lineDialog,
-    lineForm,
-    createPl,
-    alerts,
-    alertDialog,
-    alertForm,
-    createAlert,
-    ackAlert,
-    resolveAlert,
-    rules,
-    ruleDialog,
-    ruleForm,
-    editRuleId,
-    openRuleForm,
-    saveRule,
-    toggleRule,
-    removeRule,
-    refreshAll,
-    statusTag,
-    levelTag,
-    wsConnected
+    async () => {
+      state.ruleDialog.value = false
+      await loaders.loadRules()
+    }
+  )
+  const toggleRule = (id: number, enable: boolean) => runDigitalTwinAction(
+    () => enable ? enableAlertRuleAPI(id) : disableAlertRuleAPI(id),
+    enable ? 'digitalTwinMessages.ruleEnabled' : 'digitalTwinMessages.ruleDisabled',
+    'digitalTwinMessages.toggleRuleFailed',
+    t,
+    loaders.loadRules
+  )
+  const removeRule = async (id: number) => {
+    try {
+      await ElMessageBox.confirm(t('digitalTwinMessages.deleteRuleConfirm'), t('common.confirm'), { type: 'warning' })
+      await deleteAlertRuleAPI(id)
+      ElMessage.success(t('digitalTwinMessages.ruleDeleted'))
+      await loaders.loadRules()
+    } catch (error: unknown) {
+      if (error !== 'cancel' && error !== 'close') reportDigitalTwinActionFailure(error, 'message.operationFailed', t)
+    }
   }
+  return { openRuleForm, saveRule, toggleRule, removeRule }
+}
 
+function useDigitalTwinActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>, t: Translate) {
+  return {
+    ...useDeviceActions(state, wsConnected, loaders, t),
+    ...useWorkshopActions(state, wsConnected, loaders, t),
+    ...useProductionLineActions(state, wsConnected, loaders, t),
+    ...useAlertActions(state, wsConnected, loaders, t),
+    ...useRuleActions(state, loaders, t)
+  }
+}
+
+function statusTag(status?: string): 'success' | 'warning' | 'danger' | 'info' {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
+    RUNNING: 'success', IDLE: 'info', MAINTENANCE: 'warning', ERROR: 'danger', OFFLINE: 'danger'
+  }
+  return map[status || ''] || 'info'
+}
+
+function levelTag(level?: string): 'success' | 'warning' | 'danger' | 'info' {
+  const map: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
+    INFO: 'info', WARNING: 'warning', ERROR: 'danger', CRITICAL: 'danger'
+  }
+  return map[level || ''] || 'info'
+}
+
+export const useDigitalTwinManagement = () => {
+  const { t } = useI18n()
+  const state = useDigitalTwinState()
+  const disposed = ref(false)
+  const loaders = useDigitalTwinLoaders(disposed, state, t)
+  const refreshAll = useDigitalTwinRefresh(disposed, state, loaders)
+  const { connected: wsConnected } = useDigitalTwinEvents(state.devices, state.workshops, state.lines, state.alerts, state.stats)
+  useDigitalTwinLifecycle(refreshAll, disposed)
+  const actions = useDigitalTwinActions(state, wsConnected, loaders, t)
+  return { t, ...state, ...loaders, ...actions, refreshAll, statusTag, levelTag, wsConnected }
 }
