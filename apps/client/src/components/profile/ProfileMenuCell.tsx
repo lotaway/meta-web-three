@@ -4,7 +4,7 @@ import { IconSymbol, type IconSymbolName } from '@/components/ui/IconSymbol'
 import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 
-interface ProfileMenuCellProps {
+type ProfileMenuCellProps = {
   icon: IconSymbolName
   title: string
   color: string
@@ -14,10 +14,14 @@ interface ProfileMenuCellProps {
   badgeAccessibilityLabel?: string
 }
 
-export default function ProfileMenuCell({ icon, title, color, onPress, showBorder = true, badge, badgeAccessibilityLabel }: ProfileMenuCellProps) {
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
-  const content = (
+type ProfileMenuColors = typeof Colors.light
+
+type ProfileMenuContentProps = Pick<ProfileMenuCellProps, 'icon' | 'title' | 'color' | 'badge' | 'onPress'> & {
+  colors: ProfileMenuColors
+}
+
+function ProfileMenuContent({ icon, title, color, badge, onPress, colors }: ProfileMenuContentProps) {
+  return (
     <>
       <View style={styles.menuLeft}>
         <IconSymbol name={icon} size={20} color={color} />
@@ -31,11 +35,17 @@ export default function ProfileMenuCell({ icon, title, color, onPress, showBorde
       {onPress && <IconSymbol name="chevron.right" size={16} color={colors.fontColorLight} />}
     </>
   )
+}
 
-  if (!onPress) {
-    return <View style={[styles.menuCell, showBorder && styles.bottomBorder, { borderBottomColor: colors.border }]}>{content}</View>
-  }
+function ProfileMenuStatic({ icon, title, color, showBorder, badge, colors }: ProfileMenuCellProps & { colors: ProfileMenuColors }) {
+  return (
+    <View style={[styles.menuCell, showBorder && styles.bottomBorder, { borderBottomColor: colors.border }]}>
+      <ProfileMenuContent icon={icon} title={title} color={color} badge={badge} colors={colors} />
+    </View>
+  )
+}
 
+function ProfileMenuAction({ icon, title, color, showBorder, badge, badgeAccessibilityLabel, onPress, colors }: ProfileMenuCellProps & { onPress: () => void; colors: ProfileMenuColors }) {
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -43,9 +53,15 @@ export default function ProfileMenuCell({ icon, title, color, onPress, showBorde
       style={[styles.menuCell, showBorder && styles.bottomBorder, { borderBottomColor: colors.border }]}
       onPress={onPress}
     >
-      {content}
+      <ProfileMenuContent icon={icon} title={title} color={color} badge={badge} onPress={onPress} colors={colors} />
     </TouchableOpacity>
   )
+}
+
+export default function ProfileMenuCell(props: ProfileMenuCellProps) {
+  const colors = Colors[useColorScheme() ?? 'light']
+  if (!props.onPress) return <ProfileMenuStatic {...props} colors={colors} />
+  return <ProfileMenuAction {...props} onPress={props.onPress} colors={colors} />
 }
 
 const styles = StyleSheet.create({
