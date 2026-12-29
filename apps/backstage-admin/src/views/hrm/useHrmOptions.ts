@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import type { useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 
 type Translate = ReturnType<typeof useI18n>['t']
 type StatusTagType = 'success' | 'warning' | 'info' | 'danger'
