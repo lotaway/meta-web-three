@@ -139,6 +139,7 @@ public class ElasticsearchService implements ElasticsearchOperations {
 
     @Override
     public void bulkIndex(String index, List<Map<String, Object>> documents) {
+        if (index == null || index.isBlank()) throw new IllegalArgumentException("Index name must not be blank");
         if (documents == null) throw new IllegalArgumentException("Bulk documents must not be null");
         if (documents.isEmpty()) return;
         try {
@@ -157,6 +158,7 @@ public class ElasticsearchService implements ElasticsearchOperations {
             BulkOperation.Builder builder,
             String index,
             Map<String, Object> document) {
+        if (document == null) throw new IllegalArgumentException("Bulk document must not be null");
         Object id = document.get("id");
         if (id == null || id.toString().isBlank()) {
             throw new IllegalArgumentException("Bulk indexed documents require a non-blank id");
