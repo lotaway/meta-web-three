@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, provide, } from 'vue'
+import { ref, onMounted, onBeforeUnmount, provide } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ProductInfoDetail from './ProductInfoDetail.vue'
@@ -74,14 +74,53 @@ const defaultProductParam: PmsProductParam = {
 }
 const active = ref(0)
 const showStatus = ref([true, false, false, false])
-const productParam = ref<PmsProductParam>(Object.assign({}, defaultProductParam))
+const createDefaultProductParam = (): PmsProductParam => ({
+  ...defaultProductParam,
+  memberPriceList: [],
+  productFullReductionList: [{ fullPrice: 0, reducePrice: 0 }],
+  productLadderList: [{ count: 0, discount: 0, price: 0 }],
+  productAttributeValueList: [],
+  skuStockList: [],
+  subjectProductRelationList: [],
+  prefrenceAreaProductRelationList: []
+})
+const productParam = ref<PmsProductParam>(createDefaultProductParam())
+const saving = ref(false)
+let disposed = false
 provide('product-key', productParam)
 
-onMounted(async () => {
-  if (props.isEdit) {
-    const res = await getPruductUpdateInfoAPI(Number(route.query.id))
-    productParam.value = res.data
+const resolveProductId = () => {
+  const value = route.query.id
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+const loadProduct = async () => {
+  if (!props.isEdit) return
+  const id = resolveProductId()
+  if (id == null) {
+    ElMessage.error(t('message.operationFailed'))
+    await router.replace('/pms/product')
+    return
   }
+  try {
+    const response = await getPruductUpdateInfoAPI(id)
+    if (!disposed) productParam.value = response.data
+  } catch (error: unknown) {
+    if (disposed) return
+    console.error('Failed to load product details:', error)
+    ElMessage.error(t('message.operationFailed'))
+    await router.replace('/pms/product')
+  }
+}
+
+onMounted(() => {
+  void loadProduct()
+})
+
+onBeforeUnmount(() => {
+  disposed = true
 })
 
 const hideAll = () => {
@@ -106,22 +145,41 @@ const nextStep = () => {
 
 const saveProduct = async (isEdit: boolean) => {
   if (isEdit) {
-    await productUpdateByIdAPI(Number(route.query.id), productParam.value)
+    const id = resolveProductId()
+    if (id == null) throw new Error(t('message.operationFailed'))
+    await productUpdateByIdAPI(id, productParam.value)
     return
   }
   await productCreateAPI(productParam.value)
 }
 
 const finishCommit = async (isEdit: boolean) => {
-  await ElMessageBox.confirm(t('dialog.confirmSubmitProduct'), t('dialog.title'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  })
-  await saveProduct(isEdit)
-  ElMessage({ type: 'success', message: '提交成功', duration: 1000 })
-  if (isEdit) router.back()
-  else location.reload()
+  if (saving.value) return
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmSubmitProduct'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm product submission:', error)
+      ElMessage.error(t('message.operationFailed'))
+    }
+    return
+  }
+  saving.value = true
+  try {
+    await saveProduct(isEdit)
+    ElMessage.success(t('message.operationSuccess'))
+    if (isEdit) await router.back()
+    else await router.push('/pms/product')
+  } catch (error: unknown) {
+    console.error('Failed to save product:', error)
+    ElMessage.error(t('message.operationFailed'))
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -148,10 +206,12 @@ const finishCommit = async (isEdit: boolean) => {
 
 <style>
 .form-container {
-  width: 960px;
+  width: 100%;
+  max-width: 960px;
 }
 
 .form-inner-container {
-  width: 800px;
+  width: 100%;
+  max-width: 800px;
 }
 </style>
