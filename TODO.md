@@ -202,6 +202,7 @@
 - 已修复（admin/CRM opportunities）：销售阶段汇总加载失败增加用户反馈，避免只写控制台日志。
 - 已修复（client/profile）：优惠券数和未读消息数加载失败不再伪装成 0，统计区显示不可用占位，未读 badge 在数据不可用时隐藏。 用户资料主请求失败增加中英文提示，不再静默退化为访客资料。
 - 已补齐（client/a11y/i18n）：地址编辑保存按钮暴露本地化名称及 disabled/busy 状态；客服聊天输入、发送、关闭和连接状态移除硬编码中英文 fallback，统一使用现有 locale key。
+- 已静态复查（client/a11y）：当前 48 个含 TouchableOpacity/Pressable 的页面与组件均有 accessibilityRole/Label/State，唯一未标注项是明确 `accessible={false}` 的模态遮罩；仍需补充自定义手势组件检查及 axe/视口自动化验证。
 - 已重构（admin/MES scheduling）：将状态/日期格式化与资源选项工厂提取到独立 helper，统一前后向排程执行及工单状态操作，拆分资源表单校验和持久化逻辑；`useScheduling.ts` 从 511 行缩减至 453 行，刷新操作等待完成。
 - 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已清理（admin/inventory-alert）：确认根目录 `views/inventory-alert/index.vue` 无路由或调用方，实际路由使用 `views/inventory/inventory-alert/index.vue`；删除未使用的重复页面，保留现有页面与其既有 i18n 配置。
