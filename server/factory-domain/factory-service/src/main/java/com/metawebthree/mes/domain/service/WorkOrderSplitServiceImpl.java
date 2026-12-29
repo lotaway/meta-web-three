@@ -6,6 +6,7 @@ import com.metawebthree.mes.domain.entity.WorkOrderSplitRule;
 import com.metawebthree.mes.domain.repository.ProcessRouteRepository;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
 import com.metawebthree.mes.domain.repository.WorkOrderSplitRuleRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,14 +25,25 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
     private final WorkOrderSplitRuleRepository splitRuleRepository;
     private final WorkOrderRepository workOrderRepository;
     private final ProcessRouteRepository processRouteRepository;
+    private final BomWorkOrderSplitter bomWorkOrderSplitter;
+
+    @Autowired
+    public WorkOrderSplitServiceImpl(
+            WorkOrderSplitRuleRepository splitRuleRepository,
+            WorkOrderRepository workOrderRepository,
+            ProcessRouteRepository processRouteRepository,
+            BomWorkOrderSplitter bomWorkOrderSplitter) {
+        this.splitRuleRepository = splitRuleRepository;
+        this.workOrderRepository = workOrderRepository;
+        this.processRouteRepository = processRouteRepository;
+        this.bomWorkOrderSplitter = bomWorkOrderSplitter;
+    }
 
     public WorkOrderSplitServiceImpl(
             WorkOrderSplitRuleRepository splitRuleRepository,
             WorkOrderRepository workOrderRepository,
             ProcessRouteRepository processRouteRepository) {
-        this.splitRuleRepository = splitRuleRepository;
-        this.workOrderRepository = workOrderRepository;
-        this.processRouteRepository = processRouteRepository;
+        this(splitRuleRepository, workOrderRepository, processRouteRepository, null);
     }
 
     @Override
@@ -70,8 +82,10 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
 
     @Override
     public List<WorkOrder> splitByBom(WorkOrder parentWorkOrder, WorkOrderSplitRule splitRule) {
-        throw new UnsupportedOperationException(
-                "BY_BOM split requires a defined material unit conversion and inventory unit contract");
+        if (bomWorkOrderSplitter == null) {
+            throw new IllegalStateException("BOM work-order splitter is not configured");
+        }
+        return bomWorkOrderSplitter.split(parentWorkOrder, splitRule);
     }
 
     @Override
