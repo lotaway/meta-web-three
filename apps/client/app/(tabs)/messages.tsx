@@ -54,7 +54,7 @@ function ConversationItem({ item, colors, router, t }: ConversationItemProps) {
 function EmptyMessages({ colors, t }: { colors: AppColors; t: Translate }) {
   return (
     <View style={styles.empty}>
-      <Text style={{ color: colors.icon || '#999' }}>{t('cs.no_messages') || '暂无消息'}</Text>
+      <Text style={{ color: colors.icon || '#999' }}>{t('cs.no_messages')}</Text>
     </View>
   )
 }
