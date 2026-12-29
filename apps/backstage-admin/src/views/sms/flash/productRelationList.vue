@@ -299,7 +299,7 @@ const getDialogList = async () => {
   } catch (error: unknown) {
     if (disposed || requestId !== dialogRequestId) return
     console.error('Failed to load product selection list:', error)
-    ElMessage.error(t('common.queryFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     if (!disposed && requestId === dialogRequestId) dialogListLoading.value = false
   }
