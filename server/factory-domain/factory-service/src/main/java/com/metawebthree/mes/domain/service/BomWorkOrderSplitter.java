@@ -65,6 +65,9 @@ public class BomWorkOrderSplitter {
         if (!WorkOrderPartition.conditionsMatch(parent, rule)) {
             throw new IllegalStateException("Work order does not satisfy split rule conditions");
         }
+        if (parent.getQuantity() == null || parent.getQuantity() <= 0) {
+            throw new IllegalArgumentException("Parent work order quantity must be positive");
+        }
         if (!workOrderRepository.findByParentWorkOrderId(parent.getId()).isEmpty()) {
             throw new IllegalStateException("Parent work order already has child work orders");
         }
@@ -124,8 +127,10 @@ public class BomWorkOrderSplitter {
 
     private List<BomItem> loadActiveItems(BomBillOfMaterials bom) {
         if (bom.getItems() == null) throw new IllegalStateException("BOM items are missing");
+        if (bom.getItems().stream().anyMatch(Objects::isNull)) {
+            throw new IllegalStateException("BOM contains a null item");
+        }
         List<BomItem> active = bom.getItems().stream()
-                .filter(Objects::nonNull)
                 .filter(item -> "ACTIVE".equals(item.getStatus()))
                 .toList();
         if (active.isEmpty()) throw new IllegalStateException("BOM has no active items");
@@ -150,7 +155,8 @@ public class BomWorkOrderSplitter {
         if (item.getUnitCode() == null || item.getUnitCode().isBlank()) {
             throw new IllegalStateException("BOM item unit code is required: " + item.getMaterialCode());
         }
-        if (!List.of("MATERIAL", "COMPONENT", "SUBASSEMBLY").contains(item.getItemType())) {
+        if (item.getItemType() == null
+                || !List.of("MATERIAL", "COMPONENT", "SUBASSEMBLY").contains(item.getItemType())) {
             throw new IllegalStateException("Unsupported BOM item type: " + item.getItemType());
         }
         calculateRequiredQuantity(item, 1);
@@ -192,7 +198,7 @@ public class BomWorkOrderSplitter {
         Map<String, List<BomItem>> children = new HashMap<>();
         for (BomItem item : items) {
             String parentCode = item.getParentMaterialCode();
-            String key = parentCode == null ? "" : parentCode;
+            String key = parentCode == null || parentCode.isBlank() ? "" : parentCode;
             children.computeIfAbsent(key, ignored -> new ArrayList<>()).add(item);
         }
         return children;
@@ -337,7 +343,6 @@ public class BomWorkOrderSplitter {
     }
 
     private static final class BomContext {
-        private final WorkOrder parent;
         private final WorkOrderSplitRule rule;
         private final BomBillOfMaterials bom;
         private final LocalDateTime effectiveAt;
@@ -355,7 +360,6 @@ public class BomWorkOrderSplitter {
             this.childrenByParent = childrenByParent;
         }
 
-        private WorkOrder parent() { return parent; }
         private WorkOrderSplitRule rule() { return rule; }
         private BomBillOfMaterials bom() { return bom; }
         private LocalDateTime effectiveAt() { return effectiveAt; }
