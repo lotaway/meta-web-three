@@ -53,6 +53,7 @@ export default {
     endDate: '结束日期',
     openSidebar: '展开侧边栏',
     closeSidebar: '收起侧边栏',
+    unknown: '未知',
   },
   userAction: {
     collections: '商品收藏',
