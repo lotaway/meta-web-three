@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ElMessage, ElTag } from 'element-plus'
+import { ElMessage, ElMessageBox, ElTag } from 'element-plus'
 import { Plus, ShoppingCart, Delete, List } from '@element-plus/icons-vue'
 import {
   createListingAPI,
@@ -15,6 +15,7 @@ import {
 import { formatDateTime } from '@/utils/datetime'
 
 const { t } = useI18n()
+const DEFAULT_PAYMENT_MINT_ADDRESS = 'So11111111111111111111111111111111111111112'
 const router = useRouter()
 
 const listings = ref<Listing[]>([])
@@ -26,7 +27,7 @@ const dialogLoading = ref(false)
 const formData = ref<CreateListingRequest>({
   sellerAddress: '',
   mintAddress: '',
-  paymentMintAddress: 'So11111111111111111111111111111111111111112',
+  paymentMintAddress: DEFAULT_PAYMENT_MINT_ADDRESS,
   price: 0,
   listedAmount: 1,
 })
@@ -41,8 +42,9 @@ async function fetchListings() {
   try {
     const res = await getListingsAPI()
     listings.value = res.data || []
-  } catch (e) {
-    console.error('fetch listings failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to fetch Solana marketplace listings:', error)
+    ElMessage.error(t('common.queryFailed'))
   } finally {
     listLoading.value = false
   }
@@ -72,8 +74,9 @@ async function handleCreate() {
     createDialogVisible.value = false
     resetForm()
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('create listing failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to create Solana marketplace listing:', error)
+    ElMessage.error(t('common.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -98,21 +101,32 @@ async function handleBuy() {
     }
     buyDialogVisible.value = false
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('buy failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to buy Solana marketplace listing:', error)
+    ElMessage.error(t('common.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
 }
 
 async function handleDelist(listing: Listing) {
+  try {
+    await ElMessageBox.confirm(t('solana.marketplace.delistConfirm'), t('common.confirm'), { type: 'warning' })
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm Solana listing cancellation:', error)
+      ElMessage.error(t('common.operationFailed'))
+    }
+    return
+  }
   dialogLoading.value = true
   try {
     await delistListingAPI(listing.listingAddress, listing.seller)
-    listings.value = listings.value.filter(l => l.listingAddress !== listing.listingAddress)
+    listings.value = listings.value.filter(item => item.listingAddress !== listing.listingAddress)
     ElMessage.success(t('common.operationSuccess'))
-  } catch (e) {
-    console.error('delist failed', e)
+  } catch (error: unknown) {
+    console.error('Failed to cancel Solana marketplace listing:', error)
+    ElMessage.error(t('common.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
