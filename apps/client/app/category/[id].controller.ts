@@ -143,12 +143,17 @@ function useCategoryListState() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>()
   const state = { id, ...useCategoryDataState(id), ...useCategoryPagingState() }
   useEffect(() => {
+    state.requestIdRef.current += 1
+    state.loadingRef.current = false
+    state.loadingMoreRef.current = false
+    state.setLoading(false)
+    state.setLoadingMore(false)
     state.setSelectedCateId(parseCategoryId(id))
     state.setProducts([])
     state.pageNumRef.current = 1
     state.hasMoreRef.current = true
     state.setHasMore(true)
-  }, [id, state.setSelectedCateId, state.setProducts, state.pageNumRef, state.hasMoreRef, state.setHasMore])
+  }, [id, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.setLoading, state.setLoadingMore, state.setSelectedCateId, state.setProducts, state.pageNumRef, state.hasMoreRef, state.setHasMore])
   return state
 }
 
