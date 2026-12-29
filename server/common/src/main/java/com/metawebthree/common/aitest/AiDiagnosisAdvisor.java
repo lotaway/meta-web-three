@@ -26,35 +26,49 @@ final class AiDiagnosisAdvisor {
     
     List<String> generateRemediationSteps(String rootCauseType) {
         return switch (rootCauseType) {
-            case "SLOW_QUERY" -> List.of(
-                    "1. Analyze the slow method's database queries for missing indexes",
-                    "2. Enable query logging and review execution plans",
-                    "3. Consider adding caching (Redis) for frequently accessed data",
-                    "4. Review if batch processing can replace individual queries");
-            case "CASCADE_FAILURE" -> List.of(
-                    "1. Add circuit breakers (Resilience4j) to prevent cascade failures",
-                    "2. Implement timeout policies for inter-service calls",
-                    "3. Add fallback methods for critical service dependencies",
-                    "4. Review and adjust retry policies to avoid retry storms");
-            case "RESOURCE_EXHAUSTION" -> List.of(
-                    "1. Check service resource usage (CPU, memory, connections)",
-                    "2. Review thread pool and connection pool configurations",
-                    "3. Consider horizontal scaling for the affected service",
-                    "4. Implement rate limiting to protect against traffic spikes");
-            case "CONFIGURATION_ERROR" -> List.of(
-                    "1. Review service configuration and environment variables",
-                    "2. Check database connection strings and credentials",
-                    "3. Verify service discovery registration",
-                    "4. Review recent configuration changes");
-            case "NETWORK_ISSUE" -> List.of(
-                    "1. Check network connectivity between services",
-                    "2. Review DNS resolution and load balancer health",
-                    "3. Check for network latency between service nodes",
-                    "4. Verify firewall and security group settings");
-            default -> List.of(
-                    "1. Collect more diagnostic data (logs, metrics, traces)",
+            case "SLOW_QUERY" -> slowQuerySteps();
+            case "CASCADE_FAILURE" -> cascadeFailureSteps();
+            case "RESOURCE_EXHAUSTION" -> resourceExhaustionSteps();
+            case "CONFIGURATION_ERROR" -> configurationErrorSteps();
+            case "NETWORK_ISSUE" -> networkIssueSteps();
+            default -> List.of("1. Collect more diagnostic data (logs, metrics, traces)",
                     "2. Monitor the service for recurring patterns");
         };
+    }
+
+    private List<String> slowQuerySteps() {
+        return List.of("1. Analyze the slow method's database queries for missing indexes",
+                "2. Enable query logging and review execution plans",
+                "3. Consider adding caching (Redis) for frequently accessed data",
+                "4. Review if batch processing can replace individual queries");
+    }
+
+    private List<String> cascadeFailureSteps() {
+        return List.of("1. Add circuit breakers (Resilience4j) to prevent cascade failures",
+                "2. Implement timeout policies for inter-service calls",
+                "3. Add fallback methods for critical service dependencies",
+                "4. Review and adjust retry policies to avoid retry storms");
+    }
+
+    private List<String> resourceExhaustionSteps() {
+        return List.of("1. Check service resource usage (CPU, memory, connections)",
+                "2. Review thread pool and connection pool configurations",
+                "3. Consider horizontal scaling for the affected service",
+                "4. Implement rate limiting to protect against traffic spikes");
+    }
+
+    private List<String> configurationErrorSteps() {
+        return List.of("1. Review service configuration and environment variables",
+                "2. Check database connection strings and credentials",
+                "3. Verify service discovery registration",
+                "4. Review recent configuration changes");
+    }
+
+    private List<String> networkIssueSteps() {
+        return List.of("1. Check network connectivity between services",
+                "2. Review DNS resolution and load balancer health",
+                "3. Check for network latency between service nodes",
+                "4. Verify firewall and security group settings");
     }
 
     List<String> findSimilarIncidents(Collection<AiTestService.ServicePerformanceHistory> histories) {
