@@ -7,7 +7,7 @@ const ts = createRequire(resolve(process.cwd(), 'package.json'))('typescript')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const sourceRoots = [
   'apps/client',
-  'apps/backstage-admin/src'
+  'apps/backstage-admin'
 ]
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.css', '.scss'])
 const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'tests', 'e2e', 'generated', 'locales'])
