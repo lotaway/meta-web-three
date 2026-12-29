@@ -7,6 +7,7 @@ import com.metawebthree.mes.infrastructure.persistence.dataobject.MaterialRequir
 import com.metawebthree.mes.infrastructure.persistence.dataobject.MaterialRequirementItemDO;
 import com.metawebthree.mes.infrastructure.persistence.mapper.MaterialRequirementMapper;
 import com.metawebthree.mes.infrastructure.persistence.mapper.MaterialRequirementItemMapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -30,6 +31,17 @@ public class MaterialRequirementRepositoryImpl implements MaterialRequirementRep
         MaterialRequirementDO obj = mapper.selectById(id);
         if (obj == null) return Optional.empty();
         
+        MaterialRequirement entity = toEntity(obj);
+        entity.setItems(loadItemsByRequirementId(id));
+        return Optional.of(entity);
+    }
+
+    @Override
+    public Optional<MaterialRequirement> findByIdForUpdate(Long id) {
+        QueryWrapper<MaterialRequirementDO> query = new QueryWrapper<>();
+        query.eq("id", id).last("FOR UPDATE");
+        MaterialRequirementDO obj = mapper.selectOne(query);
+        if (obj == null) return Optional.empty();
         MaterialRequirement entity = toEntity(obj);
         entity.setItems(loadItemsByRequirementId(id));
         return Optional.of(entity);
