@@ -55,8 +55,8 @@ const submitLogin = async () => {
     })
     router.push({ path: '/' })
   }
-  catch {
-    return
+  catch (error: unknown) {
+    console.error('Admin login failed', error)
   } finally {
     loading.value = false
   }
@@ -113,8 +113,8 @@ const handleLogin = () => {
   position: absolute;
   left: 0;
   right: 0;
-  width: 360px;
-  margin: 140px auto;
+  width: min(360px, calc(100vw - 32px));
+  margin: clamp(24px, 14vh, 140px) auto;
   border-top: 10px solid #409EFF;
 }
 
