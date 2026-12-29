@@ -63,7 +63,7 @@ function PrimaryCategoryList({ primaryCategories, selectedMainCategoryId, colors
   primaryCategories: CategoryVM[]; selectedMainCategoryId: number | null; colors: AppColors; onMainCategorySelect: (id: number) => void
 }) {
   return (
-    <ScrollView style={styles.leftAside} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[styles.leftAside, { backgroundColor: colors.card }]} showsVerticalScrollIndicator={false}>
       {primaryCategories.map((category) => (
         <PrimaryCategoryItem key={category.id} category={category} selectedId={selectedMainCategoryId} colors={colors} onSelect={onMainCategorySelect} />
       ))}
@@ -119,7 +119,6 @@ const styles = StyleSheet.create({
   },
   leftAside: {
     width: 100,
-    backgroundColor: '#fff',
   },
   fItem: {
     width: '100%',
