@@ -11,6 +11,24 @@ export interface Wallet {
   updatedAt?: string
 }
 
+export interface WalletTransaction {
+  id: number
+  walletId: number
+  userId: string
+  operatorId: string
+  type: 'DEPOSIT' | 'WITHDRAW'
+  amount: number
+  balanceBefore: number
+  balanceAfter: number
+  createdAt: string
+}
+
+export interface WalletTransactionListResponse {
+  list: WalletTransaction[]
+  total: number
+  pageNum: number
+  pageSize: number
+}
 
 export interface WalletQueryParam {
   pageNum?: number
@@ -35,9 +53,16 @@ export function getWalletByIdAPI(id: number) {
   return http<Wallet>({ url: `/api/admin/wallet/${id}`, method: 'get' })
 }
 
-
 export function getWalletsAPI(params?: WalletQueryParam) {
   return http<WalletListResponse>({ url: '/api/admin/wallet/list', method: 'get', params })
+}
+
+export function getWalletTransactionsAPI(walletId: number, params: { pageNum: number; pageSize: number }) {
+  return http<WalletTransactionListResponse>({
+    url: `/api/admin/wallet/${walletId}/transactions`,
+    method: 'get',
+    params
+  })
 }
 
 export function depositAPI(id: number, amount: number) {
@@ -55,4 +80,3 @@ export function freezeWalletAPI(id: number) {
 export function activateWalletAPI(id: number) {
   return http<Wallet>({ url: `/api/admin/wallet/${id}/unfreeze`, method: 'post' })
 }
-

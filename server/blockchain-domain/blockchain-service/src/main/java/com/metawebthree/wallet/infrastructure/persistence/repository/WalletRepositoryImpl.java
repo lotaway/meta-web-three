@@ -22,6 +22,11 @@ public class WalletRepositoryImpl implements WalletRepository {
     }
 
     @Override
+    public Optional<Wallet> findByIdForUpdate(Long id) {
+        return Optional.ofNullable(walletMapper.findByIdForUpdate(id));
+    }
+
+    @Override
     public Optional<Wallet> findByUserIdAndChainType(String userId, String chainType) {
         return walletMapper.findByUserIdAndChainType(userId, chainType);
     }

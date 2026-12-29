@@ -232,7 +232,7 @@
 - 已修复（admin/recommendation i18n）：推荐管理页的看板指标、规则筛选/表格/表单、空状态和操作文案全部接入中英文 locale，移除该页面硬编码英文；同步补齐两套语言资源。
 - 已修复（admin/AI forecasting i18n）：预测管理与模型管理页面的标签、筛选、表格、状态、表单、按钮和校验提示接入中英文 locale，避免语言切换后页面残留硬编码英文。 同时移除列表查询固定使用 warehouseId=1 的限制，新增仓库 ID 输入，并实际按仓库、SKU 和状态筛选结果。
 - 已修复（admin/commission）：佣金管理页接入中英文文案，状态值本地化；用户/上级用户/订单/金额参数增加提交前校验，日期字段改用带格式的日期时间选择器，避免自由文本格式不一致。
-- [ ] Wallet transaction ledger：当前钱包充值/提现只更新余额，没有持久化交易流水表；已移除管理端指向不存在 API 的交易历史入口。后续需新增交易表/迁移、与余额更新同事务写入、按钱包查询分页 API，再恢复交易历史 UI。
+- [x] Wallet transaction ledger：新增 `tb_wallet_transaction` 持久化表及增量 SQL，记录钱包、用户、操作人、充值/提现类型、金额、变更前后余额和时间；钱包行使用 `SELECT ... FOR UPDATE` 防止并发余额更新丢失，余额更新与流水写入处于同一事务；新增按钱包分页查询的管理员 API，并恢复管理端交易历史列表。未执行构建或测试，验收归入 Wallet admin API tests。
 - [ ] Wallet admin API tests：验证管理员列表分页/筛选、跨用户详情、创建、充值/提现、ACTIVE/FROZEN 状态转换及非管理员拒绝访问；当前实现尚未运行测试。
 - 已修复（admin/blockchain wallet）：详情页充值/提现按钮此前错误打开创建钱包弹窗，且没有实际金额输入流程；现新增独立交易操作弹窗并正确调用 deposit/withdraw API，校验金额并在成功后关闭弹窗刷新列表。钱包状态/交易状态选项改为响应式 locale。 后端在 `/api/admin/wallet` 补齐管理员列表/创建/详情/充值/提现/冻结/解冻端点，前端统一改用管理员 API；用户侧 WalletController 保持原有用户范围。冻结状态在领域实体中实际持久化，列表支持服务端分页；修复 WalletAdminController 构造器注入。当前仓库没有 wallet_transactions 持久化实体/表，故移除原先指向不存在 API 的交易历史按钮和弹窗，交易流水需另行实现后再开放。
 - 已修复（admin/blockchain traceability）：溯源管理页文案与事件类型接入中英文 locale；商品登记日期统一输出 YYYY-MM-DD，商品/事件字段提交前 trim；无溯源记录时禁用添加事件，避免以 traceId=0 发起请求；失败路径保留诊断日志。

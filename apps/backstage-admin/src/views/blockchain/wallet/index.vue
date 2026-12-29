@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search, Plus, View, Lock, Unlock } from '@element-plus/icons-vue'
+import { Search, Plus, View, Lock, Unlock, Money } from '@element-plus/icons-vue'
 import { formatDateTime } from '@/utils/datetime'
 import type { Wallet } from '@/apis/wallet'
 import { useWalletManagement } from './useWalletManagement'
@@ -16,6 +16,11 @@ const {
   transactionActionType,
   dialogLoading,
   selectedWallet,
+  transactions,
+  transactionLoading,
+  transactionPage,
+  transactionTotal,
+  getTransactions,
   formData,
   transactionForm,
   chainTypeOptions,
@@ -177,6 +182,42 @@ const {
             Withdraw
           </el-button>
         </div>
+
+        <el-divider>{{ t('walletMessages.transactions') }}</el-divider>
+
+        <el-table v-loading="transactionLoading" :data="transactions" border>
+          <el-table-column :label="t('walletMessages.type')" prop="type" min-width="110">
+            <template #default="{ row }">
+              {{ row.type === 'DEPOSIT' ? t('walletMessages.deposit') : t('walletMessages.withdraw') }}
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('walletMessages.amount')" min-width="110">
+            <template #default="{ row }">
+              <span :class="row.type === 'DEPOSIT' ? 'amount-positive' : 'amount-negative'">
+                {{ row.type === 'DEPOSIT' ? '+' : '-' }}{{ row.amount }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('walletMessages.balance')" min-width="140">
+            <template #default="{ row }">
+              {{ row.balanceBefore }} → {{ row.balanceAfter }}
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('walletMessages.operator')" prop="operatorId" min-width="120" />
+          <el-table-column :label="t('common.createdAt')" min-width="160">
+            <template #default="{ row }">
+              {{ row.createdAt ? formatDateTime(row.createdAt) : '-' }}
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-pagination
+          v-model:current-page="transactionPage"
+          :page-size="10"
+          :total="transactionTotal"
+          layout="total, prev, pager, next"
+          @current-change="getTransactions"
+          class="pagination"
+        />
       </div>
 
 
