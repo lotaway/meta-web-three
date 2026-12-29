@@ -135,16 +135,19 @@ const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'inf
   return typeMap[status] || 'info'
 }
 
+const buildWorkOrderListParams = () => {
+  const params: Record<string, unknown> = {}
+  if (listQuery.value.workOrderNo) params.workOrderNo = listQuery.value.workOrderNo
+  if (listQuery.value.status) params.status = listQuery.value.status
+  return params
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
   listLoading.value = true
   try {
-    const params: Record<string, unknown> = {}
-    if (listQuery.value.workOrderNo) params.workOrderNo = listQuery.value.workOrderNo
-    if (listQuery.value.status) params.status = listQuery.value.status
-
-    const response = await getWorkOrderListAPI(params)
+    const response = await getWorkOrderListAPI(buildWorkOrderListParams())
     if (!disposed && requestId === listRequestId) {
       list.value = response.data || []
       total.value = list.value.length
