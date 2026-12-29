@@ -1,16 +1,10 @@
 package com.metawebthree.common.cloud;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.multipart.MultipartFile;
 
-/**
- * MinIO 对象存储服务
- * 封装 MinioService 实现 StorageService 接口
- */
-@Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "minio")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 @ConditionalOnMissingBean(StorageService.class)
@@ -26,8 +20,7 @@ public class MinioStorageService implements StorageService {
 
     @Override
     public String uploadFile(MultipartFile file, String fileName) {
-        // MinioService 的 uploadFile 方法已经包含文件名，这里直接复用
-        return minioService.uploadFile(file);
+        return minioService.uploadFile(file, fileName);
     }
 
     @Override
