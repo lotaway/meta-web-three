@@ -78,15 +78,19 @@ async function loadCouponsData(
   selectedTab: number | null,
   setLoading: SetBoolean,
   setCoupons: SetCoupons,
+  setLoadFailed: SetBoolean,
   t: Translate,
   isCurrent: () => boolean
 ) {
   setLoading(true)
+  setCoupons([])
+  setLoadFailed(false)
   try {
     const coupons = await fetchCoupons(selectedTab)
     if (isCurrent()) setCoupons(coupons)
   } catch (error: unknown) {
     if (!isCurrent()) return
+    setLoadFailed(true)
     console.error('Failed to load coupons:', error)
     Alert.alert(t('common.error'), t('coupons.load_failed'))
   } finally {
@@ -97,9 +101,10 @@ async function loadCouponsData(
 function useCouponState() {
   const [coupons, setCoupons] = useState<CouponItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [selectedTab, setSelectedTab] = useState<number | null>(null)
   const requestIdRef = useRef(0)
-  return { coupons, setCoupons, loading, setLoading, selectedTab, setSelectedTab, requestIdRef }
+  return { coupons, setCoupons, loading, setLoading, loadFailed, setLoadFailed, selectedTab, setSelectedTab, requestIdRef }
 }
 
 type CouponState = ReturnType<typeof useCouponState>
@@ -111,6 +116,7 @@ function useCouponLoader(state: CouponState, t: Translate) {
       state.selectedTab,
       state.setLoading,
       state.setCoupons,
+      state.setLoadFailed,
       t,
       () => requestId === state.requestIdRef.current
     )
@@ -223,13 +229,23 @@ function EmptyCoupons({ colors, t }: { colors: AppColors; t: Translate }) {
   )
 }
 
+function FailedCoupons({ colors, t }: { colors: AppColors; t: Translate }) {
+  return (
+    <View style={styles.emptyContainer}>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('coupons.load_failed')}</Text>
+    </View>
+  )
+}
+
 function CouponView(props: CouponViewProps) {
-  const { colors, loading, coupons, handleBack, t } = props
+  const { colors, loading, loadFailed, coupons, handleBack, t } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <CouponHeader colors={colors} handleBack={handleBack} t={t} />
       <StatusTabs {...props} />
-      {loading ? <LoadingView colors={colors} /> : coupons.length === 0 ? (
+      {loading ? <LoadingView colors={colors} /> : loadFailed ? (
+        <FailedCoupons colors={colors} t={t} />
+      ) : coupons.length === 0 ? (
         <EmptyCoupons colors={colors} t={t} />
       ) : (
         <FlatList
