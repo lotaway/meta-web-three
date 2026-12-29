@@ -191,6 +191,7 @@
 - 已修复（admin/MES process route form）：移除未使用的工艺路线校验 API 导入；提交异常保持 unknown 类型，避免直接断言 Error 后读取 undefined.message，并保留诊断日志。
 - 已修复（admin/MES process template form）：提交和详情加载异常统一使用 unknown 并保留日志，移除不安全的 Error 类型断言，避免非 Error 异常导致错误提示再次抛错。
 - 已修复（admin/commission）：余额和佣金记录请求增加用户切换/卸载失效保护，避免旧查询覆盖新用户；余额、记录及绑定/计算/结算/取消失败均提供中英文反馈并记录诊断日志。
+- 已修复（admin/supplier performance）：移除未使用且硬编码中文的等级选项；仪表盘加载失败现在显示统一错误反馈，列表/仪表盘刷新在提交和删除后等待完成，格式化函数显式接受空值。
 - 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已清理（admin/inventory-alert）：确认根目录 `views/inventory-alert/index.vue` 无路由或调用方，实际路由使用 `views/inventory/inventory-alert/index.vue`；删除未使用的重复页面，保留现有页面与其既有 i18n 配置。
 - 已更新（MES work-order split docs）：修正 server README 中过期的拆分能力说明，记录 BY_QUANTITY/MANUAL/BY_PROCESS、父子单合并规则及 BY_BOM 未实现边界，并补齐实际拆分/查询/合并 API 路径。
