@@ -172,7 +172,7 @@ async function handleDelete(row: TraceRecord) {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete trace record:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
