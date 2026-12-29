@@ -157,7 +157,7 @@ public class DomDomainServiceImpl implements DomDomainService {
 
     private DomOrderLine selectBestSource(List<WarehouseScore> scored, DomOrderLine line) {
         if (scored.isEmpty()) {
-            throw new SourcingFailedException("No suitable warehouse found for sku: " + line.getSkuCode());
+            throw new SourcingFailedException("No suitable warehouse with sufficient inventory and a verified distance found for sku: " + line.getSkuCode());
         }
         scored.sort((a, b) -> Double.compare(b.score, a.score));
         WarehouseScore best = scored.get(0);
