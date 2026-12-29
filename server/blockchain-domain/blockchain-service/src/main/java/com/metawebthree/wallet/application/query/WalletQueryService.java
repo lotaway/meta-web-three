@@ -6,6 +6,7 @@ import com.metawebthree.wallet.domain.repository.WalletRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -79,11 +80,10 @@ public class WalletQueryService {
         }
 
         // Sort by createdAt desc
-        allWallets.sort((a, b) -> {
-            if (b.getCreatedAt() == null) return -1;
-            if (a.getCreatedAt() == null) return 1;
-            return b.getCreatedAt().compareTo(a.getCreatedAt());
-        });
+        allWallets.sort(Comparator.comparing(
+            Wallet::getCreatedAt,
+            Comparator.nullsLast(Comparator.reverseOrder())
+        ));
 
         int total = allWallets.size();
         long startOffset = (long) (pageNum - 1) * pageSize;
