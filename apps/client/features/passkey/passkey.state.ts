@@ -16,15 +16,18 @@ export function createErrorPasskeyState(errorMessage: string): PasskeyState {
   return { status: 'error', errorMessage, token: null }
 }
 
+export function createDisabledPasskeyState(): PasskeyState {
+  return { status: 'disabled', errorMessage: null, token: null }
+}
+
 export function createDisabledPasskeyResult(
   disabledAction: () => Promise<void>,
+  resetDisabledState: PasskeyHookResult['reset'],
 ): PasskeyHookResult {
   return {
-    status: 'disabled',
-    errorMessage: null,
-    token: null,
+    ...createDisabledPasskeyState(),
     registerPasskey: disabledAction,
     loginWithPasskey: disabledAction,
-    reset: () => {},
+    reset: resetDisabledState,
   }
 }
