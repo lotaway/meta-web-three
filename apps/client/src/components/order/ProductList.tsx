@@ -34,7 +34,7 @@ function ProductRowContent({ item, colors, onOpen }: { item: OrderItemViewModel;
 
 function ReviewItemButton({ colors, label, onPress }: { colors: AppColors; label: string; onPress: () => void }) {
   return (
-    <TouchableOpacity style={styles.reviewItemBtn} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <TouchableOpacity style={[styles.reviewItemBtn, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
       <IconSymbol name="pencil" size={16} color={colors.primary} />
       <Text style={[styles.reviewItemText, { color: colors.primary }]}>{label}</Text>
     </TouchableOpacity>
@@ -94,8 +94,6 @@ const styles = {
     paddingVertical: 6,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#eee',
-    backgroundColor: '#fff',
     alignSelf: 'center' as const,
     gap: 4,
   },
