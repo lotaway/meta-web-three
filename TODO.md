@@ -696,6 +696,7 @@
 - 已修复（client/product reviews）：评论区空态和列表背景改用主题 surface/border 色，匿名头像首字母接入中英文 i18n，避免暗色主题白底和固定英文首字母。 商品简介和相关商品区同步使用主题 card 色，修复暗色模式下的固定白底。
 - 已修复（client/auth errors）：认证会话与 API 通用请求/未知错误 fallback 改用 i18n，补齐中英文文案，清除 authSession/errors.ts 中硬编码中文错误消息。
 - 已修复（client/orders）：订单列表与详情对未知状态不再返回空字符串，改为显示本地化的未知状态文案。
+- 已修复（client/orders response）：订单列表 API 返回非数组数据时不再静默转换为空列表，改为抛出结构错误并走现有本地化加载失败反馈，避免把接口异常展示成“暂无订单”。
 - 已修复（client/performance）：性能标记时间为 0 时不再误判为不存在；删除懒加载 hook 中未使用的 callback ref。
 - 已补齐（client/passkey demo i18n）：Passkey 演示页标题、流程步骤、禁用说明、支付示例和登录成功提示全部接入中英文翻译。
 - 已修复（client/refund history i18n）：退款历史各状态标签改用中英文翻译，不再固定显示中文。
