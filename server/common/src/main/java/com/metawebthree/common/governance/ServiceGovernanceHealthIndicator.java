@@ -23,91 +23,67 @@ public class ServiceGovernanceHealthIndicator implements HealthIndicator {
 
     @Override
     public Health health() {
-        Map<String, Object> details = new HashMap<>();
-        
-        Map<String, String> circuitBreakerStatus = checkCircuitBreakers();
-        details.put("circuitBreakers", circuitBreakerStatus);
-        
-        Map<String, String> rateLimiterStatus = checkRateLimiters();
-        details.put("rateLimiters", rateLimiterStatus);
-        
-        boolean hasOpenCircuitBreaker = circuitBreakerStatus.values().stream()
-                .anyMatch(status -> "OPEN".equals(status));
-        
-        if (hasOpenCircuitBreaker) {
+        Map<String, String> circuitBreakers = checkCircuitBreakers();
+        Map<String, String> rateLimiters = checkRateLimiters();
+        return buildHealth(circuitBreakers, rateLimiters);
+    }
+
+    private Health buildHealth(Map<String, String> circuitBreakers, Map<String, String> rateLimiters) {
+        Map<String, Object> details = Map.of(
+                "circuitBreakers", circuitBreakers,
+                "rateLimiters", rateLimiters);
+        boolean degraded = circuitBreakers.values().stream().anyMatch("OPEN"::equals);
+        if (degraded) {
             return Health.status(new Status("DEGRADED", "One or more circuit breakers are open"))
-                    .withDetails(details)
-                    .build();
+                    .withDetails(details).build();
         }
-        
-        return Health.up()
-                .withDetails(details)
-                .build();
+        return Health.up().withDetails(details).build();
     }
 
     private Map<String, String> checkCircuitBreakers() {
         Map<String, String> status = new HashMap<>();
-        
-        circuitBreakerRegistry.getAllCircuitBreakers().forEach(cb -> {
-            String name = cb.getName();
-            CircuitBreaker.State state = cb.getState();
-            status.put(name, state.name());
-            
-            CircuitBreaker.Metrics metrics = cb.getMetrics();
-            log.debug("CircuitBreaker '{}' metrics: failureRate={}, slowCallRate={}, bufferedCalls={}, failedCalls={}",
-                    name,
-                    metrics.getFailureRate(),
-                    metrics.getSlowCallRate(),
-                    metrics.getNumberOfBufferedCalls(),
-                    metrics.getNumberOfFailedCalls());
-        });
-        
+        circuitBreakerRegistry.getAllCircuitBreakers()
+                .forEach(circuitBreaker -> status.put(circuitBreaker.getName(), circuitBreaker.getState().name()));
         return status;
     }
 
     private Map<String, String> checkRateLimiters() {
         Map<String, String> status = new HashMap<>();
-        
-        rateLimiterRegistry.getAllRateLimiters().forEach(rl -> {
-            String name = rl.getName();
-            RateLimiter.Metrics metrics = rl.getMetrics();
-            
-            int availablePermissions = metrics.getAvailablePermissions();
-            int numberOfWaitingThreads = metrics.getNumberOfWaitingThreads();
-            
-            if (numberOfWaitingThreads > 10) {
-                status.put(name, "PRESSURED");
-                log.warn("RateLimiter '{}' is under pressure: availablePermissions={}, waitingThreads={}",
-                        name, availablePermissions, numberOfWaitingThreads);
-            } else {
-                status.put(name, "NORMAL");
-            }
-        });
-        
+        rateLimiterRegistry.getAllRateLimiters().forEach(rateLimiter -> recordRateLimiterStatus(status, rateLimiter));
         return status;
     }
 
+    private void recordRateLimiterStatus(Map<String, String> status, RateLimiter rateLimiter) {
+        int waitingThreads = rateLimiter.getMetrics().getNumberOfWaitingThreads();
+        String state = waitingThreads > 10 ? "PRESSURED" : "NORMAL";
+        status.put(rateLimiter.getName(), state);
+        if ("PRESSURED".equals(state)) log.warn("RateLimiter '{}' is under pressure: waitingThreads={}",
+                rateLimiter.getName(), waitingThreads);
+    }
+
     public Map<String, Object> getCircuitBreakerMetrics(String name) {
-        Optional<CircuitBreaker> cbOpt = circuitBreakerRegistry.getAllCircuitBreakers().stream()
-                .filter(cb -> cb.getName().equals(name))
+        Optional<CircuitBreaker> circuitBreaker = findCircuitBreaker(name);
+        return circuitBreaker.map(this::mapCircuitBreakerMetrics)
+                .orElseGet(() -> Map.of("error", "CircuitBreaker not found: " + name));
+    }
+
+    private Optional<CircuitBreaker> findCircuitBreaker(String name) {
+        return circuitBreakerRegistry.getAllCircuitBreakers().stream()
+                .filter(circuitBreaker -> circuitBreaker.getName().equals(name))
                 .findFirst();
-        
-        if (cbOpt.isEmpty()) {
-            return Map.of("error", "CircuitBreaker not found: " + name);
-        }
-        
-        CircuitBreaker cb = cbOpt.get();
-        CircuitBreaker.Metrics metrics = cb.getMetrics();
+    }
+
+    private Map<String, Object> mapCircuitBreakerMetrics(CircuitBreaker circuitBreaker) {
+        CircuitBreaker.Metrics metrics = circuitBreaker.getMetrics();
         return Map.of(
-                "name", name,
-                "state", cb.getState().name(),
+                "name", circuitBreaker.getName(),
+                "state", circuitBreaker.getState().name(),
                 "failureRate", metrics.getFailureRate(),
                 "slowCallRate", metrics.getSlowCallRate(),
                 "bufferedCalls", metrics.getNumberOfBufferedCalls(),
                 "failedCalls", metrics.getNumberOfFailedCalls(),
                 "slowCalls", metrics.getNumberOfSlowCalls(),
-                "successfulCalls", metrics.getNumberOfSuccessfulCalls()
-        );
+                "successfulCalls", metrics.getNumberOfSuccessfulCalls());
     }
 
     public Map<String, Object> getRateLimiterMetrics(String name) {
