@@ -602,5 +602,10 @@
     "remove_failed": "删除购物车商品失败，请重试",
     "update_failed": "更新购物车商品失败，请重试",
     "product_default_name": "商品"
+  },
+  "errors": {
+    "title": "出现错误",
+    "message": "发生了意外错误，请重试。",
+    "retry": "重试"
   }
 }
