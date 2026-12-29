@@ -73,7 +73,7 @@ const loading = ref(false)
 const isEdit = computed(() => route.query.id !== undefined)
 const equipmentId = computed(() => {
   const value = route.query.id
-  if (typeof value !== 'string' || !/^\\d+$/.test(value)) return null
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null
   const id = Number(value)
   return Number.isSafeInteger(id) && id > 0 ? id : null
 })
