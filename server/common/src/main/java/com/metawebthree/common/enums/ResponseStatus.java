@@ -50,16 +50,13 @@ public enum ResponseStatus {
 
     SYSTEM_ERROR("9999", "System error"),
 
-    // Finance AR/AP
     AR_NOT_FOUND("9001", "Accounts receivable not found"),
     AP_NOT_FOUND("9002", "Accounts payable not found"),
 
-    // Tenant
     TENANT_NOT_FOUND("1101", "Tenant not found"),
     TENANT_DISABLED("1102", "Tenant has been disabled"),
     TENANT_ACCESS_DENIED("1103", "Tenant access denied"),
 
-    // Registration security
     CAPTCHA_INVALID("1201", "CAPTCHA verification failed"),
     CAPTCHA_EXPIRED("1202", "CAPTCHA has expired"),
     EMAIL_VERIFICATION_CODE_INVALID("1203", "Email verification code is invalid"),
