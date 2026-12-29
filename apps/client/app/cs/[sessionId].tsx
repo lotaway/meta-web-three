@@ -117,7 +117,7 @@ function useChatHandlers(sessionId: RouteSessionId, state: ChatState, sendMessag
     const text = state.inputText.trim()
     state.setInputText('')
     await submitChatMessage(sessionId, text, sendMessage, state.setMessages, () => currentSessionId.current === sessionId)
-  }, [state.inputText, sessionId, sendMessage, send])
+  }, [state.inputText, sessionId, sendMessage])
   const handleClose = useCallback(async () => {
     if (!sessionId) return
     await closeConversation(sessionId)
