@@ -188,40 +188,47 @@ function resetRecommendationRuleForm(state: RecommendationState) {
   })
 }
 
-function createRecommendationDialogActions(state: RecommendationState, loaders: RecommendationLoaders, t: Translate) {
-  const handleAdd = () => {
-    state.dialogTitle.value = t('common.add')
-    state.editingId.value = undefined
-    resetRecommendationRuleForm(state)
-    state.dialogVisible.value = true
-  }
-  const handleEdit = (row: RecommendationRule) => {
-    state.dialogTitle.value = t('common.edit')
-    state.editingId.value = row.id
-    Object.assign(state.ruleForm, {
-      ruleName: row.ruleName, scene: row.scene, type: row.type, priority: row.priority,
-      maxItems: row.maxItems, conditions: row.conditions || '', exclusions: row.exclusions || '',
-      boostFactor: row.boostFactor ? Number(row.boostFactor) : 1.0
-    })
-    state.dialogVisible.value = true
-  }
-  const handleSubmit = async () => {
-    try {
-      if (state.editingId.value) {
-        await updateRecommendationRuleAPI(state.editingId.value, state.ruleForm)
-        ElMessage.success(t('common.updateSuccess'))
-      } else {
-        await createRecommendationRuleAPI(state.ruleForm)
-        ElMessage.success(t('common.createSuccess'))
-      }
-      state.dialogVisible.value = false
-      await Promise.all([loaders.getRuleList(), loaders.getStatistics()])
-    } catch (error: unknown) {
-      console.error('Recommendation rule operation failed:', error)
-      ElMessage.error(t('message.operationFailed'))
+function openRecommendationAddDialog(state: RecommendationState, t: Translate) {
+  state.dialogTitle.value = t('common.add')
+  state.editingId.value = undefined
+  resetRecommendationRuleForm(state)
+  state.dialogVisible.value = true
+}
+
+function openRecommendationEditDialog(state: RecommendationState, row: RecommendationRule, t: Translate) {
+  state.dialogTitle.value = t('common.edit')
+  state.editingId.value = row.id
+  Object.assign(state.ruleForm, {
+    ruleName: row.ruleName, scene: row.scene, type: row.type, priority: row.priority,
+    maxItems: row.maxItems, conditions: row.conditions || '', exclusions: row.exclusions || '',
+    boostFactor: row.boostFactor ? Number(row.boostFactor) : 1.0
+  })
+  state.dialogVisible.value = true
+}
+
+async function submitRecommendationRule(state: RecommendationState, loaders: RecommendationLoaders, t: Translate) {
+  try {
+    if (state.editingId.value) {
+      await updateRecommendationRuleAPI(state.editingId.value, state.ruleForm)
+      ElMessage.success(t('common.updateSuccess'))
+    } else {
+      await createRecommendationRuleAPI(state.ruleForm)
+      ElMessage.success(t('common.createSuccess'))
     }
+    state.dialogVisible.value = false
+    await Promise.all([loaders.getRuleList(), loaders.getStatistics()])
+  } catch (error: unknown) {
+    console.error('Recommendation rule operation failed:', error)
+    ElMessage.error(t('message.operationFailed'))
   }
-  return { handleAdd, handleEdit, handleSubmit }
+}
+
+function createRecommendationDialogActions(state: RecommendationState, loaders: RecommendationLoaders, t: Translate) {
+  return {
+    handleAdd: () => openRecommendationAddDialog(state, t),
+    handleEdit: (row: RecommendationRule) => openRecommendationEditDialog(state, row, t),
+    handleSubmit: () => submitRecommendationRule(state, loaders, t)
+  }
 }
 
 async function runRecommendationRuleAction(row: RecommendationRule, action: (id: number) => Promise<unknown>, successKey: string, getRuleList: () => Promise<void>, getStatistics: () => Promise<void>, t: Translate, confirm = false) {
