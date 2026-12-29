@@ -35,9 +35,6 @@ export function getWalletByIdAPI(id: number) {
   return http<Wallet>({ url: `/api/admin/wallet/${id}`, method: 'get' })
 }
 
-export function getWalletByUserIdAPI(userId: string) {
-  return http<Wallet[]>({ url: '/api/v1/wallets', method: 'get', params: { userId } })
-}
 
 export function getWalletsAPI(params?: WalletQueryParam) {
   return http<WalletListResponse>({ url: '/api/admin/wallet/list', method: 'get', params })
