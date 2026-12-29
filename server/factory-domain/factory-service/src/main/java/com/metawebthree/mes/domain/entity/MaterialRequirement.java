@@ -17,6 +17,8 @@ public class MaterialRequirement {
     private String productName;
     private Integer quantity;
     private String bomVersion;
+    private Long bomId;
+    private LocalDateTime bomEffectiveAt;
     private String status;
     private String warehouseId;
     private String workshopId;
@@ -305,6 +307,10 @@ public class MaterialRequirement {
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
     public String getBomVersion() { return bomVersion; }
     public void setBomVersion(String bomVersion) { this.bomVersion = bomVersion; }
+    public Long getBomId() { return bomId; }
+    public void setBomId(Long bomId) { this.bomId = bomId; }
+    public LocalDateTime getBomEffectiveAt() { return bomEffectiveAt; }
+    public void setBomEffectiveAt(LocalDateTime bomEffectiveAt) { this.bomEffectiveAt = bomEffectiveAt; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public String getWarehouseId() { return warehouseId; }
