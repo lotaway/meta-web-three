@@ -222,7 +222,7 @@ function MainMenuCells({ isAuthenticated, router, unreadNotifications, onLanguag
   const go = (path: string) => createAuthNavigation(isAuthenticated, router, path)
   return (
     <>
-      <ProfileMenuCell icon="bell.fill" title={t('profile.menu.notification')} color="#FF6B35" onPress={go('/notifications')} badge={unreadNotifications > 0 ? unreadNotifications : undefined} />
+      <ProfileMenuCell icon="bell.fill" title={t('profile.menu.notification')} color="#FF6B35" onPress={go('/notifications')} badge={unreadNotifications > 0 ? unreadNotifications : undefined} badgeAccessibilityLabel={unreadNotifications > 0 ? t('notifications.unread_count_accessibility', { count: unreadNotifications }) : undefined} />
       <ProfileMenuCell icon="wallet.pass.fill" title={t('profile.menu.wallet')} color="#FFB300" onPress={go('/wallet')} />
       <ProfileMenuCell icon="ticket.fill" title={t('profile.menu.coupon')} color="#FF3B30" onPress={go('/coupons')} />
       <ProfileMenuCell icon="mappin.and.ellipse" title={t('profile.menu.address')} color="#5fcda2" onPress={go('/address/list')} />
