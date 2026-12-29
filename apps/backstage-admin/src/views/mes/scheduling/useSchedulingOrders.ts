@@ -20,7 +20,16 @@ type Translate = ReturnType<typeof useI18n>['t']
 type Disposed = Ref<boolean>
 type Router = ReturnType<typeof useRouter>
 
-function createScheduleListState() {
+const scheduleStatusOptions = [
+  { value: 'PENDING', label: 'mes.scheduling.statusPENDING' },
+  { value: 'SCHEDULED', label: 'mes.scheduling.statusSCHEDULED' },
+  { value: 'IN_PROGRESS', label: 'mes.scheduling.statusIN_PROGRESS' },
+  { value: 'COMPLETED', label: 'mes.scheduling.statusCOMPLETED' },
+  { value: 'DELAYED', label: 'mes.scheduling.statusDELAYED' },
+  { value: 'CANCELLED', label: 'mes.scheduling.statusCANCELLED' }
+]
+
+function createScheduleQueryState() {
   const listQuery = ref({
     scheduleNo: '',
     status: '' as ScheduleOrder['status'] | '',
@@ -28,6 +37,10 @@ function createScheduleListState() {
     page: 1,
     pageSize: 10
   })
+  return { listQuery, listLoading: ref(false) }
+}
+
+function createScheduleListDataState(listQuery: ReturnType<typeof createScheduleQueryState>['listQuery']) {
   const orderList = ref<ScheduleOrder[]>([])
   const filteredOrders = computed(() => orderList.value.filter(order => {
     const scheduleNo = listQuery.value.scheduleNo.trim().toLowerCase()
@@ -38,15 +51,12 @@ function createScheduleListState() {
     const start = (listQuery.value.page - 1) * listQuery.value.pageSize
     return filteredOrders.value.slice(start, start + listQuery.value.pageSize)
   })
-  const statusOptions = [
-    { value: 'PENDING', label: 'mes.scheduling.statusPENDING' },
-    { value: 'SCHEDULED', label: 'mes.scheduling.statusSCHEDULED' },
-    { value: 'IN_PROGRESS', label: 'mes.scheduling.statusIN_PROGRESS' },
-    { value: 'COMPLETED', label: 'mes.scheduling.statusCOMPLETED' },
-    { value: 'DELAYED', label: 'mes.scheduling.statusDELAYED' },
-    { value: 'CANCELLED', label: 'mes.scheduling.statusCANCELLED' }
-  ]
-  return { listQuery, orderList, filteredOrders, total, pagedOrderList, statusOptions, listLoading: ref(false) }
+  return { orderList, filteredOrders, total, pagedOrderList }
+}
+
+function createScheduleListState() {
+  const query = createScheduleQueryState()
+  return { ...query, ...createScheduleListDataState(query.listQuery), statusOptions: scheduleStatusOptions }
 }
 
 function createScheduleExecutionState() {
@@ -173,15 +183,17 @@ function applyScheduleResult(state: ScheduleOrderState, result: ScheduleResult, 
   state.resultType.value = option?.type ?? 'error'
 }
 
-async function executeSchedule(
-  state: ScheduleOrderState,
-  loaders: ScheduleOrderLoaders,
-  loadResources: () => Promise<void>,
-  runSchedule: typeof runForwardScheduleAPI,
-  loading: Ref<boolean>,
-  disposed: Disposed,
+interface ExecuteScheduleContext {
+  state: ScheduleOrderState
+  loaders: ScheduleOrderLoaders
+  loadResources: () => Promise<void>
+  runSchedule: typeof runForwardScheduleAPI
+  loading: Ref<boolean>
+  disposed: Disposed
   t: Translate
-) {
+}
+
+async function executeSchedule({ state, loaders, loadResources, runSchedule, loading, disposed, t }: ExecuteScheduleContext) {
   const workshopId = state.listQuery.value.workshopId
   if (!workshopId) return ElMessage.warning(t('mes.scheduling.workshopRequired'))
   loading.value = true
@@ -191,25 +203,19 @@ async function executeSchedule(
     applyScheduleResult(state, response.data, t)
     await Promise.all([loaders.getList(), loadResources()])
   } catch (error: unknown) {
-    if (disposed.value) return
-    console.error('Failed to run schedule:', error)
-    ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
+    if (!disposed.value) {
+      console.error('Failed to run schedule:', error)
+      ElMessage.error(t('mes.scheduling.scheduleRunFailed'))
+    }
   } finally {
     if (!disposed.value) loading.value = false
   }
 }
 
-function createScheduleExecutionActions(
-  state: ScheduleOrderState,
-  loaders: ScheduleOrderLoaders,
-  loadResources: () => Promise<void>,
-  disposed: Disposed,
-  t: Translate
-) {
-  return {
-    runForwardSchedule: () => executeSchedule(state, loaders, loadResources, runForwardScheduleAPI, state.schedulingForward, disposed, t),
-    runBackwardSchedule: () => executeSchedule(state, loaders, loadResources, runBackwardScheduleAPI, state.schedulingBackward, disposed, t)
-  }
+function createScheduleExecutionActions(state: ScheduleOrderState, loaders: ScheduleOrderLoaders, loadResources: () => Promise<void>, disposed: Disposed, t: Translate) {
+  const runForwardSchedule = () => executeSchedule({ state, loaders, loadResources, runSchedule: runForwardScheduleAPI, loading: state.schedulingForward, disposed, t })
+  const runBackwardSchedule = () => executeSchedule({ state, loaders, loadResources, runSchedule: runBackwardScheduleAPI, loading: state.schedulingBackward, disposed, t })
+  return { runForwardSchedule, runBackwardSchedule }
 }
 
 interface ScheduleStatusAction {
