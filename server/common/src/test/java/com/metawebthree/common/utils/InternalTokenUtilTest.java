@@ -9,26 +9,26 @@ class InternalTokenUtilTest {
 
     @Test
     void generatedTokenIsAccepted() {
-        InternalTokenUtil util = new InternalTokenUtil("shared-secret", 5);
+        InternalTokenUtil util = new InternalTokenUtil("test-internal-token-secret-2026-strong-key", 5);
         assertTrue(util.validate(util.generate()));
     }
 
     @Test
     void tokenSignedWithAnotherSecretIsRejected() {
-        String token = new InternalTokenUtil("shared-secret", 5).generate();
-        assertFalse(new InternalTokenUtil("other-secret", 5).validate(token));
+        String token = new InternalTokenUtil("test-internal-token-secret-2026-strong-key", 5).generate();
+        assertFalse(new InternalTokenUtil("other-internal-token-secret-2026-strong-key", 5).validate(token));
     }
 
     @Test
     void tamperedSignatureIsRejected() {
-        InternalTokenUtil util = new InternalTokenUtil("shared-secret", 5);
+        InternalTokenUtil util = new InternalTokenUtil("test-internal-token-secret-2026-strong-key", 5);
         String token = util.generate();
         assertFalse(util.validate(token.substring(0, token.length() - 2) + "xx"));
     }
 
     @Test
     void malformedTokensAreRejected() {
-        InternalTokenUtil util = new InternalTokenUtil("shared-secret", 5);
+        InternalTokenUtil util = new InternalTokenUtil("test-internal-token-secret-2026-strong-key", 5);
         assertFalse(util.validate(null));
         assertFalse(util.validate(""));
         assertFalse(util.validate("abc"));
@@ -40,7 +40,7 @@ class InternalTokenUtilTest {
     @Test
     void tokenOutsideTheValidityWindowIsRejected() {
         // A negative window makes even a freshly generated token stale.
-        InternalTokenUtil util = new InternalTokenUtil("shared-secret", -1);
+        InternalTokenUtil util = new InternalTokenUtil("test-internal-token-secret-2026-strong-key", -1);
         assertFalse(util.validate(util.generate()));
     }
 }
