@@ -1,205 +1,22 @@
-import React, { useState, useCallback, useRef } from 'react'
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
-  Image,
-  Alert,
+  Image
 } from 'react-native'
-import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useTranslation } from 'react-i18next'
-import { useFocusEffect } from '@react-navigation/native'
-import { Colors } from '@/constants/Colors'
 import { styles } from './orders.styles'
-import { useColorScheme } from '@/hooks/useColorScheme'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
-import { fetchOrderPage, getStatusColor, getStatusText, PAGE_SIZE, STATUS_MAP, STATUS_TABS, type OrderStatus } from './orders.helpers'
-import { useAuth } from '@/contexts/AuthContext'
-import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
+import { getStatusColor, getStatusText, STATUS_TABS, type OrderStatus } from './orders.helpers'
+import { useOrdersController, type OrdersController } from './orders.controller'
 
-function beginOrdersLoad(
-  isRefresh: boolean,
-  hasMoreRef: React.MutableRefObject<boolean>,
-  setLoading: SetBoolean,
-  setLoadingMore: SetBoolean,
-  pageNumRef: PageNumRef,
-  loadingRef: React.MutableRefObject<boolean>,
-  loadingMoreRef: React.MutableRefObject<boolean>
-): boolean {
-  if (isRefresh) {
-    loadingRef.current = true
-    loadingMoreRef.current = false
-    setLoading(true)
-    setLoadingMore(false)
-    pageNumRef.current = 1
-    return true
-  }
-  if (!hasMoreRef.current) return false
-  loadingMoreRef.current = true
-  setLoadingMore(true)
-  return true
-}
-
-function applyLoadedOrders(
-  newOrders: OrderDetailViewModel[],
-  isRefresh: boolean,
-  setOrders: SetOrders,
-  setHasMore: SetBoolean,
-  pageNumRef: PageNumRef,
-  hasMoreRef: React.MutableRefObject<boolean>
-) {
-  if (isRefresh) {
-    setOrders(newOrders)
-  } else {
-    setOrders(prev => [...prev, ...newOrders])
-  }
-  hasMoreRef.current = newOrders.length >= PAGE_SIZE
-  setHasMore(hasMoreRef.current)
-  pageNumRef.current += 1
-}
-
-interface OrdersLoadContext {
-  userId: UserId | undefined
-  status: number | undefined
-  isRefresh: boolean
-  hasMoreRef: React.MutableRefObject<boolean>
-  loadingRef: React.MutableRefObject<boolean>
-  loadingMoreRef: React.MutableRefObject<boolean>
-  pageNumRef: PageNumRef
-  isCurrent: () => boolean
-  setOrders: SetOrders
-  setHasMore: SetBoolean
-  setLoading: SetBoolean
-  setLoadingMore: SetBoolean
-  t: Translate
-}
-
-async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
-  if (!ctx.userId) {
-    if (ctx.isCurrent()) ctx.setOrders([])
-    ctx.loadingRef.current = false
-    ctx.loadingMoreRef.current = false
-    ctx.setLoading(false)
-    ctx.setLoadingMore(false)
-    return
-  }
-  if (!ctx.isRefresh && (ctx.loadingRef.current || ctx.loadingMoreRef.current)) return
-  if (!beginOrdersLoad(ctx.isRefresh, ctx.hasMoreRef, ctx.setLoading, ctx.setLoadingMore, ctx.pageNumRef, ctx.loadingRef, ctx.loadingMoreRef)) return
-  try {
-    const newOrders = await fetchOrderPage(ctx.userId, ctx.status, ctx.pageNumRef.current)
-    if (ctx.isCurrent() && newOrders) applyLoadedOrders(newOrders, ctx.isRefresh, ctx.setOrders, ctx.setHasMore, ctx.pageNumRef, ctx.hasMoreRef)
-  } catch (error: unknown) {
-    if (!ctx.isCurrent()) return
-    console.error('Failed to load orders:', error)
-    Alert.alert(ctx.t('common.error'), ctx.t('orders.load_failed'))
-  } finally {
-    if (ctx.isCurrent()) {
-      ctx.loadingRef.current = false
-      ctx.loadingMoreRef.current = false
-      ctx.setLoading(false)
-      ctx.setLoadingMore(false)
-    }
-  }
-}
-
-function useListState(initialStatus: OrderStatus) {
-  const [activeTab, setActiveTab] = useState<OrderStatus>(initialStatus)
-  const [orders, setOrders] = useState<OrderDetailViewModel[]>([])
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [hasMore, setHasMore] = useState(true)
-  const pageNumRef = useRef(1)
-  const requestIdRef = useRef(0)
-  const loadingRef = useRef(false)
-  const loadingMoreRef = useRef(false)
-  const hasMoreRef = useRef(true)
-  const activeUserIdRef = useRef<number | null | undefined>(undefined)
-  return { activeTab, setActiveTab, orders, setOrders, loading, setLoading, loadingMore, setLoadingMore, hasMore, setHasMore, pageNumRef, requestIdRef, loadingRef, loadingMoreRef, hasMoreRef, activeUserIdRef }
-}
-
-type ListState = ReturnType<typeof useListState>
-
-function buildLoadContext(userId: number | null, status: number | undefined, isRefresh: boolean, state: ListState, t: Translate, isCurrent: () => boolean): OrdersLoadContext {
-  return {
-    userId: userId ?? undefined, status, isRefresh,
-    hasMoreRef: state.hasMoreRef, loadingRef: state.loadingRef, loadingMoreRef: state.loadingMoreRef,
-    pageNumRef: state.pageNumRef, isCurrent, setOrders: state.setOrders, setHasMore: state.setHasMore,
-    setLoading: state.setLoading, setLoadingMore: state.setLoadingMore, t,
-  }
-}
-
-function createListActions(router: AppRouter, setActiveTab: (tab: OrderStatus) => void, loadOrders: (isRefresh?: boolean) => void, t: Translate) {
-  return {
-    onSelectTab: setActiveTab,
-    onOrderPress: (orderId: number) => router.push({ pathname: '/orders/[id]', params: { id: orderId } }),
-    onLoadMore: () => loadOrders(false),
-    onGoShopping: () => router.replace('/(tabs)'),
-    onCancel: (orderId: number) => showCancelConfirm(orderId, () => { void loadOrders(true) }, t),
-    onPay: (orderId: number) => router.push({ pathname: '/checkout', params: { orderId } }),
-    onConfirmReceive: (orderId: number) => showReceiveConfirm(orderId, () => { void loadOrders(true) }, t),
-    onRefund: (orderId: number) => router.push({ pathname: '/orders/[id]/refund', params: { id: orderId } }),
-  }
-}
-
-type ListActions = ReturnType<typeof createListActions>
-
-function useOrdersController() {
-  const { t } = useTranslation()
-  const router = useRouter()
-  const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
-  const { userId } = useAuth()
-  const params = useLocalSearchParams()
-  const state = useListState((params.status as OrderStatus) || 'all')
-  const stateRef = useRef(state)
-  stateRef.current = state
-  const loadOrders = useCallback((isRefresh = false) => {
-    const currentState = stateRef.current
-    if (currentState.activeUserIdRef.current !== userId) {
-      currentState.activeUserIdRef.current = userId
-      currentState.setOrders([])
-      currentState.hasMoreRef.current = true
-      currentState.setHasMore(true)
-      currentState.pageNumRef.current = 1
-    }
-    if (!isRefresh && (currentState.loadingRef.current || currentState.loadingMoreRef.current || !currentState.hasMoreRef.current)) return
-    const requestId = ++currentState.requestIdRef.current
-    void runOrdersLoad(buildLoadContext(
-      userId,
-      STATUS_MAP[currentState.activeTab],
-      isRefresh,
-      currentState,
-      t,
-      () => requestId === currentState.requestIdRef.current
-    ))
-  }, [userId, t])
-  useFocusEffect(useCallback(() => {
-    void loadOrders(true)
-    return () => {
-      state.requestIdRef.current += 1
-      state.loadingRef.current = false
-      state.loadingMoreRef.current = false
-      state.setLoading(false)
-      state.setLoadingMore(false)
-    }
-  }, [loadOrders, state.activeTab, state.requestIdRef, state.loadingRef, state.loadingMoreRef, state.setLoading, state.setLoadingMore]))
-  return { t, colors, router, ...state, ...createListActions(router, state.setActiveTab, loadOrders, t) }
-}
-
-interface OrdersViewProps extends ListActions {
-  colors: AppColors
-  t: Translate
-  router: AppRouter
-  activeTab: OrderStatus
-  orders: OrderDetailViewModel[]
-  loading: boolean
-  loadingMore: boolean
-  hasMore: boolean
-}
+type OrdersViewProps = OrdersController
+type AppColors = OrdersController['colors']
+type Translate = OrdersController['t']
+type AppRouter = OrdersController['router']
 
 function OrdersHeader({ colors, t, router }: Pick<OrdersViewProps, 'colors' | 't' | 'router'>) {
   return (
