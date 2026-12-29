@@ -66,7 +66,7 @@ const handleUpdateBrand = (index: number, row: PmsBrand) => {
 
 const handleDeleteBrand = async (row: PmsBrand) => {
   if (!row.id || !Number.isSafeInteger(row.id) || row.id <= 0) {
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
     return
   }
   try {
