@@ -96,33 +96,32 @@ async function toggleFavoriteRequest(
   }
 }
 
-function useProductFavorite(productDetails: ProductDetails, t: Translate, userId: number | null, authLoading: boolean) {
-  const [isFavorite, setIsFavorite] = useState(false)
-
+function useProductFavoriteSync(
+  productId: number | undefined,
+  t: Translate,
+  userId: number | null,
+  authLoading: boolean,
+  setIsFavorite: React.Dispatch<React.SetStateAction<boolean>>
+) {
   useEffect(() => {
     let active = true
-    if (authLoading) return () => {
-      active = false
-    }
+    if (authLoading) return () => { active = false }
     if (!userId) {
       setIsFavorite(false)
-      return () => {
-        active = false
-      }
+      return () => { active = false }
     }
-    fetchFavoriteState(productDetails?.id, t, () => active).then(result => {
+    fetchFavoriteState(productId, t, () => active).then(result => {
       if (active && !result.failed) setIsFavorite(result.isFav)
     })
-    return () => {
-      active = false
-    }
-  }, [authLoading, productDetails?.id, t, userId])
+    return () => { active = false }
+  }, [authLoading, productId, t, userId, setIsFavorite])
+}
 
+function useProductFavorite(productDetails: ProductDetails, t: Translate, userId: number | null, authLoading: boolean) {
+  const [isFavorite, setIsFavorite] = useState(false)
+  useProductFavoriteSync(productDetails.id, t, userId, authLoading, setIsFavorite)
   const handleToggleFavorite = () => {
-    if (!userId) {
-      router.push('/auth/login')
-      return
-    }
+    if (!userId) return router.push('/auth/login')
     return toggleFavoriteRequest(isFavorite, productDetails, t, setIsFavorite)
   }
   return { isFavorite, handleToggleFavorite }
@@ -197,31 +196,33 @@ function FlashBuyButton({ flashInfo, t, onPress }: { flashInfo: FlashInfo; t: Tr
   );
 }
 
-function NormalActionButtons({ themeColors, t, onOpenSKU }: {
-  themeColors: AppColors;
-  t: Translate;
-  onOpenSKU: (type: 'cart' | 'buy') => void;
-}) {
+interface ProductActionButtonProps {
+  label: string
+  style: React.ComponentProps<typeof TouchableOpacity>['style']
+  onPress: () => void
+}
+
+function ProductActionButton({ label, style, onPress }: ProductActionButtonProps) {
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} style={style} onPress={onPress}>
+      <Text style={styles.actionBtnText}>{label}</Text>
+    </TouchableOpacity>
+  )
+}
+
+interface NormalActionButtonsProps {
+  themeColors: AppColors
+  t: Translate
+  onOpenSKU: (type: 'cart' | 'buy') => void
+}
+
+function NormalActionButtons({ themeColors, t, onOpenSKU }: NormalActionButtonsProps) {
   return (
     <>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={t('home.product.add_to_cart')}
-        style={[styles.actionBtn, styles.cartBtn]}
-        onPress={() => onOpenSKU('cart')}
-      >
-        <Text style={styles.actionBtnText}>{t('home.product.add_to_cart')}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={t('home.product.buy_now')}
-        style={[styles.actionBtn, styles.buyBtn, { backgroundColor: themeColors.primary }]}
-        onPress={() => onOpenSKU('buy')}
-      >
-        <Text style={styles.actionBtnText}>{t('home.product.buy_now')}</Text>
-      </TouchableOpacity>
+      <ProductActionButton label={t('home.product.add_to_cart')} style={[styles.actionBtn, styles.cartBtn]} onPress={() => onOpenSKU('cart')} />
+      <ProductActionButton label={t('home.product.buy_now')} style={[styles.actionBtn, styles.buyBtn, { backgroundColor: themeColors.primary }]} onPress={() => onOpenSKU('buy')} />
     </>
-  );
+  )
 }
 
 function BottomRightBar({ themeColors, t, flashInfo, onOpenSKU }: {
