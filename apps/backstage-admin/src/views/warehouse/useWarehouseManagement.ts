@@ -130,7 +130,7 @@ const handleWarehouseDelete = async (row: WarehouseDTO) => {
   } catch (error: unknown) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('Failed to delete warehouse:', error)
-      ElMessage.error(t('common.operationFailed'))
+      ElMessage.error(t('message.operationFailed'))
     }
   }
 }
@@ -148,7 +148,7 @@ const handleWarehouseSubmit = async () => {
     getWarehouseList()
   } catch (error: unknown) {
     console.error('Failed to save warehouse:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   }
 }
 
