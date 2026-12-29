@@ -482,7 +482,7 @@ psql -v ON_ERROR_STOP=1 -f server/factory-domain/factory-service/src/main/resour
 | 子单合并 | `POST /api/mes/work-orders/{id}/merge` |
 | 物料需求查询与状态 | `GET /api/mes/material-requirements/{id}`、`GET /api/mes/material-requirements/work-order/{workOrderNo}`、`POST /api/mes/material-requirements/{id}/confirm`、`POST /api/mes/material-requirements/{id}/cancel`、`POST /api/mes/material-requirements/{id}/items/{itemId}/issue`、`POST /api/mes/material-requirements/{id}/items/{itemId}/cancel-issue`、`POST /api/mes/material-requirements/{id}/items/{itemId}/scrap` |
 
-拆单支持 `BY_QUANTITY`、`MANUAL`、`BY_PROCESS` 和 `BY_BOM`，仅允许已保存的草稿工单。数量拆分按规则中的 splitQuantity 生成子单，手动拆分要求各子单为正整数且总量等于父单数量；工序拆分按生效的 ACTIVE 工艺路线为每个工序生成子单，并保存工序与路线版本快照；BOM 拆分按工单计划开始时间解析唯一有效的 ACTIVE MAIN BOM，SUBASSEMBLY 递归生成子工单，MATERIAL/COMPONENT 生成所属工单的物料需求。BOM 单位直接作为领料单位，不执行隐式换算；物料需求数量使用 BigDecimal/NUMERIC，子工单数量必须为正整数。拆分在事务中执行父单行锁、规则条件和 BOM 层级校验、子单及物料需求持久化、BOM 版本快照写入和父单取消，父单转为 `CANCELLED` 防止重复拆分。
+拆单支持 `BY_QUANTITY`、`MANUAL`、`BY_PROCESS` 和 `BY_BOM`，仅允许已保存的草稿工单。数量拆分按规则中的 splitQuantity 生成子单，手动拆分要求各子单为正整数且总量等于父单数量；工序拆分按生效的 ACTIVE 工艺路线为每个工序生成子单，并保存工序与路线版本快照；BOM 拆分按工单计划开始时间解析唯一有效的 ACTIVE MAIN BOM，SUBASSEMBLY 递归生成子工单并按子总成产品编码解析唯一有效 ACTIVE 工艺路线，MATERIAL/COMPONENT 生成所属工单的物料需求。BOM 单位直接作为领料单位，不执行隐式换算；物料需求数量使用 BigDecimal/NUMERIC，子工单数量必须为正整数。拆分在事务中执行父单行锁、规则条件和 BOM 层级校验、子单及物料需求持久化、BOM 版本快照写入和父单取消，父单转为 `CANCELLED` 防止重复拆分。
 
 合并要求所有子单均为 `COMPLETED`；数量/手动拆分按子单 completedQuantity 求和，工序拆分按各工序完成量最小值聚合，并校验工序唯一性及路线版本快照。重复合并由父单状态和行锁保护。物料需求支持按 ID/工单号查询、确认、取消、领料、退料/冲销和实际报废登记；所有写操作锁定需求主单，报废不得超过已领数量，退料不得冲销已报废数量。
 
