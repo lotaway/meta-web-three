@@ -108,9 +108,8 @@ import { Plus } from '@element-plus/icons-vue'
 import type { ProcessRoute, ProcessStep, CreateProcessRouteRequest, UpdateProcessRouteRequest } from '@/apis/processRoute'
 import { 
   getProcessRouteByIdAPI, 
-  createProcessRouteAPI, 
-  updateProcessRouteAPI,
-  validateProcessRouteAPI 
+  createProcessRouteAPI,
+  updateProcessRouteAPI
 } from '@/apis/processRoute'
 
 const { t } = useI18n()
@@ -220,7 +219,11 @@ const submitValidatedRoute = async (valid: boolean) => {
     ElMessage.success(await saveProcessRoute())
     router.push('/mes/process-route')
   } catch (error: unknown) {
-    ElMessage.error(t('mes.processRoute.submitFailed') + (error as Error).message)
+    console.error('Failed to save process route:', error)
+    const detail = error instanceof Error ? error.message.trim() : ''
+    ElMessage.error(detail
+      ? `${t('mes.processRoute.submitFailed')}: ${detail}`
+      : t('mes.processRoute.submitFailed'))
   } finally {
     submitting.value = false
   }
