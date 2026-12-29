@@ -118,6 +118,15 @@ function applyAddressToForm(address: MemberAddress, setters: AddressSetters) {
   setters.setIsDefault(address.defaultStatus === true)
 }
 
+function findAddressById(addresses: MemberAddress[] | undefined, addressId: number) {
+  return addresses?.find(address => address.id === addressId)
+}
+
+function reportAddressLoadFailure(error: unknown, t: Translate) {
+  console.error('Failed to load address:', error)
+  Alert.alert(t('common.error'), t('address.load_failed'))
+}
+
 async function loadAddressById(
   addressId: number,
   userId: AuthContextValue['userId'],
@@ -125,18 +134,14 @@ async function loadAddressById(
   setInitialLoading: SetBoolean,
   t: Translate
 ): Promise<void> {
-  if (!userId) {
-    setInitialLoading(false)
-    return
-  }
+  if (!userId) return setInitialLoading(false)
   try {
     const response = await addressApi.list3({ xUserId: userId })
-    const address = response.data?.find((item: MemberAddress) => item.id === addressId)
-    if (address) applyAddressToForm(address, setters)
-    else Alert.alert(t('common.error'), t('address.load_failed'))
+    const address = findAddressById(response.data, addressId)
+    if (!address) throw new Error('Address not found')
+    applyAddressToForm(address, setters)
   } catch (error: unknown) {
-    console.error('Failed to load address:', error)
-    Alert.alert(t('common.error'), t('address.load_failed'))
+    reportAddressLoadFailure(error, t)
   } finally {
     setInitialLoading(false)
   }
