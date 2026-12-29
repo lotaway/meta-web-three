@@ -76,14 +76,15 @@ async function fetchProductsData(
   sortType: SortType,
   pageNum: number,
   pageSize: number
-): Promise<ProductDTOWithId[] | null> {
+): Promise<ProductDTOWithId[]> {
   const response = await productApi.searchProducts({
     categoryId: selectedCateId ?? undefined,
     sort: getSortParam(sortType),
     pageNum,
     pageSize
   })
-  return Array.isArray(response.data) ? withRequiredIds(response.data) : null
+  if (!Array.isArray(response.data)) throw new TypeError('Invalid product search response')
+  return withRequiredIds(response.data)
 }
 
 interface CategoryStateData {
@@ -167,7 +168,7 @@ interface LoadProductDeps {
   setLoading: SetBoolean
   setLoadingMore: SetBoolean
   pageNumRef: PageRef
-  fetchProducts: (pageNum: number) => Promise<ProductDTOWithId[] | null>
+  fetchProducts: (pageNum: number) => Promise<ProductDTOWithId[]>
   updateProductState: (products: ProductDTOWithId[], refresh: boolean) => void
   t: Translate
 }
@@ -212,7 +213,7 @@ async function loadProductList(isRefresh: boolean, deps: LoadProductDeps) {
   if (requestId === null) return
   try {
     const products = await deps.fetchProducts(deps.pageNumRef.current)
-    if (requestId === deps.requestIdRef.current && products) deps.updateProductState(products, isRefresh)
+    if (requestId === deps.requestIdRef.current) deps.updateProductState(products, isRefresh)
   } catch (error: unknown) {
     reportProductLoadFailure(error, requestId, deps)
   } finally {
