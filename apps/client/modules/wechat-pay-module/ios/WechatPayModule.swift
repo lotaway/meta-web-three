@@ -1,19 +1,25 @@
 import ExpoModulesCore
+import UIKit
 
 public class WechatPayModule: Module {
-  private var appId: String = ""
-
   public func definition() -> ModuleDefinition {
     Name("WechatPayModule")
 
     Events("onFinalConfirm")
 
-    Function("init") { (appId: String) in
-      self.appId = appId
+    Function("init") { (_: String) in
+      throw NSError(
+        domain: "WechatPayModule",
+        code: 1,
+        userInfo: [NSLocalizedDescriptionKey: "WeChat Pay SDK is not integrated on iOS"]
+      )
     }
 
     AsyncFunction("isWechatInstalled") { () -> Bool in
-      return false
+      guard let url = URL(string: "weixin://") else {
+        return false
+      }
+      return UIApplication.shared.canOpenURL(url)
     }
 
     AsyncFunction("pay") { (_: [String: Any]) in
