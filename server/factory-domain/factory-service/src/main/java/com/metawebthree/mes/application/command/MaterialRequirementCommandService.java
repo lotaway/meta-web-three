@@ -2,6 +2,7 @@ package com.metawebthree.mes.application.command;
 
 import com.metawebthree.mes.domain.entity.MaterialRequirement;
 import com.metawebthree.mes.domain.repository.MaterialRequirementRepository;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +28,7 @@ public class MaterialRequirementCommandService {
         return repository.save(requirement);
     }
 
-    public MaterialRequirement issueItem(Long id, Long itemId, Double quantity) {
+    public MaterialRequirement issueItem(Long id, Long itemId, BigDecimal quantity) {
         MaterialRequirement requirement = findForUpdate(id);
         requirement.issueItem(itemId, quantity);
         return repository.save(requirement);
