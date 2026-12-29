@@ -389,10 +389,6 @@ async function runAssignmentCreate(state: MesLaborState, loadAssignments: () => 
 }
 
 function useMesLaborLifecycle(loaders: ReturnType<typeof useMesLaborLoaders>, disposed: DisposedRef) {
-  useMesLaborLifecycle(loaders, disposed)
-}
-
-function useMesLaborLifecycle(loaders: ReturnType<typeof useMesLaborLoaders>, disposed: DisposedRef) {
   onMounted(() => {
     void loaders.loadOperators()
     void loaders.loadAttendance()
