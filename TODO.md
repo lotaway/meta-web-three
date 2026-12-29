@@ -580,6 +580,10 @@
 - 已修复（admin/return reason）：退货原因管理页所有中文文案接入中英文 i18n；列表、详情、创建、更新、状态切换和批量删除增加错误反馈，加载请求防止过期响应覆盖；确认取消正确分流，删除/编辑/批量操作校验 ID，表单提交校验名称与排序并防止重复提交。
 - 已修复（admin/customer service dashboard）：消息输入占位、发送按钮和未选择会话空状态改用现有中英文 locale key，移除最后 3 处硬编码中文。
 - 已修复（admin/customer service dashboard）：清除会话标题中的 42 个 NUL 字符并恢复会话 ID；会话/快捷回复支持键盘操作；队列列表在挂载时加载；切换会话时防止旧消息响应覆盖当前会话；消息发送/关闭/坐席切换增加重复提交与过期请求保护，失败提供反馈；滚动定时器在卸载时清理。客服 WebSocket store 现在只在显式连接期间自动重连，disconnect 会取消重连和心跳，旧 socket 回调不会重建连接。未执行构建或测试。
+- 已重构（customer service WebSocket security）：平台客服 WebSocket 从裸 Jakarta `@ServerEndpoint` 迁移到 Spring WebSocket，复用 `GatewayAuthenticatedHandshakeInterceptor` 验证 gateway HMAC internal token 并传递 userId/userRole；gateway 新增 `lb:ws://platform-service` 显式路由和 agent/customer 路径 RBAC；管理端与 RN 客户端握手均携带 JWT query token，由 gateway 校验后移除 query token 并转发可信身份。服务端校验坐席 adminId 与登录 userId、客户与会话 customerId 的归属，消息操作按会话归属授权。
+- 已修复（customer service REST security）：消息发送/历史查询按客户或绑定坐席校验会话归属；senderId 不再信任客户端，坐席创建/上线/下线/忙碌/查询/删除绑定认证用户；会话关闭、评价、坐席会话列表和排队列表增加身份/角色校验；AI chat customerId 必须与认证用户一致。REST 保存消息后由服务端 WebSocket 广播，RN 不再重复发送 WS 消息，避免客户收到重复回显。SessionManager 使用并发发送装饰器、条件移除映射并清理替换连接，防止旧连接关闭误删新连接。
+- 留待最终测试：客服 WebSocket 握手 JWT/internal-token、坐席/客户身份边界、gateway RBAC、消息广播、会话 owner 权限和并发重连回归；未执行构建或测试。
+
 
 - 已修复（admin/flash session）：秒杀时间段列表、编辑/新增弹窗、时间选择器和启用状态全部接入中英文 i18n；弹窗标题随编辑状态变化，编辑校验有效 ID，提交增加 loading 和防重复保护。
 - 已修复（admin/flash session selection）：秒杀活动时间段选择列表列标题接入中英文 i18n；列表请求增加竞态/卸载保护和加载失败反馈，进入商品关联页前校验活动与时间段 ID。
