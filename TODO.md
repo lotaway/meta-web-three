@@ -676,6 +676,7 @@
 - 已修复（client/product detail）：商品详情请求失败此前与商品不存在都表现为永久 loading；现区分 `load-failed`/`not-found`，补充中英文错误状态，并严格校验路由商品 ID，避免非法 ID 请求或无反馈空转。 商品详情轮播图片同步增加基于商品名的中英文替代文本。
 - 已修复（client/category responsive）：分类二级网格按视口宽度切换 2/3/4 列，并动态计算分类图标尺寸；窄屏不再因固定 70px 图标和三列布局产生内容挤压，分类按钮自身提供语义标签，图标不重复进入读屏焦点。
 - 已修复（client/category data errors）：分类根节点和二级分类加载失败不再静默清空列表，增加 `unknown` 异常日志及本地化错误提示；语言切换不会因此重新初始化分类选择。
+- 已修复（client/category route lifecycle）：动态分类路由 ID 变化时同步更新选中分类并重置分页；路由切换会递增请求代次、清除旧请求加载状态，防止旧分类的迟到响应覆盖新分类数据。商品搜索响应结构异常现在明确报错并进入现有本地化失败反馈，不再静默保留旧列表。
 - 已修复（client/home data race）：首页广告、品牌、商品、个性化推荐和限时购请求增加账号切换/卸载失效保护；账号变化时先清空旧首页数据，迟到响应不再覆盖新账号内容；推荐与限时购的可选降级失败保留诊断日志。
 - 已补齐（client/review/refund a11y）：评价提交与退款提交按钮增加本地化 accessibilityLabel，并通过 accessibilityState 暴露 disabled/busy 状态。
 - 已修复（client/product favorite）：商品收藏状态请求在商品切换/组件卸载后不再弹出过期错误提示；收藏切换与商品客服会话失败记录 `unknown` 异常。
