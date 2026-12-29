@@ -218,9 +218,9 @@ async function promptRequiredValue(message: string, title: string) {
   return value.trim()
 }
 
-async function runAlertPromptAction(action: Action, successKey: string, t: Translate, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>) {
+async function runAlertPromptAction(action: () => Promise<boolean>, successKey: string, t: Translate, wsConnected: Ref<boolean>, loaders: ReturnType<typeof useDigitalTwinLoaders>) {
   try {
-    await action()
+    if (!await action()) return
     ElMessage.success(t(successKey))
     if (!wsConnected.value) await Promise.all([loaders.loadAlerts(), loaders.loadStats()])
   } catch (error: unknown) {
@@ -241,13 +241,17 @@ function useAlertActions(state: DigitalTwinState, wsConnected: Ref<boolean>, loa
   )
   const ackAlert = (id: number) => runAlertPromptAction(async () => {
     const acknowledgedBy = await promptRequiredValue(t('digitalTwinMessages.enterName'), t('digitalTwinMessages.acknowledgeTitle'))
-    if (acknowledgedBy) await acknowledgeAlertAPI(id, acknowledgedBy)
+    if (!acknowledgedBy) return false
+    await acknowledgeAlertAPI(id, acknowledgedBy)
+    return true
   }, 'message.operationSuccess', t, wsConnected, loaders)
   const resolveAlert = (id: number) => runAlertPromptAction(async () => {
     const solution = await promptRequiredValue(t('digitalTwinMessages.enterSolution'), t('digitalTwinMessages.resolveTitle'))
-    if (!solution) return
+    if (!solution) return false
     const resolvedBy = await promptRequiredValue(t('digitalTwinMessages.enterResolverName'), t('digitalTwinMessages.resolveTitle'))
-    if (resolvedBy) await resolveAlertAPI(id, solution, resolvedBy)
+    if (!resolvedBy) return false
+    await resolveAlertAPI(id, solution, resolvedBy)
+    return true
   }, 'message.operationSuccess', t, wsConnected, loaders)
   return { createAlert, ackAlert, resolveAlert }
 }
