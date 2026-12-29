@@ -116,7 +116,7 @@ function goBack() {
         </el-table-column>
       </el-table>
 
-      <el-empty v-if="!loading && listings.length === 0 && sellerAddress" :description="t('common.noData')" />
+      <el-empty v-if="!loading && listings.length === 0 && sellerAddress" :description="t('message.noData')" />
     </el-card>
   </div>
 </template>
