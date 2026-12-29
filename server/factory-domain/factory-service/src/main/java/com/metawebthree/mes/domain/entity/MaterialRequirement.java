@@ -1,5 +1,7 @@
 package com.metawebthree.mes.domain.entity;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -54,10 +56,10 @@ public class MaterialRequirement {
         private String materialSpec;
         private String unitCode;
         private String unitName;
-        private Double requiredQuantity;
-        private Double issuedQuantity;
-        private Double pendingQuantity;
-        private Double scrapQuantity;
+        private BigDecimal requiredQuantity;
+        private BigDecimal issuedQuantity;
+        private BigDecimal pendingQuantity;
+        private BigDecimal scrapQuantity;
         private String locationId;
         private String batchNo;
         private String status;
@@ -73,90 +75,83 @@ public class MaterialRequirement {
         }
         
         public void create(Long requirementId, String materialCode, String materialName,
-                          Double requiredQuantity, String unitCode, String unitName) {
-            if (materialCode == null || materialCode.isBlank()) {
-                throw new IllegalArgumentException("Material code is required");
-            }
-            if (requiredQuantity == null || !Double.isFinite(requiredQuantity) || requiredQuantity <= 0) {
-                throw new IllegalArgumentException("Required material quantity must be a positive finite number");
-            }
-            if (unitCode == null || unitCode.isBlank()) {
-                throw new IllegalArgumentException("Material unit code is required");
-            }
+                          BigDecimal requiredQuantity, String unitCode, String unitName) {
+            if (materialCode == null || materialCode.isBlank()) throw new IllegalArgumentException("Material code is required");
+            if (requiredQuantity == null || requiredQuantity.signum() <= 0) throw new IllegalArgumentException("Required material quantity must be positive");
+            if (unitCode == null || unitCode.isBlank()) throw new IllegalArgumentException("Material unit code is required");
             this.requirementId = requirementId;
             this.materialCode = materialCode;
             this.materialName = materialName;
             this.requiredQuantity = requiredQuantity;
             this.unitCode = unitCode;
             this.unitName = unitName;
-            this.issuedQuantity = 0.0;
+            this.issuedQuantity = BigDecimal.ZERO;
             this.pendingQuantity = requiredQuantity;
-            this.scrapQuantity = 0.0;
+            this.scrapQuantity = BigDecimal.ZERO;
             this.status = ItemStatus.PENDING.name();
             this.createdAt = LocalDateTime.now();
             this.updatedAt = LocalDateTime.now();
         }
-        
-        public void issue(Double quantity) {
-            if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
-                throw new IllegalArgumentException("Issue quantity must be a positive finite number");
-            }
-            if (pendingQuantity == null || !Double.isFinite(pendingQuantity) || quantity > pendingQuantity) {
-                throw new IllegalArgumentException("Issue quantity exceeds pending quantity");
-            }
-            this.issuedQuantity = (issuedQuantity == null ? 0 : issuedQuantity) + quantity;
-            this.pendingQuantity -= quantity;
-            this.status = pendingQuantity <= 0
-                    ? ItemStatus.ISSUED.name()
-                    : ItemStatus.PARTIALLY_ISSUED.name();
-            this.updatedAt = LocalDateTime.now();
-        }
-        
-        public void recordScrap(Double quantity) {
-            if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
-                throw new IllegalArgumentException("Scrap quantity must be a positive finite number");
-            }
-            double issued = issuedQuantity == null ? 0 : issuedQuantity;
-            double scrap = scrapQuantity == null ? 0 : scrapQuantity;
-            if (scrap + quantity > issued) {
-                throw new IllegalArgumentException("Scrap quantity cannot exceed issued quantity");
-            }
-            scrapQuantity = scrap + quantity;
+
+        public void issue(BigDecimal quantity) {
+            requirePositiveQuantity(quantity, "Issue quantity must be positive");
+            if (pendingQuantity == null || quantity.compareTo(pendingQuantity) > 0) throw new IllegalArgumentException("Issue quantity exceeds pending quantity");
+            issuedQuantity = issuedQuantity.add(quantity);
+            pendingQuantity = pendingQuantity.subtract(quantity);
+            status = pendingQuantity.signum() == 0 ? ItemStatus.ISSUED.name() : ItemStatus.PARTIALLY_ISSUED.name();
             updatedAt = LocalDateTime.now();
         }
 
-        public void cancelIssue(Double quantity) {
-            if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
-                throw new IllegalArgumentException("Cancel quantity must be a positive finite number");
-            }
-            if (issuedQuantity == null || quantity > issuedQuantity) {
-                throw new IllegalArgumentException("Cancel quantity exceeds issued quantity");
-            }
-            if (issuedQuantity - quantity < (scrapQuantity == null ? 0 : scrapQuantity)) {
-                throw new IllegalArgumentException("Cannot reverse issued quantity already recorded as scrap");
-            }
-            this.issuedQuantity -= quantity;
-            this.pendingQuantity = (pendingQuantity == null ? 0 : pendingQuantity) + quantity;
-            this.status = issuedQuantity <= 0
-                    ? ItemStatus.PENDING.name()
-                    : ItemStatus.PARTIALLY_ISSUED.name();
-            this.updatedAt = LocalDateTime.now();
+        public void recordScrap(BigDecimal quantity) {
+            requirePositiveQuantity(quantity, "Scrap quantity must be positive");
+            if (scrapQuantity.add(quantity).compareTo(issuedQuantity) > 0) throw new IllegalArgumentException("Scrap quantity cannot exceed issued quantity");
+            scrapQuantity = scrapQuantity.add(quantity);
+            updatedAt = LocalDateTime.now();
         }
-        
+
+        public void cancelIssue(BigDecimal quantity) {
+            requirePositiveQuantity(quantity, "Cancel quantity must be positive");
+            if (quantity.compareTo(issuedQuantity) > 0) throw new IllegalArgumentException("Cancel quantity exceeds issued quantity");
+            if (issuedQuantity.subtract(quantity).compareTo(scrapQuantity) < 0) throw new IllegalArgumentException("Cannot reverse issued quantity already recorded as scrap");
+            issuedQuantity = issuedQuantity.subtract(quantity);
+            pendingQuantity = pendingQuantity.add(quantity);
+            status = issuedQuantity.signum() == 0 ? ItemStatus.PENDING.name() : ItemStatus.PARTIALLY_ISSUED.name();
+            updatedAt = LocalDateTime.now();
+        }
+
+        private void requirePositiveQuantity(BigDecimal quantity, String message) {
+            if (quantity == null || quantity.signum() <= 0) throw new IllegalArgumentException(message);
+        }
+
         public void complete() {
             this.status = ItemStatus.ISSUED.name();
-            this.pendingQuantity = 0.0;
+            this.pendingQuantity = BigDecimal.ZERO;
             this.updatedAt = LocalDateTime.now();
         }
         
         public Double getIssueCompletionRate() {
-            if (requiredQuantity == null || requiredQuantity == 0) {
-                return 0.0;
-            }
-            return (issuedQuantity / requiredQuantity) * 100;
+        if (items.isEmpty()) return 0.0;
+        BigDecimal totalIssued = items.stream()
+                .map(MaterialRequirementItem::getIssuedQuantity)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalRequired = items.stream()
+                .map(MaterialRequirementItem::getRequiredQuantity)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (totalRequired.signum() == 0) return 0.0;
+        return totalIssued.multiply(BigDecimal.valueOf(100))
+                .divide(totalRequired, MathContext.DECIMAL64)
+                .doubleValue();
+    }
+
+    public Map<String, BigDecimal> getPendingSummary() {
+        Map<String, BigDecimal> summary = new HashMap<>();
+        for (MaterialRequirementItem item : items) {
+            summary.put(item.getMaterialCode(), item.getPendingQuantity());
         }
-        
-        // Getters and Setters
+        return summary;
+    }
+
+    // Getters and Setters
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
         public Long getRequirementId() { return requirementId; }
@@ -171,14 +166,14 @@ public class MaterialRequirement {
         public void setUnitCode(String unitCode) { this.unitCode = unitCode; }
         public String getUnitName() { return unitName; }
         public void setUnitName(String unitName) { this.unitName = unitName; }
-        public Double getRequiredQuantity() { return requiredQuantity; }
-        public void setRequiredQuantity(Double requiredQuantity) { this.requiredQuantity = requiredQuantity; }
-        public Double getIssuedQuantity() { return issuedQuantity; }
-        public void setIssuedQuantity(Double issuedQuantity) { this.issuedQuantity = issuedQuantity; }
-        public Double getPendingQuantity() { return pendingQuantity; }
-        public void setPendingQuantity(Double pendingQuantity) { this.pendingQuantity = pendingQuantity; }
-        public Double getScrapQuantity() { return scrapQuantity; }
-        public void setScrapQuantity(Double scrapQuantity) { this.scrapQuantity = scrapQuantity; }
+        public BigDecimal getRequiredQuantity() { return requiredQuantity; }
+        public void setRequiredQuantity(BigDecimal requiredQuantity) { this.requiredQuantity = requiredQuantity; }
+        public BigDecimal getIssuedQuantity() { return issuedQuantity; }
+        public void setIssuedQuantity(BigDecimal issuedQuantity) { this.issuedQuantity = issuedQuantity; }
+        public BigDecimal getPendingQuantity() { return pendingQuantity; }
+        public void setPendingQuantity(BigDecimal pendingQuantity) { this.pendingQuantity = pendingQuantity; }
+        public BigDecimal getScrapQuantity() { return scrapQuantity; }
+        public void setScrapQuantity(BigDecimal scrapQuantity) { this.scrapQuantity = scrapQuantity; }
         public String getLocationId() { return locationId; }
         public void setLocationId(String locationId) { this.locationId = locationId; }
         public String getBatchNo() { return batchNo; }
@@ -245,7 +240,10 @@ public class MaterialRequirement {
                     || item.getParentMaterialCode() != null && !item.getParentMaterialCode().isBlank()) {
                 throw new IllegalStateException("Hierarchical BOM must be expanded by the BY_BOM split service");
             }
-            Double requiredQuantity = item.calculateMaterialDemand(quantity);
+            BigDecimal scrapRate = item.getScrapRate() == null ? BigDecimal.ZERO : BigDecimal.valueOf(item.getScrapRate());
+            BigDecimal requiredQuantity = BigDecimal.valueOf(item.getQuantity())
+                    .multiply(BigDecimal.valueOf(quantity))
+                    .divide(BigDecimal.ONE.subtract(scrapRate), MathContext.DECIMAL128);
             MaterialRequirementItem requirementItem = new MaterialRequirementItem();
             requirementItem.create(
                     this.id,
@@ -309,7 +307,7 @@ public class MaterialRequirement {
         item.cancelIssue(quantity);
         boolean hasIssuedQuantity = items.stream()
                 .map(MaterialRequirementItem::getIssuedQuantity)
-                .anyMatch(issued -> issued != null && issued > 0);
+                .anyMatch(issued -> issued != null && issued.signum() > 0);
         status = hasIssuedQuantity
                 ? RequirementStatus.PARTIALLY_ISSUED.name()
                 : RequirementStatus.CONFIRMED.name();
@@ -331,7 +329,7 @@ public class MaterialRequirement {
         }
         boolean hasIssuedQuantity = items.stream()
                 .map(MaterialRequirementItem::getIssuedQuantity)
-                .anyMatch(quantity -> quantity != null && quantity > 0);
+                .anyMatch(quantity -> quantity != null && quantity.signum() > 0);
         if (hasIssuedQuantity) {
             throw new IllegalStateException("Material requirements with issued quantities cannot be cancelled");
         }
