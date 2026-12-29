@@ -244,7 +244,7 @@ const handleRefund = async (row: SettlementOrder | null) => {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       inputPattern: /^\d+(\.\d{1,2})?$/,
-      inputErrorMessage: 'Please enter a valid amount'
+      inputErrorMessage: t('settlement.invalidAmount')
     })
     await refundSettlementAPI(row.id, parseFloat(amount))
     ElMessage.success(t('message.operationSuccess'))
