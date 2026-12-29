@@ -5,6 +5,7 @@ import com.metawebthree.mes.application.command.MaterialRequirementCommandServic
 import com.metawebthree.mes.common.MesPermissions;
 import com.metawebthree.mes.domain.entity.MaterialRequirement;
 import com.metawebthree.mes.domain.repository.MaterialRequirementRepository;
+import java.math.BigDecimal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -26,7 +27,7 @@ public class MaterialRequirementController {
         this.commandService = commandService;
     }
 
-    public record QuantityRequest(@NotNull @Positive Double quantity) {}
+    public record QuantityRequest(@NotNull @Positive BigDecimal quantity) {}
 
     @GetMapping("/{id}")
     @RequirePermission(MesPermissions.WORK_ORDER_READ)
