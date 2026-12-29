@@ -461,6 +461,13 @@ export default {
       first: '1st',
       second: '2nd',
       third: '3rd',
+      loadFailed: 'Failed to load activities',
+      invalidActivity: 'Enter a valid authority address, entry fee and activity time range',
+      createFailed: 'Failed to create activity',
+      participantRequired: 'Enter a participant address',
+      participateFailed: 'Failed to participate in activity',
+      claimRequired: 'Enter a winner address and select a valid rank',
+      claimFailed: 'Failed to claim reward',
     },
     token: {
       title: 'Token Management',
