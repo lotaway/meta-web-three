@@ -189,6 +189,11 @@ const loadQuickReplies = async () => {
   }
 }
 
+const connectAgentSocket = (agentId: number) => {
+  const token = userStore.userInfo.token.replace(/^Bearer\s+/i, '').trim()
+  csStore.connect(agentId, token)
+}
+
 const switchAgent = async (id: number) => {
   const requestId = ++agentRequestId
   csStore.disconnect()
@@ -199,8 +204,7 @@ const switchAgent = async (id: number) => {
     if (disposed || requestId !== agentRequestId) return
     agent.value = response.data
     currentAgentId.value = id
-    const token = userStore.userInfo.token.replace(/^Bearer\s+/i, '').trim()
-    csStore.connect(id, token)
+    if (response.data.status === 'ONLINE') connectAgentSocket(id)
     await loadActive(id)
   } catch (error: unknown) {
     if (disposed || requestId !== agentRequestId) return
@@ -216,10 +220,14 @@ const toggleStatus = async () => {
   try {
     if (currentAgent.status === 'ONLINE') {
       await agentOfflineAPI(currentAgent.id)
+      csStore.disconnect()
       if (!disposed && agent.value?.id === currentAgent.id) agent.value.status = 'OFFLINE'
     } else {
       await agentOnlineAPI(currentAgent.id)
-      if (!disposed && agent.value?.id === currentAgent.id) agent.value.status = 'ONLINE'
+      if (!disposed && agent.value?.id === currentAgent.id) {
+        agent.value.status = 'ONLINE'
+        connectAgentSocket(currentAgent.id)
+      }
     }
   } catch (error: unknown) {
     if (!disposed) {
