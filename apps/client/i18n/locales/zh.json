@@ -428,6 +428,7 @@
   },
   "profile": {
     "nickname_guest": "游客",
+    "load_failed": "个人资料加载失败，请稍后重试。",
     "passkey_security": "Passkey 安全认证",
     "passkey_login_success": "Passkey 登录成功",
     "passkey_token_saved": "Token 已保存",
