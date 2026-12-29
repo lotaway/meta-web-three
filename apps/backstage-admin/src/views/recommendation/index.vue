@@ -209,7 +209,7 @@ const {
       </el-tabs>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(600px, calc(100vw - 32px))">
       <el-form ref="ruleFormRef" :model="ruleForm" label-width="120px">
         <el-form-item label="Rule Name" required>
           <el-input v-model="ruleForm.ruleName" placeholder="Enter rule name" />
