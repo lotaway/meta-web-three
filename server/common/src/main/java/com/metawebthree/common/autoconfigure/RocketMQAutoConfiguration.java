@@ -10,9 +10,6 @@ import org.springframework.context.annotation.Import;
 import com.metawebthree.common.utils.RocketMQ.MQConsumer;
 import com.metawebthree.common.utils.RocketMQ.MQProducer;
 
-/**
- * RocketMQ producer/consumer helpers, opt-in per service.
- */
 @AutoConfiguration
 @ConditionalOnClass(DefaultMQProducer.class)
 @ConditionalOnProperty(prefix = "meta.common.storage.rocketmq", name = "enabled", havingValue = "true")
