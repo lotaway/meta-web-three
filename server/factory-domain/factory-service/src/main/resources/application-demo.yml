@@ -1,17 +1,28 @@
-# Demo profile: boots factory-service with the shared dev infrastructure
-# (datasource / ZK / token) and activates DigitalTwinDevDataInitializer, which
-# seeds demonstrative devices, alerts and telemetry with source=DEMO.
-# This makes `SPRING_PROFILES_ACTIVE=demo` self-contained like dev/prod.
 spring:
   config:
     activate:
       on-profile: demo
     import:
       - optional:classpath:application-common.yml
-      - optional:classpath:application-common-dev.yml
+  datasource:
+    url: ${DATASOURCE_URL:jdbc:postgresql://localhost:5432/metawebthree}
+    username: ${DATASOURCE_USERNAME:admin}
+    password: ${DATASOURCE_PASSWORD:123123}
+  cloud:
+    zookeeper:
+      connect-string: ${ZOOKEEPER_CONNECT_STRING:localhost:2181}
+      discovery:
+        root: /demo/metawebthree
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
-# Demo data is seeded by DigitalTwinDevDataInitializer (@Profile("demo"));
-# keep the simulated telemetry source opt-in so demo boot stays deterministic.
+dubbo:
+  registry:
+    group: /demo/metawebthree/dubbo
+
+internal-token:
+  secret: ${INTERNAL_TOKEN_SECRET:}
+
 mes:
   telemetry:
     simulated:
