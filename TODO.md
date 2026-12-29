@@ -199,7 +199,7 @@
 - 已修复（admin/Solana token）：代币类型选项接入响应式中英文 i18n；销毁操作改为显式输入数量并二次确认，成功后刷新供应量；创建、查询、增发和销毁失败均提供用户反馈。
 - 已修复（admin/Solana commission/marketplace）：查询、设置上级、列表加载、创建、购买和取消上架失败均提供用户反馈；取消上架增加二次确认，输入地址统一 trim；默认支付 mint 提取为具名常量。
 - 已修复（admin/CRM opportunities）：销售阶段汇总加载失败增加用户反馈，避免只写控制台日志。
-- 已修复（client/profile）：优惠券数和未读消息数加载失败不再伪装成 0，统计区显示不可用占位，未读 badge 在数据不可用时隐藏。
+- 已修复（client/profile）：优惠券数和未读消息数加载失败不再伪装成 0，统计区显示不可用占位，未读 badge 在数据不可用时隐藏。 用户资料主请求失败增加中英文提示，不再静默退化为访客资料。
 - 已修复（admin route/period validation）：修复 MES 人员、生产任务、设备、排程、订单、菜单、优惠券、广告、商品分类等页面的数字 ID 正则双重转义，并修复现金计划年度/季度/月度/周度周期正则双重转义；合法 ID 和周期现在可正常匹配。未执行构建或测试。
 - 已清理（admin/inventory-alert）：确认根目录 `views/inventory-alert/index.vue` 无路由或调用方，实际路由使用 `views/inventory/inventory-alert/index.vue`；删除未使用的重复页面，保留现有页面与其既有 i18n 配置。
 - 已更新（MES work-order split docs）：修正 server README 中过期的拆分能力说明，记录 BY_QUANTITY/MANUAL/BY_PROCESS、父子单合并规则及 BY_BOM 未实现边界，并补齐实际拆分/查询/合并 API 路径。
