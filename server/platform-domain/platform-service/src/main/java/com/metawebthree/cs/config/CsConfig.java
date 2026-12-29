@@ -16,7 +16,6 @@ import com.metawebthree.cs.infrastructure.persistence.mybatis.MybatisAgentMapper
 import com.metawebthree.cs.infrastructure.persistence.mybatis.MybatisAgentRepository;
 import com.metawebthree.cs.infrastructure.persistence.mybatis.MybatisQuickReplyMapper;
 import com.metawebthree.cs.infrastructure.persistence.mybatis.MybatisQuickReplyRepository;
-import com.metawebthree.cs.infrastructure.websocket.CsWebSocketHandler;
 import com.metawebthree.cs.infrastructure.websocket.SessionManager;
 import com.metawebthree.cs.ai.tools.AiToolRegistry;
 import com.metawebthree.cs.ai.tools.CancelOrderTool;
@@ -35,9 +34,7 @@ public class CsConfig {
 
     @Bean
     public SessionManager sessionManager() {
-        SessionManager sm = new SessionManager();
-        CsWebSocketHandler.setSessionManager(sm);
-        return sm;
+        return new SessionManager();
     }
 
     @Bean
