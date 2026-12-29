@@ -14,7 +14,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 @ConditionalOnMissingBean(DistributedCacheService.class)
@@ -110,8 +109,6 @@ public class DistributedCacheService {
         redisTemplate.execute((RedisCallback<Void>) connection -> {
             try (Cursor<byte[]> cursor = connection.scan(ScanOptions.scanOptions().match(pattern).count(500).build())) {
                 deleteMatchingKeys(connection, cursor);
-            } catch (IOException exception) {
-                throw new IllegalStateException("Failed to close Redis cache scan", exception);
             }
             return null;
         });
