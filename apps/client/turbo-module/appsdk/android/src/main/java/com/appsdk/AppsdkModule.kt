@@ -1,11 +1,9 @@
 package com.appsdk
 
 import android.util.Base64
-import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReadableMap
-import com.facebook.react.bridge.WritableArray
 import com.facebook.react.module.annotations.ReactModule
 
 import androidx.credentials.CredentialManager
@@ -51,22 +49,13 @@ class AppsdkModule(reactContext: ReactApplicationContext) : NativeAppsdkSpec(rea
   }
 
   override fun preciseAmountSum(amountA: String, amountB: String): String {
-    return try {
-        BigDecimal(amountA).add(BigDecimal(amountB)).toPlainString()
-    } catch (e: Exception) {
-        "0"
-    }
+    return BigDecimal(amountA).add(BigDecimal(amountB)).toPlainString()
   }
 
   override fun computeOrderTotal(unitPrice: String, quantity: Double, discountAmount: String, shippingFee: String): String {
-    return try {
-        val price = BigDecimal(unitPrice)
-        val subtotal = price.multiply(BigDecimal(quantity))
-        val total = subtotal.subtract(BigDecimal(discountAmount)).add(BigDecimal(shippingFee))
-        total.toPlainString()
-    } catch (e: Exception) {
-        "0"
-    }
+    val price = BigDecimal(unitPrice)
+    val subtotal = price.multiply(BigDecimal.valueOf(quantity))
+    return subtotal.subtract(BigDecimal(discountAmount)).add(BigDecimal(shippingFee)).toPlainString()
   }
 
   override fun hmacSign(message: String, signingKey: String): String {
@@ -95,7 +84,6 @@ class AppsdkModule(reactContext: ReactApplicationContext) : NativeAppsdkSpec(rea
     val challenge = UUID.randomUUID().toString().toByteArray()
     val userId = UUID.randomUUID().toString().toByteArray()
 
-    // 使用 android.util.Base64 以支持 API 24
     val challengeBase64 = Base64.encodeToString(challenge, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
     val userIdBase64 = Base64.encodeToString(userId, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
@@ -134,11 +122,6 @@ class AppsdkModule(reactContext: ReactApplicationContext) : NativeAppsdkSpec(rea
     }
   }
 
-  override fun getPasskeyList(): WritableArray {
-    // @TODO 隐私受限，返回空数组。真实场景需结合业务库
-    return Arguments.createArray()
-  }
-
   override fun authenticatePasskey(rpId: String, challenge: String, promise: Promise) {
     val activity = reactApplicationContext.getCurrentActivity()
     if (activity == null) {
@@ -168,11 +151,6 @@ class AppsdkModule(reactContext: ReactApplicationContext) : NativeAppsdkSpec(rea
         promise.reject("UNKNOWN_ERROR", e.message)
       }
     }
-  }
-
-  override fun deletePasskey(credentialId: String): Boolean {
-    // @TODO Android 原生暂不提供删除接口
-    return false
   }
 
   companion object {
