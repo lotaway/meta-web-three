@@ -63,34 +63,48 @@ function sha256File(filePath) {
     return hash.digest('hex')
 }
 
-function downloadFile(url, dest) {
-    return new Promise((resolve, reject) => {
-        const protocol = url.startsWith('https') ? https : http
-        const file = fs.createWriteStream(dest)
-        console.log(`  Downloading: ${url}`)
+function removeFile(filePath) {
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath)
+}
 
-        protocol
-            .get(url, { timeout: 120000 }, (response) => {
-                if (response.statusCode === 301 || response.statusCode === 302) {
-                    file.close()
-                    fs.unlinkSync(dest)
-                    return downloadFile(response.headers.location, dest).then(resolve).catch(reject)
-                }
-                if (response.statusCode !== 200) {
-                    file.close()
-                    fs.unlinkSync(dest)
-                    return reject(new Error(`HTTP ${response.statusCode}`))
-                }
-                response.pipe(file)
-                file.on('finish', () => {
-                    file.close()
-                    resolve()
-                })
-            })
-            .on('error', (err) => {
-                fs.unlinkSync(dest)
-                reject(err)
-            })
+function rejectDownload(file, dest, reject, error) {
+    file.destroy()
+    removeFile(dest)
+    reject(error)
+}
+
+function followDownloadRedirect(response, file, dest, url, redirectCount, resolve, reject) {
+    const location = response.headers.location
+    response.resume()
+    file.destroy()
+    removeFile(dest)
+    if (!location) return reject(new Error('Redirect response missing location'))
+    downloadFile(new URL(location, url).toString(), dest, redirectCount + 1).then(resolve).catch(reject)
+}
+
+function handleDownloadResponse(response, file, dest, url, redirectCount, resolve, reject) {
+    if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+        return followDownloadRedirect(response, file, dest, url, redirectCount, resolve, reject)
+    }
+    if (response.statusCode !== 200) {
+        response.resume()
+        return rejectDownload(file, dest, reject, new Error(`HTTP ${response.statusCode}`))
+    }
+    response.pipe(file)
+    file.on('finish', () => file.close(resolve))
+}
+
+function downloadFile(url, dest, redirectCount = 0) {
+    return new Promise((resolve, reject) => {
+        if (redirectCount > 5) return reject(new Error('Too many download redirects'))
+        const protocol = url.startsWith('https:') ? https : http
+        const file = fs.createWriteStream(dest)
+        const request = protocol.get(url, { timeout: 120000 }, response => {
+            handleDownloadResponse(response, file, dest, url, redirectCount, resolve, reject)
+        })
+        request.on('error', error => rejectDownload(file, dest, reject, error))
+        request.setTimeout(120000, () => request.destroy(new Error('Download timed out')))
+        file.on('error', error => rejectDownload(file, dest, reject, error))
     })
 }
 
