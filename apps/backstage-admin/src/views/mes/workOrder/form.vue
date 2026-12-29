@@ -168,25 +168,25 @@ const rules = ref<FormRules>({
   ],
 })
 
-const buildUpdateWorkOrderPayload = (): UpdateWorkOrderRequest => ({
+const buildWorkOrderProductFields = () => ({
   productCode: form.value.productCode,
   productName: form.value.productName,
   quantity: form.value.quantity,
   workshopId: form.value.workshopId,
-  processRouteId: form.value.processRouteId,
+  processRouteId: form.value.processRouteId
+})
+
+const buildUpdateWorkOrderPayload = (): UpdateWorkOrderRequest => ({
+  ...buildWorkOrderProductFields(),
   priority: form.value.priority as WorkOrderPriority,
   plannedStartTime: form.value.plannedStartTime,
-  plannedEndTime: form.value.plannedEndTime,
+  plannedEndTime: form.value.plannedEndTime
 })
 
 const buildCreateWorkOrderPayload = (): CreateWorkOrderRequest => ({
   workOrderNo: form.value.workOrderNo,
-  productCode: form.value.productCode,
-  productName: form.value.productName,
-  quantity: form.value.quantity,
-  workshopId: form.value.workshopId,
-  processRouteId: form.value.processRouteId,
-  typeCode: form.value.typeCode as WorkOrderType,
+  ...buildWorkOrderProductFields(),
+  typeCode: form.value.typeCode as WorkOrderType
 })
 
 const submitWorkOrder = async () => {
