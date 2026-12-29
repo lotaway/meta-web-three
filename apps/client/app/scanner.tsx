@@ -53,12 +53,15 @@ async function pickScanImage(t: Translate) {
 
 async function startCameraScan(state: ScannerState, t: Translate) {
   state.setError('')
-  const hasPermission = await ScannerModule.requestCameraPermissionAsync()
-  if (hasPermission) {
+  try {
+    const hasPermission = await ScannerModule.requestCameraPermissionAsync()
+    if (!hasPermission) return Alert.alert(t('scanner.permission_denied_title'), t('scanner.permission_denied'))
     state.setScanning(true)
     state.setLastResult('')
-  } else {
-    Alert.alert(t('scanner.permission_denied_title'), t('scanner.permission_denied'))
+  } catch (error: unknown) {
+    console.error('Failed to request scanner camera permission:', error)
+    state.setError(t('scanner.permission_denied'))
+    Alert.alert(t('scanner.error_title'), t('scanner.permission_denied'))
   }
 }
 
