@@ -290,7 +290,6 @@ const styles = StyleSheet.create({
     height: 180,
   },
   bannerImage: {
-    width: 345,
     height: 160,
     marginHorizontal: 15,
     borderRadius: 8,
@@ -353,7 +352,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   brandItem: {
-    width: 167.5,
     marginHorizontal: 5,
     padding: 10,
     marginBottom: 10,
@@ -396,13 +394,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   productItem: {
-    width: 172.5,
     marginHorizontal: 5,
     marginBottom: 20,
   },
   productImage: {
-    width: 172.5,
-    height: 172.5,
     borderRadius: 8,
   },
   productInfo: {
