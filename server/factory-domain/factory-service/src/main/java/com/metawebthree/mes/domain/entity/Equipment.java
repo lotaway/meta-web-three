@@ -187,7 +187,10 @@ public class Equipment {
     }
 
     public void bindDigitalTwinDevice(String deviceCode) {
-        this.digitalTwinDeviceCode = deviceCode;
+        if (deviceCode == null || deviceCode.isBlank()) {
+            throw new IllegalArgumentException("Digital twin device code is required");
+        }
+        this.digitalTwinDeviceCode = deviceCode.trim();
         this.updatedAt = LocalDateTime.now();
     }
 
