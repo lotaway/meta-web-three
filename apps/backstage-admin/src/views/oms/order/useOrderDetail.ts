@@ -38,7 +38,7 @@ export function useOrderDetail() {
 
   onMounted(async () => {
     const routeId = route.query.id
-    const parsedId = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+    const parsedId = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
     if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
       ElMessage.error(t('message.operationFailed'))
       router.back()
