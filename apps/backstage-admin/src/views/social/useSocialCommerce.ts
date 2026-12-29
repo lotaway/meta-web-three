@@ -145,7 +145,7 @@ function validateGroupBuyForm(state: SocialCommerceState) {
   const form = state.groupBuyFormData.value
   const validDates = !form.startTime || !form.endTime || new Date(form.startTime).getTime() < new Date(form.endTime).getTime()
   return Boolean(form.activityName.trim()) && Number.isSafeInteger(form.productId) && form.productId > 0 &&
-    Number.isFinite(form.groupPrice) && form.groupPrice > 0 && Number.isFinite(form.originalPrice) && form.originalPrice >= form.groupPrice &&
+    Number.isSafeInteger(form.groupPrice) && form.groupPrice > 0 && Number.isSafeInteger(form.originalPrice) && form.originalPrice >= form.groupPrice &&
     Number.isSafeInteger(form.requiredCount) && form.requiredCount >= 2 && validDates
 }
 
@@ -211,6 +211,12 @@ function reportSocialCreateFailure(error: unknown, t: Translate) {
   ElMessage.error(t('socialCommerce.createFailed'))
 }
 
+async function completeSocialCreate(state: SocialCommerceState, refreshers: Record<ListKey, () => Promise<void>>, t: Translate) {
+  state.dialogVisible.value = false
+  ElMessage.success(t('socialCommerce.createSuccess'))
+  await refreshers[state.activeTab.value]()
+}
+
 function useSocialFormSubmitAction(state: SocialCommerceState, loaders: ReturnType<typeof useSocialCommerceLoaders>, disposed: DisposedRef, t: Translate) {
   const createHandlers = createSocialHandlers(state)
   const refreshers: Record<ListKey, () => Promise<void>> = {
@@ -224,9 +230,7 @@ function useSocialFormSubmitAction(state: SocialCommerceState, loaders: ReturnTy
     try {
       await createHandlers[state.dialogType.value]()
       if (disposed.value) return
-      state.dialogVisible.value = false
-      ElMessage.success(t('socialCommerce.createSuccess'))
-      await refreshers[state.activeTab.value]()
+      await completeSocialCreate(state, refreshers, t)
     } catch (error: unknown) {
       if (!disposed.value) reportSocialCreateFailure(error, t)
     } finally {
