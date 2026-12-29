@@ -81,7 +81,8 @@ public class JwtUtil {
     public Optional<Claims> tryDecode(String token) {
         try {
             return Optional.of(decode(token));
-        } catch (Throwable e) {
+        } catch (ExpiredJwtException | UnsupportedJwtException | MalformedJwtException | SignatureException
+                 | IllegalArgumentException e) {
             return Optional.empty();
         }
     }
