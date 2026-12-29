@@ -12,11 +12,6 @@ import com.metawebthree.common.config.CommonSecurityConfig;
 import com.metawebthree.common.config.RestClientConfig;
 import com.metawebthree.common.exception.GlobalExceptionHandler;
 
-/**
- * Security and web infrastructure that is on by default for every servlet
- * service. No {@code enabled} switch: services only override the beans they
- * need through normal Spring conditions.
- */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Import({
