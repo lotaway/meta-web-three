@@ -247,7 +247,7 @@ function createCashPlanPeriodActions(state: CashPlanState) {
   return { handlePeriodChange, handlePlanTypeChange }
 }
 
-function createCashPlanDialogActions(state: CashPlanState, getList: () => Promise<void>) {
+function createCashPlanDialogOpenActions(state: CashPlanState) {
   const handleAdd = () => {
     state.editingId.value = null
     resetCashPlanForm(state)
@@ -256,6 +256,10 @@ function createCashPlanDialogActions(state: CashPlanState, getList: () => Promis
   const handleAddLine = () => state.planForm.lines.push({
     categoryCode: '', categoryName: '', flowDirection: 'INFLOW', plannedAmount: 0, plannedDate: '', remark: ''
   })
+  return { handleAdd, handleAddLine }
+}
+
+function createCashPlanRecordActions(state: CashPlanState, getList: () => Promise<void>) {
   const handleCreate = () => handleCreateCashPlan(state, getList)
   const handleEdit = (row: CashPlan) => {
     if (row.status !== 'DRAFT') return
@@ -267,7 +271,11 @@ function createCashPlanDialogActions(state: CashPlanState, getList: () => Promis
     state.selectedPlan.value = row
     state.detailVisible.value = true
   }
-  return { handleAdd, handleAddLine, handleCreate, handleEdit, handleView }
+  return { handleCreate, handleEdit, handleView }
+}
+
+function createCashPlanDialogActions(state: CashPlanState, getList: () => Promise<void>) {
+  return { ...createCashPlanDialogOpenActions(state), ...createCashPlanRecordActions(state, getList) }
 }
 
 function createCashPlanFormActions(state: CashPlanState, getList: () => Promise<void>) {
