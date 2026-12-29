@@ -33,6 +33,13 @@ export interface PayCancelResult {
   type: PayType
 }
 
+export interface PayPendingResult {
+  status: 'pending'
+  type: PayType
+  code?: string
+  message?: string
+}
+
 export interface PayFailResult {
   status: 'fail'
   type: PayType
@@ -40,7 +47,7 @@ export interface PayFailResult {
   message?: string
 }
 
-export type PayResult = PaySuccessResult | PayCancelResult | PayFailResult
+export type PayResult = PaySuccessResult | PayCancelResult | PayPendingResult | PayFailResult
 
 type WechatRuntimeParams = WechatPayParams & { appId?: string }
 type StripePayParams = { clientSecret: string; returnURL: string }
@@ -103,7 +110,7 @@ export async function pay(...args: PayArguments): Promise<PayResult> {
 
 async function wechatPay(
   params: WechatPayParams
-): Promise<PaySuccessResult | PayCancelResult | PayFailResult> {
+): Promise<PayResult> {
   try {
     const runtimeParams = params as WechatRuntimeParams
     const appId = runtimeParams.appId || WECHAT_APP_ID
@@ -134,6 +141,7 @@ async function alipayPay(
   } catch (error: unknown) {
     const details = getPaymentError(error)
     if (details.code === '6001') return payCancel('alipay')
+    if (details.code === '8000') return { status: 'pending', type: 'alipay', code: details.code, message: details.message }
     return payFail('alipay', details.code, details.message)
   }
 }
