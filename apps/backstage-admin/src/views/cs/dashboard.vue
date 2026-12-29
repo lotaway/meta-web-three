@@ -338,4 +338,25 @@ onBeforeUnmount(() => {
 .cs-sidebar-right { width: 260px; border-left: 1px solid #dcdfe6; background: #fff; padding: 16px; }
 .cs-qr-item { padding: 6px 8px; cursor: pointer; border-bottom: 1px solid #f2f2f2; font-size: 13px; }
 .cs-qr-item:hover { color: #409eff; }
+.cs-conv-item:focus-visible, .cs-qr-item:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: -2px; }
+.cs-conv-item, .cs-qr-item { min-height: 44px; }
+.cs-msg-bubble { overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .cs-sidebar-right { display: none; }
+  .cs-sidebar-left { width: 220px; flex: 0 0 220px; }
+}
+@media (max-width: 768px) {
+  .cs-dashboard { height: calc(100vh - 100px); height: calc(100dvh - 100px); min-height: 0; }
+  .cs-toolbar { flex-wrap: wrap; padding: 8px 12px; }
+  .cs-load { margin-left: 0; }
+  .cs-body { flex-direction: column; min-height: 0; }
+  .cs-sidebar-left { width: 100%; flex: 0 0 auto; max-height: 28%; border-right: 0; border-bottom: 1px solid #dcdfe6; }
+  .cs-chat-area { flex: 1; min-height: 0; }
+  .cs-chat-header { padding: 8px 12px; }
+  .cs-messages { padding: 10px; }
+  .cs-msg-bubble { max-width: 88%; }
+  .cs-input-area { flex-wrap: wrap; padding: 8px 10px; }
+  .cs-input-area .el-textarea { flex: 1 1 100%; min-width: 0; }
+  .cs-input-area .el-button { min-height: 40px; }
+}
 </style>
