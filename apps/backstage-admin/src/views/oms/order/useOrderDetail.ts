@@ -122,56 +122,68 @@ function handleOrderActionError(error: unknown, t: Translate) {
   if (error !== 'cancel' && error !== 'close') ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
 }
 
+function onSelectOrderRegion(state: OrderDetailState) {
+  state.receiverInfo.value.receiverProvince = state.selectedRegions.value[0]
+  state.receiverInfo.value.receiverCity = state.selectedRegions.value[1]
+  state.receiverInfo.value.receiverRegion = state.selectedRegions.value[2]
+}
+
+function showOrderReceiverDialog(state: OrderDetailState) {
+  state.receiverDialogVisible.value = true
+  state.receiverInfo.value = {
+    orderId: state.order.value.id, receiverName: state.order.value.receiverName,
+    receiverPhone: state.order.value.receiverPhone, receiverPostCode: state.order.value.receiverPostCode,
+    receiverDetailAddress: state.order.value.receiverDetailAddress, receiverProvince: state.order.value.receiverProvince,
+    receiverCity: state.order.value.receiverCity, receiverRegion: state.order.value.receiverRegion, status: state.order.value.status
+  }
+  state.selectedRegions.value = [state.receiverInfo.value.receiverProvince!, state.receiverInfo.value.receiverCity!, state.receiverInfo.value.receiverRegion!]
+}
+
+async function updateOrderReceiverInfo(state: OrderDetailState, refreshOrder: () => Promise<void>, t: Translate) {
+  try {
+    await confirmOrderAction(t('oms.order.detail.msgModifyReceiverConfirm'), t)
+    await orderUpdateReceiverInfoAPI(state.receiverInfo.value)
+    state.receiverDialogVisible.value = false
+    ElMessage.success(t('oms.order.detail.msgModifySuccess'))
+    await refreshOrder()
+  } catch (error: unknown) {
+    handleOrderActionError(error, t)
+  }
+}
+
 function createReceiverActions(state: OrderDetailState, refreshOrder: () => Promise<void>, t: Translate) {
-  const onSelectRegionChange = () => {
-    state.receiverInfo.value.receiverProvince = state.selectedRegions.value[0]
-    state.receiverInfo.value.receiverCity = state.selectedRegions.value[1]
-    state.receiverInfo.value.receiverRegion = state.selectedRegions.value[2]
+  return {
+    onSelectRegionChange: () => onSelectOrderRegion(state),
+    showUpdateReceiverDialog: () => showOrderReceiverDialog(state),
+    handleUpdateReceiverInfo: () => updateOrderReceiverInfo(state, refreshOrder, t)
   }
-  const showUpdateReceiverDialog = () => {
-    state.receiverDialogVisible.value = true
-    state.receiverInfo.value = {
-      orderId: state.order.value.id, receiverName: state.order.value.receiverName,
-      receiverPhone: state.order.value.receiverPhone, receiverPostCode: state.order.value.receiverPostCode,
-      receiverDetailAddress: state.order.value.receiverDetailAddress, receiverProvince: state.order.value.receiverProvince,
-      receiverCity: state.order.value.receiverCity, receiverRegion: state.order.value.receiverRegion, status: state.order.value.status
-    }
-    state.selectedRegions.value = [state.receiverInfo.value.receiverProvince!, state.receiverInfo.value.receiverCity!, state.receiverInfo.value.receiverRegion!]
+}
+
+function showOrderMoneyDialog(state: OrderDetailState) {
+  state.moneyDialogVisible.value = true
+  state.moneyInfo.value = {
+    orderId: state.order.value.id, freightAmount: state.order.value.freightAmount,
+    discountAmount: state.order.value.discountAmount, status: state.order.value.status
   }
-  const handleUpdateReceiverInfo = async () => {
-    try {
-      await confirmOrderAction(t('oms.order.detail.msgModifyReceiverConfirm'), t)
-      await orderUpdateReceiverInfoAPI(state.receiverInfo.value)
-      state.receiverDialogVisible.value = false
-      ElMessage.success(t('oms.order.detail.msgModifySuccess'))
-      await refreshOrder()
-    } catch (error: unknown) {
-      handleOrderActionError(error, t)
-    }
+}
+
+async function updateOrderMoneyInfo(state: OrderDetailState, refreshOrder: () => Promise<void>, t: Translate) {
+  try {
+    await confirmOrderAction(t('oms.order.detail.msgModifyMoneyConfirm'), t)
+    await orderUpdateMoneyInfoAPI(state.moneyInfo.value)
+    state.moneyDialogVisible.value = false
+    ElMessage.success(t('oms.order.detail.msgModifySuccess'))
+    await refreshOrder()
+  } catch (error: unknown) {
+    handleOrderActionError(error, t)
   }
-  return { onSelectRegionChange, showUpdateReceiverDialog, handleUpdateReceiverInfo }
 }
 
 function createMoneyActions(state: OrderDetailState, refreshOrder: () => Promise<void>, t: Translate) {
-  const showUpdateMoneyDialog = () => {
-    state.moneyDialogVisible.value = true
-    state.moneyInfo.value = {
-      orderId: state.order.value.id, freightAmount: state.order.value.freightAmount,
-      discountAmount: state.order.value.discountAmount, status: state.order.value.status
-    }
+  return {
+    showUpdateMoneyDialog: () => showOrderMoneyDialog(state),
+    handleUpdateMoneyInfo: () => updateOrderMoneyInfo(state, refreshOrder, t)
   }
-  const handleUpdateMoneyInfo = async () => {
-    try {
-      await confirmOrderAction(t('oms.order.detail.msgModifyMoneyConfirm'), t)
-      await orderUpdateMoneyInfoAPI(state.moneyInfo.value)
-      state.moneyDialogVisible.value = false
-      ElMessage.success(t('oms.order.detail.msgModifySuccess'))
-      await refreshOrder()
-    } catch (error: unknown) {
-      handleOrderActionError(error, t)
-    }
-  }
-  return { showUpdateMoneyDialog, handleUpdateMoneyInfo }
 }
 
 function createCloseOrderActions(state: OrderDetailState, refreshOrder: () => Promise<void>, t: Translate) {
