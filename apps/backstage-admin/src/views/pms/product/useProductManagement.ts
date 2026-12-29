@@ -36,23 +36,26 @@ let categoryRequestId = 0
 let skuRequestId = 0
 let skuSearchRequestId = 0
 const listLoading = ref(true)
+const applyProductList = (response: Awaited<ReturnType<typeof getProductListAPI>>) => {
+  list.value = response.data.list
+  total.value = response.data.total
+  multipleSelection.value = []
+}
+
+const reportProductListFailure = (error: unknown) => {
+  console.error('Failed to load products:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
-  const params = { ...listQuery.value }
   listLoading.value = true
   try {
-    const response = await getProductListAPI(params)
-    if (!disposed && requestId === listRequestId) {
-      list.value = response.data.list
-      total.value = response.data.total
-      multipleSelection.value = []
-    }
+    const response = await getProductListAPI({ ...listQuery.value })
+    if (!disposed && requestId === listRequestId) applyProductList(response)
   } catch (error: unknown) {
-    if (!disposed && requestId === listRequestId) {
-      console.error('Failed to load products:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    if (!disposed && requestId === listRequestId) reportProductListFailure(error)
   } finally {
     if (!disposed && requestId === listRequestId) listLoading.value = false
   }
@@ -76,28 +79,40 @@ const getBrandList = async () => {
 }
 const productCateOptions = ref<ElCascaderDataVo[]>([])
 const selectProductCateValue = ref([])
+type ProductCategoryNode = {
+  id?: unknown
+  name: string
+  children?: Array<{ id?: unknown; name: string }>
+}
+
+const getPositiveId = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
+
+const toProductCategoryOption = (item: ProductCategoryNode): ElCascaderDataVo[] => {
+  const id = getPositiveId(item.id)
+  if (id === null) return []
+  const children = item.children?.flatMap(child => {
+    const childId = getPositiveId(child.id)
+    return childId === null ? [] : [{ label: child.name, value: childId }]
+  })
+  return [{ label: item.name, value: id, children }]
+}
+
 const getProductCateList = async () => {
   const requestId = ++categoryRequestId
   try {
     const res = await getProductCategoryListWithChildrenAPI()
-    if (disposed || requestId !== categoryRequestId) return
-    productCateOptions.value = res.data.flatMap(item => {
-      const id = item.id
-      if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return []
-      const children = item.children?.flatMap(child => {
-        const childId = child.id
-        return typeof childId === 'number' && Number.isSafeInteger(childId) && childId > 0
-          ? [{ label: child.name, value: childId }]
-          : []
-      })
-      return [{ label: item.name, value: id, children }]
-    })
-  } catch (error: unknown) {
     if (!disposed && requestId === categoryRequestId) {
-      console.error('Failed to load product categories:', error)
-      ElMessage.error(t('message.operationFailed'))
+      productCateOptions.value = res.data.flatMap(toProductCategoryOption)
     }
+  } catch (error: unknown) {
+    if (!disposed && requestId === categoryRequestId) reportCategoryLoadFailure(error)
   }
+}
+
+const reportCategoryLoadFailure = (error: unknown) => {
+  console.error('Failed to load product categories:', error)
+  ElMessage.error(t('message.operationFailed'))
 }
 const publishStatusOptions = ref([
   { value: 1, label: t('product.onSale') },
@@ -169,14 +184,10 @@ const getProductSkuSp = (row: PmsSkuStock, index: number) => {
   }
 }
 
-const handleShowSkuEditDialog = async (row: PmsProduct) => {
-  const productId = row.id
-  if (!Number.isSafeInteger(productId) || !productId || productId <= 0) {
-    ElMessage.error(t('message.operationFailed'))
-    return
-  }
-  const requestId = ++skuRequestId
-  skuSearchRequestId += 1
+const isCurrentSkuRequest = (productId: number, requestId: number) =>
+  !disposed && requestId === skuRequestId && editSkuInfo.productId === productId
+
+const resetSkuEditor = (row: PmsProduct, productId: number) => {
   editSkuInfo.dialogVisible = true
   editSkuInfo.productId = productId
   editSkuInfo.productSn = row.productSn
@@ -184,22 +195,38 @@ const handleShowSkuEditDialog = async (row: PmsProduct) => {
   editSkuInfo.keyword = undefined
   editSkuInfo.stockList = []
   editSkuInfo.productAttr = []
+}
+
+const loadSkuAttributes = async (row: PmsProduct, productId: number, requestId: number) => {
+  if (!row.productAttributeCategoryId) return
+  const response = await getProductAttributeListAPI(
+    row.productAttributeCategoryId,
+    { pageNum: 1, pageSize: 10, type: 0 }
+  )
+  if (isCurrentSkuRequest(productId, requestId)) editSkuInfo.productAttr = response.data.list
+}
+
+const loadSkuEditor = async (row: PmsProduct, productId: number, requestId: number) => {
   try {
-    const resp = await getSkuListByPidAPI(productId, { keyword: undefined })
-    if (disposed || requestId !== skuRequestId || editSkuInfo.productId !== productId) return
-    editSkuInfo.stockList = resp.data
-    if (row.productAttributeCategoryId) {
-      const res2 = await getProductAttributeListAPI(row.productAttributeCategoryId, { pageNum: 1, pageSize: 10, type: 0 })
-      if (disposed || requestId !== skuRequestId || editSkuInfo.productId !== productId) return
-      editSkuInfo.productAttr = res2.data.list
-    }
+    const response = await getSkuListByPidAPI(productId, { keyword: undefined })
+    if (!isCurrentSkuRequest(productId, requestId)) return
+    editSkuInfo.stockList = response.data
+    await loadSkuAttributes(row, productId, requestId)
   } catch (error: unknown) {
-    if (!disposed && requestId === skuRequestId) {
-      console.error('Failed to load product SKU editor:', error)
-      ElMessage.error(t('message.operationFailed'))
-      editSkuInfo.dialogVisible = false
-    }
+    if (!isCurrentSkuRequest(productId, requestId)) return
+    console.error('Failed to load product SKU editor:', error)
+    ElMessage.error(t('message.operationFailed'))
+    editSkuInfo.dialogVisible = false
   }
+}
+
+const handleShowSkuEditDialog = async (row: PmsProduct) => {
+  const productId = getPositiveId(row.id)
+  if (productId === null) return ElMessage.error(t('message.operationFailed'))
+  const requestId = ++skuRequestId
+  skuSearchRequestId += 1
+  resetSkuEditor(row, productId)
+  await loadSkuEditor(row, productId, requestId)
 }
 
 const handleSearchEditSku = async () => {
@@ -223,29 +250,43 @@ const showOperationMessage = (message: string, type: 'warning' | 'success') => {
   ElMessage({ message, type, duration: MESSAGE_DURATION_SHORT })
 }
 
-const handleEditSkuConfirm = async () => {
+const validateSkuEditor = () => {
   if (!editSkuInfo.stockList.length) {
     showOperationMessage(t('message.noSkuInfo'), 'warning')
-    return
+    return false
   }
   if (!Number.isSafeInteger(editSkuInfo.productId) || editSkuInfo.productId <= 0) {
     ElMessage.error(t('message.operationFailed'))
-    return
+    return false
   }
+  return true
+}
+
+const confirmSkuUpdate = () => ElMessageBox.confirm(t('message.confirmModify'), t('common.warning'), {
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
+  type: 'warning'
+})
+
+const saveSkuUpdate = async () => {
+  await skuUpdateByPidAPI(editSkuInfo.productId, editSkuInfo.stockList)
+  showOperationMessage(t('message.modifySuccess'), 'success')
+  editSkuInfo.dialogVisible = false
+}
+
+const reportSkuUpdateFailure = (error: unknown) => {
+  if (error === 'cancel' || error === 'close') return
+  console.error('Failed to update product SKUs:', error)
+  ElMessage.error(t('message.operationFailed'))
+}
+
+const handleEditSkuConfirm = async () => {
+  if (!validateSkuEditor()) return
   try {
-    await ElMessageBox.confirm(t('message.confirmModify'), t('common.warning'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await skuUpdateByPidAPI(editSkuInfo.productId, editSkuInfo.stockList)
-    showOperationMessage(t('message.modifySuccess'), 'success')
-    editSkuInfo.dialogVisible = false
+    await confirmSkuUpdate()
+    await saveSkuUpdate()
   } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to update product SKUs:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
+    reportSkuUpdateFailure(error)
   }
 }
 

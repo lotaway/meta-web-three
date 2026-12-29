@@ -116,27 +116,22 @@ type RmaFormData = {
   items: Array<{ skuCode: string; skuName: string; expectedQuantity: number; unitPrice: number }>
 }
 
+const isValidRmaItem = (item: RmaFormData['items'][number]) =>
+  Boolean(item.skuCode.trim() && item.skuName.trim()) &&
+  Number.isSafeInteger(item.expectedQuantity) &&
+  item.expectedQuantity > 0 &&
+  Number.isFinite(item.unitPrice) &&
+  item.unitPrice >= 0
+
+const hasValidRmaFields = (form: RmaFormData) =>
+  Boolean(form.orderNo.trim() && form.returnType && isValidId(form.customerId) && form.customerName.trim()) &&
+  (form.warehouseId === undefined || form.warehouseId === null || isValidId(form.warehouseId))
+
 const validateRmaForm = (form: RmaFormData) => {
-  const validItems = form.items.length > 0 && form.items.every(item =>
-    item.skuCode.trim() &&
-    item.skuName.trim() &&
-    Number.isSafeInteger(item.expectedQuantity) &&
-    item.expectedQuantity > 0 &&
-    Number.isFinite(item.unitPrice) &&
-    item.unitPrice >= 0
-  )
-  if (
-    !form.orderNo.trim() ||
-    !form.returnType ||
-    !isValidId(form.customerId) ||
-    !form.customerName.trim() ||
-    (form.warehouseId !== undefined && form.warehouseId !== null && !isValidId(form.warehouseId)) ||
-    !validItems
-  ) {
-    ElMessage.warning(t('rma.fillRequiredFields'))
-    return false
-  }
-  return true
+  const validItems = form.items.length > 0 && form.items.every(isValidRmaItem)
+  if (hasValidRmaFields(form) && validItems) return true
+  ElMessage.warning(t('rma.fillRequiredFields'))
+  return false
 }
 
 const buildRmaPayload = (form: RmaFormData) => ({
@@ -173,17 +168,9 @@ const handleSubmit = async (form: RmaFormData) => {
   }
 }
 
-const handleView = async (row: RmaOrder) => {
-  if (!isValidId(row.id)) {
-    ElMessage.warning(t('rma.invalidRmaId'))
-    return
-  }
-  const requestId = ++detailRequestId
-  detailVisible.value = false
-  detailData.value = null
-  detailLoading.value = true
+const loadRmaDetail = async (id: number, requestId: number) => {
   try {
-    const response = await getRmaByIdAPI(row.id)
+    const response = await getRmaByIdAPI(id)
     if (disposed || requestId !== detailRequestId) return
     detailData.value = response.data
     detailVisible.value = true
@@ -194,6 +181,15 @@ const handleView = async (row: RmaOrder) => {
   } finally {
     if (!disposed && requestId === detailRequestId) detailLoading.value = false
   }
+}
+
+const handleView = async (row: RmaOrder) => {
+  if (!isValidId(row.id)) return ElMessage.warning(t('rma.invalidRmaId'))
+  const requestId = ++detailRequestId
+  detailVisible.value = false
+  detailData.value = null
+  detailLoading.value = true
+  await loadRmaDetail(row.id, requestId)
 }
 
 const runRmaAction = async (
@@ -239,42 +235,43 @@ const handleRecordInspection = (row: RmaOrder) => {
   inspectionVisible.value = true
 }
 
+const getInspectionValidationError = (form: Omit<RmaInspection, 'rmaId'>) => {
+  if (!form.inspector.trim() || !form.result.trim()) return 'rma.fillInspectionFields'
+  const inspected = form.totalInspected ?? 0
+  const passed = form.totalPassed ?? 0
+  const failed = form.totalFailed ?? 0
+  return Number.isSafeInteger(inspected) && inspected > 0 &&
+    Number.isSafeInteger(passed) && passed >= 0 &&
+    Number.isSafeInteger(failed) && failed >= 0 &&
+    passed + failed <= inspected ? null : 'rma.invalidInspectionCounts'
+}
+
+const saveInspection = async (rmaId: number, form: Omit<RmaInspection, 'rmaId'>) => {
+  await recordRmaInspectionAPI(rmaId, { ...form, rmaId })
+  if (disposed) return
+  ElMessage.success(t('rma.recordSuccess'))
+  inspectionVisible.value = false
+  await getList()
+}
+
 const submitInspection = async (form: Omit<RmaInspection, 'rmaId'>) => {
   const rmaId = currentRmaId.value
   if (!isValidId(rmaId) || dialogLoading.value) return
-  if (!form.inspector.trim() || !form.result.trim()) {
-    ElMessage.warning(t('rma.fillInspectionFields'))
-    return
-  }
-  const totalInspected = form.totalInspected ?? 0
-  const totalPassed = form.totalPassed ?? 0
-  const totalFailed = form.totalFailed ?? 0
-  if (
-    !Number.isSafeInteger(totalInspected) ||
-    totalInspected <= 0 ||
-    !Number.isSafeInteger(totalPassed) ||
-    totalPassed < 0 ||
-    !Number.isSafeInteger(totalFailed) ||
-    totalFailed < 0 ||
-    totalPassed + totalFailed > totalInspected
-  ) {
-    ElMessage.warning(t('rma.invalidInspectionCounts'))
-    return
-  }
+  const validationError = getInspectionValidationError(form)
+  if (validationError) return ElMessage.warning(t(validationError))
   dialogLoading.value = true
   try {
-    await recordRmaInspectionAPI(rmaId, { ...form, rmaId })
-    if (disposed) return
-    ElMessage.success(t('rma.recordSuccess'))
-    inspectionVisible.value = false
-    await getList()
+    await saveInspection(rmaId, form)
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to record inspection:', error)
-    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    if (!disposed) reportInspectionFailure(error)
   } finally {
     if (!disposed) dialogLoading.value = false
   }
+}
+
+const reportInspectionFailure = (error: unknown) => {
+  console.error('Failed to record inspection:', error)
+  ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
 }
 
 const handleMakeDisposition = (row: RmaOrder) => {
@@ -286,39 +283,50 @@ const handleMakeDisposition = (row: RmaOrder) => {
   dispositionVisible.value = true
 }
 
+const getDispositionValidationError = (form: Omit<RmaDisposition, 'rmaId'>) => {
+  if (!form.dispositionType.trim() || !form.dispositionBy?.trim()) return 'rma.fillDispositionFields'
+  if (form.refundAmount !== undefined && (!Number.isFinite(form.refundAmount) || form.refundAmount < 0)) {
+    return 'rma.invalidRefundAmount'
+  }
+  if (form.dispositionType === DISPOSITION_TYPE.REPLACEMENT &&
+      (!form.replacementSkuCode?.trim() || !Number.isSafeInteger(form.replacementQuantity) || (form.replacementQuantity ?? 0) <= 0)) {
+    return 'rma.invalidReplacementData'
+  }
+  return null
+}
+
+const saveDisposition = async (
+  rmaId: number,
+  form: Omit<RmaDisposition, 'rmaId'>,
+  dispositionBy: string
+) => {
+  await makeRmaDispositionAPI(rmaId, { ...form, dispositionBy, rmaId })
+  if (disposed) return
+  ElMessage.success(t('rma.dispositionSuccess'))
+  dispositionVisible.value = false
+  await getList()
+}
+
 const submitDisposition = async (form: Omit<RmaDisposition, 'rmaId'>) => {
   const rmaId = currentRmaId.value
   if (!isValidId(rmaId) || dialogLoading.value) return
+  const validationError = getDispositionValidationError(form)
+  if (validationError) return ElMessage.warning(t(validationError))
   const dispositionBy = form.dispositionBy?.trim()
-  if (!form.dispositionType.trim() || !dispositionBy) {
-    ElMessage.warning(t('rma.fillDispositionFields'))
-    return
-  }
-  if (form.refundAmount !== undefined && (!Number.isFinite(form.refundAmount) || form.refundAmount < 0)) {
-    ElMessage.warning(t('rma.invalidRefundAmount'))
-    return
-  }
-  if (
-    form.dispositionType === DISPOSITION_TYPE.REPLACEMENT &&
-    (!form.replacementSkuCode?.trim() || !Number.isSafeInteger(form.replacementQuantity) || (form.replacementQuantity ?? 0) <= 0)
-  ) {
-    ElMessage.warning(t('rma.invalidReplacementData'))
-    return
-  }
+  if (!dispositionBy) return ElMessage.warning(t('rma.fillDispositionFields'))
   dialogLoading.value = true
   try {
-    await makeRmaDispositionAPI(rmaId, { ...form, dispositionBy, rmaId })
-    if (disposed) return
-    ElMessage.success(t('rma.dispositionSuccess'))
-    dispositionVisible.value = false
-    await getList()
+    await saveDisposition(rmaId, form, dispositionBy)
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to make disposition:', error)
-    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    if (!disposed) reportDispositionFailure(error)
   } finally {
     if (!disposed) dialogLoading.value = false
   }
+}
+
+const reportDispositionFailure = (error: unknown) => {
+  console.error('Failed to make disposition:', error)
+  ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
 }
 
 const handleExecuteDisposition = (row: RmaOrder) =>

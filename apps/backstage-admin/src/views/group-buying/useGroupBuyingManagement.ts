@@ -19,6 +19,14 @@ import {
   type GroupBuyStatistics
 } from '@/apis/groupBuying'
 import { DEFAULT_PAGE_SIZE } from '@/constants'
+import {
+  getActivityFormValidationError,
+  getTeamStatusTagType,
+  getOrderStatusTagType,
+  getTeamStatusText,
+  getOrderStatusText,
+  toActivityFormData
+} from './groupBuying.utils'
 
 export const useGroupBuyingManagement = () => {
 const { t } = useI18n()
@@ -250,61 +258,17 @@ const handleAdd = () => {
 }
 
 const handleEdit = (row: GroupBuyActivity) => {
-  if (!isValidId(row.id)) {
-    ElMessage.warning(t('groupBuying.invalidActivityId'))
-    return
-  }
+  if (!isValidId(row.id)) return ElMessage.warning(t('groupBuying.invalidActivityId'))
   dialogTitle.value = t('groupBuying.editActivity')
   editingId.value = row.id
-  Object.assign(activityForm, {
-    activityName: row.activityName,
-    productId: row.productId,
-    productName: row.productName,
-    singlePrice: row.singlePrice,
-    groupPrice: row.groupPrice,
-    requiredQuantity: row.requiredQuantity,
-    validityHours: row.validityHours,
-    startTime: parseLocalDateTime(row.startTime),
-    endTime: parseLocalDateTime(row.endTime),
-    status: row.status
-  })
+  Object.assign(activityForm, toActivityFormData(row, parseLocalDateTime))
   dialogVisible.value = true
 }
 
 const validateActivityForm = () => {
-  if (!activityForm.activityName.trim() || !activityForm.productName.trim()) {
-    ElMessage.warning(t('groupBuying.fillRequiredFields'))
-    return false
-  }
-  if (!isValidId(activityForm.productId)) {
-    ElMessage.warning(t('groupBuying.invalidProductId'))
-    return false
-  }
-  if (
-    !Number.isFinite(activityForm.singlePrice) ||
-    activityForm.singlePrice <= 0 ||
-    !Number.isFinite(activityForm.groupPrice) ||
-    activityForm.groupPrice <= 0 ||
-    activityForm.groupPrice >= activityForm.singlePrice
-  ) {
-    ElMessage.warning(t('groupBuying.invalidPriceRange'))
-    return false
-  }
-  if (!Number.isSafeInteger(activityForm.requiredQuantity) || activityForm.requiredQuantity < 2 || activityForm.requiredQuantity > 100) {
-    ElMessage.warning(t('groupBuying.invalidRequiredQuantity'))
-    return false
-  }
-  if (!Number.isSafeInteger(activityForm.validityHours) || activityForm.validityHours < 1 || activityForm.validityHours > 168) {
-    ElMessage.warning(t('groupBuying.invalidValidityHours'))
-    return false
-  }
-  const startTime = new Date(activityForm.startTime).getTime()
-  const endTime = new Date(activityForm.endTime).getTime()
-  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime <= startTime) {
-    ElMessage.warning(t('groupBuying.invalidTimeRange'))
-    return false
-  }
-  return true
+  const errorKey = getActivityFormValidationError(activityForm)
+  if (errorKey) ElMessage.warning(t(errorKey))
+  return errorKey === null
 }
 
 const buildActivityPayload = (): CreateGroupBuyActivityParams => ({
@@ -323,28 +287,49 @@ const saveActivity = async (data: CreateGroupBuyActivityParams) => {
   return t('groupBuying.createSuccess')
 }
 
-const handleSubmit = async () => {
-  if (dialogLoading.value || !activityFormRef.value) return
+const refreshActivityData = () => Promise.all([getActivityList(), loadStatistics()])
+
+const validateActivityFormRef = async () => {
+  if (!activityFormRef.value) return false
   try {
     await activityFormRef.value.validate()
+    return true
   } catch {
-    return
+    return false
   }
-  if (!validateActivityForm()) return
+}
+
+const reportSaveFailure = (error: unknown) => {
+  console.error('Failed to save group-buy activity:', error)
+  ElMessage.error(t('groupBuying.saveFailed'))
+}
+
+const handleSubmit = async () => {
+  if (dialogLoading.value || !await validateActivityFormRef() || !validateActivityForm()) return
   dialogLoading.value = true
   try {
     const successMessage = await saveActivity(buildActivityPayload())
     if (disposed) return
     ElMessage.success(successMessage)
     dialogVisible.value = false
-    await Promise.all([getActivityList(), loadStatistics()])
+    await refreshActivityData()
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to save group-buy activity:', error)
-    ElMessage.error(t('groupBuying.saveFailed'))
+    if (!disposed) reportSaveFailure(error)
   } finally {
     if (!disposed) dialogLoading.value = false
   }
+}
+
+const confirmDelete = () => ElMessageBox.confirm(t('groupBuying.confirmDelete'), t('common.warning'), {
+  confirmButtonText: t('common.confirm'),
+  cancelButtonText: t('common.cancel'),
+  type: 'warning'
+})
+
+const reportDeleteFailure = (error: unknown) => {
+  if (isDismissed(error)) return
+  console.error('Failed to delete group-buy activity:', error)
+  ElMessage.error(t('groupBuying.deleteFailed'))
 }
 
 const handleDelete = async (row: GroupBuyActivity) => {
@@ -352,22 +337,15 @@ const handleDelete = async (row: GroupBuyActivity) => {
     if (!isValidId(row.id)) ElMessage.warning(t('groupBuying.invalidActivityId'))
     return
   }
-  const activityId = row.id
-  actionLoadingId.value = activityId
+  actionLoadingId.value = row.id
   try {
-    await ElMessageBox.confirm(t('groupBuying.confirmDelete'), t('common.warning'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-    await deleteGroupBuyActivityAPI(activityId)
+    await confirmDelete()
+    await deleteGroupBuyActivityAPI(row.id)
     if (disposed) return
     ElMessage.success(t('groupBuying.deleteSuccess'))
-    await Promise.all([getActivityList(), loadStatistics()])
+    await refreshActivityData()
   } catch (error: unknown) {
-    if (disposed || isDismissed(error)) return
-    console.error('Failed to delete group-buy activity:', error)
-    ElMessage.error(t('groupBuying.deleteFailed'))
+    if (!disposed) reportDeleteFailure(error)
   } finally {
     if (!disposed) actionLoadingId.value = null
   }
@@ -376,7 +354,7 @@ const handleDelete = async (row: GroupBuyActivity) => {
 const handleRefresh = () => {
   if (activeTab.value === 'teams') return getTeamList()
   if (activeTab.value === 'orders') return getOrderList()
-  return Promise.all([getActivityList(), loadStatistics()])
+  return refreshActivityData()
 }
 
 const handleTabChange = (tab: string | number) => {
@@ -391,45 +369,6 @@ const getStatusTagType = (status: number): 'success' | 'info' | 'danger' | 'warn
 
 const getStatusText = (status: number) =>
   statusOptions.value.find(item => item.value === status)?.label ?? t('groupBuying.statusUnknown')
-
-const getTeamStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
-  if (status === 'SUCCESS') return 'success'
-  if (status === 'PENDING' || status === 'ACTIVE' || status === 'FORMING') return 'warning'
-  if (status === 'FAILED' || status === 'CANCELLED') return 'danger'
-  return 'info'
-}
-
-const getOrderStatusTagType = (status: string): 'success' | 'info' | 'danger' | 'warning' => {
-  if (status === 'SUCCESS' || status === 'PAID') return 'success'
-  if (status === 'PENDING' || status === 'CREATED') return 'warning'
-  if (status === 'FAILED' || status === 'CANCELLED') return 'danger'
-  return 'info'
-}
-
-const teamStatusLabels: Record<string, string> = {
-  PENDING: 'teamPending',
-  FORMING: 'teamForming',
-  SUCCESS: 'teamSuccess',
-  FAILED: 'teamFailed',
-  EXPIRED: 'teamExpired',
-  CANCELLED: 'teamCancelled'
-}
-
-const orderStatusLabels: Record<string, string> = {
-  PENDING: 'orderPending',
-  CREATED: 'orderPending',
-  PAID: 'orderPaid',
-  SUCCESS: 'orderSuccess',
-  FAILED: 'orderFailed',
-  CANCELLED: 'orderCancelled',
-  REFUNDED: 'orderRefunded'
-}
-
-const getTeamStatusText = (status: string) =>
-  teamStatusLabels[status] ? t(`groupBuying.${teamStatusLabels[status]}`) : status
-
-const getOrderStatusText = (status: string) =>
-  orderStatusLabels[status] ? t(`groupBuying.${orderStatusLabels[status]}`) : status
 
 onMounted(() => {
   getActivityList()
@@ -479,8 +418,8 @@ onMounted(() => {
     getStatusText,
     getTeamStatusTagType,
     getOrderStatusTagType,
-    getTeamStatusText,
-    getOrderStatusText
+    getTeamStatusText: (status: string) => getTeamStatusText(status, t),
+    getOrderStatusText: (status: string) => getOrderStatusText(status, t)
   }
 
 }
