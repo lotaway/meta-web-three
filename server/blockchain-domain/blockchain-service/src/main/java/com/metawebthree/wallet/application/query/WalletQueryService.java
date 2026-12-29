@@ -6,6 +6,7 @@ import com.metawebthree.wallet.domain.repository.WalletRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -56,6 +57,9 @@ public class WalletQueryService {
     }
 
     public Map<String, Object> listWallets(Integer pageNum, Integer pageSize, String userId, String chainType, String status) {
+        if (pageNum == null || pageNum < 1 || pageSize == null || pageSize < 1 || pageSize > 100) {
+            throw new IllegalArgumentException("Wallet page number and page size are invalid");
+        }
         List<Wallet> allWallets = walletRepository.findAll();
 
         // Apply filters
@@ -76,16 +80,16 @@ public class WalletQueryService {
         }
 
         // Sort by createdAt desc
-        allWallets.sort((a, b) -> {
-            if (b.getCreatedAt() == null) return -1;
-            if (a.getCreatedAt() == null) return 1;
-            return b.getCreatedAt().compareTo(a.getCreatedAt());
-        });
+        allWallets.sort(Comparator.comparing(
+            Wallet::getCreatedAt,
+            Comparator.nullsLast(Comparator.reverseOrder())
+        ));
 
         int total = allWallets.size();
-        int start = (pageNum - 1) * pageSize;
+        long startOffset = (long) (pageNum - 1) * pageSize;
+        int start = (int) Math.min(startOffset, total);
         int end = Math.min(start + pageSize, total);
-        List<WalletDTO> pageData = allWallets.subList(Math.min(start, total), Math.min(end, total))
+        List<WalletDTO> pageData = allWallets.subList(start, end)
                 .stream()
                 .map(this::toDTO)
                 .collect(Collectors.toList());

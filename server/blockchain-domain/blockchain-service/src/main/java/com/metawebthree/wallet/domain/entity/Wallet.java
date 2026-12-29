@@ -50,10 +50,19 @@ public class Wallet {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public void freeze(BigDecimal amount) {
-        if (this.balance.compareTo(amount) < 0) {
-            throw new IllegalStateException("Insufficient balance to freeze");
+    public void freeze() {
+        if (!"ACTIVE".equals(status)) {
+            throw new IllegalStateException("Only active wallets can be frozen");
         }
+        this.status = "FROZEN";
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void unfreeze() {
+        if (!"FROZEN".equals(status)) {
+            throw new IllegalStateException("Only frozen wallets can be activated");
+        }
+        this.status = "ACTIVE";
         this.updatedAt = LocalDateTime.now();
     }
 

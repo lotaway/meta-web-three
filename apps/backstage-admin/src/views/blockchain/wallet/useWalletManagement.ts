@@ -9,9 +9,7 @@ import {
   withdrawAPI,
   freezeWalletAPI,
   activateWalletAPI,
-  getWalletTransactionsAPI,
   type Wallet,
-  type WalletTransaction,
   type WalletQueryParam
 } from '@/apis/wallet'
 
@@ -24,14 +22,11 @@ const total = ref(0)
 
 const detailDialogVisible = ref(false)
 const createDialogVisible = ref(false)
-const transactionDialogVisible = ref(false)
 const balanceActionDialogVisible = ref(false)
 const transactionActionType = ref<'deposit' | 'withdraw'>('deposit')
 const dialogLoading = ref(false)
 
 const selectedWallet = ref<Wallet | null>(null)
-const transactions = ref<WalletTransaction[]>([])
-const transactionLoading = ref(false)
 
 const formData = ref({
   userId: '',
@@ -58,25 +53,12 @@ const statusOptions = computed(() => [
   { label: t('walletMessages.statusClosed'), value: 'CLOSED' }
 ])
 
-const transactionTypeOptions = computed(() => [
-  { label: t('walletMessages.deposit'), value: 'DEPOSIT' },
-  { label: t('walletMessages.withdraw'), value: 'WITHDRAW' },
-  { label: t('walletMessages.transferIn'), value: 'TRANSFER_IN' },
-  { label: t('walletMessages.transferOut'), value: 'TRANSFER_OUT' }
-])
-
-const transactionStatusOptions = computed(() => [
-  { label: t('walletMessages.statusPending'), value: 'PENDING' },
-  { label: t('walletMessages.statusConfirmed'), value: 'CONFIRMED' },
-  { label: t('walletMessages.statusFailed'), value: 'FAILED' }
-])
-
 const getList = async () => {
   listLoading.value = true
   try {
     const response = await getWalletsAPI(listQuery.value)
-    list.value = response.data || []
-    total.value = list.value.length
+    list.value = response.data.list || []
+    total.value = response.data.total || 0
   } catch (error) {
     ElMessage.error(t('message.operationFailed'))
     list.value = []
@@ -126,21 +108,6 @@ const handleViewDetail = async (row: Wallet) => {
     detailDialogVisible.value = true
   } catch (error) {
     ElMessage.error(t('message.operationFailed'))
-  }
-}
-
-const handleViewTransactions = async (row: Wallet) => {
-  selectedWallet.value = row
-  transactionLoading.value = true
-  transactionDialogVisible.value = true
-  try {
-    const response = await getWalletTransactionsAPI(row.id)
-    transactions.value = response.data || []
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
-    transactions.value = []
-  } finally {
-    transactionLoading.value = false
   }
 }
 
@@ -212,16 +179,6 @@ const getChainTypeLabel = (type: string) => {
   return option?.label || type
 }
 
-const getTransactionTypeLabel = (type: string) => {
-  const option = transactionTypeOptions.value.find(t => t.value === type)
-  return option?.label || type
-}
-
-const getTransactionStatusLabel = (status: string) => {
-  const option = transactionStatusOptions.value.find(s => s.value === status)
-  return option?.label || status
-}
-
 type StatusTagType = 'info' | 'warning' | 'primary' | 'success' | 'danger'
 
 const getStatusType = (status: string): StatusTagType => {
@@ -267,33 +224,25 @@ const handleTransactionAction = () => {
     total,
     detailDialogVisible,
     createDialogVisible,
-    transactionDialogVisible,
     balanceActionDialogVisible,
     transactionActionType,
     dialogLoading,
     selectedWallet,
-    transactions,
-    transactionLoading,
     formData,
     transactionForm,
     chainTypeOptions,
     statusOptions,
-    transactionTypeOptions,
-    transactionStatusOptions,
     getList,
     handleSearch,
     handleReset,
     handleCreate,
     handleViewDetail,
-    handleViewTransactions,
     handleDeposit,
     handleWithdraw,
     handleFreeze,
     handleActivate,
     getStatusLabel,
     getChainTypeLabel,
-    getTransactionTypeLabel,
-    getTransactionStatusLabel,
     getStatusType,
     getChainTypeColor,
     openTransactionDialog,

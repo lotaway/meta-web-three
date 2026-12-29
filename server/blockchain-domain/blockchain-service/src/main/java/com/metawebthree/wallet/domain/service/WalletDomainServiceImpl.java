@@ -73,6 +73,26 @@ public class WalletDomainServiceImpl implements WalletDomainService {
     }
 
     @Override
+    @Transactional
+    public void freeze(Wallet wallet) {
+        if (wallet == null) {
+            throw new IllegalArgumentException("Wallet must not be null");
+        }
+        wallet.freeze();
+        log.info("Wallet frozen: id={}", wallet.getId());
+    }
+
+    @Override
+    @Transactional
+    public void unfreeze(Wallet wallet) {
+        if (wallet == null) {
+            throw new IllegalArgumentException("Wallet must not be null");
+        }
+        wallet.unfreeze();
+        log.info("Wallet activated: id={}", wallet.getId());
+    }
+
+    @Override
     public boolean hasEnoughBalance(Wallet wallet, BigDecimal amount) {
         if (wallet == null) {
             throw new IllegalArgumentException("Wallet must not be null");
