@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { userApi, ssoApi } from '@/api/generated';
 import type { UserDTO, LoginResponseDTO } from '@/src/generated/api/models';
@@ -34,11 +35,11 @@ export async function persistSession(session: AuthSession): Promise<void> {
 
 export async function loadUserProfile(userId: number): Promise<UserDTO | null> {
   const response = await userApi.info({ xUserId: userId });
-  assertSuccess(response, '用户信息校验失败');
+  assertSuccess(response, i18n.t('auth.profile_validation_failed'));
   const userData = response.data;
   if (!userData) return null;
   if (!isValidUserId(userData.id)) {
-    throw new Error('User profile is missing a valid user ID');
+    throw new Error(i18n.t('auth.invalid_user_profile'));
   }
   await AsyncStorage.setItem(USER_DATA_KEY, JSON.stringify(userData));
   return userData;
@@ -52,7 +53,7 @@ export async function restoreAuthSession(): Promise<AuthSession | null> {
   ]);
   if (!token || !storedUserId) return null;
   const userId = Number(storedUserId);
-  if (!isValidUserId(userId)) throw new Error('Stored session has an invalid user ID');
+  if (!isValidUserId(userId)) throw new Error(i18n.t('auth.invalid_stored_session'));
   let cachedUser: UserDTO | null = null;
   if (storedUserData) {
     try {
@@ -75,10 +76,10 @@ export async function clearStoredAuthSession(): Promise<void> {
 
 export async function requestCredentialLogin(email: string, password: string): Promise<CredentialLoginResult> {
   const response = await userApi.signIn({ email, password });
-  assertSuccess(response, '登录失败');
+  assertSuccess(response, i18n.t('auth.login_failed'));
   const data = response.data;
   if (!data?.token || !data.user || !isValidUserId(data.user.id)) {
-    throw new Error('Login response is missing a valid user session');
+    throw new Error(i18n.t('auth.invalid_login_response'));
   }
   return {
     response,
@@ -88,17 +89,17 @@ export async function requestCredentialLogin(email: string, password: string): P
 
 export async function requestSsoLogin(username: string, password: string): Promise<AuthSession & { tokenHead: string }> {
   const response = await ssoApi.login({ username, password });
-  assertSuccess(response, 'SSO 登录失败');
+  assertSuccess(response, i18n.t('auth.sso_login_failed'));
   const data = response.data;
-  if (!data?.token || !data.tokenHead) throw new Error('Invalid SSO login response');
+  if (!data?.token || !data.tokenHead) throw new Error(i18n.t('auth.invalid_sso_login_response'));
   const token = data.tokenHead + data.token;
   await persistToken(token);
   try {
     const infoResponse = await ssoApi.info1({ xUserId: 0 });
-    assertSuccess(infoResponse, '登录信息校验失败');
+    assertSuccess(infoResponse, i18n.t('auth.login_info_validation_failed'));
     const userData = infoResponse.data as UserDTO | undefined;
     if (!userData || !isValidUserId(userData.id)) {
-      throw new Error('SSO login response is missing a valid user profile');
+      throw new Error(i18n.t('auth.invalid_sso_profile'));
     }
     return { token, tokenHead: data.tokenHead, userId: userData.id, userData };
   } catch (error: unknown) {
@@ -109,9 +110,9 @@ export async function requestSsoLogin(username: string, password: string): Promi
 
 export async function requestPhoneLogin(phone: string, authCode: string): Promise<AuthSession> {
   const response = await ssoApi.loginByPhone({ telephone: phone, authCode });
-  assertSuccess(response, '手机号登录失败');
+  assertSuccess(response, i18n.t('auth.phone_login_failed'));
   const { token, tokenHead } = response.data ?? {};
-  if (!token || !tokenHead) throw new Error('Invalid phone login response');
+  if (!token || !tokenHead) throw new Error(i18n.t('auth.invalid_phone_login_response'));
   const fullToken = tokenHead + token;
   await persistToken(fullToken);
   try {
@@ -119,7 +120,7 @@ export async function requestPhoneLogin(phone: string, authCode: string): Promis
     assertSuccess(infoResponse, '登录信息校验失败');
     const userData = infoResponse.data as UserDTO | undefined;
     if (!userData || !isValidUserId(userData.id)) {
-      throw new Error('Phone login response is missing a valid user profile');
+      throw new Error(i18n.t('auth.invalid_phone_profile'));
     }
     return { token: fullToken, userId: userData.id, userData };
   } catch (error: unknown) {
@@ -135,17 +136,17 @@ export async function registerUser(email: string, password: string, referrerId?:
     typeId: 1,
   };
   if (referrerId) params.referrerId = referrerId;
-  assertSuccess(await userApi.create({ requestBody: params }), '注册失败');
+  assertSuccess(await userApi.create({ requestBody: params }), i18n.t('auth.register_failed'));
 }
 
 export async function registerWithSso(username: string, password: string): Promise<void> {
-  assertSuccess(await ssoApi.register({ username, password }), 'SSO 注册失败');
+  assertSuccess(await ssoApi.register({ username, password }), i18n.t('auth.sso_register_failed'));
 }
 
 export async function requestAuthCode(telephone: string): Promise<void> {
-  assertSuccess(await ssoApi.getAuthCode({ telephone }), '验证码发送失败');
+  assertSuccess(await ssoApi.getAuthCode({ telephone }), i18n.t('auth.code_send_failed'));
 }
 
 export async function requestPasswordReset(telephone: string, password: string, authCode: string): Promise<void> {
-  assertSuccess(await ssoApi.updatePassword({ telephone, password, authCode }), '密码修改失败');
+  assertSuccess(await ssoApi.updatePassword({ telephone, password, authCode }), i18n.t('auth.password_reset_failed'));
 }
