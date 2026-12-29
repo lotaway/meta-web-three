@@ -143,20 +143,29 @@
 
     <el-dialog v-model="splitDialogVisible" :title="t('mes.workOrder.split')" width="min(400px, calc(100vw - 32px))">
       <el-form :model="splitForm" label-width="100px">
-        <el-form-item :label="t('mes.workOrder.splitType')">
-          <el-select v-model="splitForm.splitType">
-            <el-option value="BY_BOM" :label="t('mes.workOrder.splitTypeBY_BOM')" />
-            <el-option value="BY_PROCESS" :label="t('mes.workOrder.splitTypeBY_PROCESS')" />
-            <el-option value="MANUAL" :label="t('mes.workOrder.splitTypeMANUAL')" />
+        <el-form-item :label="t('mes.workOrder.splitRule')">
+          <el-select v-model="splitForm.ruleId" :placeholder="t('mes.workOrder.splitRulePlaceholder')">
+            <el-option
+              v-for="rule in splitRules"
+              :key="rule.id"
+              :value="rule.id"
+              :label="`${rule.ruleName} (${t(`mes.workOrder.splitType${rule.splitType}`)})`"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item :label="t('mes.workOrder.splitCount')">
-          <el-input-number v-model="splitForm.splitCount" :min="2" :max="10" />
+        <el-form-item
+          v-if="selectedSplitRule?.splitType === 'MANUAL'"
+          :label="t('mes.workOrder.splitQuantities')"
+        >
+          <el-input
+            v-model="splitForm.quantities"
+            :placeholder="t('mes.workOrder.splitQuantitiesPlaceholder')"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="splitDialogVisible = false">{{ t('mes.workOrder.cancel') }}</el-button>
-        <el-button type="primary" @click="confirmSplit">{{ t('common.confirm') }}</el-button>
+        <el-button type="primary" :loading="splitLoading" @click="confirmSplit">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
 
@@ -192,9 +201,10 @@ import {
   completeWorkOrderAPI,
   cancelWorkOrderAPI,
   splitWorkOrderAPI,
+  getWorkOrderSplitRulesAPI,
   getChildWorkOrdersAPI,
   type WorkOrder,
-  type SplitType
+  type WorkOrderSplitRule
 } from '@/apis/workOrder'
 
 const { t } = useI18n()
@@ -208,10 +218,16 @@ let disposed = false
 let loadRequestId = 0
 
 const splitDialogVisible = ref(false)
+const splitRules = ref<WorkOrderSplitRule[]>([])
+const splitRulesLoading = ref(false)
+const splitLoading = ref(false)
 const splitForm = ref({
-  splitType: 'BY_BOM' as SplitType,
-  splitCount: 2,
+  ruleId: undefined as number | undefined,
+  quantities: '',
 })
+const selectedSplitRule = computed(() =>
+  splitRules.value.find(rule => rule.id === splitForm.value.ruleId)
+)
 const cancelDialogVisible = ref(false)
 const cancelForm = ref({
   reason: '',
@@ -223,7 +239,7 @@ const canPause = computed(() => workOrder.value?.status === 'IN_PROGRESS')
 const canResume = computed(() => workOrder.value?.status === 'PAUSED')
 const canComplete = computed(() => ['RELEASED', 'IN_PROGRESS'].includes(workOrder.value?.status || ''))
 const canCancel = computed(() => ['DRAFT', 'RELEASED', 'IN_PROGRESS', 'PAUSED'].includes(workOrder.value?.status || ''))
-const canSplit = computed(() => workOrder.value?.status === 'COMPLETED')
+const canSplit = computed(() => workOrder.value?.status === 'DRAFT')
 const canUpdate = computed(() => ['DRAFT'].includes(workOrder.value?.status || ''))
 
 const getStatusType = (status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
@@ -317,28 +333,63 @@ const confirmCancel = async () => {
   }
 }
 
-const handleSplit = () => {
-  splitForm.value = {
-    splitType: 'BY_BOM',
-    splitCount: 2,
+const handleSplit = async () => {
+  if (splitRulesLoading.value) return
+  splitRulesLoading.value = true
+  try {
+    const response = await getWorkOrderSplitRulesAPI()
+    splitRules.value = (response.data ?? []).filter(rule => rule.enabled && rule.splitType !== 'BY_BOM')
+    const firstRule = splitRules.value[0]
+    if (!firstRule) return ElMessage.warning(t('mes.workOrder.splitRulesUnavailable'))
+    splitForm.value = { ruleId: firstRule.id, quantities: '' }
+    splitDialogVisible.value = true
+  } catch (error: unknown) {
+    console.error('Failed to load work-order split rules:', error)
+    ElMessage.error(t('mes.workOrder.loadSplitRulesFailed'))
+  } finally {
+    splitRulesLoading.value = false
   }
-  splitDialogVisible.value = true
+}
+
+const parseManualQuantities = () => {
+  const quantities = splitForm.value.quantities.split(',').map(value => Number(value.trim()))
+  const total = workOrder.value?.quantity
+  const sum = quantities.reduce((value, quantity) => value + quantity, 0)
+  if (!total || quantities.length < 2 ||
+      quantities.some(quantity => !Number.isSafeInteger(quantity) || quantity <= 0) || sum !== total) {
+    ElMessage.warning(t('mes.workOrder.splitQuantitiesInvalid'))
+    return null
+  }
+  return quantities
+}
+
+const buildSplitRequest = () => {
+  const rule = selectedSplitRule.value
+  if (!rule) {
+    ElMessage.warning(t('mes.workOrder.splitRulePlaceholder'))
+    return null
+  }
+  if (rule.splitType !== 'MANUAL') return { splitRuleId: rule.id }
+  const quantities = parseManualQuantities()
+  return quantities ? { splitRuleId: rule.id, quantities } : null
 }
 
 const confirmSplit = async () => {
+  if (splitLoading.value) return
+  const id = workOrder.value?.id
+  const request = buildSplitRequest()
+  if (!id || !request) return
+  splitLoading.value = true
   try {
-    const id = workOrder.value?.id
-    if (!id) return
-    await splitWorkOrderAPI(id, {
-      splitType: splitForm.value.splitType,
-      splitCount: splitForm.value.splitCount,
-    })
+    await splitWorkOrderAPI(id, request)
     ElMessage.success(t('mes.workOrder.splitSuccess'))
     splitDialogVisible.value = false
-    loadData()
+    await loadData()
   } catch (error: unknown) {
     console.error('Failed to split work order:', error)
     ElMessage.error(t('mes.workOrder.splitFailed'))
+  } finally {
+    splitLoading.value = false
   }
 }
 
