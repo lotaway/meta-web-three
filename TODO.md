@@ -206,7 +206,7 @@
 - 已清理（client/i18n）：消息 Tab 与客服咨询来源改用已有翻译键；闪购下单、支付参数及物流请求不再在底层适配器写入硬编码英文 fallback，界面统一使用本地化错误提示。
 - 已修复（admin/AI shopping）：配置保存/删除、索引重建和日志加载失败增加中英文用户反馈；删除确认仅对明确 cancel/close 静默，不再因任意异常对象含 message 字段而吞掉真实 API 错误。
 - 已静态复查（admin/error feedback）：当前管理端视图中 `console.error` 对应的异步失败分支均提供用户提示或可见结果状态，未发现仅记录日志而静默失败的视图操作。
-- 已修复（admin/i18n keys）：将多个不存在的 `common.operationFailed/queryFailed/submitFailed/operationSuccess` 引用统一改为实际存在的 `message.operationFailed/operationSuccess`，避免错误/成功提示显示为空。
+- 已修复（admin/i18n keys）：将多个不存在的 `common.operationFailed/queryFailed/submitFailed/operationSuccess` 引用统一改为实际存在的 `message.operationFailed/operationSuccess`，避免错误/成功提示显示为空。 同时补齐 `common.select/yes/no/back/create/status/close/view/unknown` 共享标签，并修正无效的 `common.noData` 引用。
 - 已修复（admin/Solana token）：增发/销毁成功后刷新链上代币信息失败时增加中英文警告，区分链上操作成功与页面状态刷新失败。
 - 已静态复查（client/a11y）：当前 48 个含 TouchableOpacity/Pressable 的页面与组件均有 accessibilityRole/Label/State，唯一未标注项是明确 `accessible={false}` 的模态遮罩；仍需补充自定义手势组件检查及 axe/视口自动化验证。
 - 已静态复查（client/code principles）：应用运行时代码未发现 `console.log`；命中项仅为构建/生成/测试脚本和示例，未做无意义删除。
