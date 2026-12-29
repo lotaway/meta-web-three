@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, type Component } from 'vue'
+import { computed, ref, onMounted, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, View, Check, Van, Box, Money } from '@element-plus/icons-vue'
@@ -50,17 +50,17 @@ const eventFormData = ref({
   operator: ''
 })
 
-const statusOptions = [
-  { label: 'Active', value: 'ACTIVE' },
-  { label: 'Inactive', value: 'INACTIVE' }
-]
+const statusOptions = computed(() => [
+  { label: t('traceabilityMessages.statusActive'), value: 'ACTIVE' },
+  { label: t('traceabilityMessages.statusInactive'), value: 'INACTIVE' }
+])
 
-const traceTypeOptions = [
-  { label: 'Production', value: 'PRODUCTION' },
-  { label: 'Transportation', value: 'TRANSPORTATION' },
-  { label: 'Delivery', value: 'DELIVERY' },
-  { label: 'Sale', value: 'SALE' }
-]
+const traceTypeOptions = computed(() => [
+  { label: t('traceabilityMessages.production'), value: 'PRODUCTION' },
+  { label: t('traceabilityMessages.transportation'), value: 'TRANSPORTATION' },
+  { label: t('traceabilityMessages.delivery'), value: 'DELIVERY' },
+  { label: t('traceabilityMessages.sale'), value: 'SALE' }
+])
 
 const getList = async () => {
   listLoading.value = true
@@ -72,8 +72,9 @@ const getList = async () => {
       status: listQuery.value.status || undefined
     })
     list.value = res.data.list ?? []
-  } catch (error) {
-    ElMessage.error('Failed to load products')
+  } catch (error: unknown) {
+    console.error('Failed to load traceable products', error)
+    ElMessage.error(t('traceabilityMessages.loadProductsFailed'))
   } finally {
     listLoading.value = false
   }
@@ -91,19 +92,26 @@ const handleReset = () => {
 }
 
 const handleRegister = async () => {
-  if (!formData.value.productId || !formData.value.productName || !formData.value.batchNumber) {
-    ElMessage.warning('Please fill in required fields')
+  if (!formData.value.productId.trim() || !formData.value.productName.trim() || !formData.value.batchNumber.trim()) {
+    ElMessage.warning(t('traceabilityMessages.requiredFields'))
     return
   }
   dialogLoading.value = true
   try {
-    await registerProductAPI(formData.value)
-    ElMessage.success('Product registered successfully')
+    await registerProductAPI({
+      ...formData.value,
+      productId: formData.value.productId.trim(),
+      productName: formData.value.productName.trim(),
+      batchNumber: formData.value.batchNumber.trim(),
+      manufacturer: formData.value.manufacturer.trim()
+    })
+    ElMessage.success(t('traceabilityMessages.registerSuccess'))
     productDialogVisible.value = false
     formData.value = { productId: '', productName: '', batchNumber: '', productionDate: '', expirationDate: '', manufacturer: '' }
     getList()
-  } catch (error) {
-    ElMessage.error('Failed to register product')
+  } catch (error: unknown) {
+    console.error('Failed to register traceable product', error)
+    ElMessage.error(t('traceabilityMessages.registerFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -121,8 +129,9 @@ const handleViewTrace = async (row: ProductInfo) => {
       ? (await getTraceEventsAPI(selectedTrace.value.traceId)).data ?? []
       : []
     traceDialogVisible.value = true
-  } catch (error) {
-    ElMessage.error('Failed to load trace information')
+  } catch (error: unknown) {
+    console.error('Failed to load product trace information', error)
+    ElMessage.error(t('traceabilityMessages.loadTraceFailed'))
   }
 }
 
@@ -138,19 +147,20 @@ const buildEventPayload = () => ({
 })
 
 const handleAddEvent = async () => {
-  if (!eventFormData.value.location || !eventFormData.value.description) {
-    ElMessage.warning('Please fill in required fields')
+  if (!eventFormData.value.location.trim() || !eventFormData.value.description.trim()) {
+    ElMessage.warning(t('traceabilityMessages.eventRequiredFields'))
     return
   }
   dialogLoading.value = true
   try {
     await addTraceEventAPI(eventFormData.value.traceId, buildEventPayload())
-    ElMessage.success('Event added successfully')
+    ElMessage.success(t('traceabilityMessages.eventAdded'))
     eventDialogVisible.value = false
     resetEventForm()
     if (selectedProduct.value) await handleViewTrace(selectedProduct.value)
-  } catch (error) {
-    ElMessage.error('Failed to add event')
+  } catch (error: unknown) {
+    console.error('Failed to add trace event', error)
+    ElMessage.error(t('traceabilityMessages.addEventFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -161,26 +171,29 @@ const handleVerify = async (row: ProductInfo) => {
     const traceIdsResponse = await getProductTraceIdsAPI(row.productId)
     const traceId = [...(traceIdsResponse.data ?? [])].sort((a, b) => b - a)[0]
     if (!traceId) {
-      ElMessage.warning('No trace record found for this product')
+      ElMessage.warning(t('traceabilityMessages.noTraceRecord'))
       return
     }
     const trace = await getTraceRecordAPI(traceId)
     const response = await verifyProductAPI(row.productId, trace.data.batchNumber)
     if (response.data?.verified) {
-      ElMessage.success('Product verified successfully!')
+      ElMessage.success(t('traceabilityMessages.verified'))
     } else {
-      ElMessage.warning('Product verification failed')
+      ElMessage.warning(t('traceabilityMessages.verificationFailed'))
     }
-  } catch (error) {
-    ElMessage.error('Verification failed')
+  } catch (error: unknown) {
+    console.error('Failed to verify traceable product', error)
+    ElMessage.error(t('traceabilityMessages.verificationRequestFailed'))
   }
 }
 
 type StatusTagType = 'info' | 'success'
 
-const getStatusLabel = (isActive?: boolean) => isActive ? 'Active' : 'Inactive'
+const getStatusLabel = (isActive?: boolean) => isActive ? t('traceabilityMessages.statusActive') : t('traceabilityMessages.statusInactive')
 
 const getStatusType = (isActive?: boolean): StatusTagType => isActive ? 'success' : 'info'
+
+const getTraceTypeLabel = (type: string) => traceTypeOptions.value.find(item => item.value === type)?.label ?? type
 
 const getEventIcon = (type: string): Component => {
   const iconMap: Record<string, Component> = {
