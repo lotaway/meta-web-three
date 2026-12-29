@@ -15,16 +15,6 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.core.annotation.Order;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 
-/**
- * Service Governance Aspect
- * 
- * Automatically applies circuit breaker and rate limiter to Dubbo RPC calls
- * based on the service interface name.
- * 
- * Order:
- * 1. Rate Limiter (first line of defense)
- * 2. Circuit Breaker (second line of defense)
- */
 @Aspect
 @ConditionalOnMissingBean(ServiceGovernanceAspect.class)
 @Order(1)
@@ -36,9 +26,6 @@ public class ServiceGovernanceAspect {
     private final RateLimiterRegistry rateLimiterRegistry;
     private final ServiceGovernanceProperties properties;
 
-    /**
-     * Apply governance to all @DubboService method calls
-     */
     @Around("@within(org.apache.dubbo.config.annotation.DubboService) || " +
             "@annotation(org.apache.dubbo.config.annotation.DubboService)")
     public Object governDubboServiceCall(ProceedingJoinPoint joinPoint) throws Throwable {
@@ -54,7 +41,6 @@ public class ServiceGovernanceAspect {
         log.debug("Applying governance to {}.{}", serviceName, methodName);
 
         try {
-            // Apply rate limiter first
             if (properties.getRateLimiter().isEnabled()) {
                 RateLimiter rateLimiter = getOrCreateRateLimiter(rateLimiterName);
                 return RateLimiter.decorateSupplier(rateLimiter, () -> {
@@ -130,11 +116,9 @@ public class ServiceGovernanceAspect {
     private String getServiceName(ProceedingJoinPoint joinPoint) {
         Class<?> targetClass = joinPoint.getTarget().getClass();
         
-        // Try to get the interface name
         Class<?>[] interfaces = targetClass.getInterfaces();
         if (interfaces.length > 0) {
             String interfaceName = interfaces[0].getSimpleName();
-            // Remove "Service" suffix if present for cleaner naming
             if (interfaceName.endsWith("Service")) {
                 return interfaceName.substring(0, interfaceName.length() - 7);
             }
@@ -149,9 +133,6 @@ public class ServiceGovernanceAspect {
         return signature.getMethod().getName();
     }
 
-    /**
-     * Get circuit breaker state for monitoring
-     */
     public CircuitBreaker.State getCircuitBreakerState(String serviceName) {
         return circuitBreakerRegistry.getAllCircuitBreakers().stream()
                 .filter(cb -> cb.getName().equals(serviceName))
@@ -160,9 +141,6 @@ public class ServiceGovernanceAspect {
                 .orElse(null);
     }
 
-    /**
-     * Force open circuit breaker (for testing/maintenance)
-     */
     public void forceOpenCircuitBreaker(String serviceName) {
         circuitBreakerRegistry.getAllCircuitBreakers().stream()
                 .filter(cb -> cb.getName().equals(serviceName))
@@ -173,9 +151,6 @@ public class ServiceGovernanceAspect {
                 });
     }
 
-    /**
-     * Close circuit breaker (for recovery)
-     */
     public void closeCircuitBreaker(String serviceName) {
         circuitBreakerRegistry.getAllCircuitBreakers().stream()
                 .filter(cb -> cb.getName().equals(serviceName))
