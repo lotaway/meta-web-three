@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native'
 
 export const passkeyStyles = StyleSheet.create({
   card: {
-    backgroundColor: '#fff',
     borderRadius: 14,
     padding: 20,
     marginHorizontal: 15,
@@ -30,11 +29,9 @@ export const passkeyStyles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#1a1a2e',
   },
   description: {
     fontSize: 13,
-    color: '#909399',
     lineHeight: 18,
     marginBottom: 16,
   },
@@ -44,25 +41,20 @@ export const passkeyStyles = StyleSheet.create({
   sectionLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#606266',
     marginBottom: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#E4E7ED',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
-    color: '#303133',
     marginBottom: 10,
-    backgroundColor: '#fafafa',
   },
   divider: {
     height: 1,
-    backgroundColor: '#f0f0f0',
     marginVertical: 16,
   },
   button: {
