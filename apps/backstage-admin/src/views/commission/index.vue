@@ -2,7 +2,7 @@
 import { ref, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh } from '@element-plus/icons-vue'
+import { Search } from '@element-plus/icons-vue'
 import {
   getCommissionBalanceAPI,
   getCommissionLedgerAPI,
@@ -17,7 +17,6 @@ import {
 
 const { t } = useI18n()
 
-const activeTab = ref('ledger')
 const userId = ref(0)
 const balance = ref<CommissionAccount | null>(null)
 let disposed = false
