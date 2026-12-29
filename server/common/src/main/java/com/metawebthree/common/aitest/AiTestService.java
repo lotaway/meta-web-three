@@ -4,6 +4,7 @@ import com.metawebthree.common.trace.BottleneckAnalysis;
 import com.metawebthree.common.trace.DistributedTraceService;
 import com.metawebthree.common.trace.RootCauseAnalysis;
 import com.metawebthree.common.trace.TraceRecord;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
