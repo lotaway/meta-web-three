@@ -428,6 +428,7 @@ export default {
       buyerPlaceholder: '输入你的钱包地址',
       buy: '购买',
       cancel: '取消上架',
+      delistConfirm: '确定取消此商品上架吗？此操作不可撤销。',
       active: '在售',
       sold: '已售',
       cancelled: '已取消',
