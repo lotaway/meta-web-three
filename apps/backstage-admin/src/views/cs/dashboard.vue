@@ -6,7 +6,7 @@
       </el-select>
       <el-tag v-if="csStore.wsConnected" type="success">{{ t('cs.dashboard.connected') }}</el-tag>
       <el-tag v-else type="danger">{{ t('cs.dashboard.notConnected') }}</el-tag>
-      <el-button size="small" @click="toggleStatus">{{ agent?.status === 'ONLINE' ? t('cs.agents.offline') : t('cs.agents.online') }}</el-button>
+      <el-button size="small" :loading="statusLoading" :disabled="!agent" @click="toggleStatus">{{ agent?.status === 'ONLINE' ? t('cs.agents.offline') : t('cs.agents.online') }}</el-button>
       <span class="cs-load">{{ t('cs.agents.currentLoad') }} {{ agent?.currentLoad }}/{{ agent?.maxConcurrent }}</span>
     </div>
     <div class="cs-body">
@@ -142,7 +142,9 @@ const scheduleScrollToBottom = () => {
 const loadAgents = async () => {
   try {
     const response = await getMyAgentAPI()
-    if (!disposed) agents.value = response.data ? [response.data] : []
+    if (disposed) return
+    agents.value = response.data ? [response.data] : []
+    if (response.data) await switchAgent(response.data.id)
   } catch (error: unknown) {
     if (disposed) return
     console.error('Failed to load customer service agents:', error)
