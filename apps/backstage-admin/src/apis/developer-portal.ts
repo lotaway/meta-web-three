@@ -14,8 +14,8 @@ export function registerDeveloperAPI(data: Record<string, unknown>) { return htt
 export function getDeveloperAPI(id: string) { return http<Developer>({ url: `/developer/${id}`, method: 'get' }) }
 export function listPendingDevelopersAPI() { return http<Developer[]>({ url: '/developer/admin/pending', method: 'get' }) }
 export function listApprovedDevelopersAPI() { return http<Developer[]>({ url: '/developer/admin/approved', method: 'get' }) }
-export function approveDeveloperAPI(id: string, reviewedBy: string, note?: string) { return http<Developer>({ url: `/developer/admin/${id}/approve`, method: 'post', data: { reviewedBy, note } }) }
-export function rejectDeveloperAPI(id: string, reviewedBy: string, reason: string) { return http<Developer>({ url: `/developer/admin/${id}/reject`, method: 'post', data: { reviewedBy, reason } }) }
+export function approveDeveloperAPI(id: string, note?: string) { return http<Developer>({ url: `/developer/admin/${id}/approve`, method: 'post', data: { note } }) }
+export function rejectDeveloperAPI(id: string, reason: string) { return http<Developer>({ url: `/developer/admin/${id}/reject`, method: 'post', data: { reason } }) }
 export function suspendDeveloperAPI(id: string, reason: string) { return http<Developer>({ url: `/developer/admin/${id}/suspend`, method: 'post', data: { reason } }) }
 export function reactivateDeveloperAPI(id: string) { return http<Developer>({ url: `/developer/admin/${id}/reactivate`, method: 'post' }) }
 
@@ -40,8 +40,8 @@ export function listDeveloperSubscriptionsAPI(developerId: string) { return http
 export function cancelSubscriptionAPI(id: string) { return http<Subscription>({ url: `/developer/subscriptions/${id}/cancel`, method: 'post' }) }
 export function listPendingSubscriptionsAPI() { return http<Subscription[]>({ url: '/developer/subscriptions/admin/pending', method: 'get' }) }
 export function listActiveSubscriptionsAPI() { return http<Subscription[]>({ url: '/developer/subscriptions/admin/active', method: 'get' }) }
-export function approveSubscriptionAPI(id: string, reviewedBy: string) { return http<Subscription>({ url: `/developer/subscriptions/admin/${id}/approve`, method: 'post', data: { reviewedBy } }) }
-export function rejectSubscriptionAPI(id: string, reviewedBy: string, reason: string) { return http<Subscription>({ url: `/developer/subscriptions/admin/${id}/reject`, method: 'post', data: { reviewedBy, reason } }) }
+export function approveSubscriptionAPI(id: string, note?: string) { return http<Subscription>({ url: `/developer/subscriptions/admin/${id}/approve`, method: 'post', data: { note } }) }
+export function rejectSubscriptionAPI(id: string, reason: string) { return http<Subscription>({ url: `/developer/subscriptions/admin/${id}/reject`, method: 'post', data: { reason } }) }
 
 export interface OAuthApp {
   clientId: string; developerId: string; appName: string; redirectUris: string;
