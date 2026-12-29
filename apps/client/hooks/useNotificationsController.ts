@@ -35,6 +35,19 @@ function reportNotificationLoadFailure(error: unknown, t: ReturnType<typeof useT
   Alert.alert(t('common.error'), t('notifications.load_failed'))
 }
 
+async function fetchUnreadNotificationCount(userId: number): Promise<number> {
+  const response = await notificationApi.getUnreadCount({ xUserId: userId })
+  if (typeof response.data !== 'number' || !Number.isSafeInteger(response.data) || response.data < 0) {
+    throw new TypeError('Invalid unread notification count response')
+  }
+  return response.data
+}
+
+function reportUnreadCountFailure(error: unknown, t: ReturnType<typeof useTranslation>['t']) {
+  console.error('Failed to load unread notification count:', error)
+  Alert.alert(t('common.error'), t('notifications.unread_count_failed'))
+}
+
 export const useNotificationsController = () => {
   const { t, i18n } = useTranslation()
   const { userId, isLoading: authLoading } = useAuth()
@@ -63,7 +76,10 @@ export const useNotificationsController = () => {
       const items = await fetchNotificationItems(requestUserId, selectedType)
       if (isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)) setNotifications(items)
     } catch (error: unknown) {
-      if (isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)) reportNotificationLoadFailure(error, t)
+      if (isCurrentNotificationRequest(requestId, notificationRequestId.current, currentUserId.current, requestUserId)) {
+        setNotifications([])
+        reportNotificationLoadFailure(error, t)
+      }
     } finally {
       if (requestId === notificationRequestId.current) setLoading(false)
     }
@@ -72,21 +88,13 @@ export const useNotificationsController = () => {
   const loadUnreadCount = useCallback(async () => {
     const requestId = ++unreadRequestId.current
     const requestUserId = userId
-    if (!requestUserId) {
-      setUnreadCount(0)
-      return
-    }
-
+    setUnreadCount(0)
+    if (!requestUserId) return
     try {
-      const response = await notificationApi.getUnreadCount({ xUserId: requestUserId })
-      if (requestId === unreadRequestId.current && currentUserId.current === requestUserId && response.data != null) {
-        setUnreadCount(response.data as number)
-      }
+      const count = await fetchUnreadNotificationCount(requestUserId)
+      if (isCurrentNotificationRequest(requestId, unreadRequestId.current, currentUserId.current, requestUserId)) setUnreadCount(count)
     } catch (error: unknown) {
-      if (requestId === unreadRequestId.current && currentUserId.current === requestUserId) {
-        console.error('Failed to load unread notification count:', error)
-        Alert.alert(t('common.error'), t('notifications.unread_count_failed'))
-      }
+      if (isCurrentNotificationRequest(requestId, unreadRequestId.current, currentUserId.current, requestUserId)) reportUnreadCountFailure(error, t)
     }
   }, [t, userId])
 
