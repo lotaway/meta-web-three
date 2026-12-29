@@ -80,13 +80,19 @@ public class DeveloperController {
 
     @Operation(summary = "Get developer profile", description = "Get current developer profile by ID")
     @GetMapping("/{developerId}")
-    public ApiResponse<DeveloperResponse> getDeveloper(@PathVariable String developerId) {
+    public ApiResponse<DeveloperResponse> getDeveloper(
+            @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+            @PathVariable String developerId) {
+        ensureAdmin(userRole);
         return ApiResponse.success(developerService.getDeveloper(developerId));
     }
 
     @Operation(summary = "Get developer by email", description = "Find developer by email address")
     @GetMapping("/by-email/{email}")
-    public ApiResponse<DeveloperResponse> getDeveloperByEmail(@PathVariable String email) {
+    public ApiResponse<DeveloperResponse> getDeveloperByEmail(
+            @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+            @PathVariable String email) {
+        ensureAdmin(userRole);
         return ApiResponse.success(developerService.getDeveloperByEmail(email));
     }
 
@@ -110,11 +116,13 @@ public class DeveloperController {
     @PostMapping("/admin/{developerId}/approve")
     public ApiResponse<DeveloperResponse> approveDeveloper(
             @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+            @RequestHeader(value = HeaderConstants.USER_ID, required = false) String reviewerId,
+            @RequestHeader(value = HeaderConstants.USER_NAME, required = false) String reviewerName,
             @PathVariable String developerId,
-            @RequestBody Map<String, String> body) {
+            @RequestBody(required = false) Map<String, String> body) {
         ensureAdmin(userRole);
-        String reviewedBy = body.getOrDefault("reviewedBy", "admin");
-        String note = body.get("note");
+        String reviewedBy = resolveReviewer(reviewerId, reviewerName);
+        String note = body == null ? null : body.get("note");
         return ApiResponse.success(developerService.approve(developerId, reviewedBy, note));
     }
 
@@ -122,11 +130,13 @@ public class DeveloperController {
     @PostMapping("/admin/{developerId}/reject")
     public ApiResponse<DeveloperResponse> rejectDeveloper(
             @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole,
+            @RequestHeader(value = HeaderConstants.USER_ID, required = false) String reviewerId,
+            @RequestHeader(value = HeaderConstants.USER_NAME, required = false) String reviewerName,
             @PathVariable String developerId,
-            @RequestBody Map<String, String> body) {
+            @RequestBody(required = false) Map<String, String> body) {
         ensureAdmin(userRole);
-        String reviewedBy = body.getOrDefault("reviewedBy", "admin");
-        String reason = body.getOrDefault("reason", "Registration rejected");
+        String reviewedBy = resolveReviewer(reviewerId, reviewerName);
+        String reason = body == null ? "Registration rejected" : body.getOrDefault("reason", "Registration rejected");
         return ApiResponse.success(developerService.reject(developerId, reviewedBy, reason));
     }
 
@@ -170,6 +180,13 @@ public class DeveloperController {
         }
 
         return ApiResponse.success(developerService.updateBillingPlan(developerId, plan));
+    }
+
+    private String resolveReviewer(String reviewerId, String reviewerName) {
+        if (reviewerId == null || reviewerId.isBlank()) {
+            throw new BusinessException(ResponseStatus.FORBIDDEN);
+        }
+        return reviewerName == null || reviewerName.isBlank() ? reviewerId : reviewerName;
     }
 
     private void ensureAdmin(String userRole) {
