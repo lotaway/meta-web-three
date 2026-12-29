@@ -53,8 +53,8 @@ const chainTypeOptions = [
 ]
 
 const statusOptions = computed(() => [
-  { label: 'Active', value: 'ACTIVE' },
-  { label: 'Frozen', value: 'FROZEN' },
+  { label: t('walletMessages.statusActive'), value: 'ACTIVE' },
+  { label: t('walletMessages.statusFrozen'), value: 'FROZEN' },
   { label: t('walletMessages.statusClosed'), value: 'CLOSED' }
 ])
 
@@ -164,8 +164,8 @@ const handleDeposit = async () => {
 }
 
 const handleWithdraw = async () => {
-  if (transactionForm.value.amount <= 0) {
-    ElMessage.warning('Please enter a valid amount')
+  if (!Number.isFinite(transactionForm.value.amount) || transactionForm.value.amount <= 0) {
+    ElMessage.warning(t('walletMessages.invalidAmount'))
     return
   }
   dialogLoading.value = true
@@ -173,6 +173,7 @@ const handleWithdraw = async () => {
     await withdrawAPI(transactionForm.value.id, transactionForm.value.amount)
     ElMessage.success(t('message.operationSuccess'))
     transactionForm.value = { id: 0, amount: 0 }
+    balanceActionDialogVisible.value = false
     getList()
   } catch (error) {
     ElMessage.error(t('message.operationFailed'))
