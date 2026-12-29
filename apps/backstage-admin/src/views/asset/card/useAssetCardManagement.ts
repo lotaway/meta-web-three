@@ -231,7 +231,7 @@ async function persistAsset(state: AssetCardState, data: AssetCardDataActions, t
   await Promise.all([data.loadData(), data.loadStatistics()])
 }
 
-async function submitAssetForm(state: AssetCardState, data: AssetCardDataActions) {
+async function submitAssetForm(state: AssetCardState, data: AssetCardDataActions, t: ReturnType<typeof useI18n>['t']) {
   if (!state.formRef.value) return
   if (!await state.formRef.value.validate().catch(() => false)) return
   await persistAsset(state, data, t)
@@ -258,7 +258,7 @@ function createAssetCardDialogActions(state: AssetCardState, data: AssetCardData
     handleDelete: (row: FixedAsset) => deleteAssetAction(row, data, t),
     handleTransfer: (row: FixedAsset) => openAssetTransferDialog(state, row),
     saveAsset: () => persistAsset(state, data, t),
-    submitForm: () => submitAssetForm(state, data),
+    submitForm: () => submitAssetForm(state, data, t),
     submitTransfer: () => submitAssetTransfer(state, data, t),
     resetForm: () => resetAssetForm(state),
     cancelDialog: () => {
