@@ -90,28 +90,20 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
+const validateNumericProductField = (value: string, isValid: (number: number) => boolean, message: string) => {
+  const number = Number(value)
+  if (value.trim() && isValid(number)) return true
+  ElMessage.warning(t(message))
+  return false
+}
+
 const validateProduct = () => {
   const productId = Number(formData.value.productId)
   const price = Number(formData.value.price)
-  const discountPrice = Number(formData.value.discountPrice)
-  const stock = Number(formData.value.stock)
-  if (!Number.isSafeInteger(productId) || productId <= 0) {
-    ElMessage.warning(t('liveMessages.validProductId'))
-    return false
-  }
-  if (!formData.value.price.trim() || !Number.isSafeInteger(price) || price < 0) {
-    ElMessage.warning(t('liveMessages.validPrice'))
-    return false
-  }
-  if (!formData.value.discountPrice.trim() || !Number.isSafeInteger(discountPrice) || discountPrice < 0 || discountPrice > price) {
-    ElMessage.warning(t('liveMessages.validDiscountPrice'))
-    return false
-  }
-  if (!formData.value.stock.trim() || !Number.isSafeInteger(stock) || stock < 0) {
-    ElMessage.warning(t('liveMessages.validStock'))
-    return false
-  }
-  return true
+  if (!isValidRoomId(productId)) return ElMessage.warning(t('liveMessages.validProductId')), false
+  if (!validateNumericProductField(formData.value.price, value => Number.isSafeInteger(value) && value >= 0, 'liveMessages.validPrice')) return false
+  if (!validateNumericProductField(formData.value.discountPrice, value => Number.isSafeInteger(value) && value >= 0 && value <= price, 'liveMessages.validDiscountPrice')) return false
+  return validateNumericProductField(formData.value.stock, value => Number.isSafeInteger(value) && value >= 0, 'liveMessages.validStock')
 }
 
 const handleSubmit = async () => {
