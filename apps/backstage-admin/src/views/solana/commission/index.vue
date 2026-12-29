@@ -32,7 +32,7 @@ async function handleSearch() {
     commissionInfo.value = res.data
   } catch (error: unknown) {
     console.error('Failed to query Solana commission:', error)
-    ElMessage.error(t('common.queryFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     loading.value = false
   }
@@ -53,7 +53,7 @@ async function handleSetUpline() {
     ElMessage.success(t('common.operationSuccess'))
   } catch (error: unknown) {
     console.error('Failed to set Solana commission upline:', error)
-    ElMessage.error(t('common.operationFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     dialogLoading.value = false
   }
