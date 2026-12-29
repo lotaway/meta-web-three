@@ -20,12 +20,8 @@ const SDK_CONFIG = {
         },
         alipay: {
             name: 'AlipaySDK',
-            version: '15.8.40',
-            url: process.env.ALIPAY_IOS_SDK_URL || 'https://mdn.alipayobjects.com/portal_mdssth/afts/file/A*uSEbRIcKuJMAAAAAgcAAAAgAAQAAAQ/AlipaySDK-standard-15.8.40.1.zip',
-            sha256: process.env.ALIPAY_IOS_SHA256 || '',
-            targetDir: path.join(__dirname, '../modules/alipay-module/ios'),
-            frameworkName: 'AlipaySDK.xcframework',
-            downloadType: 'direct',
+            version: 'CocoaPods',
+            downloadType: 'cocoapods',
             cocoapodName: 'AlipaySDK-iOS',
         },
     },
@@ -274,7 +270,7 @@ async function main() {
     }
 
     for (const platform of platforms) {
-        console.log(`\n=== ${platform.toUpperCase()} Platform ===")
+        console.log(`\n=== ${platform.toUpperCase()} Platform ===`)
         const sdkKeys = Object.keys(SDK_CONFIG[platform])
         for (const key of sdkKeys) {
             if (platform === 'ios') {
