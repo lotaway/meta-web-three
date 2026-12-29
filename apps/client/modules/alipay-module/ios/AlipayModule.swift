@@ -8,6 +8,9 @@ public class AlipayModule: Module {
     Name("AlipayModule")
 
     Function("init") { (appId: String) in
+      guard !appId.isEmpty else {
+        throw NSError(domain: "AlipayModule", code: 1, userInfo: [NSLocalizedDescriptionKey: "Alipay appId is required"])
+      }
       self.appId = appId
     }
 
@@ -19,7 +22,7 @@ public class AlipayModule: Module {
 
       AlipaySDK.defaultService().payOrder(
         orderString,
-        fromScheme: "alipaydemo",
+        fromScheme: "alipay\(self.appId)",
         callback: { resultDict in
           guard let resultDict = resultDict else {
             promise.reject("UNKNOWN", "No response from Alipay")
