@@ -6,16 +6,11 @@ import { createRequire } from 'node:module'
 const ts = createRequire(resolve(process.cwd(), 'package.json'))('typescript')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const sourceRoots = [
-  'apps/client/app',
-  'apps/client/components',
-  'apps/client/hooks',
-  'apps/client/src',
-  'apps/client/modules',
-  'apps/client/turbo-module',
+  'apps/client',
   'apps/backstage-admin/src'
 ]
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.css', '.scss'])
-const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'e2e', 'generated', 'locales'])
+const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'tests', 'e2e', 'generated', 'locales'])
 const violations = []
 let scannedFiles = 0
 
