@@ -252,7 +252,7 @@ yarn setup:ios-sdks
 ```
 
 What the script does:
-1. Reads the locked version numbers and download URLs from `scripts/download-sdks.js`
+1. Reads the pinned WeChat OpenSDK version and download URL from `scripts/download-sdks.js`
 2. Downloads the WeChat OpenSDK archive and caches it in `.sdk-cache/` (avoids re-downloading)
 3. Verifies SHA256 (if configured)
 4. Extracts WeChat OpenSDK into `modules/wechat-pay-module/ios`; Alipay is installed separately through CocoaPods
