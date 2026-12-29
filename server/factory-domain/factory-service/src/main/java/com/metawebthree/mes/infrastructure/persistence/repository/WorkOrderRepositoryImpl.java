@@ -137,6 +137,9 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         entity.setSplitRuleId(doObj.getSplitRuleId());
         entity.setSplitSequence(doObj.getSplitSequence());
         entity.setSplitType(doObj.getSplitType());
+        entity.setBomId(doObj.getBomId());
+        entity.setBomVersion(doObj.getBomVersion());
+        entity.setBomEffectiveAt(doObj.getBomEffectiveAt());
         entity.setPlannedStartTime(doObj.getPlannedStartTime());
         entity.setPlannedEndTime(doObj.getPlannedEndTime());
         entity.setActualStartTime(doObj.getActualStartTime());
@@ -178,6 +181,9 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         doObj.setSplitRuleId(entity.getSplitRuleId());
         doObj.setSplitSequence(entity.getSplitSequence());
         doObj.setSplitType(entity.getSplitType());
+        doObj.setBomId(entity.getBomId());
+        doObj.setBomVersion(entity.getBomVersion());
+        doObj.setBomEffectiveAt(entity.getBomEffectiveAt());
         doObj.setPlannedStartTime(entity.getPlannedStartTime());
         doObj.setPlannedEndTime(entity.getPlannedEndTime());
         doObj.setActualStartTime(entity.getActualStartTime());
