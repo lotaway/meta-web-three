@@ -655,6 +655,10 @@
 - 已补齐（client/register a11y）：注册提交按钮增加本地化可访问名称，并暴露 disabled/busy 状态；登录入口改为 link 语义并增加本地化可访问名称。
 - 已修复（client/product detail）：无操作回调的商品参数/优惠券信息行不再渲染为禁用 TouchableOpacity，也不再显示误导性的箭头；只有存在真实 onPress 时才使用 button 语义和箭头。
 - 已修复（client/address）：保存成功弹窗按钮改用 common.ok 翻译，移除硬编码英文 OK。
+- 已补齐（client/passkey a11y）：Passkey 操作按钮在 loading 状态向读屏工具暴露 busy/disabled 状态。
+- 已补齐（client/register a11y）：注册提交按钮增加本地化可访问名称，并暴露 disabled/busy 状态；登录入口改为 link 语义并增加本地化可访问名称。
+- 已修复（client/product detail）：无操作回调的商品参数/优惠券信息行不再渲染为禁用 TouchableOpacity，也不再显示误导性的箭头；只有存在真实 onPress 时才使用 button 语义和箭头。
+- 已修复（client/address）：保存成功弹窗按钮改用 common.ok 翻译，移除硬编码英文 OK。
 - 已修复（client/profile）：补充实际使用的 `useRef` React hook import，并移除未使用的 `TouchableOpacity` import，避免 profile 页面因未定义 hook 引用而编译失败。
 - 遗留（HIGH，client）：源码静态扫描已覆盖当前检索到的 47 个 TSX 文件中的 TouchableOpacity、10 个 TextInput、Switch 和 ErrorBoundary Pressable，均发现可访问名称/角色标注；尚需继续检查自定义交互组件，并补充 axe、溢出及横竖屏视口测试。静态扫描不是自动化测试。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
