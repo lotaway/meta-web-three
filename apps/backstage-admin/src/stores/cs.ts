@@ -44,7 +44,11 @@ export const useCsStore = defineStore('cs', () => {
         clearHeartbeat()
         return
       }
-      socket.send(JSON.stringify({ type: 'PING' }))
+      try {
+        socket.send(JSON.stringify({ type: 'PING' }))
+      } catch {
+        socket.close()
+      }
     }, 30000)
   }
 
