@@ -5,6 +5,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cache.Cache;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import java.util.concurrent.TimeUnit;
 
@@ -48,41 +50,41 @@ public class DistributedCacheService {
     }
 
     public void put(String cacheName, String key, Object value) {
-        Cache localCache = caffeineCacheManager.getCache(cacheName);
-        if (localCache != null) localCache.put(key, value);
         try {
             redisTemplate.opsForValue().set(redisKey(cacheName, key), value);
+            Cache localCache = caffeineCacheManager.getCache(cacheName);
+            if (localCache != null) localCache.put(key, value);
         } catch (Exception exception) {
             throw cacheFailure("write", cacheName, exception);
         }
     }
 
     public void put(String cacheName, String key, Object value, long ttl, TimeUnit timeUnit) {
-        Cache localCache = caffeineCacheManager.getCache(cacheName);
-        if (localCache != null) localCache.put(key, value);
         try {
             redisTemplate.opsForValue().set(redisKey(cacheName, key), value, ttl, timeUnit);
+            Cache localCache = caffeineCacheManager.getCache(cacheName);
+            if (localCache != null) localCache.put(key, value);
         } catch (Exception exception) {
             throw cacheFailure("write with TTL", cacheName, exception);
         }
     }
 
     public void evict(String cacheName, String key) {
-        Cache localCache = caffeineCacheManager.getCache(cacheName);
-        if (localCache != null) localCache.evict(key);
         try {
             redisTemplate.delete(redisKey(cacheName, key));
+            Cache localCache = caffeineCacheManager.getCache(cacheName);
+            if (localCache != null) localCache.evict(key);
         } catch (Exception exception) {
             throw cacheFailure("evict", cacheName, exception);
         }
     }
 
     public void clear(String cacheName) {
-        Cache localCache = caffeineCacheManager.getCache(cacheName);
-        if (localCache != null) localCache.clear();
         try {
             var keys = redisTemplate.keys(CACHE_PREFIX + cacheName + ":*");
             if (keys != null && !keys.isEmpty()) redisTemplate.delete(keys);
+            Cache localCache = caffeineCacheManager.getCache(cacheName);
+            if (localCache != null) localCache.clear();
         } catch (Exception exception) {
             throw cacheFailure("clear", cacheName, exception);
         }
