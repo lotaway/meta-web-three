@@ -209,7 +209,7 @@ The internal token secret is not supplied by common defaults or Compose fallback
 | `LegacyAuditMapperScanAutoConfiguration` | Database and legacy-audit switches, MyBatis classes and no service-owned repository | Mapper scan for legacy audit records |
 | `LegacyAuditFeatureAutoConfiguration` | Database and legacy-audit switches, MyBatis classes and Servlet application | Legacy audit service, aspect and controller |
 | `CommonFeatureAutoConfiguration` | Individual feature switches | Trace, tenant, audit, metrics, alert and encryption |
-| `AiTestAutoConfiguration` | AI-test switch plus trace, metrics and alert dependencies | AI-assisted test service and controller |
+| `AiTestAutoConfiguration` | AI-test switch plus the trace service | AI-assisted test service and controller |
 | `RocksDBManagerAutoConfiguration` | RocksDB manager switch and RocksDB classes | Legacy RocksDB manager |
 | `LogQueryAutoConfiguration` | Log-query and log-storage switches plus RocksDB classes | RocksDB log query service |
 | `MethodLoggingAutoConfiguration` | Method-logging switch | `@LogMethod` aspect |
