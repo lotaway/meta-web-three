@@ -451,6 +451,10 @@ export default {
   },
   couponHistory: {
     couponName: 'Coupon Name',
+    couponTypeAll: 'Storewide Gift Coupon',
+    couponTypeMember: 'Member Gift Coupon',
+    couponTypeShopping: 'Purchase Gift Coupon',
+    couponTypeRegister: 'Registration Gift Coupon',
     useStatusUnused: 'Unused',
     useStatusUsed: 'Used',
     useStatusExpired: 'Expired',
