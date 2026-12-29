@@ -34,10 +34,6 @@ public class WarehouseServiceLocalClient implements WarehouseServiceClient {
 
     @Override
     public Double getWarehouseDistance(String fromRegion, Long warehouseId) {
-        WarehouseInfo warehouse = getWarehouse(warehouseId);
-        if (warehouse == null) return 9999.0;
-        if (fromRegion == null) return 500.0;
-        if (warehouse.getRegion() != null && fromRegion.equals(warehouse.getRegion())) return 50.0;
-        return 200.0;
+        return null;
     }
 }
