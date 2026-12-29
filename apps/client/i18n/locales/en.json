@@ -629,7 +629,16 @@
     "clearCoupon": "Clear selected coupon",
     "remove_failed": "Unable to remove cart items. Please try again.",
     "update_failed": "Unable to update the cart item. Please try again.",
-    "product_default_name": "Product"
+    "product_default_name": "Product",
+    "coupon": "Coupon",
+    "couponMinSpend": "Available on orders over ¥{{amount}}",
+    "couponExpiresAt": "Valid until {{date}}",
+    "couponUseTypeAll": "All products",
+    "couponUseTypeCategory": "Selected categories",
+    "couponUseTypeProduct": "Selected products",
+    "couponAccessibilityLabel": "{{name}}, ¥{{amount}}, minimum spend ¥{{minPoint}}",
+    "couponsLoading": "Loading coupons...",
+    "noAvailableCoupons": "No available coupons"
   },
   "errors": {
     "title": "Something went wrong",
