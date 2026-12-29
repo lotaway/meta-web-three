@@ -37,6 +37,13 @@ spring:
       # resolves factory-service through zookeeper, so browser WS upgrades
       # pass through UserAuthFilter instead of reaching the service directly.
       routes:
+        - id: platform-service-cs-ws
+          uri: lb:ws://platform-service
+          order: -1
+          predicates:
+            - Path=/platform-service/ws/cs/**
+          filters:
+            - StripPrefix=1
         - id: factory-service-ws
           uri: lb:ws://factory-service
           order: -1
