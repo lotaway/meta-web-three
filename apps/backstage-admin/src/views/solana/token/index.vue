@@ -95,6 +95,7 @@ async function refreshToken(mintAddress: string) {
     if (response.data) upsertToken(response.data)
   } catch (error: unknown) {
     console.error('Failed to refresh Solana token:', error)
+    ElMessage.warning(t('solana.token.refreshFailed'))
   }
 }
 
