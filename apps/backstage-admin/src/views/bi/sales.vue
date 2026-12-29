@@ -123,19 +123,28 @@ async function loadRegionalData(range: [string, string], requestId: number) {
   }
 }
 
+const getDateRange = (): [string, string] | null => {
+  const range = dateRange.value
+  if (!range?.[0] || !range[1]) return null
+  return [range[0], range[1]]
+}
+
+const clearData = () => {
+  trendRows.value = []
+  categoryList.value = []
+  regionRows.value = []
+}
+
 async function loadData() {
-  const [startDate, endDate] = dateRange.value || []
+  const range = getDateRange()
   const requestId = ++loadRequestId
-  if (!startDate || !endDate) {
-    trendRows.value = []
-    categoryList.value = []
-    regionRows.value = []
+  if (!range) {
+    clearData()
     loading.value = false
     return
   }
   loading.value = true
   try {
-    const range: [string, string] = [startDate, endDate]
     await Promise.all([
       loadSalesTrend(range, requestId),
       loadCategoryData(range, requestId),
