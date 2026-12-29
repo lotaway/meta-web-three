@@ -211,7 +211,9 @@ public class MaterialRequirement {
         if (quantity == null || quantity <= 0) {
             throw new IllegalArgumentException("Product quantity must be positive");
         }
-        List<BomItem> activeItems = bom.getActiveItems();
+        List<BomItem> activeItems = bom.getItems().stream()
+                .filter(item -> item != null && "ACTIVE".equals(item.getStatus()))
+                .toList();
         if (activeItems.isEmpty()) {
             throw new IllegalStateException("BOM has no active material items");
         }
