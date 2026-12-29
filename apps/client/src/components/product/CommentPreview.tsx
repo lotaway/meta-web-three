@@ -99,50 +99,47 @@ function CommentItem({ comment, themeColors }: { comment: ProductComment; themeC
   );
 }
 
-function createCommentLoadEffect(
-  productId: number | undefined,
-  t: ReturnType<typeof useTranslation>['t'],
-  setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>,
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+interface CommentLoadContext {
+  productId: number | undefined
+  t: ReturnType<typeof useTranslation>['t']
+  setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>
   setFailed: React.Dispatch<React.SetStateAction<boolean>>
-) {
+}
+
+function handleCommentLoadFailure(error: unknown, context: CommentLoadContext, isCurrent: () => boolean) {
+  if (!isCurrent()) return
+  context.setFailed(true)
+  reportCommentLoadFailure(error, context.t)
+}
+
+function createCommentLoadEffect(context: CommentLoadContext) {
   let active = true
-  setComments([])
-  setFailed(false)
-  if (productId === undefined) {
-    setLoading(false)
+  context.setComments([])
+  context.setFailed(false)
+  if (context.productId === undefined) {
+    context.setLoading(false)
     return () => { active = false }
   }
-  setLoading(true)
-  void fetchComments(productId)
-    .then(result => { if (active) setComments(result) })
-    .catch((error: unknown) => {
-      if (!active) return
-      setFailed(true)
-      reportCommentLoadFailure(error, t)
-    })
-    .finally(() => { if (active) setLoading(false) })
+  context.setLoading(true)
+  void fetchComments(context.productId)
+    .then(result => { if (active) context.setComments(result) })
+    .catch((error: unknown) => handleCommentLoadFailure(error, context, () => active))
+    .finally(() => { if (active) context.setLoading(false) })
   return () => { active = false }
 }
 
-function useCommentLoadEffect(
-  productId: number | undefined,
-  t: ReturnType<typeof useTranslation>['t'],
-  setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>,
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
-  setFailed: React.Dispatch<React.SetStateAction<boolean>>
-) {
-  useEffect(
-    () => createCommentLoadEffect(productId, t, setComments, setLoading, setFailed),
-    [productId, t, setComments, setLoading, setFailed]
-  )
+function useCommentLoadEffect(context: CommentLoadContext) {
+  useEffect(() => createCommentLoadEffect(context), [
+    context.productId, context.t, context.setComments, context.setLoading, context.setFailed
+  ])
 }
 
 function useCommentState(productId: number | undefined, t: ReturnType<typeof useTranslation>['t']) {
   const [comments, setComments] = useState<ProductComment[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
-  useCommentLoadEffect(productId, t, setComments, setLoading, setFailed)
+  useCommentLoadEffect({ productId, t, setComments, setLoading, setFailed })
   return { comments, loading, failed }
 }
 
