@@ -68,10 +68,10 @@ const periodOptions = computed(() => {
 })
 
 const handlePeriodChange = () => {
-  const annual = /^FY(\\d{4})$/.exec(planForm.period)
-  const quarterly = /^Q([1-4])_(\\d{4})$/.exec(planForm.period)
-  const monthly = /^M(\\d{4})_(0[1-9]|1[0-2])$/.exec(planForm.period)
-  const weekly = /^W(\\d{4})_(0[1-9]|[1-4][0-9]|5[0-3])$/.exec(planForm.period)
+  const annual = /^FY(\d{4})$/.exec(planForm.period)
+  const quarterly = /^Q([1-4])_(\d{4})$/.exec(planForm.period)
+  const monthly = /^M(\d{4})_(0[1-9]|1[0-2])$/.exec(planForm.period)
+  const weekly = /^W(\d{4})_(0[1-9]|[1-4][0-9]|5[0-3])$/.exec(planForm.period)
   let start: Date
   let end: Date
   if (annual) {
