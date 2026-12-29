@@ -15,12 +15,7 @@ const violations = []
 let scannedFiles = 0
 
 async function collectFiles(directory) {
-  let entries
-  try {
-    entries = await readdir(directory, { withFileTypes: true })
-  } catch {
-    return []
-  }
+  const entries = await readdir(directory, { withFileTypes: true })
   const files = []
   for (const entry of entries) {
     if (entry.isDirectory() && !excluded.has(entry.name)) {
