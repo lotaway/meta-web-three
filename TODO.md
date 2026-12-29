@@ -584,6 +584,8 @@
 - 已修复（admin/customer service dashboard）：清除会话标题中的 42 个 NUL 字符并恢复会话 ID；会话/快捷回复支持键盘操作；队列列表在挂载时加载；切换会话时防止旧消息响应覆盖当前会话；消息发送/关闭/坐席切换增加重复提交与过期请求保护，失败提供反馈；滚动定时器在卸载时清理。客服 WebSocket store 现在只在显式连接期间自动重连，disconnect 会取消重连和心跳，旧 socket 回调不会重建连接。未执行构建或测试。
 - 已重构（customer service WebSocket security）：平台客服 WebSocket 从裸 Jakarta `@ServerEndpoint` 迁移到 Spring WebSocket，复用 `GatewayAuthenticatedHandshakeInterceptor` 验证 gateway HMAC internal token 并传递 userId/userRole；gateway 新增 `lb:ws://platform-service` 显式路由和 agent/customer 路径 RBAC；管理端与 RN 客户端握手均携带 JWT query token，由 gateway 校验后移除 query token 并转发可信身份。服务端校验坐席 adminId 与登录 userId、客户与会话 customerId 的归属，消息操作按会话归属授权。
 - 已补齐（customer service dashboard）：坐席页改为通过 `/cs/agent/me` 获取当前登录用户自己的坐席资料，避免在线列表和坐席归属混用；WebSocket 仅在坐席 ONLINE 时连接，离线时主动断开；桌面/平板/窄屏布局增加断点适配，窄屏隐藏右侧详情并将会话列表与聊天区纵向排列，交互项增加键盘焦点样式及最小触控高度。
+- 已重构（client/customer service WebSocket）：将 token 读取、socket 事件绑定、心跳、指数退避重连和卸载清理拆至 `webSocketLifecycle.ts`；`useWebSocket.ts` 只保留 hook 状态与订阅接口，两个文件均低于 500 行，所有函数不超过 20 行。过期 token 获取/旧 session 异步结果不会建立错误连接，发送竞态会关闭 socket 并进入受控重连。未执行构建或测试。
+
 
 - 已修复（customer service REST security）：消息发送/历史查询按客户或绑定坐席校验会话归属；senderId 不再信任客户端，坐席创建/上线/下线/忙碌/查询/删除绑定认证用户；会话关闭、评价、坐席会话列表和排队列表增加身份/角色校验；AI chat customerId 必须与认证用户一致。REST 保存消息后由服务端 WebSocket 广播，RN 不再重复发送 WS 消息，避免客户收到重复回显。SessionManager 使用并发发送装饰器、条件移除映射并清理替换连接，防止旧连接关闭误删新连接。
 - 留待最终测试：客服 WebSocket 握手 JWT/internal-token、坐席/客户身份边界、gateway RBAC、消息广播、会话 owner 权限和并发重连回归；未执行构建或测试。
