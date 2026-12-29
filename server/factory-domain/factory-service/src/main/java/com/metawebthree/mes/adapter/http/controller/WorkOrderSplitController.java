@@ -55,7 +55,12 @@ public class WorkOrderSplitController {
         if (request.bomId() == null || !request.bomId().matches("[1-9][0-9]*")) {
             throw new IllegalArgumentException("BY_BOM requires a positive BOM ID");
         }
-        long bomId = Long.parseLong(request.bomId());
+        long bomId;
+        try {
+            bomId = Long.parseLong(request.bomId());
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException("BOM ID is outside the supported range", error);
+        }
         BomBillOfMaterials bom = bomRepository.findById(bomId)
                 .orElseThrow(() -> new IllegalArgumentException("BOM not found: " + request.bomId()));
         if (!"MAIN".equals(bom.getBomType()) || !"ACTIVE".equals(bom.getStatus())
