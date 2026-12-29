@@ -146,7 +146,7 @@ public class ElasticsearchService implements ElasticsearchOperations {
             documents.forEach(document -> addBulkOperation(builder, index, document));
             var response = client.bulk(request -> request.operations(builder.build()));
             if (response.errors()) throw createBulkIndexException(response);
-        } catch (ElasticsearchException exception) {
+        } catch (IllegalArgumentException | ElasticsearchException exception) {
             throw exception;
         } catch (Exception exception) {
             throw new ElasticsearchException("Failed to bulk index documents", exception);
