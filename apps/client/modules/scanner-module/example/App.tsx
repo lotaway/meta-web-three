@@ -1,15 +1,18 @@
-import { useState } from 'react';
-import { useEvent } from 'expo';
+import { useState, type ReactNode } from 'react';
 import ScannerModule, { ScannerModuleView } from 'scanner-module';
 import { Button, SafeAreaView, ScrollView, Text, View } from 'react-native';
 
 type ScannerDemoProps = {
-  eventValue?: string;
-  loadedUrl: string;
-  onLoad: (event: { nativeEvent: { url: string } }) => void;
+  isScanning: boolean;
+  scanResult: string;
+  errorMessage: string;
+  onStart: () => void;
+  onStop: () => void;
+  onScanSuccess: (event: { nativeEvent: { data: string } }) => void;
+  onError: (event: { nativeEvent: { message: string } }) => void;
 };
 
-function Group(props: { name: string; children: React.ReactNode }) {
+function Group(props: { name: string; children: ReactNode }) {
   return (
     <View style={styles.group}>
       <Text style={styles.groupHeader}>{props.name}</Text>
@@ -18,16 +21,17 @@ function Group(props: { name: string; children: React.ReactNode }) {
   );
 }
 
-function ScannerViewSection({ loadedUrl, onLoad }: Pick<ScannerDemoProps, 'loadedUrl' | 'onLoad'>) {
+function ScannerViewSection({ isScanning, scanResult, errorMessage, onScanSuccess, onError }: ScannerDemoProps) {
   return (
     <Group name="Views">
-      <ScannerModuleView url="https://www.example.com" onLoad={onLoad} style={styles.view} />
-      <Text>{loadedUrl}</Text>
+      <ScannerModuleView isScanning={isScanning} onScanSuccess={onScanSuccess} onError={onError} style={styles.view} />
+      <Text>{scanResult}</Text>
+      <Text>{errorMessage}</Text>
     </Group>
   );
 }
 
-function ScannerDemoContent({ eventValue, loadedUrl, onLoad }: ScannerDemoProps) {
+function ScannerDemoContent(props: ScannerDemoProps) {
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.header}>Module API Example</Text>
@@ -36,19 +40,43 @@ function ScannerDemoContent({ eventValue, loadedUrl, onLoad }: ScannerDemoProps)
       <Group name="Async functions">
         <Button title="Set value" onPress={() => ScannerModule.setValueAsync('Hello from JS!')} />
       </Group>
-      <Group name="Events"><Text>{eventValue}</Text></Group>
-      <ScannerViewSection loadedUrl={loadedUrl} onLoad={onLoad} />
+      <Group name="Scanner">
+        <Button title="Start scanning" onPress={props.onStart} disabled={props.isScanning} />
+        <Button title="Stop scanning" onPress={props.onStop} disabled={!props.isScanning} />
+      </Group>
+      <ScannerViewSection {...props} />
     </ScrollView>
   );
 }
 
 export default function App() {
-  const event = useEvent(ScannerModule, 'onChange');
-  const [loadedUrl, setLoadedUrl] = useState('');
-  const onLoad = (value: { nativeEvent: { url: string } }) => setLoadedUrl(value.nativeEvent.url);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanResult, setScanResult] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const onStart = () => {
+    setErrorMessage('');
+    setIsScanning(true);
+  };
+  const onStop = () => setIsScanning(false);
+  const onScanSuccess = (event: ScannerDemoProps['onScanSuccess'] extends (value: infer T) => void ? T : never) => {
+    setScanResult(event.nativeEvent.data);
+    setIsScanning(false);
+  };
+  const onError = (event: ScannerDemoProps['onError'] extends (value: infer T) => void ? T : never) => {
+    setErrorMessage(event.nativeEvent.message);
+    setIsScanning(false);
+  };
   return (
     <SafeAreaView style={styles.container}>
-      <ScannerDemoContent eventValue={event?.value} loadedUrl={loadedUrl} onLoad={onLoad} />
+      <ScannerDemoContent
+        isScanning={isScanning}
+        scanResult={scanResult}
+        errorMessage={errorMessage}
+        onStart={onStart}
+        onStop={onStop}
+        onScanSuccess={onScanSuccess}
+        onError={onError}
+      />
     </SafeAreaView>
   );
 }
