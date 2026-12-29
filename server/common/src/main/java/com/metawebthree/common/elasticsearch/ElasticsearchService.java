@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 
 public class ElasticsearchService implements ElasticsearchOperations {
 
@@ -89,8 +91,9 @@ public class ElasticsearchService implements ElasticsearchOperations {
         for (var hit : response.hits().hits()) {
             Map<String, Object> source = hit.source();
             if (source != null) {
-                source.put("id", hit.id());
-                results.add(source);
+                Map<String, Object> result = new LinkedHashMap<>(source);
+                result.put("id", hit.id());
+                results.add(result);
             }
         }
         return results;
@@ -136,19 +139,38 @@ public class ElasticsearchService implements ElasticsearchOperations {
 
     @Override
     public void bulkIndex(String index, List<Map<String, Object>> documents) {
+        if (documents == null) throw new IllegalArgumentException("Bulk documents must not be null");
+        if (documents.isEmpty()) return;
         try {
-            var bulkBuilder = new BulkOperation.Builder();
-            for (Map<String, Object> doc : documents) {
-                String id = String.valueOf(doc.getOrDefault("id", ""));
-                bulkBuilder.index(idx -> idx
-                    .index(index)
-                    .id(id)
-                    .document(doc)
-                );
-            }
-            client.bulk(b -> b.operations(bulkBuilder.build()));
-        } catch (Exception e) {
-            throw new ElasticsearchException("Failed to bulk index documents", e);
+            var builder = new BulkOperation.Builder();
+            documents.forEach(document -> addBulkOperation(builder, index, document));
+            var response = client.bulk(request -> request.operations(builder.build()));
+            if (response.errors()) throw createBulkIndexException(response);
+        } catch (ElasticsearchException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new ElasticsearchException("Failed to bulk index documents", exception);
         }
+    }
+
+    private void addBulkOperation(
+            BulkOperation.Builder builder,
+            String index,
+            Map<String, Object> document) {
+        Object id = document.get("id");
+        if (id == null || id.toString().isBlank()) {
+            throw new IllegalArgumentException("Bulk indexed documents require a non-blank id");
+        }
+        builder.index(operation -> operation.index(index).id(id.toString()).document(document));
+    }
+
+    private ElasticsearchException createBulkIndexException(
+            co.elastic.clients.elasticsearch.core.BulkResponse response) {
+        String failures = response.items().stream()
+                .filter(item -> item.error() != null)
+                .limit(10)
+                .map(item -> item.id() + ": " + item.error().reason())
+                .collect(Collectors.joining("; "));
+        return new ElasticsearchException("Bulk indexing failed: " + failures);
     }
 }
