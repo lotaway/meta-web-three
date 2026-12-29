@@ -37,12 +37,14 @@ interface SkuSelectorProps {
   actionType?: 'cart' | 'buy';
 }
 
-function SpecOptionButton({ option, selected, colors, onSelect }: {
-  option: SpecOption;
-  selected: boolean;
-  colors: AppColors;
-  onSelect: () => void;
-}) {
+interface SpecOptionButtonProps {
+  option: SpecOption
+  selected: boolean
+  colors: AppColors
+  onSelect: () => void
+}
+
+function SpecOptionButton({ option, selected, colors, onSelect }: SpecOptionButtonProps) {
   return (
     <TouchableOpacity
       style={[styles.option, { backgroundColor: colors.background }, selected && { backgroundColor: colors.primary }]}
@@ -61,12 +63,14 @@ function SpecOptionButton({ option, selected, colors, onSelect }: {
   );
 }
 
-function SpecGroupView({ group, selectedSpecs, colors, onSelectSpec }: {
-  group: SpecGroup;
-  selectedSpecs: Record<string, string>;
-  colors: AppColors;
-  onSelectSpec: (groupId: string, optionId: string) => void;
-}) {
+interface SpecGroupViewProps {
+  group: SpecGroup
+  selectedSpecs: Record<string, string>
+  colors: AppColors
+  onSelectSpec: (groupId: string, optionId: string) => void
+}
+
+function SpecGroupView({ group, selectedSpecs, colors, onSelectSpec }: SpecGroupViewProps) {
   return (
     <View style={styles.specGroup}>
       <Text style={[styles.specName, { color: colors.fontColorDark }]}>{group.name}</Text>
@@ -85,13 +89,15 @@ function SpecGroupView({ group, selectedSpecs, colors, onSelectSpec }: {
   );
 }
 
-function ProductHeader({ productImage, productPrice, productName, colors, onClose }: {
-  productImage?: string;
-  productPrice?: string;
-  productName?: string;
-  colors: AppColors;
-  onClose: () => void;
-}) {
+interface ProductHeaderProps {
+  productImage?: string
+  productPrice?: string
+  productName?: string
+  colors: AppColors
+  onClose: () => void
+}
+
+function ProductHeader({ productImage, productPrice, productName, colors, onClose }: ProductHeaderProps) {
   const { t } = useTranslation()
   return (
     <View style={styles.header}>
@@ -111,11 +117,13 @@ function ProductHeader({ productImage, productPrice, productName, colors, onClos
   );
 }
 
-function ConfirmFooter({ actionType, colors, onConfirm }: {
-  actionType: 'cart' | 'buy';
-  colors: AppColors;
-  onConfirm: () => void;
-}) {
+interface ConfirmFooterProps {
+  actionType: 'cart' | 'buy'
+  colors: AppColors
+  onConfirm: () => void
+}
+
+function ConfirmFooter({ actionType, colors, onConfirm }: ConfirmFooterProps) {
   const { t } = useTranslation();
   return (
     <View style={styles.footer}>
@@ -179,29 +187,20 @@ function SpecsGroupList({ specs, selectedSpecs, colors, onSelectSpec }: {
   );
 }
 
-function SkuSelectorContent({
-  productImage,
-  productName,
-  productPrice,
-  specs,
-  selectedSpecs,
-  colors,
-  onClose,
-  onSelectSpec,
-  actionType,
-  onConfirm,
-}: {
-  productImage?: string;
-  productName?: string;
-  productPrice?: string;
-  specs: SpecGroup[];
-  selectedSpecs: Record<string, string>;
-  colors: AppColors;
-  onClose: () => void;
-  onSelectSpec: (groupId: string, optionId: string) => void;
-  actionType: 'cart' | 'buy';
-  onConfirm: () => void;
-}) {
+interface SkuSelectorContentProps {
+  productImage?: string
+  productName?: string
+  productPrice?: string
+  specs: SpecGroup[]
+  selectedSpecs: Record<string, string>
+  colors: AppColors
+  onClose: () => void
+  onSelectSpec: (groupId: string, optionId: string) => void
+  actionType: 'cart' | 'buy'
+  onConfirm: () => void
+}
+
+function SkuSelectorContent({ productImage, productName, productPrice, specs, selectedSpecs, colors, onClose, onSelectSpec, actionType, onConfirm }: SkuSelectorContentProps) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ProductHeader
@@ -226,10 +225,7 @@ type SkuSelectorModalProps = Pick<SkuSelectorProps, 'visible' | 'productImage' |
   onConfirm: () => void;
 }
 
-function SkuSelectorModal({
-  visible, productImage, productName, productPrice, specs, actionType,
-  colors, onClose, selectedSpecs, onSelectSpec, onConfirm,
-}: SkuSelectorModalProps) {
+function SkuSelectorModal({ visible, productImage, productName, productPrice, specs, actionType, colors, onClose, selectedSpecs, onSelectSpec, onConfirm }: SkuSelectorModalProps) {
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.overlay}>
@@ -250,10 +246,7 @@ function SkuSelectorModal({
   );
 }
 
-export function SkuSelector({
-  visible, productImage, productName, productPrice, productOriginalPrice,
-  specs, skus, onClose, onConfirm, actionType = 'cart'
-}: SkuSelectorProps) {
+export function SkuSelector({ visible, productImage, productName, productPrice, productOriginalPrice, specs, skus, onClose, onConfirm, actionType = 'cart' }: SkuSelectorProps) {
   const { selectedSpecs, handleSelectSpec, handleConfirm } = useSkuSelectorState(skus, onConfirm);
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
