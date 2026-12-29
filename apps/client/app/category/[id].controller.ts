@@ -46,7 +46,7 @@ function parseCategoryId(id: RouteId): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null
 }
 
-function mapCategoryItems(items: NonNullable<Awaited<ReturnType<typeof categoryApi.viewChildren>>['data']>) {
+function mapCategoryItems(items: Awaited<ReturnType<typeof categoryApi.viewChildren>>['data']) {
   return withRequiredIds(items).map(item => ({
     id: item.id,
     name: item.name ?? '',
