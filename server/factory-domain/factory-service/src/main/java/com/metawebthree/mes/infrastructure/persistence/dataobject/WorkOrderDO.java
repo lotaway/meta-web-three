@@ -35,6 +35,11 @@ public class WorkOrderDO {
     private String priority; // LOW, NORMAL, HIGH, URGENT
     private String workshopId;
     private String processRouteId;
+    private String processCode;
+    private String processName;
+    private Integer processStepNo;
+    private Integer processRouteVersion;
+    private Long processWorkstationId;
     private Long codeRuleId;
     private Long parentWorkOrderId; // 父工单ID
     private Long splitRuleId; // 拆分规则ID

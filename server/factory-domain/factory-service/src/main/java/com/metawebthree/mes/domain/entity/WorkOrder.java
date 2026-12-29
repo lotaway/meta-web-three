@@ -21,6 +21,11 @@ public class WorkOrder {
     private Priority priority;
     private String workshopId;
     private String processRouteId;
+    private String processCode;
+    private String processName;
+    private Integer processStepNo;
+    private Integer processRouteVersion;
+    private Long processWorkstationId;
     private Long codeRuleId;
     private Long parentWorkOrderId;
     private Long splitRuleId;
@@ -294,6 +299,17 @@ public class WorkOrder {
     public void setProcessRouteId(String processRouteId) {
         this.processRouteId = processRouteId;
     }
+
+    public String getProcessCode() { return processCode; }
+    public void setProcessCode(String processCode) { this.processCode = processCode; }
+    public String getProcessName() { return processName; }
+    public void setProcessName(String processName) { this.processName = processName; }
+    public Integer getProcessStepNo() { return processStepNo; }
+    public void setProcessStepNo(Integer processStepNo) { this.processStepNo = processStepNo; }
+    public Integer getProcessRouteVersion() { return processRouteVersion; }
+    public void setProcessRouteVersion(Integer processRouteVersion) { this.processRouteVersion = processRouteVersion; }
+    public Long getProcessWorkstationId() { return processWorkstationId; }
+    public void setProcessWorkstationId(Long processWorkstationId) { this.processWorkstationId = processWorkstationId; }
 
     public Long getCodeRuleId() {
         return codeRuleId;

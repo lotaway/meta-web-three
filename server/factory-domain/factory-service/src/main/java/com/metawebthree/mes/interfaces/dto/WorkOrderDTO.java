@@ -16,6 +16,11 @@ public class WorkOrderDTO {
     private String priority;
     private String workshopId;
     private String processRouteId;
+    private String processCode;
+    private String processName;
+    private Integer processStepNo;
+    private Integer processRouteVersion;
+    private Long processWorkstationId;
     private Long parentWorkOrderId;
     private Long splitRuleId;
     private Integer splitSequence;
@@ -42,6 +47,11 @@ public class WorkOrderDTO {
         dto.setPriority(workOrder.getPriority() != null ? workOrder.getPriority().name() : null);
         dto.setWorkshopId(workOrder.getWorkshopId());
         dto.setProcessRouteId(workOrder.getProcessRouteId());
+        dto.setProcessCode(workOrder.getProcessCode());
+        dto.setProcessName(workOrder.getProcessName());
+        dto.setProcessStepNo(workOrder.getProcessStepNo());
+        dto.setProcessRouteVersion(workOrder.getProcessRouteVersion());
+        dto.setProcessWorkstationId(workOrder.getProcessWorkstationId());
         dto.setParentWorkOrderId(workOrder.getParentWorkOrderId());
         dto.setSplitRuleId(workOrder.getSplitRuleId());
         dto.setSplitSequence(workOrder.getSplitSequence());
@@ -80,6 +90,16 @@ public class WorkOrderDTO {
     public void setWorkshopId(String workshopId) { this.workshopId = workshopId; }
     public String getProcessRouteId() { return processRouteId; }
     public void setProcessRouteId(String processRouteId) { this.processRouteId = processRouteId; }
+    public String getProcessCode() { return processCode; }
+    public void setProcessCode(String processCode) { this.processCode = processCode; }
+    public String getProcessName() { return processName; }
+    public void setProcessName(String processName) { this.processName = processName; }
+    public Integer getProcessStepNo() { return processStepNo; }
+    public void setProcessStepNo(Integer processStepNo) { this.processStepNo = processStepNo; }
+    public Integer getProcessRouteVersion() { return processRouteVersion; }
+    public void setProcessRouteVersion(Integer processRouteVersion) { this.processRouteVersion = processRouteVersion; }
+    public Long getProcessWorkstationId() { return processWorkstationId; }
+    public void setProcessWorkstationId(Long processWorkstationId) { this.processWorkstationId = processWorkstationId; }
     public Long getParentWorkOrderId() { return parentWorkOrderId; }
     public void setParentWorkOrderId(Long parentWorkOrderId) { this.parentWorkOrderId = parentWorkOrderId; }
     public Long getSplitRuleId() { return splitRuleId; }

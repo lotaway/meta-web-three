@@ -122,6 +122,11 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         entity.setPriority(WorkOrder.Priority.valueOf(doObj.getPriority()));
         entity.setWorkshopId(doObj.getWorkshopId());
         entity.setProcessRouteId(doObj.getProcessRouteId());
+        entity.setProcessCode(doObj.getProcessCode());
+        entity.setProcessName(doObj.getProcessName());
+        entity.setProcessStepNo(doObj.getProcessStepNo());
+        entity.setProcessRouteVersion(doObj.getProcessRouteVersion());
+        entity.setProcessWorkstationId(doObj.getProcessWorkstationId());
         entity.setCodeRuleId(doObj.getCodeRuleId());
         entity.setParentWorkOrderId(doObj.getParentWorkOrderId());
         entity.setSplitRuleId(doObj.getSplitRuleId());
@@ -153,6 +158,11 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         doObj.setPriority(entity.getPriority() != null ? entity.getPriority().name() : null);
         doObj.setWorkshopId(entity.getWorkshopId());
         doObj.setProcessRouteId(entity.getProcessRouteId());
+        doObj.setProcessCode(entity.getProcessCode());
+        doObj.setProcessName(entity.getProcessName());
+        doObj.setProcessStepNo(entity.getProcessStepNo());
+        doObj.setProcessRouteVersion(entity.getProcessRouteVersion());
+        doObj.setProcessWorkstationId(entity.getProcessWorkstationId());
         doObj.setCodeRuleId(entity.getCodeRuleId());
         doObj.setParentWorkOrderId(entity.getParentWorkOrderId());
         doObj.setSplitRuleId(entity.getSplitRuleId());
