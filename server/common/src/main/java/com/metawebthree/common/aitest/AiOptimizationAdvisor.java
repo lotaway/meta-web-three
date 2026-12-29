@@ -28,22 +28,43 @@ final class AiOptimizationAdvisor {
     private void addHistorySuggestions(
             List<OptimizationSuggestion> suggestions,
             AiTestService.ServicePerformanceHistory history) {
-        if (history.avgResponseMs > 1000) suggestions.add(createSuggestion(
-                "PERFORMANCE", "HIGH", "Optimize " + history.serviceName + " response time",
+        addPerformanceSuggestion(suggestions, history);
+        addReliabilitySuggestion(suggestions, history);
+        addLatencySuggestion(suggestions, history);
+    }
+
+    private void addPerformanceSuggestion(
+            List<OptimizationSuggestion> suggestions,
+            AiTestService.ServicePerformanceHistory history) {
+        if (history.avgResponseMs <= 1000) return;
+        suggestions.add(createSuggestion("PERFORMANCE", "HIGH",
+                "Optimize " + history.serviceName + " response time",
                 String.format("%s avg response time is %dms, exceeding 1s threshold",
                         history.serviceName, history.avgResponseMs),
                 "Current avg: " + history.avgResponseMs + "ms",
                 "Add caching, optimize queries, or scale horizontally",
                 "Expected 30-50% response time reduction", history.serviceName, 0.8));
-        if (history.errorRate > 2.0) suggestions.add(createSuggestion(
-                "RELIABILITY", "CRITICAL", "Reduce " + history.serviceName + " error rate",
+    }
+
+    private void addReliabilitySuggestion(
+            List<OptimizationSuggestion> suggestions,
+            AiTestService.ServicePerformanceHistory history) {
+        if (history.errorRate <= 2.0) return;
+        suggestions.add(createSuggestion("RELIABILITY", "CRITICAL",
+                "Reduce " + history.serviceName + " error rate",
                 String.format("%s error rate is %.1f%%, exceeding 2%% threshold",
                         history.serviceName, history.errorRate),
                 String.format("Current error rate: %.1f%%", history.errorRate),
                 "Add error handling, retry logic, and circuit breakers",
                 "Expected error rate reduction to <1%", history.serviceName, 0.9));
-        if (history.maxResponseMs > 5000) suggestions.add(createSuggestion(
-                "PERFORMANCE", "MEDIUM", "Investigate " + history.serviceName + " worst-case latency",
+    }
+
+    private void addLatencySuggestion(
+            List<OptimizationSuggestion> suggestions,
+            AiTestService.ServicePerformanceHistory history) {
+        if (history.maxResponseMs <= 5000) return;
+        suggestions.add(createSuggestion("PERFORMANCE", "MEDIUM",
+                "Investigate " + history.serviceName + " worst-case latency",
                 String.format("%s max response time is %dms (>5s)",
                         history.serviceName, history.maxResponseMs),
                 "Max response: " + history.maxResponseMs + "ms",
@@ -52,8 +73,8 @@ final class AiOptimizationAdvisor {
     }
 
     private void addDefaultSuggestion(List<OptimizationSuggestion> suggestions, String targetService) {
-        suggestions.add(createSuggestion(
-                "SCALABILITY", "LOW", "Consider implementing auto-scaling policies",
+        suggestions.add(createSuggestion("SCALABILITY", "LOW",
+                "Consider implementing auto-scaling policies",
                 "No critical performance issues detected, but proactive scaling recommended",
                 "Current: manual scaling",
                 "Implement HPA/VPA based on CPU/memory/custom metrics",
@@ -72,6 +93,22 @@ final class AiOptimizationAdvisor {
             String targetService,
             double confidence) {
         OptimizationSuggestion suggestion = new OptimizationSuggestion();
+        applySuggestionDetails(suggestion, category, severity, title, description,
+                currentBehavior, suggestedChange, expectedImprovement, targetService, confidence);
+        return suggestion;
+    }
+
+    private void applySuggestionDetails(
+            OptimizationSuggestion suggestion,
+            String category,
+            String severity,
+            String title,
+            String description,
+            String currentBehavior,
+            String suggestedChange,
+            String expectedImprovement,
+            String targetService,
+            double confidence) {
         suggestion.setSuggestionId("OS-" + suggestionCounter.incrementAndGet());
         suggestion.setCategory(category);
         suggestion.setSeverity(severity);
@@ -83,6 +120,5 @@ final class AiOptimizationAdvisor {
         suggestion.setTargetService(targetService);
         suggestion.setTargetMethod(null);
         suggestion.setConfidenceScore(confidence);
-        return suggestion;
     }
 }
