@@ -8,6 +8,7 @@ import com.metawebthree.wallet.application.query.WalletQueryService;
 import com.metawebthree.wallet.domain.model.WalletPermission;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.Map;
 
 @RestController
@@ -20,6 +21,16 @@ public class WalletAdminController {
     public WalletAdminController(WalletQueryService queryService, WalletCommandService commandService) {
         this.queryService = queryService;
         this.commandService = commandService;
+    }
+
+    @PostMapping
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ApiResponse<WalletDTO> createWallet(@RequestBody Map<String, String> request) {
+        return ApiResponse.success(commandService.createWallet(
+            request.get("userId"),
+            request.get("chainType"),
+            request.get("address")
+        ));
     }
 
     @GetMapping("/list")
@@ -43,6 +54,18 @@ public class WalletAdminController {
     @RequirePermission(WalletPermission.WALLET_ADMIN)
     public ApiResponse<Map<String, Object>> getStatistics() {
         return ApiResponse.success(queryService.getStatistics());
+    }
+
+    @PostMapping("/{id}/deposit")
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ApiResponse<WalletDTO> deposit(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request) {
+        return ApiResponse.success(commandService.depositAsAdmin(id, request.get("amount")));
+    }
+
+    @PostMapping("/{id}/withdraw")
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ApiResponse<WalletDTO> withdraw(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request) {
+        return ApiResponse.success(commandService.withdrawAsAdmin(id, request.get("amount")));
     }
 
     @PostMapping("/{id}/freeze")
