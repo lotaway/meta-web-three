@@ -99,6 +99,16 @@ public class EncryptionServiceTest {
     }
 
     @Test
+    public void testSearchableFieldsRemainDeterministic() {
+        String email = "lookup@example.com";
+        String phone = "+1 555 0100";
+        assertEquals(encryptionService.encryptEmail(email), encryptionService.encryptEmail(email));
+        assertEquals(encryptionService.encryptPhone(phone), encryptionService.encryptPhone(phone));
+        assertEquals(email, encryptionService.decryptEmail(encryptionService.encryptEmail(email)));
+        assertEquals(phone, encryptionService.decryptPhone(encryptionService.encryptPhone(phone)));
+    }
+
+    @Test
     public void testLegacyCiphertextRemainsReadable() throws Exception {
         String plaintext = "Legacy Sensitive Data";
         assertEquals(plaintext, encryptionService.decrypt(encryptLegacy(plaintext)));
