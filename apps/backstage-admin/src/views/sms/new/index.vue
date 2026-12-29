@@ -2,10 +2,11 @@
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Tickets } from '@element-plus/icons-vue'
-import { getHomeNewProductListAPI, homeNewProductUpdateRecommendStatusAPI, homeNewProductDeleteByIdsAPI, homeNewProductCreateAPI, homeNewProductUpdateSortByIdAPI } from '@/apis/newProduct';
-import { getProductListAPI } from '@/apis/product';
-import type { NewProductQueryParam, SmsHomeNewProduct } from '@/types/newProduct';
-import type { PmsProduct } from '@/types/product';
+import { getHomeNewProductListAPI, homeNewProductUpdateRecommendStatusAPI, homeNewProductDeleteByIdsAPI, homeNewProductCreateAPI, homeNewProductUpdateSortByIdAPI } from '@/apis/newProduct'
+import { getProductListAPI } from '@/apis/product'
+import type { NewProductQueryParam, SmsHomeNewProduct } from '@/types/newProduct'
+import type { PmsProduct } from '@/types/product'
+import { buildSelectedProducts, isValidId } from './helpers'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -101,7 +102,7 @@ const operationLoading = ref(false)
 const handleResetSearch = () => {
   listQuery.value = { pageNum: 1, pageSize: 10 }
   getList()
-};
+}
 
 const handleSearchList = () => {
   listQuery.value.pageNum = 1
@@ -122,9 +123,6 @@ const handleCurrentChange = (val: number) => {
   listQuery.value.pageNum = val
   getList()
 }
-
-const isValidId = (id: unknown): id is number =>
-  typeof id === 'number' && Number.isSafeInteger(id) && id > 0
 
 const handleRecommendStatusChange = async (row: SmsHomeNewProduct, status: number) => {
   if (!isValidId(row.id) || (status !== 0 && status !== 1)) {
@@ -189,7 +187,7 @@ const handleDialogSizeChange = (val: number) => {
   dialogData.value.listQuery.pageNum = 1
   dialogData.value.listQuery.pageSize = val
   getDialogList()
-};
+}
 
 const handleDialogCurrentChange = (val: number) => {
   dialogData.value.listQuery.pageNum = val
@@ -200,12 +198,6 @@ const handleDialogSelectionChange = (val: PmsProduct[]) => {
   dialogData.value.multipleSelection = val
 }
 
-const buildSelectedProducts = () => dialogData.value.multipleSelection.flatMap(item =>
-  typeof item.id === 'number' && Number.isSafeInteger(item.id) && item.id > 0
-    ? [{ productId: item.id, productName: item.name }]
-    : []
-)
-
 const confirmAddNewProduct = () => ElMessageBox.confirm(t('dialog.confirmAdd'), t('dialog.title'), {
   confirmButtonText: t('common.confirm'),
   cancelButtonText: t('common.cancel'),
@@ -214,7 +206,7 @@ const confirmAddNewProduct = () => ElMessageBox.confirm(t('dialog.confirmAdd'), 
 
 const handleSelectDialogConfirm = async () => {
   if (dialogSubmitLoading.value) return
-  const products = buildSelectedProducts()
+  const products = buildSelectedProducts(dialogData.value.multipleSelection)
   if (!products.length) {
     ElMessage.warning({
       message: t('promotion.selectRecord'),
@@ -245,7 +237,7 @@ const handleEditSort = (row: SmsHomeNewProduct) => {
   if (!isValidId(row.id)) return
   sortDialogVisible.value = true
   sortDialogData.value = { sort: row.sort ?? 0, id: row.id }
-};
+}
 
 const handleUpdateSort = async () => {
   const { id, sort } = sortDialogData.value
@@ -341,13 +333,8 @@ const getDialogList = async () => {
   }
 }
 
-const formatRecommendStatus = (status: number | undefined) => {
-  if (status === 1) {
-    return t('promotion.recommended')
-  } else {
-    return t('promotion.notRecommended')
-  }
-};
+const formatRecommendStatus = (status: number | undefined) =>
+  status === 1 ? t('promotion.recommended') : t('promotion.notRecommended')
 </script>
 
 <template>
@@ -483,26 +470,27 @@ const formatRecommendStatus = (status: number | undefined) => {
   </div>
 </template>
 
-<style>@media (max-width: 768px) {
-  .responsive-dialog .el-form-item) {
+<style>
+@media (max-width: 768px) {
+  .responsive-dialog .el-form-item {
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
 
-  .responsive-dialog .el-form-item__label) {
+  .responsive-dialog .el-form-item__label {
     width: 100% !important;
     text-align: left;
   }
 
-  .responsive-dialog .el-form-item__content) {
+  .responsive-dialog .el-form-item__content {
     width: 100%;
     margin-left: 0 !important;
   }
 
-  .responsive-dialog .el-input),
-  .responsive-dialog .el-select),
-  .responsive-dialog .el-input-number) {
+  .responsive-dialog .el-input,
+  .responsive-dialog .el-select,
+  .responsive-dialog .el-input-number {
     max-width: 100%;
   }
 }
