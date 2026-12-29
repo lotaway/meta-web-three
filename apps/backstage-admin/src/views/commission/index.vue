@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
@@ -20,6 +20,9 @@ const { t } = useI18n()
 const activeTab = ref('ledger')
 const userId = ref(0)
 const balance = ref<CommissionAccount | null>(null)
+let disposed = false
+let balanceRequestId = 0
+let ledgerRequestId = 0
 
 const ledgerQuery = ref<CommissionLedgerQuery>({ userId: 0, page: 1, size: 10 })
 const ledger = ref<CommissionRecord[]>([])
@@ -35,22 +38,42 @@ const calcDialog = ref(false)
 const calcForm = ref({ orderId: 0, userId: 0, payAmount: 0, availableAt: '' })
 
 const loadBalance = async () => {
-  if (!userId.value) return
+  const requestedUserId = userId.value
+  if (!requestedUserId) {
+    balance.value = null
+    return
+  }
+  const requestId = ++balanceRequestId
   try {
-    const res = await getCommissionBalanceAPI(userId.value)
-    balance.value = res.data
-  } catch (error) {
-    console.error('Failed to load balance:', error)
+    const response = await getCommissionBalanceAPI(requestedUserId)
+    if (!disposed && requestId === balanceRequestId && userId.value === requestedUserId) {
+      balance.value = response.data
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === balanceRequestId && userId.value === requestedUserId) {
+      console.error('Failed to load commission balance:', error)
+      ElMessage.error(t('commissionMessages.loadBalanceFailed'))
+    }
   }
 }
 
 const loadLedger = async () => {
-  if (!ledgerQuery.value.userId) return
+  const requestedUserId = ledgerQuery.value.userId
+  if (!requestedUserId) {
+    ledger.value = []
+    return
+  }
+  const requestId = ++ledgerRequestId
   try {
-    const res = await getCommissionLedgerAPI(ledgerQuery.value)
-    ledger.value = res.data || []
-  } catch (error) {
-    console.error('Failed to load ledger:', error)
+    const response = await getCommissionLedgerAPI(ledgerQuery.value)
+    if (!disposed && requestId === ledgerRequestId && ledgerQuery.value.userId === requestedUserId) {
+      ledger.value = response.data || []
+    }
+  } catch (error: unknown) {
+    if (!disposed && requestId === ledgerRequestId && ledgerQuery.value.userId === requestedUserId) {
+      console.error('Failed to load commission ledger:', error)
+      ElMessage.error(t('commissionMessages.loadLedgerFailed'))
+    }
   }
 }
 
@@ -73,8 +96,9 @@ const handleBind = async () => {
     await bindCommissionRelationAPI({ userId: bindUserId.value, parentUserId: bindParentUserId.value })
     ElMessage.success(t('message.operationSuccess'))
     bindDialog.value = false
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    console.error('Failed to bind commission relation:', error)
+    ElMessage.error(t('commissionMessages.bindFailed'))
   }
 }
 
@@ -87,8 +111,9 @@ const handleCalc = async () => {
     await calculateCommissionAPI(calcForm.value)
     ElMessage.success(t('message.operationSuccess'))
     calcDialog.value = false
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    console.error('Failed to calculate commission:', error)
+    ElMessage.error(t('commissionMessages.calculateFailed'))
   }
 }
 
@@ -101,8 +126,9 @@ const handleSettle = async () => {
     await settleCommissionAPI({ executeBefore: executeBefore.value })
     ElMessage.success(t('message.operationSuccess'))
     settleDialog.value = false
-  } catch (error) {
-    ElMessage.error(t('message.operationFailed'))
+  } catch (error: unknown) {
+    console.error('Failed to settle commissions:', error)
+    ElMessage.error(t('commissionMessages.settleFailed'))
   }
 }
 
@@ -113,9 +139,12 @@ const handleCancel = async (row: CommissionRecord) => {
     })
     await cancelCommissionAPI({ orderId: row.orderId })
     ElMessage.success(t('message.operationSuccess'))
-    loadLedger()
-  } catch (error) {
-    if (error !== 'cancel' && error !== 'close') ElMessage.error(t('message.operationFailed'))
+    await loadLedger()
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to cancel commission:', error)
+      ElMessage.error(t('commissionMessages.cancelFailed'))
+    }
   }
 }
 
@@ -134,6 +163,11 @@ const getStatusLabel = (status: string) => {
   }
   return labels[status] || status
 }
+onBeforeUnmount(() => {
+  disposed = true
+  balanceRequestId++
+  ledgerRequestId++
+})
 </script>
 
 <template>
