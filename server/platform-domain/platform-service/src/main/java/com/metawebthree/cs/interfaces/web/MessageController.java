@@ -142,12 +142,24 @@ public class MessageController {
             SenderType senderType,
             Conversation conversation) {
         if (senderType == SenderType.CUSTOMER) {
-            if (!userId.equals(senderId) || !userId.equals(conversation.getCustomerId())) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Customer identity mismatch");
-            }
+            validateCustomerSender(userId, senderId, conversation);
             return;
         }
-        if (senderType != SenderType.AGENT || !STAFF_ROLES.contains(userRole)) {
+        validateAgentSender(userId, userRole, senderId, conversation);
+    }
+
+    private void validateCustomerSender(Long userId, Long senderId, Conversation conversation) {
+        if (!userId.equals(senderId) || !userId.equals(conversation.getCustomerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Customer identity mismatch");
+        }
+    }
+
+    private void validateAgentSender(
+            Long userId,
+            String userRole,
+            Long senderId,
+            Conversation conversation) {
+        if (!STAFF_ROLES.contains(userRole)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sender type is not allowed");
         }
         Agent agent = agentRepository.findByAdminId(userId)
@@ -174,8 +186,17 @@ public class MessageController {
     }
 
     private void publishMessage(Message message, Conversation conversation) {
+        String payload = serializeMessage(message);
+        if (message.getSenderType() == SenderType.CUSTOMER) {
+            if (conversation.getAgentId() != null) sessionManager.sendToAgent(conversation.getAgentId(), payload);
+            return;
+        }
+        sessionManager.sendToCustomer(message.getSessionId(), payload);
+    }
+
+    private String serializeMessage(Message message) {
         try {
-            String payload = objectMapper.writeValueAsString(Map.of(
+            return objectMapper.writeValueAsString(Map.of(
                     "type", "NEW_MESSAGE",
                     "sessionId", message.getSessionId(),
                     "messageId", message.getMessageId(),
@@ -184,13 +205,6 @@ public class MessageController {
                     "msgType", message.getMsgType().name(),
                     "content", message.getContent(),
                     "timestamp", message.getTimestamp().toString()));
-            if (message.getSenderType() == SenderType.CUSTOMER) {
-                if (conversation.getAgentId() != null) {
-                    sessionManager.sendToAgent(conversation.getAgentId(), payload);
-                }
-                return;
-            }
-            sessionManager.sendToCustomer(message.getSessionId(), payload);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Failed to serialize customer service message", e);
         }
