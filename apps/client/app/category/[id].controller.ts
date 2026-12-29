@@ -31,7 +31,7 @@ function getSortParam(sortType: SortType) {
   return SORT_PARAM_BY_TYPE[sortType]
 }
 
-function getProductColumns(width: number) {
+export function getProductColumns(width: number) {
   if (width >= 900) return 4
   if (width >= 600) return 3
   return 2
