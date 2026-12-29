@@ -158,27 +158,32 @@ const handleReply = (row: Review) => {
   replyDialogVisible.value = true
 }
 
-const submitReply = async () => {
-  if (replyLoading.value) return
+const validateReviewReply = () => {
+  if (replyLoading.value) return false
   if (!replyContent.value.trim()) {
     ElMessage.warning(t('reviewMessages.replyRequired'))
-    return
+    return false
   }
-  if (!currentReview.value.id || !Number.isSafeInteger(currentReview.value.id) || currentReview.value.id <= 0) return
+  const reviewId = currentReview.value.id
+  return typeof reviewId === 'number' && Number.isSafeInteger(reviewId) && reviewId > 0
+}
+
+const reportReviewReplyFailure = (error: unknown) => {
+  console.error('Failed to reply to review:', error)
+  ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+}
+
+const submitReply = async () => {
+  if (!validateReviewReply()) return
   replyLoading.value = true
   try {
-    await replyReviewAPI({
-      reviewId: currentReview.value.id,
-      content: replyContent.value.trim(),
-    })
+    await replyReviewAPI({ reviewId: currentReview.value.id, content: replyContent.value.trim() })
     if (disposed) return
     ElMessage.success(t('message.operationSuccess'))
     replyDialogVisible.value = false
     fetchList()
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to reply to review:', error)
-    ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
+    if (!disposed) reportReviewReplyFailure(error)
   } finally {
     if (!disposed) replyLoading.value = false
   }
