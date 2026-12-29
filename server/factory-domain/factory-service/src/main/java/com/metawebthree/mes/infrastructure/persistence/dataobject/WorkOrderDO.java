@@ -41,6 +41,10 @@ public class WorkOrderDO {
     private Integer processStepCount;
     private Integer processRouteVersion;
     private Long processWorkstationId;
+    private Integer processStandardTime;
+    private String processQualityCheckpoint;
+    private Integer processPredecessorStepNo;
+    private Integer processSuccessorStepNo;
     private Long codeRuleId;
     private Long parentWorkOrderId; // 父工单ID
     private Long splitRuleId; // 拆分规则ID

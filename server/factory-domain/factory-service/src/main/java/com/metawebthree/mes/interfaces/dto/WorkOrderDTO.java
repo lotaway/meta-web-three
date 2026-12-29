@@ -22,6 +22,10 @@ public class WorkOrderDTO {
     private Integer processStepCount;
     private Integer processRouteVersion;
     private Long processWorkstationId;
+    private Integer processStandardTime;
+    private String processQualityCheckpoint;
+    private Integer processPredecessorStepNo;
+    private Integer processSuccessorStepNo;
     private Long parentWorkOrderId;
     private Long splitRuleId;
     private Integer splitSequence;
@@ -54,6 +58,10 @@ public class WorkOrderDTO {
         dto.setProcessStepCount(workOrder.getProcessStepCount());
         dto.setProcessRouteVersion(workOrder.getProcessRouteVersion());
         dto.setProcessWorkstationId(workOrder.getProcessWorkstationId());
+        dto.setProcessStandardTime(workOrder.getProcessStandardTime());
+        dto.setProcessQualityCheckpoint(workOrder.getProcessQualityCheckpoint());
+        dto.setProcessPredecessorStepNo(workOrder.getProcessPredecessorStepNo());
+        dto.setProcessSuccessorStepNo(workOrder.getProcessSuccessorStepNo());
         dto.setParentWorkOrderId(workOrder.getParentWorkOrderId());
         dto.setSplitRuleId(workOrder.getSplitRuleId());
         dto.setSplitSequence(workOrder.getSplitSequence());
@@ -104,6 +112,14 @@ public class WorkOrderDTO {
     public void setProcessRouteVersion(Integer processRouteVersion) { this.processRouteVersion = processRouteVersion; }
     public Long getProcessWorkstationId() { return processWorkstationId; }
     public void setProcessWorkstationId(Long processWorkstationId) { this.processWorkstationId = processWorkstationId; }
+    public Integer getProcessStandardTime() { return processStandardTime; }
+    public void setProcessStandardTime(Integer processStandardTime) { this.processStandardTime = processStandardTime; }
+    public String getProcessQualityCheckpoint() { return processQualityCheckpoint; }
+    public void setProcessQualityCheckpoint(String processQualityCheckpoint) { this.processQualityCheckpoint = processQualityCheckpoint; }
+    public Integer getProcessPredecessorStepNo() { return processPredecessorStepNo; }
+    public void setProcessPredecessorStepNo(Integer processPredecessorStepNo) { this.processPredecessorStepNo = processPredecessorStepNo; }
+    public Integer getProcessSuccessorStepNo() { return processSuccessorStepNo; }
+    public void setProcessSuccessorStepNo(Integer processSuccessorStepNo) { this.processSuccessorStepNo = processSuccessorStepNo; }
     public Long getParentWorkOrderId() { return parentWorkOrderId; }
     public void setParentWorkOrderId(Long parentWorkOrderId) { this.parentWorkOrderId = parentWorkOrderId; }
     public Long getSplitRuleId() { return splitRuleId; }

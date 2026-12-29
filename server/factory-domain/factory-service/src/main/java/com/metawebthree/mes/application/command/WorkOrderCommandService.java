@@ -2,6 +2,7 @@ package com.metawebthree.mes.application.command;
 
 import com.metawebthree.mes.domain.entity.WorkOrder;
 import com.metawebthree.mes.domain.repository.WorkOrderRepository;
+import com.metawebthree.mes.domain.service.WorkOrderSplitService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -11,11 +12,11 @@ import java.util.List;
 public class WorkOrderCommandService {
 
     private final WorkOrderRepository workOrderRepository;
-    private final com.metawebthree.mes.domain.service.WorkOrderSplitService workOrderSplitService;
+    private final WorkOrderSplitService workOrderSplitService;
 
     public WorkOrderCommandService(
             WorkOrderRepository workOrderRepository,
-            com.metawebthree.mes.domain.service.WorkOrderSplitService workOrderSplitService) {
+            WorkOrderSplitService workOrderSplitService) {
         this.workOrderRepository = workOrderRepository;
         this.workOrderSplitService = workOrderSplitService;
     }

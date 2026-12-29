@@ -27,6 +27,10 @@ public class WorkOrder {
     private Integer processStepCount;
     private Integer processRouteVersion;
     private Long processWorkstationId;
+    private Integer processStandardTime;
+    private String processQualityCheckpoint;
+    private Integer processPredecessorStepNo;
+    private Integer processSuccessorStepNo;
     private Long codeRuleId;
     private Long parentWorkOrderId;
     private Long splitRuleId;
@@ -313,6 +317,15 @@ public class WorkOrder {
     public void setProcessRouteVersion(Integer processRouteVersion) { this.processRouteVersion = processRouteVersion; }
     public Long getProcessWorkstationId() { return processWorkstationId; }
     public void setProcessWorkstationId(Long processWorkstationId) { this.processWorkstationId = processWorkstationId; }
+
+    public Integer getProcessStandardTime() { return processStandardTime; }
+    public void setProcessStandardTime(Integer processStandardTime) { this.processStandardTime = processStandardTime; }
+    public String getProcessQualityCheckpoint() { return processQualityCheckpoint; }
+    public void setProcessQualityCheckpoint(String processQualityCheckpoint) { this.processQualityCheckpoint = processQualityCheckpoint; }
+    public Integer getProcessPredecessorStepNo() { return processPredecessorStepNo; }
+    public void setProcessPredecessorStepNo(Integer processPredecessorStepNo) { this.processPredecessorStepNo = processPredecessorStepNo; }
+    public Integer getProcessSuccessorStepNo() { return processSuccessorStepNo; }
+    public void setProcessSuccessorStepNo(Integer processSuccessorStepNo) { this.processSuccessorStepNo = processSuccessorStepNo; }
 
     public Long getCodeRuleId() {
         return codeRuleId;

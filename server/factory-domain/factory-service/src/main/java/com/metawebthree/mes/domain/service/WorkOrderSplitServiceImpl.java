@@ -175,6 +175,10 @@ public class WorkOrderSplitServiceImpl implements WorkOrderSplitService {
             child.setProcessStepCount(steps.size());
             child.setProcessRouteVersion(route.getVersion());
             child.setProcessWorkstationId(step.getWorkstationId());
+            child.setProcessStandardTime(step.getStandardTime());
+            child.setProcessQualityCheckpoint(step.getQualityCheckpoint());
+            child.setProcessPredecessorStepNo(step.getPredecessorStepNo());
+            child.setProcessSuccessorStepNo(step.getSuccessorStepNo());
             child.setPriority(parent.getPriority());
             child.setCodeRuleId(parent.getCodeRuleId());
             child.setPlannedStartTime(parent.getPlannedStartTime());

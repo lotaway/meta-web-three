@@ -128,6 +128,10 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         entity.setProcessStepCount(doObj.getProcessStepCount());
         entity.setProcessRouteVersion(doObj.getProcessRouteVersion());
         entity.setProcessWorkstationId(doObj.getProcessWorkstationId());
+        entity.setProcessStandardTime(doObj.getProcessStandardTime());
+        entity.setProcessQualityCheckpoint(doObj.getProcessQualityCheckpoint());
+        entity.setProcessPredecessorStepNo(doObj.getProcessPredecessorStepNo());
+        entity.setProcessSuccessorStepNo(doObj.getProcessSuccessorStepNo());
         entity.setCodeRuleId(doObj.getCodeRuleId());
         entity.setParentWorkOrderId(doObj.getParentWorkOrderId());
         entity.setSplitRuleId(doObj.getSplitRuleId());
@@ -165,6 +169,10 @@ public class WorkOrderRepositoryImpl implements WorkOrderRepository {
         doObj.setProcessStepCount(entity.getProcessStepCount());
         doObj.setProcessRouteVersion(entity.getProcessRouteVersion());
         doObj.setProcessWorkstationId(entity.getProcessWorkstationId());
+        doObj.setProcessStandardTime(entity.getProcessStandardTime());
+        doObj.setProcessQualityCheckpoint(entity.getProcessQualityCheckpoint());
+        doObj.setProcessPredecessorStepNo(entity.getProcessPredecessorStepNo());
+        doObj.setProcessSuccessorStepNo(entity.getProcessSuccessorStepNo());
         doObj.setCodeRuleId(entity.getCodeRuleId());
         doObj.setParentWorkOrderId(entity.getParentWorkOrderId());
         doObj.setSplitRuleId(entity.getSplitRuleId());
