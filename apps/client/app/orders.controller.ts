@@ -59,11 +59,16 @@ function resetOrdersForUser(state: ListState, userId: UserId) {
   state.pageNumRef.current = 1
 }
 
-function clearOrdersLoad(ctx: OrdersLoadContext) {
-  ctx.loadingRef.current = false
-  ctx.loadingMoreRef.current = false
-  ctx.setLoading(false)
-  ctx.setLoadingMore(false)
+function clearOrdersLoad(
+  loadingRef: React.MutableRefObject<boolean>,
+  loadingMoreRef: React.MutableRefObject<boolean>,
+  setLoading: SetBoolean,
+  setLoadingMore: SetBoolean
+) {
+  loadingRef.current = false
+  loadingMoreRef.current = false
+  setLoading(false)
+  setLoadingMore(false)
 }
 
 function beginRefreshOrdersLoad(ctx: OrdersLoadContext) {
@@ -108,7 +113,7 @@ function reportOrdersLoadFailure(error: unknown, t: Translate) {
 async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
   if (!ctx.userId) {
     if (ctx.isCurrent()) ctx.setOrders([])
-    clearOrdersLoad(ctx)
+    clearOrdersLoad(ctx.loadingRef, ctx.loadingMoreRef, ctx.setLoading, ctx.setLoadingMore)
     return
   }
   if (!ctx.isRefresh && (ctx.loadingRef.current || ctx.loadingMoreRef.current)) return
@@ -119,7 +124,7 @@ async function runOrdersLoad(ctx: OrdersLoadContext): Promise<void> {
   } catch (error: unknown) {
     if (ctx.isCurrent()) reportOrdersLoadFailure(error, ctx.t)
   } finally {
-    if (ctx.isCurrent()) clearOrdersLoad(ctx)
+    if (ctx.isCurrent()) clearOrdersLoad(ctx.loadingRef, ctx.loadingMoreRef, ctx.setLoading, ctx.setLoadingMore)
   }
 }
 
@@ -151,21 +156,7 @@ function createOrdersLoadCallback(userId: UserId, stateRef: React.MutableRefObje
 
 function invalidateOrdersLoad(state: ListState) {
   state.requestIdRef.current += 1
-  clearOrdersLoad({
-    userId: null,
-    status: undefined,
-    isRefresh: false,
-    hasMoreRef: state.hasMoreRef,
-    loadingRef: state.loadingRef,
-    loadingMoreRef: state.loadingMoreRef,
-    pageNumRef: state.pageNumRef,
-    isCurrent: () => true,
-    setOrders: state.setOrders,
-    setHasMore: state.setHasMore,
-    setLoading: state.setLoading,
-    setLoadingMore: state.setLoadingMore,
-    t: key => key
-  })
+  clearOrdersLoad(state.loadingRef, state.loadingMoreRef, state.setLoading, state.setLoadingMore)
 }
 
 function useOrdersFocusRefresh(loadOrders: (isRefresh?: boolean) => void, state: ListState) {
