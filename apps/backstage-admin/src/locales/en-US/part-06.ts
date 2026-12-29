@@ -197,6 +197,8 @@ export default {
     enterExclusions: 'Enter exclusions (comma-separated SKUs)',
   },
   aiForecasting: {
+    warehouseId: 'Warehouse ID',
+    warehouseIdRequired: 'Enter a valid warehouse ID',
     forecastManagement: 'Forecast Management',
     skuCode: 'SKU Code',
     enterSkuCode: 'Enter SKU code',
