@@ -3,10 +3,6 @@ package com.metawebthree.common.trace;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Service topology graph containing nodes and edges
- * Represents the runtime service dependency relationships
- */
 public class ServiceTopology {
     private List<ServiceNode> nodes = new ArrayList<>();
     private List<ServiceEdge> edges = new ArrayList<>();
