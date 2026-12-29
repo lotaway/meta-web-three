@@ -102,6 +102,14 @@ public class EquipmentRepositoryImpl implements EquipmentRepository {
         equipmentMapper.deleteById(id);
     }
     
+    private Double toDouble(java.math.BigDecimal value) {
+        return value == null ? null : value.doubleValue();
+    }
+
+    private java.math.BigDecimal toBigDecimal(Double value) {
+        return value == null ? null : java.math.BigDecimal.valueOf(value);
+    }
+
     private Equipment toEntity(EquipmentDO doObj) {
         if (doObj == null) {
             return null;
@@ -121,8 +129,20 @@ public class EquipmentRepositoryImpl implements EquipmentRepository {
         entity.setCurrentTaskNo(doObj.getCurrentTaskNo());
         entity.setLastMaintenanceTime(doObj.getLastMaintenanceTime());
         entity.setNextMaintenanceTime(doObj.getNextMaintenanceTime());
+        entity.setTotalRunningSeconds(doObj.getTotalRunningSeconds());
+        entity.setTotalIdleSeconds(doObj.getTotalIdleSeconds());
+        entity.setTotalDowntimeSeconds(doObj.getTotalDowntimeSeconds());
         entity.setDigitalTwinDeviceCode(doObj.getDigitalTwinDeviceCode());
+        entity.setPositionX(toDouble(doObj.getPositionX()));
+        entity.setPositionY(toDouble(doObj.getPositionY()));
+        entity.setPositionZ(toDouble(doObj.getPositionZ()));
+        entity.setRotationY(toDouble(doObj.getRotationY()));
+        entity.setIpAddress(doObj.getIpAddress());
+        entity.setMacAddress(doObj.getMacAddress());
+        entity.setMqttTopic(doObj.getMqttTopic());
         entity.setLastHeartbeat(doObj.getLastHeartbeat());
+        entity.setCreatedAt(doObj.getCreatedAt());
+        entity.setUpdatedAt(doObj.getUpdatedAt());
         return entity;
     }
     
@@ -140,11 +160,25 @@ public class EquipmentRepositoryImpl implements EquipmentRepository {
         doObj.setWorkstationId(entity.getWorkstationId());
         doObj.setStatus(entity.getStatusCode());
         doObj.setStatusConfigId(entity.getStatusConfigId());
-        doObj.setUtilizationRate(entity.getUtilizationRate() != null ? java.math.BigDecimal.valueOf(entity.getUtilizationRate()) : null);
+        doObj.setUtilizationRate(toBigDecimal(entity.getUtilizationRate()));
         doObj.setTodayOutput(entity.getTodayOutput());
         doObj.setCurrentTaskNo(entity.getCurrentTaskNo());
         doObj.setLastMaintenanceTime(entity.getLastMaintenanceTime());
         doObj.setNextMaintenanceTime(entity.getNextMaintenanceTime());
+        doObj.setTotalRunningSeconds(entity.getTotalRunningSeconds());
+        doObj.setTotalIdleSeconds(entity.getTotalIdleSeconds());
+        doObj.setTotalDowntimeSeconds(entity.getTotalDowntimeSeconds());
+        doObj.setDigitalTwinDeviceCode(entity.getDigitalTwinDeviceCode());
+        doObj.setPositionX(toBigDecimal(entity.getPositionX()));
+        doObj.setPositionY(toBigDecimal(entity.getPositionY()));
+        doObj.setPositionZ(toBigDecimal(entity.getPositionZ()));
+        doObj.setRotationY(toBigDecimal(entity.getRotationY()));
+        doObj.setIpAddress(entity.getIpAddress());
+        doObj.setMacAddress(entity.getMacAddress());
+        doObj.setMqttTopic(entity.getMqttTopic());
+        doObj.setLastHeartbeat(entity.getLastHeartbeat());
+        doObj.setCreatedAt(entity.getCreatedAt());
+        doObj.setUpdatedAt(entity.getUpdatedAt());
         return doObj;
     }
 }
