@@ -4,6 +4,7 @@ import android.util.Base64
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.bridge.ReadableType
 import com.facebook.react.module.annotations.ReactModule
 
 import androidx.credentials.CredentialManager
@@ -36,7 +37,13 @@ class AppsdkModule(reactContext: ReactApplicationContext) : NativeAppsdkSpec(rea
 
     while (keyIterator.hasNextKey()) {
       val key = keyIterator.nextKey()
-      val value = params.getString(key) ?: ""
+      val value = when (params.getType(key)) {
+        ReadableType.String -> params.getString(key).orEmpty()
+        ReadableType.Number -> BigDecimal.valueOf(params.getDouble(key)).stripTrailingZeros().toPlainString()
+        ReadableType.Boolean -> params.getBoolean(key).toString()
+        ReadableType.Null -> ""
+        else -> throw IllegalArgumentException("Signature parameters must be primitive values: $key")
+      }
       paramPairs.add("$key=$value")
     }
 
