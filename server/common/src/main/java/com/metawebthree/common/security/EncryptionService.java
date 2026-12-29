@@ -172,10 +172,9 @@ public class EncryptionService {
     }
 
     public String decryptPhone(String encryptedPhone) {
-        if (encryptedPhone == null || encryptedPhone.isEmpty() || isPlainPhone(encryptedPhone)) {
-            return encryptedPhone;
-        }
-        return decrypt(encryptedPhone);
+        if (encryptedPhone == null || encryptedPhone.isEmpty()) return encryptedPhone;
+        if (isCiphertext(encryptedPhone)) return decrypt(encryptedPhone);
+        return isPlainPhone(encryptedPhone) ? encryptedPhone : decrypt(encryptedPhone);
     }
 
     public String encryptIdCard(String idCard) {
