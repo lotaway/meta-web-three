@@ -42,6 +42,13 @@ public class BomItem {
     
     public void create(Long bomId, String materialCode, String materialName,
                       Double quantity, String unitCode, String unitName) {
+        if (materialCode == null || materialCode.isBlank()) {
+            throw new IllegalArgumentException("Material code is required");
+        }
+        validateQuantity(quantity);
+        if (unitCode == null || unitCode.isBlank()) {
+            throw new IllegalArgumentException("Material unit code is required");
+        }
         this.bomId = bomId;
         this.materialCode = materialCode;
         this.materialName = materialName;
@@ -53,6 +60,12 @@ public class BomItem {
         this.status = ItemStatus.ACTIVE.name();
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+    }
+
+    private void validateQuantity(Double quantity) {
+        if (quantity == null || !Double.isFinite(quantity) || quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be a positive finite number");
+        }
     }
     
     public void createComponent(Long bomId, String materialCode, String materialName,
@@ -122,9 +135,7 @@ public class BomItem {
     }
     
     public void updateQuantity(Double quantity) {
-        if (quantity == null || quantity <= 0) {
-            throw new IllegalArgumentException("Quantity must be positive");
-        }
+        validateQuantity(quantity);
         this.quantity = quantity;
         this.updatedAt = LocalDateTime.now();
     }
