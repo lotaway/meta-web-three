@@ -7,9 +7,9 @@
 - `WorkOrderSplitRule` 已有 `bomId`，但规则创建 API 尚未暴露该字段。
 - `BomBillOfMaterials` 已有产品编码、版本、版本状态、BOM 类型、生效时间和失效时间。
 - `BomItem` 已有物料编码、单位编码、数量、损耗率、层级、父级物料编码及 `MATERIAL/COMPONENT/SUBASSEMBLY` 类型。
-- `MaterialRequirement` 与明细仓储已存在，但尚未接入拆单应用流程；目前没有物料需求应用服务和管理端 API。
+- `MaterialRequirement` 与明细仓储已存在；现已增加独立命令服务、查询/确认/取消/领料/退料 API 及主表行锁，但尚未接入 BY_BOM 拆单流程。
 - 工厂域及供应链域没有通用物料基本单位/单位换算主数据。替代料的 `conversionRate` 是替代关系换算，不应当被当作通用单位换算。
-- 物料需求领域状态与 Proto 状态枚举不一致：领域模型有 `DRAFT/CONFIRMED/ISSUED/PARTIALLY_ISSUED/COMPLETED`，Proto 有 `PENDING/PARTIALLY_ISSUED/ISSUED/CANCELLED`；现有 `cancel()` 还会把状态重置为 `DRAFT`，不能作为正式取消状态流转使用。
+- 物料需求领域状态与 Proto 状态枚举仍不一致：领域模型有 `DRAFT/CONFIRMED/ISSUED/PARTIALLY_ISSUED/COMPLETED/CANCELLED`，Proto 有 `PENDING/PARTIALLY_ISSUED/ISSUED/CANCELLED`；领域取消已改为 `CANCELLED`，但 Proto/API 状态映射仍需统一。
 
 ## 1. BOM 版本与生效时间
 
@@ -68,13 +68,13 @@
 
 建议每个参与展开的工单最多关联一张物料需求单，依靠工单号唯一约束保证幂等。物料需求保存 BOM ID/版本快照、工单号、产品、计划数量、仓库/车间及明细单位、需求量和实际领料数量。
 
-建议统一状态流转：
+第一阶段采用以下状态流转：
 
 - `DRAFT → CONFIRMED`：需求生成后由业务确认。
 - `CONFIRMED → PARTIALLY_ISSUED → ISSUED`：按明细领料更新汇总状态。
 - `DRAFT/CONFIRMED → CANCELLED`：仅在没有任何实际领料时允许取消。
 - `PARTIALLY_ISSUED/ISSUED` 不允许直接取消；必须先完成退料/冲销流程。
-- `ISSUED` 表示计划物料已全部发料，不再额外引入含义重复的 `COMPLETED` 状态。
+- `ISSUED` 表示计划物料已全部发料；现有 `COMPLETED` 为兼容保留状态，后续状态统一时再移除。
 
 实现前需统一领域枚举、Proto 枚举、数据库状态值和 API 映射，并修正当前 `cancel()` 的错误重置行为。
 
@@ -94,7 +94,7 @@ BY_BOM 拆单必须在一个事务内完成：
 
 - BY_BOM 规则创建/更新必须显式指定 BOM ID，且仅允许启用有效的 MAIN BOM。
 - 拆分执行仍使用现有 `splitRuleId` 契约，不接收客户端自行计算的物料数量。
-- 物料需求应提供查询、详情、确认、领料、退料/冲销和取消入口；领料数量由服务端校验，不信任客户端传入的剩余数量。
+- 物料需求已有按 ID/工单号查询、确认、领料、退料/冲销和取消入口；领料数量由服务端校验，不信任客户端传入的剩余数量。
 - 管理端只展示当前启用且后端已实现的拆分策略；BY_BOM 在服务端完整实现前保持不可选。
 
 ## 已确定的第一阶段契约
