@@ -312,3 +312,7 @@ Cart → Checkout page (/checkout) → Choose payment method → Get payment par
 3. **iOS URL Scheme**: WeChat `wx` + AppID, Alipay `alipay` + AppID
 4. **Android callback Activity**: WeChat Pay will require `WXPayEntryActivity` when its payment flow is implemented; Alipay handles its callback automatically
 5. **Universal Link**: WeChat Pay requires configuring the app's associated Universal Link
+
+## Static code quality gate
+
+Run `yarn quality:code` from this application directory to scan the client and admin source trees. The check enforces a maximum of 500 lines per source file and 20 lines per function, including TypeScript inside Vue single-file components. Generated code, tests, locale files, build output, and dependency directories are excluded. This is the static code dimension only; it does not replace visual, accessibility, responsive, performance, or runtime validation.
