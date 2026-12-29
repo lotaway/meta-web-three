@@ -1,114 +1,107 @@
 package com.metawebthree.common.metrics;
 
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import io.micrometer.core.instrument.Counter;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Collection;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Service for collecting and monitoring service performance metrics
- * Tracks response time, throughput, and error rates
- */
 public class PerformanceMetricsService {
-    
+
+    private static final String METRIC_PREFIX = "metawebthree.service.";
+
     @Autowired
     private MeterRegistry meterRegistry;
-    
-    private static final String METRIC_PREFIX = "metawebthree.service.";
-    
-    /**
-     * Record method execution time
-     */
+
     public void recordExecutionTime(String serviceName, String methodName, long durationMs) {
-        String metricName = METRIC_PREFIX + "execution.time";
-        Timer timer = Timer.builder(metricName)
+        Timer.builder(METRIC_PREFIX + "execution.time")
                 .tag("service", serviceName)
                 .tag("method", methodName)
                 .description("Method execution time in milliseconds")
-                .register(meterRegistry);
-        timer.record(durationMs, TimeUnit.MILLISECONDS);
+                .register(meterRegistry)
+                .record(durationMs, TimeUnit.MILLISECONDS);
     }
-    
-    /**
-     * Record successful request (for throughput tracking)
-     */
+
     public void recordSuccess(String serviceName, String methodName) {
-        String metricName = METRIC_PREFIX + "requests.success";
-        Counter counter = Counter.builder(metricName)
+        Counter.builder(METRIC_PREFIX + "requests.success")
                 .tag("service", serviceName)
                 .tag("method", methodName)
                 .description("Successful request count")
-                .register(meterRegistry);
-        counter.increment();
+                .register(meterRegistry)
+                .increment();
     }
-    
-    /**
-     * Record failed request (for error rate tracking)
-     */
+
     public void recordError(String serviceName, String methodName, String errorType) {
-        String metricName = METRIC_PREFIX + "requests.error";
-        Counter counter = Counter.builder(metricName)
+        Counter.builder(METRIC_PREFIX + "requests.error")
                 .tag("service", serviceName)
                 .tag("method", methodName)
                 .tag("errorType", errorType)
                 .description("Failed request count")
-                .register(meterRegistry);
-        counter.increment();
+                .register(meterRegistry)
+                .increment();
     }
-    
-    /**
-     * Record request count (for throughput)
-     */
+
     public void recordRequest(String serviceName, String methodName) {
-        String metricName = METRIC_PREFIX + "requests.total";
-        Counter counter = Counter.builder(metricName)
+        Counter.builder(METRIC_PREFIX + "requests.total")
                 .tag("service", serviceName)
                 .tag("method", methodName)
                 .description("Total request count")
-                .register(meterRegistry);
-        counter.increment();
+                .register(meterRegistry)
+                .increment();
     }
-    
-    /**
-     * Get average execution time for a service/method
-     */
+
     public double getAverageExecutionTime(String serviceName, String methodName) {
-        String metricName = METRIC_PREFIX + "execution.time";
-        return meterRegistry.get(metricName)
+        Timer timer = meterRegistry.find(METRIC_PREFIX + "execution.time")
                 .tags("service", serviceName, "method", methodName)
-                .timer()
-                .mean(TimeUnit.MILLISECONDS);
+                .timer();
+        return timer == null ? 0.0 : timer.mean(TimeUnit.MILLISECONDS);
     }
-    
-    /**
-     * Get error rate for a service/method
-     */
+
+    public double getAverageExecutionTime(String serviceName) {
+        Collection<Timer> timers = meterRegistry.find(METRIC_PREFIX + "execution.time")
+                .tag("service", serviceName)
+                .timers();
+        double count = timers.stream().mapToDouble(Timer::count).sum();
+        if (count == 0) return 0.0;
+        double duration = timers.stream()
+                .mapToDouble(timer -> timer.totalTime(TimeUnit.MILLISECONDS))
+                .sum();
+        return duration / count;
+    }
+
     public double getErrorRate(String serviceName, String methodName) {
-        String successMetric = METRIC_PREFIX + "requests.success";
-        String errorMetric = METRIC_PREFIX + "requests.error";
-        String totalMetric = METRIC_PREFIX + "requests.total";
-        
-        double successCount = meterRegistry.get(successMetric)
+        double total = countCounters(METRIC_PREFIX + "requests.total", serviceName, methodName);
+        double errors = countCounters(METRIC_PREFIX + "requests.error", serviceName, methodName);
+        return total == 0 ? 0.0 : errors / total * 100.0;
+    }
+
+    public double getErrorRate(String serviceName) {
+        double total = countCounters(METRIC_PREFIX + "requests.total", serviceName);
+        double errors = countCounters(METRIC_PREFIX + "requests.error", serviceName);
+        return total == 0 ? 0.0 : errors / total * 100.0;
+    }
+
+    public double getRequestCount(String serviceName) {
+        return countCounters(METRIC_PREFIX + "requests.total", serviceName);
+    }
+
+    private double countCounters(String metricName, String serviceName, String methodName) {
+        return meterRegistry.find(metricName)
                 .tags("service", serviceName, "method", methodName)
-                .counter()
-                .count();
-        
-        double errorCount = meterRegistry.get(errorMetric)
-                .tags("service", serviceName, "method", methodName, "errorType", "all")
-                .counter()
-                .count();
-        
-        double totalCount = meterRegistry.get(totalMetric)
-                .tags("service", serviceName, "method", methodName)
-                .counter()
-                .count();
-        
-        if (totalCount == 0) {
-            return 0.0;
-        }
-        
-        return errorCount / totalCount * 100.0;
+                .counters()
+                .stream()
+                .mapToDouble(Counter::count)
+                .sum();
+    }
+
+    private double countCounters(String metricName, String serviceName) {
+        return meterRegistry.find(metricName)
+                .tag("service", serviceName)
+                .counters()
+                .stream()
+                .mapToDouble(Counter::count)
+                .sum();
     }
 }
