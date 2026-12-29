@@ -1,5 +1,8 @@
 package com.metawebthree.developerportal.controller;
 
+import com.metawebthree.common.constants.HeaderConstants;
+import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.developerportal.dto.*;
 import com.metawebthree.developerportal.service.ApiKeyService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +22,16 @@ import java.util.List;
 public class ApiKeyController {
 
     private final ApiKeyService apiKeyService;
+
+    @ModelAttribute
+    public void ensureAdmin(
+        @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole
+    ) {
+        if (!"ADMIN".equals(userRole)) {
+            throw new BusinessException(ResponseStatus.FORBIDDEN);
+        }
+    }
+
 
     @Operation(summary = "Create API key", description = "Generate a new API key for authenticated developer")
     @PostMapping("/{developerId}")
