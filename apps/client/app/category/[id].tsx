@@ -19,8 +19,7 @@ type Translate = CategoryListController['t']
 
 function ProductItem({ item, colors, handleProductPress }: Pick<CategoryListViewProps, 'colors' | 'handleProductPress'> & { item: ProductDTOWithId }) {
   const { width } = useWindowDimensions();
-  const columns = getProductColumns(width)
-  const cardWidth = (width - 24 - (columns - 1) * 12) / columns;
+  const cardWidth = getProductCardWidth(width)
   return (
     <TouchableOpacity
       style={[styles.productItem, { width: cardWidth, backgroundColor: colors.card }]}
