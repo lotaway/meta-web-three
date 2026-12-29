@@ -122,7 +122,7 @@ public class BomWorkOrderSplitter {
     private BomContext createContext(WorkOrder parent, WorkOrderSplitRule rule, BomBillOfMaterials bom) {
         List<BomItem> activeItems = loadActiveItems(bom);
         validateItems(activeItems);
-        return new BomContext(parent, rule, bom, resolveEffectiveAt(parent), indexItems(activeItems));
+        return new BomContext(rule, bom, resolveEffectiveAt(parent), indexItems(activeItems));
     }
 
     private List<BomItem> loadActiveItems(BomBillOfMaterials bom) {
@@ -329,7 +329,7 @@ public class BomWorkOrderSplitter {
         parent.setSplitRuleId(rule.getId());
         parent.setSplitSequence(0);
         parent.setSplitType("BY_BOM");
-        applyBomSnapshot(parent, new BomContext(parent, rule, bom, effectiveAt, Map.of()));
+        applyBomSnapshot(parent, new BomContext(rule, bom, effectiveAt, Map.of()));
         parent.setStatus(WorkOrder.WorkOrderStatus.CANCELLED);
         parent.setStatusCode(WorkOrder.WorkOrderStatus.CANCELLED.name());
         parent.setUpdatedAt(LocalDateTime.now());
@@ -351,9 +351,8 @@ public class BomWorkOrderSplitter {
         private int sequence;
 
         private BomContext(
-                WorkOrder parent, WorkOrderSplitRule rule, BomBillOfMaterials bom,
+                WorkOrderSplitRule rule, BomBillOfMaterials bom,
                 LocalDateTime effectiveAt, Map<String, List<BomItem>> childrenByParent) {
-            this.parent = parent;
             this.rule = rule;
             this.bom = bom;
             this.effectiveAt = effectiveAt;
