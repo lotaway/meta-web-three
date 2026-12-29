@@ -50,55 +50,49 @@ function getFunctionName(node) {
   return ts.SyntaxKind[node.kind]
 }
 
-function inspectScript(file, source, lineOffset, scriptKind) {
-  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind)
+function isFunctionNode(node) {
+  return ts.isFunctionDeclaration(node)
+    || ts.isMethodDeclaration(node)
+    || ts.isConstructorDeclaration(node)
+    || ts.isGetAccessor(node)
+    || ts.isSetAccessor(node)
+    || ts.isArrowFunction(node)
+    || ts.isFunctionExpression(node)
+}
+
+function reportSyntaxDiagnostics(file, sourceFile, lineOffset) {
   for (const diagnostic of sourceFile.parseDiagnostics) {
     const position = sourceFile.getLineAndCharacterOfPosition(diagnostic.start ?? 0)
+    violations.push({ file, line: lineOffset + position.line + 1, message: 'TypeScript/JavaScript syntax error' })
+  }
+}
+
+function inspectFunctionNode(node, sourceFile, file, lineOffset) {
+  if (!isFunctionNode(node)) return
+  const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line
+  const end = sourceFile.getLineAndCharacterOfPosition(node.end).line
+  const lineCount = end - start + 1
+  if (lineCount > 20) {
     violations.push({
       file,
-      line: lineOffset + position.line + 1,
-      message: 'TypeScript/JavaScript syntax error'
+      line: lineOffset + start + 1,
+      message: 'function ' + getFunctionName(node) + ' has ' + lineCount + ' lines; maximum is 20'
     })
   }
+}
+
+function inspectScript(file, source, lineOffset, scriptKind) {
+  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind)
+  reportSyntaxDiagnostics(file, sourceFile, lineOffset)
   function visit(node) {
-    const isFunction = ts.isFunctionDeclaration(node)
-      || ts.isMethodDeclaration(node)
-      || ts.isConstructorDeclaration(node)
-      || ts.isGetAccessor(node)
-      || ts.isSetAccessor(node)
-      || ts.isArrowFunction(node)
-      || ts.isFunctionExpression(node)
-    if (isFunction) {
-      const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line
-      const end = sourceFile.getLineAndCharacterOfPosition(node.end).line
-      const lineCount = end - start + 1
-      if (lineCount > 20) {
-        violations.push({
-          file,
-          line: lineOffset + start + 1,
-          message: 'function ' + getFunctionName(node) + ' has ' + lineCount + ' lines; maximum is 20'
-        })
-      }
-    }
+    inspectFunctionNode(node, sourceFile, file, lineOffset)
     ts.forEachChild(node, visit)
   }
   visit(sourceFile)
 }
 
-async function inspectFile(file) {
-  const source = await readFile(file, 'utf8')
-  const lineCount = countLines(source)
-  if (lineCount > 500) {
-    violations.push({ file, line: 1, message: 'file has ' + lineCount + ' lines; maximum is 500' })
-  }
-  const extension = extname(file)
-  if (extension === '.css' || extension === '.scss') return
-  if (extension !== '.vue') {
-    const kind = extension === '.tsx' || extension === '.jsx' ? ts.ScriptKind.TSX : extension === '.js' || extension === '.mjs' || extension === '.cjs' ? ts.ScriptKind.JS : ts.ScriptKind.TS
-    inspectScript(file, source, 0, kind)
-    return
-  }
-  const scriptPattern = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g
+function inspectVueScripts(file, source) {
+  const scriptPattern = /<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g
   for (const match of source.matchAll(scriptPattern)) {
     const start = match.index ?? 0
     const lineOffset = countLines(source.slice(0, start)) - 1
@@ -106,6 +100,25 @@ async function inspectFile(file) {
     const kind = /lang=["']tsx["']/.test(attributes) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
     inspectScript(file, match[1], lineOffset, kind)
   }
+}
+
+async function inspectFile(file) {
+  const source = await readFile(file, 'utf8')
+  if (countLines(source) > 500) {
+    violations.push({ file, line: 1, message: 'file has ' + countLines(source) + ' lines; maximum is 500' })
+  }
+  const extension = extname(file)
+  if (extension === '.css' || extension === '.scss') return
+  if (extension === '.vue') {
+    inspectVueScripts(file, source)
+    return
+  }
+  const kind = extension === '.tsx' || extension === '.jsx'
+    ? ts.ScriptKind.TSX
+    : extension === '.js' || extension === '.mjs' || extension === '.cjs'
+      ? ts.ScriptKind.JS
+      : ts.ScriptKind.TS
+  inspectScript(file, source, 0, kind)
 }
 
 for (const sourceRoot of sourceRoots) {
