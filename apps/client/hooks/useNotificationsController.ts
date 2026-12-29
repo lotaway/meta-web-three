@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Alert } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
@@ -51,8 +51,8 @@ function reportUnreadCountFailure(error: unknown, t: ReturnType<typeof useTransl
 interface NotificationLoadContext {
   userId: number | null
   selectedType: string | null
-  setNotifications: React.Dispatch<React.SetStateAction<NotificationItem[]>>
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>
+  setNotifications: Dispatch<SetStateAction<NotificationItem[]>>
+  setLoading: Dispatch<SetStateAction<boolean>>
   t: ReturnType<typeof useTranslation>['t']
   isCurrent: () => boolean
 }
