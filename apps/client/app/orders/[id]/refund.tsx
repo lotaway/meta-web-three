@@ -45,12 +45,15 @@ function reportRefundOrderLoadFailure(error: unknown, t: Translate) {
 }
 
 async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefundAmount: SetAmount, setLoading: SetBoolean, t: Translate, isCurrent: () => boolean): Promise<void> {
+  setOrder(null)
+  setRefundAmount('')
   if (!orderId) return setLoading(false)
   setLoading(true)
   try {
     const response = await fetchRefundOrder(orderId)
     const order = normalizeOrderDetail(response)
-    if (isCurrent() && order) applyRefundOrder(order, setOrder, setRefundAmount)
+    if (!order) throw new TypeError('Invalid refund order response')
+    if (isCurrent()) applyRefundOrder(order, setOrder, setRefundAmount)
   } catch (error: unknown) {
     if (isCurrent()) reportRefundOrderLoadFailure(error, t)
   } finally {
@@ -59,12 +62,13 @@ async function loadOrderData(orderId: number | null, setOrder: SetOrder, setRefu
 }
 
 async function loadHistoryData(orderId: number | null, setRefundHistory: SetHistory, t: Translate, isCurrent: () => boolean): Promise<void> {
+  setRefundHistory([])
   if (!orderId) return
   try {
     const result = unwrapApiData(await apiClient.get<unknown>(`/mall-trade-service/returnApply/order/${orderId}`))
-    const history = Array.isArray(result)
-      ? result.map(toRefundHistoryItem).filter((item): item is RefundHistoryItem => item !== null)
-      : []
+    if (!Array.isArray(result)) throw new TypeError('Invalid refund history response')
+    const history = result.map(toRefundHistoryItem).filter((item): item is RefundHistoryItem => item !== null)
+    if (result.length > 0 && history.length === 0) throw new TypeError('Invalid refund history items')
     if (isCurrent()) setRefundHistory(history)
   } catch (error: unknown) {
     if (isCurrent()) {
