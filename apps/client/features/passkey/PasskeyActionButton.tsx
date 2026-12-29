@@ -88,7 +88,7 @@ export function PasskeyActionButton({
       disabled={status === 'loading'}
       accessibilityRole="button"
       accessibilityLabel={status === 'success' ? successLabel : status === 'error' ? errorLabel : label}
-      accessibilityState={{ disabled: status === 'loading' }}
+      accessibilityState={{ disabled: status === 'loading', busy: status === 'loading' }}
       activeOpacity={0.82}>
       {getButtonContent(status, label, idleIconName, successLabel, errorLabel)}
     </TouchableOpacity>
