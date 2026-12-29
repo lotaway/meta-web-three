@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   getAllSupplierPerformanceAPI,
@@ -38,13 +38,6 @@ const formData = ref<SupplierPerformance>({
   assessor: ''
 })
 
-const assessmentLevelOptions = [
-  { value: 'A', label: 'A级 (90分以上)' },
-  { value: 'B', label: 'B级 (75-89分)' },
-  { value: 'C', label: 'C级 (60-74分)' },
-  { value: 'D', label: 'D级 (60分以下)' }
-]
-
 const getList = async () => {
   listLoading.value = true
   try {
@@ -62,11 +55,12 @@ const getDashboard = async () => {
   dashboardLoading.value = true
   try {
     const response = await getSupplierPerformanceDashboardAPI()
-    dashboardLoading.value = false
     dashboardData.value = response.data || null
-  } catch (error) {
+  } catch (error: unknown) {
+    console.error('Failed to load supplier performance dashboard:', error)
+    ElMessage.error(t('common.loadFailed'))
+  } finally {
     dashboardLoading.value = false
-    console.error('Failed to load dashboard:', error)
   }
 }
 
@@ -109,10 +103,9 @@ const handleDelete = async (row: SupplierPerformance) => {
   try {
     await deleteSupplierPerformanceAPI(row.id)
     ElMessage.success(t('common.deleteSuccess'))
-    getList()
-    getDashboard()
-  } catch (error) {
-    console.error('Failed to delete:', error)
+    await Promise.all([getList(), getDashboard()])
+  } catch (error: unknown) {
+    console.error('Failed to delete supplier performance:', error)
     ElMessage.error(t('common.deleteFailed'))
   }
 }
@@ -123,10 +116,9 @@ const handleSubmit = async () => {
     await createOrUpdateSupplierPerformanceAPI(formData.value)
     ElMessage.success(isEdit.value ? t('common.updateSuccess') : t('common.createSuccess'))
     dialogVisible.value = false
-    getList()
-    getDashboard()
-  } catch (error) {
-    console.error('Failed to submit:', error)
+    await Promise.all([getList(), getDashboard()])
+  } catch (error: unknown) {
+    console.error('Failed to submit supplier performance:', error)
     ElMessage.error(isEdit.value ? t('common.updateFailed') : t('common.createFailed'))
   } finally {
     dialogLoading.value = false
@@ -148,24 +140,24 @@ const getLevelTagType = (level: string) => {
   }
 }
 
-const formatScore = (score: number) => {
+const formatScore = (score: number | null | undefined) => {
   if (score === null || score === undefined) return '-'
   return score.toFixed(2)
 }
 
-const formatPercent = (value: number) => {
+const formatPercent = (value: number | null | undefined) => {
   if (value === null || value === undefined) return '-'
   return value.toFixed(2) + '%'
 }
 
-const formatDate = (date: string) => {
+const formatDate = (date: string | null | undefined) => {
   if (!date) return '-'
   return date.split('T')[0]
 }
 
 onMounted(() => {
-  getList()
-  getDashboard()
+  void getList()
+  void getDashboard()
 })
 </script>
 
