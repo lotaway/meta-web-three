@@ -139,9 +139,9 @@ function ProductBanner({ images, productName, t }: { images: string[]; productNa
 
 function ProductDetailHTML({ contentWidth, html, colors, t }: { contentWidth: number; html: string; colors: AppColors; t: Translate }) {
   return (
-    <View style={styles.detailDesc}>
+    <View style={[styles.detailDesc, { backgroundColor: colors.card }]}>
       <View style={styles.detailHeader}>
-        <View style={styles.headerLine} />
+        <View style={[styles.headerLine, { backgroundColor: colors.border }]} />
         <Text style={[styles.headerText, { color: colors.fontColorDark }]}>{t('home.product.graph_detail')}</Text>
         <View style={styles.headerLine} />
       </View>
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   bannerImage: { resizeMode: 'cover' },
   detailDesc: { backgroundColor: '#fff', marginTop: 15, paddingBottom: 20 },
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 20 },
-  headerLine: { width: 50, height: 1, backgroundColor: '#ddd', marginHorizontal: 15 },
+  headerLine: { width: 50, height: 1, marginHorizontal: 15 },
   headerText: { fontSize: 16, fontWeight: '600' },
   htmlWrapper: { paddingHorizontal: 10 },
   footerSpacer: { height: 100 },
