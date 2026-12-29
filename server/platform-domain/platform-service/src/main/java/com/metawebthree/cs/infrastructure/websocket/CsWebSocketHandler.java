@@ -58,22 +58,24 @@ public class CsWebSocketHandler extends TextWebSocketHandler {
             String pathSessionId,
             String userId,
             String userRole) throws IOException {
-        if (!STAFF_ROLES.contains(userRole)) {
-            closeRejectedSession(session);
-            return;
-        }
-        Long agentId = parseAgentId(pathSessionId);
+        Long agentId = resolveAuthorizedAgentId(pathSessionId, userId, userRole);
         if (agentId == null) {
-            closeRejectedSession(session);
-            return;
-        }
-        Agent agent = agentRepository.findById(agentId).orElse(null);
-        if (agent == null || agent.getAdminId() == null || !agent.getAdminId().toString().equals(userId)) {
             closeRejectedSession(session);
             return;
         }
         session.getAttributes().put("agentId", agentId);
         sessionManager.registerAgent(agentId, session);
+    }
+
+    private Long resolveAuthorizedAgentId(String pathSessionId, String userId, String userRole) {
+        if (!STAFF_ROLES.contains(userRole)) return null;
+        Long agentId = parseAgentId(pathSessionId);
+        if (agentId == null) return null;
+        Agent agent = agentRepository.findById(agentId).orElse(null);
+        if (agent == null || agent.getAdminId() == null || !agent.getAdminId().toString().equals(userId)) {
+            return null;
+        }
+        return agentId;
     }
 
     private void registerCustomer(
@@ -131,18 +133,31 @@ public class CsWebSocketHandler extends TextWebSocketHandler {
     private void handleSendMessage(WebSocketSession session, JsonNode json) throws IOException {
         String targetSessionId = resolveTargetSessionId(session, json);
         Conversation conversation = requireAuthorizedConversation(session, targetSessionId);
-        String content = requiredText(json, "content");
-        String messageType = requiredText(json, "msgType");
+        String payload = createMessagePayload(session, json, targetSessionId);
+        broadcastMessage(session, conversation, targetSessionId, payload);
+    }
+
+    private String createMessagePayload(
+            WebSocketSession session,
+            JsonNode json,
+            String targetSessionId) throws IOException {
         Long agentId = getAgentId(session);
         Long senderId = agentId == null ? Long.valueOf(getUserId(session)) : agentId;
-        String senderType = agentId == null ? "CUSTOMER" : "AGENT";
-        String payload = objectMapper.writeValueAsString(Map.of(
+        return objectMapper.writeValueAsString(Map.of(
                 "type", "NEW_MESSAGE",
                 "sessionId", targetSessionId,
-                "senderType", senderType,
+                "senderType", agentId == null ? "CUSTOMER" : "AGENT",
                 "senderId", senderId,
-                "content", content,
-                "msgType", messageType));
+                "content", requiredText(json, "content"),
+                "msgType", requiredText(json, "msgType")));
+    }
+
+    private void broadcastMessage(
+            WebSocketSession session,
+            Conversation conversation,
+            String targetSessionId,
+            String payload) {
+        Long agentId = getAgentId(session);
         if (agentId == null) {
             if (conversation.getAgentId() != null) sessionManager.sendToAgent(conversation.getAgentId(), payload);
             return;
