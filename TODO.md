@@ -994,5 +994,6 @@
 
 
 ## GitHub Actions follow-up
-- [ ] 修复 Core Services Tests 的 common 测试编译依赖：run 52505700554 中主代码编译成功，但测试编译因缺少 `org.apache.zookeeper.KeeperException` 与 `ZookeeperReactiveDiscoveryClient` 失败。已在 `server/common/pom.xml` 增加 test-scope `spring-cloud-starter-zookeeper-discovery`，等待新 Workflow 确认传递依赖是否同时覆盖两类测试 API。
-- [ ] 若 ZooKeeper 测试依赖修复后仍失败，依据最新 job 日志继续修复后续编译/测试问题；Core Services Tests 全部通过前不得将 Workflow 故障项标记完成。
+- [ ] 修复 Core Services Tests 的 common 测试编译：run 52506343259 中主代码编译成功，但测试编译暴露 8 个错误。已补充 `AiTestAutoConfigurationTest` 对 alert/metrics 服务类型的正确包导入，以及 `CommonStorageAutoConfigurationTest` 对 Elasticsearch `RestClient` 的导入。
+- [ ] 清理失效 ZooKeeper 容错测试：`FaultTolerantZookeeperDiscoveryConfig` 已在先前重构中删除，TODO 已明确记录不应再保留该实现；对应过期测试引用了已删除类，已删除该测试文件。保留 `spring-cloud-starter-zookeeper-discovery` test-scope 依赖以满足仍在使用的 discovery 测试 API。
+- [ ] 重新运行 Core Services Tests，继续依据最新 job 日志修复后续编译/测试问题；主代码编译与测试全部通过前不得将 Workflow 故障项标记完成。
