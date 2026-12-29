@@ -80,25 +80,27 @@ function reportCouponLoadFailure(error: unknown, t: Translate, setLoadFailed: Se
   Alert.alert(t('common.error'), t('coupons.load_failed'))
 }
 
-async function loadCouponsData(
-  selectedTab: number | null,
-  setLoading: SetBoolean,
-  setCoupons: SetCoupons,
-  setLoadFailed: SetBoolean,
-  t: Translate,
+interface CouponLoadContext {
+  selectedTab: number | null
+  setLoading: SetBoolean
+  setCoupons: SetCoupons
+  setLoadFailed: SetBoolean
+  t: Translate
   isCurrent: () => boolean
-) {
-  setLoading(true)
-  setCoupons([])
-  setLoadFailed(false)
+}
+
+async function loadCouponsData(context: CouponLoadContext) {
+  context.setLoading(true)
+  context.setCoupons([])
+  context.setLoadFailed(false)
   try {
-    const coupons = await fetchCoupons(selectedTab)
-    if (isCurrent()) setCoupons(coupons)
+    const coupons = await fetchCoupons(context.selectedTab)
+    if (context.isCurrent()) context.setCoupons(coupons)
   } catch (error: unknown) {
-    if (!isCurrent()) return
-    reportCouponLoadFailure(error, t, setLoadFailed)
+    if (!context.isCurrent()) return
+    reportCouponLoadFailure(error, context.t, context.setLoadFailed)
   } finally {
-    if (isCurrent()) setLoading(false)
+    if (context.isCurrent()) context.setLoading(false)
   }
 }
 
@@ -116,14 +118,14 @@ type CouponState = ReturnType<typeof useCouponState>
 function useCouponLoader(state: CouponState, t: Translate) {
   const loadCoupons = useCallback(() => {
     const requestId = ++state.requestIdRef.current
-    void loadCouponsData(
-      state.selectedTab,
-      state.setLoading,
-      state.setCoupons,
-      state.setLoadFailed,
+    void loadCouponsData({
+      selectedTab: state.selectedTab,
+      setLoading: state.setLoading,
+      setCoupons: state.setCoupons,
+      setLoadFailed: state.setLoadFailed,
       t,
-      () => requestId === state.requestIdRef.current
-    )
+      isCurrent: () => requestId === state.requestIdRef.current
+    })
   }, [state.selectedTab, state.setLoading, state.setCoupons, state.setLoadFailed, state.requestIdRef, t])
   useEffect(() => {
     loadCoupons()
@@ -166,52 +168,64 @@ function CouponHeader({ colors, handleBack, t }: Pick<CouponViewProps, 'colors' 
   )
 }
 
+type CouponStatusTab = ReturnType<typeof getUseStatusTabs>[number]
+
+function CouponStatusTabItem({ tab, selectedTab, setSelectedTab, colors }: {
+  tab: CouponStatusTab
+  selectedTab: number | null
+  setSelectedTab: (value: number | null) => void
+  colors: AppColors
+}) {
+  const selected = selectedTab === tab.value
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={tab.label}
+      accessibilityState={{ selected }}
+      key={String(tab.value)}
+      style={[styles.tab, { borderColor: selected ? colors.primary : colors.border }, selected && { backgroundColor: colors.primary + '10' }]}
+      onPress={() => setSelectedTab(tab.value)}
+    >
+      <Text style={[styles.tabText, { color: selected ? colors.primary : colors.textSecondary }]}>{tab.label}</Text>
+    </TouchableOpacity>
+  )
+}
+
 function StatusTabs({ selectedTab, setSelectedTab, colors, t }: Pick<CouponViewProps, 'selectedTab' | 'setSelectedTab' | 'colors' | 't'>) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}>
-      {getUseStatusTabs(t).map(tab => (
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={tab.label}
-          accessibilityState={{ selected: selectedTab === tab.value }}
-          key={String(tab.value)}
-          style={[
-            styles.tab,
-            { borderColor: selectedTab === tab.value ? colors.primary : colors.border },
-            selectedTab === tab.value && { backgroundColor: colors.primary + '10' }
-          ]}
-          onPress={() => setSelectedTab(tab.value)}
-        >
-          <Text style={[styles.tabText, { color: selectedTab === tab.value ? colors.primary : colors.textSecondary }]}>
-            {tab.label}
-          </Text>
-        </TouchableOpacity>
-      ))}
+      {getUseStatusTabs(t).map(tab => <CouponStatusTabItem key={String(tab.value)} tab={tab} selectedTab={selectedTab} setSelectedTab={setSelectedTab} colors={colors} />)}
     </ScrollView>
+  )
+}
+
+function CouponValue({ item, colors, t }: Pick<CouponViewProps, 'colors' | 't'> & { item: CouponItem }) {
+  return (
+    <View style={styles.couponLeft}>
+      <Text style={[styles.couponAmount, { color: colors.primary }]}>¥{item.discountAmount}</Text>
+      <Text style={[styles.couponCondition, { color: colors.textSecondary }]}>{t('coupons.minimum_order', { amount: item.minimumOrderAmount })}</Text>
+    </View>
+  )
+}
+
+function CouponDetails({ item, colors, t }: Pick<CouponViewProps, 'colors' | 't'> & { item: CouponItem }) {
+  return (
+    <View style={styles.couponRight}>
+      <Text style={[styles.couponName, { color: colors.text }]} numberOfLines={1}>{item.couponTypeName}</Text>
+      <Text style={[styles.couponTime, { color: colors.textSecondary }]}>{t('coupons.expires_at', { date: new Date(item.endTime).toLocaleDateString() })}</Text>
+      <View style={styles.couponFooter}>
+        <Text style={[styles.couponStatus, { color: item.useStatus === 0 ? colors.primary : colors.textSecondary }]}>{getCouponStatusLabel(item.useStatus, t)}</Text>
+      </View>
+    </View>
   )
 }
 
 function CouponItemCard({ item, colors, t }: Pick<CouponViewProps, 'colors' | 't'> & { item: CouponItem }) {
   return (
     <View style={[styles.couponItem, { borderColor: colors.border, backgroundColor: colors.card }]}>
-      <View style={styles.couponLeft}>
-        <Text style={[styles.couponAmount, { color: colors.primary }]}>¥{item.discountAmount}</Text>
-        <Text style={[styles.couponCondition, { color: colors.textSecondary }]}>
-          {t('coupons.minimum_order', { amount: item.minimumOrderAmount })}
-        </Text>
-      </View>
+      <CouponValue item={item} colors={colors} t={t} />
       <View style={[styles.couponDivider, { backgroundColor: colors.border }]} />
-      <View style={styles.couponRight}>
-        <Text style={[styles.couponName, { color: colors.text }]} numberOfLines={1}>{item.couponTypeName}</Text>
-        <Text style={[styles.couponTime, { color: colors.textSecondary }]}>
-          {t('coupons.expires_at', { date: new Date(item.endTime).toLocaleDateString() })}
-        </Text>
-        <View style={styles.couponFooter}>
-          <Text style={[styles.couponStatus, { color: item.useStatus === 0 ? colors.primary : colors.textSecondary }]}>
-            {getCouponStatusLabel(item.useStatus, t)}
-          </Text>
-        </View>
-      </View>
+      <CouponDetails item={item} colors={colors} t={t} />
     </View>
   )
 }
@@ -241,24 +255,28 @@ function FailedCoupons({ colors, t }: { colors: AppColors; t: Translate }) {
   )
 }
 
+function CouponContent(props: CouponViewProps) {
+  const { colors, loading, loadFailed, coupons, t } = props
+  if (loading) return <LoadingView colors={colors} />
+  if (loadFailed) return <FailedCoupons colors={colors} t={t} />
+  if (coupons.length === 0) return <EmptyCoupons colors={colors} t={t} />
+  return (
+    <FlatList
+      data={coupons}
+      keyExtractor={item => item.code}
+      renderItem={({ item }) => <CouponItemCard item={item} colors={colors} t={t} />}
+      contentContainerStyle={styles.listContent}
+    />
+  )
+}
+
 function CouponView(props: CouponViewProps) {
-  const { colors, loading, loadFailed, coupons, handleBack, t } = props
+  const { colors, handleBack } = props
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <CouponHeader colors={colors} handleBack={handleBack} t={t} />
+      <CouponHeader colors={colors} handleBack={handleBack} t={props.t} />
       <StatusTabs {...props} />
-      {loading ? <LoadingView colors={colors} /> : loadFailed ? (
-        <FailedCoupons colors={colors} t={t} />
-      ) : coupons.length === 0 ? (
-        <EmptyCoupons colors={colors} t={t} />
-      ) : (
-        <FlatList
-          data={coupons}
-          keyExtractor={item => item.code}
-          renderItem={({ item }) => <CouponItemCard item={item} colors={colors} t={t} />}
-          contentContainerStyle={styles.listContent}
-        />
-      )}
+      <CouponContent {...props} />
     </SafeAreaView>
   )
 }
