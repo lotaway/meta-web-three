@@ -13,7 +13,7 @@ type SearchStatusProps = {
   t: ReturnType<typeof useTranslation>['t']
 }
 
-type ProductCardProps = SearchStatusProps & {
+type ProductCardProps = {
   item: WithRequiredId<ProductDTO>
   handleProductPress: (productId: number) => void
 }
