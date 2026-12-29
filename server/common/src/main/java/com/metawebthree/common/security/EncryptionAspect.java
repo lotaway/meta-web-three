@@ -8,7 +8,6 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 
 import java.lang.reflect.Field;
-import java.util.function.Consumer;
 
 @Slf4j
 @Aspect
@@ -82,86 +81,63 @@ public class EncryptionAspect {
     }
 
     private void encryptFields(Object value) {
-        if (value == null) {
-            return;
-        }
-        if (value instanceof ApiResponse<?> response) {
-            encryptFields(response.getData());
-            return;
-        }
-        if (isMybatisPage(value)) {
-            processPageRecords(value, this::encryptFields);
-            return;
-        }
-        if (value instanceof Iterable<?> values) {
-            values.forEach(this::encryptFields);
-            return;
-        }
-        for (Field field : value.getClass().getDeclaredFields()) {
-            if (!field.isAnnotationPresent(EncryptField.class)) {
-                continue;
-            }
-            EncryptField annotation = field.getAnnotation(EncryptField.class);
-            if (!annotation.encrypt()) {
-                continue;
-            }
-            try {
-                field.setAccessible(true);
-                Object fieldValue = field.get(value);
-                if (fieldValue instanceof String text) {
-                    String encrypted = switch (field.getName()) {
-                        case "email" -> encryptionService.encryptEmail(text);
-                        case "telephone" -> encryptionService.encryptPhone(text);
-                        default -> encryptionService.encryptIfNeeded(text);
-                    };
-                    field.set(value, encrypted);
-                }
-            } catch (Exception exception) {
-                log.error("Failed to encrypt sensitive field {} on {}", field.getName(), value.getClass().getName(), exception);
-                throw new IllegalStateException("Field encryption failed", exception);
-            }
-        }
+        processFields(value, this::encryptText);
     }
 
     private void decryptFields(Object value) {
-        if (value == null) {
-            return;
-        }
+        processFields(value, this::decryptText);
+    }
+
+    private String encryptText(String fieldName, String value) {
+        return switch (fieldName) {
+            case "email" -> encryptionService.encryptEmail(value);
+            case "telephone" -> encryptionService.encryptPhone(value);
+            default -> encryptionService.encryptIfNeeded(value);
+        };
+    }
+
+    private String decryptText(String fieldName, String value) {
+        return switch (fieldName) {
+            case "email" -> encryptionService.decryptEmail(value);
+            case "telephone" -> encryptionService.decryptPhone(value);
+            default -> encryptionService.decrypt(value);
+        };
+    }
+
+    private void processFields(Object value, java.util.function.BiFunction<String, String, String> transformer) {
+        if (value == null) return;
         if (value instanceof ApiResponse<?> response) {
-            decryptFields(response.getData());
+            processFields(response.getData(), transformer);
             return;
         }
         if (isMybatisPage(value)) {
-            processPageRecords(value, this::decryptFields);
+            processPageRecords(value, record -> processFields(record, transformer));
             return;
         }
         if (value instanceof Iterable<?> values) {
-            values.forEach(this::decryptFields);
+            values.forEach(item -> processFields(item, transformer));
             return;
         }
         for (Field field : value.getClass().getDeclaredFields()) {
-            if (!field.isAnnotationPresent(EncryptField.class)) {
-                continue;
-            }
-            EncryptField annotation = field.getAnnotation(EncryptField.class);
-            if (!annotation.encrypt()) {
-                continue;
-            }
-            try {
-                field.setAccessible(true);
-                Object fieldValue = field.get(value);
-                if (fieldValue instanceof String text) {
-                    String decrypted = switch (field.getName()) {
-                        case "email" -> encryptionService.decryptEmail(text);
-                        case "telephone" -> encryptionService.decryptPhone(text);
-                        default -> encryptionService.decrypt(text);
-                    };
-                    field.set(value, decrypted);
-                }
-            } catch (Exception exception) {
-                log.error("Failed to decrypt sensitive field {} on {}", field.getName(), value.getClass().getName(), exception);
-                throw new IllegalStateException("Field decryption failed", exception);
-            }
+            processSensitiveField(value, field, transformer);
         }
     }
+
+    private void processSensitiveField(
+            Object value,
+            Field field,
+            java.util.function.BiFunction<String, String, String> transformer) {
+        EncryptField annotation = field.getAnnotation(EncryptField.class);
+        if (annotation == null || !annotation.encrypt()) return;
+        try {
+            field.setAccessible(true);
+            Object fieldValue = field.get(value);
+            if (fieldValue instanceof String text) field.set(value, transformer.apply(field.getName(), text));
+        } catch (Exception exception) {
+            log.error("Failed to process sensitive field {} on {}",
+                    field.getName(), value.getClass().getName(), exception);
+            throw new IllegalStateException("Sensitive field processing failed", exception);
+        }
+    }
+
 }
