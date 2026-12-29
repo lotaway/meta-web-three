@@ -10,9 +10,7 @@ export interface Spec extends TurboModule {
   systemTimestampMs(): number
 
   createPasskey(rpId: string, userName: string): Promise<string>
-  getPasskeyList(): Array<string>
   authenticatePasskey(rpId: string, challenge: string): Promise<string>
-  deletePasskey(credentialId: string): boolean
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('Appsdk');
