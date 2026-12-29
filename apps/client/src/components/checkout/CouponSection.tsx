@@ -238,14 +238,9 @@ function CouponModalHeader({
   )
 }
 
-function CouponModalContent({
-  selectedCoupon,
-  colors,
-  loadingCoupons,
-  availableCoupons,
-  onSelectCoupon,
-  onCloseModal,
-}: Omit<CouponSelectorModalProps, 'couponModalVisible'>) {
+type CouponModalContentProps = Omit<CouponSelectorModalProps, 'couponModalVisible'>
+
+function CouponModalContent({ selectedCoupon, colors, loadingCoupons, availableCoupons, onSelectCoupon, onCloseModal }: CouponModalContentProps) {
   const { height } = useWindowDimensions()
   return (
     <View style={[styles.modalContent, { backgroundColor: colors.background, maxHeight: height * 0.8 }]}>
