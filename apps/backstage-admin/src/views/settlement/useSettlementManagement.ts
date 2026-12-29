@@ -81,7 +81,7 @@ const getList = async () => {
     total.value = response.data.total || 0
   } catch (error) {
     console.error('Failed to load settlement list:', error)
-    ElMessage.error(t('common.queryFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     listLoading.value = false
   }
@@ -109,7 +109,7 @@ const handleView = async (row: SettlementOrder) => {
     activeTab.value = 'detail'
   } catch (error) {
     console.error('Failed to load settlement detail:', error)
-    ElMessage.error(t('common.queryFailed'))
+    ElMessage.error(t('message.operationFailed'))
   } finally {
     detailLoading.value = false
   }
@@ -155,7 +155,7 @@ const handleConfirm = async (row: SettlementOrder | null) => {
   } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to confirm settlement:', error)
-      ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
@@ -174,7 +174,7 @@ const handleProcess = async (row: SettlementOrder | null) => {
   } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to process settlement:', error)
-      ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
@@ -193,7 +193,7 @@ const handleComplete = async (row: SettlementOrder | null) => {
   } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to complete settlement:', error)
-      ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
@@ -213,7 +213,7 @@ const handleFail = async (row: SettlementOrder | null) => {
   } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to fail settlement:', error)
-      ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
@@ -232,7 +232,7 @@ const handleCancel = async (row: SettlementOrder | null) => {
   } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to cancel settlement:', error)
-      ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
@@ -252,7 +252,7 @@ const handleRefund = async (row: SettlementOrder | null) => {
   } catch (error: unknown) {
     if (error !== 'cancel') {
       console.error('Failed to refund settlement:', error)
-      ElMessage.error(getErrorMessage(error, t('common.operationFailed')))
+      ElMessage.error(getErrorMessage(error, t('message.operationFailed')))
     }
   }
 }
