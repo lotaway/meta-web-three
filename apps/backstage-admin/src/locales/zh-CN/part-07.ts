@@ -43,7 +43,6 @@ export default {
     netProfit: '净利润',
     revenue: '收入',
     amount: '金额',
-    operator: '操作人',
     proportion: '占比',
     cost: '成本',
     expenses: '费用',

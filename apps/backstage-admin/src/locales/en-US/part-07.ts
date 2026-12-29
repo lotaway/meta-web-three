@@ -43,7 +43,6 @@ export default {
     netProfit: 'Net profit',
     revenue: 'Revenue',
     amount: 'Amount',
-    operator: 'Operator',
     proportion: 'Proportion',
     cost: 'Cost',
     expenses: 'Expenses',
