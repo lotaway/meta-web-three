@@ -97,4 +97,33 @@ final class AiDiagnosisAdvisor {
         return Math.min(score, 1.0);
     }
 
+    List<String> buildEvidenceChain(List<TraceRecord> records, BottleneckAnalysis bottleneck) {
+        List<String> evidence = new ArrayList<>();
+        evidence.add(String.format("Trace contains %d spans, total duration: %dms",
+                records.size(), bottleneck.getTotalDurationMs()));
+        addBottleneckEvidence(evidence, bottleneck);
+        addErrorEvidence(evidence, records);
+        addSlowEvidence(evidence, records);
+        return evidence;
+    }
+
+    private void addBottleneckEvidence(List<String> evidence, BottleneckAnalysis bottleneck) {
+        if (!bottleneck.isBottleneckDetected()) return;
+        evidence.add(String.format("Bottleneck: %s.%s (%.1f%% of total time)",
+                bottleneck.getBottleneckService(), bottleneck.getBottleneckMethod(),
+                bottleneck.getBottleneckPercentage()));
+    }
+
+    private void addErrorEvidence(List<String> evidence, List<TraceRecord> records) {
+        long count = records.stream().filter(record -> "ERROR".equals(record.getStatus())).count();
+        if (count > 0) evidence.add(String.format("%d error spans detected in trace", count));
+    }
+
+    private void addSlowEvidence(List<String> evidence, List<TraceRecord> records) {
+        long count = records.stream()
+                .filter(record -> record.getDurationMs() != null && record.getDurationMs() > 3000)
+                .count();
+        if (count > 0) evidence.add(String.format("%d slow spans (>3s) detected", count));
+    }
+
 }
