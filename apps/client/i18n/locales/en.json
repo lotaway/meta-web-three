@@ -18,7 +18,9 @@
     "ok": "OK",
     "no_more_data": "No more data",
     "back": "Back",
-    "more": "More"
+    "more": "More",
+    "request_failed": "Request failed",
+    "unknown_error": "Unknown error"
   },
   "auth": {
     "login_title": "Login",
