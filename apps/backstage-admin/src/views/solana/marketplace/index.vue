@@ -87,18 +87,18 @@ function showBuyDialog(listing: Listing) {
   buyDialogVisible.value = true
 }
 
+function applyPurchasedListing(listing: Listing | undefined) {
+  if (!listing) return
+  const index = listings.value.findIndex(item => item.listingAddress === buyForm.value.listingAddress)
+  if (index >= 0) listings.value[index] = listing
+}
+
 async function handleBuy() {
-  if (!buyForm.value.buyerAddress) {
-    ElMessage.warning(t('common.fillRequiredFields'))
-    return
-  }
+  if (!buyForm.value.buyerAddress) return ElMessage.warning(t('common.fillRequiredFields'))
   dialogLoading.value = true
   try {
-    const res = await buyListingAPI(buyForm.value.listingAddress, buyForm.value.buyerAddress)
-    if (res.data) {
-      const idx = listings.value.findIndex(l => l.listingAddress === buyForm.value.listingAddress)
-      if (idx >= 0) listings.value[idx] = res.data
-    }
+    const response = await buyListingAPI(buyForm.value.listingAddress, buyForm.value.buyerAddress)
+    applyPurchasedListing(response.data)
     buyDialogVisible.value = false
     ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
@@ -112,23 +112,16 @@ async function handleBuy() {
 async function handleDelist(listing: Listing) {
   try {
     await ElMessageBox.confirm(t('solana.marketplace.delistConfirm'), t('common.confirm'), { type: 'warning' })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm Solana listing cancellation:', error)
-      ElMessage.error(t('message.operationFailed'))
-    }
-    return
-  }
-  dialogLoading.value = true
-  try {
+    dialogLoading.value = true
     await delistListingAPI(listing.listingAddress, listing.seller)
     listings.value = listings.value.filter(item => item.listingAddress !== listing.listingAddress)
     ElMessage.success(t('message.operationSuccess'))
   } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return
     console.error('Failed to cancel Solana marketplace listing:', error)
     ElMessage.error(t('message.operationFailed'))
   } finally {
-    dialogLoading.value = false
+    if (dialogLoading.value) dialogLoading.value = false
   }
 }
 
