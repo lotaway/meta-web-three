@@ -98,7 +98,7 @@ async function getPaymentParams(orderId: number, method: PayMethod, userId: numb
       ? await payApi.getAlipayParams(request)
       : await payApi.getStripeParams(request)
   if (!isSuccessCode(response.code) || !response.data) {
-    throw new Error(response.message || 'Failed to get payment parameters')
+    throw new Error(response.message || '')
   }
   return response.data
 }
