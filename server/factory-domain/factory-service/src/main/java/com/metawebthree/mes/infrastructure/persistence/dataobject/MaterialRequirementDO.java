@@ -19,6 +19,8 @@ public class MaterialRequirementDO {
     private String productName;
     private Integer quantity;
     private String bomVersion;
+    private Long bomId;
+    private LocalDateTime bomEffectiveAt;
     private String status;
     private String warehouseId;
     private String workshopId;
