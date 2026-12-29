@@ -198,25 +198,29 @@ const getStatusText = (status: string) => {
   return map[status] || status
 }
 
+const applyProjectListResponse = (data: Awaited<ReturnType<typeof getProjectList>>['data']) => {
+  if (data.code !== 200) {
+    ElMessage.error(t('project.loadFailed'))
+    return
+  }
+  projectList.value = data.data.list
+  total.value = data.data.total
+}
+
+const reportProjectListFailure = (error: unknown) => {
+  console.error('Failed to load projects:', error)
+  ElMessage.error(t('project.loadFailed'))
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
-  const params = { ...queryParams }
   loading.value = true
   try {
-    const res = await getProjectList(params)
-    if (disposed || requestId !== listRequestId) return
-    if (res.data.code === 200) {
-      projectList.value = res.data.data.list
-      total.value = res.data.data.total
-    } else {
-      ElMessage.error(t('project.loadFailed'))
-    }
+    const response = await getProjectList({ ...queryParams })
+    if (!disposed && requestId === listRequestId) applyProjectListResponse(response.data)
   } catch (error: unknown) {
-    if (!disposed && requestId === listRequestId) {
-      console.error('Failed to load projects:', error)
-      ElMessage.error(t('project.loadFailed'))
-    }
+    if (!disposed && requestId === listRequestId) reportProjectListFailure(error)
   } finally {
     if (!disposed && requestId === listRequestId) loading.value = false
   }
@@ -273,25 +277,28 @@ const handleEdit = (row: Project) => {
   dialogVisible.value = true
 }
 
+const isCurrentProjectDetailRequest = (requestId: number) => !disposed && requestId === detailRequestId && viewDialogVisible.value
+
+const reportProjectDetailFailure = (error: unknown) => {
+  console.error('Failed to load project detail:', error)
+  viewDialogVisible.value = false
+  ElMessage.error(t('project.loadDetailFailed'))
+}
+
 const handleView = async (row: Project) => {
   const requestId = ++detailRequestId
   viewProject.value = undefined
   viewDialogVisible.value = true
   try {
-    const res = await getProjectById(row.id)
-    if (disposed || requestId !== detailRequestId || !viewDialogVisible.value) return
-    if (res.data.code !== 200 || !res.data.data) {
-      viewDialogVisible.value = false
-      ElMessage.error(t('project.loadDetailFailed'))
+    const response = await getProjectById(row.id)
+    if (!isCurrentProjectDetailRequest(requestId)) return
+    if (response.data.code !== 200 || !response.data.data) {
+      reportProjectDetailFailure(new Error('Project detail response is invalid'))
       return
     }
-    viewProject.value = res.data.data
+    viewProject.value = response.data.data
   } catch (error: unknown) {
-    if (!disposed && requestId === detailRequestId) {
-      console.error('Failed to load project detail:', error)
-      viewDialogVisible.value = false
-      ElMessage.error(t('project.loadDetailFailed'))
-    }
+    if (isCurrentProjectDetailRequest(requestId)) reportProjectDetailFailure(error)
   }
 }
 
@@ -323,39 +330,49 @@ const applySubmitResult = (code: string | number, successKey: string) => {
   getList()
 }
 
-const submitForm = async () => {
-  if (!formRef.value) return
+const validateProjectForm = async () => {
+  if (!formRef.value) return false
   try {
     await formRef.value.validate()
+    return true
   } catch {
+    return false
+  }
+}
+
+const buildProjectUpdateCommand = (): ProjectUpdateCommand | null => {
+  if (!form.id) return null
+  return {
+    id: form.id,
+    projectName: form.projectName,
+    description: form.description,
+    departmentId: form.departmentId,
+    departmentName: form.departmentName,
+    managerId: form.managerId,
+    managerName: form.managerName,
+    startDate: form.startDate,
+    endDate: form.endDate,
+    budgetAmount: form.budgetAmount,
+    remark: form.remark
+  }
+}
+
+const saveProjectForm = async () => {
+  if (isEdit.value) {
+    const command = buildProjectUpdateCommand()
+    if (!command) return ElMessage.error(t('project.submitFailed'))
+    const response = await updateProject(command)
+    applySubmitResult(response.data.code, 'common.updateSuccess')
     return
   }
+  const response = await createProject(form)
+  applySubmitResult(response.data.code, 'common.createSuccess')
+}
+
+const submitForm = async () => {
+  if (!await validateProjectForm()) return
   try {
-    if (isEdit.value) {
-      const id = form.id
-      if (!id) {
-        ElMessage.error(t('project.submitFailed'))
-        return
-      }
-      const updateCommand: ProjectUpdateCommand = {
-        id,
-        projectName: form.projectName,
-        description: form.description,
-        departmentId: form.departmentId,
-        departmentName: form.departmentName,
-        managerId: form.managerId,
-        managerName: form.managerName,
-        startDate: form.startDate,
-        endDate: form.endDate,
-        budgetAmount: form.budgetAmount,
-        remark: form.remark
-      }
-      const res = await updateProject(updateCommand)
-      applySubmitResult(res.data.code, 'common.updateSuccess')
-      return
-    }
-    const res = await createProject(form)
-    applySubmitResult(res.data.code, 'common.createSuccess')
+    await saveProjectForm()
   } catch (error: unknown) {
     console.error('Failed to save project:', error)
     ElMessage.error(t('project.submitFailed'))
