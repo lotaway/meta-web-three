@@ -20,7 +20,7 @@ function useMarks() {
   }, [])
   const endMark = useCallback((name: string) => {
     const startTime = marksRef.current.get(name)
-    if (!startTime) return null
+    if (startTime === undefined) return null
     const duration = performance.now() - startTime
     marksRef.current.delete(name)
     return duration
@@ -35,7 +35,7 @@ function useMarkMeasure(marksRef: MarksRef, measuresRef: MeasuresRef) {
     const endTime = endMarkName
       ? marksRef.current.get(endMarkName)
       : performance.now()
-    if (!endTime) return null
+    if (endTime === undefined) return null
     const created = createMeasure(name, startTime, endTime)
     measuresRef.current.push(created)
     return created
@@ -74,12 +74,10 @@ function createLazyObserver(
 
 export function useLazyLoad(threshold: number = 0.5) {
   const loadedRef = useRef(false)
-  const callbackRef = useRef<(() => void) | null>(null)
   const createObserver = useCallback((callback: () => void) => {
     return createLazyObserver(callback, loadedRef, threshold)
   }, [threshold])
   const observe = useCallback((element: Element | null, callback: () => void) => {
-    callbackRef.current = callback
     if (!('IntersectionObserver' in window)) return () => {}
     const observer = createObserver(callback)
     if (element) observer.observe(element)
