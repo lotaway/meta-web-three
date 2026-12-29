@@ -238,12 +238,16 @@ async function handleCreateCashPlan(state: CashPlanState, getList: () => Promise
   }
 }
 
-function createCashPlanFormActions(state: CashPlanState, getList: () => Promise<void>) {
+function createCashPlanPeriodActions(state: CashPlanState) {
   const handlePeriodChange = () => updateCashPlanPeriod(state)
   const handlePlanTypeChange = () => {
     state.planForm.period = state.periodOptions.value.find(period => period.includes(String(state.currentYear))) || state.periodOptions.value[0] || ''
     handlePeriodChange()
   }
+  return { handlePeriodChange, handlePlanTypeChange }
+}
+
+function createCashPlanDialogActions(state: CashPlanState, getList: () => Promise<void>) {
   const handleAdd = () => {
     state.editingId.value = null
     resetCashPlanForm(state)
@@ -263,7 +267,11 @@ function createCashPlanFormActions(state: CashPlanState, getList: () => Promise<
     state.selectedPlan.value = row
     state.detailVisible.value = true
   }
-  return { handlePeriodChange, handlePlanTypeChange, handleAdd, handleAddLine, handleCreate, handleEdit, handleView }
+  return { handleAdd, handleAddLine, handleCreate, handleEdit, handleView }
+}
+
+function createCashPlanFormActions(state: CashPlanState, getList: () => Promise<void>) {
+  return { ...createCashPlanPeriodActions(state), ...createCashPlanDialogActions(state, getList) }
 }
 
 async function runCashPlanAction(
