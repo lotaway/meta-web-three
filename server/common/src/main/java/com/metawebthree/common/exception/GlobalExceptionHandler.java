@@ -28,7 +28,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.OK)
     public ApiResponse<?> handleBusinessException(BusinessException e) {
-        log.warn("业务异常: {}", e.getMessage());
+        log.warn("Business exception: {}", e.getMessage());
         return ApiResponse.error(e.getStatus(), e.getMessage());
     }
 
@@ -38,7 +38,7 @@ public class GlobalExceptionHandler {
         String errors = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
-        log.warn("参数校验失败: {}", errors);
+        log.warn("Request validation failed: {}", errors);
         return ApiResponse.error(ResponseStatus.PARAM_ERROR, errors);
     }
 
@@ -48,63 +48,63 @@ public class GlobalExceptionHandler {
         String errors = e.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining(", "));
-        log.warn("参数绑定失败: {}", errors);
+        log.warn("Request binding failed: {}", errors);
         return ApiResponse.error(ResponseStatus.PARAM_ERROR, errors);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<?> handleMissingParameterException(MissingServletRequestParameterException e) {
-        log.warn("缺少请求参数: {}", e.getParameterName());
+        log.warn("Missing request parameter: {}", e.getParameterName());
         return ApiResponse.error(ResponseStatus.PARAM_ERROR, "缺少参数: " + e.getParameterName());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<?> handleTypeMismatchException(MethodArgumentTypeMismatchException e) {
-        log.warn("参数类型不匹配: {}", e.getName());
+        log.warn("Request parameter type mismatch: {}", e.getName());
         return ApiResponse.error(ResponseStatus.PARAM_ERROR, "参数类型错误: " + e.getName());
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
     public ApiResponse<?> handleMethodNotSupportedException(HttpRequestMethodNotSupportedException e) {
-        log.warn("不支持的请求方法: {}", e.getMethod());
+        log.warn("Unsupported request method: {}", e.getMethod());
         return ApiResponse.error(ResponseStatus.METHOD_NOT_ALLOWED);
     }
 
     @ExceptionHandler(NoHandlerFoundException.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NOT_FOUND)
     public ApiResponse<?> handleNoHandlerFoundException(NoHandlerFoundException e) {
-        log.warn("资源不存在: {}", e.getRequestURL());
+        log.warn("Resource not found: {}", e.getRequestURL());
         return ApiResponse.error(ResponseStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<?> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e) {
-        log.warn("文件上传大小超出限制");
+        log.warn("Uploaded file exceeds the configured size limit");
         return ApiResponse.error(ResponseStatus.FILE_TOO_LARGE);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<?> handleIllegalArgumentException(IllegalArgumentException e) {
-        log.warn("非法参数: {}", e.getMessage());
+        log.warn("Invalid request argument: {}", e.getMessage());
         return ApiResponse.error(ResponseStatus.PARAM_ERROR, e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ApiResponse<?> handleException(Exception e) {
-        log.error("系统异常: {}", e.getMessage(), e);
+        log.error("Unhandled exception: {}", e.getMessage(), e);
         return ApiResponse.error(ResponseStatus.SYSTEM_ERROR);
     }
 
     @ExceptionHandler(Throwable.class)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ApiResponse<?> handleThrowable(Throwable e) {
-        log.error("系统错误: {}", e.getMessage(), e);
+        log.error("Unhandled error: {}", e.getMessage(), e);
         return ApiResponse.error(ResponseStatus.SYSTEM_ERROR);
     }
 }
