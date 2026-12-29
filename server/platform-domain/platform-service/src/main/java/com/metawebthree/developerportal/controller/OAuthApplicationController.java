@@ -1,5 +1,8 @@
 package com.metawebthree.developerportal.controller;
 
+import com.metawebthree.common.constants.HeaderConstants;
+import com.metawebthree.common.enums.ResponseStatus;
+import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.developerportal.dto.*;
 import com.metawebthree.developerportal.service.OAuthApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +22,16 @@ import java.util.List;
 public class OAuthApplicationController {
 
     private final OAuthApplicationService oauthService;
+
+    @ModelAttribute
+    public void ensureAdmin(
+        @RequestHeader(value = HeaderConstants.USER_ROLE, required = false) String userRole
+    ) {
+        if (!"ADMIN".equals(userRole)) {
+            throw new BusinessException(ResponseStatus.FORBIDDEN);
+        }
+    }
+
 
     @Operation(summary = "Register OAuth application", description = "Create a new OAuth 2.0 application")
     @PostMapping("/{developerId}")
