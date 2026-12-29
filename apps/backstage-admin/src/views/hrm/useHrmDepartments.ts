@@ -10,7 +10,7 @@ import {
   type DepartmentCreateCommand,
   type DepartmentUpdateCommand
 } from '@/apis/hrm'
-import type { useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 
 type Translate = ReturnType<typeof useI18n>['t']
 type Disposed = Ref<boolean>
@@ -125,7 +125,7 @@ function buildDepartmentCreateCommand(state: DepartmentState): DepartmentCreateC
   }
 }
 
-async function deleteDepartmentAction(row: Department, state: DepartmentState, loaders: DepartmentLoaders, t: Translate) {
+async function deleteDepartmentAction(row: Department, loaders: DepartmentLoaders, t: Translate) {
   if (!row.id) return
   try {
     await ElMessageBox.confirm(t('hrm.confirmDeleteDepartment'), t('common.confirm'), { type: 'warning' })
@@ -174,7 +174,7 @@ function useDepartmentActions(state: DepartmentState, loaders: DepartmentLoaders
     state.deptFormData.value = { ...row }
     state.deptDialogVisible.value = true
   }
-  const handleDeleteDepartment = (row: Department) => deleteDepartmentAction(row, state, loaders, t)
+  const handleDeleteDepartment = (row: Department) => deleteDepartmentAction(row, loaders, t)
   const handleSubmitDepartment = () => handleSubmitDepartmentAction(state, loaders, t)
   return { handleAddDepartment, handleEditDepartment, handleDeleteDepartment, handleSubmitDepartment }
 }
