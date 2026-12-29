@@ -542,6 +542,8 @@
 - 问题（HIGH，client）：其他 TSX/TS 文件仍有解释性注释；需继续扫描并清理，同时拆分 `AuthContext.tsx` 剩余较长函数。当前 `AuthContext.tsx` 已降至 207 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`，未发现解释性注释。
   - 已继续拆分：验证码发送和密码重置请求移入 `contexts/auth/authSession.ts`，`AuthContext` 直接委托调用；文件降至 189 行，移除重复 API 与错误处理导入。剩余全量 TSX/TS 注释扫描仍待完成。
 - 已清理（client comments）：移除分类页空激活样式和对应注释，以及 HomeContainer、i18n、HapticTab、useInfiniteScroll、TabBarBackground 和 tabs layout 中的解释性注释；保留原有行为。
+- 已清理（client/native modules）：移除 Appsdk Android/iOS TurboModule 中未被调用的 Passkey 列表/删除假实现及解释性注释；金额计算不再吞掉非法输入并返回字符串 `0`，改为传播明确的数值解析错误；签名参数统一转换为字符串，Android 同时支持字符串/数字/布尔/null 原始值。Android Alipay init 不再空操作，缺少 appId 时明确失败，未集成 SDK 时明确拒绝支付；Web init 也明确抛出不支持错误；支付入口在所有平台统一校验 appId。移除 Android root Gradle 文件中的解释性注释。未执行构建或测试。
+
 - 已清理（client/passkey）：Passkey 组件移除状态 `any`，动作按钮图标名改为 `IconSymbol` 类型；按钮补充 role/label/disabled 状态，注册输入框补充无障碍标签。
   - 已继续清理 `passkey-demo.tsx`：流程图标名改为 `IconSymbol` 类型，页面颜色 props 使用 `Colors.light` 推导类型，移除该页面剩余 `any`/`as never`。
 - 已修复（client/API contract）：新增 `adapters/orderAdapter.ts`，将后端订单详情 `{ order: OrderDO, items: OrderItemDO[] }` 运行时校验并映射为客户端详情 ViewModel，明确映射订单状态、订单号、商品图片/单价/数量、金额和时间；详情、取消、确认收货、客服会话、退款历史及退款提交改走带 SecureStore Bearer token 拦截器的 `apiClient`，移除订单详情/退款页硬编码 `DEFAULT_USER_ID` 和无认证 `fetch`；评价页改用 AuthContext 当前用户 ID，底部评价入口携带真实商品信息。未运行构建或测试，按约定留待最后验证。
