@@ -1,6 +1,7 @@
 package com.metawebthree.mes.infrastructure.telemetry;
 
 import com.metawebthree.digitaltwin.domain.entity.Device;
+import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.digitaltwin.domain.port.DeviceStateSyncPort;
 import com.metawebthree.mes.domain.entity.Equipment;
 import com.metawebthree.mes.domain.repository.EquipmentRepository;
@@ -12,9 +13,18 @@ import java.util.List;
 public class DigitalTwinEquipmentSyncAdapter implements DeviceStateSyncPort {
 
     private final EquipmentRepository equipmentRepository;
+    private final DeviceRepository deviceRepository;
 
-    public DigitalTwinEquipmentSyncAdapter(EquipmentRepository equipmentRepository) {
+    public DigitalTwinEquipmentSyncAdapter(
+            EquipmentRepository equipmentRepository, DeviceRepository deviceRepository) {
         this.equipmentRepository = equipmentRepository;
+        this.deviceRepository = deviceRepository;
+    }
+
+    @Override
+    public void syncByCode(String deviceCode) {
+        if (deviceCode == null || deviceCode.isBlank()) return;
+        deviceRepository.findByDeviceCode(deviceCode).ifPresent(this::sync);
     }
 
     @Override
