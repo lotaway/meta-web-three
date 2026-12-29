@@ -65,11 +65,11 @@ class InternalTokenAutoConfigurationTest {
                 .withConfiguration(AutoConfigurations.of(InternalTokenAutoConfiguration.class))
                 .withPropertyValues(
                         "meta.common.features.internal-token.enabled=true",
-                        "internal-token.secret=custom-secret",
+                        "internal-token.secret=custom-internal-token-secret-with-32-bytes",
                         "internal-token.timeout-seconds=9")
                 .run(context -> {
                     InternalTokenProperties properties = context.getBean(InternalTokenProperties.class);
-                    assertThat(properties.getSecret()).isEqualTo("custom-secret");
+                    assertThat(properties.getSecret()).isEqualTo("custom-internal-token-secret-with-32-bytes");
                     assertThat(properties.getTimeoutSeconds()).isEqualTo(9);
                 });
     }
@@ -90,7 +90,7 @@ class InternalTokenAutoConfigurationTest {
     void configuredSecretSignsAndValidates() {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(InternalTokenAutoConfiguration.class))
-                .withPropertyValues("meta.common.features.internal-token.enabled=true", "internal-token.secret=real-configured-secret")
+                .withPropertyValues("meta.common.features.internal-token.enabled=true", "internal-token.secret=real-configured-internal-token-secret-2026")
                 .run(context -> {
                     InternalTokenUtil util = context.getBean(InternalTokenUtil.class);
                     String token = util.generate();
