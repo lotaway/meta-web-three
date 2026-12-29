@@ -83,7 +83,7 @@ async function handleSubmit() {
   submitting.value = true
   try {
     const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
-    const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+    const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
     if (isEdit.value) {
       if (!Number.isSafeInteger(id) || id <= 0) {
         ElMessage.error(t('mes.labor.loadFailed'))
@@ -112,7 +112,7 @@ function handleCancel() { router.push({ name: 'labor' }) }
 onMounted(() => {
   if (!isEdit.value) return
   const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
-  const id = typeof routeId === 'string' && /^\\d+$/.test(routeId) ? Number(routeId) : NaN
+  const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
   if (!Number.isSafeInteger(id) || id <= 0) {
     ElMessage.error(t('mes.labor.loadFailed'))
     handleCancel()
