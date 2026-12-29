@@ -506,6 +506,7 @@
 - 已重构（admin/errors）：新增共享 `getErrorMessage(error, fallback)`；budget/RMA 与 QC trigger rule、non-conformance、inspection type、inspection plan、inspection item 的 catch 均改用 `unknown`，保留原取消处理和错误文案。PR #366 已合并。
 - 已重构（client/flash-checkout）：主题颜色参数改为 `AppColors`，提交错误改为 `unknown` 并安全提取 Error message，移除 `any`。PR #354 已合并。
 - 已重构（client/refund）：退款页订单状态/视图 props 改用 `OrderDetailViewModel`，退款历史使用明确模型；API 返回值从 `unknown` 校验并过滤无效记录后再进入 UI。PR #355 已合并。
+- 已修复（client/refund response）：退款订单详情无法规范化时明确进入订单加载失败反馈；切换订单时清除旧订单与退款历史，退款历史接口非数组或非空但全无效记录时不再伪装成空历史。
 - 已修复（client/product）：产品详情映射真实 `goodsEntityId` 为 SKU ID，购物车和普通/秒杀结算不再错误回退商品 ID；当前详情 API 未提供规格选项，因此移除伪造颜色/尺寸，缺少有效 SKU 时阻止加入购物车。加入购物车现在等待 API 完成并处理失败。PR #356 已合并。 另补充：购物车 API 返回非正数 ID 时按失败处理，不再误报加入成功（PR #358 已合并）。
 - 已重构（client/recommendations）：关联商品组件从 GraphQL `recommendationsByScene` 结果推导推荐项类型，移除 `any` 状态/props 和响应强制断言，并过滤 nullable item 后再渲染。PR #349 已合并。
 - 已重构（client/comments）：商品评论组件的 comment DTO 从生成 API 返回类型推导，评论状态/子组件/主题参数不再使用 `any`；新增 chatbubble 与 star 图标映射。PR #346 已合并。
