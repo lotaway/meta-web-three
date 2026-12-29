@@ -1,7 +1,6 @@
 package com.metawebthree.wallet.interfaces.controller;
 
 import com.metawebthree.common.annotations.RequirePermission;
-import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.wallet.application.command.WalletCommandService;
 import com.metawebthree.wallet.application.dto.WalletDTO;
 import com.metawebthree.wallet.application.query.WalletQueryService;
@@ -11,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -26,41 +26,52 @@ public class WalletController {
     }
 
     @PostMapping
-    @RequirePermission(WalletPermission.WALLET_CREATE)
-    public ResponseEntity<WalletDTO> createWallet(@RequestBody Map<String, String> request,
-                                                 @RequestHeader(HeaderConstants.USER_ID) String userId) {
-        String chainType = request.get("chainType");
-        String address = request.get("address");
-        WalletDTO wallet = commandService.createWallet(userId, chainType, address);
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ResponseEntity<WalletDTO> createWallet(@RequestBody Map<String, String> request) {
+        WalletDTO wallet = commandService.createWallet(
+            request.get("userId"),
+            request.get("chainType"),
+            request.get("address")
+        );
         return ResponseEntity.status(HttpStatus.CREATED).body(wallet);
     }
 
+    @GetMapping
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ResponseEntity<List<WalletDTO>> listWallets(
+            @RequestParam(required = false) String userId,
+            @RequestParam(required = false) String chainType,
+            @RequestParam(required = false) String status) {
+        return ResponseEntity.ok(queryService.findWallets(userId, chainType, status));
+    }
+
     @GetMapping("/{id}")
-    @RequirePermission(WalletPermission.WALLET_READ)
-    public ResponseEntity<WalletDTO> getWallet(@PathVariable Long id,
-                                               @RequestHeader(HeaderConstants.USER_ID) String userId) {
-        WalletDTO wallet = queryService.getById(id, userId);
-        if (wallet == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        return ResponseEntity.ok(wallet);
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ResponseEntity<WalletDTO> getWallet(@PathVariable Long id) {
+        return ResponseEntity.ok(queryService.getById(id));
     }
 
     @PostMapping("/{id}/deposit")
-    @RequirePermission(WalletPermission.WALLET_DEPOSIT)
-    public ResponseEntity<WalletDTO> deposit(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request,
-                                           @RequestHeader(HeaderConstants.USER_ID) String userId) {
-        BigDecimal amount = request.get("amount");
-        WalletDTO wallet = commandService.deposit(id, amount, userId);
-        return ResponseEntity.ok(wallet);
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ResponseEntity<WalletDTO> deposit(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request) {
+        return ResponseEntity.ok(commandService.depositAsAdmin(id, request.get("amount")));
     }
 
     @PostMapping("/{id}/withdraw")
-    @RequirePermission(WalletPermission.WALLET_WITHDRAW)
-    public ResponseEntity<WalletDTO> withdraw(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request,
-                                            @RequestHeader(HeaderConstants.USER_ID) String userId) {
-        BigDecimal amount = request.get("amount");
-        WalletDTO wallet = commandService.withdraw(id, amount, userId);
-        return ResponseEntity.ok(wallet);
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ResponseEntity<WalletDTO> withdraw(@PathVariable Long id, @RequestBody Map<String, BigDecimal> request) {
+        return ResponseEntity.ok(commandService.withdrawAsAdmin(id, request.get("amount")));
+    }
+
+    @PostMapping("/{id}/freeze")
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ResponseEntity<WalletDTO> freeze(@PathVariable Long id) {
+        return ResponseEntity.ok(commandService.freeze(id));
+    }
+
+    @PostMapping("/{id}/activate")
+    @RequirePermission(WalletPermission.WALLET_ADMIN)
+    public ResponseEntity<WalletDTO> activate(@PathVariable Long id) {
+        return ResponseEntity.ok(commandService.unfreeze(id));
     }
 }
