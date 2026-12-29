@@ -13,15 +13,15 @@ interface CommentPreviewProps {
   productId?: number
 }
 
-async function fetchComments(productId: number, t: ReturnType<typeof useTranslation>['t'], isCurrent: () => boolean): Promise<ProductComment[]> {
-  try {
-    const response = await commentApi.listCommentsByProduct({ productId });
-    return Array.isArray(response.data) ? response.data.slice(0, 3) : [];
-  } catch (error: unknown) {
-    console.error('Failed to load comments:', error);
-    if (isCurrent()) Alert.alert(t('common.error'), t('comment.load_failed'));
-    return [];
-  }
+async function fetchComments(productId: number): Promise<ProductComment[]> {
+  const response = await commentApi.listCommentsByProduct({ productId })
+  if (!Array.isArray(response.data)) throw new TypeError('Invalid product comments response')
+  return response.data.slice(0, 3)
+}
+
+function reportCommentLoadFailure(error: unknown, t: ReturnType<typeof useTranslation>['t']) {
+  console.error('Failed to load comments:', error)
+  Alert.alert(t('common.error'), t('comment.load_failed'))
 }
 
 function CommentHeader({ countText, themeColors }: { countText: string; themeColors: AppColors }) {
@@ -103,41 +103,43 @@ function useCommentLoadEffect(
   productId: number | undefined,
   t: ReturnType<typeof useTranslation>['t'],
   setComments: React.Dispatch<React.SetStateAction<ProductComment[]>>,
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+  setFailed: React.Dispatch<React.SetStateAction<boolean>>
 ) {
   useEffect(() => {
     let active = true
     setComments([])
+    setFailed(false)
     if (productId === undefined) {
       setLoading(false)
-      return () => {
-        active = false
-      }
+      return () => { active = false }
     }
     setLoading(true)
-    fetchComments(productId, t, () => active).then(result => {
-      if (!active) return
-      setComments(result)
-      setLoading(false)
-    })
-    return () => {
-      active = false
-    }
-  }, [productId, t])
+    fetchComments(productId)
+      .then(result => { if (active) setComments(result) })
+      .catch((error: unknown) => {
+        if (!active) return
+        setFailed(true)
+        reportCommentLoadFailure(error, t)
+      })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [productId, t, setComments, setLoading, setFailed])
 }
 
 function useCommentState(productId: number | undefined, t: ReturnType<typeof useTranslation>['t']) {
   const [comments, setComments] = useState<ProductComment[]>([])
   const [loading, setLoading] = useState(true)
-  useCommentLoadEffect(productId, t, setComments, setLoading)
-  return { comments, loading }
+  const [failed, setFailed] = useState(false)
+  useCommentLoadEffect(productId, t, setComments, setLoading, setFailed)
+  return { comments, loading, failed }
 }
 
 export function CommentPreview({ productId }: CommentPreviewProps) {
   const { t } = useTranslation()
-  const { comments, loading } = useCommentState(productId, t)
+  const { comments, loading, failed } = useCommentState(productId, t)
   const themeColors = Colors[useColorScheme() ?? 'light']
-  if (loading) return null
+  if (loading || failed) return null
   if (comments.length === 0) return <EmptyComments themeColors={themeColors} />
   return (
     <View style={[styles.commentSection, { backgroundColor: themeColors.card }]}>
