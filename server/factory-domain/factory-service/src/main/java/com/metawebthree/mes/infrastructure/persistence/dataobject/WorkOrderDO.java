@@ -50,6 +50,9 @@ public class WorkOrderDO {
     private Long splitRuleId; // 拆分规则ID
     private Integer splitSequence; // 拆分序号
     private String splitType; // 拆分类型
+    private Long bomId;
+    private String bomVersion;
+    private LocalDateTime bomEffectiveAt;
     private LocalDateTime plannedStartTime;
     private LocalDateTime plannedEndTime;
     private LocalDateTime actualStartTime;
