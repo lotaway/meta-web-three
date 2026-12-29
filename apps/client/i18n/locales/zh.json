@@ -73,7 +73,19 @@
     "password_reset_success": "密码重置成功，请登录",
     "password_reset_failed": "密码重置失败",
     "wechat_login": "微信登录暂不可用",
-    "apple_login": "Apple 登录暂不可用"
+    "apple_login": "Apple 登录暂不可用",
+    "profile_validation_failed": "用户信息校验失败",
+    "invalid_user_profile": "用户资料无效",
+    "invalid_stored_session": "已保存的登录会话无效",
+    "invalid_login_response": "登录响应无效",
+    "sso_login_failed": "SSO 登录失败",
+    "login_info_validation_failed": "登录信息校验失败",
+    "invalid_sso_login_response": "SSO 登录响应无效",
+    "invalid_sso_profile": "SSO 用户资料无效",
+    "phone_login_failed": "手机号登录失败",
+    "invalid_phone_login_response": "手机号登录响应无效",
+    "invalid_phone_profile": "手机号登录资料无效",
+    "sso_register_failed": "SSO 注册失败"
   },
   "search": {
     "back": "返回",
