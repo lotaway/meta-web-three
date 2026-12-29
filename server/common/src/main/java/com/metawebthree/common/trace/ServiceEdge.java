@@ -1,9 +1,6 @@
 package com.metawebthree.common.trace;
 
 
-/**
- * Represents an edge (call relationship) between two services in the topology
- */
 public class ServiceEdge {
     private String sourceService;
     private String targetService;
