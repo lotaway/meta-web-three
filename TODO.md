@@ -419,9 +419,6 @@
 - 已补齐（client/wechat detection）：Android 通过 PackageManager 和 manifest package visibility 查询微信安装状态；iOS 通过 weixin URL scheme 查询，并由 Expo config plugin 注册所需的 URL query schemes。README 已修正为“客户端检测可用、原生支付 SDK 尚未集成”，不再标记支付平台已支持。 Android 配置插件不再生成依赖缺失微信 SDK 的 WXPayEntryActivity，避免仅配置 App ID 就触发原生编译失败；真实支付回调待 SDK 集成时再添加。
 - 已修复（client/userinfo）：用户资料加载增加账号/请求序号与卸载保护，账号切换时先清空上一账号资料；未登录状态结束 loading，不再永久停留加载页；资料加载/保存异常统一收窄为 `unknown` 并保留诊断日志。未执行构建或测试。
 - 已修复（client/wallet）：钱包数据请求增加账号/请求序号隔离与卸载保护，账号切换时先清空上一账号积分/成长值/佣金数据；旧请求不再覆盖当前账号状态或错误提示，异常收窄为 `unknown`。未执行构建或测试。
-- 已修复（client/userinfo）：用户资料加载增加账号/请求序号与卸载保护，账号切换时先清空上一账号资料；未登录状态结束 loading，不再永久停留加载页；资料加载/保存异常统一收窄为 `unknown` 并保留诊断日志。未执行构建或测试。
-- 已修复（client/wallet）：钱包数据请求增加账号/请求序号隔离与卸载保护，账号切换时先清空上一账号积分/成长值/佣金数据；旧请求不再覆盖当前账号状态或错误提示，异常收窄为 `unknown`。未执行构建或测试。
-- 已修复（client/brand detail）：补齐 `useRef` React Hook 导入，并将品牌故事、商品卡片和相关商品区的翻译函数通过显式 props 传递，消除组件作用域外的 `t` 引用；商品卡片宽度按视口与网格间距计算，移除固定 169.5px 尺寸及窄屏溢出风险。未执行构建或测试。
 - 已修复（client/passkey i18n）：原生 Passkey payload 格式错误不再向用户暴露硬编码英文异常，新增中英文 `passkey.invalid_payload` 文案。未执行构建或测试。
 - 已清理（client/errors）：登录、注册、密码重置和订单评价提交的异常捕获由 `any` 收窄为 `unknown`，只在 `instanceof Error` 后读取 message。
 - 已修复（client/icons）：登录页不再通过 `as any` 使用 IconSymbol 未支持的 `logo.wechat` 名称，改用已注册的消息图标；首页分类图标数组显式使用 `IconSymbolName`，移除图标强制断言。
@@ -841,7 +838,6 @@
 
 - 已修复（admin/social commerce）：五类列表请求增加代次与卸载保护，移除硬编码英文反馈并补齐中英文界面文案；创建对话框改为有限类型处理，补齐拼团开始/结束时间、分享奖励上限/有效期和社群头像字段，提交前校验关键 ID、金额、人数及时间范围。
 
-- 已修复（admin/role allocation）：角色菜单/资源分配页统一校验 route roleId 和实体 ID，移除非空断言；菜单树与角色授权按顺序加载，避免 treeRef 尚未就绪时写入选中项；加载/保存增加状态，异常保留日志并使用中英文通用反馈，确认取消静默处理。
 
 - 已修复（admin/supplier）：供应商列表和详情请求增加代次/卸载保护；搜索回到第一页；状态、类型、类别和评估等级选项改为响应式 i18n；评估确认改为本地化；新增/编辑校验必填字段、邮箱和信用额度，详情请求增加 loading 并防止旧响应覆盖新弹窗。
 
