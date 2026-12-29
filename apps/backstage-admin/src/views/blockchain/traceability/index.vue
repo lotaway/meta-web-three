@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, type Component } from 'vue'
+import { computed, ref, onMounted, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, View, Check, Van, Box, Money } from '@element-plus/icons-vue'
@@ -23,6 +23,7 @@ const { t } = useI18n()
 const listQuery = ref({ pageNum: 1, pageSize: 10, productId: '', status: '' })
 const list = ref<ProductInfo[]>([])
 const listLoading = ref(true)
+const total = ref(0)
 
 const productDialogVisible = ref(false)
 const traceDialogVisible = ref(false)
@@ -50,17 +51,17 @@ const eventFormData = ref({
   operator: ''
 })
 
-const statusOptions = [
-  { label: 'Active', value: 'ACTIVE' },
-  { label: 'Inactive', value: 'INACTIVE' }
-]
+const statusOptions = computed(() => [
+  { label: t('traceabilityMessages.statusActive'), value: 'ACTIVE' },
+  { label: t('traceabilityMessages.statusInactive'), value: 'INACTIVE' }
+])
 
-const traceTypeOptions = [
-  { label: 'Production', value: 'PRODUCTION' },
-  { label: 'Transportation', value: 'TRANSPORTATION' },
-  { label: 'Delivery', value: 'DELIVERY' },
-  { label: 'Sale', value: 'SALE' }
-]
+const traceTypeOptions = computed(() => [
+  { label: t('traceabilityMessages.production'), value: 'PRODUCTION' },
+  { label: t('traceabilityMessages.transportation'), value: 'TRANSPORTATION' },
+  { label: t('traceabilityMessages.delivery'), value: 'DELIVERY' },
+  { label: t('traceabilityMessages.sale'), value: 'SALE' }
+])
 
 const getList = async () => {
   listLoading.value = true
@@ -72,8 +73,12 @@ const getList = async () => {
       status: listQuery.value.status || undefined
     })
     list.value = res.data.list ?? []
-  } catch (error) {
-    ElMessage.error('Failed to load products')
+    total.value = res.data.total ?? list.value.length
+  } catch (error: unknown) {
+    console.error('Failed to load traceable products', error)
+    list.value = []
+    total.value = 0
+    ElMessage.error(t('traceabilityMessages.loadProductsFailed'))
   } finally {
     listLoading.value = false
   }
@@ -91,19 +96,26 @@ const handleReset = () => {
 }
 
 const handleRegister = async () => {
-  if (!formData.value.productId || !formData.value.productName || !formData.value.batchNumber) {
-    ElMessage.warning('Please fill in required fields')
+  if (!formData.value.productId.trim() || !formData.value.productName.trim() || !formData.value.batchNumber.trim()) {
+    ElMessage.warning(t('traceabilityMessages.requiredFields'))
     return
   }
   dialogLoading.value = true
   try {
-    await registerProductAPI(formData.value)
-    ElMessage.success('Product registered successfully')
+    await registerProductAPI({
+      ...formData.value,
+      productId: formData.value.productId.trim(),
+      productName: formData.value.productName.trim(),
+      batchNumber: formData.value.batchNumber.trim(),
+      manufacturer: formData.value.manufacturer.trim()
+    })
+    ElMessage.success(t('traceabilityMessages.registerSuccess'))
     productDialogVisible.value = false
     formData.value = { productId: '', productName: '', batchNumber: '', productionDate: '', expirationDate: '', manufacturer: '' }
     getList()
-  } catch (error) {
-    ElMessage.error('Failed to register product')
+  } catch (error: unknown) {
+    console.error('Failed to register traceable product', error)
+    ElMessage.error(t('traceabilityMessages.registerFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -121,8 +133,9 @@ const handleViewTrace = async (row: ProductInfo) => {
       ? (await getTraceEventsAPI(selectedTrace.value.traceId)).data ?? []
       : []
     traceDialogVisible.value = true
-  } catch (error) {
-    ElMessage.error('Failed to load trace information')
+  } catch (error: unknown) {
+    console.error('Failed to load product trace information', error)
+    ElMessage.error(t('traceabilityMessages.loadTraceFailed'))
   }
 }
 
@@ -138,19 +151,20 @@ const buildEventPayload = () => ({
 })
 
 const handleAddEvent = async () => {
-  if (!eventFormData.value.location || !eventFormData.value.description) {
-    ElMessage.warning('Please fill in required fields')
+  if (!eventFormData.value.location.trim() || !eventFormData.value.description.trim()) {
+    ElMessage.warning(t('traceabilityMessages.eventRequiredFields'))
     return
   }
   dialogLoading.value = true
   try {
     await addTraceEventAPI(eventFormData.value.traceId, buildEventPayload())
-    ElMessage.success('Event added successfully')
+    ElMessage.success(t('traceabilityMessages.eventAdded'))
     eventDialogVisible.value = false
     resetEventForm()
     if (selectedProduct.value) await handleViewTrace(selectedProduct.value)
-  } catch (error) {
-    ElMessage.error('Failed to add event')
+  } catch (error: unknown) {
+    console.error('Failed to add trace event', error)
+    ElMessage.error(t('traceabilityMessages.addEventFailed'))
   } finally {
     dialogLoading.value = false
   }
@@ -161,26 +175,29 @@ const handleVerify = async (row: ProductInfo) => {
     const traceIdsResponse = await getProductTraceIdsAPI(row.productId)
     const traceId = [...(traceIdsResponse.data ?? [])].sort((a, b) => b - a)[0]
     if (!traceId) {
-      ElMessage.warning('No trace record found for this product')
+      ElMessage.warning(t('traceabilityMessages.noTraceRecord'))
       return
     }
     const trace = await getTraceRecordAPI(traceId)
     const response = await verifyProductAPI(row.productId, trace.data.batchNumber)
     if (response.data?.verified) {
-      ElMessage.success('Product verified successfully!')
+      ElMessage.success(t('traceabilityMessages.verified'))
     } else {
-      ElMessage.warning('Product verification failed')
+      ElMessage.warning(t('traceabilityMessages.verificationFailed'))
     }
-  } catch (error) {
-    ElMessage.error('Verification failed')
+  } catch (error: unknown) {
+    console.error('Failed to verify traceable product', error)
+    ElMessage.error(t('traceabilityMessages.verificationRequestFailed'))
   }
 }
 
 type StatusTagType = 'info' | 'success'
 
-const getStatusLabel = (isActive?: boolean) => isActive ? 'Active' : 'Inactive'
+const getStatusLabel = (isActive?: boolean) => isActive ? t('traceabilityMessages.statusActive') : t('traceabilityMessages.statusInactive')
 
 const getStatusType = (isActive?: boolean): StatusTagType => isActive ? 'success' : 'info'
+
+const getTraceTypeLabel = (type: string) => traceTypeOptions.value.find(item => item.value === type)?.label ?? type
 
 const getEventIcon = (type: string): Component => {
   const iconMap: Record<string, Component> = {
@@ -197,94 +214,100 @@ const getEventIcon = (type: string): Component => {
   <div class="traceability-container">
     <el-card class="search-card">
       <el-form :inline="true" :model="listQuery" class="search-form">
-        <el-form-item label="Product ID">
-          <el-input v-model="listQuery.productId" placeholder="Enter product ID" clearable />
+        <el-form-item :label="t('traceabilityMessages.productId')">
+          <el-input v-model="listQuery.productId" :placeholder="t('traceabilityMessages.enterProductId')" clearable />
         </el-form-item>
-        <el-form-item label="Status">
-          <el-select v-model="listQuery.status" placeholder="Select status" clearable>
+        <el-form-item :label="t('traceabilityMessages.status')">
+          <el-select v-model="listQuery.status" :placeholder="t('traceabilityMessages.selectStatus')" clearable>
             <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">Search</el-button>
-          <el-button @click="handleReset">Reset</el-button>
-          <el-button type="success" :icon="Plus" @click="productDialogVisible = true">Register Product</el-button>
+          <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
+          <el-button type="success" :icon="Plus" @click="productDialogVisible = true">{{ t('traceabilityMessages.registerProduct') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="table-card">
       <el-table v-loading="listLoading" :data="list" border stripe>
-        <el-table-column label="Product ID" prop="productId" min-width="100" />
-        <el-table-column label="Product Name" prop="productName" min-width="150" />
-        <el-table-column label="Category" prop="category" min-width="130" />
-        <el-table-column label="Status" min-width="120">
+        <el-table-column :label="t('traceabilityMessages.productId')" prop="productId" min-width="100" />
+        <el-table-column :label="t('traceabilityMessages.productName')" prop="productName" min-width="150" />
+        <el-table-column :label="t('traceabilityMessages.category')" prop="category" min-width="130" />
+        <el-table-column :label="t('traceabilityMessages.status')" min-width="120">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.isActive)">
               {{ getStatusLabel(row.isActive) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="Production Date" min-width="160">
+        <el-table-column :label="t('traceabilityMessages.productionDate')" min-width="160">
           <template #default="{ row }">
             {{ row.productionDate ? formatDateTime(row.productionDate) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="Actions" width="200" fixed="right">
+        <el-table-column :label="t('common.actions')" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" :icon="View" @click="handleViewTrace(row)">
-              Trace
-            </el-button>
-            <el-button type="success" size="small" :icon="Check" @click="handleVerify(row)">
-              Verify
-            </el-button>
+            <el-button type="primary" size="small" :icon="View" @click="handleViewTrace(row)">{{ t('traceabilityMessages.trace') }}</el-button>
+            <el-button type="success" size="small" :icon="Check" @click="handleVerify(row)">{{ t('traceabilityMessages.verify') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        v-model:current-page="listQuery.pageNum"
+        v-model:page-size="listQuery.pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="getList"
+        @size-change="getList"
+        class="pagination"
+      />
     </el-card>
 
-    <el-dialog v-model="productDialogVisible" title="Register Product" width="min(500px, calc(100vw - 32px))">
+    <el-dialog v-model="productDialogVisible" :title="t('traceabilityMessages.registerProduct')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="formData" label-width="140px">
-        <el-form-item label="Product ID" required>
-          <el-input v-model="formData.productId" placeholder="Enter product ID" />
+        <el-form-item :label="t('traceabilityMessages.productId')" required>
+          <el-input v-model="formData.productId" :placeholder="t('traceabilityMessages.enterProductId')" />
         </el-form-item>
-        <el-form-item label="Product Name" required>
-          <el-input v-model="formData.productName" placeholder="Enter product name" />
+        <el-form-item :label="t('traceabilityMessages.productName')" required>
+          <el-input v-model="formData.productName" :placeholder="t('traceabilityMessages.enterProductName')" />
         </el-form-item>
-        <el-form-item label="Batch Number" required>
-          <el-input v-model="formData.batchNumber" placeholder="Enter batch number" />
+        <el-form-item :label="t('traceabilityMessages.batchNumber')" required>
+          <el-input v-model="formData.batchNumber" :placeholder="t('traceabilityMessages.enterBatchNumber')" />
         </el-form-item>
-        <el-form-item label="Production Date">
-          <el-date-picker v-model="formData.productionDate" type="date" placeholder="Select date" style="width: 100%" />
+        <el-form-item :label="t('traceabilityMessages.productionDate')">
+          <el-date-picker v-model="formData.productionDate" type="date" value-format="YYYY-MM-DD" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Expiration Date">
-          <el-date-picker v-model="formData.expirationDate" type="date" placeholder="Select date" style="width: 100%" />
+        <el-form-item :label="t('traceabilityMessages.expirationDate')">
+          <el-date-picker v-model="formData.expirationDate" type="date" value-format="YYYY-MM-DD" :placeholder="t('traceabilityMessages.selectDate')" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="Manufacturer">
-          <el-input v-model="formData.manufacturer" placeholder="Enter manufacturer" />
+        <el-form-item :label="t('traceabilityMessages.manufacturer')">
+          <el-input v-model="formData.manufacturer" :placeholder="t('traceabilityMessages.enterManufacturer')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="productDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleRegister">Register</el-button>
+        <el-button @click="productDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleRegister">{{ t('traceabilityMessages.register') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="traceDialogVisible" title="Product Trace Information" width="min(700px, calc(100vw - 32px))">
+    <el-dialog v-model="traceDialogVisible" :title="t('traceabilityMessages.productTraceInformation')" width="min(700px, calc(100vw - 32px))">
       <div v-if="selectedProduct" class="product-info">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="Product ID">{{ selectedProduct.productId }}</el-descriptions-item>
-          <el-descriptions-item label="Product Name">{{ selectedProduct.productName }}</el-descriptions-item>
-          <el-descriptions-item label="Category">{{ selectedProduct.category || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="Status">
+          <el-descriptions-item :label="t('traceabilityMessages.productId')">{{ selectedProduct.productId }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.productName')">{{ selectedProduct.productName }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.category')">{{ selectedProduct.category || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.status')">
             <el-tag :type="getStatusType(selectedProduct.isActive)">{{ getStatusLabel(selectedProduct.isActive) }}</el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="Manufacturer">{{ selectedProduct.manufacturer || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="Production Date">{{ selectedProduct.productionDate || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.manufacturer')">{{ selectedProduct.manufacturer || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('traceabilityMessages.productionDate')">{{ selectedProduct.productionDate || '-' }}</el-descriptions-item>
         </el-descriptions>
       </div>
 
-      <el-divider>Trace Events</el-divider>
+      <el-divider>{{ t('traceabilityMessages.traceEvents') }}</el-divider>
 
       <el-timeline>
         <el-timeline-item
@@ -295,45 +318,45 @@ const getEventIcon = (type: string): Component => {
           :type="event.eventType === 'SALE' ? 'success' : event.eventType === 'PRODUCTION' ? 'primary' : 'warning'"
         >
           <el-card class="event-card">
-            <h4>{{ event.eventType }}</h4>
-            <p v-if="event.location">Location: {{ event.location }}</p>
-            <p v-if="event.description">Description: {{ event.description }}</p>
-            <p v-if="event.operator">Operator: {{ event.operator }}</p>
-            <p v-if="event.extraData">Extra Data: {{ event.extraData }}</p>
+            <h4>{{ getTraceTypeLabel(event.eventType) }}</h4>
+            <p v-if="event.location">{{ t('traceabilityMessages.location') }}: {{ event.location }}</p>
+            <p v-if="event.description">{{ t('traceabilityMessages.description') }}: {{ event.description }}</p>
+            <p v-if="event.operator">{{ t('traceabilityMessages.operator') }}: {{ event.operator }}</p>
+            <p v-if="event.extraData">{{ t('traceabilityMessages.extraData') }}: {{ event.extraData }}</p>
           </el-card>
         </el-timeline-item>
       </el-timeline>
 
       <div v-if="traceEvents.length === 0" class="no-events">
-        <el-empty description="No trace events found" />
+        <el-empty :description="t('traceabilityMessages.noTraceEvents')" />
       </div>
 
       <template #footer>
-        <el-button @click="traceDialogVisible = false">Close</el-button>
-        <el-button type="primary" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.traceId || 0">Add Event</el-button>
+        <el-button @click="traceDialogVisible = false">{{ t('common.close') }}</el-button>
+        <el-button type="primary" :disabled="!selectedTrace" @click="eventDialogVisible = true; eventFormData.traceId = selectedTrace?.traceId || 0">{{ t('traceabilityMessages.addEvent') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="eventDialogVisible" title="Add Trace Event" width="min(500px, calc(100vw - 32px))">
+    <el-dialog v-model="eventDialogVisible" :title="t('traceabilityMessages.addTraceEvent')" width="min(500px, calc(100vw - 32px))">
       <el-form :model="eventFormData" label-width="120px">
-        <el-form-item label="Event Type">
+        <el-form-item :label="t('traceabilityMessages.eventType')">
           <el-select v-model="eventFormData.eventType" style="width: 100%">
             <el-option v-for="item in traceTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Location">
-          <el-input v-model="eventFormData.location" placeholder="Enter location" />
+        <el-form-item :label="t('traceabilityMessages.location')">
+          <el-input v-model="eventFormData.location" :placeholder="t('traceabilityMessages.enterLocation')" />
         </el-form-item>
-        <el-form-item label="Description">
-          <el-input v-model="eventFormData.description" type="textarea" :rows="3" placeholder="Enter description" />
+        <el-form-item :label="t('traceabilityMessages.description')">
+          <el-input v-model="eventFormData.description" type="textarea" :rows="3" :placeholder="t('traceabilityMessages.enterDescription')" />
         </el-form-item>
-        <el-form-item label="Operator">
-          <el-input v-model="eventFormData.operator" placeholder="Enter operator name" />
+        <el-form-item :label="t('traceabilityMessages.operator')">
+          <el-input v-model="eventFormData.operator" :placeholder="t('traceabilityMessages.enterOperator')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="eventDialogVisible = false">Cancel</el-button>
-        <el-button type="primary" :loading="dialogLoading" @click="handleAddEvent">Add</el-button>
+        <el-button @click="eventDialogVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="dialogLoading" @click="handleAddEvent">{{ t('common.add') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -356,6 +379,11 @@ const getEventIcon = (type: string): Component => {
 
 .table-card {
   min-height: 400px;
+}
+
+.pagination {
+  margin-top: 20px;
+  justify-content: flex-end;
 }
 
 .product-info {
