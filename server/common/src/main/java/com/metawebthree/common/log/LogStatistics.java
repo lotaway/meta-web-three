@@ -3,9 +3,6 @@ package com.metawebthree.common.log;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Log statistics for aggregation
- */
 public class LogStatistics {
     private long total;
     private Map<String, Long> levelCounts = new HashMap<>();
