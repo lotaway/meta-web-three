@@ -48,7 +48,7 @@
 
 `requiredQuantity = bomItem.quantity × workOrder.quantity ÷ (1 - scrapRate)`
 
-计算使用 `BigDecimal`，不使用二进制浮点数直接累计。需求量保存前必须依据物料基本单位的精度执行向上取整，避免因舍入造成备料不足。由于当前缺少单位精度主数据，精度和舍入策略必须与单位主数据一并确定；不能在没有单位定义的情况下固定按件、重量或体积精度处理。
+计算与领料数量使用 `BigDecimal`，PostgreSQL 使用无固定 scale 的 `NUMERIC` 保存，避免 `DOUBLE PRECISION` 的累计误差。BOM 当前数量字段仍以 `Double` 输入，进入计算时通过 `BigDecimal.valueOf` 转换；除法采用 `DECIMAL128` 精度。当前缺少物料单位精度主数据，因此不按猜测的件/重量/体积精度取整，保留计算结果的十进制精度；子工单数量必须为整数，否则拒绝拆分。
 
 物料需求的计划损耗量与实际领料损耗分开记录：`requiredQuantity` 包含 BOM 计划损耗，`scrapQuantity` 记录实际领料/生产过程中的报废，不得再对已含计划损耗的数量重复乘默认损耗率。
 
@@ -62,7 +62,7 @@
 - 子工单数量按父工单数量和 BOM 明细数量计算；数量无法按对应单位精度表示时失败，不得静默截断。
 - BOM 中出现循环父子关系、缺失父级、重复物料行、无效单位或无效损耗率时，整个拆分失败。
 
-此规则意味着仅包含 MATERIAL/COMPONENT、没有 SUBASSEMBLY 的 BOM 不会生成子工单。是否允许这种 BOM 仍执行 BY_BOM、仅生成物料需求并取消父工单，属于必须确认的业务语义。
+仅包含 MATERIAL/COMPONENT、没有 SUBASSEMBLY 的 BOM 仍允许执行 BY_BOM，只生成父工单物料需求并取消父工单。
 
 ## 5. 物料需求持久化与状态
 
