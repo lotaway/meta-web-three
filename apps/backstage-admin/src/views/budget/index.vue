@@ -64,31 +64,35 @@ const typeOptions = computed(() => [
   { label: t('budgetMessages.typeProject'), value: 'PROJECT' }
 ])
 
+const buildBudgetListParams = () => {
+  const params: { departmentId?: number; status?: string; period?: string } = {}
+  if (listQuery.departmentId) params.departmentId = listQuery.departmentId
+  else if (listQuery.status) params.status = listQuery.status
+  else if (listQuery.period) params.period = listQuery.period
+  return params
+}
+
+const applyBudgetList = (items: Budget[]) => {
+  let budgets = items
+  if (listQuery.departmentId && listQuery.status) budgets = budgets.filter(budget => budget.status === listQuery.status)
+  if ((listQuery.departmentId || listQuery.status) && listQuery.period) budgets = budgets.filter(budget => budget.period === listQuery.period)
+  total.value = budgets.length
+  const start = (listQuery.pageNum - 1) * listQuery.pageSize
+  list.value = budgets.slice(start, start + listQuery.pageSize)
+}
+
 const getList = async () => {
   if (disposed) return
   const requestId = ++listRequestId
   listLoading.value = true
   try {
-    const params: { departmentId?: number; status?: string; period?: string } = {}
-    if (listQuery.departmentId) params.departmentId = listQuery.departmentId
-    else if (listQuery.status) params.status = listQuery.status
-    else if (listQuery.period) params.period = listQuery.period
-    const response = await listBudgetsAPI(params)
-    if (disposed || requestId !== listRequestId) return
-    let budgets = response.data || []
-    if (listQuery.departmentId && listQuery.status) {
-      budgets = budgets.filter(budget => budget.status === listQuery.status)
-    }
-    if ((listQuery.departmentId || listQuery.status) && listQuery.period) {
-      budgets = budgets.filter(budget => budget.period === listQuery.period)
-    }
-    total.value = budgets.length
-    const start = (listQuery.pageNum - 1) * listQuery.pageSize
-    list.value = budgets.slice(start, start + listQuery.pageSize)
+    const response = await listBudgetsAPI(buildBudgetListParams())
+    if (!disposed && requestId === listRequestId) applyBudgetList(response.data || [])
   } catch (error: unknown) {
-    if (disposed || requestId !== listRequestId) return
-    console.error('Failed to load budget list:', error)
-    ElMessage.error(t('messages.operationFailed'))
+    if (!disposed && requestId === listRequestId) {
+      console.error('Failed to load budget list:', error)
+      ElMessage.error(t('messages.operationFailed'))
+    }
   } finally {
     if (!disposed && requestId === listRequestId) listLoading.value = false
   }
@@ -122,25 +126,17 @@ const handleView = (row: Budget) => {
 const isValidBudgetId = (id: number | undefined): id is number =>
   typeof id === 'number' && Number.isSafeInteger(id) && id > 0
 
+const isDismissedDialog = (error: unknown) => error === 'cancel' || error === 'close'
+
 const handleDelete = async (row: Budget) => {
-  if (!isValidBudgetId(row.id)) {
-    ElMessage.warning(t('messages.operationFailed'))
-    return
-  }
+  if (!isValidBudgetId(row.id)) return ElMessage.warning(t('messages.operationFailed'))
   try {
     await ElMessageBox.confirm(t('dialogs.deleteConfirm'), t('dialogs.warning'), { type: 'warning' })
-  } catch (error: unknown) {
-    if (error !== 'cancel' && error !== 'close') {
-      console.error('Failed to confirm budget deletion:', error)
-      ElMessage.error(t('messages.deleteFailed'))
-    }
-    return
-  }
-  try {
     await deleteBudgetAPI(row.id)
     ElMessage.success(t('messages.deleteSuccess'))
     await getList()
   } catch (error: unknown) {
+    if (isDismissedDialog(error)) return
     console.error('Failed to delete budget:', error)
     ElMessage.error(t('messages.deleteFailed'))
   }
