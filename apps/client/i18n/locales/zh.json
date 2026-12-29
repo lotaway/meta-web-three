@@ -629,7 +629,16 @@
     "clearCoupon": "清除已选优惠券",
     "remove_failed": "删除购物车商品失败，请重试",
     "update_failed": "更新购物车商品失败，请重试",
-    "product_default_name": "商品"
+    "product_default_name": "商品",
+    "coupon": "优惠券",
+    "couponMinSpend": "满 ¥{{amount}} 可用",
+    "couponExpiresAt": "有效期至 {{date}}",
+    "couponUseTypeAll": "全场通用",
+    "couponUseTypeCategory": "指定分类可用",
+    "couponUseTypeProduct": "指定商品可用",
+    "couponAccessibilityLabel": "{{name}}，¥{{amount}}，满 ¥{{minPoint}} 可用",
+    "couponsLoading": "正在加载优惠券...",
+    "noAvailableCoupons": "暂无可用优惠券"
   },
   "errors": {
     "title": "出现错误",
