@@ -72,7 +72,10 @@ async function refreshCaptcha() {
     registerForm.captchaToken = res.data.token
     registerForm.captchaAnswer = ''
   } catch (error: unknown) {
-    if (!disposed && requestId === captchaRequestId) console.error('Failed to refresh registration captcha:', error)
+    if (!disposed && requestId === captchaRequestId) {
+      console.error('Failed to refresh registration captcha:', error)
+      ElMessage.error(t('register.captchaLoadFailed'))
+    }
   }
 }
 
@@ -102,7 +105,10 @@ async function sendVerificationCode() {
     ElMessage.success(t('register.codeSent'))
     startCountdown()
   } catch (error: unknown) {
-    if (!disposed) console.error('Failed to send developer registration code:', error)
+    if (!disposed) {
+      console.error('Failed to send developer registration code:', error)
+      ElMessage.error(t('register.codeSendFailed'))
+    }
   } finally {
     if (!disposed) sendingCode.value = false
   }
@@ -140,6 +146,7 @@ async function handleRegister() {
     if (!disposed) {
       void refreshCaptcha()
       console.error('Failed to submit developer registration:', error)
+      ElMessage.error(t('register.submitFailed'))
     }
   } finally {
     if (!disposed) loading.value = false
@@ -173,10 +180,11 @@ async function handleRegister() {
                 v-if="captcha"
                 class="captcha-image"
                 :src="captcha.image"
-                 :alt="t('register.captchaImageAlt')"
+                :alt="t('register.captchaImageAlt')"
                 :title="t('common.clickRefresh')"
                 @click="refreshCaptcha"
               />
+              <el-button v-else link @click="refreshCaptcha">{{ t('register.refreshCaptcha') }}</el-button>
             </template>
           </el-input>
         </el-form-item>
