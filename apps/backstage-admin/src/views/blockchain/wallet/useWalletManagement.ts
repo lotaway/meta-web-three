@@ -57,8 +57,8 @@ const getList = async () => {
   listLoading.value = true
   try {
     const response = await getWalletsAPI(listQuery.value)
-    list.value = response.data || []
-    total.value = list.value.length
+    list.value = response.data.list || []
+    total.value = response.data.total || 0
   } catch (error) {
     ElMessage.error(t('message.operationFailed'))
     list.value = []
