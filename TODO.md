@@ -187,6 +187,7 @@
 - [ ] 清理两个客户端里的代码原则违规项。
 - 已修复（admin/MES work-order split）：管理端改为读取启用的持久化拆分规则，并按后端契约提交 splitRuleId/quantities；手动拆分校验正整数及子单数量总和；拆分入口状态修正为 DRAFT；规则创建接口开放已实现的 BY_PROCESS，隐藏尚未实现的 BY_BOM。未执行构建或测试。
 - 已修复（MES work-order split security）：拆分规则创建、规则查询、拆分执行和子工单查询端点分别要求 WORK_ORDER_CREATE、WORK_ORDER_READ、WORK_ORDER_UPDATE 权限，避免绕过 WorkOrderController 的权限边界。未执行测试。
+- 已补齐（MES material requirement）：新增物料需求持久化迁移、BOM ID/版本/生效时点快照、查询/确认/取消/领料/退料/实际报废登记 API；所有写操作通过主单行锁串行化，取消不能覆盖已领料状态，退料不能冲销已报废数量，实际报废必须不超过已领数量；修复明细备注/需求日期持久化映射。BY_BOM 层级展开和规则 BOM 绑定仍未完成。
 - 已修复（admin/MES work-order detail）：路由 ID 正则原包含双重转义，合法数字 ID 无法匹配并导致详情页错误返回列表；现恢复正确数字校验。未执行构建或测试。
 - 已修复（admin/MES process route form）：移除未使用的工艺路线校验 API 导入；提交异常保持 unknown 类型，避免直接断言 Error 后读取 undefined.message，并保留诊断日志。
 - 已修复（admin/MES process template form）：提交和详情加载异常统一使用 unknown 并保留日志，移除不安全的 Error 类型断言，避免非 Error 异常导致错误提示再次抛错。
