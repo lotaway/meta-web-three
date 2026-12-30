@@ -131,7 +131,9 @@ public class DomDomainServiceImpl implements DomDomainService {
             Integer available = inventoryServiceClient.checkInventory(line.getSkuCode(), warehouseId);
             if (available == null || available < line.getQuantity()) continue;
 
-            Double distance = warehouseServiceClient.getWarehouseDistance(order.getRegion(), order.getLatitude(), order.getLongitude(), warehouseId);
+            Double distance = order.getLatitude() != null && order.getLongitude() != null
+                    ? warehouseServiceClient.getWarehouseDistance(order.getRegion(), order.getLatitude(), order.getLongitude(), warehouseId)
+                    : warehouseServiceClient.getWarehouseDistance(order.getRegion(), warehouseId);
             if (distance == null || !Double.isFinite(distance) || distance < 0) continue;
             WarehouseInfo info = warehouseServiceClient.getWarehouse(warehouseId);
             double totalCost = distance * sourcingProperties.getShippingCostPerKm() + sourcingProperties.getHandlingCostFlat();
