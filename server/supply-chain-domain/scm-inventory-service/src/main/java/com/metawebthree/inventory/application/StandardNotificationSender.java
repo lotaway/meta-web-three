@@ -51,7 +51,9 @@ public class StandardNotificationSender implements NotificationSender {
 
     @Override
     public void sendEmail(AlertNotificationDTO notification) {
-        for (Long userId : recipientIds(notification.getNotifyUsers())) {
+        List<Long> recipients = recipientIds(notification.getNotifyUsers());
+        if (recipients.isEmpty()) return;
+        for (Long userId : recipients) {
             try {
                 GetUserProfileResponse profile = userService.getUserProfile(
                         GetUserProfileRequest.newBuilder().setUserId(userId).build());
@@ -62,8 +64,8 @@ public class StandardNotificationSender implements NotificationSender {
                 }
                 SendEmailResponse response = messageService.sendEmail(SendEmailRequest.newBuilder()
                         .setTo(profile.getUser().getEmail())
-                        .setTitle(notification.getTitle())
-                        .setContent(notification.getDescription())
+                        .setTitle(notification.getTitle() == null ? "" : notification.getTitle())
+                        .setContent(notification.getDescription() == null ? "" : notification.getDescription())
                         .build());
                 if (response == null || !response.getSuccess()) {
                     throw new IllegalStateException("SMTP notification delivery failed");
@@ -76,10 +78,12 @@ public class StandardNotificationSender implements NotificationSender {
 
     @Override
     public void sendSms(AlertNotificationDTO notification) {
+        List<Long> recipients = recipientIds(notification.getNotifyUsers());
+        if (recipients.isEmpty()) return;
         if (smsEndpoint == null || smsEndpoint.isBlank()) {
             throw new IllegalStateException("notification.sms.endpoint is not configured");
         }
-        for (Long userId : recipientIds(notification.getNotifyUsers())) {
+        for (Long userId : recipients) {
             try {
                 GetUserPhoneResponse profile = userService.getUserPhone(
                         GetUserPhoneRequest.newBuilder().setUserId(userId).build());
@@ -87,7 +91,7 @@ public class StandardNotificationSender implements NotificationSender {
                     log.warn("Skipping inventory SMS because recipient profile has no phone: userId={}", userId);
                     continue;
                 }
-                sendSmsRequest(profile.getPhone(), notification.getDescription());
+                sendSmsRequest(profile.getPhone(), notification.getDescription() == null ? "" : notification.getDescription());
             } catch (Exception exception) {
                 log.error("Inventory SMS delivery failed for userId={}", userId, exception);
             }
