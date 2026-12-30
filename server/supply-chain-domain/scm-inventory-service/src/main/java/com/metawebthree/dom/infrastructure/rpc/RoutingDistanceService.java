@@ -64,6 +64,7 @@ public class RoutingDistanceService {
     }
 
     private Coordinates geocode(String address) {
+        if (address == null || address.isBlank()) return null;
         String key = address.trim().toLowerCase(Locale.ROOT);
         return geocodingCache.computeIfAbsent(key, ignored -> requestCoordinates(address));
     }
