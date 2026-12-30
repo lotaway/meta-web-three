@@ -33,7 +33,7 @@ class GatewayOnlyAccessIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        internalTokenUtil = new InternalTokenUtil("integration-secret", 5);
+        internalTokenUtil = new InternalTokenUtil("factory-gateway-integration-secret-32-bytes", 5);
         InternalTokenFilter filter = new InternalTokenFilter(
                 internalTokenUtil,
                 java.util.List.of("/actuator/**", "/health", "/info", "/error",
