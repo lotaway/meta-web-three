@@ -104,6 +104,7 @@ gateway:
       - /mall-user-service/admin/refreshToken
       # Alipay server-to-server notification; PaymentService verifies the RSA2 signature.
       - /mall-trade-service/pay/alipay/callback
+      - /mall-trade-service/pay/wechat/callback
       - /mall-trade-service/exchange/payment/callback
       # Flash Sale — consumer-facing
       - /mall-trade-service/flash/current/**
