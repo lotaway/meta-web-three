@@ -16,6 +16,14 @@ import com.metawebthree.order.infrastructure.persistence.mapper.OrderMapper;
 import com.metawebthree.payment.infrastructure.idempotency.PaymentNotificationIdempotencyStore;
 import com.metawebthree.payment.domain.exception.ExternalServiceException;
 import com.metawebthree.payment.domain.exception.PaymentMethodNotConfiguredException;
+import com.wechat.pay.java.core.RSAAutoCertificateConfig;
+import com.wechat.pay.java.core.notification.NotificationParser;
+import com.wechat.pay.java.core.notification.RequestParam;
+import com.wechat.pay.java.service.payments.app.AppServiceExtension;
+import com.wechat.pay.java.service.payments.app.model.Amount;
+import com.wechat.pay.java.service.payments.app.model.PrepayRequest;
+import com.wechat.pay.java.service.payments.app.model.QueryOrderByOutTradeNoRequest;
+import com.wechat.pay.java.service.payments.model.Transaction;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboReference;
@@ -26,8 +34,12 @@ import org.springframework.util.StringUtils;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Fiat payment integration.
@@ -76,7 +88,6 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${payment.fiat.alipay.return-url:}")
     private String alipayReturnUrl;
 
-    /** WeChat Pay is disabled until a real unified-order integration is provided. */
     @Value("${payment.fiat.wechat.enabled:false}")
     private boolean wechatEnabled;
 
@@ -86,8 +97,20 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${payment.fiat.wechat.mch-id:}")
     private String wechatMchId;
 
-    @Value("${payment.fiat.wechat.api-key:}")
-    private String wechatApiKey;
+    @Value("${payment.fiat.wechat.private-key-path:}")
+    private String wechatPrivateKeyPath;
+
+    @Value("${payment.fiat.wechat.merchant-serial-number:}")
+    private String wechatMerchantSerialNumber;
+
+    @Value("${payment.fiat.wechat.api-v3-key:}")
+    private String wechatApiV3Key;
+
+    @Value("${payment.fiat.wechat.notify-url:}")
+    private String wechatNotifyUrl;
+
+    private volatile RSAAutoCertificateConfig wechatPayConfig;
+    private volatile AppServiceExtension wechatAppService;
 
     @Value("${payment.fiat.stripe.secret-key:}")
     private String stripeSecretKey;
@@ -233,21 +256,189 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public Map<String, String> getWechatPayParams(Long orderId, Long userId) {
-        // WeChat Pay is intentionally disabled: there is no working unified-order
-        // integration, so returning placeholder parameters would fake a payment.
+        requireWechatConfigured();
+        OrderDO order = loadWechatOrder(orderId, userId);
+        if (!"CREATED".equals(order.getOrderStatus())) {
+            throw new IllegalStateException("Order is not awaiting payment");
+        }
+
+        PrepayRequest request = new PrepayRequest();
+        request.setAppid(wechatAppId);
+        request.setMchid(wechatMchId);
+        request.setDescription("Order " + order.getId());
+        request.setOutTradeNo(wechatOutTradeNo(order.getId()));
+        request.setNotifyUrl(wechatNotifyUrl);
+
+        Amount amount = new Amount();
+        amount.setTotal(Math.toIntExact(toMinorUnits(order.getOrderAmount())));
+        amount.setCurrency("CNY");
+        request.setAmount(amount);
+
+        var response = wechatAppService().prepayWithRequestPayment(request);
+        Map<String, String> result = new HashMap<>();
+        result.put("appId", response.getAppid());
+        result.put("partnerId", response.getPartnerId());
+        result.put("prepayId", response.getPrepayId());
+        result.put("packageValue", response.getPackageVal());
+        result.put("nonceStr", response.getNonceStr());
+        result.put("timeStamp", response.getTimestamp());
+        result.put("sign", response.getSign());
+        return result;
+    }
+
+    @Override
+    public boolean verifyWechatPayment(Long orderId, Long userId) {
+        requireWechatConfigured();
+        try {
+            OrderDO order = loadWechatOrder(orderId, userId);
+            QueryOrderByOutTradeNoRequest request = new QueryOrderByOutTradeNoRequest();
+            request.setMchid(wechatMchId);
+            request.setOutTradeNo(wechatOutTradeNo(order.getId()));
+            Transaction transaction = wechatAppService().queryOrderByOutTradeNo(request);
+            return confirmWechatTransaction(order, transaction);
+        } catch (Exception e) {
+            log.error("WeChat payment verification failed for order {}: {}", orderId, e.getMessage(), e);
+            return false;
+        }
+    }
+
+    @Override
+    public String handleWechatCallback(Map<String, String> headers, String rawBody) {
+        requireWechatConfigured();
+        try {
+            RequestParam.Builder requestBuilder = new RequestParam.Builder()
+                    .serialNumber(headers.get("Wechatpay-Serial"))
+                    .nonce(headers.get("Wechatpay-Nonce"))
+                    .signature(headers.get("Wechatpay-Signature"))
+                    .timestamp(headers.get("Wechatpay-Timestamp"))
+                    .body(rawBody);
+            if (StringUtils.hasText(headers.get("Wechatpay-Signature-Type"))) {
+                requestBuilder.signType(headers.get("Wechatpay-Signature-Type"));
+            }
+            Transaction transaction = new NotificationParser(wechatPayConfig())
+                    .parse(requestBuilder.build(), Transaction.class);
+            Long orderId = parseOrderIdFromOutTradeNo(transaction.getOutTradeNo());
+            if (orderId == null) {
+                return "failure";
+            }
+            OrderDO order = orderMapper.selectById(orderId);
+            return order != null && confirmWechatTransaction(order, transaction) ? "success" : "failure";
+        } catch (Exception e) {
+            log.error("WeChat payment callback failed: {}", e.getMessage(), e);
+            return "failure";
+        }
+    }
+
+    private boolean confirmWechatTransaction(OrderDO order, Transaction transaction) {
+        if (transaction == null || transaction.getTradeState() != Transaction.TradeStateEnum.SUCCESS) {
+            return false;
+        }
+        if (!Objects.equals(wechatAppId, transaction.getAppid())
+                || !Objects.equals(wechatMchId, transaction.getMchid())
+                || !Objects.equals(wechatOutTradeNo(order.getId()), transaction.getOutTradeNo())
+                || transaction.getAmount() == null
+                || !Objects.equals("CNY", transaction.getAmount().getCurrency())
+                || !StringUtils.hasText(transaction.getTransactionId())) {
+            return false;
+        }
+        int expectedAmount = Math.toIntExact(toMinorUnits(order.getOrderAmount()));
+        if (!Objects.equals(expectedAmount, transaction.getAmount().getTotal())) {
+            log.error("WeChat payment amount mismatch for order {}", order.getId());
+            return false;
+        }
+        String transactionId = transaction.getTransactionId();
+        if (idempotencyStore.hasRecord("WECHAT", transactionId)) {
+            return true;
+        }
+        String amountYuan = BigDecimal.valueOf(transaction.getAmount().getTotal(), 2).toPlainString();
+        if (!confirmOrderPaid(order.getId(), transactionId, "WECHAT", amountYuan)) {
+            return false;
+        }
+        idempotencyStore.tryRecord("WECHAT", transactionId, transaction.getOutTradeNo());
+        return true;
+    }
+
+    private OrderDO loadWechatOrder(Long orderId, Long userId) {
+        Long resolvedOrderId = requireOrderId(orderId);
+        if (userId == null) {
+            throw new IllegalArgumentException("User id is required");
+        }
+        OrderDO order = orderMapper.selectById(resolvedOrderId);
+        if (order == null || !Objects.equals(order.getUserId(), userId)) {
+            throw new IllegalArgumentException("Order not found");
+        }
+        if (order.getOrderAmount() == null || order.getOrderAmount().signum() <= 0) {
+            throw new IllegalStateException("Order has no payable amount");
+        }
+        return order;
+    }
+
+    private String wechatOutTradeNo(Long orderId) {
+        return "ORDER_" + orderId;
+    }
+
+    private void requireWechatConfigured() {
         if (!wechatEnabled) {
             throw new PaymentMethodNotConfiguredException("WechatPay",
                     "Wechat Pay is disabled (payment.fiat.wechat.enabled=false)");
         }
         if (!StringUtils.hasText(wechatAppId)
                 || !StringUtils.hasText(wechatMchId)
-                || !StringUtils.hasText(wechatApiKey)) {
+                || !StringUtils.hasText(wechatPrivateKeyPath)
+                || !StringUtils.hasText(wechatMerchantSerialNumber)
+                || !StringUtils.hasText(wechatApiV3Key)
+                || !StringUtils.hasText(wechatNotifyUrl)) {
             throw new PaymentMethodNotConfiguredException("WechatPay",
-                    "Wechat Pay is enabled but not fully configured");
+                    "Wechat Pay requires app-id, mch-id, private-key-path, merchant-serial-number, api-v3-key and notify-url");
         }
-        throw new PaymentMethodNotConfiguredException("WechatPay",
-                "Wechat Pay unified-order integration is not implemented in this build; "
-                        + "no payment parameters are produced");
+        Path privateKeyPath = Path.of(wechatPrivateKeyPath);
+        if (!privateKeyPath.isAbsolute() || !Files.isRegularFile(privateKeyPath) || !Files.isReadable(privateKeyPath)) {
+            throw new PaymentMethodNotConfiguredException("WechatPay",
+                    "Wechat Pay merchant private key must be an absolute readable file path");
+        }
+        if (wechatApiV3Key.getBytes(StandardCharsets.UTF_8).length != 32) {
+            throw new PaymentMethodNotConfiguredException("WechatPay",
+                    "Wechat Pay API v3 key must be exactly 32 bytes");
+        }
+        if (!wechatNotifyUrl.startsWith("https://")) {
+            throw new PaymentMethodNotConfiguredException("WechatPay",
+                    "Wechat Pay notify URL must use HTTPS");
+        }
+    }
+
+    private RSAAutoCertificateConfig wechatPayConfig() {
+        RSAAutoCertificateConfig config = wechatPayConfig;
+        if (config == null) {
+            synchronized (this) {
+                config = wechatPayConfig;
+                if (config == null) {
+                    config = new RSAAutoCertificateConfig.Builder()
+                            .merchantId(wechatMchId)
+                            .privateKeyFromPath(wechatPrivateKeyPath)
+                            .merchantSerialNumber(wechatMerchantSerialNumber)
+                            .apiV3Key(wechatApiV3Key)
+                            .build();
+                    wechatPayConfig = config;
+                }
+            }
+        }
+        return config;
+    }
+
+    private AppServiceExtension wechatAppService() {
+        AppServiceExtension service = wechatAppService;
+        if (service == null) {
+            synchronized (this) {
+                service = wechatAppService;
+                if (service == null) {
+                    service = new AppServiceExtension.Builder()
+                            .config(wechatPayConfig())
+                            .build();
+                    wechatAppService = service;
+                }
+            }
+        }
+        return service;
     }
 
     @Override
