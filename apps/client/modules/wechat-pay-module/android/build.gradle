@@ -22,6 +22,5 @@ kotlin {
 
 dependencies {
     implementation project(':expo-modules-core')
-    // TODO: 添加微信支付 SDK 依赖
-    // implementation 'com.tencent.mm.opensdk:wechat-sdk-android:+'
+    implementation 'com.tencent.mm.opensdk:wechat-sdk-android:6.8.0'
 }
