@@ -19,6 +19,20 @@ meta:
 internal-token:
   enabled: true
 
+notification:
+  sms:
+    endpoint: ${NOTIFICATION_SMS_ENDPOINT:}
+    authorization-header: ${NOTIFICATION_SMS_AUTHORIZATION_HEADER:Authorization}
+    authorization-scheme: ${NOTIFICATION_SMS_AUTHORIZATION_SCHEME:Bearer}
+    api-token: ${NOTIFICATION_SMS_API_TOKEN:}
+  dingtalk-webhook-url: ${NOTIFICATION_DINGTALK_WEBHOOK_URL:}
+
+dom:
+  routing:
+    geocoding-url: ${DOM_ROUTING_GEOCODING_URL:https://nominatim.openstreetmap.org/search}
+    routing-url: ${DOM_ROUTING_URL:https://router.project-osrm.org/route/v1/driving}
+    user-agent: ${DOM_ROUTING_USER_AGENT:meta-web-three}
+
 spring:
   application:
     name: scm-inventory-service
