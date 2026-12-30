@@ -22,6 +22,7 @@ import com.metawebthree.common.constants.RequestHeaderKeys;
 import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.common.utils.InternalTokenUtil;
 import com.metawebthree.gateway.auth.GatewayAuthProperties;
+import com.metawebthree.gateway.auth.GatewayTenantProperties;
 import com.metawebthree.gateway.auth.UserTokenClaims;
 import com.metawebthree.gateway.auth.UserTokenValidator;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -34,6 +35,7 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
 
     private final UserTokenValidator tokenValidator;
     private final GatewayAuthProperties authProperties;
+    private final GatewayTenantProperties tenantProperties;
     private final ObjectMapper objectMapper;
     private final AntPathMatcher pathMatcher;
     private final InternalTokenUtil internalTokenUtil;
@@ -41,9 +43,10 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
     private static final String WS_TOKEN_QUERY_PARAM = "token";
     private static final String UPGRADE_HEADER = "Upgrade";
 
-    UserAuthFilter(UserTokenValidator tokenValidator, GatewayAuthProperties authProperties, ObjectMapper objectMapper, InternalTokenUtil internalTokenUtil) {
+    UserAuthFilter(UserTokenValidator tokenValidator, GatewayAuthProperties authProperties, GatewayTenantProperties tenantProperties, ObjectMapper objectMapper, InternalTokenUtil internalTokenUtil) {
         this.tokenValidator = tokenValidator;
         this.authProperties = authProperties;
+        this.tenantProperties = tenantProperties;
         this.objectMapper = objectMapper;
         this.pathMatcher = new AntPathMatcher();
         this.internalTokenUtil = internalTokenUtil;
@@ -52,8 +55,9 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         exchange = stripUntrustedHeaders(exchange);
+        Long hostTenantId = resolveHostTenantId(exchange);
         if (shouldSkipAuthentication(exchange.getRequest().getPath().value())) {
-            return chain.filter(addInternalToken(exchange, false));
+            return chain.filter(addTenantHeader(addInternalToken(exchange, false), hostTenantId));
         }
         String authHeader = exchange.getRequest().getHeaders().getFirst(authProperties.authorizationHeader());
         String token = resolveToken(authHeader);
@@ -71,13 +75,17 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
         if (tokenClaims == null) {
             return writeUnauthorized(exchange, "AUTH_TOKEN_INVALID");
         }
+        if (hostTenantId != null && tokenClaims.tenantId() != null && !hostTenantId.equals(tokenClaims.tenantId())) {
+            return writeForbidden(exchange, "TENANT_DOMAIN_MISMATCH");
+        }
+        Long tenantId = tokenClaims.tenantId() != null ? tokenClaims.tenantId() : hostTenantId;
         if (wsQueryToken) {
             // Promote the query token to a header so addInternalToken() records
             // X-Original-Token, then strip it from the forwarded URI so the JWT
             // never reaches downstream access logs.
             exchange = withBearerToken(removeWsQueryToken(exchange), token);
         }
-        return chain.filter(addUserHeaders(addInternalToken(exchange, true), tokenClaims));
+        return chain.filter(addUserHeaders(addInternalToken(exchange, true), tokenClaims, tenantId));
     }
 
     private boolean isWebSocketUpgrade(ServerWebExchange exchange) {
@@ -156,17 +164,50 @@ public class UserAuthFilter implements GlobalFilter, Ordered {
         return exchange.mutate().request(request).build();
     }
 
-    private ServerWebExchange addUserHeaders(ServerWebExchange exchange, UserTokenClaims tokenClaims) {
+    private Long resolveHostTenantId(ServerWebExchange exchange) {
+        String host = exchange.getRequest().getHeaders().getHost() == null
+                ? exchange.getRequest().getURI().getHost()
+                : exchange.getRequest().getHeaders().getHost().getHostString();
+        return tenantProperties.resolve(host);
+    }
+
+    private ServerWebExchange addTenantHeader(ServerWebExchange exchange, Long tenantId) {
+        if (tenantId == null) {
+            return exchange;
+        }
+        ServerHttpRequest request = exchange.getRequest().mutate()
+                .headers(headers -> headers.set(RequestHeaderKeys.TENANT_ID.getValue(), String.valueOf(tenantId)))
+                .build();
+        return exchange.mutate().request(request).build();
+    }
+
+    private ServerWebExchange addUserHeaders(ServerWebExchange exchange, UserTokenClaims tokenClaims, Long tenantId) {
         ServerHttpRequest request = exchange.getRequest().mutate()
                 .headers(h -> {
                     h.set(RequestHeaderKeys.USER_ID.getValue(), String.valueOf(tokenClaims.userId()));
                     h.set(RequestHeaderKeys.USER_NAME.getValue(), tokenClaims.userName());
                     h.set(RequestHeaderKeys.USER_ROLE.getValue(), tokenClaims.userRole());
-                    h.set(RequestHeaderKeys.TENANT_ID.getValue(),
-                            tokenClaims.tenantId() != null ? String.valueOf(tokenClaims.tenantId()) : "");
+                    if (tenantId == null) {
+                        h.remove(RequestHeaderKeys.TENANT_ID.getValue());
+                    } else {
+                        h.set(RequestHeaderKeys.TENANT_ID.getValue(), String.valueOf(tenantId));
+                    }
                 })
                 .build();
         return exchange.mutate().request(request).build();
+    }
+
+    private Mono<Void> writeForbidden(ServerWebExchange exchange, String errorCode) {
+        ServerHttpResponse response = exchange.getResponse();
+        response.setStatusCode(HttpStatus.FORBIDDEN);
+        response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+        String payload = toJson(Map.of(
+                "code", errorCode,
+                "message", "Tenant context does not match the requested domain",
+                "path", exchange.getRequest().getPath().value(),
+                "timestamp", Instant.now().toString()));
+        DataBuffer buffer = response.bufferFactory().wrap(payload.getBytes(StandardCharsets.UTF_8));
+        return response.writeWith(Mono.just(buffer));
     }
 
     private Mono<Void> writeUnauthorized(ServerWebExchange exchange, String errorCode) {
