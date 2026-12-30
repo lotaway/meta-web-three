@@ -641,12 +641,15 @@ public class PaymentServiceImpl implements PaymentService {
                 return "failure";
             }
 
-            if (!idempotencyStore.tryRecord("ALIPAY", tradeNo, outTradeNo)) {
+            if (idempotencyStore.hasRecord("ALIPAY", tradeNo)) {
                 log.info("Duplicate alipay callback ignored: tradeNo={}, outTradeNo={}", tradeNo, outTradeNo);
                 return "success";
             }
 
-            confirmOrderPaid(orderId, tradeNo, "ALIPAY", params.get("total_amount"));
+            if (!confirmOrderPaid(orderId, tradeNo, "ALIPAY", params.get("total_amount"))) {
+                return "failure";
+            }
+            idempotencyStore.tryRecord("ALIPAY", tradeNo, outTradeNo);
             return "success";
         } catch (AlipayApiException e) {
             log.error("Alipay callback verification failed: {}", e.getMessage());
@@ -748,7 +751,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
-    private void confirmOrderPaid(Long orderId, String tradeNo, String channel, String totalAmount) {
+    private boolean confirmOrderPaid(Long orderId, String tradeNo, String channel, String totalAmount) {
         try {
             PaySuccessRequest.Builder builder = PaySuccessRequest.newBuilder()
                     .setOrderId(orderId)
@@ -765,11 +768,13 @@ public class PaymentServiceImpl implements PaymentService {
             PaySuccessResponse response = orderService.paySuccess(builder.build());
             if (response != null && response.getSuccess()) {
                 log.info("Order confirmed as paid via Dubbo for orderId: {}", orderId);
-            } else {
-                log.warn("Order paySuccess returned false for orderId: {}", orderId);
+                return true;
             }
+            log.warn("Order paySuccess returned false for orderId: {}", orderId);
+            return false;
         } catch (Exception e) {
             log.error("Failed to call order-service via Dubbo for orderId: {}: {}", orderId, e.getMessage(), e);
+            return false;
         }
     }
 
