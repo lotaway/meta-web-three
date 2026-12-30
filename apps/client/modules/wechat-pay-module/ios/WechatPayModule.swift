@@ -14,7 +14,10 @@ public final class WechatPayCoordinator: NSObject, WXApiDelegate {
         return
       }
       self.pendingPromise = promise
-      if !WXApi.send(request) {
+      WXApi.send(request) { success in
+        guard !success, self.pendingPromise != nil else {
+          return
+        }
         self.pendingPromise = nil
         promise.reject("SEND_REQUEST_FAILED", "WeChat rejected the payment request")
       }
