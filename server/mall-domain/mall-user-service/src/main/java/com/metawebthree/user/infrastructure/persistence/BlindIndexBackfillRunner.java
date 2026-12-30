@@ -49,11 +49,13 @@ public class BlindIndexBackfillRunner implements ApplicationRunner {
         boolean changed = false;
         if (user.getEmail() != null && !user.getEmail().isBlank() && user.getEmailLookupHash() == null) {
             String email = encryptionService.decryptEmail(user.getEmail());
+            update.set(UserDO::getEmail, encryptionService.encryptEmail(email));
             update.set(UserDO::getEmailLookupHash, encryptionService.blindIndexEmail(email));
             changed = true;
         }
         if (user.getTelephone() != null && !user.getTelephone().isBlank() && user.getPhoneLookupHash() == null) {
             String phone = encryptionService.decryptPhone(user.getTelephone());
+            update.set(UserDO::getTelephone, encryptionService.encryptPhone(phone));
             update.set(UserDO::getPhoneLookupHash, encryptionService.blindIndexPhone(phone));
             changed = true;
         }
