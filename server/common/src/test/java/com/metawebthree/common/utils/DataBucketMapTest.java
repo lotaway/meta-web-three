@@ -1,17 +1,17 @@
 package com.metawebthree.common.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.lang.reflect.Field;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -76,8 +76,6 @@ class DataBucketMapTest {
         bucketMap.add("B", 1);
 
         String selected = bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS);
-        String other = selected.equals("A") ? "B" : "A";
-
         bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS);
         bucketMap.release(selected);
         bucketMap.release(selected);
@@ -118,7 +116,7 @@ class DataBucketMapTest {
         ExecutorService executor = Executors.newFixedThreadPool(8);
         try {
             List<Callable<String>> tasks = new ArrayList<>();
-            for (int i = 0; i <  90; i++) {
+            for (int i = 0; i < 90; i++) {
                 tasks.add(() -> bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS));
             }
 
