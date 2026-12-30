@@ -98,6 +98,8 @@ public class PayController {
             boolean valid;
             if ("wechat".equalsIgnoreCase(paymentMethod)) {
                 valid = paymentService.verifyWechatPayment(Long.valueOf(orderId), userId);
+            } else if ("stripe".equalsIgnoreCase(paymentMethod)) {
+                valid = paymentService.verifyStripePayment(Long.valueOf(orderId), transactionId, userId);
             } else if ((paymentMethod == null || "alipay".equalsIgnoreCase(paymentMethod))
                     && transactionId != null && !transactionId.isBlank()) {
                 valid = paymentService.verifyPayment(orderId, transactionId, userId);
