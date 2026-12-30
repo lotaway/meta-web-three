@@ -43,6 +43,8 @@ message MemberAddressProto {
     string city = 8;
     string region = 9;
     string detailAddress = 10;
+    optional double latitude = 11;
+    optional double longitude = 12;
 }
 
 message ReturnIntegrationRequest {
