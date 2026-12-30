@@ -109,6 +109,27 @@ public class EncryptionServiceTest {
     }
 
     @Test
+    public void testBlindIndexesAreStableAndFieldSeparated() {
+        String emailIndex = encryptionService.blindIndexEmail("User@Example.com");
+        assertEquals(emailIndex, encryptionService.blindIndexEmail(" user@example.com "));
+        assertTrue(emailIndex.startsWith("hmac:v1:"));
+        assertFalse(emailIndex.contains("example"));
+
+        String phoneIndex = encryptionService.blindIndexPhone("+1 (555) 0100");
+        assertEquals(phoneIndex, encryptionService.blindIndexPhone("+1 555 0100"));
+        assertNotEquals(phoneIndex, encryptionService.blindIndexEmail("+1 555 0100"));
+        assertTrue(phoneIndex.startsWith("hmac:v1:"));
+    }
+
+    @Test
+    public void testBlindIndexesPreserveNullAndEmptyValues() {
+        assertNull(encryptionService.blindIndexEmail(null));
+        assertEquals("", encryptionService.blindIndexEmail(""));
+        assertNull(encryptionService.blindIndexPhone(null));
+        assertEquals("", encryptionService.blindIndexPhone(""));
+    }
+
+    @Test
     public void testLegacyCiphertextRemainsReadable() throws Exception {
         String plaintext = "Legacy Sensitive Data";
         assertEquals(plaintext, encryptionService.decrypt(encryptLegacy(plaintext)));
