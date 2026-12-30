@@ -55,6 +55,8 @@ public class WarehouseApplicationServiceImpl implements WarehouseApplicationServ
         warehouse.setCity(dto.getCity());
         warehouse.setDistrict(dto.getDistrict());
         warehouse.setAddress(dto.getAddress());
+        warehouse.setLatitude(dto.getLatitude());
+        warehouse.setLongitude(dto.getLongitude());
         warehouse.setContact(dto.getContact());
         warehouse.setPhone(dto.getPhone());
         warehouse.setTotalCapacity(dto.getTotalCapacity());
@@ -84,6 +86,12 @@ public class WarehouseApplicationServiceImpl implements WarehouseApplicationServ
         }
         if (dto.getAddress() != null) {
             warehouse.setAddress(dto.getAddress());
+        }
+        if (dto.getLatitude() != null) {
+            warehouse.setLatitude(dto.getLatitude());
+        }
+        if (dto.getLongitude() != null) {
+            warehouse.setLongitude(dto.getLongitude());
         }
         warehouse.setUpdatedAt(LocalDateTime.now());
         warehouseRepository.update(warehouse);
@@ -229,6 +237,8 @@ public class WarehouseApplicationServiceImpl implements WarehouseApplicationServ
         dto.setCity(warehouse.getCity());
         dto.setDistrict(warehouse.getDistrict());
         dto.setAddress(warehouse.getAddress());
+        dto.setLatitude(warehouse.getLatitude());
+        dto.setLongitude(warehouse.getLongitude());
         dto.setContact(warehouse.getContact());
         dto.setPhone(warehouse.getPhone());
         dto.setTotalCapacity(warehouse.getTotalCapacity());
