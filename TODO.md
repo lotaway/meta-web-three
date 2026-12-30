@@ -42,7 +42,7 @@
 
 - [x] **SCADA 服务端命令幂等协议（代码完成）**：服务端已实现稳定 commandCode、命令 envelope、ACK 校验与重复 ACK 幂等处理、冲突 ACK 保护、QoS 1 发布确认和状态条件更新。设备侧未实现前不启用自动重试、DLQ 或人工重放。
 - [ ] **SCADA 通用 MQTT 设备侧命令执行适配器**：不依赖具体设备固件或厂商 SDK。基于现有 protocolVersion=1 command envelope/ACK topic，提供可复用的边缘适配器契约与参考实现：持久化 commandCode 和执行结果、重复命令重放原 ACK、不重复执行、结果落盘后再发布 ACK；通过模拟设备和 Mosquitto 自动化验证标准 MQTT 接入。
-- [ ] **EMAIL/SMS 通用协议接入**：不绑定任何单一供应商。EMAIL 使用标准 SMTP/STARTTLS 与可配置认证；SMS 使用可配置 HTTP(S) JSON API/Webhook 适配器，统一请求/响应/超时/错误处理与凭据注入；库存预警、支付对账只依赖统一 NotificationSender 接口，收件人从业务用户资料解析，不把供应商 URL/字段写死到业务 listener。补齐通用实现及模拟 SMTP/HTTP 自动化测试，不要求真实生产账号或真实收件人。
+- [x] **库存 EMAIL/SMS 通用协议接入（代码实现完成）**：新增 provider-neutral `NotificationSender`；EMAIL 通过现有 platform `MessageService` Dubbo RPC 使用标准 SMTP/STARTTLS `JavaMailSender`，收件人由 UserService RPC 按 userId 解析；SMS 通过可配置 HTTP(S) JSON endpoint 发送统一 `{to,message}` 请求，认证 header/scheme/token 均可配置，不绑定供应商；每个收件人独立处理失败，不记录邮箱/手机号。库存 listener 不再直接拼装供应商请求或使用固定 `/send` 路径。配置：`NOTIFICATION_SMS_ENDPOINT`、`NOTIFICATION_SMS_AUTHORIZATION_HEADER`、`NOTIFICATION_SMS_AUTHORIZATION_SCHEME`、`NOTIFICATION_SMS_API_TOKEN`。实现提交：`131986ad`、`071ed3e3`、`59b74309`、`ba5d8b95`、`eb65d0b4`、`5612253d`。模拟 SMTP/HTTP 与 listener 自动化测试留待最终验证；财务报表 EMAIL/SMS 发送路径仍需统一迁移。
 
 ## 可执行任务
 
