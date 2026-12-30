@@ -92,10 +92,14 @@ public class UserAdminController {
             user.setAvatar((String) params.get("avatar"));
         }
         if (params.containsKey("email")) {
-            user.setEmail(encryptionService.encryptEmail((String) params.get("email")));
+            String email = (String) params.get("email");
+            user.setEmail(encryptionService.encryptEmail(email));
+            user.setEmailLookupHash(encryptionService.blindIndexEmail(email));
         }
         if (params.containsKey("telephone")) {
-            user.setTelephone(encryptionService.encryptPhone((String) params.get("telephone")));
+            String telephone = (String) params.get("telephone");
+            user.setTelephone(encryptionService.encryptPhone(telephone));
+            user.setPhoneLookupHash(encryptionService.blindIndexPhone(telephone));
         }
         if (params.containsKey("username")) {
             user.setUsername((String) params.get("username"));
