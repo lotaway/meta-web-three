@@ -17,6 +17,8 @@ public class DomOrder {
     private Integer priority;
     private SourcingStrategy sourcingStrategy;
     private String region;
+    private Double latitude;
+    private Double longitude;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Integer version;
