@@ -184,7 +184,7 @@ class PaymentMethodConfigurationTest {
         TestPaymentService service = configuredAlipay(mock(AlipayClient.class));
         when(orderMapper.selectById(99L)).thenReturn(null);
 
-        assertThrows(IllegalStateException.class, () -> service.getAlipayParams(99L, 1L));
+        assertThrows(IllegalArgumentException.class, () -> service.getAlipayParams(99L, 1L));
     }
 
     @Test
