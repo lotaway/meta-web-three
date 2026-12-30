@@ -840,7 +840,7 @@
   - 已修复测试 fixture：`DigitalTwinAuthHandshakeInterceptorTest` 和 `GatewayOnlyAccessIntegrationTest` 原先分别传入不足 32 UTF-8 bytes 的 `shared-secret`、`integration-secret`，构造 `InternalTokenUtil` 时必然抛出 `IllegalArgumentException`；现已更换为符合约束的密钥。
   - 已补测试：握手 ADMIN/MANAGER 允许、普通 USER 拒绝；复核已有 `UserAuthFilterWebSocketTest`，已覆盖 query token 只允许用于 Upgrade、转发前移除 query token、注入 userId/role/internal token 及无效 token 拒绝。实现提交：`b9c09497`、`ea5a1db2`、`0a94835f`、`40eca818`、`bfe744df`。清理了重复追加到 `UserAuthFilterTest` 的相同用例（`192e885a`）。
   - 遗留（HIGH）：仍未做真实 Zookeeper 发现与 `lb:ws://factory-service` 路由的端到端验证；上述单元测试未执行，不能视为链路验收通过。
-  - 遗留（MEDIUM）：旧 `FaultTolerantZookeeperDiscoveryClient` 实现已移除，需清理或重写其过时测试；当前没有 Zookeeper 故障降级实现。
+  - 已核对：最新 master 文件树中已不存在 `FaultTolerantZookeeperDiscoveryClient` 及其测试，相关过时测试无需再清理；当前没有 Zookeeper 故障降级实现，若未来需要必须实现真正替换 DiscoveryClient 的集成方案。
   - 验证命令：`cd server && mvn -pl gateway,factory-domain/factory-service -Dtest=UserAuthFilterTest,DigitalTwinAuthHandshakeInterceptorTest,DigitalTwinWebSocketHandlerTest,GatewayOnlyAccessIntegrationTest test`；真实链路仍需在 `docker-compose.env.yml` 环境中启动 Zookeeper、gateway、factory-service 后执行。
 
 - [x] 补齐仓库内真实 publisher 的服务端事件 payload，并让数字孪生前端按结构化事件直接更新状态，无需为已覆盖事件回查。
