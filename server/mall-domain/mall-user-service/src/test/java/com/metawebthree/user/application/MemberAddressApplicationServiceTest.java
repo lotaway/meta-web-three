@@ -6,7 +6,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -84,22 +83,22 @@ class MemberAddressApplicationServiceTest {
     void updateAddressRequiresOwnership() {
         MemberAddress address = address(7L, "Alice", "13800000000", false);
         address.setId(1L);
-        when(repository.findByIdAndMemberId(1L, 7L)).thenReturn(Optional.empty());
+        when(repository.updateForMember(address, 7L)).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class, () -> service.updateAddress(7L, address));
-        verify(repository, never()).save(any());
+        verify(repository).updateForMember(address, 7L);
     }
 
     @Test
     void updateAddressUsesAuthenticatedMemberId() {
         MemberAddress address = address(99L, "Alice", "13800000000", false);
         address.setId(1L);
-        when(repository.findByIdAndMemberId(1L, 7L)).thenReturn(Optional.of(address(7L, "Alice", "13800000000", false)));
+        when(repository.updateForMember(address, 7L)).thenReturn(true);
 
         service.updateAddress(7L, address);
 
         assertEquals(7L, address.getMemberId());
-        verify(repository).save(address);
+        verify(repository).updateForMember(address, 7L);
     }
 
     @Test
