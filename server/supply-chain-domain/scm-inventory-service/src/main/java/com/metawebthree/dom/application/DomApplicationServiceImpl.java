@@ -58,6 +58,8 @@ public class DomApplicationServiceImpl implements DomApplicationService {
         order.setCustomerId(request.getCustomerId());
         order.setCustomerName(request.getCustomerName());
         order.setRegion(request.getRegion());
+        order.setLatitude(request.getLatitude());
+        order.setLongitude(request.getLongitude());
         order.setSourcingStrategy(request.getSourcingStrategy() != null
                 ? SourcingStrategy.valueOf(request.getSourcingStrategy()) : null);
         order.setTotalAmount(BigDecimal.ZERO);
@@ -265,6 +267,8 @@ public class DomApplicationServiceImpl implements DomApplicationService {
         dto.setPriority(order.getPriority());
         dto.setSourcingStrategy(order.getSourcingStrategy() != null ? order.getSourcingStrategy().name() : null);
         dto.setRegion(order.getRegion());
+        dto.setLatitude(order.getLatitude());
+        dto.setLongitude(order.getLongitude());
         dto.setCreatedAt(order.getCreatedAt());
         dto.setUpdatedAt(order.getUpdatedAt());
         return dto;
