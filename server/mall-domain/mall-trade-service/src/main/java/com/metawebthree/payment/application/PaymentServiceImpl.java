@@ -281,7 +281,7 @@ public class PaymentServiceImpl implements PaymentService {
         request.setNotifyUrl(wechatNotifyUrl);
 
         Amount amount = new Amount();
-        amount.setTotal(Math.toIntExact(toMinorUnits(order.getOrderAmount())));
+        amount.setTotal(toWechatMinorUnits(order.getOrderAmount()));
         amount.setCurrency("CNY");
         request.setAmount(amount);
 
@@ -356,7 +356,7 @@ public class PaymentServiceImpl implements PaymentService {
                 || !StringUtils.hasText(transaction.getTransactionId())) {
             return false;
         }
-        int expectedAmount = Math.toIntExact(toMinorUnits(order.getOrderAmount()));
+        int expectedAmount = toWechatMinorUnits(order.getOrderAmount());
         if (!Objects.equals(expectedAmount, transaction.getAmount().getTotal())) {
             log.error("WeChat payment amount mismatch for order {}", order.getId());
             return false;
@@ -386,6 +386,15 @@ public class PaymentServiceImpl implements PaymentService {
             throw new IllegalStateException("Order has no payable amount");
         }
         return order;
+    }
+
+    private int toWechatMinorUnits(BigDecimal amountYuan) {
+        if (amountYuan == null || amountYuan.signum() <= 0) {
+            throw new IllegalArgumentException("WeChat payment amount must be positive");
+        }
+        return Math.toIntExact(
+                amountYuan.movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact()
+        );
     }
 
     private String wechatOutTradeNo(Long orderId) {
