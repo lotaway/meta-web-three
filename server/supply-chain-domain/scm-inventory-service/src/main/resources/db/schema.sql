@@ -315,6 +315,30 @@ CREATE INDEX IF NOT EXISTS idx_scd_sku_code ON tb_stock_check_diff (sku_code);
 CREATE INDEX IF NOT EXISTS idx_scd_warehouse_id ON tb_stock_check_diff (warehouse_id);
 CREATE INDEX IF NOT EXISTS idx_scd_processing_status ON tb_stock_check_diff (processing_status);
 CREATE INDEX IF NOT EXISTS idx_scd_approval_status ON tb_stock_check_diff (approval_status);
+CREATE TABLE IF NOT EXISTS warehouse (
+    id BIGINT PRIMARY KEY,
+    warehouse_code VARCHAR(64) NOT NULL UNIQUE,
+    warehouse_name VARCHAR(255) NOT NULL,
+    warehouse_type VARCHAR(64),
+    province VARCHAR(64),
+    city VARCHAR(64),
+    district VARCHAR(64),
+    address VARCHAR(512),
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    contact VARCHAR(100),
+    phone VARCHAR(32),
+    total_capacity INTEGER DEFAULT 0,
+    used_capacity INTEGER DEFAULT 0,
+    available_capacity INTEGER DEFAULT 0,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    version INTEGER DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_warehouse_coordinates ON warehouse(latitude, longitude);
+
 -- ---------- Part from warehouse-service ----------
 
 
