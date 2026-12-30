@@ -392,6 +392,20 @@ class CommonStorageAutoConfigurationTest {
     }
 
     @Test
+    void customMinioClientDoesNotRequireDefaultCredentials() {
+        MinioClient custom = mock(MinioClient.class);
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=minio")
+                .withBean(MinioClient.class, () -> custom)
+                .withConfiguration(AutoConfigurations.of(MinioStorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean(MinioClient.class)).isSameAs(custom);
+                    assertThat(context).hasSingleBean(StorageService.class);
+                });
+    }
+
+    @Test
     void customStorageServicePreventsMinioClientCreation() {
         StorageService custom = mock(StorageService.class);
         runner.withPropertyValues(
@@ -423,6 +437,20 @@ class CommonStorageAutoConfigurationTest {
                 .withConfiguration(AutoConfigurations.of(S3StorageAutoConfiguration.class))
                 .run(context -> {
                     assertThat(context).hasSingleBean(S3Client.class);
+                    assertThat(context).hasSingleBean(StorageService.class);
+                });
+    }
+
+    @Test
+    void customS3ClientDoesNotRequireDefaultRegion() {
+        S3Client custom = mock(S3Client.class);
+        runner.withPropertyValues(
+                        "meta.common.storage.object.enabled=true",
+                        "storage.type=s3")
+                .withBean(S3Client.class, () -> custom)
+                .withConfiguration(AutoConfigurations.of(S3StorageAutoConfiguration.class))
+                .run(context -> {
+                    assertThat(context.getBean(S3Client.class)).isSameAs(custom);
                     assertThat(context).hasSingleBean(StorageService.class);
                 });
     }
