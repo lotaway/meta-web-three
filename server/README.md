@@ -527,6 +527,8 @@ mvn -f server/factory-domain/factory-service/pom.xml test -DskipTests=false
 | private-key-path | Compose 固定为 /run/secrets/wechatpay/apiclient_key.pem | 商户 API 私钥 PEM 文件 |
 | merchant-serial-number | WECHAT_PAY_MERCHANT_SERIAL_NUMBER | 商户 API 证书序列号 |
 | api-v3-key | WECHAT_PAY_API_V3_KEY | 32 字节 APIv3 密钥 |
+| public-key-path | WECHAT_PAY_PUBLIC_KEY_PATH | 可选，微信支付公钥 PEM 容器内绝对路径 |
+| public-key-id | WECHAT_PAY_PUBLIC_KEY_ID | 可选，与公钥文件配套的公钥 ID |
 | notify-url | WECHAT_PAY_NOTIFY_URL | 对外 HTTPS 回调地址 |
 
 在仓库根目录创建 secrets/wechatpay/apiclient_key.pem，放入商户 API 私钥。该目录已加入 .gitignore，禁止提交证书或密钥。Docker Compose 以只读方式挂载到 /run/secrets/wechatpay。本地直接运行服务时，WECHAT_PAY_PRIVATE_KEY_PATH 必须指向绝对路径。
@@ -535,7 +537,7 @@ WECHAT_PAY_NOTIFY_URL 应设置为 Gateway 地址，例如：
 
 https://your-domain.com/mall-trade-service/pay/wechat/callback
 
-WECHAT_PAY_ENABLED 默认关闭。只有 AppID、商户号、私钥文件、证书序列号、32 字节 APIv3 密钥和 HTTPS 通知地址全部配置后，服务才会创建支付请求。首次使用自动平台证书模式时，SDK 会向微信支付获取平台证书；商户账号必须具备相应平台证书能力。
+WECHAT_PAY_ENABLED 默认关闭。只有 AppID、商户号、私钥文件、证书序列号、32 字节 APIv3 密钥和 HTTPS 通知地址全部配置后，服务才会创建支付请求。默认使用自动平台证书模式，SDK 首次初始化会在线获取平台证书；如果商户使用微信支付公钥模式，则同时配置 WECHAT_PAY_PUBLIC_KEY_PATH 和 WECHAT_PAY_PUBLIC_KEY_ID，公钥文件放在 secrets/wechatpay 并通过容器内绝对路径传入。公钥路径与公钥 ID 必须同时配置。
 
 ### 支付宝与 Stripe
 
