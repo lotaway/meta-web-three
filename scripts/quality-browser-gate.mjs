@@ -140,13 +140,17 @@ async function checkKeyboard(page, target, viewport) {
 }
 
 async function checkAccessibility(page, target, viewport) {
-  const result = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-    .analyze()
-  for (const item of result.violations) {
-    const message = 'axe ' + item.impact + ': ' + item.id + ' (' + item.nodes.length + ' node(s))'
-    if (item.impact === 'critical' || item.impact === 'serious') report(target.name, viewport, message)
-    else warnings.push(target.name + ' ' + viewport.width + 'x' + viewport.height + ': ' + message)
+  try {
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze()
+    for (const item of result.violations) {
+      const message = 'axe ' + item.impact + ': ' + item.id + ' (' + item.nodes.length + ' node(s))'
+      if (item.impact === 'critical' || item.impact === 'serious') report(target.name, viewport, message)
+      else warnings.push(target.name + ' ' + viewport.width + 'x' + viewport.height + ': ' + message)
+    }
+  } catch (error) {
+    report(target.name, viewport, 'axe execution failed: ' + error.message)
   }
 }
 
