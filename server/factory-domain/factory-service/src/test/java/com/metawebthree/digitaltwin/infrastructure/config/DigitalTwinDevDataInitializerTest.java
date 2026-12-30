@@ -53,7 +53,7 @@ class DigitalTwinDevDataInitializerTest {
         verify(commandService).createWorkshop("WS-01", "一号车间", "数字孪生演示车间");
         verify(commandService).createProductionLine("LINE-01", "演示产线", "WS-01", 100);
         verify(commandService).updateProductionLineOutput("LINE-01", 85);
-        verify(commandService, times(8)).registerDevice(anyString(), anyString(), anyString(), eq("WS-01"), eq("LINE-01"));
+        verify(commandService, times(8)).registerDevice(anyString(), anyString(), anyString(), eq("WS-01"), eq("LINE-01"), eq(Device.DeviceSource.DEMO));
         verify(commandService, times(8)).updateDevicePosition(anyString(), anyDouble(), anyDouble(), anyDouble(), anyDouble());
         verify(commandService, times(8)).updateDeviceStatus(anyString(), any());
         verify(commandService, times(3)).createAlert(anyString(), eq("WS-01"), any(), any(), anyString(), anyString());
