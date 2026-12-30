@@ -7,12 +7,12 @@ Expo native module for WeChat installation detection and payment.
 | Platform | App detection | Payment |
 |----------|---------------|---------|
 | iOS | Supported | Native request and callback code added; build/device verification pending |
-| Android | Supported | Native request/callback code added; backend integration and build/device verification pending |
+| Android | Supported | Native request/callback implemented; server API v3 integrated; build/device verification pending |
 | Web | Not supported | Not supported |
 
 ## Android integration
 
-The module uses the pinned `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` dependency. The `with-payment` config plugin registers the app callback activity at the required application package path, configures its `singleTask` launch mode, and injects the configured WeChat App ID. The native request/callback path is implemented, but end-to-end payment is unavailable because the server's WeChat unified-order parameter generation and payment verification are still intentionally unimplemented.
+The module uses the pinned `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` dependency. The `with-payment` config plugin registers the app callback activity at the required application package path, configures its `singleTask` launch mode, and injects the configured WeChat App ID. The server uses `wechatpay-java:0.2.17` for App Pay prepay, notification verification/decryption, and order-number queries. End-to-end payment remains disabled by default and requires merchant credentials, a mounted merchant private key, a public HTTPS notification URL, and successful build/device verification.
 
 Call `init` before `pay`. The payment promise resolves only after the native `WXPayEntryActivity` receives a successful WeChat payment response. A user cancellation rejects with code `USER_CANCEL`; other WeChat response codes reject with their numeric code. A successful client callback is not proof of settlement; the backend payment notification or order-query result remains authoritative.
 
@@ -43,7 +43,7 @@ Set `EXPO_PUBLIC_WECHAT_APP_ID` and `EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK` when bui
 
 ## Verification status
 
-Android Gradle compilation, iOS CocoaPods/Xcode compilation, and real-device payment callbacks have not been executed in the current environment. The server-side WeChat payment flow is also not implemented. Do not treat this module as production-verified.
+Android Gradle compilation, iOS CocoaPods/Xcode compilation, mall-trade-service Maven compilation/tests, and real-device payment callbacks have not been executed. Do not treat this module as production-verified.
 
 ## License
 
