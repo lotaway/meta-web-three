@@ -147,7 +147,7 @@ All feature switches default to `false`.
 | Property | Capability |
 | --- | --- |
 | `meta.common.features.trace.enabled` | Trace filters, service and aspect |
-| `meta.common.features.tenant.enabled` | Servlet tenant context filter that reads `X-Tenant-Id` into `TenantContext`; services using MyBatis tenant isolation must also provide a `MultiTenantMybatisConfig` subclass with an explicit tenant-table allowlist |
+| `meta.common.features.tenant.enabled` | Servlet tenant context filter that reads trusted gateway `X-Tenant-Id` into `TenantContext`; tenant-scoped MyBatis operations require a positive tenant ID and fail closed when it is absent; services using MyBatis tenant isolation must provide a `MultiTenantMybatisConfig` subclass with an explicit tenant-table allowlist |
 | `meta.common.features.audit.enabled` | Operation log service, aspect and controller |
 | `meta.common.features.metrics.enabled` | Performance metrics service, aspect and controller |
 | `meta.common.features.alert.enabled` | Alert service, aspect and controller |
