@@ -17,70 +17,88 @@ public class SolanaRpcClient {
     private final RestTemplate restTemplate;
     private final String rpcUrl;
 
-    public SolanaRpcClient(@Value("${blockchain.solana.rpc-url}") String rpcUrl) {
-        this.restTemplate = new RestTemplate();
+    public SolanaRpcClient(
+            RestTemplate restTemplate,
+            @Value("${blockchain.solana.rpc-url}") String rpcUrl) {
+        this.restTemplate = restTemplate;
         this.rpcUrl = rpcUrl;
     }
 
     public BigInteger getBalance(String pubkey) {
-        Map<String, Object> result = call("getBalance", List.of(pubkey));
+        Map<String, Object> result = requireMap(call("getBalance", List.of(pubkey)));
         return new BigInteger(result.get("value").toString());
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> getAccountInfo(String pubkey) {
-        return call("getAccountInfo", List.of(pubkey, Map.of("encoding", "jsonParsed")));
+        return requireMap(call("getAccountInfo", List.of(pubkey, Map.of("encoding", "jsonParsed"))));
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> getTokenSupply(String mint) {
-        return call("getTokenSupply", List.of(mint));
+        return requireMap(call("getTokenSupply", List.of(mint)));
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> getTokenAccountBalance(String tokenAccount) {
-        return call("getTokenAccountBalance", List.of(tokenAccount));
+        return requireMap(call("getTokenAccountBalance", List.of(tokenAccount)));
     }
 
-    @SuppressWarnings("unchecked")
     public String sendTransaction(String signedTransaction) {
-        Map<String, Object> result = call("sendTransaction", List.of(signedTransaction, Map.of("encoding", "base64")));
-        return (String) result.get("signature");
+        Object result = call("sendTransaction", List.of(signedTransaction, Map.of("encoding", "base64")));
+        if (!(result instanceof String signature) || signature.isBlank()) {
+            throw new IllegalStateException("Solana RPC returned an invalid transaction signature");
+        }
+        return signature;
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> getTransaction(String signature) {
-        return call("getTransaction", List.of(signature, Map.of("encoding", "jsonParsed", "maxSupportedTransactionVersion", 0)));
+        return requireMap(call("getTransaction", List.of(
+                signature,
+                Map.of("encoding", "jsonParsed", "maxSupportedTransactionVersion", 0))));
     }
 
-    @SuppressWarnings("unchecked")
     public long getSlot() {
-        Map<String, Object> result = call("getSlot", List.of());
-        return ((Number) result.get("slot")).longValue();
+        Object result = call("getSlot", List.of());
+        if (!(result instanceof Number slot)) {
+            throw new IllegalStateException("Solana RPC returned an invalid slot");
+        }
+        return slot.longValue();
     }
 
-    @SuppressWarnings("unchecked")
     public Map<String, Object> getLatestBlockhash() {
-        Map<String, Object> result = call("getLatestBlockhash", List.of());
-        return (Map<String, Object>) result.get("value");
+        Map<String, Object> result = requireMap(call("getLatestBlockhash", List.of()));
+        return requireMap(result.get("value"));
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> call(String method, List<Object> params) {
+    private Object call(String method, List<Object> params) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         Map<String, Object> body = Map.of(
-            "jsonrpc", "2.0",
-            "id", 1,
-            "method", method,
-            "params", params
-        );
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        Map<String, Object> response = restTemplate.postForObject(rpcUrl, request, Map.class);
-        if (response != null && response.containsKey("error")) {
-            Map<String, Object> error = (Map<String, Object>) response.get("error");
-            throw new RuntimeException("Solana RPC error: " + error.get("message"));
+                "jsonrpc", "2.0",
+                "id", 1,
+                "method", method,
+                "params", params);
+        Map<?, ?> response = restTemplate.postForObject(
+                rpcUrl,
+                new HttpEntity<>(body, headers),
+                Map.class);
+        if (response == null) {
+            throw new IllegalStateException("Solana RPC returned an empty response for " + method);
         }
-        return response != null ? (Map<String, Object>) response.get("result") : Map.of();
+        Object errorValue = response.get("error");
+        if (errorValue instanceof Map<?, ?> error) {
+            throw new IllegalStateException("Solana RPC error: " + error.get("message"));
+        }
+        if (!response.containsKey("result")) {
+            throw new IllegalStateException("Solana RPC response is missing result for " + method);
+        }
+        return response.get("result");
+    }
+
+    private Map<String, Object> requireMap(Object value) {
+        if (!(value instanceof Map<?, ?> map)) {
+            throw new IllegalStateException("Solana RPC returned an invalid object result");
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> result = (Map<String, Object>) map;
+        return result;
     }
 }
