@@ -827,7 +827,8 @@
 - [x] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁（代码实现完成，执行验收独立待办）。
   - 已实现（code dimension）：新增 `apps/client/scripts/quality-code-gate.mjs`，通过 TypeScript AST 扫描 `apps/client` 与 `apps/backstage-admin` 源码，检查文件不超过 500 行、函数不超过 20 行，并检查 TS/JS 语法解析错误；Vue SFC 的 script block 也纳入函数扫描。两个应用均提供 `yarn quality:code` 一键命令。
   - 已实现（五维 browser gate）：新增根目录 `scripts/quality-browser-gate.mjs`，使用 Playwright、axe、pixelmatch 检查结构语义、键盘焦点、5 种视口/横竖屏和横向溢出、视觉基线差异、FCP/LCP/CLS/文档与资源传输体积、基础可访问性；支持 `CLIENT_ROUTES` 与 `BACKSTAGE_ADMIN_ROUTES` 扩展页面。根目录增加 `quality:setup`、`quality:code`、`quality:browser`、`quality:all`、`quality:visual:update` 命令，截图产物目录加入 `.gitignore`。相关提交：`fad83326`、`d797ff7a`、`7bd601ac`、`e8a831fd`、`934db73d`、`18c7c08e`、`652282fe`、`000e3b2b`。
-  - 验证待办（HIGH）：当前尚无经人工审核的视觉基线，默认只检查两个应用的入口路由；尚未安装 Chromium、启动两个 Web 服务、生成/审核基线、执行 browser/code gate 或修复扫描发现的问题。需补充关键页面路由后再完成整体验收。
+  - 已补齐路由配置：browser gate 默认覆盖 client 的首页/搜索/分类/购物车/个人中心/订单，以及 admin 的登录/首页/商品/订单/MES 设备/区块链钱包路由；可通过 `CLIENT_ROUTES`、`BACKSTAGE_ADMIN_ROUTES` 覆盖。支持 `CLIENT_STORAGE_STATE`、`BACKSTAGE_ADMIN_STORAGE_STATE` 注入本地人工登录后导出的 Playwright storage state，避免管理端页面永远停留在登录页。提交：`86d7dd6a`。
+  - 验证待办（HIGH）：当前尚无经人工审核的视觉基线；尚未安装 Chromium、启动两个 Web 服务、生成/审核基线、执行 browser/code gate 或修复扫描发现的问题。
   - 执行方式为本地一键质量流程，不依赖 GitHub Actions；正常 gate 只比较已审核基线，只有显式执行 `quality:visual:update` 才更新基线。
 - [x] 已撤销泄露的 classic PAT；按既定决定保留历史残留并接受风险，不重写 Git 历史。
   - 说明：PAT 已确认撤销（历史记录 revocation 401），撤销证据单独留档；历史对象仍可检索到旧 token 字符串，但该凭据已失效。后续如需清除历史，必须另行授权协调强推。
