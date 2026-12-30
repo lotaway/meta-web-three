@@ -9,6 +9,7 @@ export const useCsStore = defineStore('cs', () => {
   let activeAgentId: number | null = null
   let activeToken: string | null = null
   let socketAgentId: number | null = null
+  let socketToken: string | null = null
   let active = false
 
   function buildWsUrl(agentId: number, token: string) {
@@ -53,49 +54,64 @@ export const useCsStore = defineStore('cs', () => {
     }, 30000)
   }
 
-  function bindSocketEvents(socket: WebSocket, agentId: number) {
-    socket.onopen = () => {
-      if (!active || activeAgentId !== agentId || ws.value !== socket) {
-        socket.close()
-        return
-      }
-      wsConnected.value = true
-      socket.send(JSON.stringify({ type: 'REGISTER_AGENT', agentId }))
-      startHeartbeat(socket)
+  function handleSocketOpen(socket: WebSocket, agentId: number) {
+    if (!active || activeAgentId !== agentId || ws.value !== socket) {
+      socket.close()
+      return
     }
-    socket.onclose = () => {
-      if (ws.value !== socket) return
-      clearHeartbeat()
-      ws.value = null
-      socketAgentId = null
-      wsConnected.value = false
-      scheduleReconnect(agentId)
-    }
-    socket.onerror = () => {
-      if (ws.value === socket) wsConnected.value = false
-    }
+    wsConnected.value = true
+    socket.send(JSON.stringify({ type: 'REGISTER_AGENT', agentId }))
+    startHeartbeat(socket)
   }
 
-  function connect(agentId: number, token: string) {
-    if (!Number.isSafeInteger(agentId) || agentId <= 0) {
-      throw new Error('agentId must be a positive safe integer')
-    }
-    if (!token.trim()) throw new Error('Authentication token is required')
-    active = true
-    activeAgentId = agentId
-    activeToken = token
-    if (socketAgentId === agentId && ws.value
-      && [WebSocket.CONNECTING, WebSocket.OPEN].includes(ws.value.readyState)) return
+  function handleSocketClose(socket: WebSocket, agentId: number) {
+    if (ws.value !== socket) return
+    clearHeartbeat()
+    ws.value = null
+    socketAgentId = null
+    socketToken = null
+    wsConnected.value = false
+    scheduleReconnect(agentId)
+  }
+
+  function handleSocketError(socket: WebSocket) {
+    if (ws.value === socket) wsConnected.value = false
+  }
+
+  function bindSocketEvents(socket: WebSocket, agentId: number) {
+    socket.onopen = () => handleSocketOpen(socket, agentId)
+    socket.onclose = () => handleSocketClose(socket, agentId)
+    socket.onerror = () => handleSocketError(socket)
+  }
+
+  function isCurrentSocket(agentId: number, token: string) {
+    return socketAgentId === agentId && socketToken === token && ws.value !== null
+      && [WebSocket.CONNECTING, WebSocket.OPEN].includes(ws.value.readyState)
+  }
+
+  function replaceSocket(agentId: number, token: string) {
     clearReconnect()
     clearHeartbeat()
     const previousSocket = ws.value
     ws.value = null
     socketAgentId = null
+    socketToken = null
     previousSocket?.close()
     const socket = new WebSocket(buildWsUrl(agentId, token))
     ws.value = socket
     socketAgentId = agentId
+    socketToken = token
     bindSocketEvents(socket, agentId)
+  }
+
+  function connect(agentId: number, token: string) {
+    if (!Number.isSafeInteger(agentId) || agentId <= 0) throw new Error('agentId must be a positive safe integer')
+    if (!token.trim()) throw new Error('Authentication token is required')
+    active = true
+    activeAgentId = agentId
+    activeToken = token
+    if (isCurrentSocket(agentId, token)) return
+    replaceSocket(agentId, token)
   }
 
   function disconnect() {
@@ -107,6 +123,7 @@ export const useCsStore = defineStore('cs', () => {
     const socket = ws.value
     ws.value = null
     socketAgentId = null
+    socketToken = null
     wsConnected.value = false
     socket?.close()
   }
