@@ -41,12 +41,23 @@ public class RoutingDistanceService {
     }
 
     public Double distanceKm(String origin, String destinationAddress, Double destinationLatitude, Double destinationLongitude) {
-        if (origin == null || origin.isBlank()) return null;
+        return distanceKm(origin, null, null, destinationAddress, destinationLatitude, destinationLongitude);
+    }
+
+    public Double distanceKm(
+            String originAddress,
+            Double originLatitude,
+            Double originLongitude,
+            String destinationAddress,
+            Double destinationLatitude,
+            Double destinationLongitude) {
+        Coordinates source = validCoordinates(originLatitude, originLongitude)
+                ? new Coordinates(originLatitude, originLongitude)
+                : geocode(originAddress);
         Coordinates destination = validCoordinates(destinationLatitude, destinationLongitude)
                 ? new Coordinates(destinationLatitude, destinationLongitude)
                 : geocode(destinationAddress);
-        if (destination == null) return null;
-        Coordinates source = geocode(origin);
+        if (source == null || destination == null) return null;
         if (source == null) return null;
         String path = String.format(Locale.ROOT, "/%.7f,%.7f;%.7f,%.7f",
                 source.longitude(), source.latitude(), destination.longitude(), destination.latitude());
