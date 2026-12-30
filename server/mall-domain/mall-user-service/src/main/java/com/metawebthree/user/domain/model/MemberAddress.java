@@ -14,7 +14,7 @@ import lombok.Setter;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName("member_address")
+@TableName("tb_member_receive_address")
 public class MemberAddress extends BaseDO {
     @TableId
     private Long id;
