@@ -94,10 +94,10 @@ cd apps/client && yarn web --port 8081
 cd apps/backstage-admin && yarn dev --host 127.0.0.1 --port 5173
 ```
 
-Run the gate from the repository root:
+Run all static and browser checks from the repository root after approved visual baselines exist:
 
 ```bash
-yarn quality:browser
+yarn quality:all
 ```
 
 The first run requires approved screenshot baselines. Generate candidates with `yarn quality:visual:update`, review the files under each app's `quality/visual-baselines` directory, then commit only reviewed baselines. Normal gate runs never update baselines automatically. Override the server URLs with `CLIENT_URL` and `BACKSTAGE_ADMIN_URL` when needed. Add comma-separated route paths with `CLIENT_ROUTES` and `BACKSTAGE_ADMIN_ROUTES`; both default to `/`. Screenshots and temporary results are written under `.quality-results/` and ignored by Git.
