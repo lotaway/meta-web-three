@@ -78,7 +78,7 @@ brew install cmake
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for the full development workflow, code principles, and end-to-end guidance.
 ## Frontend quality gate
 
-The shared browser gate checks the client and backstage admin at five viewport sizes. It runs semantic structure checks, axe accessibility analysis, horizontal overflow checks, visual screenshot comparison, and FCP/LCP/CLS/resource budgets.
+The shared browser gate checks the client and backstage admin at five viewport sizes: 390×844, 844×390, 768×1024, 1280×800, and 1920×1080. It runs semantic structure and keyboard-focus checks, axe accessibility analysis, horizontal overflow checks, visual screenshot comparison, and performance budgets. It fails on serious/critical axe violations, visual differences above 0.5%, FCP above 3s, LCP above 4s, CLS above 0.1, or more than 5MB of same-origin initial resources.
 
 Install the root dependencies and Chromium once:
 
