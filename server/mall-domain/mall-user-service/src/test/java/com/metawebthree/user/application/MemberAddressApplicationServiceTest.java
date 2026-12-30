@@ -75,6 +75,12 @@ class MemberAddressApplicationServiceTest {
     }
 
     @Test
+    void updateAddressRejectsNullPayload() {
+        assertThrows(IllegalArgumentException.class, () -> service.updateAddress(7L, null));
+        verify(repository, never()).updateForMember(any(), any());
+    }
+
+    @Test
     void updateAddressRequiresId() {
         assertThrows(IllegalArgumentException.class, () -> service.updateAddress(7L, address(7L, "Alice", "13800000000", false)));
         verify(repository, never()).save(any());
