@@ -316,6 +316,14 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public String handleWechatCallback(Map<String, String> headers, String rawBody) {
         requireWechatConfigured();
+        if (headers == null
+                || !StringUtils.hasText(headers.get("Wechatpay-Serial"))
+                || !StringUtils.hasText(headers.get("Wechatpay-Nonce"))
+                || !StringUtils.hasText(headers.get("Wechatpay-Signature"))
+                || !StringUtils.hasText(headers.get("Wechatpay-Timestamp"))
+                || !StringUtils.hasText(rawBody)) {
+            return "invalid";
+        }
         try {
             RequestParam.Builder requestBuilder = new RequestParam.Builder()
                     .serialNumber(headers.get("Wechatpay-Serial"))
