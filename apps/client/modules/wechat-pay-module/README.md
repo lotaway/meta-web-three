@@ -1,18 +1,24 @@
 # WeChat Pay Module
 
-Expo native module for WeChat installation detection and payment integration.
+Expo native module for WeChat installation detection and payment.
 
-## Current status
+## Platform status
 
-- Android and iOS can detect whether the WeChat app is installed.
-- Payment is not available yet because the WeChat Pay SDK and native payment callback flow are not integrated.
-- Calling `init` or `pay` reports an explicit unsupported-platform error instead of reporting a false successful initialization.
+| Platform | App detection | Payment |
+|----------|---------------|---------|
+| iOS | Supported | Not integrated |
+| Android | Supported | Native request and callback implemented; build/device verification pending |
+| Web | Not supported | Not supported |
 
-## Installation
+## Android integration
 
-```bash
-expo install wechat-pay-module
-```
+The module uses the pinned `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` dependency. The `with-payment` config plugin registers the app callback activity at the required application package path, configures its `singleTask` launch mode, and injects the configured WeChat App ID.
+
+Call `init` before `pay`. The payment promise resolves only after the native `WXPayEntryActivity` receives a successful WeChat payment response. A user cancellation rejects with code `USER_CANCEL`; other WeChat response codes reject with their numeric code. A successful client callback is not proof of settlement; the backend payment notification or order-query result remains authoritative.
+
+## iOS integration
+
+The iOS OpenSDK framework can be staged with `scripts/download-sdks.js`, but `WXApi` registration, payment request dispatch, URL callback handling, and response forwarding are not implemented yet.
 
 ## Usage
 
@@ -20,17 +26,24 @@ expo install wechat-pay-module
 import WechatPayModule from 'wechat-pay-module'
 
 const installed = await WechatPayModule.isWechatInstalled()
+
+WechatPayModule.init(process.env.EXPO_PUBLIC_WECHAT_APP_ID ?? '')
+
+await WechatPayModule.pay({
+  partnerId: 'merchant-id',
+  prepayId: 'prepay-id',
+  nonceStr: 'nonce',
+  timeStamp: 'timestamp',
+  packageValue: 'Sign=WXPay',
+  sign: 'signature'
+})
 ```
 
-Set `EXPO_PUBLIC_WECHAT_APP_ID` when building the app so the config plugin can register the WeChat callback URL scheme and iOS URL query schemes.
+Set `EXPO_PUBLIC_WECHAT_APP_ID` when building the app so the config plugin can register the callback URL scheme and native Android callback activity.
 
-## Platform status
+## Verification status
 
-| Platform | App detection | Payment |
-|----------|---------------|---------|
-| iOS | Supported | Not integrated |
-| Android | Supported | Not integrated |
-| Web | Not supported | Not supported |
+Android Gradle compilation, iOS CocoaPods/Xcode compilation, and real-device payment callbacks have not been executed in the current environment. Do not treat this module as production-verified.
 
 ## License
 
