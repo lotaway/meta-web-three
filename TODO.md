@@ -918,7 +918,7 @@
 > 不依赖 Devnet faucet、人工 captcha 或生产部署 keypair。仓库已有 Surfpool 本地链配置，使用 Devnet 作为远程 datasource 按需加载外部程序，但测试交易发生在本地 ledger（`127.0.0.1:18999`）。Anchor、后端配置和 Rust `declare_id!` 已统一使用程序 ID `FiSvBZn8sSV3r8xC6PcEC59D8oBeDUj2sdS9Jdppq9oW`；Surfpool 启动时自动部署本地构建的程序。
 
 - [ ] 在 WSL 启动 `NO_DNA=1 surfpool start --network devnet --port 18999 --ws-port 19000 --no-tui --no-studio --yes --watch`，运行 `ANCHOR_PROVIDER_URL=http://127.0.0.1:18999 npx ts-mocha -p ./tsconfig.json -t 1000000 tests/solana-contract.ts`。
-- [ ] 将 blockchain-service 的 `SOLANA_RPC_URL` 指向 `http://127.0.0.1:18999` 并启用 `BLOCKCHAIN_SOLANA_ENABLED=true`，执行服务端 Token/NFT/SFT、marketplace、activity/Merkle、commission、coupon 和 treasury 流程。
+- [ ] 将 blockchain-service 的 `SOLANA_RPC_URL` 指向本地 Surfpool：WSL 进程使用 `http://127.0.0.1:18999`，Docker 容器使用可达宿主机的 `http://host.docker.internal:18999`，并启用 `BLOCKCHAIN_SOLANA_ENABLED=true`，执行服务端 Token/NFT/SFT、marketplace、activity/Merkle、commission、coupon 和 treasury 流程。
 - [ ] 核对本地链账户/PDA/交易与 PostgreSQL 记录、Keccak Merkle proof 一致性；发现不一致时修复代码和 SQL，不将问题仅记录为部署阻塞。
 - [ ] 测试结束关闭本地 Surfpool，并确保默认配置 `BLOCKCHAIN_SOLANA_ENABLED=false`；本地链验证不要求 Devnet faucet 或部署生产 keypair。
 
