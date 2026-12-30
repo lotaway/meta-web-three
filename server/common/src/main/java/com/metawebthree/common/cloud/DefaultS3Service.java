@@ -82,13 +82,19 @@ public class DefaultS3Service {
         return String.format("https://%s.s3.amazonaws.com/%s", bucketName, fileName);
     }
 
-    public Optional<String> getFileUrlWithCheck(String bucketName, String fileName) {
+    public boolean fileExists(String bucketName, String key) {
         try {
-            s3Client.headObject(builder -> builder.bucket(bucketName).key(fileName));
-            return Optional.of(getFileUrl(bucketName, fileName));
+            s3Client.headObject(builder -> builder.bucket(bucketName).key(key));
+            return true;
         } catch (S3Exception exception) {
-            if (exception.statusCode() == 404) return Optional.empty();
+            if (exception.statusCode() == 404) return false;
             throw exception;
         }
+    }
+
+    public Optional<String> getFileUrlWithCheck(String bucketName, String fileName) {
+        return fileExists(bucketName, fileName)
+                ? Optional.of(getFileUrl(bucketName, fileName))
+                : Optional.empty();
     }
 }
