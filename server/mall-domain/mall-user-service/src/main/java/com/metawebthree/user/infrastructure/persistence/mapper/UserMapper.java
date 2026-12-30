@@ -17,7 +17,7 @@ public interface UserMapper extends MPJBaseMapper<UserDO> {
     @Select("select User.*, User_Role_Mapping.user_role_id, Web3_User.wallet_address from User, User_Role_Mapping, Web3_User where (User.email = #{email} or User.email = #{encryptedEmail}) and User.id = User_Role_Mapping.user_id and User_Role_Mapping.user_role_id = #{userRoleId} and User.id = Web3_User.user_id group by User.id")
     UserDTO findByEmailAndTypeId(@Param("email") String email, @Param("encryptedEmail") String encryptedEmail, @Param("userRoleId") Long userRoleId);
 
-    @Select("select User.*, Web3_User.wallet_address from User, Web3_User where Web3_User.user_id = User.id and Web3_User.wallet_address = #{walletAddress} group by User.id")
+    @Select("select User.*, Web3_User.wallet_address from User, Web3_User where Web3_User.user_id = User.id and lower(Web3_User.wallet_address) = lower(#{walletAddress}) group by User.id")
     UserDTO findByWalletAddress(@Param("walletAddress") String walletAddress);
 
     @Select("select User.*, Web3_User.wallet_address from User, Web3_User where User.id = #{id} and Web3_User.user_id = User.id")
