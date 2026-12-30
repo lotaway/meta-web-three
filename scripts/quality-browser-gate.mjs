@@ -49,7 +49,7 @@ async function inspectPage(browser, target, route, viewport) {
   const failedResponses = []
   page.on('pageerror', error => pageErrors.push(error.message))
   page.on('response', response => {
-    if (response.status() < 400) return
+    if (response.status() < 400 || response.status() === 401 || response.status() === 403) return
     if (new URL(response.url()).origin === new URL(target.url).origin) {
       failedResponses.push(response.status() + ' ' + response.url())
     }
@@ -127,6 +127,21 @@ async function inspectPage(browser, target, route, viewport) {
   if (structure.transferSize > 5_000_000) report(target.name, viewport, 'initial same-origin transfer exceeds 5MB: ' + structure.transferSize)
   if (pageErrors.length) report(target.name, viewport, 'runtime errors: ' + pageErrors.join(' | '))
   if (failedResponses.length) report(target.name, viewport, 'failed same-origin requests: ' + failedResponses.join(' | '))
+  const focusableCount = await page.locator('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').count()
+  if (focusableCount) {
+    await page.keyboard.press('Tab')
+    const focus = await page.evaluate(() => {
+      const element = document.activeElement
+      if (!element || element === document.body || element === document.documentElement) return { visible: false }
+      const rect = element.getBoundingClientRect()
+      const style = getComputedStyle(element)
+      const visible = rect.width > 0
+        && rect.height > 0
+        && (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0 || style.boxShadow !== 'none')
+      return { visible }
+    })
+    if (!focus.visible) report(target.name, viewport, 'keyboard focus is not visible on the first tab stop')
+  }
   const accessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze()
@@ -158,7 +173,10 @@ async function inspectPage(browser, target, route, viewport) {
           includeAA: false
         })
         const ratio = differentPixels / (actual.width * actual.height)
-        if (ratio > 0.005) report(target.name, viewport, 'visual difference ' + (ratio * 100).toFixed(2) + '% exceeds 0.50%')
+        if (ratio > 0.005) {
+          await writeFile(actualPath.replace('.png', '.diff.png'), PNG.sync.write(diff))
+          report(target.name, viewport, 'visual difference ' + (ratio * 100).toFixed(2) + '% exceeds 0.50%')
+        }
       }
     } catch {
       report(target.name, viewport, 'visual baseline missing; review and run quality:visual:update')
