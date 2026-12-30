@@ -27,7 +27,7 @@ describe('order/ActionButtons', () => {
   it('always offers customer service', () => {
     const props = makeProps()
     render(<ActionButtons {...props} />)
-    expect(screen.getByText('客服')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 't:orders.contact_service' })).toBeTruthy()
   })
 
   it('status 0 shows cancel and pay, wired to their callbacks', () => {
@@ -68,8 +68,8 @@ describe('order/ActionButtons', () => {
     props.status = 3
     render(<ActionButtons {...props} />)
 
-    expect(screen.getByText('评价商品')).toBeTruthy()
-    fireEvent.press(screen.getByText('评价商品'))
+    expect(screen.getByRole('button', { name: 't:orders.review_product' })).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 't:orders.review_product' }))
     expect(props.onReview).toHaveBeenCalledTimes(1)
     expect(props.onPay).not.toHaveBeenCalled()
   })
