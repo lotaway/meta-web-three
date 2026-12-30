@@ -1004,7 +1004,7 @@
 
 ## 历史失败修复清单（2026-12-29）
 
-以下问题来自 commit `bd69d685769a1f2f187583108cb8f2a69f2e7bb9` 对应的实际失败记录（run `52539861135`）。随后 master 只有 TODO 文档和 workflow 删除提交，没有业务代码修复提交，因此这些失败不能视为已修复。以下条目均为未验证/待修复，修复后必须在本地执行对应 Maven 测试并读取完整 Surefire 报告。
+以下问题来自 commit `bd69d685769a1f2f187583108cb8f2a69f2e7bb9` 对应的实际失败记录（run `52539861135`）。后续 master 已包含多项实际代码/测试 fixture 修复（包括 Spring Data 依赖、Token 测试密钥、权限切面 mock、自动配置 Bean 覆盖、MVC 测试上下文等），不能再笼统描述为只有 TODO 和 workflow 删除。各条目按当前代码状态区分为“实现已修复但待本地验证”与“仍待调查”；任何条目均不得在未执行 Maven 测试前标记为测试通过。
 
 ### 编译失败
 - [x] **mall-catalog-service 缺少 Spring Data 编译依赖**：已在 `server/mall-domain/mall-catalog-service/pom.xml` 增加 `spring-data-commons` 直接依赖；仍待本地 Maven compile 验证。
