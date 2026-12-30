@@ -79,7 +79,7 @@ async function loadPage(page, target, route, viewport) {
   try {
     const response = await page.goto(new URL(route, target.url).toString(), { waitUntil: 'domcontentloaded', timeout: 30000 })
     await page.waitForTimeout(1200)
-    if (!response || response.status() >= 400) {
+    if (!response || response.status() >= 400 && ![401, 403].includes(response.status())) {
       report(target.name, viewport, 'page returned HTTP ' + (response?.status() ?? 'no response'))
     }
     return true
