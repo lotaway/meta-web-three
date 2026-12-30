@@ -535,14 +535,19 @@ public class PaymentServiceImpl implements PaymentService {
                 String tradeStatus = response.getTradeStatus();
                 boolean verified = "TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus);
                 log.info("Payment verification result for order {}: {}", orderId, verified);
-                if (verified) {
-                    try {
-                        confirmOrderPaid(Long.parseLong(orderId), response.getTradeNo(), "ALIPAY", response.getTotalAmount());
-                    } catch (NumberFormatException e) {
-                        log.warn("Invalid orderId in payment verification: {}", orderId);
-                    }
+                if (!verified) {
+                    return false;
                 }
-                return verified;
+                try {
+                    return confirmOrderPaid(
+                            Long.parseLong(orderId),
+                            response.getTradeNo(),
+                            "ALIPAY",
+                            response.getTotalAmount());
+                } catch (NumberFormatException e) {
+                    log.warn("Invalid orderId in payment verification: {}", orderId);
+                    return false;
+                }
             }
             log.warn("Payment verification failed for order: {}", orderId);
             return false;
