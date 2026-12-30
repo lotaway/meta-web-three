@@ -112,7 +112,8 @@ public class UserAuthFilterTest {
         UserAuthFilter filter = new UserAuthFilter(tokenValidator, defaultProperties(), tenantProperties,
                 new ObjectMapper(), internalTokenUtil);
         ServerWebExchange exchange = MockServerWebExchange.from(
-                MockServerHttpRequest.get("https://shop.example.com/mall-user-service/user/signIn").build());
+                MockServerHttpRequest.get("https://shop.example.com/mall-user-service/user/signIn")
+                        .header("Host", "shop.example.com").build());
 
         filter.filter(exchange, chain).block();
 
@@ -132,6 +133,7 @@ public class UserAuthFilterTest {
                 new ObjectMapper(), internalTokenUtil);
         ServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("https://shop.example.com/mall-user-service/user/profile")
+                        .header("Host", "shop.example.com")
                         .header("Authorization", "Bearer valid-token").build());
 
         filter.filter(exchange, Mockito.mock(GatewayFilterChain.class)).block();
