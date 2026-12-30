@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 @Configuration
 @ConditionalOnClass(name = "io.minio.MinioClient")
-@ConditionalOnMissingBean({MinioConfig.class, StorageService.class})
+@ConditionalOnMissingBean(StorageService.class)
 @ConditionalOnProperty(name = "storage.type", havingValue = "minio")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 public class MinioConfig {
