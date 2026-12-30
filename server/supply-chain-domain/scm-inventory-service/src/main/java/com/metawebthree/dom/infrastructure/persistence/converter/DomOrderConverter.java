@@ -25,6 +25,8 @@ public class DomOrderConverter {
         entity.setPriority(doObj.getPriority());
         entity.setSourcingStrategy(doObj.getSourcingStrategy() != null ? SourcingStrategy.valueOf(doObj.getSourcingStrategy()) : null);
         entity.setRegion(doObj.getRegion());
+        entity.setLatitude(doObj.getLatitude());
+        entity.setLongitude(doObj.getLongitude());
         entity.setCreatedAt(doObj.getCreatedAt());
         entity.setUpdatedAt(doObj.getUpdatedAt());
         entity.setVersion(doObj.getVersion());
@@ -47,6 +49,8 @@ public class DomOrderConverter {
         doObj.setPriority(entity.getPriority());
         doObj.setSourcingStrategy(entity.getSourcingStrategy() != null ? entity.getSourcingStrategy().name() : null);
         doObj.setRegion(entity.getRegion());
+        doObj.setLatitude(entity.getLatitude());
+        doObj.setLongitude(entity.getLongitude());
         doObj.setCreatedAt(entity.getCreatedAt());
         doObj.setUpdatedAt(entity.getUpdatedAt());
         doObj.setVersion(entity.getVersion());
