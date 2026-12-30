@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS tb_user (
     avatar VARCHAR(255),
     email VARCHAR(255) UNIQUE,
     phone VARCHAR(255) UNIQUE,
+    email_lookup_hash VARCHAR(80) UNIQUE,
+    phone_lookup_hash VARCHAR(80) UNIQUE,
     type_id BIGINT,
     status SMALLINT DEFAULT 1, -- 0->disabled, 1->enabled,
     gender INT DEFAULT 0, -- 0->unknown, 1->male, 2->female,
