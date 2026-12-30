@@ -4,6 +4,7 @@ import com.metawebthree.user.domain.model.MemberAddress;
 import com.metawebthree.user.domain.repository.MemberAddressRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
@@ -12,6 +13,7 @@ public class MemberAddressApplicationService {
 
     private final MemberAddressRepository addressRepository;
 
+    @Transactional
     public void addAddress(Long memberId, MemberAddress address) {
         validateId(memberId);
         validateAddress(address);
@@ -21,16 +23,16 @@ public class MemberAddressApplicationService {
         addressRepository.save(address);
     }
 
+    @Transactional
     public void updateAddress(Long memberId, MemberAddress address) {
         validateId(memberId);
         validateId(address.getId());
         validateAddress(address);
-        if (addressRepository.findByIdAndMemberId(address.getId(), memberId).isEmpty()) {
-            throw new IllegalArgumentException("Address not found");
-        }
         address.setMemberId(memberId);
         handleDefaultLogic(address);
-        addressRepository.save(address);
+        if (!addressRepository.updateForMember(address, memberId)) {
+            throw new IllegalArgumentException("Address not found");
+        }
     }
 
     public List<MemberAddress> listAddresses(Long memberId) {
