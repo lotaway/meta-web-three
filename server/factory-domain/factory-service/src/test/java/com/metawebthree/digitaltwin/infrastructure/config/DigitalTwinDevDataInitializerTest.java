@@ -86,6 +86,29 @@ class DigitalTwinDevDataInitializerTest {
         verify(commandService, times(3)).createAlert(anyString(), eq("WS-01"), any(), any(), anyString(), anyString());
     }
 
+
+    @Test
+    void preservesRealDeviceWhenDemoSeedUsesSameCode() throws Exception {
+        when(workshops.findByWorkshopCode("WS-01")).thenReturn(Optional.empty());
+        when(lines.findByLineCode("LINE-01")).thenReturn(Optional.empty());
+        when(devices.findByDeviceCode(anyString())).thenAnswer(invocation -> {
+            if ("AGV-001".equals(invocation.getArgument(0))) {
+                Device realDevice = new Device();
+                realDevice.setSource(Device.DeviceSource.REAL);
+                return Optional.of(realDevice);
+            }
+            return Optional.empty();
+        });
+        when(alerts.findByDeviceCode(anyString())).thenReturn(List.of());
+
+        runner().run();
+
+        verify(commandService, never()).registerDevice(
+                eq("AGV-001"), anyString(), anyString(), eq("WS-01"), eq("LINE-01"), eq(Device.DeviceSource.DEMO));
+        verify(commandService, never()).updateDevicePosition(
+                eq("AGV-001"), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+    }
+
     @Test
     void seedFailureDoesNotBlockStartup() {
         when(workshops.findByWorkshopCode("WS-01")).thenReturn(Optional.empty());
