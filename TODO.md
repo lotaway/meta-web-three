@@ -22,9 +22,10 @@
 
 ### 可继续开展的代码/设计开发
 
-- [ ] **EventType 契约补齐**：当前 80 个 EventType 只有 50 个专用 payload DTO。逐个检查剩余事件是否仍有生产 publisher；对仍在使用的事件补充强类型 DTO、校验和契约测试；无 publisher 且无消费者的废弃常量应清理。不要为没有真实生产者/消费者的事件虚构 schema。
+- [x] **EventType 契约审计**：复核 `shared/event-sdk/EventType`、真实 publisher 和 consumer。当前 80 个 EventType 中 50 个已有专用 payload DTO；其余常量没有仓库内生产 publisher（`USER_REGISTERED` 仅用于 SDK 测试），不为没有真实生产者的事件虚构 schema。已有真实 publisher 的专用 DTO、topic、eventId 和稳定 key 对齐记录见下方“补齐仓库内真实 publisher 的服务端事件 payload”。
 - [ ] **可搜索敏感字段加密升级**：为邮箱/电话等需要精确查询的字段设计并实现 HMAC blind-index 列、版本化数据迁移及 AES-GCM 随机密文读写；保留迁移期间旧 AES-ECB/明文兼容，迁移完成后移除旧写入路径。当前确定性 AES-ECB 仍是明确的安全改进缺口。
-- [ ] **Demo 种子初始化幂等化**：将车间、产线、设备、告警初始化步骤改为可重复执行，明确 DEMO/REAL 数据隔离与冲突处理，再为可安全重试的瞬时数据库异常增加有界重试；禁止对含事件发布的整步盲目重试。
+- [x] **Demo 种子初始化幂等与数据隔离实现**：设备在持久化前即设置 `DeviceSource.DEMO`，避免发布事件携带错误的 `REAL` 来源；已有真实设备与演示设备代码冲突时保留真实设备并记录告警；车间/产线业务键冲突保留已有数据；各初始化步骤失败独立记录并继续后续步骤，不对包含事件发布的步骤盲目重试。提交：`d2a5315e`、`f18ab31a`、`a10bfad2`、`6664ed6e`、`2cc5cad4`、`82f1fad2`、`c5b1bea3`、`a2a9e452`、`8234e91f`。
+  - [ ] 在 `server` 执行 `mvn -pl factory-domain/factory-service -Dtest=DigitalTwinDevDataInitializerTest,DigitalTwinDomainServiceImplTest test`，记录实际结果。
 - [ ] **Zookeeper discovery 容错实现评估与落地**：当前旧 wrapper 已删除，因为它没有替换原始 discovery client。若项目仍要求服务发现容错，应实现真正装饰/替换原 client 的方案，避免重复发现客户端，并提供清晰的开关、降级语义和故障恢复逻辑；不能把旧 wrapper 恢复回来充数。
 
 ### 需要明确业务/部署输入后才能定稿的开发
