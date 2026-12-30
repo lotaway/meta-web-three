@@ -530,6 +530,10 @@ public class OrderApplicationService {
         confirm.setCity(address.getCity());
         confirm.setRegion(address.getRegion());
         confirm.setDetailAddress(address.getDetailAddress());
+        if (address.hasLatitude() && address.hasLongitude()) {
+            confirm.setLatitude(address.getLatitude());
+            confirm.setLongitude(address.getLongitude());
+        }
         return confirm;
     }
 
@@ -601,6 +605,8 @@ public class OrderApplicationService {
         private String city;
         private String region;
         private String detailAddress;
+        private Double latitude;
+        private Double longitude;
     }
 
     @Data
