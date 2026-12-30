@@ -1,7 +1,6 @@
 # Client e2e (Detox)
 
-Real-device/emulator UI tests for the React Native client. The suite uses
-Detox 20 with `testID`-based page objects (`e2e/pages/index.ts`).
+Real-device/emulator UI tests for the React Native client. The suite uses Detox 20 and stable selectors attached to real screens. `app.spec.ts` covers home rendering, navigation to search, and search input submission; `smoke.spec.ts` covers application startup.
 
 ## Prerequisites
 
