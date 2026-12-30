@@ -1,5 +1,6 @@
 # private environment
 .env
+secrets/
 .env.*
 .data
 .aws
