@@ -78,7 +78,7 @@ public class UserAuthFilterTest {
         GatewayAuthProperties authProperties = defaultProperties();
         ObjectMapper objectMapper = new ObjectMapper();
         
-        UserAuthFilter filter = new UserAuthFilter(tokenValidator, authProperties, objectMapper, internalTokenUtil);
+        UserAuthFilter filter = new UserAuthFilter(tokenValidator, authProperties, new GatewayTenantProperties(Map.of()), objectMapper, internalTokenUtil);
         
         GatewayFilterChain chain = Mockito.mock(GatewayFilterChain.class);
         ArgumentCaptor<ServerWebExchange> exchangeCaptor = ArgumentCaptor.forClass(ServerWebExchange.class);
