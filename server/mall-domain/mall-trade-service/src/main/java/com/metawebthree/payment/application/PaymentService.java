@@ -9,6 +9,7 @@ public interface PaymentService {
     boolean refundPayment(String paymentOrderNo, String reason);
     Map<String, String> getWechatPayParams(Long orderId, Long userId);
     boolean verifyWechatPayment(Long orderId, Long userId);
+    boolean verifyStripePayment(Long orderId, String paymentIntentId, Long userId);
     String handleWechatCallback(Map<String, String> headers, String rawBody);
     Map<String, String> getAlipayParams(Long orderId, Long userId);
     Map<String, String> getStripeParams(Long orderId, Long userId);
