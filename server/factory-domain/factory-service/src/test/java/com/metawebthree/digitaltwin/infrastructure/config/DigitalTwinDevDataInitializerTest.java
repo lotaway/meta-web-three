@@ -82,7 +82,7 @@ class DigitalTwinDevDataInitializerTest {
 
         verify(commandService, never()).createWorkshop(anyString(), anyString(), anyString());
         verify(commandService).createProductionLine("LINE-01", "演示产线", "WS-01", 100);
-        verify(commandService, times(8)).registerDevice(anyString(), anyString(), anyString(), eq("WS-01"), eq("LINE-01"));
+        verify(commandService, times(8)).registerDevice(anyString(), anyString(), anyString(), eq("WS-01"), eq("LINE-01"), eq(Device.DeviceSource.DEMO));
         verify(commandService, times(3)).createAlert(anyString(), eq("WS-01"), any(), any(), anyString(), anyString());
     }
 
