@@ -88,15 +88,21 @@ public class PayController {
         
         String orderId = body.get("orderId");
         String transactionId = body.get("transactionId");
+        String paymentMethod = body.get("paymentMethod");
 
         if (orderId == null) {
             return ApiResponse.error(ResponseStatus.PARAM_MISSING_ERROR);
         }
 
         try {
-            boolean valid = transactionId == null || transactionId.isBlank()
-                    ? paymentService.verifyWechatPayment(Long.valueOf(orderId), userId)
-                    : paymentService.verifyPayment(orderId, transactionId, userId);
+            boolean valid;
+            if ("wechat".equalsIgnoreCase(paymentMethod)) {
+                valid = paymentService.verifyWechatPayment(Long.valueOf(orderId), userId);
+            } else if (transactionId != null && !transactionId.isBlank()) {
+                valid = paymentService.verifyPayment(orderId, transactionId, userId);
+            } else {
+                return ApiResponse.error(ResponseStatus.PARAM_MISSING_ERROR);
+            }
             return ApiResponse.success(Map.of("valid", valid));
         } catch (Exception e) {
             log.error("Verify payment failed", e);
