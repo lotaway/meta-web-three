@@ -100,4 +100,4 @@ Run the gate from the repository root:
 yarn quality:browser
 ```
 
-The first run requires approved screenshot baselines. Generate candidates with `yarn quality:visual:update`, review the files under each app's `quality/visual-baselines` directory, then commit only reviewed baselines. Normal gate runs never update baselines automatically. Override the server URLs with `CLIENT_URL` and `BACKSTAGE_ADMIN_URL` when needed. Screenshots and temporary results are written under `.quality-results/` and ignored by Git.
+The first run requires approved screenshot baselines. Generate candidates with `yarn quality:visual:update`, review the files under each app's `quality/visual-baselines` directory, then commit only reviewed baselines. Normal gate runs never update baselines automatically. Override the server URLs with `CLIENT_URL` and `BACKSTAGE_ADMIN_URL` when needed. Add comma-separated route paths with `CLIENT_ROUTES` and `BACKSTAGE_ADMIN_ROUTES`; both default to `/`. Screenshots and temporary results are written under `.quality-results/` and ignored by Git.
