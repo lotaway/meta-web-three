@@ -280,42 +280,26 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     @Transactional
     public UserDTO findOrCreateUserByWallet(String walletAddress) {
-        if (walletAddress == null || walletAddress.isBlank()) {
-            throw new IllegalArgumentException("Wallet address is required");
-        }
-        String normalizedWalletAddress = walletAddress.trim().toLowerCase(java.util.Locale.ROOT);
-        UserDTO existing = userMapper.findByWalletAddress(normalizedWalletAddress);
+        String normalized = normalizeWalletAddress(walletAddress);
+        UserDTO existing = userMapper.findByWalletAddress(normalized);
         if (existing != null) {
             existing.setEmail(encryptionService.decryptEmail(existing.getEmail()));
             return existing;
         }
+        return createWalletUser(normalized);
+    }
 
+    private String normalizeWalletAddress(String walletAddress) {
+        if (walletAddress == null || walletAddress.isBlank()) {
+            throw new IllegalArgumentException("Wallet address is required");
+        }
+        return walletAddress.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private UserDTO createWalletUser(String walletAddress) {
         try {
-            byte[] secret = new byte[32];
-            SECURE_RANDOM.nextBytes(secret);
-            String password = HexFormat.of().formatHex(secret);
-            UserDO user = new UserDO();
-            user.setId(IdWorker.getId());
-            user.setUsername(walletUsername(normalizedWalletAddress));
-            user.setPassword(md5Encrypt(password));
-            user.setTypeId(UserRole.USER.getValue());
-
-            UserRoleMappingDO roleMapping = UserRoleMappingDO.builder()
-                    .id(IdWorker.getId())
-                    .userId(user.getId())
-                    .userRoleId(UserRole.USER)
-                    .build();
-            Web3UserDO web3User = Web3UserDO.builder()
-                    .id(IdWorker.getId())
-                    .userId(user.getId())
-                    .walletAddress(normalizedWalletAddress)
-                    .build();
-
-            if (userMapper.insert(user) != 1 || userRoleMappingMapper.insert(roleMapping) != 1
-                    || web3UserMapper.insert(web3User) != 1) {
-                throw new IllegalStateException("Wallet user creation was incomplete");
-            }
-
+            UserDO user = buildWalletUser(walletAddress);
+            persistWalletUser(user, walletAddress);
             UserDTO created = new UserDTO();
             created.setId(user.getId());
             created.setUserRoleId(UserRole.USER);
@@ -325,8 +309,37 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         }
     }
 
+    private UserDO buildWalletUser(String walletAddress) throws NoSuchAlgorithmException {
+        byte[] secret = new byte[32];
+        SECURE_RANDOM.nextBytes(secret);
+        UserDO user = new UserDO();
+        user.setId(IdWorker.getId());
+        user.setUsername(walletUsername(walletAddress));
+        user.setPassword(md5Encrypt(HexFormat.of().formatHex(secret)));
+        user.setTypeId(UserRole.USER.getValue());
+        return user;
+    }
+
+    private void persistWalletUser(UserDO user, String walletAddress) {
+        UserRoleMappingDO roleMapping = UserRoleMappingDO.builder()
+                .id(IdWorker.getId())
+                .userId(user.getId())
+                .userRoleId(UserRole.USER)
+                .build();
+        Web3UserDO web3User = Web3UserDO.builder()
+                .id(IdWorker.getId())
+                .userId(user.getId())
+                .walletAddress(walletAddress)
+                .build();
+        if (userMapper.insert(user) != 1 || userRoleMappingMapper.insert(roleMapping) != 1
+                || web3UserMapper.insert(web3User) != 1) {
+            throw new IllegalStateException("Wallet user creation was incomplete");
+        }
+    }
+
     private String walletUsername(String walletAddress) throws NoSuchAlgorithmException {
-        byte[] digest = MessageDigest.getInstance("SHA-256").digest(walletAddress.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(walletAddress.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         return "wallet_" + HexFormat.of().formatHex(digest, 0, 28);
     }
 
