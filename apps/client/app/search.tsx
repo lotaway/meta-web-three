@@ -282,6 +282,7 @@ function SearchInputBar({ colors, keyword, inputRef, setKeyword, handleSearch, t
     <View style={[styles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <IconSymbol name="magnifyingglass" size={20} color={colors.textSecondary} />
       <TextInput
+        testID="search-query-input"
         ref={inputRef} style={[styles.searchInput, { color: colors.text }]}
         placeholder={t('common.search_placeholder')} placeholderTextColor={colors.textSecondary}
         value={keyword} onChangeText={setKeyword} onSubmitEditing={() => handleSearch()}
@@ -303,7 +304,7 @@ function SearchHeader(props: SearchViewProps) {
       <TouchableOpacity style={styles.imageBtn} onPress={handleImageSearch} disabled={isImageSearching} accessibilityRole="button" accessibilityLabel={t('search.image_search')} accessibilityState={{ disabled: isImageSearching }}>
         <IconSymbol name="photo" size={22} color={colors.text} />
       </TouchableOpacity>
-      <TouchableOpacity style={styles.searchBtn} onPress={() => handleSearch()} accessibilityRole="button" accessibilityLabel={t('search.btn')}>
+      <TouchableOpacity testID="search-submit" style={styles.searchBtn} onPress={() => handleSearch()} accessibilityRole="button" accessibilityLabel={t('search.btn')}>
         <Text style={styles.searchBtnText}>{t('search.btn')}</Text>
       </TouchableOpacity>
     </View>
@@ -472,7 +473,7 @@ function SearchResultsView(props: SearchViewProps) {
 function SearchView(props: SearchViewProps) {
   const { colors, hasSearched } = props
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView testID="search-page" style={[styles.container, { backgroundColor: colors.background }]}>
       <SearchHeader {...props} />
       <View style={styles.content}>
         {hasSearched ? <SearchResultsView {...props} /> : <SearchStartContent {...props} />}
