@@ -13,7 +13,10 @@
     "stop:env": "docker compose -f ./docker-compose.env.yml stop",
     "prepare": "lefthook install",
     "delete:env": "docker compose -f ./docker-compose.env.yml down",
-    "delete:system:docker:env": "docker stop $(docker ps -aq) && docker rm $(docker ps -aq)"
+    "delete:system:docker:env": "docker stop $(docker ps -aq) && docker rm $(docker ps -aq)",
+    "quality:setup": "playwright install chromium",
+    "quality:browser": "node scripts/quality-browser-gate.mjs",
+    "quality:visual:update": "node scripts/quality-browser-gate.mjs --update-visual"
   },
   "dependencies": {
     "caniuse-lite": "^1.0.30001519",
@@ -27,7 +30,11 @@
   },
   "homepage": "https://github.com/lotaway/meta-web-three#readme",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "dotenv": "^17.4.2",
-    "lefthook": "^2.2.2"
+    "lefthook": "^2.2.2",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0"
   }
 }
