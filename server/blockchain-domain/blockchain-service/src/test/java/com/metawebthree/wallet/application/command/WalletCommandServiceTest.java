@@ -47,7 +47,7 @@ class WalletCommandServiceTest {
 
         var result = service.createWallet("user-1", "SOLANA", "wallet-address");
 
-        assertEquals("user-1", result.userId());
+        assertEquals("user-1", result.getUserId());
         verify(walletRepository).save(wallet);
     }
 
@@ -95,8 +95,8 @@ class WalletCommandServiceTest {
             return null;
         }).when(walletDomainService).unfreeze(wallet);
 
-        assertEquals("FROZEN", service.freeze(12L).status());
-        assertEquals("ACTIVE", service.unfreeze(12L).status());
+        assertEquals("FROZEN", service.freeze(12L).getStatus());
+        assertEquals("ACTIVE", service.unfreeze(12L).getStatus());
         verify(walletRepository, org.mockito.Mockito.times(2)).save(wallet);
     }
 }
