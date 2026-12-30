@@ -42,6 +42,7 @@ import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -436,9 +437,19 @@ public class PaymentServiceImpl implements PaymentService {
             throw new PaymentMethodNotConfiguredException("WechatPay",
                     "Wechat Pay API v3 key must be exactly 32 bytes");
         }
-        if (!wechatNotifyUrl.startsWith("https://")) {
+        URI notifyUri;
+        try {
+            notifyUri = URI.create(wechatNotifyUrl);
+        } catch (IllegalArgumentException e) {
             throw new PaymentMethodNotConfiguredException("WechatPay",
-                    "Wechat Pay notify URL must use HTTPS");
+                    "Wechat Pay notify URL must be a valid HTTPS URL");
+        }
+        if (!"https".equalsIgnoreCase(notifyUri.getScheme())
+                || !StringUtils.hasText(notifyUri.getHost())
+                || notifyUri.getRawQuery() != null
+                || notifyUri.getRawFragment() != null) {
+            throw new PaymentMethodNotConfiguredException("WechatPay",
+                    "Wechat Pay notify URL must be HTTPS without query or fragment");
         }
         if (StringUtils.hasText(wechatPublicKeyPath) != StringUtils.hasText(wechatPublicKeyId)) {
             throw new PaymentMethodNotConfiguredException("WechatPay",
