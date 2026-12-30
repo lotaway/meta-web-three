@@ -73,7 +73,7 @@ class PaymentMethodConfigurationTest {
 
     private void givenOrder(long id, String amount) {
         when(orderMapper.selectById(id))
-                .thenReturn(OrderDO.builder().id(id).orderAmount(new BigDecimal(amount)).build());
+                .thenReturn(OrderDO.builder().id(id).userId(1L).orderStatus("CREATED").orderAmount(new BigDecimal(amount)).build());
     }
 
     @Test
