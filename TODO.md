@@ -5,14 +5,12 @@
 - [前端代码规范](CODE_PINCEPLES/FRONTEND_PRICEPLES)
 - [区块链合约规范](CODE_PINCEPLES/BLOCK_CHAIN_CONTRACT_PRICEPLES)
 
-> 审计记录（2026-11-27）：按 CHECK_LIST.md 对原 19 个 `[x]` 项逐项核查。
-> 通过核心验收的 5 项（原 11、14、15、16、17）已从本文件删除，其遗留改进转入第 5 节；
-> 其余 14 项未通过，已改回 `[ ]` 并在每项后附问题与建议修改方式。
+> 历史审计记录（2026-11-27）：仅用于追溯当时的 CHECK_LIST.md 审计结论；后续实现状态以本文件当前各项和 master 代码为准。
 
 ## 执行状态管理
 
 - 每次继续开发先读取本文件最新版本和 master 最近提交，按未完成子项建立本轮执行清单；已完成且有代码/提交证据的子项不得重复开发。
-- 将工作一次性分为三组连续处理：可直接完成的代码/文档开发、可在当前环境执行的自动验证、必须由真实凭据/设备/人工操作完成的外部验收。先完成前两组，不因单个子项完成而停止。
+- 将工作一次性分为三组连续处理：可直接完成的代码/文档开发、可在当前环境执行的自动验证、确实无法由通用标准实现替代的外部验收。优先完成前两组，不因单个子项完成而停止。
 - 每个子项只允许处于三种状态：实现完成、验证通过、明确阻塞。实现完成但未执行验证的，不得反复改代码冒充推进；应保留为验证待办并写明命令/环境/阻塞原因。
 - 每轮结束前同步本文件和提交记录；后续从首个未完成且当前可执行的子项继续，不重复已关闭事项。外部阻塞必须写明缺少的凭据、设备或用户操作，不得伪称已完成。
 
@@ -32,11 +30,11 @@
   - [ ] 在 `server` 执行 `mvn -pl factory-domain/factory-service -Dtest=DigitalTwinDevDataInitializerTest,DigitalTwinDomainServiceImplTest test`，记录实际结果。
 - [x] **Zookeeper discovery 容错实现评估**：确认旧 wrapper 注册为第二个 `ReactiveDiscoveryClient`，没有装饰或替换原始 Zookeeper client，故删除是正确处理。当前 `DiscoveryClientSupport` 仅用于 `BaseApplication` 启动诊断，在查询失败时返回空列表，不参与业务服务发现；没有证据表明当前服务调用路径需要由 common 替换 discovery client。保留 Spring Cloud 原生 discovery 与 LoadBalancer 行为，不再增加第二个 discovery client。若未来有真实故障场景和降级 SLA，再单独提出针对原生 client 的装饰实现需求。
 
-### 需要明确业务/部署输入后才能定稿的开发
+### 通用协议与数据契约开发任务的开发
 
 - [x] **多租户匿名访问可信域名解析**：Gateway 新增 `gateway.tenant.domains` Host→tenantId 白名单映射；匿名请求只有命中显式配置的真实域名才注入 tenantId，未命中时保持无租户上下文并由 tenant-scoped MyBatis fail-closed。外部 `X-Tenant-Id` 仍先剥离；已认证 JWT tenantId 与域名映射冲突时返回 403，JWT 未携带 tenantId 时才回退到匹配的 Host 映射。域名规范化、无映射、非正数 ID、重复规范化域名、匿名映射和冲突拒绝均补充测试。部署需按真实租户域名/ID 配置，入口代理需校验 TLS SNI/Host，服务端口不得直连公网；不设置虚构默认租户。提交：`286d11d0`、`ba26da0a`、`05f287f1`、`4f9850aa`、`6968a9c1`、`ed91357e`、`0f903c2a`、`2555e288`、`730f5e3d`、`133bfe40`、`d8869734`、`c27c0043`、`5ea5309e`、`c05332a7`。本地 Maven 验证待执行。
 - [x] **仓库距离估算清理（代码完成）**：已移除生产与 dev mock 中的 50/200/500/9999 估算距离；没有真实坐标时 DOM 仓库评分会跳过该仓库，不再伪造距离或运费。提交 `07d9c0f3`；新增 `WarehouseServiceMockClientTest` 防止重新引入估算值（`d10cf9e8`）。
-- [ ] **真实仓库距离/运费模型（业务输入待定）**：当前 `Warehouse`/`WarehouseDO` 和 `MemberAddress` 均没有完整坐标输入契约，DOM 订单仅提供区域字符串。需要明确仓库/收货地址坐标字段、地理编码来源、路线距离服务及运费规则后，才能实现真实距离计算；不使用直线距离冒充道路距离或运费。
+- [ ] **真实仓库道路距离/运费模型**：补齐 warehouse 与 member address 的经纬度字段及 API/DTO/proto 映射；通过可配置的标准 OSRM-compatible routing API 计算道路距离，禁止用直线距离冒充道路距离；运费由可配置的按距离/重量/区域计价规则计算，提供明确默认规则和单元测试，不绑定单一地图供应商。
 - [x] **会员收货地址越权访问修复**：原接口的详情、修改、删除仅按地址 ID 操作，新增接口也信任请求体中的 memberId，允许已登录用户尝试读取/修改/删除其他用户地址或冒用 memberId 创建地址。现所有操作均以 Gateway 注入的 `X-User-Id` 为唯一身份来源；新增时忽略请求体 ID/memberId，详情与删除按 addressId + memberId 查询/删除，修改通过带 memberId 条件的 SQL 更新，新增/修改事务化，拒绝空更新体。已补充跨用户访问、伪造 memberId、更新归属和删除归属测试。进一步核对发现 `MemberAddress` 原先映射 `member_address`，但 mall-user 的初始化 schema 和仓库测试数据均使用 `tb_member_receive_address`；现已将实体映射统一为 `tb_member_receive_address`，并移除实体对 `BaseDO` 的继承，避免自动填充 schema 中不存在的 `created_at`/`updated_at` 列；提交 `87045cb5`、`85872d7c`、`7e18d2bc`。该映射修复针对仓库定义的新库结构；已有部署若实际创建了旧 `member_address` 表或依赖时间戳字段，仍需先检查真实表并制定兼容迁移，不能直接假定已迁移。安全修复提交：`6c4c1c81`、`21828e67`、`2629580e`、`bc3ae2dd`、`881d2582`、`d3c5e53c`、`f73345a9`、`96632d1a`、`da276c88`、`167b062e`、`a6da0740`、`12fc4b96`、`3f61516d`。Maven 验证仍待执行。
 - [x] **商城客户端事件订阅范围审计**：商城客户端不直接订阅 Kafka/仓储/库存领域事件。C 端只需要面向当前登录用户的业务通知与订单状态；平台服务已有 `NotificationController` 的用户范围 REST 列表、未读数、已读和删除接口，客户端已有通知页面与账号隔离状态管理。仓储库存事件属于内部供应链事件，应由后端消费者转成用户可见通知或订单状态变化后再通过现有 API 提供；不把管理端数字孪生 WebSocket 或内部领域 topic 暴露给移动端。若后续需要实时推送，再以 userId 为授权边界增加通知推送通道，不直接订阅 Kafka。
 
