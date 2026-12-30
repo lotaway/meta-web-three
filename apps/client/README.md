@@ -211,7 +211,7 @@ The project supports three payment methods:
 
 | Module | Description | Directory |
 |------|------|------|
-| WeChat Pay | Android native request/callback implemented; iOS integration pending | `modules/wechat-pay-module/` |
+| WeChat Pay | Android native request/callback code added; backend and iOS integration pending | `modules/wechat-pay-module/` |
 | Alipay | Expo Module | `modules/alipay-module/` |
 | Stripe | Official RN SDK | `@stripe/stripe-react-native` |
 | Unified entry | Unified calling interface | `app/lib/payment/` |
@@ -287,7 +287,7 @@ cd ios && pod install && cd ..
 
 #### 4. Android SDK configuration
 
-Alipay Android and WeChat Android are linked through pinned Maven Central dependencies. The WeChat module sends native payment requests and waits for the generated callback activity to receive the response.
+Alipay Android and WeChat Android are linked through pinned Maven Central dependencies. The WeChat module sends native payment requests and waits for the generated callback activity to receive the response. End-to-end WeChat payment remains unavailable until server-side unified-order parameter generation and payment verification are implemented.
 
 | Payment method | Gradle dependency |
 |---------|------------|
