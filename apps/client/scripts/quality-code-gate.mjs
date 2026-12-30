@@ -144,7 +144,7 @@ async function inspectFile(file) {
   inspectFileSize(file, source)
   const extension = extname(file)
   if (extension === '.css' || extension === '.scss') {
-    reportMarkupComments(file, source, /\\/\\*[\\s\\S]*?\\*\\//g)
+    reportMarkupComments(file, source, /\/\*[\s\S]*?\*\//g)
     return
   }
   if (extension === '.html' || extension === '.vue') {
