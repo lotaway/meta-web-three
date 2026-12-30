@@ -38,7 +38,7 @@ All other variables can be left unset for local development:
 
 - `NEXT_PUBLIC_BACK_API_DOC_HOST` / `NEXT_PUBLIC_BACK_API_HOST`: used only by the web / code generation workflow.
 - `EXPO_PUBLIC_PASSKEY_ENABLED` (default false) and `EXPO_PUBLIC_PASSKEY_RP_ID` (default `localhost`): defaults are already provided in code.
-- `EXPO_PUBLIC_WECHAT_APP_ID` / `EXPO_PUBLIC_ALIPAY_APP_ID` / `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`: payment-related only, default to empty strings.
+- `EXPO_PUBLIC_WECHAT_APP_ID` / `EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK` / `EXPO_PUBLIC_ALIPAY_APP_ID` / `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`: payment-related only; WeChat iOS requires both the App ID and an HTTPS Universal Link.
 - `BACKEND_API_ROOT_DIR` / `CONTRACT_ROOT_DIR`: needed only by the `generate:enum` / `generate:contract:abi` scripts.
 
 ## Get a fresh project
@@ -211,7 +211,7 @@ The project supports three payment methods:
 
 | Module | Description | Directory |
 |------|------|------|
-| WeChat Pay | Android native request/callback code added; backend and iOS integration pending | `modules/wechat-pay-module/` |
+| WeChat Pay | Android and iOS native request/callback code added; backend integration and build/device verification pending | `modules/wechat-pay-module/` |
 | Alipay | Expo Module | `modules/alipay-module/` |
 | Stripe | Official RN SDK | `@stripe/stripe-react-native` |
 | Unified entry | Unified calling interface | `app/lib/payment/` |
@@ -234,6 +234,7 @@ Add the payment plugin to `expo.plugins` in `app.json`:
     "plugins": [
       ["./plugins/with-payment", {
         "wechatAppId": "wx1234567890",
+        "wechatUniversalLink": "https://example.com/wechat/",
         "alipayAppId": "2021001234567890"
       }]
     ]
@@ -243,7 +244,7 @@ Add the payment plugin to `expo.plugins` in `app.json`:
 
 #### 3. iOS SDK configuration (required)
 
-Alipay iOS is linked through the `AlipaySDK-iOS` CocoaPods dependency. WeChat OpenSDK can be staged with `scripts/download-sdks.js`, but iOS registration, payment dispatch, URL callback handling, and response forwarding remain unimplemented.
+Alipay iOS is linked through the `AlipaySDK-iOS` CocoaPods dependency. WeChat OpenSDK can be staged with `scripts/download-sdks.js`, and iOS `WXApi` registration, payment dispatch, and URL/Universal Link response handling are implemented through the Expo AppDelegate subscriber. Set `EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK` to the HTTPS Universal Link configured in the WeChat Open Platform console.
 
 **Download SDKs automatically**
 ```bash
@@ -278,7 +279,7 @@ cd ios && pod install && cd ..
 | Android Alipay | Maven Central dependency | `alipaysdk-android` is linked by the module Gradle file |
 | Android WeChat | Maven Central dependency | Pinned `wechat-sdk-android:6.8.0` dependency and generated `WXPayEntryActivity` callback bridge |
 | iOS Alipay | CocoaPods dependency | `AlipaySDK-iOS` is declared by the module podspec |
-| iOS WeChat | Script-staged XCFramework | The archive is staged locally; native payment request/callback code is pending |
+| iOS WeChat | Script-staged XCFramework | The archive is staged locally; native payment request/callback code is integrated |
 
 **Why aren't the SDKs committed to Git?**
 1. **Copyright restrictions**: closed-source SDK licenses usually prohibit redistribution
