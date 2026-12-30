@@ -11,6 +11,14 @@ public class TenantContext {
         return CURRENT_TENANT.get();
     }
 
+    public static long requireTenantId() {
+        Long tenantId = CURRENT_TENANT.get();
+        if (tenantId == null || tenantId <= 0) {
+            throw new IllegalStateException("Tenant context is required for tenant-scoped database access");
+        }
+        return tenantId;
+    }
+
     public static void clear() {
         CURRENT_TENANT.remove();
     }
