@@ -16,13 +16,13 @@ public interface UserMapper extends MPJBaseMapper<UserDO> {
     @Insert("insert into tb_user(id,username,email,password,type_id) values(#{id},#{username},#{email},#{password},#{typeId})")
     int createUser(UserDO userDO);
 
-    @Select("select u.*, r.user_role_id, w.wallet_address from tb_user u join tb_user_role_mapping r on r.user_id = u.id join tb_web3_user w on w.user_id = u.id where (u.email = #{email} or u.email = #{encryptedEmail}) and r.user_role_id = #{userRoleId}")
+    @Select("select u.*, u.phone as telephone, r.user_role_id, w.wallet_address from tb_user u join tb_user_role_mapping r on r.user_id = u.id left join tb_web3_user w on w.user_id = u.id where (u.email = #{email} or u.email = #{encryptedEmail}) and r.user_role_id = #{userRoleId}")
     UserDTO findByEmailAndTypeId(@Param("email") String email, @Param("encryptedEmail") String encryptedEmail, @Param("userRoleId") Long userRoleId);
 
-    @Select("select u.*, w.wallet_address from tb_user u join tb_web3_user w on w.user_id = u.id where lower(w.wallet_address) = lower(#{walletAddress})")
+    @Select("select u.*, u.phone as telephone, w.wallet_address from tb_user u join tb_web3_user w on w.user_id = u.id where lower(w.wallet_address) = lower(#{walletAddress})")
     UserDTO findByWalletAddress(@Param("walletAddress") String walletAddress);
 
-    @Select("select u.*, w.wallet_address from tb_user u join tb_web3_user w on w.user_id = u.id where u.id = #{id}")
+    @Select("select u.*, u.phone as telephone, w.wallet_address from tb_user u left join tb_web3_user w on w.user_id = u.id where u.id = #{id}")
     UserDTO findByIdWithWallet(@Param("id") Long id);
 
     @Select("select * from tb_user where email in (#{email}, #{encryptedEmail}) or phone in (#{telephone}, #{encryptedTelephone}) or id in (select user_id from tb_web3_user where wallet_address = #{walletAddress}) limit 1")
