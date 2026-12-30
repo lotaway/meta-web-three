@@ -1,5 +1,6 @@
 const {
   withInfoPlist,
+  withEntitlementsPlist,
   withAndroidManifest,
   withDangerousMod
 } = require('@expo/config-plugins')
@@ -35,6 +36,19 @@ function withWechatConfig(config, appId, universalLink) {
     ]
     return c
   })
+
+  if (universalLink) {
+    const url = new URL(universalLink)
+    if (url.protocol !== 'https:' || !url.hostname) {
+      throw new Error('WeChat Universal Link must be a valid HTTPS URL')
+    }
+    config = withEntitlementsPlist(config, c => {
+      const domains = c.modResults['com.apple.developer.associated-domains'] || []
+      const domain = `applinks:${url.hostname}`
+      c.modResults['com.apple.developer.associated-domains'] = [...new Set([...domains, domain])]
+      return c
+    })
+  }
 
   config = withAndroidManifest(config, c => {
     const application = c.modResults.manifest.application[0]
