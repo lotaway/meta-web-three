@@ -820,7 +820,7 @@
 
 - [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
   - 已实现（code dimension）：新增 `apps/client/scripts/quality-code-gate.mjs`，通过 TypeScript AST 扫描 `apps/client` 与 `apps/backstage-admin` 源码，检查文件不超过 500 行、函数不超过 20 行，并检查 TS/JS 语法解析错误；Vue SFC 的 script block 也纳入函数扫描。两个应用均提供 `yarn quality:code` 一键命令。
-  - 已实现（五维 browser gate）：新增根目录 `scripts/quality-browser-gate.mjs`，使用 Playwright、axe、pixelmatch 检查结构语义、5 种视口/横竖屏和横向溢出、视觉基线差异、FCP/LCP/CLS/资源体积、基础可访问性；支持 `CLIENT_ROUTES` 与 `BACKSTAGE_ADMIN_ROUTES` 扩展页面。根目录增加 `quality:setup`、`quality:browser`、`quality:visual:update` 命令，截图产物目录加入 `.gitignore`。
+  - 已实现（五维 browser gate）：新增根目录 `scripts/quality-browser-gate.mjs`，使用 Playwright、axe、pixelmatch 检查结构语义、键盘焦点、5 种视口/横竖屏和横向溢出、视觉基线差异、FCP/LCP/CLS/文档与资源传输体积、基础可访问性；支持 `CLIENT_ROUTES` 与 `BACKSTAGE_ADMIN_ROUTES` 扩展页面。根目录增加 `quality:setup`、`quality:code`、`quality:browser`、`quality:all`、`quality:visual:update` 命令，截图产物目录加入 `.gitignore`。相关提交：`fad83326`、`d797ff7a`、`7bd601ac`、`e8a831fd`、`934db73d`、`18c7c08e`、`652282fe`、`000e3b2b`。
   - 遗留（HIGH，待验证）：当前尚无经人工审核的视觉基线，默认只检查两个应用的入口路由；尚未安装 Chromium、启动两个 Web 服务、生成/审核基线、执行 browser/code gate 或修复扫描发现的问题。需补充关键页面路由后再完成整体验收。
   - 执行方式为本地一键质量流程，不依赖 GitHub Actions；正常 gate 只比较已审核基线，只有显式执行 `quality:visual:update` 才更新基线。
 - [x] 已撤销泄露的 classic PAT；按既定决定保留历史残留并接受风险，不重写 Git 历史。
