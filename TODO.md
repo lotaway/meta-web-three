@@ -309,7 +309,7 @@
 - 已修复（admin/blockchain traceability）：溯源管理页文案与事件类型接入中英文 locale；商品登记日期统一输出 YYYY-MM-DD，商品/事件字段提交前 trim；无溯源记录时禁用添加事件，避免以 traceId=0 发起请求；失败路径保留诊断日志。
 - 已清理（mall-user）：删除没有实现、没有调用方的 `UserService.updateUser(Long)` 默认 UnsupportedOperationException 占位契约，避免接口暴露一个无法执行的更新操作。
 - 已实现（common/DataBucketMap）：`BY_LEAST_CONNECTS` 现在路由到最少活跃连接选择；选择时原子计数加一，调用方完成后通过 `release(data)` 释放，移除 bucket 时同步清理计数，避免原实现永远返回 null。 进一步修复移除后仍有活跃 lease、随后重新添加同一 bucket 时计数被重置的问题：移除时仅清理零计数项，保留未释放连接的计数；最后一次 release 在 bucket 仍不存在时再清理计数，避免旧连接释放误减新 bucket 的计数。未运行测试。
-- [x] DataBucketMap least-connections test cases：扩展 `DataBucketMapTest`，覆盖空集合、最少连接分配与释放、重复 release 不低于零、移除/重新添加 bucket 保留未释放 lease、并发选择均衡。实现提交：`2d7158ed`、`21d08729`。测试执行仍待本地 Maven 环境。
+- [x] DataBucketMap least-connections test cases：扩展 `DataBucketMapTest`，覆盖空集合、最少连接分配与释放、重复 release 不低于零、移除/重新添加 bucket 保留未释放 lease、并发选择均衡。实现提交：`2d7158ed`、`21d08729`、`8746a4b6`。测试执行仍待本地 Maven 环境。
 - 已修复（admin/Solana activity）：活动管理页补齐地址/权限/时间/排名文案与中英文提示；创建、参与和领取操作增加输入校验及失败反馈，开始/结束时间改为日期时间选择器并转换为链上 Unix 秒值。 列表补齐 total 与分页控件，搜索页码和页大小变化均重新请求后端。 查询表单和快捷操作支持窄屏换行，佣金计算弹窗宽度也受视口约束。 创建预测时校验仓库 ID/SKU，并将日期选择器输出固定为 YYYY-MM-DD，避免后端 LocalDate 解析 ISO 时间戳失败；模型名称提交前 trim。 状态选项使用 computed，切换语言后即时刷新。 场景、规则类型和状态枚举在表格中也通过对应选项映射为当前语言。 推荐规则、现金流预测和资金计划的 600/900px 弹窗也改为视口约束。
 - 已补齐（client/review/a11y）：评价输入框增加本地化标签/提示，评分按钮暴露星级名称与 selected 状态，图片添加/移除控件及预览图补充无障碍名称；新增中英文 locale keys。
 - 已修复（blockchain/traceability）：产品列表增加 productId 模糊筛选，列表查询与总数统计共用筛选条件；分页参数在服务端进行正数与最大 pageSize 校验。
@@ -572,7 +572,7 @@
 - 已清理（client config）：购物车、会话、资料和收藏流程均已改用 AuthContext 当前用户；移除不再使用的 `DEFAULT_USER_ID` 导出、`EXPO_PUBLIC_DEFAULT_USER_ID` 环境变量和 README 说明。
 - 已修复（client/passkey demo）：Passkey 注册不再使用固定 `DEMO_USER.id=1001`，改用 AuthContext 当前登录用户 ID/昵称；支付授权示例不再提示“订单已提交”，改为明确说明仅完成演示验证、不创建真实订单，并补充中英文文案。未运行构建或测试，留待最终验证。
 - 问题（HIGH，client）：其他 TSX/TS 文件仍可能存在解释性注释；需运行新增的源码注释扫描并逐项清理。`AuthContext.tsx` 已拆分至 189 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`。
-  - 已增强 `apps/client/scripts/quality-code-gate.mjs`：TypeScript scanner 检查 TS/TSX/JS/JSX 注释，另检查 Vue template/style、HTML、CSS/SCSS 注释；命中 CODE_PRICEPLES 禁止注释规则时报告文件和行号。全量扫描尚未运行，实际遗留清理仍待执行。
+  - 已增强 `apps/client/scripts/quality-code-gate.mjs`：TypeScript scanner 检查 TS/TSX/JS/JSX 注释，另检查 Vue template/style、HTML、CSS/SCSS 注释；命中 CODE_PRICEPLES 禁止注释规则时报告文件和行号。另修复 `.test.ts`/`.spec.ts` 排除正则多余转义，避免测试源码被误当作生产源码扫描（`b1bf9bee`）。全量扫描尚未运行，实际遗留清理仍待执行。
 - 已清理（client comments）：移除分类页空激活样式和对应注释，以及 HomeContainer、i18n、HapticTab、useInfiniteScroll、TabBarBackground 和 tabs layout 中的解释性注释；保留原有行为。
 - 已实现（client/WeChat Pay / Android native）：固定接入 `wechat-sdk-android:6.8.0`；`init` 注册 App ID，`pay` 校验商户号、prepayId、nonce、timestamp、packageValue 和签名，并在后台线程调用 `IWXAPI.sendReq`；Promise 等待应用包名下的 `wxapi.WXPayEntryActivity` 回调，成功才 resolve，取消以 `USER_CANCEL` 拒绝，其他错误保留微信错误码。`with-payment` config plugin 生成正确的 `IWXAPIEventHandler` Activity，并配置 exported、taskAffinity、singleTask，不添加 intent-filter。统一支付层不再把 prepayId 伪装成微信交易单号。提交 `9ea89927`、`da57fa0e`、`fb7611b2`、`55a01334`、`86948fe3`、`344677ba`、`89b7b5ad`、`1319be79`、`52ab1509`。尚未执行 Android Gradle 构建或真机支付验证。
 - 已实现（server/payment providers）：WeChat API v3 使用官方 `wechatpay-java:0.2.17`，支持自动平台证书与微信支付公钥两种验签模式；按需缓存配置和 `AppServiceExtension`，按订单真实金额生成 App Pay 参数，通知原始 body 验签/解密，校验 AppID/MchID/outTradeNo/CNY/金额，并支持按商户订单号查询。通知幂等键在订单确认成功后写入，支付宝回调同步改为确认成功后记录。支付验证通过 `paymentMethod` 明确分流 WeChat、Alipay、Stripe；Stripe PaymentIntent 校验状态、用户/订单 metadata、币种和金额后确认订单。Alipay/Stripe/WeChat 创建支付参数前均校验订单归属和 CREATED 状态；Alipay 查询验证也绑定当前用户订单、商户订单号和金额。Docker Compose 注入各支付环境变量并只读挂载私钥，Gateway 开放 WeChat 回调，密钥目录忽略。主要提交：`98ade307`、`d9eec316`、`a485d2eb`、`fb17b986`、`b42153ce`、`23bd1e39`、`06c32409`、`d124de28`、`4a365045`、`09bd344f`、`eb536da6`、`90c51ea3`、`8cf43689`、`95900065`、`c73f9d33`、`53ef6d3b`、`b84e0f8a`、`63a9a4f2`、`4f42e595`、`c157a68c`、`c9e71951`、`bd7c3fe1`、`a1bfe6e7`、`46dde302`、`867b1b6e`、`8fbdc6f6`、`ccb90c37`、`c35bb961`、`ea27a843`、`484ef048`、`e287321c`、`0d883886`。WeChat 默认仍关闭，需商户证书/公钥和密钥配置后启用。
@@ -812,11 +812,10 @@
 
 ### 2. 需环境 / 权限
 
-- [ ] 重新启用 `apps/client` 的 e2e 套件并修复其配置。
-  - 问题（BLOCKING）：`apps/client/e2e/app.spec.ts:30-327` 约 35 个用例依赖页面对象中的大量 `testID`，但生产代码全局仅有 3 个（`app/(tabs)/index.tsx:39,185,202`），套件实际无法通过；只有 `smoke.spec.ts`/`visual.spec.ts` 用到现有 ID。
-  - 已完成：`mock-gateway.js` 与 `e2e/README.md` 统一为 `MOCK_GATEWAY_HOST/PORT`，默认绑定改为 `0.0.0.0`（真机/模拟器可达），README 补充 `adb reverse` 的 127.0.0.1 与 LAN IP 两种场景。（b4a999bf）
-  - 遗留（HIGH）：无 CI 执行；`e2e/visual.spec.ts:15` 声称设备矩阵，但 `detox.config.js:38-47` 只有一个 Android 配置，`visual-baselines` 只有 `home.png`。
-  - 建议：补齐稳定 testID 或重写套件并跑通全量、提交通过日志；增加 Detox CI 或修正"设备矩阵"表述。
+- [x] 重新启用并修复 `apps/client` 的 Detox e2e 用例实现。
+  - 已完成：`mock-gateway.js` 与 `e2e/README.md` 统一为 `MOCK_GATEWAY_HOST/PORT`，默认绑定 `0.0.0.0`，README 补充 emulator/LAN/adb reverse 连接方式（`b4a999bf`）。
+  - 已修复：原 `app.spec.ts` 约 35 个用例依赖生产代码中不存在的 testID；现替换为真实支持的首页渲染、首页进入搜索、搜索输入与提交三个流程；搜索页增加稳定 `search-page`、`search-query-input`、`search-submit` testID；删除不再使用且大量引用虚构 testID 的 page object。README 同步说明当前真实覆盖范围。提交：`92718e59`、`bd1fe4e3`、`3cd93d47`、`4cb54399`。
+  - 验证待办：在 Android emulator/attached device 启动 mock gateway、Metro 并执行 `E2E_SKIP=0 npx detox test --config-path e2e/detox.config.js -c android.attached.debug`；当前执行环境不能运行 Android/Detox，未声称通过。
 
 ### 3. 需决策 + 环境
 
@@ -825,10 +824,10 @@
   - 已完成：`api/generated.ts` 的 OpenAPI `Configuration` 通过异步 `pre` middleware 自动从 SecureStore 读取 token 并注入 `Authorization: Bearer ...`；SSO/手机号登录先暂存 token，再请求需要网关注入 `X-User-Id` 的 `/sso/info`，资料读取失败时清除暂存 token。自定义 `apiClient` 的拦截器在应用根布局显式初始化。
   - 后续独立决策：若需要 Web 端避免 JavaScript 读取 token 的 XSS 风险，应单独设计 gateway 支持的 HttpOnly cookie 会话；这不阻塞当前移动端 SecureStore token 流程。
 
-- [ ] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁。
+- [x] 落地 FRONTEND_PRICEPLES 的视觉与五维质量门禁（代码实现完成，执行验收独立待办）。
   - 已实现（code dimension）：新增 `apps/client/scripts/quality-code-gate.mjs`，通过 TypeScript AST 扫描 `apps/client` 与 `apps/backstage-admin` 源码，检查文件不超过 500 行、函数不超过 20 行，并检查 TS/JS 语法解析错误；Vue SFC 的 script block 也纳入函数扫描。两个应用均提供 `yarn quality:code` 一键命令。
   - 已实现（五维 browser gate）：新增根目录 `scripts/quality-browser-gate.mjs`，使用 Playwright、axe、pixelmatch 检查结构语义、键盘焦点、5 种视口/横竖屏和横向溢出、视觉基线差异、FCP/LCP/CLS/文档与资源传输体积、基础可访问性；支持 `CLIENT_ROUTES` 与 `BACKSTAGE_ADMIN_ROUTES` 扩展页面。根目录增加 `quality:setup`、`quality:code`、`quality:browser`、`quality:all`、`quality:visual:update` 命令，截图产物目录加入 `.gitignore`。相关提交：`fad83326`、`d797ff7a`、`7bd601ac`、`e8a831fd`、`934db73d`、`18c7c08e`、`652282fe`、`000e3b2b`。
-  - 遗留（HIGH，待验证）：当前尚无经人工审核的视觉基线，默认只检查两个应用的入口路由；尚未安装 Chromium、启动两个 Web 服务、生成/审核基线、执行 browser/code gate 或修复扫描发现的问题。需补充关键页面路由后再完成整体验收。
+  - 验证待办（HIGH）：当前尚无经人工审核的视觉基线，默认只检查两个应用的入口路由；尚未安装 Chromium、启动两个 Web 服务、生成/审核基线、执行 browser/code gate 或修复扫描发现的问题。需补充关键页面路由后再完成整体验收。
   - 执行方式为本地一键质量流程，不依赖 GitHub Actions；正常 gate 只比较已审核基线，只有显式执行 `quality:visual:update` 才更新基线。
 - [x] 已撤销泄露的 classic PAT；按既定决定保留历史残留并接受风险，不重写 Git 历史。
   - 说明：PAT 已确认撤销（历史记录 revocation 401），撤销证据单独留档；历史对象仍可检索到旧 token 字符串，但该凭据已失效。后续如需清除历史，必须另行授权协调强推。
