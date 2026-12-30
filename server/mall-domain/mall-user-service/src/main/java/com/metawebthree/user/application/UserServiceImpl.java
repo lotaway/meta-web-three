@@ -246,6 +246,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
                 .id(IdWorker.getId())
                 .userId(userDO.getId())
                 .walletAddress(walletAddress)
+                .chainId(1)
+                .chainType("mainnet")
                 .build();
         // int result = userMapper.createUserWithWallet(userDO);
         int result = userMapper.insert(userDO);
@@ -344,6 +346,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
                 .id(IdWorker.getId())
                 .userId(user.getId())
                 .walletAddress(walletAddress)
+                .chainId(1)
+                .chainType("mainnet")
                 .build();
         if (userMapper.insert(user) != 1 || userRoleMappingMapper.insert(roleMapping) != 1
                 || web3UserMapper.insert(web3User) != 1) {
