@@ -64,7 +64,7 @@ class UserAuthFilterWebSocketTest {
         GatewayFilterChain chain = Mockito.mock(GatewayFilterChain.class);
 
         ServerWebExchange exchange = exchange(WS_PATH + "?token=bad", true);
-        new UserAuthFilter(validator, properties(), new ObjectMapper(), internalTokenUtil)
+        new UserAuthFilter(validator, properties(), new GatewayTenantProperties(Map.of()), new ObjectMapper(), internalTokenUtil)
                 .filter(exchange, chain).block();
 
         assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
