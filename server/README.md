@@ -403,10 +403,14 @@ AI 辅助购物能力已随 `recommendation-service` 并入 `mall-catalog-servic
 | mall-trade-service | `payment.fiat.alipay.app-id` | `your_alipay_app_id` |  支付宝 AppID，占位符 |
 | mall-trade-service | `payment.fiat.alipay.private-key` | `your_alipay_private_key` | 支付宝应用私钥（RSA2），占位符 |
 | mall-trade-service | `payment.fiat.alipay.public-key` | `your_alipay_public_key` | 支付宝公钥，占位符 |
-| mall-trade-service | `payment.fiat.wechat.app-id` | `your_wechat_app_id` | 微信 AppID，占位符 |
-| mall-trade-service | `payment.fiat.wechat.mch-id` | `your_wechat_mch_id` | 微信商户号，占位符 |
-| mall-trade-service | `payment.fiat.wechat.api-key` | `your_wechat_api_key` | 微信 APIv2 密钥，占位符 |
-| mall-trade-service | `payment.fiat.wechat.cert-path` | `/path/to/wechat/cert.p12` | 微信商户证书路径，占位符 |
+| mall-trade-service | `payment.fiat.wechat.enabled` | `false` | 微信支付默认关闭，需显式启用 |
+| mall-trade-service | `payment.fiat.wechat.app-id` | 空字符串 | 微信移动应用 AppID，与客户端 `EXPO_PUBLIC_WECHAT_APP_ID` 保持一致 |
+| mall-trade-service | `payment.fiat.wechat.mch-id` | 空字符串 | 微信支付商户号 |
+| mall-trade-service | `payment.fiat.wechat.private-key-path` | `/run/secrets/wechatpay/apiclient_key.pem` | 商户 API 私钥文件 |
+| mall-trade-service | `payment.fiat.wechat.merchant-serial-number` | 空字符串 | 商户 API 证书序列号 |
+| mall-trade-service | `payment.fiat.wechat.api-v3-key` | 空字符串 | 32 字节 APIv3 密钥 |
+| mall-trade-service | `payment.fiat.wechat.public-key-path` / `public-key-id` | 空字符串 | 可选；使用微信支付公钥模式时必须同时配置 |
+| mall-trade-service | `payment.fiat.wechat.notify-url` | 空字符串 | Gateway HTTPS 支付通知地址 |
 | mall-trade-service | `payment.crypto.wallet.api.key` | `your_api_key` | 区块链钱包 API Key，占位符 |
 | mall-trade-service | `payment.crypto.wallet.hot-wallet.*` | `your_*_hot_wallet_address` | 热钱包地址（BTC/ETH/USDT），占位符 |
 | mall-trade-service | `payment.crypto.wallet.cold-wallet.*` | `your_*_cold_wallet_address` | 冷钱包地址（BTC/ETH/USDT），占位符 |
@@ -550,7 +554,7 @@ WECHAT_PAY_ENABLED 默认关闭。只有 AppID、商户号、私钥文件、证�
 | 微信支付参数 | POST /mall-trade-service/pay/wechat/params | 创建 App Pay 预支付订单并返回原生调起参数 |
 | 支付宝参数 | POST /mall-trade-service/pay/alipay/params | 返回支付宝 orderString |
 | Stripe 参数 | POST /mall-trade-service/pay/stripe/params | 返回 Stripe clientSecret |
-| 支付验证 | POST /mall-trade-service/pay/verify | 带 transactionId 时查询支付宝；微信使用订单号向微信查询 |
+| 支付验证 | POST /mall-trade-service/pay/verify | 根据 paymentMethod 分别查询微信订单、支付宝交易或 Stripe PaymentIntent |
 
 ### 回调配置
 
