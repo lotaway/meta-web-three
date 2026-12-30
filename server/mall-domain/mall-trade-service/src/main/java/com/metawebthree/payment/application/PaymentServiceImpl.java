@@ -16,8 +16,12 @@ import com.metawebthree.order.infrastructure.persistence.mapper.OrderMapper;
 import com.metawebthree.payment.infrastructure.idempotency.PaymentNotificationIdempotencyStore;
 import com.metawebthree.payment.domain.exception.ExternalServiceException;
 import com.metawebthree.payment.domain.exception.PaymentMethodNotConfiguredException;
+import com.wechat.pay.java.core.Config;
+import com.wechat.pay.java.core.RSAPublicKeyConfig;
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
+import com.wechat.pay.java.core.notification.NotificationConfig;
 import com.wechat.pay.java.core.notification.NotificationParser;
+import com.wechat.pay.java.core.notification.RSAPublicKeyNotificationConfig;
 import com.wechat.pay.java.core.notification.RequestParam;
 import com.wechat.pay.java.service.payments.app.AppServiceExtension;
 import com.wechat.pay.java.service.payments.app.model.Amount;
@@ -109,7 +113,14 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${payment.fiat.wechat.notify-url:}")
     private String wechatNotifyUrl;
 
-    private volatile RSAAutoCertificateConfig wechatPayConfig;
+    @Value("${payment.fiat.wechat.public-key-path:}")
+    private String wechatPublicKeyPath;
+
+    @Value("${payment.fiat.wechat.public-key-id:}")
+    private String wechatPublicKeyId;
+
+    private volatile Config wechatPayConfig;
+    private volatile NotificationConfig wechatNotificationConfig;
     private volatile AppServiceExtension wechatAppService;
 
     @Value("${payment.fiat.stripe.secret-key:}")
@@ -315,7 +326,7 @@ public class PaymentServiceImpl implements PaymentService {
             if (StringUtils.hasText(headers.get("Wechatpay-Signature-Type"))) {
                 requestBuilder.signType(headers.get("Wechatpay-Signature-Type"));
             }
-            Transaction transaction = new NotificationParser(wechatPayConfig())
+            Transaction transaction = new NotificationParser(wechatNotificationConfig())
                     .parse(requestBuilder.build(), Transaction.class);
             Long orderId = parseOrderIdFromOutTradeNo(transaction.getOutTradeNo());
             if (orderId == null) {
@@ -408,21 +419,65 @@ public class PaymentServiceImpl implements PaymentService {
             throw new PaymentMethodNotConfiguredException("WechatPay",
                     "Wechat Pay notify URL must use HTTPS");
         }
+        if (StringUtils.hasText(wechatPublicKeyPath) != StringUtils.hasText(wechatPublicKeyId)) {
+            throw new PaymentMethodNotConfiguredException("WechatPay",
+                    "Wechat Pay public-key-path and public-key-id must be configured together");
+        }
+        if (StringUtils.hasText(wechatPublicKeyPath)) {
+            Path publicKeyPath = Path.of(wechatPublicKeyPath);
+            if (!publicKeyPath.isAbsolute() || !Files.isRegularFile(publicKeyPath) || !Files.isReadable(publicKeyPath)) {
+                throw new PaymentMethodNotConfiguredException("WechatPay",
+                        "Wechat Pay public key must be an absolute readable file path");
+            }
+        }
     }
 
-    private RSAAutoCertificateConfig wechatPayConfig() {
-        RSAAutoCertificateConfig config = wechatPayConfig;
+    private Config wechatPayConfig() {
+        Config config = wechatPayConfig;
         if (config == null) {
             synchronized (this) {
                 config = wechatPayConfig;
                 if (config == null) {
-                    config = new RSAAutoCertificateConfig.Builder()
-                            .merchantId(wechatMchId)
-                            .privateKeyFromPath(wechatPrivateKeyPath)
-                            .merchantSerialNumber(wechatMerchantSerialNumber)
-                            .apiV3Key(wechatApiV3Key)
-                            .build();
+                    if (StringUtils.hasText(wechatPublicKeyPath)) {
+                        config = new RSAPublicKeyConfig.Builder()
+                                .merchantId(wechatMchId)
+                                .privateKeyFromPath(wechatPrivateKeyPath)
+                                .publicKeyFromPath(wechatPublicKeyPath)
+                                .publicKeyId(wechatPublicKeyId)
+                                .merchantSerialNumber(wechatMerchantSerialNumber)
+                                .apiV3Key(wechatApiV3Key)
+                                .build();
+                    } else {
+                        config = new RSAAutoCertificateConfig.Builder()
+                                .merchantId(wechatMchId)
+                                .privateKeyFromPath(wechatPrivateKeyPath)
+                                .merchantSerialNumber(wechatMerchantSerialNumber)
+                                .apiV3Key(wechatApiV3Key)
+                                .build();
+                    }
                     wechatPayConfig = config;
+                }
+            }
+        }
+        return config;
+    }
+
+    private NotificationConfig wechatNotificationConfig() {
+        NotificationConfig config = wechatNotificationConfig;
+        if (config == null) {
+            synchronized (this) {
+                config = wechatNotificationConfig;
+                if (config == null) {
+                    if (StringUtils.hasText(wechatPublicKeyPath)) {
+                        config = new RSAPublicKeyNotificationConfig.Builder()
+                                .publicKeyFromPath(wechatPublicKeyPath)
+                                .publicKeyId(wechatPublicKeyId)
+                                .apiV3Key(wechatApiV3Key)
+                                .build();
+                    } else {
+                        config = (NotificationConfig) wechatPayConfig();
+                    }
+                    wechatNotificationConfig = config;
                 }
             }
         }
