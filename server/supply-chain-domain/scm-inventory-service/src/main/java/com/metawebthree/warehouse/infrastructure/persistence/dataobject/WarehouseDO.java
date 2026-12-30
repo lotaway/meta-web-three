@@ -18,6 +18,8 @@ public class WarehouseDO {
     private String city;
     private String district;
     private String address;
+    private Double latitude;
+    private Double longitude;
     private String contact;
     private String phone;
     private Integer totalCapacity;
