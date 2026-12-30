@@ -450,10 +450,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             if (user == null) {
                 throw new IllegalArgumentException("用户不存在");
             }
-            user.setEmail(encryptionService.encryptEmail(user.getEmail()));
-            user.setEmailLookupHash(encryptionService.blindIndexEmail(user.getEmail()));
-            user.setTelephone(encryptionService.encryptPhone(user.getTelephone()));
-            user.setPhoneLookupHash(encryptionService.blindIndexPhone(user.getTelephone()));
+            String email = encryptionService.decryptEmail(user.getEmail());
+            String phone = encryptionService.decryptPhone(user.getTelephone());
+            user.setEmail(encryptionService.encryptEmail(email));
+            user.setEmailLookupHash(encryptionService.blindIndexEmail(email));
+            user.setTelephone(encryptionService.encryptPhone(phone));
+            user.setPhoneLookupHash(encryptionService.blindIndexPhone(phone));
             user.setPassword(md5Encrypt(password));
             userMapper.updateById(user);
             log.info("Password updated");
