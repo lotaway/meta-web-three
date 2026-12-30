@@ -11,6 +11,8 @@ import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.eclipse.paho.client.mqttv3.persist.MqttDefaultFilePersistence;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 
 @Slf4j
 public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
@@ -92,12 +94,17 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
             MqttCommandPublisher.CommandEnvelope command =
                     objectMapper.readValue(payload, MqttCommandPublisher.CommandEnvelope.class);
             validate(command);
+            String fingerprint = fingerprint(command);
             CommandExecutionJournal.Entry existing = journal.find(command.commandCode());
             if (existing != null) {
+                if (!fingerprint.equals(existing.commandFingerprint())) {
+                    throw new SecurityException("Command code was reused with a different command payload");
+                }
                 if ("IN_PROGRESS".equals(existing.status())) {
                     existing = new CommandExecutionJournal.Entry(
                             command.commandCode(),
                             equipmentCode,
+                            fingerprint,
                             "FAILED",
                             "Execution outcome unknown after restart; command was not executed again");
                     journal.save(existing);
@@ -106,21 +113,26 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
                 return;
             }
             journal.save(new CommandExecutionJournal.Entry(
-                    command.commandCode(), equipmentCode, "IN_PROGRESS", "Execution started"));
+                    command.commandCode(), equipmentCode, fingerprint, "IN_PROGRESS", "Execution started"));
             CommandExecutionJournal.Entry result;
             try {
                 String resultMessage = executor.execute(command);
                 result = new CommandExecutionJournal.Entry(
-                        command.commandCode(), equipmentCode, "EXECUTED", resultMessage);
+                        command.commandCode(), equipmentCode, fingerprint, "EXECUTED", resultMessage);
             } catch (Exception exception) {
                 result = new CommandExecutionJournal.Entry(
-                        command.commandCode(), equipmentCode, "FAILED", exception.getMessage());
+                        command.commandCode(), equipmentCode, fingerprint, "FAILED", exception.getMessage());
             }
             journal.save(result);
             publishAcknowledgement(result);
         } catch (Exception exception) {
             log.error("Rejected or failed edge command for equipmentCode={}", equipmentCode, exception);
         }
+    }
+
+    private String fingerprint(MqttCommandPublisher.CommandEnvelope command) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(objectMapper.writeValueAsBytes(command));
+        return HexFormat.of().formatHex(digest);
     }
 
     private void validate(MqttCommandPublisher.CommandEnvelope command) {
