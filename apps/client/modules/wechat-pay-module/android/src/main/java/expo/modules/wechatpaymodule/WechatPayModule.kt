@@ -15,22 +15,42 @@ class WechatPayModule : Module() {
 
     companion object {
         @Volatile
-        private var paymentResultHandler: ((Int, String?) -> Unit)? = null
+        private var pendingPaymentPromise: Promise? = null
 
         @JvmStatic
         fun dispatchPaymentResult(errCode: Int, errStr: String?) {
-            paymentResultHandler?.invoke(errCode, errStr)
+            val promise = synchronized(this) {
+                pendingPaymentPromise.also { pendingPaymentPromise = null }
+            } ?: return
+            when (errCode) {
+                0 -> promise.resolve(null)
+                -2 -> promise.reject("USER_CANCEL", errStr ?: "WeChat payment was cancelled", null)
+                else -> promise.reject(
+                    errCode.toString(),
+                    errStr ?: "WeChat payment failed",
+                    null
+                )
+            }
+        }
+
+        private fun registerPaymentPromise(promise: Promise): Boolean = synchronized(this) {
+            if (pendingPaymentPromise != null) return@synchronized false
+            pendingPaymentPromise = promise
+            true
+        }
+
+        private fun rejectPendingPayment(code: String, message: String, cause: Throwable? = null) {
+            val promise = synchronized(this) {
+                pendingPaymentPromise.also { pendingPaymentPromise = null }
+            }
+            promise?.reject(code, message, cause)
         }
     }
 
     override fun definition() = ModuleDefinition {
         Name("WechatPayModule")
 
-        Events("onFinalConfirm", "onPaymentResult")
-
-        paymentResultHandler = { errCode, errStr ->
-            sendEvent("onPaymentResult", mapOf("errCode" to errCode, "errStr" to errStr))
-        }
+        Events("onFinalConfirm")
 
         AsyncFunction("isWechatInstalled") {
             val packageManager = appContext.reactContext?.packageManager
@@ -63,15 +83,21 @@ class WechatPayModule : Module() {
                 return@AsyncFunction
             }
             val request = createPayRequest(currentAppId, params, promise) ?: return@AsyncFunction
+            if (!registerPaymentPromise(promise)) {
+                promise.reject("PAYMENT_IN_PROGRESS", "Another WeChat payment is already in progress", null)
+                return@AsyncFunction
+            }
             Thread {
                 try {
-                    if (api.sendReq(request)) {
-                        promise.resolve(null)
-                    } else {
-                        promise.reject("SEND_REQUEST_FAILED", "WeChat rejected the payment request", null)
+                    if (!api.sendReq(request)) {
+                        rejectPendingPayment("SEND_REQUEST_FAILED", "WeChat rejected the payment request")
                     }
                 } catch (exception: Exception) {
-                    promise.reject("SEND_REQUEST_FAILED", exception.message ?: "Failed to send WeChat payment request", exception)
+                    rejectPendingPayment(
+                        "SEND_REQUEST_FAILED",
+                        exception.message ?: "Failed to send WeChat payment request",
+                        exception
+                    )
                 }
             }.start()
         }
