@@ -32,8 +32,10 @@ public class MemberAddressRepositoryImpl implements MemberAddressRepository {
     }
 
     @Override
-    public Optional<MemberAddress> findById(Long id) {
-        return Optional.ofNullable(memberAddressMapper.selectById(id));
+    public Optional<MemberAddress> findByIdAndMemberId(Long id, Long memberId) {
+        return Optional.ofNullable(memberAddressMapper.selectOne(new LambdaQueryWrapper<MemberAddress>()
+                .eq(MemberAddress::getId, id)
+                .eq(MemberAddress::getMemberId, memberId)));
     }
 
     @Override
@@ -43,8 +45,10 @@ public class MemberAddressRepositoryImpl implements MemberAddressRepository {
     }
 
     @Override
-    public void deleteById(Long id) {
-        memberAddressMapper.deleteById(id);
+    public boolean deleteByIdAndMemberId(Long id, Long memberId) {
+        return memberAddressMapper.delete(new LambdaQueryWrapper<MemberAddress>()
+                .eq(MemberAddress::getId, id)
+                .eq(MemberAddress::getMemberId, memberId)) > 0;
     }
 
     @Override
