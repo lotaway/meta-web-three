@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 
 import jakarta.annotation.PostConstruct;
 import javax.crypto.Cipher;
+import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -12,6 +13,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Arrays;
+import java.util.Locale;
 import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import javax.crypto.spec.GCMParameterSpec;
@@ -36,12 +38,14 @@ public class EncryptionService {
     private String encryptionSalt;
     
     private SecretKey secretKey;
+    private SecretKey lookupIndexKey;
 
     @PostConstruct
     public void init() {
         try {
             validateEncryptionConfiguration();
             secretKey = deriveSecretKey();
+            lookupIndexKey = deriveLookupIndexKey();
             log.info("EncryptionService initialized successfully");
         } catch (Exception exception) {
             log.error("Failed to initialize EncryptionService", exception);
@@ -120,6 +124,48 @@ public class EncryptionService {
         cipher.init(Cipher.DECRYPT_MODE, secretKey);
         byte[] decrypted = cipher.doFinal(Base64.getDecoder().decode(ciphertext));
         return new String(decrypted, StandardCharsets.UTF_8);
+    }
+
+    private SecretKey deriveLookupIndexKey() throws Exception {
+        char[] password = encryptionPassword.toCharArray();
+        byte[] purposeSalt = (encryptionSalt + ":lookup-index:v1").getBytes(StandardCharsets.UTF_8);
+        PBEKeySpec specification = new PBEKeySpec(password, purposeSalt, PBKDF2_ITERATIONS, PBKDF2_KEY_LENGTH);
+        try {
+            SecretKey derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(specification);
+            return new SecretKeySpec(derived.getEncoded(), "HmacSHA256");
+        } finally {
+            specification.clearPassword();
+            Arrays.fill(password, '\\0');
+            Arrays.fill(purposeSalt, (byte) 0);
+        }
+    }
+
+    public String blindIndexEmail(String email) {
+        if (email == null || email.isBlank()) return email;
+        return createBlindIndex("email", email.trim().toLowerCase(Locale.ROOT));
+    }
+
+    public String blindIndexPhone(String phone) {
+        if (phone == null || phone.isBlank()) return phone;
+        String normalized = phone.trim().replaceAll("[^0-9+]", "");
+        if (normalized.startsWith("+")) {
+            normalized = "+" + normalized.substring(1).replace("+", "");
+        } else {
+            normalized = normalized.replace("+", "");
+        }
+        return createBlindIndex("phone", normalized);
+    }
+
+    private String createBlindIndex(String field, String normalizedValue) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(lookupIndexKey);
+            byte[] digest = mac.doFinal((field + ":v1:" + normalizedValue).getBytes(StandardCharsets.UTF_8));
+            return "hmac:v1:" + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Blind index generation failed", exception);
+        }
     }
 
     public String encryptPhone(String phone) {
