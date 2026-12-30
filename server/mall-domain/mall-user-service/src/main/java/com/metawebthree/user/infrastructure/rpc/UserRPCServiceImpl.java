@@ -325,7 +325,7 @@ public class UserRPCServiceImpl implements UserService {
                 return builder.build();
             }
             for (MemberAddress address : addresses) {
-                builder.addAddresses(MemberAddressProto.newBuilder()
+                MemberAddressProto.Builder item = MemberAddressProto.newBuilder()
                         .setId(address.getId() != null ? address.getId() : 0L)
                         .setMemberId(address.getMemberId() != null ? address.getMemberId() : 0L)
                         .setName(address.getName() != null ? address.getName() : "")
@@ -335,10 +335,11 @@ public class UserRPCServiceImpl implements UserService {
                         .setProvince(address.getProvince() != null ? address.getProvince() : "")
                         .setCity(address.getCity() != null ? address.getCity() : "")
                         .setRegion(address.getRegion() != null ? address.getRegion() : "")
-                        .setDetailAddress(address.getDetailAddress() != null ? address.getDetailAddress() : "")
-                        .setLatitude(address.getLatitude() != null ? address.getLatitude() : 0.0)
-                        .setLongitude(address.getLongitude() != null ? address.getLongitude() : 0.0)
-                        .build());
+                        .setDetailAddress(address.getDetailAddress() != null ? address.getDetailAddress() : "");
+                if (address.getLatitude() != null && address.getLongitude() != null) {
+                    item.setLatitude(address.getLatitude()).setLongitude(address.getLongitude());
+                }
+                builder.addAddresses(item.build());
             }
         } catch (Exception e) {
             log.error("获取会员收货地址失败 - userId: {}, error: {}", request.getUserId(), e.getMessage(), e);
