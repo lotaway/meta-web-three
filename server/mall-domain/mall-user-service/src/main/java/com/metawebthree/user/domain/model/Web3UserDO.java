@@ -19,4 +19,6 @@ public class Web3UserDO {
     private Long id;
     private Long userId;
     private String walletAddress;
+    private Integer chainId;
+    private String chainType;
 }
