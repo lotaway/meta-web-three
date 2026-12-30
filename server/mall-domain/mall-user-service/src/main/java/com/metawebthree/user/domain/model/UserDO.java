@@ -28,6 +28,8 @@ public class UserDO extends BaseDO {
     @EncryptField
     @TableField("phone")
     private String telephone;
+    private String emailLookupHash;
+    private String phoneLookupHash;
     private String password;
     private Long typeId;
     private Integer integration;
