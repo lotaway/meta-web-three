@@ -32,7 +32,7 @@ class GatewayTenantPropertiesTest {
 
     @Test
     void rejectsDomainsThatCollideAfterNormalization() {
-        assertThrows(IllegalStateException.class,
+        assertThrows(IllegalArgumentException.class,
                 () -> new GatewayTenantProperties(Map.of("shop.example.com", 9L, "SHOP.EXAMPLE.COM.", 10L)));
     }
 }
