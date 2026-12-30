@@ -71,9 +71,29 @@ function inspectFunctionNode(node, sourceFile, file, lineOffset) {
   }
 }
 
+function reportComments(file, source, sourceFile, lineOffset, scriptKind) {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, scriptKind, source)
+  let token = scanner.scan()
+  while (token !== ts.SyntaxKind.EndOfFileToken) {
+    if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
+      const position = sourceFile.getLineAndCharacterOfPosition(scanner.getTokenPos())
+      violations.push({ file, line: lineOffset + position.line + 1, message: 'comments are forbidden by CODE_PRICEPLES' })
+    }
+    token = scanner.scan()
+  }
+}
+
+function reportMarkupComments(file, source, pattern) {
+  for (const match of source.matchAll(pattern)) {
+    const line = countLines(source.slice(0, match.index ?? 0))
+    violations.push({ file, line, message: 'comments are forbidden by CODE_PRICEPLES' })
+  }
+}
+
 function inspectScript(file, source, lineOffset, scriptKind) {
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind)
   reportSyntaxDiagnostics(file, sourceFile, lineOffset)
+  reportComments(file, source, sourceFile, lineOffset, scriptKind)
   function visit(node) {
     inspectFunctionNode(node, sourceFile, file, lineOffset)
     ts.forEachChild(node, visit)
@@ -98,7 +118,10 @@ async function inspectFile(file) {
     violations.push({ file, line: 1, message: 'file has ' + countLines(source) + ' lines; maximum is 500' })
   }
   const extension = extname(file)
-  if (extension === '.css' || extension === '.scss') return
+  if (extension === '.css' || extension === '.scss') {
+    reportMarkupComments(file, source, /\\/\\*[\\s\\S]*?\\*\\//g)
+    return
+  }
   if (extension === '.vue') {
     inspectVueScripts(file, source)
     return
