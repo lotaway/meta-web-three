@@ -1,9 +1,11 @@
 package com.metawebthree.wallet.application.command;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import com.metawebthree.wallet.domain.entity.Wallet;
@@ -49,6 +51,15 @@ class WalletCommandServiceTest {
 
         assertEquals("user-1", result.getUserId());
         verify(walletRepository).save(wallet);
+    }
+
+    @Test
+    void createWallet_shouldRejectDuplicateUserAndChain() {
+        Wallet existing = new Wallet("user-1", "SOLANA", "existing-address");
+        when(walletRepository.findByUserIdAndChainType("user-1", "SOLANA")).thenReturn(Optional.of(existing));
+
+        assertThrows(IllegalStateException.class, () -> service.createWallet("user-1", "SOLANA", "new-address"));
+        verify(walletRepository, never()).save(any(Wallet.class));
     }
 
     @Test
