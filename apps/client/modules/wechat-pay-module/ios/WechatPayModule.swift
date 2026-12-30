@@ -62,6 +62,14 @@ public class WechatPayModule: Module {
           userInfo: [NSLocalizedDescriptionKey: "WeChat appId is required"]
         )
       }
+      guard let configuredAppId = Bundle.main.object(forInfoDictionaryKey: "WeChatAppId") as? String,
+            configuredAppId == appId else {
+        throw NSError(
+          domain: "WechatPayModule",
+          code: 4,
+          userInfo: [NSLocalizedDescriptionKey: "WeChat App ID does not match the native build configuration"]
+        )
+      }
       guard let universalLink = Bundle.main.object(forInfoDictionaryKey: "WeChatUniversalLink") as? String,
             let url = URL(string: universalLink),
             url.scheme == "https",
