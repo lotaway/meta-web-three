@@ -127,7 +127,7 @@ async function inspectPage(browser, target, route, viewport) {
   if (structure.transferSize > 5_000_000) report(target.name, viewport, 'initial same-origin transfer exceeds 5MB: ' + structure.transferSize)
   if (pageErrors.length) report(target.name, viewport, 'runtime errors: ' + pageErrors.join(' | '))
   if (failedResponses.length) report(target.name, viewport, 'failed same-origin requests: ' + failedResponses.join(' | '))
-  const focusableCount = await page.locator('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').count()
+  const focusableCount = await page.locator('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').count()
   if (focusableCount) {
     await page.keyboard.press('Tab')
     const focus = await page.evaluate(() => {
