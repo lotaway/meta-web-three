@@ -14,9 +14,13 @@ import org.springframework.stereotype.Service;
 public class WarehouseServiceLocalClient implements WarehouseServiceClient {
 
     private final WarehouseApplicationService warehouseApplicationService;
+    private final RoutingDistanceService routingDistanceService;
 
-    public WarehouseServiceLocalClient(WarehouseApplicationService warehouseApplicationService) {
+    public WarehouseServiceLocalClient(
+            WarehouseApplicationService warehouseApplicationService,
+            RoutingDistanceService routingDistanceService) {
         this.warehouseApplicationService = warehouseApplicationService;
+        this.routingDistanceService = routingDistanceService;
     }
 
     @Override
@@ -26,7 +30,8 @@ public class WarehouseServiceLocalClient implements WarehouseServiceClient {
         return new WarehouseInfo(
                 warehouse.getId(),
                 warehouse.getWarehouseName(),
-                warehouse.getAddress(),
+                String.join(" ", java.util.stream.Stream.of(warehouse.getProvince(), warehouse.getCity(), warehouse.getDistrict(), warehouse.getAddress())
+                        .filter(value -> value != null && !value.isBlank()).toList()),
                 warehouse.getLatitude(),
                 warehouse.getLongitude()
         );
@@ -34,6 +39,8 @@ public class WarehouseServiceLocalClient implements WarehouseServiceClient {
 
     @Override
     public Double getWarehouseDistance(String fromRegion, Long warehouseId) {
-        return null;
+        WarehouseInfo warehouse = getWarehouse(warehouseId);
+        if (warehouse == null) return null;
+        return routingDistanceService.distanceKm(fromRegion, warehouse.getLatitude(), warehouse.getLongitude());
     }
 }
