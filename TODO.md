@@ -191,10 +191,10 @@
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
   - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；CI client job 已由 ed93b294 加入；删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
-  - 遗留（HIGH，client）：五维仍未全覆盖——结构仅 3 个组件测试；响应式只测纯函数 `breakpoints.test.ts:3-17`；视觉仅手工单屏 `e2e/visual.spec.ts`；性能仅 hook 单测；可访问性仅 `ErrorBoundary.test.tsx` 一次断言、无 axe。backstage-admin 已通过（11 个 spec / 52 用例、真实 e2e 视觉基线）。
-  - 建议：补结构/响应式/视觉/性能/a11y 测试（视觉多设备需真机环境，a11y 需引入 axe）；覆盖率列表随新增测试模块同步。
+  - 已补充（client tests）：`ProfileMenuCell.test.tsx` 增加静态/交互语义、按钮 accessible name 与未读数无障碍名称验证；`ActionButtons.test.tsx` 修复翻译 mock 与硬编码中文断言不一致的问题，并改用 button role/name 断言。当前客户端仍以少量组件测试为主，尚不能替代真实多路由/多视口浏览器验收。backstage-admin 已通过历史记录（11 个 spec / 52 用例、真实 e2e 视觉基线）。
+  - 验证待办：运行 `yarn test:coverage` 并核对报告；浏览器维度需配置关键路由并运行根目录 `yarn quality:all`。当前未执行测试，不标记通过。
 
-- [ ] 清理两个客户端里的代码原则违规项。
+- [ ] 清理两个客户端里的代码原则违规项（已完成多轮静态修复；最终全量扫描和扫描结果修复待本地执行）。
 - 已完善（quality gate）：扫描范围从零散目录扩展为整个 `apps/client` 与 `apps/backstage-admin`，覆盖此前遗漏的 adapters、contexts、containers、features、api、constants 及管理端工具配置；无法读取源目录时直接失败，避免静默漏扫。测试/e2e/generated/locales 仍按既定范围排除。尚未运行扫描，最终检查与违规修复留待测试阶段。
 - 已重构（client/profile code principles）：将 ProfileMenuCell 拆分为内容、静态展示和交互展示组件，所有函数均控制在 20 行以内；保留默认边框、主题色和通知未读数无障碍名称。未执行构建或测试。
 - 已重构（client/tooling code principles）：拆分 ZIP 打包、Java 枚举转换和合约 ABI 生成脚本中的超长函数；删除未被主流程调用的目录复制/额外 Solidity 枚举生成代码及其未声明的 `solc` 依赖，移除生成脚本中的调试输出，补齐打包失败的非零退出状态。未执行脚本或构建。
