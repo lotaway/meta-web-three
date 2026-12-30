@@ -12,15 +12,23 @@ public class MemberAddressApplicationService {
 
     private final MemberAddressRepository addressRepository;
 
-    public void addAddress(MemberAddress address) {
+    public void addAddress(Long memberId, MemberAddress address) {
+        validateId(memberId);
         validateAddress(address);
+        address.setId(null);
+        address.setMemberId(memberId);
         handleDefaultLogic(address);
         addressRepository.save(address);
     }
 
-    public void updateAddress(MemberAddress address) {
+    public void updateAddress(Long memberId, MemberAddress address) {
+        validateId(memberId);
         validateId(address.getId());
         validateAddress(address);
+        if (addressRepository.findByIdAndMemberId(address.getId(), memberId).isEmpty()) {
+            throw new IllegalArgumentException("Address not found");
+        }
+        address.setMemberId(memberId);
         handleDefaultLogic(address);
         addressRepository.save(address);
     }
@@ -30,14 +38,18 @@ public class MemberAddressApplicationService {
         return addressRepository.findByMemberId(memberId);
     }
 
-    public MemberAddress getAddressById(Long id) {
+    public MemberAddress getAddressById(Long id, Long memberId) {
         validateId(id);
-        return addressRepository.findById(id).orElse(null);
+        validateId(memberId);
+        return addressRepository.findByIdAndMemberId(id, memberId).orElse(null);
     }
 
-    public void removeAddress(Long id) {
+    public void removeAddress(Long id, Long memberId) {
         validateId(id);
-        addressRepository.deleteById(id);
+        validateId(memberId);
+        if (!addressRepository.deleteByIdAndMemberId(id, memberId)) {
+            throw new IllegalArgumentException("Address not found");
+        }
     }
 
     private void handleDefaultLogic(MemberAddress address) {
@@ -46,14 +58,14 @@ public class MemberAddressApplicationService {
         }
     }
 
-    private void validateAddress(MemberAddress addr) {
-        if (addr.getName() == null || addr.getPhoneNumber() == null) {
+    private void validateAddress(MemberAddress address) {
+        if (address == null || address.getName() == null || address.getPhoneNumber() == null) {
             throw new IllegalArgumentException("Address name and phone number are required");
         }
     }
 
     private void validateId(Long id) {
-        if (id == null) {
+        if (id == null || id <= 0) {
             throw new IllegalArgumentException("Invalid address or member identity");
         }
     }
