@@ -12,13 +12,15 @@ const targets = [
   {
     name: 'client',
     url: process.env.CLIENT_URL ?? 'http://127.0.0.1:8081',
-    routes: parseRoutes(process.env.CLIENT_ROUTES),
+    routes: parseRoutes(process.env.CLIENT_ROUTES, ['/', '/search', '/category', '/cart', '/profile', '/orders']),
+    storageState: process.env.CLIENT_STORAGE_STATE,
     baseline: 'apps/client/quality/visual-baselines'
   },
   {
     name: 'backstage-admin',
     url: process.env.BACKSTAGE_ADMIN_URL ?? 'http://127.0.0.1:5173',
-    routes: parseRoutes(process.env.BACKSTAGE_ADMIN_ROUTES),
+    routes: parseRoutes(process.env.BACKSTAGE_ADMIN_ROUTES, ['/#/login', '/#/home', '/#/pms/product', '/#/oms/order', '/#/mes/equipment', '/#/blockchain/wallet']),
+    storageState: process.env.BACKSTAGE_ADMIN_STORAGE_STATE,
     baseline: 'apps/backstage-admin/quality/visual-baselines'
   }
 ]
@@ -32,9 +34,9 @@ const viewports = [
 const violations = []
 const warnings = []
 
-function parseRoutes(value) {
-  const routes = (value ?? '/').split(',').map(route => route.trim()).filter(Boolean)
-  return routes.length ? routes : ['/']
+function parseRoutes(value, defaults) {
+  const routes = (value ?? '').split(',').map(route => route.trim()).filter(Boolean)
+  return routes.length ? routes : defaults
 }
 
 function report(target, viewport, message) {
@@ -197,7 +199,9 @@ async function captureVisual(page, target, route, viewport) {
 
 async function inspectPage(browser, target, route, viewport) {
   const mobile = Math.min(viewport.width, viewport.height) < 600
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile })
+  const options = { viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile }
+  if (target.storageState) options.storageState = target.storageState
+  const context = await browser.newContext(options)
   try {
     const page = await context.newPage()
     const errors = listenForErrors(page, target)
