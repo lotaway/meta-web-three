@@ -30,6 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.HexFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements UserService {
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String AUTH_CODE_PREFIX = "auth:code:";
     private static final long AUTH_CODE_EXPIRE_SECONDS = 300; // 5 minutes
     private static final String REFRESH_TOKEN_PREFIX = "refresh:token:";
@@ -275,28 +278,55 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         return user;
     }
 
+    @Transactional
     public UserDTO findOrCreateUserByWallet(String walletAddress) {
-        UserDTO user = userMapper.findByWalletAddress(walletAddress);
-        if (user != null) {
-            user.setEmail(encryptionService.decryptEmail(user.getEmail()));
-            return user;
+        if (walletAddress == null || walletAddress.isBlank()) {
+            throw new IllegalArgumentException("Wallet address is required");
         }
-        user = new UserDTO();
-        // user.setEmail(walletAddress + "@wallet.local"); // generate visual email
-        // address
-        // user.setPassword("");
-        user.setUserRoleId(UserRole.USER);
-        Web3UserDO web3UserDO = Web3UserDO.builder().id(IdWorker.getId()).userId(user.getId())
-                .walletAddress(walletAddress).build();
-        web3UserMapper.insert(web3UserDO);
+        UserDTO existing = userMapper.findByWalletAddress(walletAddress);
+        if (existing != null) {
+            existing.setEmail(encryptionService.decryptEmail(existing.getEmail()));
+            return existing;
+        }
 
         try {
-            Long userId = createUser(user.getEmail(), user.getPassword(), user.getUserRoleId(), walletAddress);
-            user.setId(userId);
-            return user;
+            byte[] secret = new byte[32];
+            SECURE_RANDOM.nextBytes(secret);
+            String password = HexFormat.of().formatHex(secret);
+            UserDO user = new UserDO();
+            user.setId(IdWorker.getId());
+            user.setUsername(walletUsername(walletAddress));
+            user.setPassword(md5Encrypt(password));
+            user.setTypeId(UserRole.USER.getValue());
+
+            UserRoleMappingDO roleMapping = UserRoleMappingDO.builder()
+                    .id(IdWorker.getId())
+                    .userId(user.getId())
+                    .userRoleId(UserRole.USER)
+                    .build();
+            Web3UserDO web3User = Web3UserDO.builder()
+                    .id(IdWorker.getId())
+                    .userId(user.getId())
+                    .walletAddress(walletAddress)
+                    .build();
+
+            if (userMapper.insert(user) != 1 || userRoleMappingMapper.insert(roleMapping) != 1
+                    || web3UserMapper.insert(web3User) != 1) {
+                throw new IllegalStateException("Wallet user creation was incomplete");
+            }
+
+            UserDTO created = new UserDTO();
+            created.setId(user.getId());
+            created.setUserRoleId(UserRole.USER);
+            return created;
         } catch (NoSuchAlgorithmException e) {
-            return null;
+            throw new IllegalStateException("Unable to initialize wallet user credentials", e);
         }
+    }
+
+    private String walletUsername(String walletAddress) throws NoSuchAlgorithmException {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(walletAddress.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return "wallet_" + HexFormat.of().formatHex(digest, 0, 28);
     }
 
     @Transactional
