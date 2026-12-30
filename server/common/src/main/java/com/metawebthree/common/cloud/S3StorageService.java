@@ -60,6 +60,6 @@ public class S3StorageService implements StorageService {
 
     @Override
     public boolean fileExists(String objectName) {
-        return s3Service.getObject(s3Config.getName(), objectName).isPresent();
+        return s3Service.fileExists(s3Config.getName(), objectName);
     }
 }
