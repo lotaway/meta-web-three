@@ -195,13 +195,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
     public Long createUserWithReferrer(String email, String password, UserRole userRoleId, Long referrerId)
             throws NoSuchAlgorithmException {
         UserDO userDO = new UserDO();
+        userDO.setId(IdWorker.getId());
+        userDO.setUsername("user_" + userDO.getId());
         userDO.setEmail(encryptionService.encryptEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
-        UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO.builder().userRoleId(userRoleId).build();
-        int result = userMapper.createUser(userDO);
+        UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO.builder()
+                .id(IdWorker.getId())
+                .userId(userDO.getId())
+                .userRoleId(userRoleId)
+                .build();
+        int result = userMapper.insert(userDO);
         int result2 = userRoleMappingMapper.insert(userRoleMappingDO);
-        log.info("User created with ID: " + userDO.getId() + " and result: " + result + ", result2: " + result2);
+        if (result != 1 || result2 != 1) {
+            throw new IllegalStateException("User creation was incomplete");
+        }
         bindReferralIfNeeded(userDO.getId(), referrerId);
         // userMapper.selectCount()
         return userDO.getId();
@@ -219,6 +227,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             throws NoSuchAlgorithmException {
         UserDO userDO = new UserDO();
         userDO.setId(IdWorker.getId());
+        userDO.setUsername("user_" + userDO.getId());
         userDO.setEmail(encryptionService.encryptEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
@@ -238,8 +247,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         int result = userMapper.insert(userDO);
         int result2 = userRoleMappingMapper.insert(userRoleMappingDO);
         int result3 = web3UserMapper.insert(web3UserDO);
-        log.info("User created with ID: " + userDO.getId() + " and result: " + result + ", result2: " + result2
-                + ", result3: " + result3);
+        if (result != 1 || result2 != 1 || result3 != 1) {
+            throw new IllegalStateException("Wallet user creation was incomplete");
+        }
         return userDO.getId();
     }
 
