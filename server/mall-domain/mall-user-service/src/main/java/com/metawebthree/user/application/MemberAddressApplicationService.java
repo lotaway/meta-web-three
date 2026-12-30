@@ -26,8 +26,8 @@ public class MemberAddressApplicationService {
     @Transactional
     public void updateAddress(Long memberId, MemberAddress address) {
         validateId(memberId);
-        validateId(address.getId());
         validateAddress(address);
+        validateId(address.getId());
         address.setMemberId(memberId);
         handleDefaultLogic(address);
         if (!addressRepository.updateForMember(address, memberId)) {
