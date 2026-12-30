@@ -96,6 +96,7 @@ export const useCsStore = defineStore('cs', () => {
     ws.value = null
     socketAgentId = null
     socketToken = null
+    wsConnected.value = false
     previousSocket?.close()
     const socket = new WebSocket(buildWsUrl(agentId, token))
     ws.value = socket
