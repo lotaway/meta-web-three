@@ -211,7 +211,7 @@ The project supports three payment methods:
 
 | Module | Description | Directory |
 |------|------|------|
-| WeChat Pay | Expo module scaffold; payment integration pending | `modules/wechat-pay-module/` |
+| WeChat Pay | Android native request/callback implemented; iOS integration pending | `modules/wechat-pay-module/` |
 | Alipay | Expo Module | `modules/alipay-module/` |
 | Stripe | Official RN SDK | `@stripe/stripe-react-native` |
 | Unified entry | Unified calling interface | `app/lib/payment/` |
@@ -243,7 +243,7 @@ Add the payment plugin to `expo.plugins` in `app.json`:
 
 #### 3. iOS SDK configuration (required)
 
-Alipay iOS is linked through the `AlipaySDK-iOS` CocoaPods dependency. WeChat OpenSDK can be staged with `scripts/download-sdks.js`, but the current WeChat module only detects installation; its payment request and callback flow are not implemented.
+Alipay iOS is linked through the `AlipaySDK-iOS` CocoaPods dependency. WeChat OpenSDK can be staged with `scripts/download-sdks.js`, but iOS registration, payment dispatch, URL callback handling, and response forwarding remain unimplemented.
 
 **Download SDKs automatically**
 ```bash
@@ -276,9 +276,9 @@ cd ios && pod install && cd ..
 | Platform | Management | Reason |
 |------|----------|------|
 | Android Alipay | Maven Central dependency | `alipaysdk-android` is linked by the module Gradle file |
-| Android WeChat | Pending | Native payment SDK and callback flow are not integrated |
+| Android WeChat | Maven Central dependency | Pinned `wechat-sdk-android:6.8.0` dependency and generated `WXPayEntryActivity` callback bridge |
 | iOS Alipay | CocoaPods dependency | `AlipaySDK-iOS` is declared by the module podspec |
-| iOS WeChat | Script-staged XCFramework | The archive is staged locally; payment request/callback code is pending |
+| iOS WeChat | Script-staged XCFramework | The archive is staged locally; native payment request/callback code is pending |
 
 **Why aren't the SDKs committed to Git?**
 1. **Copyright restrictions**: closed-source SDK licenses usually prohibit redistribution
@@ -287,11 +287,11 @@ cd ios && pod install && cd ..
 
 #### 4. Android SDK configuration
 
-Alipay Android is linked through the pinned Maven Central dependency. WeChat Android payment is not integrated in the current module.
+Alipay Android and WeChat Android are linked through pinned Maven Central dependencies. The WeChat module sends native payment requests and waits for the generated callback activity to receive the response.
 
 | Payment method | Gradle dependency |
 |---------|------------|
-| WeChat Pay | `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` (not yet wired into the module) |
+| WeChat Pay | `com.tencent.mm.opensdk:wechat-sdk-android:6.8.0` |
 | Alipay | `com.alipay.sdk:alipaysdk-android:15.8.43` |
 
 To update versions, modify the corresponding module's `build.gradle` file.
@@ -310,7 +310,7 @@ Cart → Checkout page (/checkout) → Choose payment method → Get payment par
 1. **Interfaces required**: the backend must implement the interfaces above, otherwise payment cannot complete
 2. **Payment results must be verified**: after receiving the payment-success callback, the client must call `/api/pay/verify`
 3. **iOS URL Scheme**: WeChat `wx` + AppID, Alipay `alipay` + AppID
-4. **Android callback Activity**: WeChat Pay will require `WXPayEntryActivity` when its payment flow is implemented; Alipay handles its callback automatically
+4. **Android callback Activity**: the `with-payment` config plugin generates `WXPayEntryActivity` under the application package and registers it with `singleTask`; Alipay handles its callback automatically
 5. **Universal Link**: WeChat Pay requires configuring the app's associated Universal Link
 
 ## Static code quality gate
