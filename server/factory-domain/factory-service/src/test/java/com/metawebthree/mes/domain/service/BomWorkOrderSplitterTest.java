@@ -173,6 +173,54 @@ class BomWorkOrderSplitterTest {
         verify(requirements, never()).save(any());
     }
 
+
+    @Test
+    void split_shouldRejectInactiveBomVersionBeforeWriting() {
+        WorkOrderRepository orders = org.mockito.Mockito.mock(WorkOrderRepository.class);
+        BomRepository boms = org.mockito.Mockito.mock(BomRepository.class);
+        MaterialRequirementRepository requirements = org.mockito.Mockito.mock(MaterialRequirementRepository.class);
+        ProcessRouteRepository routes = org.mockito.Mockito.mock(ProcessRouteRepository.class);
+        WorkOrder parent = parent();
+        BomBillOfMaterials bom = bom();
+        bom.setVersionStatus("DRAFT");
+        when(orders.findByIdForUpdate(1L)).thenReturn(Optional.of(parent));
+        when(orders.findByParentWorkOrderId(1L)).thenReturn(List.of());
+        when(boms.findById(10L)).thenReturn(Optional.of(bom));
+        when(boms.findByProductCode("P-1")).thenReturn(List.of(bom));
+        when(requirements.findByWorkOrderNo("WO-100")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class,
+                () -> new BomWorkOrderSplitter(boms, orders, requirements, routes).split(parent, rule()));
+
+        verify(orders, never()).save(any());
+        verify(requirements, never()).save(any());
+    }
+
+    @Test
+    void split_shouldRejectInvalidScrapRateBeforeWriting() {
+        WorkOrderRepository orders = org.mockito.Mockito.mock(WorkOrderRepository.class);
+        BomRepository boms = org.mockito.Mockito.mock(BomRepository.class);
+        MaterialRequirementRepository requirements = org.mockito.Mockito.mock(MaterialRequirementRepository.class);
+        ProcessRouteRepository routes = org.mockito.Mockito.mock(ProcessRouteRepository.class);
+        WorkOrder parent = parent();
+        BomBillOfMaterials bom = bom();
+        BomItem material = new BomItem();
+        material.create(10L, "M-1", "Material", 2.0, "EA", "Each");
+        material.setScrapRate(1.0);
+        bom.addItem(material);
+        when(orders.findByIdForUpdate(1L)).thenReturn(Optional.of(parent));
+        when(orders.findByParentWorkOrderId(1L)).thenReturn(List.of());
+        when(boms.findById(10L)).thenReturn(Optional.of(bom));
+        when(boms.findByProductCode("P-1")).thenReturn(List.of(bom));
+        when(requirements.findByWorkOrderNo("WO-100")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class,
+                () -> new BomWorkOrderSplitter(boms, orders, requirements, routes).split(parent, rule()));
+
+        verify(orders, never()).save(any());
+        verify(requirements, never()).save(any());
+    }
+
     private WorkOrder parent() {
         WorkOrder parent = new WorkOrder();
         parent.createWithType("WO-100", "P-1", "Product", 10, "W-1", "R-1", "STANDARD");
