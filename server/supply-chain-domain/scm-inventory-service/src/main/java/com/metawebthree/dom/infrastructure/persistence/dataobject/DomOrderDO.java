@@ -22,6 +22,8 @@ public class DomOrderDO {
     private Integer priority;
     private String sourcingStrategy;
     private String region;
+    private Double latitude;
+    private Double longitude;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Integer version;
