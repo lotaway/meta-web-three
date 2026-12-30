@@ -377,7 +377,7 @@ public class PaymentServiceImpl implements PaymentService {
         return true;
     }
 
-    private OrderDO loadWechatOrder(Long orderId, Long userId) {
+    private OrderDO loadOwnedOrder(Long orderId, Long userId) {
         Long resolvedOrderId = requireOrderId(orderId);
         if (userId == null) {
             throw new IllegalArgumentException("User id is required");
@@ -390,6 +390,10 @@ public class PaymentServiceImpl implements PaymentService {
             throw new IllegalStateException("Order has no payable amount");
         }
         return order;
+    }
+
+    private OrderDO loadWechatOrder(Long orderId, Long userId) {
+        return loadOwnedOrder(orderId, userId);
     }
 
     private int toWechatMinorUnits(BigDecimal amountYuan) {
@@ -546,8 +550,9 @@ public class PaymentServiceImpl implements PaymentService {
                     "Stripe secret key is not configured");
         }
 
-        Long resolvedOrderId = requireOrderId(orderId);
-        long amountMinorUnits = toMinorUnits(loadOrderAmount(resolvedOrderId));
+        OrderDO order = loadOwnedOrder(orderId, userId);
+        Long resolvedOrderId = order.getId();
+        long amountMinorUnits = toMinorUnits(order.getOrderAmount());
         log.info("Creating Stripe payment intent for order: {}, amount(minor): {}, currency: {}",
                 resolvedOrderId, amountMinorUnits, stripeCurrency);
 
@@ -572,6 +577,41 @@ public class PaymentServiceImpl implements PaymentService {
         } catch (com.stripe.exception.StripeException e) {
             log.error("Stripe payment creation failed: {}", e.getMessage());
             throw new ExternalServiceException("Stripe", "Payment creation failed: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public boolean verifyStripePayment(Long orderId, String paymentIntentId, Long userId) {
+        if (!StringUtils.hasText(stripeSecretKey) || !StringUtils.hasText(paymentIntentId)) {
+            return false;
+        }
+        try {
+            OrderDO order = loadOwnedOrder(orderId, userId);
+            com.stripe.Stripe.apiKey = stripeSecretKey;
+            com.stripe.model.PaymentIntent paymentIntent =
+                    com.stripe.model.PaymentIntent.retrieve(paymentIntentId);
+            Map<String, String> metadata = paymentIntent.getMetadata();
+            if (!"succeeded".equals(paymentIntent.getStatus())
+                    || metadata == null
+                    || !Objects.equals(String.valueOf(order.getId()), metadata.get("orderId"))
+                    || !Objects.equals(String.valueOf(userId), metadata.get("userId"))
+                    || !stripeCurrency.equalsIgnoreCase(paymentIntent.getCurrency())
+                    || !Objects.equals(toMinorUnits(order.getOrderAmount()), paymentIntent.getAmount())) {
+                return false;
+            }
+            String transactionId = paymentIntent.getId();
+            if (idempotencyStore.hasRecord("STRIPE", transactionId)) {
+                return true;
+            }
+            String amountYuan = BigDecimal.valueOf(paymentIntent.getAmount(), 2).toPlainString();
+            if (!confirmOrderPaid(order.getId(), transactionId, "STRIPE", amountYuan)) {
+                return false;
+            }
+            idempotencyStore.tryRecord("STRIPE", transactionId, wechatOutTradeNo(order.getId()));
+            return true;
+        } catch (com.stripe.exception.StripeException e) {
+            log.error("Stripe payment verification failed for order {}: {}", orderId, e.getMessage(), e);
+            return false;
         }
     }
 
