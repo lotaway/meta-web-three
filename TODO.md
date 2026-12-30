@@ -842,7 +842,7 @@
   - 已补测试：握手 ADMIN/MANAGER 允许、普通 USER 拒绝；复核已有 `UserAuthFilterWebSocketTest`，已覆盖 query token 只允许用于 Upgrade、转发前移除 query token、注入 userId/role/internal token 及无效 token 拒绝。实现提交：`b9c09497`、`ea5a1db2`、`0a94835f`、`40eca818`、`bfe744df`、`9a64479a`。清理了重复追加到 `UserAuthFilterTest` 的相同用例（`192e885a`）。
   - 遗留（HIGH）：仍未做真实 Zookeeper 发现与 `lb:ws://factory-service` 路由的端到端验证；上述单元测试未执行，不能视为链路验收通过。
   - 已核对：最新 master 文件树中已不存在 `FaultTolerantZookeeperDiscoveryClient` 及其测试，相关过时测试无需再清理；当前没有 Zookeeper 故障降级实现，若未来需要必须实现真正替换 DiscoveryClient 的集成方案。
-  - 验证命令：`cd server && mvn -pl gateway,factory-domain/factory-service -Dtest=UserAuthFilterTest,DigitalTwinAuthHandshakeInterceptorTest,DigitalTwinWebSocketHandlerTest,GatewayOnlyAccessIntegrationTest test`；真实链路仍需在 `docker-compose.env.yml` 环境中启动 Zookeeper、gateway、factory-service 后执行。
+  - 验证命令：`cd server && mvn -pl gateway,factory-domain/factory-service -Dtest=UserAuthFilterTest,UserAuthFilterWebSocketTest,GatewayAuthConfigTest,DigitalTwinAuthHandshakeInterceptorTest,DigitalTwinWebSocketHandlerTest,GatewayOnlyAccessIntegrationTest test`；真实链路仍需在 `docker-compose.env.yml` 环境中启动 Zookeeper、gateway、factory-service 后执行。
 
 - [x] 补齐仓库内真实 publisher 的服务端事件 payload，并让数字孪生前端按结构化事件直接更新状态，无需为已覆盖事件回查。
 - 关闭依据：订单、财务、MES、物流、供应商、仓储、采购、采购退货、财务账户、推荐、DOM 履约及生产/数字孪生等仓库内真实发布端均已对齐专用 DTO、EventType/topic、eventId 和稳定 key；前端 10 类数字孪生事件已做 payload 校验并直接更新设备、车间、产线、告警和统计状态。未找到仓库内 publisher 的剩余 EventType 常量不臆造 payload；后续仅在新增真实 publisher 或外部契约明确时扩展。事件契约测试与 Kafka/DLT 运行验证留待最终测试阶段。
