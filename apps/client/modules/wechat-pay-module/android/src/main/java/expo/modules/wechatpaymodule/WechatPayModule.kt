@@ -69,6 +69,12 @@ class WechatPayModule : Module() {
         Function("init") { appId: String ->
             require(appId.isNotBlank()) { "WeChat appId is required" }
             val context = requireNotNull(appContext.reactContext) { "React context is unavailable" }
+            val applicationInfo = context.packageManager.getApplicationInfo(
+                context.packageName,
+                PackageManager.GET_META_DATA
+            )
+            val configuredAppId = applicationInfo.metaData?.getString("com.metawebthree.wechat.APP_ID")
+            require(configuredAppId == appId) { "WeChat App ID does not match the native build configuration" }
             val api = WXAPIFactory.createWXAPI(context, appId, false)
             require(api.registerApp(appId)) { "Failed to register WeChat appId" }
             this@WechatPayModule.appId = appId
