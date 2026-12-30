@@ -18,6 +18,8 @@ public class DomOrderDTO {
     private Integer priority;
     private String sourcingStrategy;
     private String region;
+    private Double latitude;
+    private Double longitude;
     private List<DomOrderLineDTO> lines;
     private FulfillmentPlanDTO fulfillmentPlan;
     private LocalDateTime createdAt;
