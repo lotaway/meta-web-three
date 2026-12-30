@@ -98,10 +98,11 @@ public class PayController {
             boolean valid;
             if ("wechat".equalsIgnoreCase(paymentMethod)) {
                 valid = paymentService.verifyWechatPayment(Long.valueOf(orderId), userId);
-            } else if (transactionId != null && !transactionId.isBlank()) {
+            } else if ((paymentMethod == null || "alipay".equalsIgnoreCase(paymentMethod))
+                    && transactionId != null && !transactionId.isBlank()) {
                 valid = paymentService.verifyPayment(orderId, transactionId, userId);
             } else {
-                return ApiResponse.error(ResponseStatus.PARAM_MISSING_ERROR);
+                valid = false;
             }
             return ApiResponse.success(Map.of("valid", valid));
         } catch (Exception e) {
