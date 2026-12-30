@@ -278,7 +278,7 @@ public class PaymentServiceImpl implements PaymentService {
         request.setAppid(wechatAppId);
         request.setMchid(wechatMchId);
         request.setDescription("Order " + order.getId());
-        request.setOutTradeNo(wechatOutTradeNo(order.getId()));
+        request.setOutTradeNo(paymentOutTradeNo(order.getId()));
         request.setNotifyUrl(wechatNotifyUrl);
 
         Amount amount = new Amount();
@@ -305,7 +305,7 @@ public class PaymentServiceImpl implements PaymentService {
             OrderDO order = loadWechatOrder(orderId, userId);
             QueryOrderByOutTradeNoRequest request = new QueryOrderByOutTradeNoRequest();
             request.setMchid(wechatMchId);
-            request.setOutTradeNo(wechatOutTradeNo(order.getId()));
+            request.setOutTradeNo(paymentOutTradeNo(order.getId()));
             Transaction transaction = wechatAppService().queryOrderByOutTradeNo(request);
             return confirmWechatTransaction(order, transaction);
         } catch (Exception e) {
@@ -354,7 +354,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
         if (!Objects.equals(wechatAppId, transaction.getAppid())
                 || !Objects.equals(wechatMchId, transaction.getMchid())
-                || !Objects.equals(wechatOutTradeNo(order.getId()), transaction.getOutTradeNo())
+                || !Objects.equals(paymentOutTradeNo(order.getId()), transaction.getOutTradeNo())
                 || transaction.getAmount() == null
                 || !Objects.equals("CNY", transaction.getAmount().getCurrency())
                 || !StringUtils.hasText(transaction.getTransactionId())) {
@@ -405,7 +405,7 @@ public class PaymentServiceImpl implements PaymentService {
         );
     }
 
-    private String wechatOutTradeNo(Long orderId) {
+    private String paymentOutTradeNo(Long orderId) {
         return "ORDER_" + orderId;
     }
 
@@ -522,8 +522,9 @@ public class PaymentServiceImpl implements PaymentService {
         requireAlipayConfigured();
         requireAlipayNotifyUrl();
 
-        Long resolvedOrderId = requireOrderId(orderId);
-        BigDecimal amount = loadOrderAmount(resolvedOrderId);
+        OrderDO order = loadOwnedOrder(orderId, userId);
+        Long resolvedOrderId = order.getId();
+        BigDecimal amount = order.getOrderAmount();
         log.info("Creating Alipay app params for order: {}, amount: {}", resolvedOrderId, amount);
 
         try {
@@ -607,7 +608,7 @@ public class PaymentServiceImpl implements PaymentService {
             if (!confirmOrderPaid(order.getId(), transactionId, "STRIPE", amountYuan)) {
                 return false;
             }
-            idempotencyStore.tryRecord("STRIPE", transactionId, wechatOutTradeNo(order.getId()));
+            idempotencyStore.tryRecord("STRIPE", transactionId, paymentOutTradeNo(order.getId()));
             return true;
         } catch (com.stripe.exception.StripeException e) {
             log.error("Stripe payment verification failed for order {}: {}", orderId, e.getMessage(), e);
@@ -642,24 +643,23 @@ public class PaymentServiceImpl implements PaymentService {
                 request.setBizContent(String.format("{\"trade_no\":\"%s\"}", transactionId));
             }
 
+            OrderDO order = loadOwnedOrder(Long.valueOf(orderId), userId);
             com.alipay.api.response.AlipayTradeQueryResponse response = alipayClient().execute(request);
             if (response.isSuccess()) {
                 String tradeStatus = response.getTradeStatus();
                 boolean verified = "TRADE_SUCCESS".equals(tradeStatus) || "TRADE_FINISHED".equals(tradeStatus);
-                log.info("Payment verification result for order {}: {}", orderId, verified);
-                if (!verified) {
+                if (!verified
+                        || !Objects.equals(paymentOutTradeNo(order.getId()), response.getOutTradeNo())
+                        || !StringUtils.hasText(response.getTotalAmount())
+                        || new BigDecimal(response.getTotalAmount()).compareTo(order.getOrderAmount()) != 0) {
                     return false;
                 }
-                try {
-                    return confirmOrderPaid(
-                            Long.parseLong(orderId),
-                            response.getTradeNo(),
-                            "ALIPAY",
-                            response.getTotalAmount());
-                } catch (NumberFormatException e) {
-                    log.warn("Invalid orderId in payment verification: {}", orderId);
-                    return false;
-                }
+                log.info("Payment verification result for order {}: true", orderId);
+                return confirmOrderPaid(
+                        order.getId(),
+                        response.getTradeNo(),
+                        "ALIPAY",
+                        response.getTotalAmount());
             }
             log.warn("Payment verification failed for order: {}", orderId);
             return false;
