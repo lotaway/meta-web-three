@@ -45,6 +45,20 @@ describe('payment module', () => {
       expect(result).toMatchObject({ type: 'wechat' })
       expect(result).not.toHaveProperty('transactionId')
     })
+
+    it('should return cancel when the WeChat callback reports user cancellation', async () => {
+      const wechatModule = jest.requireMock('wechat-pay-module').default
+      wechatModule.pay.mockRejectedValueOnce({ code: 'USER_CANCEL', message: 'Cancelled' })
+      const result = await pay('wechat', {
+        partnerId: 'partner123',
+        prepayId: 'prepay123',
+        nonceStr: 'nonce',
+        timeStamp: '1234567890',
+        packageValue: 'Sign=WXPay',
+        sign: 'sign',
+      })
+      expect(result).toMatchObject({ status: 'cancel', type: 'wechat' })
+    })
   })
 
   describe('alipayPay', () => {
