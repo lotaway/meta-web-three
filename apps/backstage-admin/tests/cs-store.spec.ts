@@ -42,6 +42,8 @@ class MockWebSocket {
 describe('customer service websocket store', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubEnv('VITE_WS_HOST', '')
+    vi.stubEnv('VITE_WS_PORT', '')
     vi.stubGlobal('window', { location: { protocol: 'https:', hostname: 'admin.example.com' } })
     vi.stubGlobal('WebSocket', MockWebSocket)
     MockWebSocket.instances = []
@@ -51,6 +53,7 @@ describe('customer service websocket store', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it('connects with the current token and sends registration and heartbeat messages', () => {
