@@ -1,5 +1,6 @@
 package com.metawebthree.gateway.auth;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -8,13 +9,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record GatewayTenantProperties(Map<String, Long> domains) {
 
     public GatewayTenantProperties {
-        domains = domains == null ? Map.of() : domains.entrySet().stream()
-                .collect(java.util.stream.Collectors.toUnmodifiableMap(
-                        entry -> normalize(entry.getKey()),
-                        Map.Entry::getValue));
-        if (domains.values().stream().anyMatch(id -> id == null || id <= 0)) {
-            throw new IllegalArgumentException("Tenant domain mappings must use positive tenant IDs");
+        Map<String, Long> normalizedDomains = new HashMap<>();
+        if (domains != null) {
+            domains.forEach((host, tenantId) -> {
+                String normalizedHost = normalize(host);
+                if (normalizedHost.isBlank() || tenantId == null || tenantId <= 0) {
+                    throw new IllegalArgumentException("Tenant domain mappings require a hostname and positive tenant ID");
+                }
+                if (normalizedDomains.putIfAbsent(normalizedHost, tenantId) != null) {
+                    throw new IllegalArgumentException("Duplicate normalized tenant domain: " + normalizedHost);
+                }
+            });
         }
+        domains = Map.copyOf(normalizedDomains);
     }
 
     public Long resolve(String host) {
