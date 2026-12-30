@@ -136,7 +136,7 @@ public class EncryptionService {
             return new SecretKeySpec(derived.getEncoded(), "HmacSHA256");
         } finally {
             specification.clearPassword();
-            Arrays.fill(password, '\\0');
+            Arrays.fill(password, '\0');
             Arrays.fill(purposeSalt, (byte) 0);
         }
     }
