@@ -191,7 +191,7 @@
 - 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；库存预警与对账通知的收件人 ID 需配置有效用户 ID。
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
-  - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；CI client job 已由 ed93b294 加入；删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
+  - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；此前由 workflow 提供的 client job 已随仓库 workflow 删除，不再依赖 CI；本地 `yarn test:coverage` 仍是验收入口。删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
   - 已补充（client tests）：`ProfileMenuCell.test.tsx` 增加静态/交互语义、按钮 accessible name 与未读数无障碍名称验证；`ActionButtons.test.tsx` 修复翻译 mock 与硬编码中文断言不一致的问题，并改用 button role/name 断言；`ProfileMenuCell.test.tsx` 进一步覆盖静态项非交互语义和自定义无障碍名称（`25456081`、`707b9d84`）。当前客户端仍以少量组件测试为主，尚不能替代真实多路由/多视口浏览器验收。backstage-admin 已通过历史记录（11 个 spec / 52 用例、真实 e2e 视觉基线）。
   - 验证待办：运行 `yarn test:coverage` 并核对报告；浏览器维度需配置关键路由并运行根目录 `yarn quality:all`。当前未执行测试，不标记通过。
 
