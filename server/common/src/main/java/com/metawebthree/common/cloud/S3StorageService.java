@@ -30,7 +30,8 @@ public class S3StorageService implements StorageService {
         try {
             SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
             String datePath = sdf.format(new Date());
-            String key = datePath + "/" + System.currentTimeMillis() + "_" + fileName;
+            String safeFileName = StorageFileNames.normalize(fileName);
+            String key = datePath + "/" + System.currentTimeMillis() + "_" + safeFileName;
 
             s3Service.putObject(s3Config.getName(), key, file.getBytes());
 
