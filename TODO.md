@@ -1017,7 +1017,7 @@
 - [ ] **RocksDBManagerAutoConfigurationTest 与 CommonOptionalComponentOverrideTest 的 RocksDBManager 覆盖失败**：自动配置 Bean 与组件扫描注册路径冲突/未按预期回退；检查类级条件与自动配置条件，确保自定义 Bean 优先且不会重复注册。
 - [ ] **AiTestAutoConfigurationTest 自定义 AiTestService 上下文失败**：`PerformanceMetricsService` 强制注入 `MeterRegistry`，测试上下文未提供；检查生产依赖边界及条件装配，修复可选 metrics 依赖处理，并覆盖自定义 Service 场景。
 - [ ] **CommonStorageAutoConfigurationTest 两项失败**：自定义 `DistributedCacheService` 未覆盖默认 Bean；MinIO 显式选择时缺少凭据的行为与测试预期不一致。读取完整异常和当前实现后确定应修复自动配置还是修正测试契约。
-- [ ] **AuditMapperScanAutoConfigurationTest / LegacyAuditAutoConfigurationTest 数据库上下文失败**：测试中 MyBatis Configuration 的 Environment/DataSource 为空，Repository 初始化触发 NPE；修复测试上下文提供真实可用的 DataSource/SqlSessionFactory，或修复扫描条件，确保关闭/启用边界真实有效。
+- [x] **AuditMapperScanAutoConfigurationTest / LegacyAuditAutoConfigurationTest 测试上下文缺少 MyBatis Environment**：已为两个测试中的 MyBatis Configuration 设置 Environment、JdbcTransactionFactory 和 mock DataSource，避免 Mapper 初始化读取空 Environment；修改提交 `711d94f7`、`a6e338b1`。这只修正了已定位的测试 fixture 缺陷，仍需执行两个测试确认结果，不能视为测试通过。
 - [ ] **CommonSecurityBeansAutoConfigurationTest 两项失败**：JWT helper 与 PageConfig 启用/覆盖场景未获得预期 Bean；核对独立 opt-in 条件、服务属性和自定义 Bean 回退。
 - [ ] **CommonOptionalComponentOverrideTest AiTestController 重复 Bean**：组件扫描与自动配置重复注册同名 Controller；修复类级条件或扫描边界，确保服务自定义组件能覆盖默认实现。
 - [ ] **CommonFeatureAutoConfigurationTest 加密配置测试密钥过短**：启用加密及自定义 EncryptionService 的测试使用不足 32 UTF-8 bytes 的 password；更新测试配置并验证默认/自定义 Bean 路径。
@@ -1025,6 +1025,8 @@
 - [ ] **CommonWebAutoConfigurationTest Servlet 上下文缺少 MVC HandlerMappingIntrospector**：默认 SecurityFilterChain 使用 MvcRequestMatcher，但测试 runner 没有完整 MVC 基础设施；确认生产配置是否存在同样启动缺陷，分别修复生产装配或改用准确的 MVC 测试上下文，不能简单禁用安全链。
 
 ### 已提交的首轮修复（本地验证待执行）
+- 已修正（audit test fixture）：两个 MapperScan 测试不再返回没有 Environment 的 MyBatis Configuration；补充 JdbcTransactionFactory 和 mock DataSource。待执行针对性测试确认。
+
 - 已修复：mall-catalog-service POM 增加 `spring-data-commons` 直接依赖，覆盖推荐模块使用的 Spring Data Page/Pageable API。
 - 已修复：InternalTokenUtilTest 与 InternalTokenAutoConfigurationTest 的测试密钥改为满足至少 32 UTF-8 bytes 的长度要求。
 - 已修复：RequirePermissionAspectTest 为 ProceedingJoinPoint mock 提供 target，避免测试自身触发 NPE。
