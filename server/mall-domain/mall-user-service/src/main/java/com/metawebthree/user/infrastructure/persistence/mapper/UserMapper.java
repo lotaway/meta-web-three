@@ -3,19 +3,13 @@ package com.metawebthree.user.infrastructure.persistence.mapper;
 import com.github.yulichang.base.MPJBaseMapper;
 import com.metawebthree.user.application.dto.UserDTO;
 import com.metawebthree.user.domain.model.UserDO;
-import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface UserMapper extends MPJBaseMapper<UserDO> {
-    @Options(keyProperty = "id", useGeneratedKeys = true)
-    @Insert("insert into tb_user(id,username,email,password,type_id) values(#{id},#{username},#{email},#{password},#{typeId})")
-    int createUser(UserDO userDO);
-
     @Select("select u.*, u.phone as telephone, r.user_role_id, w.wallet_address from tb_user u join tb_user_role_mapping r on r.user_id = u.id left join tb_web3_user w on w.user_id = u.id where (u.email_lookup_hash = #{emailLookupHash} or u.email = #{encryptedEmail} or u.email = #{email}) and r.user_role_id = #{userRoleId}")
     UserDTO findByEmailAndTypeId(@Param("email") String email, @Param("encryptedEmail") String encryptedEmail, @Param("emailLookupHash") String emailLookupHash, @Param("userRoleId") Long userRoleId);
 
