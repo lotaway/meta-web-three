@@ -95,6 +95,9 @@ public class MinioService {
     }
 
     private String extractObjectKey(String objectName) {
+        if (objectName == null || objectName.isBlank()) {
+            throw new IllegalArgumentException("Storage object name must not be blank");
+        }
         if (objectName.contains("/" + minioConfig.getBucketName() + "/")) {
             return objectName.substring(objectName.indexOf(minioConfig.getBucketName()) + minioConfig.getBucketName().length() + 1);
         }
@@ -102,10 +105,15 @@ public class MinioService {
     }
 
     public byte[] getFile(String objectName) {
+        String key = extractObjectKey(objectName);
         try {
-            return readObject(extractObjectKey(objectName));
+            return readObject(key);
+        } catch (ErrorResponseException e) {
+            if (e.errorResponse() != null && "NoSuchKey".equals(e.errorResponse().code())) return null;
+            log.error("Failed to get file from MinIO: {}", key, e);
+            throw new IllegalStateException("Failed to get file from MinIO", e);
         } catch (Exception e) {
-            log.error("Failed to get file from MinIO: {}", objectName, e);
+            log.error("Failed to get file from MinIO: {}", key, e);
             throw new IllegalStateException("Failed to get file from MinIO", e);
         }
     }
@@ -138,7 +146,7 @@ public class MinioService {
                             .build());
             return true;
         } catch (ErrorResponseException e) {
-            if ("NoSuchKey".equals(e.errorResponse().code())) {
+            if (e.errorResponse() != null && "NoSuchKey".equals(e.errorResponse().code())) {
                 return false;
             }
             throw new IllegalStateException("Failed to check MinIO object existence: " + key, e);
