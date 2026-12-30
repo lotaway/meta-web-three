@@ -814,7 +814,7 @@
 
 - [x] 重新启用并修复 `apps/client` 的 Detox e2e 用例实现。
   - 已完成：`mock-gateway.js` 与 `e2e/README.md` 统一为 `MOCK_GATEWAY_HOST/PORT`，默认绑定 `0.0.0.0`，README 补充 emulator/LAN/adb reverse 连接方式（`b4a999bf`）。
-  - 已修复：原 `app.spec.ts` 约 35 个用例依赖生产代码中不存在的 testID；现替换为真实支持的首页渲染、首页进入搜索、搜索输入与提交三个流程；搜索页增加稳定 `search-page`、`search-query-input`、`search-submit` testID；删除不再使用且大量引用虚构 testID 的 page object。README 同步说明当前真实覆盖范围。提交：`92718e59`、`bd1fe4e3`、`3cd93d47`、`4cb54399`。
+  - 已修复：原 `app.spec.ts` 约 35 个用例依赖生产代码中不存在的 testID；现替换为真实支持的首页渲染、首页进入搜索、搜索输入与提交三个流程；搜索页增加稳定 `search-page`、`search-query-input`、`search-submit` testID；删除不再使用且大量引用虚构 testID 的 page object。README 同步说明当前真实覆盖范围。提交：`92718e59`、`bd1fe4e3`、`3cd93d47`、`4cb54399`、`b1d09f12`。
   - 验证待办：在 Android emulator/attached device 启动 mock gateway、Metro 并执行 `E2E_SKIP=0 npx detox test --config-path e2e/detox.config.js -c android.attached.debug`；当前执行环境不能运行 Android/Detox，未声称通过。
 
 ### 3. 需决策 + 环境
