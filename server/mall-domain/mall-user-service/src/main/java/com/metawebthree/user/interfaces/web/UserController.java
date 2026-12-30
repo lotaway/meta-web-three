@@ -200,7 +200,7 @@ public class UserController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid wallet signature");
         }
         return new Sign.SignatureData(
-                new byte[] {(byte) recoveryId},
+                (byte) recoveryId,
                 Arrays.copyOfRange(bytes, 0, 32),
                 Arrays.copyOfRange(bytes, 32, 64));
     }
