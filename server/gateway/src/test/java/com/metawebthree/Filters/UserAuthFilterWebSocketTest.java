@@ -77,7 +77,7 @@ class UserAuthFilterWebSocketTest {
         InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
 
         ServerWebExchange exchange = exchange(WS_PATH, true);
-        new UserAuthFilter(validator, properties(), new ObjectMapper(), internalTokenUtil)
+        new UserAuthFilter(validator, properties(), new GatewayTenantProperties(Map.of()), new ObjectMapper(), internalTokenUtil)
                 .filter(exchange, Mockito.mock(GatewayFilterChain.class)).block();
 
         assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
@@ -90,7 +90,7 @@ class UserAuthFilterWebSocketTest {
         InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
 
         ServerWebExchange exchange = exchange("/factory-service/api/digital-twin/devices?token=jwt-1", false);
-        new UserAuthFilter(validator, properties(), new ObjectMapper(), internalTokenUtil)
+        new UserAuthFilter(validator, properties(), new GatewayTenantProperties(Map.of()), new ObjectMapper(), internalTokenUtil)
                 .filter(exchange, Mockito.mock(GatewayFilterChain.class)).block();
 
         assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
