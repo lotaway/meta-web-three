@@ -88,15 +88,20 @@ class PaymentMethodConfigurationTest {
     }
 
     @Test
-    void wechatPayDoesNotFakeParamsEvenWhenEnabledButUnimplemented() {
+    void wechatPayRequiresCompleteApiV3Configuration() {
         TestPaymentService service = service(mock(AlipayClient.class));
         setField(service, "wechatEnabled", true);
         setField(service, "wechatAppId", "wx-app");
         setField(service, "wechatMchId", "wx-mch");
-        setField(service, "wechatApiKey", "wx-key");
+        setField(service, "wechatPrivateKeyPath", "");
+        setField(service, "wechatMerchantSerialNumber", "serial");
+        setField(service, "wechatApiV3Key", "12345678901234567890123456789012");
+        setField(service, "wechatNotifyUrl", "https://api.example.com/pay/wechat/callback");
 
-        assertThrows(PaymentMethodNotConfiguredException.class,
+        PaymentMethodNotConfiguredException ex = assertThrows(PaymentMethodNotConfiguredException.class,
                 () -> service.getWechatPayParams(1L, 1L));
+
+        assertTrue(ex.getMessage().contains("private-key-path"), ex.getMessage());
     }
 
     @Test
