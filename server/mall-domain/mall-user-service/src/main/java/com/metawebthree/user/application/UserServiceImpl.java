@@ -198,6 +198,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         userDO.setId(IdWorker.getId());
         userDO.setUsername("user_" + userDO.getId());
         userDO.setEmail(encryptionService.encryptEmail(email));
+        userDO.setEmailLookupHash(encryptionService.blindIndexEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
         UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO.builder()
@@ -275,7 +276,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     public UserDTO validateUser(String email, String password, Long userRoleId) throws NoSuchAlgorithmException {
         // 根据邮箱和类型ID查询用户
-        UserDTO user = userMapper.findByEmailAndTypeId(email, encryptionService.encryptEmail(email), userRoleId);
+        UserDTO user = userMapper.findByEmailAndTypeId(email, encryptionService.encryptEmail(email), encryptionService.blindIndexEmail(email), userRoleId);
         if (user == null) {
             return null;
         }
@@ -445,12 +446,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             if (!verifyAuthCode(telephone, authCode)) {
                 throw new IllegalArgumentException("验证码错误或已过期");
             }
-            UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), telephone);
+            UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), encryptionService.blindIndexEmail(telephone), encryptionService.blindIndexPhone(telephone), telephone);
             if (user == null) {
                 throw new IllegalArgumentException("用户不存在");
             }
             user.setEmail(encryptionService.encryptEmail(user.getEmail()));
+            user.setEmailLookupHash(encryptionService.blindIndexEmail(user.getEmail()));
             user.setTelephone(encryptionService.encryptPhone(user.getTelephone()));
+            user.setPhoneLookupHash(encryptionService.blindIndexPhone(user.getTelephone()));
             user.setPassword(md5Encrypt(password));
             userMapper.updateById(user);
             log.info("Password updated");
@@ -485,7 +488,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     @Override
     public UserDTO validateUserByPhone(String telephone, String authCode) {
-        UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), telephone);
+        UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptEmail(telephone), telephone, encryptionService.encryptPhone(telephone), encryptionService.blindIndexEmail(telephone), encryptionService.blindIndexPhone(telephone), telephone);
         if (user == null) {
             log.warn("Phone authentication user lookup failed");
             return null;
