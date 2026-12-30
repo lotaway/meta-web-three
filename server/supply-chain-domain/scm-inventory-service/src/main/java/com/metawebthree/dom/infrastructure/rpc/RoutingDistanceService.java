@@ -10,12 +10,14 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+@Slf4j
 public class RoutingDistanceService {
 
     private final RestTemplate restTemplate;
@@ -38,13 +40,16 @@ public class RoutingDistanceService {
         this.userAgent = userAgent;
     }
 
-    public Double distanceKm(String origin, Double destinationLatitude, Double destinationLongitude) {
-        if (!validCoordinates(destinationLatitude, destinationLongitude)
-                || origin == null || origin.isBlank()) return null;
+    public Double distanceKm(String origin, String destinationAddress, Double destinationLatitude, Double destinationLongitude) {
+        if (origin == null || origin.isBlank()) return null;
+        Coordinates destination = validCoordinates(destinationLatitude, destinationLongitude)
+                ? new Coordinates(destinationLatitude, destinationLongitude)
+                : geocode(destinationAddress);
+        if (destination == null) return null;
         Coordinates source = geocode(origin);
         if (source == null) return null;
         String path = String.format(Locale.ROOT, "/%.7f,%.7f;%.7f,%.7f",
-                source.longitude(), source.latitude(), destinationLongitude, destinationLatitude);
+                source.longitude(), source.latitude(), destination.longitude(), destination.latitude());
         String url = UriComponentsBuilder.fromUriString(routingUrl + path)
                 .queryParam("overview", "false")
                 .queryParam("alternatives", "false")
@@ -88,7 +93,8 @@ public class RoutingDistanceService {
                     .getBody();
             return body == null ? null : objectMapper.readTree(body);
         } catch (Exception exception) {
-            throw new IllegalStateException("Routing provider request failed", exception);
+            log.warn("Routing provider request failed: {}", exception.getMessage());
+            return null;
         }
     }
 
