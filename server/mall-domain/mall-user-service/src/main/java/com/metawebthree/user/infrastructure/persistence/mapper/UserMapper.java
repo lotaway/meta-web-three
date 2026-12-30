@@ -25,8 +25,8 @@ public interface UserMapper extends MPJBaseMapper<UserDO> {
     @Select("select u.*, u.phone as telephone, w.wallet_address from tb_user u left join tb_web3_user w on w.user_id = u.id where u.id = #{id}")
     UserDTO findByIdWithWallet(@Param("id") Long id);
 
-    @Select("select * from tb_user where email_lookup_hash = #{emailLookupHash} or phone_lookup_hash = #{phoneLookupHash} or email in (#{email}, #{encryptedEmail}) or phone in (#{telephone}, #{encryptedTelephone}) or id in (select user_id from tb_web3_user where wallet_address = #{walletAddress}) limit 1")
-    UserDO selectByTelephone(@Param("email") String email, @Param("encryptedEmail") String encryptedEmail, @Param("telephone") String telephone, @Param("encryptedTelephone") String encryptedTelephone, @Param("emailLookupHash") String emailLookupHash, @Param("phoneLookupHash") String phoneLookupHash, @Param("walletAddress") String walletAddress);
+    @Select("select * from tb_user where phone_lookup_hash = #{phoneLookupHash} or phone in (#{telephone}, #{encryptedTelephone}) limit 1")
+    UserDO selectByTelephone(@Param("telephone") String telephone, @Param("encryptedTelephone") String encryptedTelephone, @Param("phoneLookupHash") String phoneLookupHash);
 
     @Update("update tb_user set integration = integration + #{delta} where id = #{userId}")
     int updateIntegration(@Param("userId") Long userId, @Param("delta") Integer delta);
