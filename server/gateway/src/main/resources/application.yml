@@ -77,6 +77,8 @@ skywalking:
     agent_namespace: default
     ignore_suffix: .jpg,.jpeg,.js,.css,.png,.bmp,.gif,.ico,.mp3,.mp4,.html,.svg
 gateway:
+  tenant:
+    domains: {}
   auth:
     authorization-header: Authorization
     token-prefix: "Bearer "
