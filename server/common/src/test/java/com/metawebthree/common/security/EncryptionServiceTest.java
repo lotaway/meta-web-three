@@ -99,13 +99,31 @@ public class EncryptionServiceTest {
     }
 
     @Test
-    public void testSearchableFieldsRemainDeterministic() {
+    public void testSearchableFieldsUseAuthenticatedEncryption() {
         String email = "lookup@example.com";
         String phone = "+1 555 0100";
-        assertEquals(encryptionService.encryptEmail(email), encryptionService.encryptEmail(email));
-        assertEquals(encryptionService.encryptPhone(phone), encryptionService.encryptPhone(phone));
-        assertEquals(email, encryptionService.decryptEmail(encryptionService.encryptEmail(email)));
-        assertEquals(phone, encryptionService.decryptPhone(encryptionService.encryptPhone(phone)));
+        String encryptedEmail = encryptionService.encryptEmail(email);
+        String encryptedPhone = encryptionService.encryptPhone(phone);
+        assertTrue(encryptedEmail.startsWith("gcm:v1:"));
+        assertTrue(encryptedPhone.startsWith("gcm:v1:"));
+        assertNotEquals(encryptedEmail, encryptionService.encryptEmail(email));
+        assertNotEquals(encryptedPhone, encryptionService.encryptPhone(phone));
+        assertEquals(email, encryptionService.decryptEmail(encryptedEmail));
+        assertEquals(phone, encryptionService.decryptPhone(encryptedPhone));
+    }
+
+    @Test
+    public void testLegacySearchableCiphertextRemainsReadableAndQueryable() {
+        String email = "legacy@example.com";
+        String phone = "+1 555 0100";
+        String legacyEmail = encryptionService.encryptLegacyEmail(email);
+        String legacyPhone = encryptionService.encryptLegacyPhone(phone);
+        assertEquals(legacyEmail, encryptionService.encryptLegacyEmail(email));
+        assertEquals(legacyPhone, encryptionService.encryptLegacyPhone(phone));
+        assertEquals(email, encryptionService.decryptEmail(legacyEmail));
+        assertEquals(phone, encryptionService.decryptPhone(legacyPhone));
+        assertTrue(encryptionService.encryptEmail(legacyEmail).startsWith("gcm:v1:"));
+        assertTrue(encryptionService.encryptPhone(legacyPhone).startsWith("gcm:v1:"));
     }
 
     @Test
