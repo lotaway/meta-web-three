@@ -3,8 +3,8 @@ import { basename, dirname, extname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 
-const ts = createRequire(resolve(process.cwd(), 'package.json'))('typescript')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+const ts = createRequire(resolve(root, 'apps/client/package.json'))('typescript')
 const sourceRoots = [
   'apps/client',
   'apps/backstage-admin'
