@@ -134,9 +134,10 @@ public class WechatPayAppDelegateSubscriber: ExpoAppDelegateSubscriber {
   ) -> Bool {
     guard let appId = Bundle.main.object(forInfoDictionaryKey: "WeChatAppId") as? String,
           let universalLink = Bundle.main.object(forInfoDictionaryKey: "WeChatUniversalLink") as? String else {
-      return false
+      return true
     }
-    return WXApi.registerApp(appId, universalLink: universalLink)
+    WXApi.registerApp(appId, universalLink: universalLink)
+    return true
   }
 
   public func application(
