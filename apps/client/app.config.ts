@@ -34,6 +34,7 @@ export default {
         withPayment,
         {
           wechatAppId: process.env.EXPO_PUBLIC_WECHAT_APP_ID,
+          wechatUniversalLink: process.env.EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK,
           alipayAppId: process.env.EXPO_PUBLIC_ALIPAY_APP_ID,
         }
       ],
