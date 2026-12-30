@@ -191,7 +191,7 @@
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
   - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；CI client job 已由 ed93b294 加入；删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
-  - 已补充（client tests）：`ProfileMenuCell.test.tsx` 增加静态/交互语义、按钮 accessible name 与未读数无障碍名称验证；`ActionButtons.test.tsx` 修复翻译 mock 与硬编码中文断言不一致的问题，并改用 button role/name 断言。当前客户端仍以少量组件测试为主，尚不能替代真实多路由/多视口浏览器验收。backstage-admin 已通过历史记录（11 个 spec / 52 用例、真实 e2e 视觉基线）。
+  - 已补充（client tests）：`ProfileMenuCell.test.tsx` 增加静态/交互语义、按钮 accessible name 与未读数无障碍名称验证；`ActionButtons.test.tsx` 修复翻译 mock 与硬编码中文断言不一致的问题，并改用 button role/name 断言；`ProfileMenuCell.test.tsx` 进一步覆盖静态项非交互语义和自定义无障碍名称（`25456081`、`707b9d84`）。当前客户端仍以少量组件测试为主，尚不能替代真实多路由/多视口浏览器验收。backstage-admin 已通过历史记录（11 个 spec / 52 用例、真实 e2e 视觉基线）。
   - 验证待办：运行 `yarn test:coverage` 并核对报告；浏览器维度需配置关键路由并运行根目录 `yarn quality:all`。当前未执行测试，不标记通过。
 
 - [ ] 清理两个客户端里的代码原则违规项（已完成多轮静态修复；最终全量扫描和扫描结果修复待本地执行）。
@@ -309,7 +309,7 @@
 - 已修复（admin/blockchain traceability）：溯源管理页文案与事件类型接入中英文 locale；商品登记日期统一输出 YYYY-MM-DD，商品/事件字段提交前 trim；无溯源记录时禁用添加事件，避免以 traceId=0 发起请求；失败路径保留诊断日志。
 - 已清理（mall-user）：删除没有实现、没有调用方的 `UserService.updateUser(Long)` 默认 UnsupportedOperationException 占位契约，避免接口暴露一个无法执行的更新操作。
 - 已实现（common/DataBucketMap）：`BY_LEAST_CONNECTS` 现在路由到最少活跃连接选择；选择时原子计数加一，调用方完成后通过 `release(data)` 释放，移除 bucket 时同步清理计数，避免原实现永远返回 null。 进一步修复移除后仍有活跃 lease、随后重新添加同一 bucket 时计数被重置的问题：移除时仅清理零计数项，保留未释放连接的计数；最后一次 release 在 bucket 仍不存在时再清理计数，避免旧连接释放误减新 bucket 的计数。未运行测试。
-- [x] DataBucketMap least-connections test cases：扩展 `DataBucketMapTest`，覆盖空集合、最少连接分配与释放、重复 release 不低于零、移除/重新添加 bucket 保留未释放 lease、并发选择均衡。实现提交：`2d7158ed`、`21d08729`、`8746a4b6`。测试执行仍待本地 Maven 环境。
+- [x] DataBucketMap least-connections test cases：扩展 `DataBucketMapTest`，覆盖空集合、最少连接分配与释放、重复 release 不低于零、移除/重新添加 bucket 保留未释放 lease、并发选择均衡。实现提交：`2d7158ed`、`21d08729`、`8746a4b6`、`08cbfa27`。测试执行仍待本地 Maven 环境。
 - 已修复（admin/Solana activity）：活动管理页补齐地址/权限/时间/排名文案与中英文提示；创建、参与和领取操作增加输入校验及失败反馈，开始/结束时间改为日期时间选择器并转换为链上 Unix 秒值。 列表补齐 total 与分页控件，搜索页码和页大小变化均重新请求后端。 查询表单和快捷操作支持窄屏换行，佣金计算弹窗宽度也受视口约束。 创建预测时校验仓库 ID/SKU，并将日期选择器输出固定为 YYYY-MM-DD，避免后端 LocalDate 解析 ISO 时间戳失败；模型名称提交前 trim。 状态选项使用 computed，切换语言后即时刷新。 场景、规则类型和状态枚举在表格中也通过对应选项映射为当前语言。 推荐规则、现金流预测和资金计划的 600/900px 弹窗也改为视口约束。
 - 已补齐（client/review/a11y）：评价输入框增加本地化标签/提示，评分按钮暴露星级名称与 selected 状态，图片添加/移除控件及预览图补充无障碍名称；新增中英文 locale keys。
 - 已修复（blockchain/traceability）：产品列表增加 productId 模糊筛选，列表查询与总数统计共用筛选条件；分页参数在服务端进行正数与最大 pageSize 校验。
@@ -1054,7 +1054,7 @@
 - 已修复：EncryptionServiceTest 与 CommonFeatureAutoConfigurationTest 的加密测试凭据满足当前 password/salt 校验要求。
 - 已调整：ServiceGovernanceAspect、RocksDBManager、Resilience4jExceptionHandler、AiTestService/AiTestController 改由 AutoConfiguration 中带 `@ConditionalOnMissingBean` 的 Bean 方法提供，避免依赖被导入类上的条件注解处理时序来实现覆盖。
 - 已调整：CommonOptionalComponentOverrideTest 改为验证真实 AutoConfiguration 的自定义 Bean 覆盖路径；AiTestAutoConfigurationTest 提供 MeterRegistry；CommonWebAutoConfigurationTest 提供 MVC HandlerMappingIntrospector 测试基础设施。
-- 上述修改均已提交到 master，但当前执行环境未提供可直接运行该仓库 Maven 工程的本地 checkout；不得标记为测试通过。后续必须在仓库工作区执行对应测试并按实际报告继续修复。
+- 上述修改均已提交到 master，但当前执行环境未提供可直接运行该仓库 Maven 工程的本地 checkout；尝试 `git clone` 时运行容器无法解析 `github.com`，因此不能取得完整仓库执行 Maven/Detox/Playwright。不得标记为测试通过。后续必须在仓库工作区执行对应测试并按实际报告继续修复。
 
 ### 验收要求
 - [ ] 对上述每个失败类执行针对性 Maven 测试，记录命令、测试数、失败数和报告位置。
