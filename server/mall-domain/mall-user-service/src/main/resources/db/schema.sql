@@ -7,8 +7,9 @@ CREATE TABLE IF NOT EXISTS tb_user (
     password VARCHAR(64) NOT NULL,
     nickname VARCHAR(64),
     avatar VARCHAR(255),
-    email VARCHAR(100) UNIQUE,
-    phone VARCHAR(32) UNIQUE,
+    email VARCHAR(255) UNIQUE,
+    phone VARCHAR(255) UNIQUE,
+    type_id BIGINT,
     status SMALLINT DEFAULT 1, -- 0->disabled, 1->enabled,
     gender INT DEFAULT 0, -- 0->unknown, 1->male, 2->female,
     birthday DATE,
@@ -22,6 +23,15 @@ CREATE TABLE IF NOT EXISTS tb_user (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS tb_user_role_mapping (
+    id BIGINT PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES tb_user(id),
+    user_role_id BIGINT NOT NULL,
+    CONSTRAINT uk_tb_user_role_mapping_user_role UNIQUE (user_id, user_role_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tb_user_role_mapping_user_id ON tb_user_role_mapping(user_id);
 
 -- Admin RBAC
 CREATE TABLE IF NOT EXISTS tb_admin (
