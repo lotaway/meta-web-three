@@ -47,6 +47,7 @@ public class WarehouseApplicationServiceImpl implements WarehouseApplicationServ
 
     @Override
     public Long createWarehouse(WarehouseDTO dto) {
+        validateCoordinates(dto.getLatitude(), dto.getLongitude());
         Warehouse warehouse = new Warehouse();
         warehouse.setWarehouseCode(generateWarehouseCode());
         warehouse.setWarehouseName(dto.getWarehouseName());
@@ -93,6 +94,7 @@ public class WarehouseApplicationServiceImpl implements WarehouseApplicationServ
         if (dto.getLongitude() != null) {
             warehouse.setLongitude(dto.getLongitude());
         }
+        validateCoordinates(warehouse.getLatitude(), warehouse.getLongitude());
         warehouse.setUpdatedAt(LocalDateTime.now());
         warehouseRepository.update(warehouse);
     }
@@ -215,6 +217,16 @@ public class WarehouseApplicationServiceImpl implements WarehouseApplicationServ
         return orders.stream()
             .map(this::toInboundOrderDTO)
             .collect(Collectors.toList());
+    }
+
+    private void validateCoordinates(Double latitude, Double longitude) {
+        if (latitude == null && longitude == null) return;
+        if (latitude == null || longitude == null
+                || !Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || latitude < -90 || latitude > 90
+                || longitude < -180 || longitude > 180) {
+            throw new IllegalArgumentException("Warehouse coordinates must be a valid latitude/longitude pair");
+        }
     }
 
     private String generateWarehouseCode() {
