@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.common.constants.RequestHeaderKeys;
 import com.metawebthree.common.utils.InternalTokenUtil;
 import com.metawebthree.gateway.auth.GatewayAuthProperties;
+import com.metawebthree.gateway.auth.GatewayTenantProperties;
 import com.metawebthree.gateway.auth.UserTokenClaims;
 import com.metawebthree.gateway.auth.UserTokenValidator;
 
@@ -43,7 +44,7 @@ class UserAuthFilterWebSocketTest {
         Mockito.when(chain.filter(captor.capture())).thenReturn(Mono.empty());
 
         ServerWebExchange exchange = exchange(WS_PATH + "?token=jwt-1", true);
-        new UserAuthFilter(validator, properties(), new ObjectMapper(), internalTokenUtil)
+        new UserAuthFilter(validator, properties(), new GatewayTenantProperties(Map.of()), new ObjectMapper(), internalTokenUtil)
                 .filter(exchange, chain).block();
 
         ServerHttpRequest forwarded = captor.getValue().getRequest();
