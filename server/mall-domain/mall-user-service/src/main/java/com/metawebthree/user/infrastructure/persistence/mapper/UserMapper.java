@@ -13,7 +13,7 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface UserMapper extends MPJBaseMapper<UserDO> {
     @Options(keyProperty = "id", useGeneratedKeys = true)
-    @Insert("insert into tb_user(email,password,type_id) values(#{email},#{password},#{typeId})")
+    @Insert("insert into tb_user(id,username,email,password,type_id) values(#{id},#{username},#{email},#{password},#{typeId})")
     int createUser(UserDO userDO);
 
     @Select("select u.*, r.user_role_id, w.wallet_address from tb_user u join tb_user_role_mapping r on r.user_id = u.id join tb_web3_user w on w.user_id = u.id where (u.email = #{email} or u.email = #{encryptedEmail}) and r.user_role_id = #{userRoleId}")
