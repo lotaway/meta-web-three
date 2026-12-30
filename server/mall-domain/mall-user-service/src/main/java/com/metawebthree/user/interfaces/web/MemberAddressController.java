@@ -55,6 +55,9 @@ public class MemberAddressController {
             @PathVariable Long id,
             @RequestHeader(HeaderConstants.USER_ID) Long memberId,
             @RequestBody MemberAddress address) {
+        if (address == null) {
+            throw new IllegalArgumentException("Address is required");
+        }
         address.setId(id);
         addressService.updateAddress(memberId, address);
         return ApiResponse.success();
