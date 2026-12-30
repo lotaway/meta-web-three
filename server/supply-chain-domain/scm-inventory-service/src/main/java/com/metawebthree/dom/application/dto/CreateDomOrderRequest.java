@@ -15,6 +15,8 @@ public class CreateDomOrderRequest {
     @NotBlank
     private String customerName;
     private String region;
+    private Double latitude;
+    private Double longitude;
     private String sourcingStrategy;
     @NotEmpty
     @Valid
