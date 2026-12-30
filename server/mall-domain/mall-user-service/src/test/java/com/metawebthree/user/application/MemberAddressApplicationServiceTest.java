@@ -38,50 +38,67 @@ class MemberAddressApplicationServiceTest {
     }
 
     @Test
-    void addAddressSavesAndClearsDefaultWhenMarkingDefault() {
-        service.addAddress(address(7L, "Alice", "13800000000", true));
+    void addAddressUsesAuthenticatedMemberIdAndClearsDefault() {
+        MemberAddress address = address(99L, "Alice", "13800000000", true);
 
+        service.addAddress(7L, address);
+
+        assertEquals(7L, address.getMemberId());
         verify(repository).clearDefaultStatus(7L);
-        verify(repository).save(any(MemberAddress.class));
+        verify(repository).save(address);
     }
 
     @Test
     void addAddressDoesNotClearDefaultForRegularAddress() {
-        service.addAddress(address(7L, "Alice", "13800000000", false));
+        service.addAddress(7L, address(99L, "Alice", "13800000000", false));
 
         verify(repository, never()).clearDefaultStatus(any());
         verify(repository).save(any(MemberAddress.class));
     }
 
     @Test
+    void addAddressRejectsMissingMemberId() {
+        assertThrows(IllegalArgumentException.class, () -> service.addAddress(null, address(7L, "Alice", "13800000000", false)));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void addAddressRejectsMissingName() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.addAddress(address(7L, null, "13800000000", false)));
+        assertThrows(IllegalArgumentException.class, () -> service.addAddress(7L, address(7L, null, "13800000000", false)));
         verify(repository, never()).save(any());
     }
 
     @Test
     void addAddressRejectsMissingPhone() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.addAddress(address(7L, "Alice", null, false)));
+        assertThrows(IllegalArgumentException.class, () -> service.addAddress(7L, address(7L, "Alice", null, false)));
         verify(repository, never()).save(any());
     }
 
     @Test
     void updateAddressRequiresId() {
-        MemberAddress address = address(7L, "Alice", "13800000000", false);
-
-        assertThrows(IllegalArgumentException.class, () -> service.updateAddress(address));
+        assertThrows(IllegalArgumentException.class, () -> service.updateAddress(7L, address(7L, "Alice", "13800000000", false)));
         verify(repository, never()).save(any());
     }
 
     @Test
-    void updateAddressSavesWhenIdPresent() {
+    void updateAddressRequiresOwnership() {
         MemberAddress address = address(7L, "Alice", "13800000000", false);
         address.setId(1L);
+        when(repository.findByIdAndMemberId(1L, 7L)).thenReturn(Optional.empty());
 
-        service.updateAddress(address);
+        assertThrows(IllegalArgumentException.class, () -> service.updateAddress(7L, address));
+        verify(repository, never()).save(any());
+    }
 
+    @Test
+    void updateAddressUsesAuthenticatedMemberId() {
+        MemberAddress address = address(99L, "Alice", "13800000000", false);
+        address.setId(1L);
+        when(repository.findByIdAndMemberId(1L, 7L)).thenReturn(Optional.of(address(7L, "Alice", "13800000000", false)));
+
+        service.updateAddress(7L, address);
+
+        assertEquals(7L, address.getMemberId());
         verify(repository).save(address);
     }
 
@@ -91,24 +108,41 @@ class MemberAddressApplicationServiceTest {
     }
 
     @Test
-    void getAddressByIdReturnsNullWhenMissing() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
+    void getAddressByIdReturnsNullWhenNotOwned() {
+        when(repository.findByIdAndMemberId(1L, 7L)).thenReturn(Optional.empty());
 
-        assertNull(service.getAddressById(99L));
+        assertNull(service.getAddressById(1L, 7L));
     }
 
     @Test
-    void getAddressByIdReturnsStoredAddress() {
+    void getAddressByIdReturnsOwnedAddress() {
         MemberAddress stored = address(7L, "Alice", "13800000000", false);
         stored.setId(1L);
-        when(repository.findById(1L)).thenReturn(Optional.of(stored));
+        when(repository.findByIdAndMemberId(1L, 7L)).thenReturn(Optional.of(stored));
 
-        assertEquals("Alice", service.getAddressById(1L).getName());
+        assertEquals("Alice", service.getAddressById(1L, 7L).getName());
     }
 
     @Test
     void removeAddressRequiresId() {
-        assertThrows(IllegalArgumentException.class, () -> service.removeAddress(null));
+        assertThrows(IllegalArgumentException.class, () -> service.removeAddress(null, 7L));
+    }
+
+    @Test
+    void removeAddressRejectsAddressOwnedByAnotherMember() {
+        when(repository.deleteByIdAndMemberId(1L, 7L)).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () -> service.removeAddress(1L, 7L));
+        verify(repository).deleteByIdAndMemberId(1L, 7L);
+    }
+
+    @Test
+    void removeAddressDeletesOnlyOwnedAddress() {
+        when(repository.deleteByIdAndMemberId(1L, 7L)).thenReturn(true);
+
+        service.removeAddress(1L, 7L);
+
+        verify(repository).deleteByIdAndMemberId(1L, 7L);
     }
 
     @Test
