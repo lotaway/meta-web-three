@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-@TableName("Web3_User")
+@TableName("tb_web3_user")
 public class Web3UserDO {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
