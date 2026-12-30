@@ -71,6 +71,7 @@ describe('customer service websocket store', () => {
 
     expect(socket.sent).toHaveLength(2)
     expect(socket.sent[1]).toBe(JSON.stringify({ type: 'PING' }))
+    store.disconnect()
   })
 
 
