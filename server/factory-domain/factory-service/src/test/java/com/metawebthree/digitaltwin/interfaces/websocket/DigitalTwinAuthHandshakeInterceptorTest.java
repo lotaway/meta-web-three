@@ -40,6 +40,33 @@ class DigitalTwinAuthHandshakeInterceptorTest {
     }
 
     @Test
+    void acceptsHandshakeForManagerRole() {
+        MockHttpServletRequest servletRequest = request(internalTokenUtil.generate(), "8", "MANAGER");
+        MockHttpServletResponse servletResponse = new MockHttpServletResponse();
+
+        boolean accepted = interceptor.beforeHandshake(
+                new ServletServerHttpRequest(servletRequest),
+                new ServletServerHttpResponse(servletResponse),
+                Mockito.mock(WebSocketHandler.class), new HashMap<>());
+
+        assertTrue(accepted);
+    }
+
+    @Test
+    void rejectsHandshakeForRegularUserRole() {
+        MockHttpServletRequest servletRequest = request(internalTokenUtil.generate(), "8", "USER");
+        MockHttpServletResponse servletResponse = new MockHttpServletResponse();
+
+        boolean accepted = interceptor.beforeHandshake(
+                new ServletServerHttpRequest(servletRequest),
+                new ServletServerHttpResponse(servletResponse),
+                Mockito.mock(WebSocketHandler.class), new HashMap<>());
+
+        assertFalse(accepted);
+        assertEquals(403, servletResponse.getStatus());
+    }
+
+    @Test
     void rejectsHandshakeWithoutInternalToken() {
         MockHttpServletRequest servletRequest = request(null, "7", "ADMIN");
         MockHttpServletResponse servletResponse = new MockHttpServletResponse();
