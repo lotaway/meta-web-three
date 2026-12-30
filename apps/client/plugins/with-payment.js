@@ -53,6 +53,12 @@ function withWechatConfig(config, appId, universalLink) {
   config = withAndroidManifest(config, c => {
     const application = c.modResults.manifest.application[0]
     application.activity = application.activity || []
+    application['meta-data'] = application['meta-data'] || []
+    const metadataName = 'com.metawebthree.wechat.APP_ID'
+    const appIdMetadata = application['meta-data'].find(item => item.$['android:name'] === metadataName)
+    const metadata = appIdMetadata || { $: { 'android:name': metadataName } }
+    metadata.$['android:value'] = appId
+    if (!appIdMetadata) application['meta-data'].push(metadata)
     const activityName = '.wxapi.WXPayEntryActivity'
     const existing = application.activity.find(activity => activity.$['android:name'] === activityName)
     const activity = existing || { $: { 'android:name': activityName } }
@@ -79,6 +85,7 @@ function withWechatConfig(config, appId, universalLink) {
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import com.tencent.mm.opensdk.constants.ConstantsAPI;
 import com.tencent.mm.opensdk.modelbase.BaseReq;
@@ -89,15 +96,26 @@ import com.tencent.mm.opensdk.openapi.WXAPIFactory;
 import expo.modules.wechatpaymodule.WechatPayModule;
 
 public class WXPayEntryActivity extends Activity implements IWXAPIEventHandler {
-    private static final String APP_ID = ${JSON.stringify(appId)};
+    private String appId;
     private IWXAPI api;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        api = WXAPIFactory.createWXAPI(this, APP_ID, false);
-        api.registerApp(APP_ID);
-        if (!api.handleIntent(getIntent(), this)) {
+        try {
+            appId = getPackageManager().getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA)
+                    .metaData.getString("com.metawebthree.wechat.APP_ID");
+        } catch (PackageManager.NameNotFoundException exception) {
+            finish();
+            return;
+        }
+        if (appId == null || appId.isEmpty()) {
+            finish();
+            return;
+        }
+        api = WXAPIFactory.createWXAPI(this, appId, false);
+        api.registerApp(appId);
+        if (!api.handleIntent(getIntent(), this))
             WechatPayModule.dispatchPaymentResult(-1, "WeChat rejected the payment callback intent");
             finish();
         }
