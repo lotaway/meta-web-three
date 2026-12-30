@@ -27,7 +27,7 @@
 - [x] **通用版本化 AES-GCM 加解密基础能力（代码完成）**：`EncryptionService.encrypt()` 使用 `gcm:v1:` 前缀、随机 96-bit nonce 和 128-bit authentication tag；`decrypt()` 兼容读取既有 AES-ECB 密文；补充旧密文读取和篡改拒绝测试。email/telephone 新写入也已切换到 AES-GCM，查询使用 blind-index。
 - [x] **敏感字段 AES-GCM 与 blind-index 数据库存储切换（代码实现完成）**：以 `server/mall-domain/mall-user-service/src/main/resources/db/schema.sql` 作为建表结构来源；修正 `UserDO`、`UserRoleMappingDO`、`Web3UserDO` 与 `UserMapper` 的表名映射，补齐 `tb_user.type_id`、`tb_user_role_mapping`、email/phone blind-index 列和 Web3 chain defaults；修复用户创建必填字段、角色关联及 Web3 查询 join。新 email/telephone 写入随机 nonce AES-GCM，查询使用独立用途 HMAC-SHA256 blind index；旧明文/AES-ECB 查询兼容保留，新增显式启用的 `BlindIndexBackfillRunner`，在 SQL schema 初始化且加密密钥匹配时批量解密旧值、重写 AES-GCM ciphertext 并回填索引。登录、电话验证/密码重置和管理端邮箱筛选已切换到 blind-index；电话查询仅按 phone 身份匹配。文档同步更新。实现提交：`7bc79dea`、`48b12f3f`、`985baa03`、`418f088e`、`feb513c7`、`ee60afde`、`1983de68`、`157460ac`、`15e3b8ca`、`4c0a1371`、`54bbac70`、`dafe6e9e`、`c47b2b25`、`bbd89351`、`630076ff`、`5e3cea5f`、`602db906`、`b08efc3b`、`a475aef6`、`60a694ca`、`f308793a`、`3b3e81ef`、`04305ecb`、`8f948318`、`d122d08d`、`730e87ab`、`7448d716`、`39226d85`、`3a285e88`、`407040a3`、`2716eadc`、`12580717`、`95aae268`、`23529199`。Maven 与数据库集成测试留在最终验证任务。
 - [x] **Demo 种子初始化幂等与数据隔离实现**：设备在持久化前即设置 `DeviceSource.DEMO`，避免发布事件携带错误的 `REAL` 来源；已有真实设备与演示设备代码冲突时保留真实设备并记录告警；车间/产线业务键冲突保留已有数据；各初始化步骤失败独立记录并继续后续步骤，不对包含事件发布的步骤盲目重试。提交：`d2a5315e`、`f18ab31a`、`a10bfad2`、`6664ed6e`、`2cc5cad4`、`82f1fad2`、`c5b1bea3`、`a2a9e452`、`8234e91f`。
-  - [ ] 在 `server` 执行 `mvn -pl factory-domain/factory-service -Dtest=DigitalTwinDevDataInitializerTest,DigitalTwinDomainServiceImplTest test`，记录实际结果。
+
 - [x] **Zookeeper discovery 容错实现评估**：确认旧 wrapper 注册为第二个 `ReactiveDiscoveryClient`，没有装饰或替换原始 Zookeeper client，故删除是正确处理。当前 `DiscoveryClientSupport` 仅用于 `BaseApplication` 启动诊断，在查询失败时返回空列表，不参与业务服务发现；没有证据表明当前服务调用路径需要由 common 替换 discovery client。保留 Spring Cloud 原生 discovery 与 LoadBalancer 行为，不再增加第二个 discovery client。若未来有真实故障场景和降级 SLA，再单独提出针对原生 client 的装饰实现需求。
 
 ### 通用协议与数据契约开发任务的开发
@@ -917,10 +917,10 @@
 
 > 不依赖 Devnet faucet、人工 captcha 或生产部署 keypair。仓库已有 Surfpool 本地链配置，使用 Devnet 作为远程 datasource 按需加载外部程序，但测试交易发生在本地 ledger（`127.0.0.1:18999`）。Anchor、后端配置和 Rust `declare_id!` 已统一使用程序 ID `FiSvBZn8sSV3r8xC6PcEC59D8oBeDUj2sdS9Jdppq9oW`；Surfpool 启动时自动部署本地构建的程序。
 
-- [ ] 在 WSL 启动 `NO_DNA=1 surfpool start --network devnet --port 18999 --ws-port 19000 --no-tui --no-studio --yes --watch`，运行 `ANCHOR_PROVIDER_URL=http://127.0.0.1:18999 npx ts-mocha -p ./tsconfig.json -t 1000000 tests/solana-contract.ts`。
-- [ ] 将 blockchain-service 的 `SOLANA_RPC_URL` 指向本地 Surfpool：WSL 进程使用 `http://127.0.0.1:18999`，Docker 容器使用可达宿主机的 `http://host.docker.internal:18999`，并启用 `BLOCKCHAIN_SOLANA_ENABLED=true`，执行服务端 Token/NFT/SFT、marketplace、activity/Merkle、commission、coupon 和 treasury 流程。
-- [ ] 核对本地链账户/PDA/交易与 PostgreSQL 记录、Keccak Merkle proof 一致性；发现不一致时修复代码和 SQL，不将问题仅记录为部署阻塞。
-- [ ] 测试结束关闭本地 Surfpool，并确保默认配置 `BLOCKCHAIN_SOLANA_ENABLED=false`；本地链验证不要求 Devnet faucet 或部署生产 keypair。
+本地 Surfpool 合约验证的具体命令和范围统一列在文末“按功能拆分的未完成验证任务”。
+Blockchain Service 的本地 Surfpool 业务验证统一列在文末“按功能拆分的未完成验证任务”。
+链上状态与 PostgreSQL/Merkle 一致性核对已合并到文末 Blockchain Service Solana 业务链路验证项。
+Surfpool 生命周期及默认禁用状态属于文末 Solana 本地链验证项的验收范围。
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
@@ -1058,7 +1058,7 @@
 - [x] **Resilience4jExceptionHandlerAutoConfigurationTest 自定义异常处理器覆盖失败**：已将默认异常处理器改由自动配置中的 `@ConditionalOnMissingBean` Bean 方法提供；仍待本地针对性测试验证。
 - [x] **RocksDBManagerAutoConfigurationTest 与 CommonOptionalComponentOverrideTest 的 RocksDBManager 覆盖失败**：已改为自动配置中的 `@ConditionalOnMissingBean` 默认 Bean，并调整覆盖测试走实际自动配置路径；仍待本地测试验证。
 - [x] **AiTestAutoConfigurationTest 自定义 AiTestService 上下文失败**：默认 AiTestService/AiTestController 已改为可覆盖自动配置 Bean；测试 fixture 改为提供 `MeterRegistry`；仍待本地测试验证。
-- [ ] **CommonStorageAutoConfigurationTest：Redis 自定义 DistributedCacheService 覆盖仍待验证**：当前默认实现由 `RedisCacheAutoConfiguration.DistributedCacheConfiguration` 的 `@Bean @ConditionalOnMissingBean` 注册，测试通过 `.withBean(DistributedCacheService.class, ...)` 提供自定义实例；静态检查未发现足以确认根因的条件错误，必须取得该测试完整失败报告后再决定是否改动，不做猜测性修改。
+Redis 自定义 `DistributedCacheService` 覆盖验证已合并到文末 Common 自动配置兼容性任务。
 - [x] **MinIO/S3 provider 配置类自引用 MissingBean 条件**：`MinioConfig`、`MinioService`、`DefaultS3Config`、`DefaultS3Service` 曾将自身类型同时列入 `@ConditionalOnMissingBean`，条件判断可能因配置类自身注册时序导致 provider 配置被跳过。已移除无意义的自类型判断，保留 `StorageService` 回退条件；MinIO 缺少凭据与 S3 缺少 region 的测试仍需执行验证。
 - [x] **自定义 MinIO/S3 客户端仍被默认凭据/region 阻塞**：配置类原先在实例化阶段强制注入 `minio.accessKey`、`minio.secretKey`、`aws.region`，即使 `@ConditionalOnMissingBean(MinioClient/S3Client)` 已跳过默认客户端 Bean，也会导致上下文启动失败。现将凭据与 region 移至默认客户端 `@Bean` 方法参数，仅在创建默认客户端时解析；新增自定义 MinioClient/S3Client 且不提供默认凭据/region 的覆盖测试。提交 `a92a4c46`、`8d360baa`、`07bea305`；待本地 Maven 测试验证。
 - [x] **S3 文件存在性检查不必要地下载对象内容**：`S3StorageService.fileExists` 原先调用 `getObject`，为判断是否存在会传输整个对象；现新增 `DefaultS3Service.fileExists`，通过 S3 `HeadObject` 检查并将 404 映射为 `false`，URL 存在性检查复用该方法。提交 `c7c39d29`、`01722437`；待补充/执行 S3 mock 单元测试验证。
@@ -1089,8 +1089,8 @@
 - 上述修改均已提交到 master，但当前执行环境未提供可直接运行该仓库 Maven 工程的本地 checkout；尝试 `git clone` 时运行容器无法解析 `github.com`，因此不能取得完整仓库执行 Maven/Detox/Playwright。不得标记为测试通过。后续必须在仓库工作区执行对应测试并按实际报告继续修复。
 
 ### 验收要求
-- [ ] 对上述每个失败类执行针对性 Maven 测试，记录命令、测试数、失败数和报告位置。
-- [ ] 执行 common 全量测试及 mall-catalog-service 编译；逐个读取 Surefire 报告中的首个根因，不能把 ApplicationContext failure-threshold 的重复错误当作独立根因。
+针对性 Maven 验证按功能分别列在文末各项任务中，并在对应任务记录测试数、失败数和报告位置。
+common 自动配置测试已单独列项；mall-catalog-service 编译与其他受影响模块的编译错误在对应功能验证项中处理。
 - [ ] 只有本地实际通过的项目才可从本清单标记完成；本清单不依赖 GitHub Actions。
 
 ## 按功能拆分的未完成验证任务
@@ -1117,4 +1117,4 @@
 - [ ] **BY_BOM 工单拆分业务**：执行 `cd server && mvn -pl factory-domain/factory-service -Dtest=BomWorkOrderSplitterTest,WorkOrderSplitTest,MaterialRequirementTest test`，验证 BOM 版本/层级/循环、递归子工单、物料精度、报废退料和并发事务回滚。
 - [ ] **Demo 种子初始化回归**：执行 `cd server && mvn -pl factory-domain/factory-service -Dtest=DigitalTwinDevDataInitializerTest,DigitalTwinDomainServiceImplTest test`，验证幂等初始化、真实数据隔离和失败时 fail-fast。
 - [ ] **Gateway 租户隔离与权限安全**：执行 gateway 及相关服务测试，验证匿名 Host→tenant 映射、伪造 X-Tenant-Id 剥离、JWT/Host tenant 冲突拒绝、跨租户访问隔离和内部 token 校验。
-- [ ] **支付、用户、库存及工厂服务编译回归**：在仓库工作区对本轮变更涉及的 Maven 模块执行 compile/test，逐个处理真实编译错误和 Surefire 根因；不得用一次笼统的全量测试任务替代上面各功能链路的验证记录。
+
