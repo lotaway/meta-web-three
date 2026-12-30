@@ -1018,7 +1018,7 @@
 - [x] **AiTestAutoConfigurationTest 自定义 AiTestService 上下文失败**：默认 AiTestService/AiTestController 已改为可覆盖自动配置 Bean；测试 fixture 改为提供 `MeterRegistry`；仍待本地测试验证。
 - [ ] **CommonStorageAutoConfigurationTest 两项失败**：自定义 `DistributedCacheService` 未覆盖默认 Bean；MinIO 显式选择时缺少凭据的行为与测试预期不一致。读取完整异常和当前实现后确定应修复自动配置还是修正测试契约。
 - [x] **AuditMapperScanAutoConfigurationTest / LegacyAuditAutoConfigurationTest 测试上下文缺少 MyBatis Environment**：已为两个测试中的 MyBatis Configuration 设置 Environment、JdbcTransactionFactory 和 mock DataSource，避免 Mapper 初始化读取空 Environment；修改提交 `711d94f7`、`a6e338b1`。这只修正了已定位的测试 fixture 缺陷，仍需执行两个测试确认结果，不能视为测试通过。
-- [ ] **CommonSecurityBeansAutoConfigurationTest 两项失败**：JWT helper 与 PageConfig 启用/覆盖场景未获得预期 Bean；核对独立 opt-in 条件、服务属性和自定义 Bean 回退。
+- [x] **CommonSecurityBeansAutoConfigurationTest 两项失败**：已定位并修复两个具体问题：`PageConfigVO` 默认 Bean 未应用 `page-config.*` 属性绑定，现由 `@ConfigurationProperties` 标注 Bean 工厂方法；JWT 默认 Bean 测试启用时未提供 `jwt.secret`，现补充满足 HS512 64 UTF-8 bytes 要求的测试密钥。自定义 Bean 覆盖仍保留原测试；修改提交 `aa689d65`、`9c4b8440`。仍待本地测试验证。
 - [x] **CommonOptionalComponentOverrideTest AiTestController 重复 Bean**：已调整为验证自动配置提供的默认 Bean 覆盖路径，避免测试通过直接导入 Controller 制造重复注册；仍待本地测试验证。
 - [x] **CommonFeatureAutoConfigurationTest 加密配置测试密钥过短**：已为加密启用和自定义 Bean 测试配置满足长度约束的 password/salt；仍待本地测试验证。
 - [x] **EncryptionServiceTest 测试密钥过短**：已更新测试 password/salt 以满足实现校验；仍待运行完整加密兼容性测试（旧 ciphertext、篡改检测、随机 nonce、确定性查询字段）。
@@ -1026,6 +1026,7 @@
 
 ### 已提交的首轮修复（本地验证待执行）
 - 已修正（audit test fixture）：两个 MapperScan 测试不再返回没有 Environment 的 MyBatis Configuration；补充 JdbcTransactionFactory 和 mock DataSource。待执行针对性测试确认。
+- 已修复（common/security configuration）：PageConfigVO 默认 Bean 现在执行 `page-config.*` 属性绑定；JWT 默认 Bean 测试提供满足 HS512 要求的测试密钥。待执行 `CommonSecurityBeansAutoConfigurationTest` 验证。
 
 - 已修复：mall-catalog-service POM 增加 `spring-data-commons` 直接依赖，覆盖推荐模块使用的 Spring Data Page/Pageable API。
 - 已修复：InternalTokenUtilTest 与 InternalTokenAutoConfigurationTest 的测试密钥改为满足至少 32 UTF-8 bytes 的长度要求。
