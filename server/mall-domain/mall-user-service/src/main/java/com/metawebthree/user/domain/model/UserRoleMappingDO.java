@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table("User_Role_Mapping")
+@Table("tb_user_role_mapping")
 public class UserRoleMappingDO {
     @TableId
     private Long id;
