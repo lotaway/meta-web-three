@@ -23,15 +23,11 @@ public class MinioConfig {
     @Value("${minio.bucketName:metawebthree}")
     private String bucketName;
 
-    @Value("${minio.accessKey}")
-    private String accessKey;
-
-    @Value("${minio.secretKey}")
-    private String secretKey;
-
     @Bean
     @ConditionalOnMissingBean(MinioClient.class)
-    public MinioClient minioClient() {
+    public MinioClient minioClient(
+            @Value("${minio.accessKey}") String accessKey,
+            @Value("${minio.secretKey}") String secretKey) {
         log.info("Initializing MinIO Client - endpoint: {}, bucketName: {}", endpoint, bucketName);
         return MinioClient.builder()
                 .endpoint(endpoint)
@@ -47,11 +43,4 @@ public class MinioConfig {
         return bucketName;
     }
 
-    public String getAccessKey() {
-        return accessKey;
-    }
-
-    public String getSecretKey() {
-        return secretKey;
-    }
 }
