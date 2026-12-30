@@ -12,9 +12,9 @@ public interface MemberAddressRepository {
 
     List<MemberAddress> findByMemberId(Long memberId);
 
-    Optional<MemberAddress> findById(Long id);
+    Optional<MemberAddress> findByIdAndMemberId(Long id, Long memberId);
 
-    void deleteById(Long id);
+    boolean deleteByIdAndMemberId(Long id, Long memberId);
 
     void clearDefaultStatus(Long memberId);
 }
