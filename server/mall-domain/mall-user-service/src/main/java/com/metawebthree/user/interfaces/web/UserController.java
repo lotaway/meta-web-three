@@ -244,7 +244,7 @@ public class UserController {
         String message = String.format("%s%s%s", walletAddress, "|login by wallet|", timestamp);
 
         Sign.SignatureData signatureData = parseWalletSignature(signature);
-        byte[] publicKey = Sign.signedMessageToKey(message.getBytes(), signatureData).toByteArray();
+        byte[] publicKey = Sign.signedMessageToKey(message.getBytes(StandardCharsets.UTF_8), signatureData).toByteArray();
         Credentials credentials = Credentials.create(Numeric.toHexStringNoPrefix(publicKey));
 
         return ApiResponse.success(credentials.getAddress());
