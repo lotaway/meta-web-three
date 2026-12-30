@@ -19,6 +19,7 @@ import com.metawebthree.payment.domain.exception.PaymentMethodNotConfiguredExcep
 import com.wechat.pay.java.core.Config;
 import com.wechat.pay.java.core.RSAPublicKeyConfig;
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
+import com.wechat.pay.java.core.exception.ValidationException;
 import com.wechat.pay.java.core.notification.NotificationConfig;
 import com.wechat.pay.java.core.notification.NotificationParser;
 import com.wechat.pay.java.core.notification.RSAPublicKeyNotificationConfig;
@@ -334,6 +335,9 @@ public class PaymentServiceImpl implements PaymentService {
             }
             OrderDO order = orderMapper.selectById(orderId);
             return order != null && confirmWechatTransaction(order, transaction) ? "success" : "failure";
+        } catch (ValidationException e) {
+            log.warn("WeChat payment callback signature validation failed: {}", e.getMessage());
+            return "invalid";
         } catch (Exception e) {
             log.error("WeChat payment callback failed: {}", e.getMessage(), e);
             return "failure";
