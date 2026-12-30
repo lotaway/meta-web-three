@@ -68,8 +68,8 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
         this.password = password;
         String normalizedPrefix = requireText(topicPrefix, "topicPrefix");
         String prefix = normalizedPrefix.endsWith("/") ? normalizedPrefix : normalizedPrefix + "/";
-        this.commandTopic = prefix + equipmentCode + "/command";
-        this.acknowledgementTopic = prefix + equipmentCode + "/command/ack";
+        this.commandTopic = prefix + this.equipmentCode + "/command";
+        this.acknowledgementTopic = prefix + this.equipmentCode + "/command/ack";
     }
 
     public void start() {
