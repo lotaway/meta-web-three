@@ -13,6 +13,7 @@ import org.eclipse.paho.client.mqttv3.persist.MqttDefaultFilePersistence;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.Objects;
 
 @Slf4j
 public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
@@ -53,19 +54,20 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
             String password) {
         try {
             this.client = new MqttClient(
-                    brokerUrl,
-                    clientId,
-                    new MqttDefaultFilePersistence(persistenceDirectory));
+                    requireText(brokerUrl, "brokerUrl"),
+                    requireText(clientId, "clientId"),
+                    new MqttDefaultFilePersistence(requireText(persistenceDirectory, "persistenceDirectory")));
         } catch (MqttException exception) {
             throw new IllegalStateException("Unable to create edge MQTT client", exception);
         }
-        this.objectMapper = objectMapper;
-        this.journal = journal;
-        this.executor = executor;
+        this.objectMapper = Objects.requireNonNull(objectMapper);
+        this.journal = Objects.requireNonNull(journal);
+        this.executor = Objects.requireNonNull(executor);
         this.equipmentCode = requireText(equipmentCode, "equipmentCode");
         this.username = username;
         this.password = password;
-        String prefix = topicPrefix.endsWith("/") ? topicPrefix : topicPrefix + "/";
+        String normalizedPrefix = requireText(topicPrefix, "topicPrefix");
+        String prefix = normalizedPrefix.endsWith("/") ? normalizedPrefix : normalizedPrefix + "/";
         this.commandTopic = prefix + equipmentCode + "/command";
         this.acknowledgementTopic = prefix + equipmentCode + "/command/ack";
     }
