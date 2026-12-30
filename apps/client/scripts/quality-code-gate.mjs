@@ -72,7 +72,8 @@ function inspectFunctionNode(node, sourceFile, file, lineOffset) {
 }
 
 function reportComments(file, source, sourceFile, lineOffset, scriptKind) {
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, scriptKind, source)
+  const languageVariant = scriptKind === ts.ScriptKind.TSX || scriptKind === ts.ScriptKind.JSX ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, languageVariant, source)
   let token = scanner.scan()
   while (token !== ts.SyntaxKind.EndOfFileToken) {
     if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
@@ -87,6 +88,17 @@ function reportMarkupComments(file, source, pattern) {
   for (const match of source.matchAll(pattern)) {
     const line = countLines(source.slice(0, match.index ?? 0))
     violations.push({ file, line, message: 'comments are forbidden by CODE_PRICEPLES' })
+  }
+}
+
+function reportVueStyleComments(file, source) {
+  const stylePattern = /<style(?:\\s[^>]*)?>([\\s\\S]*?)<\\/style>/g
+  for (const styleMatch of source.matchAll(stylePattern)) {
+    const styleOffset = (styleMatch.index ?? 0) + styleMatch[0].indexOf(styleMatch[1])
+    for (const commentMatch of styleMatch[1].matchAll(/\\/\\*[\\s\\S]*?\\*\\//g)) {
+      const line = countLines(source.slice(0, styleOffset + (commentMatch.index ?? 0)))
+      violations.push({ file, line, message: 'comments are forbidden by CODE_PRICEPLES' })
+    }
   }
 }
 
