@@ -1,5 +1,6 @@
 package com.metawebthree.user.domain.model;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
@@ -15,7 +16,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @TableName("tb_member_receive_address")
 public class MemberAddress {
-    @TableId
+    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
     private Long memberId;
     private String name;
