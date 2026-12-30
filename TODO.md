@@ -911,17 +911,14 @@
 - 已完成（MEDIUM/EventType 审计）：80 个 `EventType` 常量中 50 个有专用 payload DTO；剩余常量未发现仓库内生产 publisher，保留通用 `BaseEvent` 兼容性，不虚构 DTO。仓储/库存事件是内部供应链事件，商城客户端不直接消费；用户可见业务通知通过平台服务按 userId 提供 REST API，管理端数字孪生 WebSocket 仅用于工厂管理场景。Kafka 重试/DLT 真实 broker 行为留待最终集成验证。
 
 
-### 4. 区块链 devnet 联调（Linux/WSL 环境下处理，待测试币）
+### 4. Solana 本地开发链集成验证（Surfpool）
 
-> 环境探测结论（2026-11-27）：Windows 原生缺 Solana/Anchor CLI 与 SBF 工具，必须在 WSL 中操作；> WSL 已具备 solana-cli 3.1.10、anchor-cli 1.0.0、cargo-build-sbf 3.1.10（platform-tools v1.52），
-> devnet RPC 与 npm registry 可达，`anchor build` 已成功产出 `.so` 与 IDL（项目在 `/mnt/c` 首次编译约 6 分钟）。
-> 程序 ID 已同步为部署 keypair 的 `FiSvBZn8sSV3r8xC6PcEC59D8oBeDUj2sdS9Jdppq9oW`。
+> 不依赖 Devnet faucet、人工 captcha 或生产部署 keypair。仓库已有 Surfpool 本地链配置，使用 Devnet 作为远程 datasource 按需加载外部程序，但测试交易发生在本地 ledger（`127.0.0.1:18999`）。Anchor、后端配置和 Rust `declare_id!` 已统一使用程序 ID `FiSvBZn8sSV3r8xC6PcEC59D8oBeDUj2sdS9Jdppq9oW`；Surfpool 启动时自动部署本地构建的程序。
 
-- [ ] 获取 devnet 测试 SOL：钱包 `3VgtrtoRzGPquNgt37RcQ8menVB3hGQTMxrLmSUx7yEE`。RPC `requestAirdrop` 已关闭（410）、旧 faucet 域名 TLS 不通、第三方 faucet 也走已关闭的 RPC，只能人工在 `https://faucet.solana.com` 完成 captcha 领取，或提供已充值的 devnet 钱包。
-- [ ] 用部署 keypair 把 `solana_contract` 部署到 devnet，确认程序地址与后端 `blockchain.solana.program-id` 一致。
-- [ ] 开启 `BLOCKCHAIN_SOLANA_ENABLED=true` 做链上冒烟：Token/NFT/SFT 创建与管理、商品上架/购买/下架、活动参与/领奖/Merkle 根、佣金关系与分佣、优惠券、treasury initialize/deposit/withdraw。
-- [ ] 核对链上结果与 DB 写入、PDA 推导、Keccak Merkle 证明的一致性，记录差异与遗留问题。
-- [ ] 联调结束后将开关恢复默认关闭，并更新本节状态。
+- [ ] 在 WSL 启动 `NO_DNA=1 surfpool start --network devnet --port 18999 --ws-port 19000 --no-tui --no-studio --yes --watch`，运行 `ANCHOR_PROVIDER_URL=http://127.0.0.1:18999 npx ts-mocha -p ./tsconfig.json -t 1000000 tests/solana-contract.ts`。
+- [ ] 将 blockchain-service 的 `SOLANA_RPC_URL` 指向 `http://127.0.0.1:18999` 并启用 `BLOCKCHAIN_SOLANA_ENABLED=true`，执行服务端 Token/NFT/SFT、marketplace、activity/Merkle、commission、coupon 和 treasury 流程。
+- [ ] 核对本地链账户/PDA/交易与 PostgreSQL 记录、Keccak Merkle proof 一致性；发现不一致时修复代码和 SQL，不将问题仅记录为部署阻塞。
+- [ ] 测试结束关闭本地 Surfpool，并确保默认配置 `BLOCKCHAIN_SOLANA_ENABLED=false`；本地链验证不要求 Devnet faucet 或部署生产 keypair。
 
 ### 5. 审计通过项的遗留改进（从原已完成项拆出）
 
