@@ -122,7 +122,7 @@ async function wechatPay(
     }
     WechatPayModule.init(appId)
     await WechatPayModule.pay(runtimeParams)
-    return { status: 'success', type: 'wechat', transactionId: runtimeParams.prepayId }
+    return { status: 'success', type: 'wechat' }
   } catch (error: unknown) {
     const details = getPaymentError(error)
     if (details.code === 'USER_CANCEL') return payCancel('wechat')
