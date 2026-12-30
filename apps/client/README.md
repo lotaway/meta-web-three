@@ -244,7 +244,7 @@ Add the payment plugin to `expo.plugins` in `app.json`:
 
 #### 3. iOS SDK configuration (required)
 
-Alipay iOS is linked through the `AlipaySDK-iOS` CocoaPods dependency. WeChat OpenSDK can be staged with `scripts/download-sdks.js`, and iOS `WXApi` registration, payment dispatch, and URL/Universal Link response handling are implemented through the Expo AppDelegate subscriber. Set `EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK` to the HTTPS Universal Link configured in the WeChat Open Platform console.
+Alipay iOS is linked through the `AlipaySDK-iOS` CocoaPods dependency. WeChat OpenSDK can be staged with `scripts/download-sdks.js`, and iOS `WXApi` registration, payment dispatch, and URL/Universal Link response handling are implemented through the Expo AppDelegate subscriber. Set `EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK` to the HTTPS Universal Link configured in the WeChat Open Platform console. `EXPO_PUBLIC_WECHAT_APP_ID` must match the server-side `WECHAT_PAY_APP_ID`.
 
 **Download SDKs automatically**
 ```bash
