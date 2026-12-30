@@ -12,13 +12,13 @@ const targets = [
   {
     name: 'client',
     url: process.env.CLIENT_URL ?? 'http://127.0.0.1:8081',
-    routes: (process.env.CLIENT_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean),
+    routes: (process.env.CLIENT_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean).length ? (process.env.CLIENT_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean) : ['/'],
     baseline: 'apps/client/quality/visual-baselines'
   },
   {
     name: 'backstage-admin',
     url: process.env.BACKSTAGE_ADMIN_URL ?? 'http://127.0.0.1:5173',
-    routes: (process.env.BACKSTAGE_ADMIN_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean),
+    routes: (process.env.BACKSTAGE_ADMIN_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean).length ? (process.env.BACKSTAGE_ADMIN_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean) : ['/'],
     baseline: 'apps/backstage-admin/quality/visual-baselines'
   }
 ]
