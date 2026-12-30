@@ -12,8 +12,10 @@ import java.util.Map;
 public class WarehouseServiceMockClient implements WarehouseServiceClient {
 
     private final Map<Long, WarehouseInfo> warehouseMap;
+    private final RoutingDistanceService routingDistanceService;
 
-    public WarehouseServiceMockClient() {
+    public WarehouseServiceMockClient(RoutingDistanceService routingDistanceService) {
+        this.routingDistanceService = routingDistanceService;
         warehouseMap = new HashMap<>();
         warehouseMap.put(1L, new WarehouseInfo(1L, "East China Warehouse", "华东", 31.23, 121.47));
         warehouseMap.put(2L, new WarehouseInfo(2L, "North China Warehouse", "华北", 39.90, 116.40));
@@ -27,6 +29,18 @@ public class WarehouseServiceMockClient implements WarehouseServiceClient {
 
     @Override
     public Double getWarehouseDistance(String fromRegion, Long warehouseId) {
-        return null;
+        WarehouseInfo warehouse = getWarehouse(warehouseId);
+        if (warehouse == null) return null;
+        return routingDistanceService.distanceKm(
+                fromRegion, warehouse.getRegion(), warehouse.getLatitude(), warehouse.getLongitude());
+    }
+
+    @Override
+    public Double getWarehouseDistance(String fromRegion, Double latitude, Double longitude, Long warehouseId) {
+        WarehouseInfo warehouse = getWarehouse(warehouseId);
+        if (warehouse == null) return null;
+        return routingDistanceService.distanceKm(
+                fromRegion, latitude, longitude, warehouse.getRegion(),
+                warehouse.getLatitude(), warehouse.getLongitude());
     }
 }
