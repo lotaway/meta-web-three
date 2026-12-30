@@ -686,7 +686,9 @@ CREATE TABLE IF NOT EXISTS dom_order (
     currency VARCHAR(8) DEFAULT 'CNY',
     priority INT DEFAULT 0,
     sourcing_strategy VARCHAR(32),
-    region VARCHAR(64),
+    region VARCHAR(512),
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     version INT DEFAULT 0
