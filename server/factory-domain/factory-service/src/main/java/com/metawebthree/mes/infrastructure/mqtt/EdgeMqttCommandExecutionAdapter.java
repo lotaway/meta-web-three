@@ -73,6 +73,7 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
     }
 
     public void start() {
+        if (client.isConnected()) return;
         MqttConnectOptions options = new MqttConnectOptions();
         options.setCleanSession(false);
         options.setAutomaticReconnect(true);
