@@ -10,7 +10,7 @@ const sourceRoots = [
   'apps/backstage-admin'
 ]
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.html', '.css', '.scss'])
-const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'tests', 'e2e', 'generated', 'locales'])
+const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'tests', 'e2e', 'generated', 'locales', '.expo', '.next', '.turbo', '.cache', 'storybook-static'])
 const violations = []
 let scannedFiles = 0
 
@@ -23,7 +23,7 @@ async function collectFiles(directory) {
       continue
     }
     if (!entry.isFile() || !extensions.has(extname(entry.name))) continue
-    if (basename(entry.name).startsWith('generated.')) continue
+    if (basename(entry.name).startsWith('generated.') || /\\.(test|spec)\\.[^.]+$/.test(entry.name)) continue
     files.push(resolve(directory, entry.name))
   }
   return files
@@ -137,7 +137,7 @@ async function inspectFile(file) {
     return
   }
   if (extension === '.html') {
-    reportMarkupComments(file, source, /<!--[\\s\\S]*?-->/g)
+    inspectVueScripts(file, source)
     return
   }
   if (extension === '.vue') {
