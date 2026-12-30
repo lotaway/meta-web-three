@@ -336,6 +336,8 @@ public class UserRPCServiceImpl implements UserService {
                         .setCity(address.getCity() != null ? address.getCity() : "")
                         .setRegion(address.getRegion() != null ? address.getRegion() : "")
                         .setDetailAddress(address.getDetailAddress() != null ? address.getDetailAddress() : "")
+                        .setLatitude(address.getLatitude() != null ? address.getLatitude() : 0.0)
+                        .setLongitude(address.getLongitude() != null ? address.getLongitude() : 0.0)
                         .build());
             }
         } catch (Exception e) {
