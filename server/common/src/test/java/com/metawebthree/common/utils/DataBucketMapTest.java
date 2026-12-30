@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.lang.reflect.Field;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -76,11 +78,13 @@ class DataBucketMapTest {
         String selected = bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS);
         String other = selected.equals("A") ? "B" : "A";
 
+        bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS);
         bucketMap.release(selected);
         bucketMap.release(selected);
         bucketMap.release(selected);
 
-        assertEquals(other, bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS));
+        assertEquals(0, activeConnectionCount(bucketMap, selected));
+        assertEquals(selected, bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS));
     }
 
     @Test
@@ -98,9 +102,10 @@ class DataBucketMapTest {
         assertEquals(other, bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS));
 
         bucketMap.release(leased);
-        bucketMap.release(other);
 
         assertEquals(leased, bucketMap.choose(BucketChooseMethod.BY_LEAST_CONNECTS));
+        bucketMap.release(other);
+        bucketMap.release(leased);
     }
 
     @Test
@@ -134,6 +139,14 @@ class DataBucketMapTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private int activeConnectionCount(DataBucketMap<String> bucketMap, String data) throws Exception {
+        Field field = DataBucketMap.class.getDeclaredField("activeConnections");
+        field.setAccessible(true);
+        Map<String, AtomicInteger> activeConnections = (Map<String, AtomicInteger>) field.get(bucketMap);
+        return activeConnections.get(data).get();
     }
 
     @Test
