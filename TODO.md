@@ -1016,7 +1016,8 @@
 - [x] **Resilience4jExceptionHandlerAutoConfigurationTest 自定义异常处理器覆盖失败**：已将默认异常处理器改由自动配置中的 `@ConditionalOnMissingBean` Bean 方法提供；仍待本地针对性测试验证。
 - [x] **RocksDBManagerAutoConfigurationTest 与 CommonOptionalComponentOverrideTest 的 RocksDBManager 覆盖失败**：已改为自动配置中的 `@ConditionalOnMissingBean` 默认 Bean，并调整覆盖测试走实际自动配置路径；仍待本地测试验证。
 - [x] **AiTestAutoConfigurationTest 自定义 AiTestService 上下文失败**：默认 AiTestService/AiTestController 已改为可覆盖自动配置 Bean；测试 fixture 改为提供 `MeterRegistry`；仍待本地测试验证。
-- [ ] **CommonStorageAutoConfigurationTest 两项失败**：自定义 `DistributedCacheService` 未覆盖默认 Bean；MinIO 显式选择时缺少凭据的行为与测试预期不一致。读取完整异常和当前实现后确定应修复自动配置还是修正测试契约。
+- [ ] **CommonStorageAutoConfigurationTest：Redis 自定义 DistributedCacheService 覆盖仍待验证**：当前默认实现由 `RedisCacheAutoConfiguration.DistributedCacheConfiguration` 的 `@Bean @ConditionalOnMissingBean` 注册，测试通过 `.withBean(DistributedCacheService.class, ...)` 提供自定义实例；静态检查未发现足以确认根因的条件错误，必须取得该测试完整失败报告后再决定是否改动，不做猜测性修改。
+- [x] **MinIO/S3 provider 配置类自引用 MissingBean 条件**：`MinioConfig`、`MinioService`、`DefaultS3Config`、`DefaultS3Service` 曾将自身类型同时列入 `@ConditionalOnMissingBean`，条件判断可能因配置类自身注册时序导致 provider 配置被跳过。已移除无意义的自类型判断，保留 `StorageService` 回退条件；MinIO 缺少凭据与 S3 缺少 region 的测试仍需执行验证。
 - [x] **AuditMapperScanAutoConfigurationTest / LegacyAuditAutoConfigurationTest 测试上下文缺少 MyBatis Environment**：已为两个测试中的 MyBatis Configuration 设置 Environment、JdbcTransactionFactory 和 mock DataSource，避免 Mapper 初始化读取空 Environment；修改提交 `711d94f7`、`a6e338b1`。这只修正了已定位的测试 fixture 缺陷，仍需执行两个测试确认结果，不能视为测试通过。
 - [x] **CommonSecurityBeansAutoConfigurationTest 两项失败**：已定位并修复两个具体问题：`PageConfigVO` 默认 Bean 未应用 `page-config.*` 属性绑定，现由 `@ConfigurationProperties` 标注 Bean 工厂方法；JWT 默认 Bean 测试启用时未提供 `jwt.secret`，现补充满足 HS512 64 UTF-8 bytes 要求的测试密钥。自定义 Bean 覆盖仍保留原测试；修改提交 `aa689d65`、`9c4b8440`。仍待本地测试验证。
 - [x] **CommonOptionalComponentOverrideTest AiTestController 重复 Bean**：已调整为验证自动配置提供的默认 Bean 覆盖路径，避免测试通过直接导入 Controller 制造重复注册；仍待本地测试验证。
@@ -1025,6 +1026,8 @@
 - [x] **CommonWebAutoConfigurationTest Servlet 上下文缺少 MVC HandlerMappingIntrospector**：已在 Servlet 测试上下文提供 `HandlerMappingIntrospector`；该修改仅补齐测试基础设施，仍待本地测试验证。
 
 ### 已提交的首轮修复（本地验证待执行）
+- 已修复（storage provider conditions）：移除 MinIO/S3 配置与服务类上自引用的 `@ConditionalOnMissingBean` 类型条件，保留对自定义 `StorageService` 的回退保护。提交 `50f13ea2`、`bdb6ebe4`、`132d6ab4`、`6cc6b9bd`。MinIO/S3 配置测试待本地执行。
+
 - 已修正（audit test fixture）：两个 MapperScan 测试不再返回没有 Environment 的 MyBatis Configuration；补充 JdbcTransactionFactory 和 mock DataSource。待执行针对性测试确认。
 - 已修复（common/security configuration）：PageConfigVO 默认 Bean 现在执行 `page-config.*` 属性绑定；JWT 默认 Bean 测试提供满足 HS512 要求的测试密钥。待执行 `CommonSecurityBeansAutoConfigurationTest` 验证。
 
