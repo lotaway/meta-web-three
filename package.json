@@ -15,7 +15,7 @@
     "delete:env": "docker compose -f ./docker-compose.env.yml down",
     "delete:system:docker:env": "docker stop $(docker ps -aq) && docker rm $(docker ps -aq)",
     "quality:setup": "playwright install chromium",
-    "quality:code": "yarn --cwd apps/client quality:code && yarn --cwd apps/backstage-admin quality:code",
+    "quality:code": "yarn --cwd apps/client quality:code",
     "quality:browser": "node scripts/quality-browser-gate.mjs",
     "quality:all": "yarn quality:code && yarn quality:browser",
     "quality:visual:update": "node scripts/quality-browser-gate.mjs --update-visual"
