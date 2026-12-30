@@ -1,6 +1,7 @@
 # private environment
 .env
 secrets/
+.quality-results/
 .env.*
 .data
 .aws
