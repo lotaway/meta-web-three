@@ -31,7 +31,9 @@ class CommonSecurityBeansAutoConfigurationTest {
 
     @Test
     void jwtHelperCanBeEnabledAndOverridden() {
-        runner.withPropertyValues("meta.common.features.jwt.enabled=true")
+        runner.withPropertyValues(
+                        "meta.common.features.jwt.enabled=true",
+                        "jwt.secret=test-jwt-secret-with-at-least-sixty-four-utf8-bytes-for-hs512-2026")
                 .run(context -> assertThat(context).hasSingleBean(UserJwtUtil.class));
 
         UserJwtUtil custom = mock(UserJwtUtil.class);
