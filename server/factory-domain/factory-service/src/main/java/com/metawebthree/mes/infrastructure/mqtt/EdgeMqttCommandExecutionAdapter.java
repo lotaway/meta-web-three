@@ -24,6 +24,8 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
     private final String equipmentCode;
     private final String commandTopic;
     private final String acknowledgementTopic;
+    private final String username;
+    private final String password;
 
     public EdgeMqttCommandExecutionAdapter(
             String brokerUrl,
@@ -34,6 +36,21 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
             ObjectMapper objectMapper,
             CommandExecutionJournal journal,
             CommandExecutor executor) {
+        this(brokerUrl, clientId, persistenceDirectory, topicPrefix, equipmentCode,
+                objectMapper, journal, executor, null, null);
+    }
+
+    public EdgeMqttCommandExecutionAdapter(
+            String brokerUrl,
+            String clientId,
+            String persistenceDirectory,
+            String topicPrefix,
+            String equipmentCode,
+            ObjectMapper objectMapper,
+            CommandExecutionJournal journal,
+            CommandExecutor executor,
+            String username,
+            String password) {
         try {
             this.client = new MqttClient(
                     brokerUrl,
@@ -46,6 +63,8 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
         this.journal = journal;
         this.executor = executor;
         this.equipmentCode = requireText(equipmentCode, "equipmentCode");
+        this.username = username;
+        this.password = password;
         String prefix = topicPrefix.endsWith("/") ? topicPrefix : topicPrefix + "/";
         this.commandTopic = prefix + equipmentCode + "/command";
         this.acknowledgementTopic = prefix + equipmentCode + "/command/ack";
@@ -56,6 +75,8 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
         options.setCleanSession(false);
         options.setAutomaticReconnect(true);
         options.setConnectionTimeout(10);
+        if (username != null && !username.isBlank()) options.setUserName(username);
+        if (password != null && !password.isBlank()) options.setPassword(password.toCharArray());
         client.setCallback(new MqttCallbackExtended() {
             @Override
             public void connectComplete(boolean reconnect, String serverURI) {
