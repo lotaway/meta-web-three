@@ -8,7 +8,7 @@ public interface MemberAddressRepository {
 
     void save(MemberAddress address);
 
-    void update(MemberAddress address);
+    boolean updateForMember(MemberAddress address, Long memberId);
 
     List<MemberAddress> findByMemberId(Long memberId);
 
