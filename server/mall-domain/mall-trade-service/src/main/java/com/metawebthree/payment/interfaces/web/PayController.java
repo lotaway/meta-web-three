@@ -132,8 +132,13 @@ public class PayController {
             headers.put("Wechatpay-Signature", request.getHeader("Wechatpay-Signature"));
             headers.put("Wechatpay-Timestamp", request.getHeader("Wechatpay-Timestamp"));
             headers.put("Wechatpay-Signature-Type", request.getHeader("Wechatpay-Signature-Type"));
-            if ("success".equals(paymentService.handleWechatCallback(headers, rawBody))) {
+            String result = paymentService.handleWechatCallback(headers, rawBody);
+            if ("success".equals(result)) {
                 return ResponseEntity.ok(Map.of("code", "SUCCESS", "message", "成功"));
+            }
+            if ("invalid".equals(result)) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("code", "FAIL", "message", "支付通知签名无效"));
             }
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("code", "FAIL", "message", "支付通知处理失败"));
