@@ -133,7 +133,9 @@ CREATE TABLE IF NOT EXISTS tb_member_receive_address (
     province VARCHAR(64),
     city VARCHAR(64),
     region VARCHAR(64),
-    detail_address VARCHAR(255)
+    detail_address VARCHAR(255),
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION
 );
 
 CREATE TABLE IF NOT EXISTS tb_member_login_log (
