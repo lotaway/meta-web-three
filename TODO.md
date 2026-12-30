@@ -1091,7 +1091,7 @@ Redis 自定义 `DistributedCacheService` 覆盖验证已合并到文末 Common 
 ### 验收要求
 针对性 Maven 验证按功能分别列在文末各项任务中，并在对应任务记录测试数、失败数和报告位置。
 common 自动配置测试已单独列项；mall-catalog-service 编译与其他受影响模块的编译错误在对应功能验证项中处理。
-- [ ] 只有本地实际通过的项目才可从本清单标记完成；本清单不依赖 GitHub Actions。
+- 验证状态规则：只有本地实际通过的项目才可标记完成；本清单不依赖 GitHub Actions。
 
 ## 按功能拆分的未完成验证任务
 
