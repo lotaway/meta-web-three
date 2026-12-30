@@ -114,6 +114,8 @@ function inspectScript(file, source, lineOffset, scriptKind) {
 }
 
 function inspectVueScripts(file, source) {
+  reportMarkupComments(file, source, /<!--[\\s\\S]*?-->/g)
+  reportVueStyleComments(file, source)
   const scriptPattern = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g
   for (const match of source.matchAll(scriptPattern)) {
     const start = match.index ?? 0
