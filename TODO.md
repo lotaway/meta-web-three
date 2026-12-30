@@ -834,11 +834,13 @@
   - 说明：PAT 已确认撤销（历史记录 revocation 401），撤销证据单独留档；历史对象仍可检索到旧 token 字符串，但该凭据已失效。后续如需清除历史，必须另行授权协调强推。
 
 - [ ] 验证 Zookeeper + gateway + 数字孪生 WebSocket 身份链路。
-  - 已修复：明确采用管理端普通 JWT，不再要求不存在的“数字孪生专用账号”；浏览器仅在 WebSocket upgrade 时通过 query token 传递 JWT，gateway 校验后移除 query token、生成共享 HMAC internal token 并注入可信用户上下文；factory handshake 校验 internal token 与 userId，并只允许 ADMIN/MANAGER；gateway RBAC 同步限制 `/factory-service/ws/**`。
-  - 已修复：internal-token 不再使用公共硬编码密钥；gateway/factory Compose 要求注入相同的 `INTERNAL_TOKEN_SECRET`。
-  - 遗留（HIGH）：仍未做真实 Zookeeper 发现与 `lb:ws://factory-service` 路由的端到端验证；当前测试仅覆盖 mock/手工构造的过滤器与握手拦截器。
+  - 已实现：浏览器仅在 WebSocket upgrade 时通过 query token 传递 JWT，gateway 校验后移除 query token、生成共享 HMAC internal token 并注入可信用户上下文；factory handshake 校验 internal token 与 userId，并只允许 ADMIN/MANAGER；gateway RBAC 同步限制 `/factory-service/ws/**`。
+  - 已实现：heartbeat task 在 WebSocket close、transport error、发送失败及服务关闭时取消，避免每个断开连接永久遗留周期调度任务。测试新增 `DigitalTwinWebSocketHandlerTest`，覆盖 close/error 清理。
+  - 已修复测试 fixture：`DigitalTwinAuthHandshakeInterceptorTest` 和 `GatewayOnlyAccessIntegrationTest` 原先分别传入不足 32 UTF-8 bytes 的 `shared-secret`、`integration-secret`，构造 `InternalTokenUtil` 时必然抛出 `IllegalArgumentException`；现已更换为符合约束的密钥。
+  - 已补测试：握手 ADMIN/MANAGER 允许、普通 USER 拒绝；gateway WebSocket query token 只允许用于 Upgrade，转发前移除 query token，并注入 userId/role/internal token。实现提交：`b9c09497`、`ea5a1db2`、`0a94835f`、`40eca818`、`bfe744df`、`8093a143`。
+  - 遗留（HIGH）：仍未做真实 Zookeeper 发现与 `lb:ws://factory-service` 路由的端到端验证；上述单元测试未执行，不能视为链路验收通过。
   - 遗留（MEDIUM）：旧 `FaultTolerantZookeeperDiscoveryClient` 实现已移除，需清理或重写其过时测试；当前没有 Zookeeper 故障降级实现。
-  - 建议：在最终验证阶段增加 Zookeeper + gateway + factory-service 的 Compose/Testcontainers 真链路冒烟，并验证失效 token、普通 USER、ADMIN/MANAGER 的握手行为。
+  - 验证命令：`cd server && mvn -pl gateway,factory-domain/factory-service -Dtest=UserAuthFilterTest,DigitalTwinAuthHandshakeInterceptorTest,DigitalTwinWebSocketHandlerTest,GatewayOnlyAccessIntegrationTest test`；真实链路仍需在 `docker-compose.env.yml` 环境中启动 Zookeeper、gateway、factory-service 后执行。
 
 - [x] 补齐仓库内真实 publisher 的服务端事件 payload，并让数字孪生前端按结构化事件直接更新状态，无需为已覆盖事件回查。
 - 关闭依据：订单、财务、MES、物流、供应商、仓储、采购、采购退货、财务账户、推荐、DOM 履约及生产/数字孪生等仓库内真实发布端均已对齐专用 DTO、EventType/topic、eventId 和稳定 key；前端 10 类数字孪生事件已做 payload 校验并直接更新设备、车间、产线、告警和统计状态。未找到仓库内 publisher 的剩余 EventType 常量不臆造 payload；后续仅在新增真实 publisher 或外部契约明确时扩展。事件契约测试与 Kafka/DLT 运行验证留待最终测试阶段。
