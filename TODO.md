@@ -912,6 +912,8 @@
 
 
 ### 4. Solana 本地开发链集成验证（Surfpool）
+- [x] **Solana RPC 响应解析修复（代码完成）**：统一按 JSON-RPC `result` 的真实类型解析；`sendTransaction` 直接读取字符串签名，`getSlot` 读取数字，账户/余额/代币/区块哈希等方法校验对象结构；复用 common RestTemplate。修复此前将 `sendTransaction` 字符串错误强转为 Map、将 `getSlot` 数字错误当 Map 读取的问题。提交：`67302eec`。
+
 
 > 不依赖 Devnet faucet、人工 captcha 或生产部署 keypair。仓库已有 Surfpool 本地链配置，使用 Devnet 作为远程 datasource 按需加载外部程序，但测试交易发生在本地 ledger（`127.0.0.1:18999`）。Anchor、后端配置和 Rust `declare_id!` 已统一使用程序 ID `FiSvBZn8sSV3r8xC6PcEC59D8oBeDUj2sdS9Jdppq9oW`；Surfpool 启动时自动部署本地构建的程序。
 
