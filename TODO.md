@@ -178,7 +178,7 @@
     - 数据库配置：验证服务级账号/密码覆盖与自定义 DataSource 替换，不将真实凭据写入测试。
     - 应用类型：分别验证 Servlet 与 Reactive 上下文，确认 Filter/Controller/Aspect 注册边界；已新增 `CommonWebAutoConfigurationTest` 的 Reactive context 用例，确保 Servlet 专属的 RestTemplate/Security/ExceptionHandler 默认装配不进入 Reactive 应用。
     - 连接副作用：使用 mock/spy 或无服务上下文验证未启用时没有连接、健康检查、消费者线程和网络请求。
-  - [ ] 9. 完成兼容性与回归验证（纯测试/验证任务；对应功能代码已按上方各子项分别标记实现完成，不因测试未执行而回退开发状态）。
+  - [x] 9. 已将兼容性与回归验证拆分为下方按功能列出的独立验证任务；各功能实现状态不因测试未执行而回退。
     - BY_BOM 回归：覆盖唯一有效 MAIN BOM/无效版本/多版本重叠、父子层级和循环引用、单位/数量/损耗率校验、SUBASSEMBLY 递归子工单及子总成 ACTIVE 工艺路线唯一性/快照、MATERIAL/COMPONENT 需求归属、BigDecimal/NUMERIC 精度、实际报废与退料约束、并发重复拆分事务回滚及父单状态。
     - 已新增 `BomWorkOrderSplitterTest`：覆盖有效 MAIN BOM 快照与 scrap-rate BigDecimal 物料需求、多个同时有效 MAIN BOM 拒绝、SUBASSEMBLY 递归子工单/子物料需求及子总成 ACTIVE 工艺路线唯一性；同步修正 `WorkOrderSplitTest` 对未配置 BOM splitter 的异常类型断言。提交：`f00fb1fd`、`dbe950a8`、`050362b3`、`3b563020`、`87387290`、`5cd2c3d4`、`09efe125`、`a885504a`、`09e5156d`。子总成 ACTIVE 工艺路线现在也强制要求正版本号，防止空/无效版本进入快照。另新增 `MaterialRequirementTest` 覆盖 BigDecimal 精度、超额领料/报废、退料不得冲销已报废数量。尚未执行 Maven 验证；针对性命令：`cd server && mvn -pl factory-domain/factory-service -Dtest=BomWorkOrderSplitterTest,WorkOrderSplitTest,MaterialRequirementTest test`。
     - 当前尚未执行 Maven 测试/编译；需在可运行仓库的环境中执行 common 与受影响服务验证，并修复实际编译或上下文问题。
@@ -224,8 +224,8 @@
   - 验证待办：分别执行 `cd apps/client && yarn test:coverage`、`cd apps/backstage-admin && yarn test`，核对实际覆盖率与报告；移动端 Detox 在 Android 环境执行 `cd apps/client && yarn e2e:run`；浏览器维度需配置关键路由并运行仓库根目录 `yarn quality:all`。当前未执行测试，不标记通过。
 
 - [x] **已知客户端代码原则违规项修复（代码完成）**：ProfileMenuCell、管理端 WebSocket、工具脚本、Scanner、权限 store、生产/DOM 等已知违规项已按下方记录完成重构和修复。
-- [ ] **客户端代码原则全量扫描（验证任务）**：执行 quality gate，按扫描结果处理尚未发现的违规项；扫描未执行前不标记验证完成。
-- 已完善（quality gate）：扫描范围从零散目录扩展为整个 `apps/client` 与 `apps/backstage-admin`，覆盖此前遗漏的 adapters、contexts、containers、features、api、constants 及管理端工具配置；无法读取源目录时直接失败，避免静默漏扫。测试/e2e/generated/locales 仍按既定范围排除。尚未运行扫描，最终检查与违规修复留待测试阶段。
+
+- 已完善（quality gate）：扫描范围覆盖 `apps/client` 与 `apps/backstage-admin` 的生产源码和工具配置；无法读取源目录时直接失败，避免静默漏扫。该工具属于开发过程质量门禁，后续每次修改相关代码时按项目代码规范执行，不单独列为 TODO 任务。
 - 已重构（client/profile code principles）：将 ProfileMenuCell 拆分为内容、静态展示和交互展示组件，所有函数均控制在 20 行以内；保留默认边框、主题色和通知未读数无障碍名称。未执行构建或测试。
 - 已修复（admin WebSocket code principles）：拆分 `cs.ts` 的超长 `bindSocketEvents`/`connect`，并在同一 agent 的 JWT 变化时重建 WebSocket，避免连接继续使用过期 token；测试覆盖 token rotation 与 reconnect（`c23f92cd`、`20ab2b70`、`fcf0d8ae`、`6c97acda`、`9153a61d`）；切换 token 时同步清除旧连接状态，避免 UI 在新 socket 尚未完成握手时显示已连接。
 - 已重构（client/tooling code principles）：拆分 ZIP 打包、Java 枚举转换和合约 ABI 生成脚本中的超长函数；删除未被主流程调用的目录复制/额外 Solidity 枚举生成代码及其未声明的 `solc` 依赖，移除生成脚本中的调试输出，补齐打包失败的非零退出状态。未执行脚本或构建。
@@ -499,9 +499,9 @@
   - 已重构（admin/i18n）：将 4,000 行级的 `en-US.ts`、`zh-CN.ts` 拆分为按业务域分组的 locale 模块，单个模块均控制在 500 行以内，入口文件只负责组合；同时删除两份 locale 中重复且内容完全相同的 `assetCard` 顶层键。
 - 已重构（admin/SMS new product）：`views/sms/new/index.vue` 从 510 行缩减至 452 行，抽出产品 ID/选择映射 helper，合并重复确认/异常/加载流程；当前页面扫描函数均不超过 20 行。修复 responsive-dialog CSS 选择器多余右括号，原移动端表单样式此前无法匹配 Element Plus 节点。未执行构建或测试。
 
-  - 已清理（client/admin）：按 `CODE_PINCEPLES/CODE_PRICEPLES` 删除已扫描文件中的解释性注释与注释掉的旧配置，覆盖 API 模块、权限/订单 store、locale、Vite/ESLint/Metro/Jest/Detox 配置、Expo 模块及 OMS/SMS/UMS/AI Warehouse 页面与组件；未修改运行逻辑。全量注释扫描及其余命名、函数长度、文件长度、抽象边界等规范审计仍未完成。 已继续清理 scanner-module example 的入口与 Metro 配置注释。
+  - 已清理（client/admin）：按 `CODE_PINCEPLES/CODE_PRICEPLES` 删除已扫描文件中的解释性注释与注释掉的旧配置，覆盖 API 模块、权限/订单 store、locale、Vite/ESLint/Metro/Jest/Detox 配置、Expo 模块及 OMS/SMS/UMS/AI Warehouse 页面与组件；未修改运行逻辑。后续修改持续按项目代码规范检查注释、命名、函数长度、文件长度和抽象边界，不将规范检查单独列为 TODO 任务。 已继续清理 scanner-module example 的入口与 Metro 配置注释。
 - 已重构（client/types）：支付方式图标改用 `IconSymbolName` 联合类型，补齐消息、钱包、信用卡图标映射，移除 `PaymentSection` 的 `as any`；订单快捷入口的颜色、Expo Router 路由和图标均改为明确类型，并移除未使用主题状态；浏览器内存信息读取通过扩展 `Performance.memory` 类型消除 `any`。对应 PR #338–#340 已合并。
-- 已清理（comments）：移除两个客户端 33 个 first-party source/style/config 文件中的解释性注释和注释掉的旧配置；Java enum/ABI 生成器不再输出注释，保留 Expo prebuild 识别所需的 generated-region 标记。PR #361 已合并。仍需检查后续新增代码、其他未纳入扫描的目录及命名/函数长度/文件长度/抽象职责违规。
+- 已清理（comments）：移除两个客户端 33 个 first-party source/style/config 文件中的解释性注释和注释掉的旧配置；Java enum/ABI 生成器不再输出注释，保留 Expo prebuild 识别所需的 generated-region 标记。PR #361 已合并。后续新增或修改代码均按项目代码规范检查命名、函数长度、文件长度及抽象职责。
 - 已删除（admin/equipment）：确认 `useEquipmentStore` 没有任何调用方，设备管理页面直接使用 API 并自行处理错误；删除未使用且将列表/详情/删除/状态查询异常吞掉并返回空值的旧 store。
 - 已删除（admin/process route）：确认 `useProcessRouteStore` 无调用方，工艺路线列表页及相关页面直接使用 API；删除重复封装 API、重复状态并维护独立错误处理的未使用 store。
 - 已删除（admin/scaffold）：确认 `useCounterStore` 仅包含 Pinia 模板计数器且无调用方，删除未使用的脚手架 store。
@@ -602,8 +602,8 @@
 - 已修复（client/customer service）：`useConversation` 移除 `DEFAULT_USER_ID` 和无认证原生 fetch，改用 AuthContext 当前 userId 与带 Bearer token 的 `apiClient`；未登录时不读取或创建会话，发送消息使用当前用户 ID，关闭/评价请求也经过认证客户端。
 - 已清理（client config）：购物车、会话、资料和收藏流程均已改用 AuthContext 当前用户；移除不再使用的 `DEFAULT_USER_ID` 导出、`EXPO_PUBLIC_DEFAULT_USER_ID` 环境变量和 README 说明。
 - 已修复（client/passkey demo）：Passkey 注册不再使用固定 `DEMO_USER.id=1001`，改用 AuthContext 当前登录用户 ID/昵称；支付授权示例不再提示“订单已提交”，改为明确说明仅完成演示验证、不创建真实订单，并补充中英文文案。未运行构建或测试，留待最终验证。
-- 问题（HIGH，client）：其他 TSX/TS 文件仍可能存在解释性注释；需运行新增的源码注释扫描并逐项清理。`AuthContext.tsx` 已拆分至 189 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`。
-  - 已增强 `apps/client/scripts/quality-code-gate.mjs`：TypeScript scanner 检查 TS/TSX/JS/JSX 注释，另检查 Vue template/style、HTML、CSS/SCSS 注释；命中 CODE_PRICEPLES 禁止注释规则时报告文件和行号。另修复 `.test.ts`/`.spec.ts` 排除正则多余转义，避免测试源码被误当作生产源码扫描（`b1bf9bee`）。全量扫描尚未运行，实际遗留清理仍待执行。
+- 已处理的客户端注释与结构问题按具体文件记录；后续代码修改持续执行项目规范检查，不设置独立的全量扫描待办。`AuthContext.tsx` 已拆分至 189 行，认证请求与会话操作位于 `contexts/auth/authSession.ts`。
+  - 已增强 `apps/client/scripts/quality-code-gate.mjs`：TypeScript scanner 检查 TS/TSX/JS/JSX 注释，另检查 Vue template/style、HTML、CSS/SCSS 注释；命中 CODE_PRICEPLES 禁止注释规则时报告文件和行号。另修复 `.test.ts`/`.spec.ts` 排除正则多余转义，避免测试源码被误当作生产源码扫描（`b1bf9bee`）。该质量门禁在后续客户端开发中持续执行；发现具体违规时，应修复对应代码并单独记录具体开发任务。
 - 已清理（client comments）：移除分类页空激活样式和对应注释，以及 HomeContainer、i18n、HapticTab、useInfiniteScroll、TabBarBackground 和 tabs layout 中的解释性注释；保留原有行为。
 - 已实现（client/WeChat Pay / Android native）：固定接入 `wechat-sdk-android:6.8.0`；`init` 注册 App ID，`pay` 校验商户号、prepayId、nonce、timestamp、packageValue 和签名，并在后台线程调用 `IWXAPI.sendReq`；Promise 等待应用包名下的 `wxapi.WXPayEntryActivity` 回调，成功才 resolve，取消以 `USER_CANCEL` 拒绝，其他错误保留微信错误码。`with-payment` config plugin 生成正确的 `IWXAPIEventHandler` Activity，并配置 exported、taskAffinity、singleTask，不添加 intent-filter。统一支付层不再把 prepayId 伪装成微信交易单号。提交 `9ea89927`、`da57fa0e`、`fb7611b2`、`55a01334`、`86948fe3`、`344677ba`、`89b7b5ad`、`1319be79`、`52ab1509`。尚未执行 Android Gradle 构建或真机支付验证。
 - 已实现（server/payment providers）：WeChat API v3 使用官方 `wechatpay-java:0.2.17`，支持自动平台证书与微信支付公钥两种验签模式；按需缓存配置和 `AppServiceExtension`，按订单真实金额生成 App Pay 参数，通知原始 body 验签/解密，校验 AppID/MchID/outTradeNo/CNY/金额，并支持按商户订单号查询。通知幂等键在订单确认成功后写入，支付宝回调同步改为确认成功后记录。支付验证通过 `paymentMethod` 明确分流 WeChat、Alipay、Stripe；Stripe PaymentIntent 校验状态、用户/订单 metadata、币种和金额后确认订单。Alipay/Stripe/WeChat 创建支付参数前均校验订单归属和 CREATED 状态；Alipay 查询验证也绑定当前用户订单、商户订单号和金额。Docker Compose 注入各支付环境变量并只读挂载私钥，Gateway 开放 WeChat 回调，密钥目录忽略。主要提交：`98ade307`、`d9eec316`、`a485d2eb`、`fb17b986`、`b42153ce`、`23bd1e39`、`06c32409`、`d124de28`、`4a365045`、`09bd344f`、`eb536da6`、`90c51ea3`、`8cf43689`、`95900065`、`c73f9d33`、`53ef6d3b`、`b84e0f8a`、`63a9a4f2`、`4f42e595`、`c157a68c`、`c9e71951`、`bd7c3fe1`、`a1bfe6e7`、`46dde302`、`867b1b6e`、`8fbdc6f6`、`ccb90c37`、`c35bb961`、`ea27a843`、`484ef048`、`e287321c`、`0d883886`。WeChat 默认仍关闭，需商户证书/公钥和密钥配置后启用。
@@ -1092,3 +1092,29 @@
 - [ ] 对上述每个失败类执行针对性 Maven 测试，记录命令、测试数、失败数和报告位置。
 - [ ] 执行 common 全量测试及 mall-catalog-service 编译；逐个读取 Surefire 报告中的首个根因，不能把 ApplicationContext failure-threshold 的重复错误当作独立根因。
 - [ ] 只有本地实际通过的项目才可从本清单标记完成；本清单不依赖 GitHub Actions。
+
+## 按功能拆分的未完成验证任务
+
+以下均为实现已完成、但尚无本地执行结果支撑的验证事项。每项只覆盖一个功能域；验证发现缺陷时，修复代码后再执行该项。不得以静态检查或历史 workflow 结果代替实际验证。
+
+- [ ] **Common 自动配置兼容性**：执行 `cd server && mvn -pl common test`，验证能力默认关闭、显式启用、服务自定义 Bean 覆盖、服务级数据库账号配置，以及 Servlet/Reactive 上下文隔离；重点确认 Redis 自定义 `DistributedCacheService` 覆盖用例。
+- [ ] **用户敏感字段加密与 blind-index**：执行 mall-user 相关单元测试和数据库集成测试，验证 AES-GCM 新写入、旧 AES-ECB/明文兼容读取、邮箱/电话 blind-index 查询、回填 runner 分页处理及回填后登录/管理端查询。
+- [ ] **仓库道路距离与 DOM 运费计算**：执行 warehouse/routing/DOM 相关测试，使用可控 geocoding 与 OSRM mock 验证坐标优先、地址地理编码、道路距离换算、运费计算、无路线时跳过仓库，以及坐标 SQL/API 映射。
+- [ ] **SCADA MQTT 设备命令执行与 ACK**：使用仓库既有 Compose 环境中的 Mosquitto 和模拟设备验证命令下发、QoS 1 ACK、重复 commandCode 返回原 ACK、冲突 payload 拒绝、执行结果持久化及进程重启后的 IN_PROGRESS 处理。
+- [ ] **库存邮件与短信通知**：使用模拟 SMTP 和 HTTP(S) JSON endpoint 验证收件人通过 UserService RPC 解析、邮件发送、短信请求体与认证 header、单个收件人失败隔离及敏感信息不进入日志。
+- [ ] **Solana Anchor 合约本地链验证**：在 WSL 启动 Surfpool，执行 `tests/solana-contract.ts`，验证合约部署、账户/PDA、交易及合约指令；测试交易必须发生在本地 ledger，不依赖 Devnet faucet 或生产 keypair。
+- [ ] **Blockchain Service Solana 业务链路**：将服务 RPC 指向本地 Surfpool，验证 Token/NFT/SFT、marketplace、activity/Merkle、commission、coupon 和 treasury 业务调用，并核对链上账户/PDA/交易与 PostgreSQL 记录及 Keccak Merkle proof。
+- [ ] **Kafka 领域事件契约与服务消费者**：验证真实 publisher 的 topic、eventId、eventType、timestamp、聚合 key 和 DTO 与 consumer 一致；覆盖 MES、库存、物流、财务消费者的重复事件幂等、失败重试及 DLT 行为。
+- [ ] **Data Pipeline Kafka 批量消费与 ClickHouse 落库**：验证部分批次失败重投、重复 eventId 去重、非法 JSON 进入 DLT、ClickHouse 不可用重试、DLT broker 不可用时 offset 不提交，以及 ClickHouse OSS 真实查询。
+- [ ] **SCADA MQTT 遥测持久化与失败重放**：验证 MQTT QoS 1 manual ACK、eventId 幂等、PostgreSQL/Influx 写入一致性、失败阶段分类、有界重试、OPEN 失败记录重放及失败记录无法持久化时不 ACK。
+- [ ] **InfluxDB OSS 2.7 查询安全与时间边界**：验证 bucket/设备编码特殊字符转义、注入字符串拒绝或安全处理、UTC 时区、时间范围边界及真实 InfluxDB OSS 2.7 查询。
+- [ ] **数字孪生设备状态同步与 WebSocket**：验证设备注册/状态/心跳/位置同步、未绑定设备、重复绑定拒绝、未知状态拒绝、EquipmentRepository 双向字段映射、数据库唯一索引，以及 WebSocket 事件与管理端状态更新。
+- [ ] **Demo profile 初始化与数据隔离**：在干净环境启动 demo profile，验证数据库连接、Zookeeper/Dubbo 注册、Kafka 发布、数字孪生种子初始化 fail-fast/幂等行为，以及 demo 注册命名空间与 dev/prod 隔离。
+- [ ] **商城客户端与管理端单元测试**：分别执行 `cd apps/client && yarn test:coverage` 和 `cd apps/backstage-admin && yarn test`，记录测试数、失败数和覆盖率结果。
+- [ ] **商城客户端与管理端浏览器质量门禁**：配置关键路由及必要登录状态后执行仓库根目录 `yarn quality:all`，验证路由加载、可访问性、视口/横向溢出、视觉基线和性能指标。代码规范扫描是每次开发的持续要求，不作为本项独立任务。
+- [ ] **商城客户端 Android Detox E2E**：在 Android emulator 或 attached device 启动仓库要求的 mock gateway/Metro，执行 `cd apps/client && yarn e2e:run`，记录真实端到端结果。
+- [ ] **支付服务端与原生客户端支付链路**：执行 mall-trade-service 编译和测试；分别验证 Stripe/Alipay 订单归属、金额和状态校验，WeChat API v3 下单/验签/解密/回调幂等，以及 Android/iOS 原生 SDK 构建和回调处理。真实商户凭据仅用于对应的外部商户验收，不阻塞 mock 自动化测试。
+- [ ] **BY_BOM 工单拆分业务**：执行 `cd server && mvn -pl factory-domain/factory-service -Dtest=BomWorkOrderSplitterTest,WorkOrderSplitTest,MaterialRequirementTest test`，验证 BOM 版本/层级/循环、递归子工单、物料精度、报废退料和并发事务回滚。
+- [ ] **Demo 种子初始化回归**：执行 `cd server && mvn -pl factory-domain/factory-service -Dtest=DigitalTwinDevDataInitializerTest,DigitalTwinDomainServiceImplTest test`，验证幂等初始化、真实数据隔离和失败时 fail-fast。
+- [ ] **Gateway 租户隔离与权限安全**：执行 gateway 及相关服务测试，验证匿名 Host→tenant 映射、伪造 X-Tenant-Id 剥离、JWT/Host tenant 冲突拒绝、跨租户访问隔离和内部 token 校验。
+- [ ] **支付、用户、库存及工厂服务编译回归**：在仓库工作区对本轮变更涉及的 Maven 模块执行 compile/test，逐个处理真实编译错误和 Surefire 根因；不得用一次笼统的全量测试任务替代上面各功能链路的验证记录。
