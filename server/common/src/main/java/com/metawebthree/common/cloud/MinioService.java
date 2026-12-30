@@ -98,10 +98,11 @@ public class MinioService {
         if (objectName == null || objectName.isBlank()) {
             throw new IllegalArgumentException("Storage object name must not be blank");
         }
-        if (objectName.contains("/" + minioConfig.getBucketName() + "/")) {
-            return objectName.substring(objectName.indexOf(minioConfig.getBucketName()) + minioConfig.getBucketName().length() + 1);
-        }
-        return objectName;
+        String endpoint = minioConfig.getEndpoint().replaceAll("/+$", "");
+        String urlPrefix = endpoint + "/" + minioConfig.getBucketName() + "/";
+        return objectName.startsWith(urlPrefix)
+                ? objectName.substring(urlPrefix.length())
+                : objectName;
     }
 
     public byte[] getFile(String objectName) {
