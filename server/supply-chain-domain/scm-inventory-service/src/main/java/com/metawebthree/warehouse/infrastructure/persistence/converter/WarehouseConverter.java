@@ -20,6 +20,8 @@ public class WarehouseConverter {
         entity.setCity(doObj.getCity());
         entity.setDistrict(doObj.getDistrict());
         entity.setAddress(doObj.getAddress());
+        entity.setLatitude(doObj.getLatitude());
+        entity.setLongitude(doObj.getLongitude());
         entity.setContact(doObj.getContact());
         entity.setPhone(doObj.getPhone());
         entity.setTotalCapacity(doObj.getTotalCapacity());
@@ -44,6 +46,8 @@ public class WarehouseConverter {
         doObj.setCity(entity.getCity());
         doObj.setDistrict(entity.getDistrict());
         doObj.setAddress(entity.getAddress());
+        doObj.setLatitude(entity.getLatitude());
+        doObj.setLongitude(entity.getLongitude());
         doObj.setContact(entity.getContact());
         doObj.setPhone(entity.getPhone());
         doObj.setTotalCapacity(entity.getTotalCapacity());
