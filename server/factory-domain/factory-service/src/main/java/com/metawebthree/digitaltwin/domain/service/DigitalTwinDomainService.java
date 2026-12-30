@@ -8,8 +8,10 @@ import java.util.List;
 
 public interface DigitalTwinDomainService {
     // Device operations
-    Device registerDevice(String deviceCode, String deviceName, String deviceType, 
+    Device registerDevice(String deviceCode, String deviceName, String deviceType,
                          String workshopId, String productionLineId);
+    Device registerDevice(String deviceCode, String deviceName, String deviceType,
+                         String workshopId, String productionLineId, Device.DeviceSource source);
     void updateDeviceStatus(String deviceCode, Device.DeviceStatus status);
     void deviceHeartbeat(String deviceCode);
     void updateDevicePosition(String deviceCode, Double x, Double y, Double z, Double rotation);
