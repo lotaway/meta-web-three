@@ -44,8 +44,7 @@ public class DigitalTwinDevDataInitializer {
             log.info("数字孪生演示数据初始化步骤完成: {}, elapsedMs={}", step, elapsedMillis);
         } catch (RuntimeException e) {
             long elapsedMillis = (System.nanoTime() - startedAt) / 1_000_000;
-            log.error("数字孪生演示数据初始化步骤失败: {}, elapsedMs={}", step, elapsedMillis, e);
-            throw new IllegalStateException("数字孪生演示数据[" + step + "]初始化失败", e);
+            log.error("数字孪生演示数据初始化步骤失败，继续执行后续步骤: {}, elapsedMs={}", step, elapsedMillis, e);
         }
     }
 
@@ -108,11 +107,7 @@ public class DigitalTwinDevDataInitializer {
         if (deviceRepository.findByDeviceCode(code).isPresent()) {
             return;
         }
-        commandService.registerDevice(code, name, type, "WS-01", "LINE-01");
-        deviceRepository.findByDeviceCode(code).ifPresent(device -> {
-            device.setSource(Device.DeviceSource.DEMO);
-            deviceRepository.update(device);
-        });
+        commandService.registerDevice(code, name, type, "WS-01", "LINE-01", Device.DeviceSource.DEMO);
         commandService.updateDevicePosition(code, x, y, z, rotation);
         commandService.updateDeviceStatus(code, status);
     }
