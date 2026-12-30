@@ -27,4 +27,6 @@ public class MemberAddress {
     private String city;
     private String region;
     private String detailAddress;
+    private Double latitude;
+    private Double longitude;
 }
