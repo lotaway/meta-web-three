@@ -9,6 +9,7 @@ import com.metawebthree.wallet.domain.entity.Wallet;
 import com.metawebthree.wallet.domain.repository.WalletRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,7 @@ class WalletQueryServiceTest {
         Wallet older = wallet(1L, "user-1", "SOLANA", "ACTIVE", LocalDateTime.parse("2026-01-01T00:00:00"));
         Wallet newer = wallet(2L, "user-2", "SOLANA", "FROZEN", LocalDateTime.parse("2026-02-01T00:00:00"));
         Wallet unrelated = wallet(3L, "user-3", "ETHEREUM", "ACTIVE", LocalDateTime.parse("2026-03-01T00:00:00"));
-        when(walletRepository.findAll()).thenReturn(List.of(older, newer, unrelated));
+        when(walletRepository.findAll()).thenReturn(new ArrayList<>(List.of(older, newer, unrelated)));
 
         var result = service.listWallets(1, 1, "user", "SOLANA", "FROZEN");
 
