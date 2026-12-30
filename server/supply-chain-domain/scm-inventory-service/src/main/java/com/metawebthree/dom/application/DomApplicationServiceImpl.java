@@ -57,6 +57,7 @@ public class DomApplicationServiceImpl implements DomApplicationService {
         order.setOriginalOrderNo(request.getOriginalOrderNo());
         order.setCustomerId(request.getCustomerId());
         order.setCustomerName(request.getCustomerName());
+        validateCoordinates(request.getLatitude(), request.getLongitude());
         order.setRegion(request.getRegion());
         order.setLatitude(request.getLatitude());
         order.setLongitude(request.getLongitude());
@@ -66,6 +67,16 @@ public class DomApplicationServiceImpl implements DomApplicationService {
         order.setPriority(DEFAULT_PRIORITY);
         order.setCurrency(DEFAULT_CURRENCY);
         return order;
+    }
+
+    private void validateCoordinates(Double latitude, Double longitude) {
+        if (latitude == null && longitude == null) return;
+        if (latitude == null || longitude == null
+                || !Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || latitude < -90 || latitude > 90
+                || longitude < -180 || longitude > 180) {
+            throw new IllegalArgumentException("Delivery coordinates must be a valid latitude/longitude pair");
+        }
     }
 
     private List<DomOrderLine> buildOrderLines(CreateDomOrderRequest request, DomOrder order) {
