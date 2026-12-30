@@ -34,7 +34,7 @@ public class LocalStorageService implements StorageService {
     @Override
     public String uploadFile(MultipartFile file, String fileName) {
         try {
-            String safeFileName = normalizeFileName(fileName);
+            String safeFileName = StorageFileNames.normalize(fileName);
             SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
             String datePath = sdf.format(new Date());
             String objectName = datePath + "/" + System.currentTimeMillis() + "_" + safeFileName;
@@ -107,15 +107,4 @@ public class LocalStorageService implements StorageService {
         return target.toFile();
     }
 
-    private String normalizeFileName(String fileName) {
-        if (fileName == null || fileName.isBlank()) {
-            return "upload";
-        }
-        String normalized = fileName.replace('\\', '/');
-        String safeFileName = normalized.substring(normalized.lastIndexOf('/') + 1);
-        if (safeFileName.isBlank() || ".".equals(safeFileName) || "..".equals(safeFileName)) {
-            throw new IllegalArgumentException("Invalid upload file name");
-        }
-        return safeFileName;
-    }
 }
