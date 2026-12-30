@@ -27,8 +27,10 @@ public class MemberAddressRepositoryImpl implements MemberAddressRepository {
     }
 
     @Override
-    public void update(MemberAddress address) {
-        memberAddressMapper.updateById(address);
+    public boolean updateForMember(MemberAddress address, Long memberId) {
+        return memberAddressMapper.update(address, new LambdaUpdateWrapper<MemberAddress>()
+                .eq(MemberAddress::getId, address.getId())
+                .eq(MemberAddress::getMemberId, memberId)) > 0;
     }
 
     @Override
