@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -22,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 public class DigitalTwinWebSocketHandler extends TextWebSocketHandler {
 
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap<String, ScheduledFuture<?>> heartbeatTasks = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
@@ -37,24 +39,35 @@ public class DigitalTwinWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void startHeartbeat(WebSocketSession session) {
-        scheduler.scheduleAtFixedRate(() -> {
-            if (session.isOpen()) {
+        ScheduledFuture<?> task = scheduler.scheduleAtFixedRate(() -> {
+            if (!session.isOpen()) {
+                cancelHeartbeat(session.getId());
+                return;
+            }
+            try {
+                session.sendMessage(new PingMessage());
+            } catch (IOException e) {
+                log.debug("Heartbeat failed for session {}, closing", session.getId());
+                cancelHeartbeat(session.getId());
                 try {
-                    session.sendMessage(new PingMessage());
-                } catch (IOException e) {
-                    log.debug("Heartbeat failed for session {}, closing", session.getId());
-                    try {
-                        session.close(CloseStatus.GOING_AWAY);
-                    } catch (IOException ex) {
-                        log.error("Failed to close session", ex);
-                    }
+                    session.close(CloseStatus.GOING_AWAY);
+                } catch (IOException ex) {
+                    log.error("Failed to close session", ex);
                 }
             }
         }, 30, 30, TimeUnit.SECONDS);
+        ScheduledFuture<?> previous = heartbeatTasks.put(session.getId(), task);
+        if (previous != null) previous.cancel(false);
+    }
+
+    private void cancelHeartbeat(String sessionId) {
+        ScheduledFuture<?> task = heartbeatTasks.remove(sessionId);
+        if (task != null) task.cancel(false);
     }
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        cancelHeartbeat(session.getId());
         sessions.remove(session);
         log.info("WebSocket disconnected: sessionId={}, status={}", session.getId(), status);
     }
@@ -62,6 +75,7 @@ public class DigitalTwinWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void handleTransportError(WebSocketSession session, Throwable exception) {
         log.error("WebSocket transport error: sessionId={}, error={}", session.getId(), exception.getMessage());
+        cancelHeartbeat(session.getId());
         sessions.remove(session);
         if (session.isOpen()) {
             try {
@@ -118,6 +132,8 @@ public class DigitalTwinWebSocketHandler extends TextWebSocketHandler {
     @PreDestroy
     public void shutdown() {
         log.info("Shutting down WebSocket handler, closing {} sessions", sessions.size());
+        heartbeatTasks.values().forEach(task -> task.cancel(false));
+        heartbeatTasks.clear();
         scheduler.shutdown();
         try {
             if (!scheduler.awaitTermination(5, TimeUnit.SECONDS)) {
