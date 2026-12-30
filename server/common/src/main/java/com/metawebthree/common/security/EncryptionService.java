@@ -169,10 +169,7 @@ public class EncryptionService {
     }
 
     public String encryptPhone(String phone) {
-        if (phone == null || phone.isEmpty()) {
-            return phone;
-        }
-        return encryptLookupValue(phone);
+        return encryptIfNeeded(phone);
     }
 
     private String encryptLookupValue(String value) {
@@ -235,10 +232,6 @@ public class EncryptionService {
     }
 
     public String encryptEmail(String email) {
-        if (email == null || email.isEmpty()) {
-            return email;
-        }
-        if (isCiphertext(email) || email.contains("@")) return encryptLookupValue(email);
         return encryptIfNeeded(email);
     }
 
