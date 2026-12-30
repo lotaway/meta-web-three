@@ -27,16 +27,6 @@ public class WarehouseServiceMockClient implements WarehouseServiceClient {
 
     @Override
     public Double getWarehouseDistance(String fromRegion, Long warehouseId) {
-        WarehouseInfo warehouse = warehouseMap.get(warehouseId);
-        if (warehouse == null) {
-            return 9999.0;
-        }
-        if (fromRegion == null) {
-            return 500.0;
-        }
-        if (fromRegion.equals(warehouse.getRegion())) {
-            return 50.0 + Math.random() * 100;
-        }
-        return 200.0 + Math.random() * 800;
+        return null;
     }
 }
