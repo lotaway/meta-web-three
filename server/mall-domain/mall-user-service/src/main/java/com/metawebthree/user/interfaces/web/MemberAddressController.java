@@ -22,8 +22,10 @@ public class MemberAddressController {
 
     @Operation(summary = "Add address")
     @PostMapping
-    public ApiResponse<Void> add(@RequestBody MemberAddress address) {
-        addressService.addAddress(address);
+    public ApiResponse<Void> add(
+            @RequestHeader(HeaderConstants.USER_ID) Long memberId,
+            @RequestBody MemberAddress address) {
+        addressService.addAddress(memberId, address);
         return ApiResponse.success();
     }
 
@@ -41,22 +43,29 @@ public class MemberAddressController {
 
     @Operation(summary = "Get address by ID")
     @GetMapping({"/{id}", "/detail/{id}"})
-    public ApiResponse<MemberAddress> getById(@PathVariable Long id) {
-        return ApiResponse.success(addressService.getAddressById(id));
+    public ApiResponse<MemberAddress> getById(
+            @PathVariable Long id,
+            @RequestHeader(HeaderConstants.USER_ID) Long memberId) {
+        return ApiResponse.success(addressService.getAddressById(id, memberId));
     }
 
     @Operation(summary = "Update address")
     @PostMapping("/update/{id}")
-    public ApiResponse<Void> update(@PathVariable Long id, @RequestBody MemberAddress address) {
+    public ApiResponse<Void> update(
+            @PathVariable Long id,
+            @RequestHeader(HeaderConstants.USER_ID) Long memberId,
+            @RequestBody MemberAddress address) {
         address.setId(id);
-        addressService.updateAddress(address);
+        addressService.updateAddress(memberId, address);
         return ApiResponse.success();
     }
 
     @Operation(summary = "Remove address")
     @PostMapping("/delete/{id}")
-    public ApiResponse<Void> remove(@PathVariable Long id) {
-        addressService.removeAddress(id);
+    public ApiResponse<Void> remove(
+            @PathVariable Long id,
+            @RequestHeader(HeaderConstants.USER_ID) Long memberId) {
+        addressService.removeAddress(id, memberId);
         return ApiResponse.success();
     }
 }
