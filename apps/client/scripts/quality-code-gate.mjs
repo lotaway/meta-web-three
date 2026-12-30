@@ -24,7 +24,7 @@ async function collectFiles(directory) {
       continue
     }
     if (!entry.isFile() || !extensions.has(extname(entry.name))) continue
-    if (basename(entry.name).startsWith('generated.') || /\.(test|spec)\.[^.]+$/.test(entry.name)) continue
+    if (basename(entry.name).startsWith('generated.') || generatedFiles.has(entry.name) || /\.(test|spec)\.[^.]+$/.test(entry.name)) continue
     files.push(resolve(directory, entry.name))
   }
   return files
