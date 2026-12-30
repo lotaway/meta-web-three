@@ -673,6 +673,14 @@ public class PaymentServiceImpl implements PaymentService {
     public Map<String, Object> queryAlipayStatus(String outTradeNo, Long userId) {
         requireAlipayConfigured();
         try {
+            Long orderId = parseOrderIdFromOutTradeNo(outTradeNo);
+            if (orderId == null) {
+                throw new IllegalArgumentException("Invalid payment order number");
+            }
+            OrderDO order = loadOwnedOrder(orderId, userId);
+            if (!Objects.equals(paymentOutTradeNo(order.getId()), outTradeNo)) {
+                throw new IllegalArgumentException("Payment order number mismatch");
+            }
             log.info("Querying Alipay status: outTradeNo={}, userId={}", outTradeNo, userId);
 
             com.alipay.api.request.AlipayTradeQueryRequest request = new com.alipay.api.request.AlipayTradeQueryRequest();
