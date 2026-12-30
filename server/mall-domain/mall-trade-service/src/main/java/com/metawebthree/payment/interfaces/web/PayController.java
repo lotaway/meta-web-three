@@ -8,8 +8,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -86,12 +89,14 @@ public class PayController {
         String orderId = body.get("orderId");
         String transactionId = body.get("transactionId");
 
-        if (orderId == null || transactionId == null) {
+        if (orderId == null) {
             return ApiResponse.error(ResponseStatus.PARAM_MISSING_ERROR);
         }
 
         try {
-            boolean valid = paymentService.verifyPayment(orderId, transactionId, userId);
+            boolean valid = transactionId == null || transactionId.isBlank()
+                    ? paymentService.verifyWechatPayment(Long.valueOf(orderId), userId)
+                    : paymentService.verifyPayment(orderId, transactionId, userId);
             return ApiResponse.success(Map.of("valid", valid));
         } catch (Exception e) {
             log.error("Verify payment failed", e);
@@ -114,6 +119,28 @@ public class PayController {
         } catch (Exception e) {
             log.error("Query alipay status failed", e);
             return ApiResponse.error(ResponseStatus.SYSTEM_ERROR);
+        }
+    }
+
+    @PostMapping("/wechat/callback")
+    public ResponseEntity<Map<String, String>> wechatCallback(HttpServletRequest request) {
+        try {
+            String rawBody = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Wechatpay-Serial", request.getHeader("Wechatpay-Serial"));
+            headers.put("Wechatpay-Nonce", request.getHeader("Wechatpay-Nonce"));
+            headers.put("Wechatpay-Signature", request.getHeader("Wechatpay-Signature"));
+            headers.put("Wechatpay-Timestamp", request.getHeader("Wechatpay-Timestamp"));
+            headers.put("Wechatpay-Signature-Type", request.getHeader("Wechatpay-Signature-Type"));
+            if ("success".equals(paymentService.handleWechatCallback(headers, rawBody))) {
+                return ResponseEntity.ok(Map.of("code", "SUCCESS", "message", "成功"));
+            }
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("code", "FAIL", "message", "支付通知处理失败"));
+        } catch (Exception e) {
+            log.error("WeChat callback processing failed", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("code", "FAIL", "message", "支付通知处理失败"));
         }
     }
 
