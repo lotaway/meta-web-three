@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.common.constants.RequestHeaderKeys;
 import com.metawebthree.common.utils.InternalTokenUtil;
 import com.metawebthree.gateway.auth.GatewayAuthProperties;
+import com.metawebthree.gateway.auth.GatewayTenantProperties;
 import com.metawebthree.gateway.auth.UserTokenClaims;
 import com.metawebthree.gateway.auth.UserTokenValidator;
 
@@ -30,7 +31,7 @@ public class UserAuthFilterTest {
         GatewayAuthProperties authProperties = defaultProperties();
         ObjectMapper objectMapper = new ObjectMapper();
         
-        UserAuthFilter filter = new UserAuthFilter(tokenValidator, authProperties, objectMapper, internalTokenUtil);
+        UserAuthFilter filter = new UserAuthFilter(tokenValidator, authProperties, new GatewayTenantProperties(Map.of()), objectMapper, internalTokenUtil);
         
         GatewayFilterChain chain = Mockito.mock(GatewayFilterChain.class);
         Mockito.when(chain.filter(Mockito.any(ServerWebExchange.class))).thenReturn(Mono.empty());
@@ -95,6 +96,46 @@ public class UserAuthFilterTest {
         Assertions.assertEquals("USER", forwardedRequest.getHeaders().getFirst(RequestHeaderKeys.USER_ROLE.getValue()));
     }
 
+
+    @Test
+    public void shouldInjectTenantForTrustedAnonymousDomain() {
+        UserTokenValidator tokenValidator = Mockito.mock(UserTokenValidator.class);
+        InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
+        Mockito.when(internalTokenUtil.generate()).thenReturn("test-internal-token");
+        GatewayFilterChain chain = Mockito.mock(GatewayFilterChain.class);
+        ArgumentCaptor<ServerWebExchange> captor = ArgumentCaptor.forClass(ServerWebExchange.class);
+        Mockito.when(chain.filter(captor.capture())).thenReturn(Mono.empty());
+        GatewayTenantProperties tenantProperties = new GatewayTenantProperties(
+                java.util.Map.of("shop.example.com", 9L));
+        UserAuthFilter filter = new UserAuthFilter(tokenValidator, defaultProperties(), tenantProperties,
+                new ObjectMapper(), internalTokenUtil);
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("https://shop.example.com/mall-user-service/user/signIn").build());
+
+        filter.filter(exchange, chain).block();
+
+        Assertions.assertEquals("9", captor.getValue().getRequest().getHeaders()
+                .getFirst(RequestHeaderKeys.TENANT_ID.getValue()));
+        Mockito.verifyNoInteractions(tokenValidator);
+    }
+
+    @Test
+    public void shouldRejectAuthenticatedTenantThatConflictsWithTrustedDomain() {
+        UserTokenValidator tokenValidator = Mockito.mock(UserTokenValidator.class);
+        InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
+        Mockito.when(tokenValidator.validate("valid-token"))
+                .thenReturn(new UserTokenClaims(7L, "alice", "USER", 2L));
+        UserAuthFilter filter = new UserAuthFilter(tokenValidator, defaultProperties(),
+                new GatewayTenantProperties(java.util.Map.of("shop.example.com", 9L)),
+                new ObjectMapper(), internalTokenUtil);
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("https://shop.example.com/mall-user-service/user/profile")
+                        .header("Authorization", "Bearer valid-token").build());
+
+        filter.filter(exchange, Mockito.mock(GatewayFilterChain.class)).block();
+
+        Assertions.assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
+    }
 
     private GatewayAuthProperties defaultProperties() {
         return new GatewayAuthProperties(
