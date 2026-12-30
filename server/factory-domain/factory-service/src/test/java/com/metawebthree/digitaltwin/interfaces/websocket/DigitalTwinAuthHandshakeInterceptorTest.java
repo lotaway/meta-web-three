@@ -19,7 +19,7 @@ import com.metawebthree.common.utils.InternalTokenUtil;
 
 class DigitalTwinAuthHandshakeInterceptorTest {
 
-    private final InternalTokenUtil internalTokenUtil = new InternalTokenUtil("shared-secret", 5);
+    private final InternalTokenUtil internalTokenUtil = new InternalTokenUtil("digital-twin-websocket-internal-secret-32-bytes", 5);
     private final DigitalTwinAuthHandshakeInterceptor interceptor =
             new DigitalTwinAuthHandshakeInterceptor(internalTokenUtil);
 
