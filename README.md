@@ -76,3 +76,28 @@ brew install cmake
 ## Development
 
 See [DEVELOPMENT.md](./DEVELOPMENT.md) for the full development workflow, code principles, and end-to-end guidance.
+## Frontend quality gate
+
+The shared browser gate checks the client and backstage admin at five viewport sizes. It runs semantic structure checks, axe accessibility analysis, horizontal overflow checks, visual screenshot comparison, and FCP/LCP/CLS/resource budgets.
+
+Install the root dependencies and Chromium once:
+
+```bash
+yarn install
+yarn quality:setup
+```
+
+Start both web apps in separate terminals:
+
+```bash
+cd apps/client && yarn web --port 8081
+cd apps/backstage-admin && yarn dev --host 127.0.0.1 --port 5173
+```
+
+Run the gate from the repository root:
+
+```bash
+yarn quality:browser
+```
+
+The first run requires approved screenshot baselines. Generate candidates with `yarn quality:visual:update`, review the files under each app's `quality/visual-baselines` directory, then commit only reviewed baselines. Normal gate runs never update baselines automatically. Override the server URLs with `CLIENT_URL` and `BACKSTAGE_ADMIN_URL` when needed. Screenshots and temporary results are written under `.quality-results/` and ignored by Git.
