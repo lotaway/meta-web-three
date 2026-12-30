@@ -509,65 +509,46 @@ mvn -f server/factory-domain/factory-service/pom.xml test -DskipTests=false
 
 | 支付方式 | SDK | 配置文件 |
 |---------|-----|---------|
-| 微信支付 | wechatpay-sdk-java | `mall-trade-service/src/main/resources/application.yml` |
-| 支付宝 | alipay-sdk-java | `mall-trade-service/src/main/resources/application.yml` |
-| Stripe | stripe-java | `mall-trade-service/src/main/resources/application.yml` |
+| 微信支付 | wechatpay-java:0.2.17 | mall-trade-service/src/main/resources/application.yml |
+| 支付宝 | alipay-sdk-java | mall-trade-service/src/main/resources/application.yml |
+| Stripe | stripe-java | mall-trade-service/src/main/resources/application.yml |
 
-### 配置步骤
+### 微信支付 App Pay
 
-#### 1. 修改 application.yml
+服务端使用微信支付 API v3 App 下单接口生成原生 SDK 参数。wechatpay-java 负责请求签名、应答验签和支付通知验签/解密。
 
-在 `mall-trade-service/src/main/resources/application.yml` 中配置：
+配置项：
 
-```yaml
-payment:
-  fiat:
-    # 支付宝配置
-    alipay:
-      app-id: your_alipay_app_id
-      private-key: your_alipay_private_key
-      public-key: your_alipay_public_key
-      gateway-url: https://openapi.alipay.com/gateway.do
-    
-    # 微信支付配置
-    wechat:
-      app-id: your_wechat_app_id
-      mch-id: your_wechat_mch_id
-      api-key: your_wechat_api_key
-      cert-serial-number: your_cert_serial_number
-      private-key: your_wechat_private_key
-    
-    # Stripe 配置
-    stripe:
-      secret-key: sk_test_your_stripe_secret_key
-```
+| 配置 | 环境变量 | 说明 |
+|------|----------|------|
+| payment.fiat.wechat.enabled | WECHAT_PAY_ENABLED | 显式启用，默认 false |
+| app-id | WECHAT_PAY_APP_ID | 微信开放平台移动应用 AppID |
+| mch-id | WECHAT_PAY_MCH_ID | 微信支付商户号 |
+| private-key-path | Compose 固定为 /run/secrets/wechatpay/apiclient_key.pem | 商户 API 私钥 PEM 文件 |
+| merchant-serial-number | WECHAT_PAY_MERCHANT_SERIAL_NUMBER | 商户 API 证书序列号 |
+| api-v3-key | WECHAT_PAY_API_V3_KEY | 32 字节 APIv3 密钥 |
+| notify-url | WECHAT_PAY_NOTIFY_URL | 对外 HTTPS 回调地址 |
 
-#### 2. 微信支付配置说明
+在仓库根目录创建 secrets/wechatpay/apiclient_key.pem，放入商户 API 私钥。该目录已加入 .gitignore，禁止提交证书或密钥。Docker Compose 以只读方式挂载到 /run/secrets/wechatpay。本地直接运行服务时，WECHAT_PAY_PRIVATE_KEY_PATH 必须指向绝对路径。
 
-- **app-id**: 微信公众平台 AppID
-- **mch-id**: 商户号
-- **api-key**: APIv2 密钥（用于签名）
-- **cert-serial-number**: 证书序列号（用于 v3 API）
-- **private-key**: 商户私钥（用于 v3 API 签名）
+WECHAT_PAY_NOTIFY_URL 应设置为 Gateway 地址，例如：
 
-#### 3. 支付宝配置说明
+https://your-domain.com/mall-trade-service/pay/wechat/callback
 
-- **app-id**: 支付宝应用 AppID
-- **private-key**: 应用私钥（RSA2）
-- **public-key**: 支付宝公钥
+WECHAT_PAY_ENABLED 默认关闭。只有 AppID、商户号、私钥文件、证书序列号、32 字节 APIv3 密钥和 HTTPS 通知地址全部配置后，服务才会创建支付请求。首次使用自动平台证书模式时，SDK 会向微信支付获取平台证书；商户账号必须具备相应平台证书能力。
 
-#### 4. Stripe 配置说明
+### 支付宝与 Stripe
 
-- **secret-key**: Stripe Secret Key（测试/生产）
+支付宝使用 ALIPAY_APP_ID、ALIPAY_PRIVATE_KEY、ALIPAY_PUBLIC_KEY 和 ALIPAY_NOTIFY_URL。Stripe 使用 STRIPE_SECRET_KEY、STRIPE_RETURN_URL 和 STRIPE_CURRENCY。
 
 ### 接口列表
 
 | 接口 | 路径 | 说明 |
 |------|------|------|
-| 微信支付参数 | `POST /mall-trade-service/pay/wechat/params` | 当前未启用可用的微信统一下单集成 |
-| 支付宝参数 | `POST /mall-trade-service/pay/alipay/params` | 返回支付宝 orderString |
-| Stripe参数 | `POST /mall-trade-service/pay/stripe/params` | 返回 Stripe clientSecret |
-| 支付验证 | `POST /mall-trade-service/pay/verify` | 验证支付结果 |
+| 微信支付参数 | POST /mall-trade-service/pay/wechat/params | 创建 App Pay 预支付订单并返回原生调起参数 |
+| 支付宝参数 | POST /mall-trade-service/pay/alipay/params | 返回支付宝 orderString |
+| Stripe 参数 | POST /mall-trade-service/pay/stripe/params | 返回 Stripe clientSecret |
+| 支付验证 | POST /mall-trade-service/pay/verify | 带 transactionId 时查询支付宝；微信使用订单号向微信查询 |
 
 ### 回调配置
 
@@ -575,8 +556,8 @@ payment:
 
 | 支付方式 | 回调地址 |
 |---------|---------|
-| 支付宝 | `https://your-domain.com/mall-trade-service/pay/alipay/callback` |
-| 兑换支付 | `https://your-domain.com/mall-trade-service/exchange/payment/callback` |
+| 微信支付 | https://your-domain.com/mall-trade-service/pay/wechat/callback |
+| 支付宝 | https://your-domain.com/mall-trade-service/pay/alipay/callback |
+| 兑换支付 | https://your-domain.com/mall-trade-service/exchange/payment/callback |
 
-支付宝回调由服务端执行 RSA2 签名校验和重复通知幂等处理；兑换支付回调校验 `X-Payment-Signature`。微信支付回调尚未实现。
-
+微信回调保留原始请求体，由 SDK 验签并解密，再校验 AppID、商户号、商户订单号、币种和金额；订单确认成功后才记录通知幂等键。客户端回调不是支付入账凭据，客户端还会通过服务端订单号查询微信交易状态。
