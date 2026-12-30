@@ -35,7 +35,7 @@ function report(target, viewport, message) {
 }
 
 async function inspectPage(browser, target, viewport) {
-  const mobile = viewport.width < 600
+  const mobile = Math.min(viewport.width, viewport.height) < 600
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 1,
