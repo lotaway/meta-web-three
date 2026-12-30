@@ -448,7 +448,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             if (!verifyAuthCode(telephone, authCode)) {
                 throw new IllegalArgumentException("验证码错误或已过期");
             }
-            UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptLegacyEmail(telephone), telephone, encryptionService.encryptLegacyPhone(telephone), encryptionService.blindIndexEmail(telephone), encryptionService.blindIndexPhone(telephone), telephone);
+            UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptLegacyPhone(telephone), encryptionService.blindIndexPhone(telephone));
             if (user == null) {
                 throw new IllegalArgumentException("用户不存在");
             }
@@ -492,7 +492,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
 
     @Override
     public UserDTO validateUserByPhone(String telephone, String authCode) {
-        UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptLegacyEmail(telephone), telephone, encryptionService.encryptLegacyPhone(telephone), encryptionService.blindIndexEmail(telephone), encryptionService.blindIndexPhone(telephone), telephone);
+        UserDO user = userMapper.selectByTelephone(telephone, encryptionService.encryptLegacyPhone(telephone), encryptionService.blindIndexPhone(telephone));
         if (user == null) {
             log.warn("Phone authentication user lookup failed");
             return null;
