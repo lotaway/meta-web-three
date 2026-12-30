@@ -33,6 +33,24 @@ public class PaymentNotificationIdempotencyStore {
         }
     }
 
+    public boolean hasRecord(String channel, String externalTxNo) {
+        if (channel == null || channel.isBlank() || externalTxNo == null || externalTxNo.isBlank()) {
+            return false;
+        }
+        try {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(1) FROM payment_notification WHERE channel = ? AND external_tx_no = ?",
+                    Integer.class,
+                    channel,
+                    externalTxNo
+            );
+            return count != null && count > 0;
+        } catch (Exception e) {
+            log.warn("Failed to check payment notification: channel={}, txNo={}, error={}", channel, externalTxNo, e.getMessage());
+            return false;
+        }
+    }
+
     public boolean tryRecord(String channel, String externalTxNo, String orderNo) {
         if (channel == null || channel.isBlank() || externalTxNo == null || externalTxNo.isBlank()) {
             return true;
