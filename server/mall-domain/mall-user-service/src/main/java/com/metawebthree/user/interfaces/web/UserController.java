@@ -32,6 +32,8 @@ import java.io.UnsupportedEncodingException;
 import java.security.GeneralSecurityException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SignatureException;
+import java.util.Arrays;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -182,21 +184,35 @@ public class UserController {
         return jwtUtil.generate(userId, claims, expiration);
     }
 
+    private Sign.SignatureData parseWalletSignature(String signature) {
+        String value = signature != null && signature.regionMatches(true, 0, "0x", 0, 2)
+                ? signature.substring(2)
+                : signature;
+        if (value == null || !value.matches("[0-9a-fA-F]{130}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid wallet signature");
+        }
+        byte[] bytes = Numeric.hexStringToByteArray(value);
+        int recoveryId = Byte.toUnsignedInt(bytes[64]);
+        if (recoveryId < 27) {
+            recoveryId += 27;
+        }
+        if (recoveryId != 27 && recoveryId != 28) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid wallet signature");
+        }
+        return new Sign.SignatureData(
+                new byte[] {(byte) recoveryId},
+                Arrays.copyOfRange(bytes, 0, 32),
+                Arrays.copyOfRange(bytes, 32, 64));
+    }
+
     @PostMapping("/signInWithWallet")
     public ApiResponse<LoginResponseDTO> signInWithWallet(@RequestParam String walletAddress,
             @RequestParam String timestamp, @RequestParam String signature)
             throws SignatureException, NoSuchAlgorithmException {
         String message = String.format("%s%s%s", walletAddress, "|login by wallet|", timestamp);
 
-        byte[] signatureBytes = Numeric.hexStringToByteArray(signature);
-        byte v = signatureBytes[64];
-        if (v < 27) {
-            v += 27;
-        }
-        Sign.SignatureData signatureData = new Sign.SignatureData(v,
-                Numeric.toBytesPadded(Numeric.toBigInt(signature.substring(2, 66)), 32),
-                Numeric.toBytesPadded(Numeric.toBigInt(signature.substring(66, 130)), 32));
-        byte[] publicKey = Sign.signedMessageToKey(message.getBytes(), signatureData).toByteArray();
+        Sign.SignatureData signatureData = parseWalletSignature(signature);
+        byte[] publicKey = Sign.signedMessageToKey(message.getBytes(StandardCharsets.UTF_8), signatureData).toByteArray();
         Credentials credentials = Credentials.create(Numeric.toHexStringNoPrefix(publicKey));
 
         if (!credentials.getAddress().equalsIgnoreCase(walletAddress)) {
@@ -227,14 +243,7 @@ public class UserController {
             @RequestParam String signature) throws SignatureException {
         String message = String.format("%s%s%s", walletAddress, "|login by wallet|", timestamp);
 
-        byte[] signatureBytes = Numeric.hexStringToByteArray(signature);
-        byte v = signatureBytes[64];
-        if (v < 27) {
-            v += 27;
-        }
-        Sign.SignatureData signatureData = new Sign.SignatureData(v,
-                Numeric.toBytesPadded(Numeric.toBigInt(signature.substring(2, 66)), 32),
-                Numeric.toBytesPadded(Numeric.toBigInt(signature.substring(66, 130)), 32));
+        Sign.SignatureData signatureData = parseWalletSignature(signature);
         byte[] publicKey = Sign.signedMessageToKey(message.getBytes(), signatureData).toByteArray();
         Credentials credentials = Credentials.create(Numeric.toHexStringNoPrefix(publicKey));
 
