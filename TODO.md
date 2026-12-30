@@ -192,12 +192,13 @@
 
 - [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
   - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；此前由 workflow 提供的 client job 已随仓库 workflow 删除，不再依赖 CI；本地 `yarn test:coverage` 仍是验收入口。删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
-  - 已补充（client tests）：`ProfileMenuCell.test.tsx` 增加静态/交互语义、按钮 accessible name 与未读数无障碍名称验证；`ActionButtons.test.tsx` 修复翻译 mock 与硬编码中文断言不一致的问题，并改用 button role/name 断言；`ProfileMenuCell.test.tsx` 进一步覆盖静态项非交互语义和自定义无障碍名称（`25456081`、`707b9d84`）。当前客户端仍以少量组件测试为主，尚不能替代真实多路由/多视口浏览器验收。backstage-admin 已通过历史记录（11 个 spec / 52 用例、真实 e2e 视觉基线）。
+  - 已补充（client tests）：`ProfileMenuCell.test.tsx` 增加静态/交互语义、按钮 accessible name 与未读数无障碍名称验证；`ActionButtons.test.tsx` 修复翻译 mock 与硬编码中文断言不一致的问题，并改用 button role/name 断言；`ProfileMenuCell.test.tsx` 进一步覆盖静态项非交互语义和自定义无障碍名称（`25456081`、`707b9d84`）。当前客户端仍以少量组件测试为主，尚不能替代真实多路由/多视口浏览器验收；管理端新增 `cs-store.spec.ts`，覆盖客服 WebSocket 注册/心跳、异常断线重连、主动断开及 token 轮换（`20ab2b70`）。backstage-admin 已通过历史记录（11 个 spec / 52 用例、真实 e2e 视觉基线）。
   - 验证待办：运行 `yarn test:coverage` 并核对报告；浏览器维度需配置关键路由并运行根目录 `yarn quality:all`。当前未执行测试，不标记通过。
 
 - [ ] 清理两个客户端里的代码原则违规项（已完成多轮静态修复；最终全量扫描和扫描结果修复待本地执行）。
 - 已完善（quality gate）：扫描范围从零散目录扩展为整个 `apps/client` 与 `apps/backstage-admin`，覆盖此前遗漏的 adapters、contexts、containers、features、api、constants 及管理端工具配置；无法读取源目录时直接失败，避免静默漏扫。测试/e2e/generated/locales 仍按既定范围排除。尚未运行扫描，最终检查与违规修复留待测试阶段。
 - 已重构（client/profile code principles）：将 ProfileMenuCell 拆分为内容、静态展示和交互展示组件，所有函数均控制在 20 行以内；保留默认边框、主题色和通知未读数无障碍名称。未执行构建或测试。
+- 已修复（admin WebSocket code principles）：拆分 `cs.ts` 的超长 `bindSocketEvents`/`connect`，并在同一 agent 的 JWT 变化时重建 WebSocket，避免连接继续使用过期 token；测试覆盖 token rotation 与 reconnect（`c23f92cd`、`20ab2b70`）。
 - 已重构（client/tooling code principles）：拆分 ZIP 打包、Java 枚举转换和合约 ABI 生成脚本中的超长函数；删除未被主流程调用的目录复制/额外 Solidity 枚举生成代码及其未声明的 `solc` 依赖，移除生成脚本中的调试输出，补齐打包失败的非零退出状态。未执行脚本或构建。
 - 已修复（client/contract tooling）：`CopyContractIDLToTS.js` 使用 `path.resolve` 解析仓库根目录 `contract/target/types` 与输出目录，修正 Anchor IDL 特征正则，缺少源目录或未找到 IDL 时设置非零退出码；新增 `generate:contract:idl` package script。同步修正 `generate:contract:abi` 脚本文件名大小写。删除硬编码占位路径且无调用方的 `GenerateHash.js`，以及仅输出环境变量的无调用方 `__test_cross_env.js`。未执行脚本或构建。
 - 已清理（client/service worker）：`BuildSW.js` 引用不存在的 tsconfig 与 `public/sw.js`，且仓库没有 Service Worker 注册/引用；删除失效脚本及 `build:sw`/`debug:sw` 命令。
