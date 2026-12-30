@@ -92,10 +92,10 @@ function reportMarkupComments(file, source, pattern) {
 }
 
 function reportVueStyleComments(file, source) {
-  const stylePattern = /<style(?:\\s[^>]*)?>([\\s\\S]*?)<\\/style>/g
+  const stylePattern = /<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g
   for (const styleMatch of source.matchAll(stylePattern)) {
     const styleOffset = (styleMatch.index ?? 0) + styleMatch[0].indexOf(styleMatch[1])
-    for (const commentMatch of styleMatch[1].matchAll(/\\/\\*[\\s\\S]*?\\*\\//g)) {
+    for (const commentMatch of styleMatch[1].matchAll(/\/\*[\s\S]*?\*\//g)) {
       const line = countLines(source.slice(0, styleOffset + (commentMatch.index ?? 0)))
       violations.push({ file, line, message: 'comments are forbidden by CODE_PRICEPLES' })
     }
@@ -114,7 +114,7 @@ function inspectScript(file, source, lineOffset, scriptKind) {
 }
 
 function inspectVueScripts(file, source) {
-  reportMarkupComments(file, source, /<!--[\\s\\S]*?-->/g)
+  reportMarkupComments(file, source, /<!--[\s\S]*?-->/g)
   reportVueStyleComments(file, source)
   const scriptPattern = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g
   for (const match of source.matchAll(scriptPattern)) {
@@ -133,7 +133,7 @@ async function inspectFile(file) {
   }
   const extension = extname(file)
   if (extension === '.css' || extension === '.scss') {
-    reportMarkupComments(file, source, /\\/\\*[\\s\\S]*?\\*\\//g)
+    reportMarkupComments(file, source, /\/\*[\s\S]*?\*\//g)
     return
   }
   if (extension === '.html') {
