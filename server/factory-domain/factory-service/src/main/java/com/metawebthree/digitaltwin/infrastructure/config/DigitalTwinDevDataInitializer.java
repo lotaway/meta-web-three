@@ -3,6 +3,8 @@ package com.metawebthree.digitaltwin.infrastructure.config;
 import com.metawebthree.digitaltwin.application.command.DigitalTwinCommandService;
 import com.metawebthree.digitaltwin.domain.entity.Alert;
 import com.metawebthree.digitaltwin.domain.entity.Device;
+import com.metawebthree.digitaltwin.domain.entity.ProductionLine;
+import com.metawebthree.digitaltwin.domain.entity.Workshop;
 import com.metawebthree.digitaltwin.domain.repository.AlertRepository;
 import com.metawebthree.digitaltwin.domain.repository.DeviceRepository;
 import com.metawebthree.digitaltwin.domain.repository.ProductionLineRepository;
