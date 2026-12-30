@@ -25,7 +25,7 @@ public interface UserMapper extends MPJBaseMapper<UserDO> {
     @Select("select u.*, u.phone as telephone, w.wallet_address from tb_user u left join tb_web3_user w on w.user_id = u.id where u.id = #{id}")
     UserDTO findByIdWithWallet(@Param("id") Long id);
 
-    @Select("select * from tb_user where phone_lookup_hash = #{phoneLookupHash} or phone in (#{telephone}, #{encryptedTelephone}) limit 1")
+    @Select("select u.*, u.phone as telephone from tb_user u where u.phone_lookup_hash = #{phoneLookupHash} or u.phone in (#{telephone}, #{encryptedTelephone}) limit 1")
     UserDO selectByTelephone(@Param("telephone") String telephone, @Param("encryptedTelephone") String encryptedTelephone, @Param("phoneLookupHash") String phoneLookupHash);
 
     @Update("update tb_user set integration = integration + #{delta} where id = #{userId}")
