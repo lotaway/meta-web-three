@@ -7,7 +7,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -20,22 +19,15 @@ import software.amazon.awssdk.services.s3.S3Client;
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
 public class DefaultS3Config {
 
-    @Value("${aws.region}")
-    protected String region;
-
     @Value("${aws.s3.buckets.name:metaserver}")
     protected String name;
 
-    @PostConstruct
-    public void init() {
-        log.info("DefaultS3Config region: " + region + ", name: " + name);
-    }
-
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean(S3Client.class)
-    public S3Client s3Client() {
+    public S3Client s3Client(@Value("${aws.region}") String region) {
+        log.info("Initializing S3 Client - region: {}, bucketName: {}", region, name);
         return S3Client.builder()
-                .region(Region.of(this.region))
+                .region(Region.of(region))
                 .build();
     }
 
