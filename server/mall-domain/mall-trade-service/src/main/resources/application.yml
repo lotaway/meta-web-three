@@ -60,6 +60,8 @@ payment:
       private-key-path: ${WECHAT_PAY_PRIVATE_KEY_PATH:}
       merchant-serial-number: ${WECHAT_PAY_MERCHANT_SERIAL_NUMBER:}
       api-v3-key: ${WECHAT_PAY_API_V3_KEY:}
+      public-key-path: ${WECHAT_PAY_PUBLIC_KEY_PATH:}
+      public-key-id: ${WECHAT_PAY_PUBLIC_KEY_ID:}
       notify-url: ${WECHAT_PAY_NOTIFY_URL:}
     stripe:
       secret-key: ${STRIPE_SECRET_KEY:}
