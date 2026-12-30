@@ -53,9 +53,11 @@ public class LocalStorageService implements StorageService {
     public void deleteFile(String objectName) {
         try {
             File file = resolveFile(objectName);
-            if (file.exists()) {
+            if (file.isFile()) {
                 FileUtils.forceDelete(file);
                 log.info("File deleted successfully: {}", objectName);
+            } else if (file.exists()) {
+                throw new IllegalArgumentException("Storage object must be a file");
             } else {
                 log.warn("File does not exist: {}", objectName);
             }
