@@ -92,6 +92,7 @@ async function collectStructure(page) {
     const ids = [...document.querySelectorAll('[id]')].map(element => element.id).filter(Boolean)
     const paints = performance.getEntriesByType('paint')
     const resources = performance.getEntriesByType('resource')
+    const navigation = performance.getEntriesByType('navigation')[0]
     return {
       duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
       missingAlt: [...document.images].filter(image => !image.hasAttribute('alt')).length,
@@ -104,7 +105,7 @@ async function collectStructure(page) {
       }).length,
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       fcp: paints.find(entry => entry.name === 'first-contentful-paint')?.startTime ?? 0,
-      transferSize: resources.filter(entry => new URL(entry.name).origin === location.origin).reduce((total, entry) => total + (entry.transferSize || 0), 0),
+      transferSize: (navigation?.transferSize ?? 0) + resources.filter(entry => new URL(entry.name).origin === location.origin).reduce((total, entry) => total + (entry.transferSize || 0), 0),
       cls: window.__qualityMetrics?.cls ?? 0,
       lcp: window.__qualityMetrics?.lcp ?? 0
     }
