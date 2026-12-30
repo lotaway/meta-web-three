@@ -22,7 +22,7 @@ import java.util.Date;
 @Slf4j
 @ConditionalOnProperty(name = "storage.type", havingValue = "minio")
 @ConditionalOnProperty(prefix = "meta.common.storage.object", name = "enabled", havingValue = "true")
-@ConditionalOnMissingBean({MinioService.class, StorageService.class})
+@ConditionalOnMissingBean(StorageService.class)
 @RequiredArgsConstructor
 public class MinioService {
 
