@@ -161,6 +161,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         if (userDTO != null) {
             if (userDTO.getEmail() != null) {
                 wrapper.and(query -> query
+                        .eq(UserDO::getEmailLookupHash, encryptionService.blindIndexEmail(userDTO.getEmail()))
+                        .or()
                         .eq(UserDO::getEmail, encryptionService.encryptEmail(userDTO.getEmail()))
                         .or()
                         .eq(UserDO::getEmail, userDTO.getEmail()));
