@@ -82,7 +82,6 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
         });
         try {
             client.connect(options);
-            client.subscribe(commandTopic, 1);
         } catch (MqttException exception) {
             throw new IllegalStateException("Unable to start edge MQTT command adapter", exception);
         }
