@@ -65,8 +65,16 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
     @Override
     public Device registerDevice(String deviceCode, String deviceName, String deviceType,
             String workshopId, String productionLineId) {
+        return registerDevice(deviceCode, deviceName, deviceType, workshopId, productionLineId,
+                Device.DeviceSource.REAL);
+    }
+
+    @Override
+    public Device registerDevice(String deviceCode, String deviceName, String deviceType,
+            String workshopId, String productionLineId, Device.DeviceSource source) {
         Device device = new Device();
         device.create(deviceCode, deviceName, deviceType, workshopId, productionLineId);
+        device.setSource(source);
         Device saved = deviceRepository.save(device);
         syncDevice(saved);
         return saved;
