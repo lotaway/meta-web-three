@@ -297,6 +297,9 @@ public class BomWorkOrderSplitter {
             throw new IllegalStateException("Subassembly must have exactly one effective ACTIVE process route: " + productCode);
         }
         ProcessRoute route = routes.get(0);
+        if (route.getVersion() == null || route.getVersion() <= 0) {
+            throw new IllegalStateException("Subassembly process route version must be positive: " + productCode);
+        }
         if (route.getSteps() == null || route.getSteps().isEmpty() || !route.validateSequence().isValid()) {
             throw new IllegalStateException("Subassembly process route is invalid: " + productCode);
         }
