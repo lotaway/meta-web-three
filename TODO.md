@@ -27,7 +27,7 @@
 - [x] **钱包签名输入校验与编码一致性（实现完成）**：`/signInWithWallet` 与 `/checkWeb3SignerMessage` 共用严格的 65-byte ECDSA 签名解析，兼容带/不带 `0x` 前缀，拒绝非十六进制、长度错误及非法 recovery id，并将签名消息统一按 UTF-8 编码，避免畸形输入触发数组越界/字符串截取异常或跨平台默认字符集差异。Maven/控制器测试仍待最终验证。提交：`a4a0026b`、`d5b270ec`、`ba767ac8`。
 - [x] **敏感字段 blind-index 基础能力（代码完成）**：`EncryptionService` 已增加独立用途派生的 HMAC-SHA256 blind-index 生成能力，邮箱大小写归一化、电话格式归一化、字段域隔离及稳定性测试已补齐。提交 `4dea64e2`、`19107cd7`、`d0676e76`。
 - [x] **通用版本化 AES-GCM 加解密基础能力（代码完成）**：`EncryptionService.encrypt()` 使用 `gcm:v1:` 前缀、随机 96-bit nonce 和 128-bit authentication tag；`decrypt()` 兼容读取既有 AES-ECB 密文；补充旧密文读取和篡改拒绝测试。此能力尚未切换 email/telephone 的确定性查询存储路径。
-- [ ] **敏感字段 AES-GCM 与数据库迁移（开发阻塞：schema/存量结构需先定稿）**：当前 `UserDO` 映射 `User`，`UserMapper` 原生 SQL 使用 `User`/`User_Role_Mapping`/`Web3_User`，而 `server/mall-domain/mall-user-service/src/main/resources/db/schema.sql` 定义 `tb_user`/`tb_web3_user`，未定义 `User_Role_Mapping`；`UserDO.telephone` 对应 schema 的 `phone`，`UserDO.typeId` 对应列也未在 `tb_user` 中定义。现有部署数据库的实际结构仍需在真实环境核实，不能仅凭新库初始化脚本对存量库执行破坏性迁移。mall-user 没有 Flyway migration 目录/依赖，增量 SQL 需按仓库手动迁移约定设计。完成表/列映射与存量迁移方案后，再增加 email/telephone blind-index 列、将字段存储切换到版本化 AES-GCM、双写/回填及 mapper 查询切换；当前登录查询仍使用旧 AES-ECB 确定性密文。
+- [ ] **敏感字段 AES-GCM 与 blind-index 数据库存储切换**：以 `server/mall-domain/mall-user-service/src/main/resources/db/schema.sql` 作为唯一建表结构来源，不核对部署数据库、不因存量环境未知而阻塞。已修正 `UserDO`、`UserRoleMappingDO`、`Web3UserDO` 与 `UserMapper` 的表名映射，补齐 `tb_user.type_id` 和 `tb_user_role_mapping`，并修复用户创建必填字段/角色关联及 Web3 查询 join；相关提交：`7bc79dea`、`48b12f3f`、`985baa03`、`ee60afde`、`1983de68`、`157460ac`、`15e3b8ca`、`4c0a1371`、`54bbac70`。剩余实现：在 SQL 增加 email/phone blind-index 列，用户写入时保存 AES-GCM ciphertext + HMAC index，登录/电话查找/管理端筛选切换到 blind-index，兼容旧 AES-ECB 读取并提供 SQL 数据迁移脚本；不能继续使用确定性 AES-ECB 作为新数据存储。
 - [x] **Demo 种子初始化幂等与数据隔离实现**：设备在持久化前即设置 `DeviceSource.DEMO`，避免发布事件携带错误的 `REAL` 来源；已有真实设备与演示设备代码冲突时保留真实设备并记录告警；车间/产线业务键冲突保留已有数据；各初始化步骤失败独立记录并继续后续步骤，不对包含事件发布的步骤盲目重试。提交：`d2a5315e`、`f18ab31a`、`a10bfad2`、`6664ed6e`、`2cc5cad4`、`82f1fad2`、`c5b1bea3`、`a2a9e452`、`8234e91f`。
   - [ ] 在 `server` 执行 `mvn -pl factory-domain/factory-service -Dtest=DigitalTwinDevDataInitializerTest,DigitalTwinDomainServiceImplTest test`，记录实际结果。
 - [x] **Zookeeper discovery 容错实现评估**：确认旧 wrapper 注册为第二个 `ReactiveDiscoveryClient`，没有装饰或替换原始 Zookeeper client，故删除是正确处理。当前 `DiscoveryClientSupport` 仅用于 `BaseApplication` 启动诊断，在查询失败时返回空列表，不参与业务服务发现；没有证据表明当前服务调用路径需要由 common 替换 discovery client。保留 Spring Cloud 原生 discovery 与 LoadBalancer 行为，不再增加第二个 discovery client。若未来有真实故障场景和降级 SLA，再单独提出针对原生 client 的装饰实现需求。
@@ -43,8 +43,8 @@
 ### 外部设备/部署工作（不是代码测试）
 
 - [x] **SCADA 服务端命令幂等协议（代码完成）**：服务端已实现稳定 commandCode、命令 envelope、ACK 校验与重复 ACK 幂等处理、冲突 ACK 保护、QoS 1 发布确认和状态条件更新。设备侧未实现前不启用自动重试、DLQ 或人工重放。
-- [ ] **SCADA 设备侧幂等协议（外部设备开发/联调）**：设备固件/边缘网关需持久化 commandCode，重复命令返回原 ACK 且不重复执行，并先持久化结果再发布 ACK；需在真实设备或边缘网关代码中完成并联调。
-- [ ] **通知部署配置（外部凭据/业务数据）**：为 EMAIL/SMS 提供真实服务 URL/Webhook，并为库存预警、支付对账配置有效收件人用户 ID；通知发送代码与配置读取逻辑不等同于真实服务部署，缺少真实 endpoint、凭据和收件人 ID 时不能完成生产配置。
+- [ ] **SCADA 通用 MQTT 设备侧命令执行适配器**：不依赖具体设备固件或厂商 SDK。基于现有 protocolVersion=1 command envelope/ACK topic，提供可复用的边缘适配器契约与参考实现：持久化 commandCode 和执行结果、重复命令重放原 ACK、不重复执行、结果落盘后再发布 ACK；通过模拟设备和 Mosquitto 自动化验证标准 MQTT 接入。
+- [ ] **EMAIL/SMS 通用协议接入**：不绑定任何单一供应商。EMAIL 使用标准 SMTP/STARTTLS 与可配置认证；SMS 使用可配置 HTTP(S) JSON API/Webhook 适配器，统一请求/响应/超时/错误处理与凭据注入；库存预警、支付对账只依赖统一 NotificationSender 接口，收件人从业务用户资料解析，不把供应商 URL/字段写死到业务 listener。补齐通用实现及模拟 SMTP/HTTP 自动化测试，不要求真实生产账号或真实收件人。
 
 ## 可执行任务
 
