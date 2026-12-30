@@ -47,7 +47,7 @@ public class MinioService {
     }
 
     private String createObjectName(String fileName) {
-        String resolvedFileName = fileName == null || fileName.isBlank() ? "upload" : fileName;
+        String resolvedFileName = StorageFileNames.normalize(fileName);
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyyMMdd");
         return dateFormat.format(new Date()) + "/" + System.currentTimeMillis() + "_" + resolvedFileName;
     }
