@@ -11,6 +11,7 @@ const sourceRoots = [
 ]
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.html', '.css', '.scss'])
 const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'tests', 'e2e', 'generated', 'locales', '.expo', '.next', '.turbo', '.cache', 'storybook-static'])
+const generatedFiles = new Set(['auto-imports.d.ts', 'components.d.ts'])
 const violations = []
 let scannedFiles = 0
 
@@ -77,8 +78,11 @@ function reportComments(file, source, sourceFile, lineOffset, scriptKind) {
   let token = scanner.scan()
   while (token !== ts.SyntaxKind.EndOfFileToken) {
     if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
-      const position = sourceFile.getLineAndCharacterOfPosition(scanner.getTokenPos())
-      violations.push({ file, line: lineOffset + position.line + 1, message: 'comments are forbidden by CODE_PRICEPLES' })
+      const comment = source.slice(scanner.getTokenPos(), scanner.getTextPos())
+      if (!comment.startsWith('/// <reference ')) {
+        const position = sourceFile.getLineAndCharacterOfPosition(scanner.getTokenPos())
+        violations.push({ file, line: lineOffset + position.line + 1, message: 'comments are forbidden by CODE_PRICEPLES' })
+      }
     }
     token = scanner.scan()
   }
