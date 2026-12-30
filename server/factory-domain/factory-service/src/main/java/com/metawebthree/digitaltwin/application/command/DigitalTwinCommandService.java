@@ -40,8 +40,14 @@ public class DigitalTwinCommandService {
 
     public Long registerDevice(String deviceCode, String deviceName, String deviceType,
                                String workshopId, String productionLineId) {
+        return registerDevice(deviceCode, deviceName, deviceType, workshopId, productionLineId,
+                Device.DeviceSource.REAL);
+    }
+
+    public Long registerDevice(String deviceCode, String deviceName, String deviceType,
+                               String workshopId, String productionLineId, Device.DeviceSource source) {
         Device device = domainService.registerDevice(
-            deviceCode, deviceName, deviceType, workshopId, productionLineId);
+            deviceCode, deviceName, deviceType, workshopId, productionLineId, source);
         Map<String, Object> fields = deviceFields(device);
         Map<String, Object> eventData = DigitalTwinEventPayload.of(DigitalTwinEventType.DEVICE_REGISTERED, fields);
         eventPublisher.publishDeviceRegistered(eventData);
