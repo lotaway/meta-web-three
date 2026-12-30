@@ -6,7 +6,7 @@ Expo native module for WeChat installation detection and payment.
 
 | Platform | App detection | Payment |
 |----------|---------------|---------|
-| iOS | Supported | Not integrated |
+| iOS | Supported | Native request and callback code added; build/device verification pending |
 | Android | Supported | Native request/callback code added; backend integration and build/device verification pending |
 | Web | Not supported | Not supported |
 
@@ -18,7 +18,7 @@ Call `init` before `pay`. The payment promise resolves only after the native `WX
 
 ## iOS integration
 
-The iOS OpenSDK framework can be staged with `scripts/download-sdks.js`, but `WXApi` registration, payment request dispatch, URL callback handling, and response forwarding are not implemented yet.
+The iOS OpenSDK framework is staged with `scripts/download-sdks.js`. The module registers `WXApi`, sends `PayReq`, and receives URL/Universal Link callbacks through an Expo AppDelegate subscriber. Set both `EXPO_PUBLIC_WECHAT_APP_ID` and `EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK`; the config plugin registers the URL scheme and the Universal Link associated domain. The Universal Link must also be configured for the app in the WeChat Open Platform console.
 
 ## Usage
 
@@ -39,7 +39,7 @@ await WechatPayModule.pay({
 })
 ```
 
-Set `EXPO_PUBLIC_WECHAT_APP_ID` when building the app so the config plugin can register the callback URL scheme and native Android callback activity.
+Set `EXPO_PUBLIC_WECHAT_APP_ID` and `EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK` when building the app. The app ID configures the native SDK and callback URL scheme; the Universal Link is required by the iOS SDK and its associated domain entitlement.
 
 ## Verification status
 
