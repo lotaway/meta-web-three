@@ -50,7 +50,12 @@ public class DigitalTwinDevDataInitializer {
 
     private static void seedWorkshop(
             WorkshopRepository workshopRepository, DigitalTwinCommandService commandService) {
-        if (workshopRepository.findByWorkshopCode("WS-01").isPresent()) {
+        var existing = workshopRepository.findByWorkshopCode("WS-01");
+        if (existing.isPresent()) {
+            Workshop workshop = existing.get();
+            if (!"一号车间".equals(workshop.getWorkshopName())) {
+                log.warn("演示车间 WS-01 已被其他车间占用，保留现有数据");
+            }
             return;
         }
         commandService.createWorkshop("WS-01", "一号车间", "数字孪生演示车间");
@@ -58,7 +63,12 @@ public class DigitalTwinDevDataInitializer {
 
     private static void seedProductionLine(
             ProductionLineRepository productionLineRepository, DigitalTwinCommandService commandService) {
-        if (productionLineRepository.findByLineCode("LINE-01").isPresent()) {
+        var existing = productionLineRepository.findByLineCode("LINE-01");
+        if (existing.isPresent()) {
+            ProductionLine line = existing.get();
+            if (!"演示产线".equals(line.getLineName()) || !"WS-01".equals(line.getWorkshopId())) {
+                log.warn("演示产线 LINE-01 已被其他产线占用，保留现有数据");
+            }
             return;
         }
         commandService.createProductionLine("LINE-01", "演示产线", "WS-01", 100);
@@ -104,7 +114,11 @@ public class DigitalTwinDevDataInitializer {
             double z,
             double rotation,
             Device.DeviceStatus status) {
-        if (deviceRepository.findByDeviceCode(code).isPresent()) {
+        var existing = deviceRepository.findByDeviceCode(code);
+        if (existing.isPresent()) {
+            if (existing.get().getSource() != Device.DeviceSource.DEMO) {
+                log.warn("演示设备 {} 已被真实设备占用，保留现有设备", code);
+            }
             return;
         }
         commandService.registerDevice(code, name, type, "WS-01", "LINE-01", Device.DeviceSource.DEMO);
