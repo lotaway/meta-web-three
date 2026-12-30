@@ -151,6 +151,10 @@ async function inspectPage(browser, target, route, viewport) {
     else warnings.push(target.name + ' ' + viewport.width + 'x' + viewport.height + ': ' + message)
   }
   const routeName = route === '/' ? 'root' : route.replace(/^\/+|\/+$/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-')
+  await page.evaluate(() => {
+    document.activeElement?.blur()
+    window.scrollTo(0, 0)
+  })
   const filename = routeName + '-' + viewport.width + 'x' + viewport.height + '.png'
   const baselinePath = resolve(root, target.baseline, filename)
   const actualPath = resolve(root, '.quality-results', target.name, filename)
