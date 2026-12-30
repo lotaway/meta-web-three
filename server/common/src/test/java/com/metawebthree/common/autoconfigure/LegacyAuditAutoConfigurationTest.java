@@ -4,10 +4,14 @@ import com.meta.common.audit.AuditAspect;
 import com.meta.common.audit.AuditController;
 import com.meta.common.audit.AuditLogRepository;
 import com.meta.common.audit.AuditLogService;
+import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
+import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+
+import javax.sql.DataSource;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,7 +27,9 @@ class LegacyAuditAutoConfigurationTest {
                     LegacyAuditFeatureAutoConfiguration.class))
             .withBean(SqlSessionFactory.class, () -> {
                 SqlSessionFactory factory = mock(SqlSessionFactory.class);
-                when(factory.getConfiguration()).thenReturn(new Configuration());
+                Configuration configuration = new Configuration();
+                configuration.setEnvironment(new Environment("test", new JdbcTransactionFactory(), mock(DataSource.class)));
+                when(factory.getConfiguration()).thenReturn(configuration);
                 return factory;
             });
 
