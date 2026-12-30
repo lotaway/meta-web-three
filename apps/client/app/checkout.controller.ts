@@ -103,12 +103,18 @@ async function getPaymentParams(orderId: number, method: PayMethod, userId: numb
   return response.data
 }
 
-async function verifyPayment(orderId: number, transactionId: string, userId: number): Promise<ApiResponseMapStringObject> {
+async function verifyPayment(
+  orderId: number,
+  transactionId: string,
+  userId: number,
+  paymentMethod: PaySuccessResult['type']
+): Promise<ApiResponseMapStringObject> {
   return payApi.verifyPayment({
     xUserId: userId,
     requestBody: {
       orderId: String(orderId),
-      transactionId
+      transactionId,
+      paymentMethod
     }
   })
 }
@@ -268,7 +274,7 @@ async function verifySuccessfulPayment(orderId: number, result: PaySuccessResult
   if (!transactionId && result.type !== 'wechat') {
     throw new Error('Payment result is missing a transaction voucher')
   }
-  const verification = await verifyPayment(orderId, transactionId ?? '', userId)
+  const verification = await verifyPayment(orderId, transactionId ?? '', userId, result.type)
   const verificationData = verification.data as Record<string, unknown> | undefined
   if (!isSuccessCode(verification.code) || verificationData?.valid !== true) {
     throw new Error('Payment verification failed')
