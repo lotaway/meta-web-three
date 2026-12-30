@@ -2,6 +2,7 @@ package com.metawebthree.user.domain.model;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.metawebthree.common.DO.BaseDO;
 import com.metawebthree.common.security.EncryptField;
@@ -15,7 +16,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName("User")
+@TableName("tb_user")
 public class UserDO extends BaseDO {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
@@ -25,6 +26,7 @@ public class UserDO extends BaseDO {
     @EncryptField
     private String email;
     @EncryptField
+    @TableField("phone")
     private String telephone;
     private String password;
     private Long typeId;
