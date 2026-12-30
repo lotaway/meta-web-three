@@ -41,6 +41,6 @@ public class WarehouseServiceLocalClient implements WarehouseServiceClient {
     public Double getWarehouseDistance(String fromRegion, Long warehouseId) {
         WarehouseInfo warehouse = getWarehouse(warehouseId);
         if (warehouse == null) return null;
-        return routingDistanceService.distanceKm(fromRegion, warehouse.getLatitude(), warehouse.getLongitude());
+        return routingDistanceService.distanceKm(fromRegion, warehouse.getRegion(), warehouse.getLatitude(), warehouse.getLongitude());
     }
 }
