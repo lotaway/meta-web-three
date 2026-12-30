@@ -8,10 +8,11 @@ const path = require('path')
 
 module.exports = (config, {
   wechatAppId,
+  wechatUniversalLink,
   alipayAppId
 } = {}) => {
   if (wechatAppId) {
-    config = withWechatConfig(config, wechatAppId)
+    config = withWechatConfig(config, wechatAppId, wechatUniversalLink)
   }
 
   if (alipayAppId) {
@@ -21,8 +22,10 @@ module.exports = (config, {
   return config
 }
 
-function withWechatConfig(config, appId) {
+function withWechatConfig(config, appId, universalLink) {
   config = withInfoPlist(config, c => {
+    c.modResults.WeChatAppId = appId
+    if (universalLink) c.modResults.WeChatUniversalLink = universalLink
     c.modResults.CFBundleURLTypes = c.modResults.CFBundleURLTypes || []
     c.modResults.CFBundleURLTypes.push({
       CFBundleURLSchemes: [`wx${appId}`]
