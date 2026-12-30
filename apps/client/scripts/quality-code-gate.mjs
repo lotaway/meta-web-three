@@ -126,30 +126,32 @@ function inspectVueScripts(file, source) {
   }
 }
 
+function inspectFileSize(file, source) {
+  const lines = countLines(source)
+  if (lines > 500) {
+    violations.push({ file, line: 1, message: 'file has ' + lines + ' lines; maximum is 500' })
+  }
+}
+
+function scriptKindFor(extension) {
+  if (extension === '.tsx' || extension === '.jsx') return ts.ScriptKind.TSX
+  if (extension === '.js' || extension === '.mjs' || extension === '.cjs') return ts.ScriptKind.JS
+  return ts.ScriptKind.TS
+}
+
 async function inspectFile(file) {
   const source = await readFile(file, 'utf8')
-  if (countLines(source) > 500) {
-    violations.push({ file, line: 1, message: 'file has ' + countLines(source) + ' lines; maximum is 500' })
-  }
+  inspectFileSize(file, source)
   const extension = extname(file)
   if (extension === '.css' || extension === '.scss') {
-    reportMarkupComments(file, source, /\/\*[\s\S]*?\*\//g)
+    reportMarkupComments(file, source, /\\/\\*[\\s\\S]*?\\*\\//g)
     return
   }
-  if (extension === '.html') {
+  if (extension === '.html' || extension === '.vue') {
     inspectVueScripts(file, source)
     return
   }
-  if (extension === '.vue') {
-    inspectVueScripts(file, source)
-    return
-  }
-  const kind = extension === '.tsx' || extension === '.jsx'
-    ? ts.ScriptKind.TSX
-    : extension === '.js' || extension === '.mjs' || extension === '.cjs'
-      ? ts.ScriptKind.JS
-      : ts.ScriptKind.TS
-  inspectScript(file, source, 0, kind)
+  inspectScript(file, source, 0, scriptKindFor(extension))
 }
 
 for (const sourceRoot of sourceRoots) {
