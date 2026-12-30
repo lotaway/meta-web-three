@@ -155,7 +155,10 @@ class BomWorkOrderSplitterTest {
         route.activate();
         route.setEffectiveDate(LocalDateTime.now().minusDays(1));
         route.setExpiryDate(LocalDateTime.now().plusDays(1));
-        route.setSteps(List.of(new ProcessRoute.ProcessStep()));
+        ProcessRoute.ProcessStep step = new ProcessRoute.ProcessStep();
+        step.setStepNo(1);
+        step.setProcessCode("ASSEMBLE");
+        route.setSteps(List.of(step));
         when(orders.findByIdForUpdate(1L)).thenReturn(Optional.of(parent));
         when(orders.findByParentWorkOrderId(1L)).thenReturn(List.of());
         when(boms.findById(10L)).thenReturn(Optional.of(bom));
