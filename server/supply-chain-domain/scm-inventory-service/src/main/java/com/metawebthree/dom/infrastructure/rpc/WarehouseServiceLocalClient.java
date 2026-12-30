@@ -26,9 +26,9 @@ public class WarehouseServiceLocalClient implements WarehouseServiceClient {
         return new WarehouseInfo(
                 warehouse.getId(),
                 warehouse.getWarehouseName(),
-                null,
-                null,
-                null
+                warehouse.getAddress(),
+                warehouse.getLatitude(),
+                warehouse.getLongitude()
         );
     }
 
