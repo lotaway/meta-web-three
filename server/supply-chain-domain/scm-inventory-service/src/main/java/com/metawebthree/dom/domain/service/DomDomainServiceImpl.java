@@ -100,7 +100,7 @@ public class DomDomainServiceImpl implements DomDomainService {
         List<DomOrderLine> sourcedLines = new ArrayList<>();
         for (DomOrderLine line : lines) {
             if (line.getStatus() != DomOrderLineStatus.ATP_PASS) continue;
-            List<WarehouseScore> scored = scoreWarehouses(line, order.getRegion(), strategy);
+            List<WarehouseScore> scored = scoreWarehouses(line, order, strategy);
             try {
                 DomOrderLine result = selectBestSource(scored, line);
                 sourcedLines.add(result);
@@ -125,13 +125,13 @@ public class DomDomainServiceImpl implements DomDomainService {
         domOrderRepository.save(order);
     }
 
-    private List<WarehouseScore> scoreWarehouses(DomOrderLine line, String region, SourcingStrategy strategy) {
+    private List<WarehouseScore> scoreWarehouses(DomOrderLine line, DomOrder order, SourcingStrategy strategy) {
         List<WarehouseScore> scored = new ArrayList<>();
         for (Long warehouseId : sourcingProperties.getWarehouseIds()) {
             Integer available = inventoryServiceClient.checkInventory(line.getSkuCode(), warehouseId);
             if (available == null || available < line.getQuantity()) continue;
 
-            Double distance = warehouseServiceClient.getWarehouseDistance(region, warehouseId);
+            Double distance = warehouseServiceClient.getWarehouseDistance(order.getRegion(), order.getLatitude(), order.getLongitude(), warehouseId);
             if (distance == null || !Double.isFinite(distance) || distance < 0) continue;
             WarehouseInfo info = warehouseServiceClient.getWarehouse(warehouseId);
             double totalCost = distance * sourcingProperties.getShippingCostPerKm() + sourcingProperties.getHandlingCostFlat();
