@@ -330,7 +330,11 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private boolean confirmWechatTransaction(OrderDO order, Transaction transaction) {
-        if (transaction == null || transaction.getTradeState() != Transaction.TradeStateEnum.SUCCESS) {
+        if (order == null
+                || order.getOrderAmount() == null
+                || order.getOrderAmount().signum() <= 0
+                || transaction == null
+                || transaction.getTradeState() != Transaction.TradeStateEnum.SUCCESS) {
             return false;
         }
         if (!Objects.equals(wechatAppId, transaction.getAppid())
