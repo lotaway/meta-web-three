@@ -73,6 +73,18 @@ describe('customer service websocket store', () => {
     expect(socket.sent[1]).toBe(JSON.stringify({ type: 'PING' }))
   })
 
+
+  it('reuses an active socket when agent and token are unchanged', () => {
+    const store = useCsStore()
+    store.connect(7, 'jwt-token')
+    const socket = MockWebSocket.instances[0]
+
+    store.connect(7, 'jwt-token')
+
+    expect(MockWebSocket.instances).toHaveLength(1)
+    expect(socket.closed).toBe(false)
+  })
+
   it('replaces an active socket when the authentication token changes', () => {
     const store = useCsStore()
     store.connect(7, 'old-token')
