@@ -12,11 +12,13 @@ const targets = [
   {
     name: 'client',
     url: process.env.CLIENT_URL ?? 'http://127.0.0.1:8081',
+    routes: (process.env.CLIENT_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean),
     baseline: 'apps/client/quality/visual-baselines'
   },
   {
     name: 'backstage-admin',
     url: process.env.BACKSTAGE_ADMIN_URL ?? 'http://127.0.0.1:5173',
+    routes: (process.env.BACKSTAGE_ADMIN_ROUTES ?? '/').split(',').map(route => route.trim()).filter(Boolean),
     baseline: 'apps/backstage-admin/quality/visual-baselines'
   }
 ]
@@ -34,7 +36,7 @@ function report(target, viewport, message) {
   violations.push(target + ' ' + viewport.width + 'x' + viewport.height + ': ' + message)
 }
 
-async function inspectPage(browser, target, viewport) {
+async function inspectPage(browser, target, route, viewport) {
   const mobile = Math.min(viewport.width, viewport.height) < 600
   const context = await browser.newContext({
     viewport,
@@ -70,7 +72,7 @@ async function inspectPage(browser, target, viewport) {
   })
   let response
   try {
-    response = await page.goto(target.url, { waitUntil: 'domcontentloaded', timeout: 30000 })
+    response = await page.goto(new URL(route, target.url).toString(), { waitUntil: 'domcontentloaded', timeout: 30000 })
     await page.waitForTimeout(1200)
   } catch (error) {
     report(target.name, viewport, 'page load failed: ' + error.message)
@@ -133,7 +135,8 @@ async function inspectPage(browser, target, viewport) {
     if (violation.impact === 'critical' || violation.impact === 'serious') report(target.name, viewport, message)
     else warnings.push(target.name + ' ' + viewport.width + 'x' + viewport.height + ': ' + message)
   }
-  const filename = viewport.width + 'x' + viewport.height + '.png'
+  const routeName = route === '/' ? 'root' : route.replace(/^\/+|\/+$/g, '').replace(/[^a-zA-Z0-9_-]+/g, '-')
+  const filename = routeName + '-' + viewport.width + 'x' + viewport.height + '.png'
   const baselinePath = resolve(root, target.baseline, filename)
   const actualPath = resolve(root, '.quality-results', target.name, filename)
   await mkdir(dirname(actualPath), { recursive: true })
@@ -167,8 +170,10 @@ async function inspectPage(browser, target, viewport) {
 const browser = await chromium.launch({ headless: true })
 try {
   for (const target of targets) {
-    for (const viewport of viewports) {
-      await inspectPage(browser, target, viewport)
+    for (const route of target.routes) {
+      for (const viewport of viewports) {
+        await inspectPage(browser, target, route, viewport)
+      }
     }
   }
 } finally {
