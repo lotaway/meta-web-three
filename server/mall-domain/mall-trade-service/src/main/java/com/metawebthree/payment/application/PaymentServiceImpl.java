@@ -270,9 +270,7 @@ public class PaymentServiceImpl implements PaymentService {
     public Map<String, String> getWechatPayParams(Long orderId, Long userId) {
         requireWechatConfigured();
         OrderDO order = loadWechatOrder(orderId, userId);
-        if (!"CREATED".equals(order.getOrderStatus())) {
-            throw new IllegalStateException("Order is not awaiting payment");
-        }
+        requireOrderAwaitingPayment(order);
 
         PrepayRequest request = new PrepayRequest();
         request.setAppid(wechatAppId);
@@ -394,6 +392,12 @@ public class PaymentServiceImpl implements PaymentService {
 
     private OrderDO loadWechatOrder(Long orderId, Long userId) {
         return loadOwnedOrder(orderId, userId);
+    }
+
+    private void requireOrderAwaitingPayment(OrderDO order) {
+        if (!"CREATED".equals(order.getOrderStatus())) {
+            throw new IllegalStateException("Order is not awaiting payment");
+        }
     }
 
     private int toWechatMinorUnits(BigDecimal amountYuan) {
@@ -523,6 +527,7 @@ public class PaymentServiceImpl implements PaymentService {
         requireAlipayNotifyUrl();
 
         OrderDO order = loadOwnedOrder(orderId, userId);
+        requireOrderAwaitingPayment(order);
         Long resolvedOrderId = order.getId();
         BigDecimal amount = order.getOrderAmount();
         log.info("Creating Alipay app params for order: {}, amount: {}", resolvedOrderId, amount);
@@ -552,6 +557,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         OrderDO order = loadOwnedOrder(orderId, userId);
+        requireOrderAwaitingPayment(order);
         Long resolvedOrderId = order.getId();
         long amountMinorUnits = toMinorUnits(order.getOrderAmount());
         log.info("Creating Stripe payment intent for order: {}, amount(minor): {}, currency: {}",
