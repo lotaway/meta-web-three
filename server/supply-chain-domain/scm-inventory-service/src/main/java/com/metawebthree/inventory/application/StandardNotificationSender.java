@@ -52,20 +52,24 @@ public class StandardNotificationSender implements NotificationSender {
     @Override
     public void sendEmail(AlertNotificationDTO notification) {
         for (Long userId : recipientIds(notification.getNotifyUsers())) {
-            GetUserProfileResponse profile = userService.getUserProfile(
-                    GetUserProfileRequest.newBuilder().setUserId(userId).build());
-            if (profile == null || !profile.getSuccess() || !profile.hasUser()
-                    || profile.getUser().getEmail().isBlank()) {
-                log.warn("Skipping inventory email because recipient profile has no email: userId={}", userId);
-                continue;
-            }
-            SendEmailResponse response = messageService.sendEmail(SendEmailRequest.newBuilder()
-                    .setTo(profile.getUser().getEmail())
-                    .setTitle(notification.getTitle())
-                    .setContent(notification.getDescription())
-                    .build());
-            if (response == null || !response.getSuccess()) {
-                throw new IllegalStateException("SMTP notification delivery failed");
+            try {
+                GetUserProfileResponse profile = userService.getUserProfile(
+                        GetUserProfileRequest.newBuilder().setUserId(userId).build());
+                if (profile == null || !profile.getSuccess() || !profile.hasUser()
+                        || profile.getUser().getEmail().isBlank()) {
+                    log.warn("Skipping inventory email because recipient profile has no email: userId={}", userId);
+                    continue;
+                }
+                SendEmailResponse response = messageService.sendEmail(SendEmailRequest.newBuilder()
+                        .setTo(profile.getUser().getEmail())
+                        .setTitle(notification.getTitle())
+                        .setContent(notification.getDescription())
+                        .build());
+                if (response == null || !response.getSuccess()) {
+                    throw new IllegalStateException("SMTP notification delivery failed");
+                }
+            } catch (Exception exception) {
+                log.error("Inventory email delivery failed for userId={}", userId, exception);
             }
         }
     }
@@ -76,13 +80,17 @@ public class StandardNotificationSender implements NotificationSender {
             throw new IllegalStateException("notification.sms.endpoint is not configured");
         }
         for (Long userId : recipientIds(notification.getNotifyUsers())) {
-            GetUserPhoneResponse profile = userService.getUserPhone(
-                    GetUserPhoneRequest.newBuilder().setUserId(userId).build());
-            if (profile == null || !profile.getSuccess() || profile.getPhone().isBlank()) {
-                log.warn("Skipping inventory SMS because recipient profile has no phone: userId={}", userId);
-                continue;
+            try {
+                GetUserPhoneResponse profile = userService.getUserPhone(
+                        GetUserPhoneRequest.newBuilder().setUserId(userId).build());
+                if (profile == null || !profile.getSuccess() || profile.getPhone().isBlank()) {
+                    log.warn("Skipping inventory SMS because recipient profile has no phone: userId={}", userId);
+                    continue;
+                }
+                sendSmsRequest(profile.getPhone(), notification.getDescription());
+            } catch (Exception exception) {
+                log.error("Inventory SMS delivery failed for userId={}", userId, exception);
             }
-            sendSmsRequest(profile.getPhone(), notification.getDescription());
         }
     }
 
