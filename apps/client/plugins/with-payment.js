@@ -115,7 +115,7 @@ public class WXPayEntryActivity extends Activity implements IWXAPIEventHandler {
         }
         api = WXAPIFactory.createWXAPI(this, appId, false);
         api.registerApp(appId);
-        if (!api.handleIntent(getIntent(), this))
+        if (!api.handleIntent(getIntent(), this)) {
             WechatPayModule.dispatchPaymentResult(-1, "WeChat rejected the payment callback intent");
             finish();
         }
