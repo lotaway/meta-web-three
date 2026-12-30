@@ -26,21 +26,19 @@ public class BlindIndexBackfillRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        long pageNumber = 1;
         long updated = 0;
         while (true) {
             LambdaQueryWrapper<UserDO> query = new LambdaQueryWrapper<>();
             query.and(wrapper -> wrapper
-                    .and(email -> email.isNull(UserDO::getEmailLookupHash).isNotNull(UserDO::getEmail))
-                    .or(phone -> phone.isNull(UserDO::getPhoneLookupHash).isNotNull(UserDO::getTelephone)));
-            Page<UserDO> page = userMapper.selectPage(new Page<>(pageNumber, PAGE_SIZE), query);
+                     .and(email -> email.isNull(UserDO::getEmailLookupHash).isNotNull(UserDO::getEmail).ne(UserDO::getEmail, ""))
+                    .or(phone -> phone.isNull(UserDO::getPhoneLookupHash).isNotNull(UserDO::getTelephone).ne(UserDO::getTelephone, "")));
+            Page<UserDO> page = userMapper.selectPage(new Page<>(1, PAGE_SIZE), query);
             if (page.getRecords().isEmpty()) break;
             for (UserDO user : page.getRecords()) {
                 backfillUser(user);
                 updated++;
             }
             if (page.getRecords().size() < PAGE_SIZE) break;
-            pageNumber++;
         }
         log.info("User PII blind-index backfill completed: processed={}", updated);
     }
