@@ -139,6 +139,49 @@ public class UserAuthFilterTest {
         Assertions.assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
     }
 
+    @Test
+    public void shouldUseTrustedDomainWhenAuthenticatedTokenHasNoTenantClaim() {
+        UserTokenValidator tokenValidator = Mockito.mock(UserTokenValidator.class);
+        InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
+        Mockito.when(internalTokenUtil.generate()).thenReturn("test-internal-token");
+        Mockito.when(tokenValidator.validate("valid-token"))
+                .thenReturn(new UserTokenClaims(7L, "alice", "USER", null));
+        GatewayFilterChain chain = Mockito.mock(GatewayFilterChain.class);
+        ArgumentCaptor<ServerWebExchange> captor = ArgumentCaptor.forClass(ServerWebExchange.class);
+        Mockito.when(chain.filter(captor.capture())).thenReturn(Mono.empty());
+        UserAuthFilter filter = new UserAuthFilter(tokenValidator, defaultProperties(),
+                new GatewayTenantProperties(Map.of("shop.example.com", 9L)),
+                new ObjectMapper(), internalTokenUtil);
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("https://shop.example.com/mall-user-service/user/profile")
+                        .header("Authorization", "Bearer valid-token").build());
+
+        filter.filter(exchange, chain).block();
+
+        Assertions.assertEquals("9", captor.getValue().getRequest().getHeaders()
+                .getFirst(RequestHeaderKeys.TENANT_ID.getValue()));
+    }
+
+    @Test
+    public void shouldStripSpoofedTenantHeaderWhenDomainIsUnmapped() {
+        UserTokenValidator tokenValidator = Mockito.mock(UserTokenValidator.class);
+        InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
+        Mockito.when(internalTokenUtil.generate()).thenReturn("test-internal-token");
+        GatewayFilterChain chain = Mockito.mock(GatewayFilterChain.class);
+        ArgumentCaptor<ServerWebExchange> captor = ArgumentCaptor.forClass(ServerWebExchange.class);
+        Mockito.when(chain.filter(captor.capture())).thenReturn(Mono.empty());
+        UserAuthFilter filter = new UserAuthFilter(tokenValidator, defaultProperties(),
+                new GatewayTenantProperties(Map.of()), new ObjectMapper(), internalTokenUtil);
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/mall-user-service/user/signIn")
+                        .header(RequestHeaderKeys.TENANT_ID.getValue(), "999").build());
+
+        filter.filter(exchange, chain).block();
+
+        Assertions.assertNull(captor.getValue().getRequest().getHeaders()
+                .getFirst(RequestHeaderKeys.TENANT_ID.getValue()));
+    }
+
     private GatewayAuthProperties defaultProperties() {
         return new GatewayAuthProperties(
                 "Authorization",
