@@ -169,7 +169,23 @@ public class EncryptionService {
     }
 
     public String encryptPhone(String phone) {
-        return encryptIfNeeded(phone);
+        return encryptLookupField(phone);
+    }
+
+    public String encryptLegacyPhone(String phone) {
+        if (phone == null || phone.isEmpty()) return phone;
+        return encryptLookupValue(phone);
+    }
+
+    public String encryptLegacyEmail(String email) {
+        if (email == null || email.isEmpty()) return email;
+        return encryptLookupValue(email);
+    }
+
+    private String encryptLookupField(String value) {
+        if (value == null || value.isEmpty()) return value;
+        String plaintext = isCiphertext(value) ? decrypt(value) : value;
+        return encrypt(plaintext);
     }
 
     private String encryptLookupValue(String value) {
@@ -232,7 +248,7 @@ public class EncryptionService {
     }
 
     public String encryptEmail(String email) {
-        return encryptIfNeeded(email);
+        return encryptLookupField(email);
     }
 
     public String decryptEmail(String encryptedEmail) {
