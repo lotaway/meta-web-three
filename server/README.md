@@ -295,6 +295,22 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 
 
 
+## 多租户请求上下文
+
+Gateway 仅接受 JWT 中经过验证的 tenantId，或由请求 Host 命中显式配置的可信域名映射。外部传入的 `X-Tenant-Id` 始终先被剥离，不能由客户端自行指定。匿名请求可通过以下配置绑定到租户：
+
+```yaml
+gateway:
+  tenant:
+    domains:
+      shop.example.com: 10001
+      another-shop.example.com: 10002
+```
+
+域名映射必须由部署方按真实租户域名和数据库 tenant ID 配置，不提供虚构默认值。已认证 JWT 的 tenantId 与 Host 映射不一致时 Gateway 返回 403；JWT 未携带 tenantId 时可使用已匹配的可信 Host 映射。匿名请求未命中映射时不注入 tenantId，tenant-scoped 数据访问继续 fail-closed，不会退化为跨租户公共查询。
+
+入口反向代理必须校验 TLS SNI/Host 与实际绑定域名，拒绝未知域名和伪造 Host；服务端口不得直接对公网开放。该映射是静态部署配置，租户域名变更后需要同步更新 Gateway 配置。
+
 ## 前端接入网关约定
 
 所有前端（C 端 `apps/client/`、后台 `apps/backstage-admin/`）**统一通过 API 网关 `gateway`（端口 10081）访问后端微服务**，无需了解具体是哪个后端服务负责哪个接口。
