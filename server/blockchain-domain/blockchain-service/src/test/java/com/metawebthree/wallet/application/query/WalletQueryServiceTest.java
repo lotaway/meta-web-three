@@ -42,9 +42,7 @@ class WalletQueryServiceTest {
         assertEquals(1, result.get("total"));
         assertEquals(1, result.get("pageNum"));
         assertEquals(1, result.get("pageSize"));
-        assertEquals(2L, ((List<?>) result.get("list")).size() == 1
-            ? ((com.metawebthree.wallet.application.dto.WalletDTO) ((List<?>) result.get("list")).get(0)).id()
-            : -1L);
+        assertEquals(2L, ((com.metawebthree.wallet.application.dto.WalletDTO) ((List<?>) result.get("list")).get(0)).getId());
     }
 
     @Test
@@ -58,9 +56,9 @@ class WalletQueryServiceTest {
         Wallet wallet = wallet(8L, "owner", "SOLANA", "ACTIVE", LocalDateTime.now());
         when(walletRepository.findById(8L)).thenReturn(Optional.of(wallet));
 
-        assertEquals("owner", service.getById(8L).userId());
+        assertEquals("owner", service.getById(8L).getUserId());
         assertNull(service.getById(8L, "different-user"));
-        assertEquals("owner", service.getById(8L, "owner").userId());
+        assertEquals("owner", service.getById(8L, "owner").getUserId());
     }
 
     private Wallet wallet(Long id, String userId, String chainType, String status, LocalDateTime createdAt) {
