@@ -264,10 +264,11 @@ async function processPayment(method: PayMethod, params: PaymentParams): Promise
 }
 
 async function verifySuccessfulPayment(orderId: number, result: PaySuccessResult, userId: number): Promise<void> {
-  if (!result.transactionId) {
+  const transactionId = result.type === 'wechat' ? '' : result.transactionId
+  if (!transactionId && result.type !== 'wechat') {
     throw new Error('Payment result is missing a transaction voucher')
   }
-  const verification = await verifyPayment(orderId, result.transactionId, userId)
+  const verification = await verifyPayment(orderId, transactionId ?? '', userId)
   const verificationData = verification.data as Record<string, unknown> | undefined
   if (!isSuccessCode(verification.code) || verificationData?.valid !== true) {
     throw new Error('Payment verification failed')
