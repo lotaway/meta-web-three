@@ -283,7 +283,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         if (walletAddress == null || walletAddress.isBlank()) {
             throw new IllegalArgumentException("Wallet address is required");
         }
-        UserDTO existing = userMapper.findByWalletAddress(walletAddress);
+        String normalizedWalletAddress = walletAddress.trim().toLowerCase(java.util.Locale.ROOT);
+        UserDTO existing = userMapper.findByWalletAddress(normalizedWalletAddress);
         if (existing != null) {
             existing.setEmail(encryptionService.decryptEmail(existing.getEmail()));
             return existing;
@@ -295,7 +296,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             String password = HexFormat.of().formatHex(secret);
             UserDO user = new UserDO();
             user.setId(IdWorker.getId());
-            user.setUsername(walletUsername(walletAddress));
+            user.setUsername(walletUsername(normalizedWalletAddress));
             user.setPassword(md5Encrypt(password));
             user.setTypeId(UserRole.USER.getValue());
 
@@ -307,7 +308,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
             Web3UserDO web3User = Web3UserDO.builder()
                     .id(IdWorker.getId())
                     .userId(user.getId())
-                    .walletAddress(walletAddress)
+                    .walletAddress(normalizedWalletAddress)
                     .build();
 
             if (userMapper.insert(user) != 1 || userRoleMappingMapper.insert(roleMapping) != 1
