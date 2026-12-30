@@ -107,10 +107,13 @@ public class StandardNotificationSender implements NotificationSender {
                     : authorizationScheme + " " + apiToken;
             headers.set(authorizationHeader, authorization);
         }
-        restTemplate.postForEntity(
+        Map<?, ?> response = restTemplate.postForObject(
                 smsEndpoint,
                 new HttpEntity<>(Map.of("to", phone, "message", message), headers),
-                String.class);
+                Map.class);
+        if (response != null && Boolean.FALSE.equals(response.get("success"))) {
+            throw new IllegalStateException("SMS provider rejected the notification");
+        }
     }
 
     private List<Long> recipientIds(String recipients) {
