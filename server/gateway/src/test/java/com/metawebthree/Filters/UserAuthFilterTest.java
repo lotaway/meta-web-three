@@ -58,7 +58,7 @@ public class UserAuthFilterTest {
         GatewayAuthProperties authProperties = defaultProperties();
         ObjectMapper objectMapper = new ObjectMapper();
         
-        UserAuthFilter filter = new UserAuthFilter(tokenValidator, authProperties, objectMapper, internalTokenUtil);
+        UserAuthFilter filter = new UserAuthFilter(tokenValidator, authProperties, new GatewayTenantProperties(Map.of()), objectMapper, internalTokenUtil);
         
         ServerWebExchange exchange = MockServerWebExchange.from(
             MockServerHttpRequest.get("/mall-user-service/user/profile").build());
