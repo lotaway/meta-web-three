@@ -64,6 +64,13 @@ public class MemberAddressApplicationService {
         if (address == null || address.getName() == null || address.getPhoneNumber() == null) {
             throw new IllegalArgumentException("Address name and phone number are required");
         }
+        Double latitude = address.getLatitude();
+        Double longitude = address.getLongitude();
+        if ((latitude == null) != (longitude == null)
+                || latitude != null && (!Double.isFinite(latitude) || latitude < -90 || latitude > 90)
+                || longitude != null && (!Double.isFinite(longitude) || longitude < -180 || longitude > 180)) {
+            throw new IllegalArgumentException("Address coordinates must be a valid latitude/longitude pair");
+        }
     }
 
     private void validateId(Long id) {
