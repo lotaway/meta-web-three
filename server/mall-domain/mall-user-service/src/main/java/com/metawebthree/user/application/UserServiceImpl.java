@@ -232,6 +232,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, UserDO> implements 
         userDO.setId(IdWorker.getId());
         userDO.setUsername("user_" + userDO.getId());
         userDO.setEmail(encryptionService.encryptEmail(email));
+        userDO.setEmailLookupHash(encryptionService.blindIndexEmail(email));
         userDO.setPassword(md5Encrypt(password));
         userDO.setTypeId(userRoleId.getValue());
         UserRoleMappingDO userRoleMappingDO = UserRoleMappingDO
