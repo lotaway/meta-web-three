@@ -230,6 +230,8 @@ listener 同样 advertise `host.docker.internal:9094`，避免客户端在 boots
 
 
 DOM 仓库选址使用标准坐标与道路路线接口：仓库和收货地址可保存 WGS84 latitude/longitude；缺少坐标时通过可配置的 Nominatim-compatible geocoding API 解析地址，再通过 OSRM-compatible driving route API 获取道路距离。配置项为 `dom.routing.geocoding-url`、`dom.routing.routing-url` 和 `dom.routing.user-agent`，默认使用公开兼容端点，生产环境可替换为自托管或商业兼容服务。运费按 `dom.sourcing.shipping-cost-per-km` 与 `dom.sourcing.handling-cost-flat` 计算；未能解析坐标或获取路线时跳过该仓库，不使用直线距离或估算值。
+
+库存预警通知使用统一 `NotificationSender`：EMAIL 通过 platform MessageService 的 SMTP/STARTTLS 发送，SMS 通过 `notification.sms.endpoint` POST JSON `{to,message}`，可配置 Authorization header/scheme/token；HTTP 2xx 且响应未显式返回 `success:false` 视为已接收。通知收件人为 userId，由 UserService RPC 获取邮箱/手机号，业务 listener 不保存或拼装供应商字段。环境变量为 `NOTIFICATION_SMS_ENDPOINT`、`NOTIFICATION_SMS_AUTHORIZATION_HEADER`、`NOTIFICATION_SMS_AUTHORIZATION_SCHEME`、`NOTIFICATION_SMS_API_TOKEN`。
 ### scm-logistics-service - 物流服务（supply-chain 域）
 **职责**: 物流与采购（合并原 logistics、procurement、rma 服务）
 
