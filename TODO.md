@@ -32,7 +32,7 @@
 
 - [ ] **多租户匿名访问策略**：已将 tenant-scoped MyBatis 查询/写入改为 fail-closed：缺少正数 TenantContext 时抛出明确异常，避免 tenant_id 被写为 NULL；`TenantContext.requireTenantId()` 增加测试（`2d0e9890`、`d6cd4dcc`、`c6aca774`）。仍需实现匿名商品访问的可信 tenantId 解析（当前 Gateway 会剥离外部伪造的 X-Tenant-Id，匿名请求没有 JWT tenant claim），并明确域名/店铺路由、服务直连边界及公共 catalog 的租户策略；不能简单信任客户端传入的 tenant header。
 - [ ] **仓库真实距离模型**：已移除生产与 dev mock 中的 50/200/500/9999 估算距离；没有真实坐标时 DOM 仓库评分会跳过该仓库，不再伪造距离或运费。当前 `Warehouse`/`WarehouseDO` 和 `MemberAddress` 均没有完整坐标输入契约，DOM 订单仅提供区域字符串。仍需确定仓库/收货地址坐标字段、地理编码来源和运费规则，再实现真实距离计算。移除 dev mock 随机距离：`07d9c0f3`；新增 `WarehouseServiceMockClientTest` 防止重新引入估算值（`d10cf9e8`）。
-- [x] **会员收货地址越权访问修复**：原接口的详情、修改、删除仅按地址 ID 操作，新增接口也信任请求体中的 memberId，允许已登录用户尝试读取/修改/删除其他用户地址或冒用 memberId 创建地址。现所有操作均以 Gateway 注入的 `X-User-Id` 为唯一身份来源；新增时忽略请求体 ID/memberId，详情与删除按 addressId + memberId 查询/删除，修改先验证归属并强制覆盖 memberId。已补充跨用户访问、伪造 memberId、更新归属和删除归属测试。提交：`6c4c1c81`、`21828e67`、`2629580e`、`bc3ae2dd`、`881d2582`。Maven 验证仍待执行。
+- [x] **会员收货地址越权访问修复**：原接口的详情、修改、删除仅按地址 ID 操作，新增接口也信任请求体中的 memberId，允许已登录用户尝试读取/修改/删除其他用户地址或冒用 memberId 创建地址。现所有操作均以 Gateway 注入的 `X-User-Id` 为唯一身份来源；新增时忽略请求体 ID/memberId，详情与删除按 addressId + memberId 查询/删除，修改通过带 memberId 条件的 SQL 更新，新增/修改事务化，拒绝空更新体。已补充跨用户访问、伪造 memberId、更新归属和删除归属测试。提交：`6c4c1c81`、`21828e67`、`2629580e`、`bc3ae2dd`、`881d2582`、`d3c5e53c`、`f73345a9`、`96632d1a`、`da276c88`、`167b062e`、`a6da0740`。Maven 验证仍待执行。
 - [x] **商城客户端事件订阅范围审计**：商城客户端不直接订阅 Kafka/仓储/库存领域事件。C 端只需要面向当前登录用户的业务通知与订单状态；平台服务已有 `NotificationController` 的用户范围 REST 列表、未读数、已读和删除接口，客户端已有通知页面与账号隔离状态管理。仓储库存事件属于内部供应链事件，应由后端消费者转成用户可见通知或订单状态变化后再通过现有 API 提供；不把管理端数字孪生 WebSocket 或内部领域 topic 暴露给移动端。若后续需要实时推送，再以 userId 为授权边界增加通知推送通道，不直接订阅 Kafka。
 
 ### 外部设备/部署工作（不是代码测试）
