@@ -87,6 +87,89 @@ class BomWorkOrderSplitterTest {
         verify(orders, never()).save(any());
     }
 
+
+    @Test
+    void split_shouldCreateRecursiveSubassemblyWorkOrderAndOwnMaterialRequirement() {
+        WorkOrderRepository orders = org.mockito.Mockito.mock(WorkOrderRepository.class);
+        BomRepository boms = org.mockito.Mockito.mock(BomRepository.class);
+        MaterialRequirementRepository requirements = org.mockito.Mockito.mock(MaterialRequirementRepository.class);
+        ProcessRouteRepository routes = org.mockito.Mockito.mock(ProcessRouteRepository.class);
+        WorkOrder parent = parent();
+        BomBillOfMaterials bom = bom();
+        BomItem subassembly = new BomItem();
+        subassembly.createSubassembly(10L, "SUB-1", "Subassembly", 2.0, "EA", "Each", null, 1);
+        BomItem material = new BomItem();
+        material.createComponent(10L, "M-2", "Component", 3.0, "EA", "Each", "SUB-1");
+        bom.addItem(subassembly);
+        bom.addItem(material);
+        ProcessRoute route = new ProcessRoute();
+        route.create("ROUTE-SUB", "Subassembly route", "SUB-1");
+        route.setId(20L);
+        route.activate();
+        route.setEffectiveDate(LocalDateTime.now().minusDays(1));
+        route.setExpiryDate(LocalDateTime.now().plusDays(1));
+        ProcessRoute.ProcessStep step = new ProcessRoute.ProcessStep();
+        step.setStepNo(1);
+        step.setProcessCode("ASSEMBLE");
+        route.setSteps(List.of(step));
+        when(orders.findByIdForUpdate(1L)).thenReturn(Optional.of(parent));
+        when(orders.findByParentWorkOrderId(1L)).thenReturn(List.of());
+        when(orders.findByWorkOrderNo("WO-100-B001")).thenReturn(Optional.empty());
+        when(boms.findById(10L)).thenReturn(Optional.of(bom));
+        when(boms.findByProductCode("P-1")).thenReturn(List.of(bom));
+        when(requirements.findByWorkOrderNo("WO-100")).thenReturn(Optional.empty());
+        when(routes.findByProductCode("SUB-1")).thenReturn(List.of(route));
+
+        List<WorkOrder> children = new BomWorkOrderSplitter(boms, orders, requirements, routes)
+                .split(parent, rule());
+
+        assertEquals(1, children.size());
+        WorkOrder child = children.get(0);
+        assertEquals("SUB-1", child.getProductCode());
+        assertEquals(20, child.getQuantity());
+        assertEquals(1L, child.getParentWorkOrderId());
+        assertEquals("BY_BOM", child.getSplitType());
+        assertEquals(1, child.getProcessRouteVersion());
+        ArgumentCaptor<MaterialRequirement> captor = ArgumentCaptor.forClass(MaterialRequirement.class);
+        verify(requirements).save(captor.capture());
+        MaterialRequirement requirement = captor.getValue();
+        assertEquals(child.getWorkOrderNo(), requirement.getWorkOrderNo());
+        assertEquals("M-2", requirement.getItems().get(0).getMaterialCode());
+        assertEquals(BigDecimal.valueOf(60), requirement.getItems().get(0).getRequiredQuantity());
+    }
+
+    @Test
+    void split_shouldRejectSubassemblyWithoutExactlyOneEffectiveRoute() {
+        WorkOrderRepository orders = org.mockito.Mockito.mock(WorkOrderRepository.class);
+        BomRepository boms = org.mockito.Mockito.mock(BomRepository.class);
+        MaterialRequirementRepository requirements = org.mockito.Mockito.mock(MaterialRequirementRepository.class);
+        ProcessRouteRepository routes = org.mockito.Mockito.mock(ProcessRouteRepository.class);
+        WorkOrder parent = parent();
+        BomBillOfMaterials bom = bom();
+        BomItem subassembly = new BomItem();
+        subassembly.createSubassembly(10L, "SUB-1", "Subassembly", 2.0, "EA", "Each", null, 1);
+        bom.addItem(subassembly);
+        ProcessRoute route = new ProcessRoute();
+        route.create("ROUTE-SUB", "Subassembly route", "SUB-1");
+        route.setId(20L);
+        route.activate();
+        route.setEffectiveDate(LocalDateTime.now().minusDays(1));
+        route.setExpiryDate(LocalDateTime.now().plusDays(1));
+        route.setSteps(List.of(new ProcessRoute.ProcessStep()));
+        when(orders.findByIdForUpdate(1L)).thenReturn(Optional.of(parent));
+        when(orders.findByParentWorkOrderId(1L)).thenReturn(List.of());
+        when(boms.findById(10L)).thenReturn(Optional.of(bom));
+        when(boms.findByProductCode("P-1")).thenReturn(List.of(bom));
+        when(requirements.findByWorkOrderNo("WO-100")).thenReturn(Optional.empty());
+        when(routes.findByProductCode("SUB-1")).thenReturn(List.of(route, route));
+
+        assertThrows(IllegalStateException.class,
+                () -> new BomWorkOrderSplitter(boms, orders, requirements, routes).split(parent, rule()));
+
+        verify(orders, never()).save(any());
+        verify(requirements, never()).save(any());
+    }
+
     private WorkOrder parent() {
         WorkOrder parent = new WorkOrder();
         parent.createWithType("WO-100", "P-1", "Product", 10, "W-1", "R-1", "STANDARD");
