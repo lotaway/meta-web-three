@@ -272,6 +272,7 @@ DOM 仓库选址使用标准坐标与道路路线接口：仓库和收货地址�
 
 - **设备端幂等协议要求**：设备使用稳定且唯一的 MQTT client ID、`cleanSession=false`，以 QoS 1 订阅自身的 `/command` topic；设备必须先将 `commandCode` 写入持久化命令日志，再执行物理动作；相同 commandCode 再次到达时不得重复执行，已完成命令应重发已持久化的同一 ACK。设备应先持久化终态结果，再以 QoS 1 发布 ACK。设备断电后若无法确认物理动作是否已发生，必须进入人工/状态对账流程，不得盲目重执行。broker ACL 应限制设备只能发布自身 ACK topic。此协议不宣称跨物理设备故障的 exactly-once。命令自动重试仍保持关闭，直到设备固件实现并通过该协议验收。
 
+- **通用边缘设备参考适配器**：`EdgeMqttCommandExecutionAdapter` 使用标准 MQTT 3.x QoS 1、protocolVersion=1 envelope 和 ACK topic；设备厂商只需提供 `CommandExecutor` 实现，不需要修改中心服务协议。`FileCommandExecutionJournal` 以 append-only JSONL + fsync 持久化 commandCode、payload fingerprint 和执行状态；相同命令重放原 ACK，commandCode 携带不同 payload 会拒绝，重启后遗留 IN_PROGRESS 命令返回 FAILED/unknown 而不再次执行。该策略保证适配器不重复发起已登记命令，但物理动作与日志无法跨设备断电实现事务 exactly-once；设备驱动仍应将 commandCode 传入设备自身支持的幂等操作。每台设备必须使用独立 clientId 和持久化目录。
 命令 ACK payload 示例：
 
 ```json
