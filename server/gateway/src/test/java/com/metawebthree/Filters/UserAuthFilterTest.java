@@ -95,6 +95,50 @@ public class UserAuthFilterTest {
         Assertions.assertEquals("USER", forwardedRequest.getHeaders().getFirst(RequestHeaderKeys.USER_ROLE.getValue()));
     }
 
+
+    @Test
+    public void shouldAcceptWebSocketQueryTokenAndRemoveItFromForwardedUri() {
+        UserTokenValidator tokenValidator = Mockito.mock(UserTokenValidator.class);
+        InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
+        Mockito.when(internalTokenUtil.generate()).thenReturn("signed-internal-token");
+        Mockito.when(tokenValidator.validate("valid-token"))
+                .thenReturn(new UserTokenClaims(7L, "alice", "ADMIN", 1L));
+        UserAuthFilter filter = new UserAuthFilter(
+                tokenValidator, defaultProperties(), new ObjectMapper(), internalTokenUtil);
+        GatewayFilterChain chain = Mockito.mock(GatewayFilterChain.class);
+        ArgumentCaptor<ServerWebExchange> exchangeCaptor = ArgumentCaptor.forClass(ServerWebExchange.class);
+        Mockito.when(chain.filter(exchangeCaptor.capture())).thenReturn(Mono.empty());
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/factory-service/ws/digital-twin?token=valid-token&device=7")
+                        .header("Upgrade", "websocket")
+                        .build());
+
+        filter.filter(exchange, chain).block();
+
+        ServerHttpRequest forwardedRequest = exchangeCaptor.getValue().getRequest();
+        Assertions.assertNull(forwardedRequest.getQueryParams().getFirst("token"));
+        Assertions.assertEquals("7", forwardedRequest.getQueryParams().getFirst("device"));
+        Assertions.assertEquals("7", forwardedRequest.getHeaders().getFirst(RequestHeaderKeys.USER_ID.getValue()));
+        Assertions.assertEquals("ADMIN", forwardedRequest.getHeaders().getFirst(RequestHeaderKeys.USER_ROLE.getValue()));
+        Assertions.assertEquals("signed-internal-token", forwardedRequest.getHeaders().getFirst("X-Internal-Token"));
+        Assertions.assertNull(forwardedRequest.getHeaders().getFirst("Authorization"));
+    }
+
+    @Test
+    public void shouldNotAcceptWebSocketQueryTokenForRegularHttpRequests() {
+        UserTokenValidator tokenValidator = Mockito.mock(UserTokenValidator.class);
+        InternalTokenUtil internalTokenUtil = Mockito.mock(InternalTokenUtil.class);
+        UserAuthFilter filter = new UserAuthFilter(
+                tokenValidator, defaultProperties(), new ObjectMapper(), internalTokenUtil);
+        ServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/factory-service/ws/digital-twin?token=valid-token").build());
+
+        filter.filter(exchange, Mockito.mock(GatewayFilterChain.class)).block();
+
+        Assertions.assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+        Mockito.verifyNoInteractions(tokenValidator);
+    }
+
     private GatewayAuthProperties defaultProperties() {
         return new GatewayAuthProperties(
                 "Authorization",
