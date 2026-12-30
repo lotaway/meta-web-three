@@ -42,7 +42,8 @@ describe('payment module', () => {
         sign: 'sign',
       })
       expect(result.status).toBe('success')
-      expect(result).toMatchObject({ type: 'wechat', transactionId: 'prepay123' })
+      expect(result).toMatchObject({ type: 'wechat' })
+      expect(result).not.toHaveProperty('transactionId')
     })
   })
 
