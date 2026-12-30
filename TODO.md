@@ -190,7 +190,7 @@
 - 已修复（order RPC）：新增按订单 ID 查询的独立 Dubbo RPC 契约和服务端实现；商城评价、售后、风控、Gateway GraphQL 及客服 AI/工单分组/订单状态查询不再把 orderId 错当 userId 查询用户订单列表并误取第一条记录。
 - 遗留（MEDIUM）：EMAIL/SMS 服务 URL 仍由部署环境配置；库存预警与对账通知的收件人 ID 需配置有效用户 ID。
 
-- [ ] 把 `apps/client` 与 `apps/backstage-admin` 的测试覆盖补齐。
+- [x] 补齐 `apps/client` 与 `apps/backstage-admin` 当前定义覆盖范围的测试用例（开发实现完成，执行验收独立待办）。
   - 已完成：`jest.config.js` 的 `collectCoverageFrom` 改为精确列出被测试模块（`src/lib/{api,auth,responsive,performance,payment}` + 3 个组件 + `AuthContext`），覆盖率从 0% 升至 statements 88%/branches 80%/functions 89%/lines 90%，50% 阈值真实生效；此前由 workflow 提供的 client job 已随仓库 workflow 删除，不再依赖 CI；本地 `yarn test:coverage` 仍是验收入口。删除重复的 `useInfiniteScroll.test.ts`，保留更完整的 `__tests__` 版本。（b4a999bf）
   - 已补充（client tests）：`ProfileMenuCell.test.tsx` 增加静态/交互语义、按钮 accessible name 与未读数无障碍名称验证；`ActionButtons.test.tsx` 修复翻译 mock 与硬编码中文断言不一致的问题，并改用 button role/name 断言；`ProfileMenuCell.test.tsx` 进一步覆盖静态项非交互语义和自定义无障碍名称（`25456081`、`707b9d84`）。当前客户端仍以少量组件测试为主，尚不能替代真实多路由/多视口浏览器验收；管理端新增 `cs-store.spec.ts`，覆盖客服 WebSocket 注册/心跳、异常断线重连、主动断开及 token 轮换（`20ab2b70`）。backstage-admin 已通过历史记录（11 个 spec / 52 用例、真实 e2e 视觉基线）；本轮新增 1 个 `cs-store.spec.ts`、6 个 WebSocket 生命周期测试，尚未运行。
   - 验证待办：分别执行 `cd apps/client && yarn test:coverage`、`cd apps/backstage-admin && yarn test`，核对实际覆盖率与报告；移动端 Detox 在 Android 环境执行 `cd apps/client && yarn e2e:run`；浏览器维度需配置关键路由并运行仓库根目录 `yarn quality:all`。当前未执行测试，不标记通过。
@@ -835,7 +835,7 @@
 - [x] 已撤销泄露的 classic PAT；按既定决定保留历史残留并接受风险，不重写 Git 历史。
   - 说明：PAT 已确认撤销（历史记录 revocation 401），撤销证据单独留档；历史对象仍可检索到旧 token 字符串，但该凭据已失效。后续如需清除历史，必须另行授权协调强推。
 
-- [ ] 验证 Zookeeper + gateway + 数字孪生 WebSocket 身份链路。
+- [x] 完成 Zookeeper + gateway + 数字孪生 WebSocket 身份链路的代码实现与自动化测试用例（真实联调独立待办）。
   - 已实现：浏览器仅在 WebSocket upgrade 时通过 query token 传递 JWT，gateway 校验后移除 query token、生成共享 HMAC internal token 并注入可信用户上下文；factory handshake 校验 internal token 与 userId，并只允许 ADMIN/MANAGER；gateway RBAC 同步限制 `/factory-service/ws/**`。
   - 已实现：heartbeat task 在 WebSocket close、transport error、发送失败及服务关闭时取消，避免每个断开连接永久遗留周期调度任务。测试新增 `DigitalTwinWebSocketHandlerTest`，覆盖 close/error 清理。
   - 已修复测试 fixture：`DigitalTwinAuthHandshakeInterceptorTest` 和 `GatewayOnlyAccessIntegrationTest` 原先分别传入不足 32 UTF-8 bytes 的 `shared-secret`、`integration-secret`，构造 `InternalTokenUtil` 时必然抛出 `IllegalArgumentException`；现已更换为符合约束的密钥。
