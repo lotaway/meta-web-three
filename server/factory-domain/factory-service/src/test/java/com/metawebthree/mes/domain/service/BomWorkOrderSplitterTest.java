@@ -241,6 +241,41 @@ class BomWorkOrderSplitterTest {
         verify(requirements, never()).save(any());
     }
 
+
+    @Test
+    void split_shouldRejectSubassemblyRouteWithoutPositiveVersion() {
+        WorkOrderRepository orders = org.mockito.Mockito.mock(WorkOrderRepository.class);
+        BomRepository boms = org.mockito.Mockito.mock(BomRepository.class);
+        MaterialRequirementRepository requirements = org.mockito.Mockito.mock(MaterialRequirementRepository.class);
+        ProcessRouteRepository routes = org.mockito.Mockito.mock(ProcessRouteRepository.class);
+        WorkOrder parent = parent();
+        BomBillOfMaterials bom = bom();
+        BomItem subassembly = new BomItem();
+        subassembly.createSubassembly(10L, "SUB-1", "Subassembly", 2.0, "EA", "Each", null, 1);
+        bom.addItem(subassembly);
+        ProcessRoute route = new ProcessRoute();
+        route.create("ROUTE-SUB", "Subassembly route", "SUB-1");
+        route.setId(20L);
+        route.setVersion(0);
+        route.activate();
+        ProcessRoute.ProcessStep step = new ProcessRoute.ProcessStep();
+        step.setStepNo(1);
+        step.setProcessCode("ASSEMBLE");
+        route.setSteps(List.of(step));
+        when(orders.findByIdForUpdate(1L)).thenReturn(Optional.of(parent));
+        when(orders.findByParentWorkOrderId(1L)).thenReturn(List.of());
+        when(boms.findById(10L)).thenReturn(Optional.of(bom));
+        when(boms.findByProductCode("P-1")).thenReturn(List.of(bom));
+        when(requirements.findByWorkOrderNo("WO-100")).thenReturn(Optional.empty());
+        when(routes.findByProductCode("SUB-1")).thenReturn(List.of(route));
+
+        assertThrows(IllegalStateException.class,
+                () -> new BomWorkOrderSplitter(boms, orders, requirements, routes).split(parent, rule()));
+
+        verify(orders, never()).save(any());
+        verify(requirements, never()).save(any());
+    }
+
     private WorkOrder parent() {
         WorkOrder parent = new WorkOrder();
         parent.createWithType("WO-100", "P-1", "Product", 10, "W-1", "R-1", "STANDARD");
