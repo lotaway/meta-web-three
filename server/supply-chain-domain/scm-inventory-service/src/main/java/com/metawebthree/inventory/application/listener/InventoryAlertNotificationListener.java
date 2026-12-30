@@ -85,9 +85,20 @@ public class InventoryAlertNotificationListener {
         return java.util.Arrays.stream(recipients.split(","))
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
-                .map(Long::valueOf)
+                .map(this::parseRecipientId)
+                .filter(java.util.Objects::nonNull)
                 .distinct()
                 .toList();
+    }
+
+    private Long parseRecipientId(String value) {
+        try {
+            Long userId = Long.valueOf(value);
+            return userId > 0 ? userId : null;
+        } catch (NumberFormatException exception) {
+            log.warn("Ignoring invalid inventory notification recipient ID");
+            return null;
+        }
     }
 
     private void sendDingTalkNotification(AlertNotificationDTO notification) {
