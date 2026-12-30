@@ -80,7 +80,10 @@ public class WXPayEntryActivity extends Activity implements IWXAPIEventHandler {
         super.onCreate(savedInstanceState);
         api = WXAPIFactory.createWXAPI(this, APP_ID, false);
         api.registerApp(APP_ID);
-        api.handleIntent(getIntent(), this);
+        if (!api.handleIntent(getIntent(), this)) {
+            WechatPayModule.dispatchPaymentResult(-1, "WeChat rejected the payment callback intent");
+            finish();
+        }
     }
 
     @Override
@@ -88,7 +91,10 @@ public class WXPayEntryActivity extends Activity implements IWXAPIEventHandler {
         super.onNewIntent(intent);
         setIntent(intent);
         if (api != null) {
-            api.handleIntent(intent, this);
+            if (!api.handleIntent(intent, this)) {
+                WechatPayModule.dispatchPaymentResult(-1, "WeChat rejected the payment callback intent");
+                finish();
+            }
         }
     }
 
@@ -100,8 +106,8 @@ public class WXPayEntryActivity extends Activity implements IWXAPIEventHandler {
     public void onResp(BaseResp response) {
         if (response.getType() == ConstantsAPI.COMMAND_PAY_BY_WX) {
             WechatPayModule.dispatchPaymentResult(response.errCode, response.errStr);
+            finish();
         }
-        finish();
     }
 }
 `
