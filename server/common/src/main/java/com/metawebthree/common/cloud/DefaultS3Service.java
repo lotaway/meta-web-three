@@ -62,12 +62,12 @@ public class DefaultS3Service {
     public String uploadExcel(String bucketName, byte[] excelBytes, String fileName, boolean isPublic) {
         try {
             RequestBody requestBody = RequestBody.fromBytes(excelBytes);
-            PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+            PutObjectRequest.Builder requestBuilder = PutObjectRequest.builder()
                     .bucket(bucketName)
                     .key(fileName)
-                    .contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                    .acl(isPublic ? ObjectCannedACL.PUBLIC_READ : ObjectCannedACL.PRIVATE)
-                    .build();
+                    .contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            if (isPublic) requestBuilder.acl(ObjectCannedACL.PUBLIC_READ);
+            PutObjectRequest putObjectRequest = requestBuilder.build();
             s3Client.putObject(putObjectRequest, requestBody);
             String fileUrl = getFileUrl(bucketName, fileName);
             log.info("Excel file uploaded to S3: {}", fileUrl);
