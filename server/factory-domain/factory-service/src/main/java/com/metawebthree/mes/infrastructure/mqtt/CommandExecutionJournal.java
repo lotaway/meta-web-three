@@ -9,6 +9,7 @@ public interface CommandExecutionJournal {
     record Entry(
             String commandCode,
             String equipmentCode,
+            String commandFingerprint,
             String status,
             String resultMessage) {
     }
