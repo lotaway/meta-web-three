@@ -191,7 +191,7 @@ class WorkOrderSplitTest {
     }
 
     @Test
-    void bomSplitRemainsExplicitlyUnsupportedAndEmptyMergeRejects() {
+    void bomSplitRequiresConfiguredSplitterAndEmptyMergeRejects() {
         WorkOrderRepository orders = mock(WorkOrderRepository.class);
         when(orders.findByIdForUpdate(1L)).thenReturn(Optional.of(parent()));
         when(orders.findByParentWorkOrderId(1L)).thenReturn(List.of());
@@ -199,7 +199,7 @@ class WorkOrderSplitTest {
                 mock(WorkOrderSplitRuleRepository.class),
                 orders,
                 mock(ProcessRouteRepository.class));
-        assertThrows(UnsupportedOperationException.class,
+        assertThrows(IllegalStateException.class,
                 () -> service.splitByBom(parent(), rule("BY_BOM")));
         assertThrows(IllegalStateException.class, () -> service.mergeChildWorkOrders(1L));
     }
