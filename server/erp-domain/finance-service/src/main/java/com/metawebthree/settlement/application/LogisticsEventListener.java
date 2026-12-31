@@ -10,6 +10,7 @@ import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
@@ -19,11 +20,14 @@ public class LogisticsEventListener {
 
     private final LogisticsSettlementApplicationService settlementService;
     private final ObjectMapper objectMapper;
+    private final ProcessedFinanceEventStore processedEventStore;
 
     public LogisticsEventListener(LogisticsSettlementApplicationService settlementService,
-                                   ObjectMapper objectMapper) {
+                                   ObjectMapper objectMapper,
+                                   ProcessedFinanceEventStore processedEventStore) {
         this.settlementService = settlementService;
         this.objectMapper = objectMapper;
+        this.processedEventStore = processedEventStore;
     }
 
     @RetryableTopic(
@@ -32,10 +36,15 @@ public class LogisticsEventListener {
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
     @KafkaListener(topics = "logistics.delivered", groupId = "settlement-service")
+    @Transactional
     public void onLogisticsDelivered(String message) {
         try {
             LogisticsDeliveredEvent event = objectMapper.readValue(message, LogisticsDeliveredEvent.class);
             validateEvent(event);
+            if (!processedEventStore.markProcessed(event.getEventId(), "settlement-service", "logistics.delivered")) {
+                log.info("Skipping duplicate logistics event: eventId={}", event.getEventId());
+                return;
+            }
             if (settlementService.findByTrackingNo(event.getTrackingNo()) != null) {
                 log.info("Skipping duplicate logistics delivery: trackingNo={}", event.getTrackingNo());
                 return;
