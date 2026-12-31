@@ -1105,3 +1105,15 @@ CREATE INDEX IF NOT EXISTS idx_scada_device_command_equipment_time
 CREATE INDEX IF NOT EXISTS idx_scada_device_command_status_time
     ON mes_scada_device_command (status, created_at);
 
+
+CREATE TABLE IF NOT EXISTS digital_twin_processed_event (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id VARCHAR(255) NOT NULL,
+    consumer_group VARCHAR(128) NOT NULL,
+    topic VARCHAR(255) NOT NULL,
+    processed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_digital_twin_processed_event UNIQUE(event_id, consumer_group)
+);
+
+CREATE INDEX IF NOT EXISTS idx_digital_twin_processed_event_time
+    ON digital_twin_processed_event(processed_at);
