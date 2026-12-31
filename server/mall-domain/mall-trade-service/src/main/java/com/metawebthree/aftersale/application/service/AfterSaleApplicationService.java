@@ -119,7 +119,9 @@ public class AfterSaleApplicationService {
         afterSaleRepository.save(afterSaleOrder);
 
         // Notify order service to create return apply
-        orderClient.createReturnApply(applyDTO.getOrderId(), applyDTO.getApplyReason(), userId);
+        if (!orderClient.createReturnApply(applyDTO.getOrderId(), applyDTO.getApplyReason(), userId)) {
+            throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Order return application could not be created");
+        }
 
         return convertToDTO(afterSaleOrder);
     }
