@@ -35,7 +35,7 @@ class OrderEventPublisherTest {
                 new OrderEventPublisher.OrderItemCreate(7L, "Widget", 9L, 2,
                         new BigDecimal("10.00"), "img.png"));
 
-        publisher.publishOrderCreated(100L, "NO-100", 5L, new BigDecimal("20.00"), "USD", items);
+        publisher.publishOrderCreated(100L, "NO-100", 5L, new BigDecimal("20.00"), "USD", "WH001", items);
 
         ArgumentCaptor<OutboxEventDO> captor = ArgumentCaptor.forClass(OutboxEventDO.class);
         verify(outboxEventMapper).insert(captor.capture());
