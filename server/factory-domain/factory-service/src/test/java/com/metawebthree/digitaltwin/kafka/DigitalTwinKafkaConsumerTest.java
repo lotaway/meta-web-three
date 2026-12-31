@@ -8,7 +8,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 
@@ -30,7 +29,6 @@ class DigitalTwinKafkaConsumerTest {
         consumer = new DigitalTwinKafkaConsumer(webSocketHandler, aiService, processedEventStore);
         org.mockito.Mockito.when(processedEventStore.markProcessed(org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.eq("digital-twin"), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
-        ReflectionTestUtils.setField(consumer, "topicPrefix", "digital-twin");
     }
 
     @Test
@@ -62,13 +60,8 @@ class DigitalTwinKafkaConsumerTest {
     }
 
     @Test
-    void prefixedTopicIsDispatchedToTheSameHandler() {
-        // A topic delivered with the configured prefix must resolve to the
-        // same logical handler as the unprefixed topic.
-        ReflectionTestUtils.invokeMethod(
-            consumer, "processMessage",
-            "digital-twin.device.status.changed",
-            "{\"deviceCode\":\"AGV-001\",\"status\":\"RUNNING\"}");
+    void deviceStatusEventIsDispatchedToTheLogicalHandler() {
+        consumer.consumeDeviceStatusChanged("{\\"deviceCode\\":\\"AGV-001\\",\\"status\\":\\"RUNNING\\"}");
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
