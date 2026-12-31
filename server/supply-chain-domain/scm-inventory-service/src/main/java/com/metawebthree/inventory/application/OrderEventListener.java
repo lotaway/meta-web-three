@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
 import com.metawebthree.event.OrderCreatedEvent;
 import com.metawebthree.inventory.application.dto.InventoryOperationResult;
+import com.metawebthree.inventory.application.dto.ReserveInventoryDTO;
+import com.metawebthree.warehouse.domain.entity.Warehouse;
+import com.metawebthree.warehouse.infrastructure.persistence.repository.WarehouseRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -11,6 +14,7 @@ import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 @Slf4j
 @Component
@@ -21,13 +25,19 @@ public class OrderEventListener {
     private final InventoryApplicationService inventoryService;
     private final ProcessedEventStore processedEventStore;
     private final ObjectMapper objectMapper;
+    private final WarehouseRepository warehouseRepository;
+
+    @Value("${inventory.default-warehouse-code:WH001}")
+    private String defaultWarehouseCode;
 
     public OrderEventListener(InventoryApplicationService inventoryService,
                                ProcessedEventStore processedEventStore,
-                               ObjectMapper objectMapper) {
+                               ObjectMapper objectMapper,
+                               WarehouseRepository warehouseRepository) {
         this.inventoryService = inventoryService;
         this.processedEventStore = processedEventStore;
         this.objectMapper = objectMapper;
+        this.warehouseRepository = warehouseRepository;
     }
 
     @RetryableTopic(
@@ -79,17 +89,25 @@ public class OrderEventListener {
     }
 
     private void reserveItems(OrderCreatedEvent event) {
-        for (OrderCreatedEvent.OrderItem item : event.getItems()) {
-            InventoryOperationResult result = inventoryService.reserveInventory(
-                Long.parseLong(item.getSkuId()),
-                item.getQuantity(),
-                event.getOrderId()
-            );
-            if (result == null || !result.isSuccess()) {
-                throw new IllegalStateException(
-                    "Inventory reservation failed for SKU " + item.getSkuId()
-                    + ": " + (result == null ? "no result" : result.getMessage()));
-            }
+        Warehouse warehouse = warehouseRepository.findByWarehouseCode(defaultWarehouseCode)
+                .filter(Warehouse::isAvailable)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Configured inventory warehouse not found or inactive: " + defaultWarehouseCode));
+        java.util.List<ReserveInventoryDTO> items = event.getItems().stream()
+                .map(item -> {
+                    ReserveInventoryDTO dto = new ReserveInventoryDTO();
+                    dto.setSkuCode(item.getSkuId());
+                    dto.setWarehouseId(warehouse.getId());
+                    dto.setQuantity(item.getQuantity());
+                    dto.setBizId(event.getOrderId());
+                    dto.setBizType("ORDER");
+                    return dto;
+                })
+                .toList();
+        InventoryOperationResult result = inventoryService.reserveBatch(items);
+        if (result == null || !result.isSuccess()) {
+            throw new IllegalStateException(
+                    "Batch inventory reservation failed: " + (result == null ? "no result" : result.getMessage()));
         }
     }
 
