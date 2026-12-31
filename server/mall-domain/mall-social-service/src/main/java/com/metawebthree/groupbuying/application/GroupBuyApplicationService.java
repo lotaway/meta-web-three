@@ -118,7 +118,7 @@ public class GroupBuyApplicationService {
         teamRepository.save(team);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
-                shippingAddressId, activityId, "GROUP_BUY:" + userId + ":" + requestId, remark);
+                shippingAddressId, activityId, "GROUP_BUY:CREATE:" + activityId + ":" + userId + ":" + requestId, remark);
         team.setOrderId(orderId);
         teamRepository.update(team);
         GroupBuyOrderDO order = GroupBuyOrderDO.builder()
@@ -166,7 +166,7 @@ public class GroupBuyApplicationService {
         validateCurrentCatalogPrice(activity);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
-                shippingAddressId, activity.getId(), "GROUP_BUY:" + userId + ":" + requestId, remark);
+                shippingAddressId, activity.getId(), "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId, remark);
         GroupBuyOrderDO order = GroupBuyOrderDO.builder()
                 .id(IdWorker.getId())
                 .teamId(teamId)
@@ -174,6 +174,7 @@ public class GroupBuyApplicationService {
                 .userId(userId)
                 .orderNo(String.valueOf(IdWorker.getId()))
                 .orderId(orderId)
+                .requestId(requestId)
                 .productId(activity.getProductId())
                 .skuId(activity.getSkuId())
                 .quantity(1)
