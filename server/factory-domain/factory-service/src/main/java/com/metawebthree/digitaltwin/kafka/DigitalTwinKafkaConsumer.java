@@ -167,7 +167,7 @@ public class DigitalTwinKafkaConsumer {
     private void processMessage(String topic, String message) {
         JsonNode payload = parseJson(message);
         String logicalTopic = topic;
-        String messageId = extractMessageId(payload, message);
+        String messageId = logicalTopic + ":" + extractMessageId(payload, message);
         logger.info("Received digital twin event: topic={}, eventId={}", logicalTopic, messageId);
         if (!processedEventStore.markProcessed(messageId, "digital-twin", logicalTopic)) {
             logger.info("Ignoring duplicate digital twin event: topic={}, eventId={}", logicalTopic, messageId);
