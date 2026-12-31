@@ -209,7 +209,8 @@ public class OrderApplicationService {
             orderMapper.insert(order);
             saveOrderItems(orderId, orderItems);
             consumeOrderCoupon(discounts, userId, orderNo);
-            publishOrderCreated(orderId, orderNo, userId, discounts.payAmount, orderItems);
+            publishOrderCreated(orderId, orderNo, userId, discounts.payAmount, orderItems,
+                    order.getPromotionType(), order.getPromotionId());
         } catch (RuntimeException e) {
             if (reserved) releaseInventoryQuietly(orderId, "Order creation compensation");
             throw e;
@@ -227,11 +228,13 @@ public class OrderApplicationService {
         if (discounts.coupon != null) couponCommandService.consume(discounts.coupon.getCode(), userId, orderNo, null, null);
     }
 
-    private void publishOrderCreated(Long orderId, String orderNo, Long userId, BigDecimal payable, List<OrderItemDO> items) {
+    private void publishOrderCreated(Long orderId, String orderNo, Long userId, BigDecimal payable,
+            List<OrderItemDO> items, String promotionType, Long promotionId) {
         List<OrderEventPublisher.OrderItemCreate> eventItems = items.stream()
                 .map(this::toEventItem)
                 .collect(Collectors.toList());
-        eventPublisher.publishOrderCreated(orderId, orderNo, userId, payable, "USD", defaultWarehouseCode, eventItems);
+        eventPublisher.publishOrderCreated(orderId, orderNo, userId, payable, "USD",
+                defaultWarehouseCode, eventItems, promotionType, promotionId);
     }
 
     private MemberAddressProto resolveDeliveryAddress(Long userId, Long addressId) {
