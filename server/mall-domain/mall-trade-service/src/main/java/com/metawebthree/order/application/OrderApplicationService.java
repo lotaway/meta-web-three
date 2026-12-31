@@ -115,8 +115,50 @@ public class OrderApplicationService {
         return orderId;
     }
 
+    @Transactional
+    public Long createPromotionalOrder(Long userId, String remark, List<OrderItemCreate> items,
+            Long memberReceiveAddressId, BigDecimal trustedUnitPrice,
+            String promotionRequestKey, String promotionRequestHash) {
+        if (items == null || items.size() != 1) {
+            throw new BusinessException(ResponseStatus.PARAM_ERROR,
+                    "Promotional orders must contain exactly one item");
+        }
+        if (userId == null || memberReceiveAddressId == null || memberReceiveAddressId <= 0
+                || trustedUnitPrice == null || trustedUnitPrice.signum() <= 0
+                || promotionRequestKey == null || promotionRequestKey.isBlank()
+                || promotionRequestHash == null || promotionRequestHash.isBlank()) {
+            throw new BusinessException(ResponseStatus.PARAM_MISSING_ERROR,
+                    "Promotional order identity, address and price are required");
+        }
+        OrderDO existing = orderMapper.selectOne(new LambdaQueryWrapper<OrderDO>()
+                .eq(OrderDO::getPromotionRequestKey, promotionRequestKey));
+        if (existing != null) {
+            if (!Objects.equals(existing.getPromotionRequestHash(), promotionRequestHash)) {
+                throw new BusinessException(ResponseStatus.PARAM_ERROR,
+                        "Promotional order idempotency key was reused with different data");
+            }
+            return existing.getId();
+        }
+        MemberAddressProto address = resolveDeliveryAddress(userId, memberReceiveAddressId);
+        List<PricedItem> pricedItems = priceItems(items, trustedUnitPrice);
+        BigDecimal subtotal = calculateSubtotal(pricedItems);
+        Discounts discounts = new Discounts(null, BigDecimal.ZERO, BigDecimal.ZERO, subtotal);
+        Long orderId = IdWorker.getId();
+        String orderNo = String.valueOf(IdWorker.getId());
+        OrderDO order = buildOrder(orderId, orderNo, userId, remark, memberReceiveAddressId,
+                null, 0, address, subtotal, discounts);
+        order.setPromotionRequestKey(promotionRequestKey);
+        order.setPromotionRequestHash(promotionRequestHash);
+        persistOrder(orderId, orderNo, userId, buildOrderItems(pricedItems), order, discounts);
+        return orderId;
+    }
+
     private List<PricedItem> priceItems(List<OrderItemCreate> items) {
-        return items.stream().map(this::priceLine).collect(Collectors.toList());
+        return priceItems(items, null);
+    }
+
+    private List<PricedItem> priceItems(List<OrderItemCreate> items, BigDecimal trustedUnitPrice) {
+        return items.stream().map(item -> priceLine(item, trustedUnitPrice)).collect(Collectors.toList());
     }
 
     private BigDecimal calculateSubtotal(List<PricedItem> items) {
@@ -455,10 +497,15 @@ public class OrderApplicationService {
      * Cart-supplied prices are never trusted.
      */
     private PricedItem priceLine(OrderItemCreate request) {
+        return priceLine(request, null);
+    }
+
+    private PricedItem priceLine(OrderItemCreate request, BigDecimal trustedUnitPrice) {
         ProductSnapshot snapshot = resolveProductSnapshot(request);
-        BigDecimal lineTotal = snapshot.unitPrice.multiply(BigDecimal.valueOf(request.getQuantity()));
+        BigDecimal unitPrice = trustedUnitPrice == null ? snapshot.unitPrice : trustedUnitPrice;
+        BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(request.getQuantity()));
         return new PricedItem(snapshot.productId, snapshot.productName, snapshot.imageUrl,
-                snapshot.skuId, request.getQuantity(), snapshot.unitPrice, lineTotal);
+                snapshot.skuId, request.getQuantity(), unitPrice, lineTotal);
     }
 
     private Discounts applyDiscounts(Long userId, BigDecimal subtotal, Long couponId, Integer useIntegration) {
