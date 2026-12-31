@@ -99,6 +99,9 @@ public class GroupBuyApplicationService {
             String requestId, String remark) {
         validateOrderRequest(userId, shippingAddressId, requestId);
         GroupBuyActivityDO activity = activityRepository.findById(activityId);
+        if (activity == null) {
+            throw new IllegalArgumentException("Activity not found");
+        }
         String idempotencyKey = "GROUP_BUY:CREATE:" + activityId + ":" + userId + ":" + requestId;
         String requestHash = requestHash(userId, activity.getProductId(), activity.getSkuId(),
                 activity.getSkuCode(), shippingAddressId, activityId, activity.getGroupPrice(), idempotencyKey);
@@ -170,6 +173,9 @@ public class GroupBuyApplicationService {
             throw new IllegalArgumentException("Team not found");
         }
         GroupBuyActivityDO activity = activityRepository.findById(team.getActivityId());
+        if (activity == null) {
+            throw new IllegalArgumentException("Group-buy activity not found");
+        }
         GroupBuyOrderDO existingOrder = orderRepository.findByTeamIdAndUserId(teamId, userId);
         if (existingOrder != null) {
             String existingIdempotencyKey = "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId;
