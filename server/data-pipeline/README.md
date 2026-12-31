@@ -91,6 +91,8 @@ etl:
 
 ## ClickHouse Schema
 
+Apply `src/main/resources/db/schema.sql` to the target ClickHouse instance for both fresh installations and existing installations; the service does not execute ClickHouse DDL migrations automatically. The `ALTER TABLE ... MODIFY SETTING` statements enable deduplication on tables that were created before this change.
+
 ETL inserts use a SHA-256 token derived from the destination table and eventId. ClickHouse block deduplication is enabled with a 10,000-block non-replicated deduplication window, and dependent materialized views use the same deduplication token. This prevents concurrent retries of the same single-row event insert from racing through a read-before-write check. The guarantee is bounded by ClickHouse's deduplication window; it is not a permanent event ledger. Keep Kafka retries and manual replays within the configured window, and do not treat this mechanism as a cross-system transaction.
 
 ### Order Analytics Table
