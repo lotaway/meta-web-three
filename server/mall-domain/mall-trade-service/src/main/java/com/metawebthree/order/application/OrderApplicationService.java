@@ -158,7 +158,7 @@ public class OrderApplicationService {
         List<Integer> quantities = requests.stream().map(OrderItemCreate::getQuantity).collect(Collectors.toList());
         boolean reserved = false;
         try {
-            reserved = inventoryClient.reserveInventory(orderId, skuIds, quantities, "Order creation");
+            reserved = inventoryClient.reserveInventory(orderId, skuIds, quantities, defaultWarehouseCode, "Order creation");
             if (!reserved) throw new BusinessException(ResponseStatus.ORDER_CREATE_FAILED, "Insufficient inventory for order");
             orderMapper.insert(order);
             saveOrderItems(orderId, orderItems);
@@ -511,7 +511,7 @@ public class OrderApplicationService {
         if (productId == null || productId <= 0) {
             return;
         }
-        Integer available = inventoryClient.getAvailableQuantity(productId, null);
+        Integer available = inventoryClient.getAvailableQuantity(productId, defaultWarehouseCode);
         if (available != null && available < quantity) {
             throw new BusinessException(ResponseStatus.ORDER_CREATE_FAILED,
                     "Insufficient inventory for product " + productId
