@@ -149,6 +149,8 @@ CREATE TABLE IF NOT EXISTS tb_live_product (
     id BIGINT PRIMARY KEY,
     room_id BIGINT NOT NULL,
     product_id BIGINT NOT NULL,
+    sku_id BIGINT NOT NULL,
+    sku_code VARCHAR(128) NOT NULL,
     product_name VARCHAR(200) NOT NULL,
     product_image VARCHAR(512),
     price BIGINT NOT NULL,
