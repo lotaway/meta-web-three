@@ -1,6 +1,12 @@
 package com.metawebthree.live.domain.model;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+
+@TableName("tb_anchor")
 public class Anchor {
+    @TableId(type = IdType.INPUT)
     private Long id;
     private Long userId;
     private String anchorName;
