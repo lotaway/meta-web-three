@@ -3,6 +3,7 @@ package com.metawebthree.settlement.application;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.event.EventType;
 import com.metawebthree.event.domain.LogisticsDeliveredEvent;
+import com.metawebthree.finance.infrastructure.event.ProcessedFinanceEventStore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
