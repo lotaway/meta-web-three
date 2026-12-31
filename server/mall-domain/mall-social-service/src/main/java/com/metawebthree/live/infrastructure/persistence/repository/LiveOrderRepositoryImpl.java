@@ -45,6 +45,14 @@ public class LiveOrderRepositoryImpl implements LiveOrderRepository {
     }
 
     @Override
+    public LiveOrder findByUserIdAndRequestId(Long userId, String requestId) {
+        if (userId == null || requestId == null || requestId.isBlank()) return null;
+        return mapper.selectOne(new LambdaQueryWrapper<LiveOrder>()
+                .eq(LiveOrder::getUserId, userId)
+                .eq(LiveOrder::getRequestId, requestId));
+    }
+
+    @Override
     public List<LiveOrder> findByRoomId(Long roomId) {
         if (roomId == null) return List.of();
         return mapper.selectList(new LambdaQueryWrapper<LiveOrder>()
