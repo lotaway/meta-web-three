@@ -29,6 +29,8 @@ public class GroupBuyTeamDO {
     private String status;
     private Long orderId;
     private Timestamp expireTime;
+    private Integer compensationAttempts;
+    private String compensationLastError;
     private Timestamp createdAt;
     private Timestamp updatedAt;
 }
