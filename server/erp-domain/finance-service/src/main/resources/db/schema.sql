@@ -548,3 +548,29 @@ CREATE TABLE IF NOT EXISTS cash_transfer (
 CREATE INDEX IF NOT EXISTS idx_cash_transfer_status ON cash_transfer (status);
 CREATE INDEX IF NOT EXISTS idx_cash_transfer_from_account ON cash_transfer (from_account_id);
 CREATE INDEX IF NOT EXISTS idx_cash_transfer_to_account ON cash_transfer (to_account_id);
+
+CREATE TABLE IF NOT EXISTS fin_actual_cost (
+    id BIGINT PRIMARY KEY,
+    product_code VARCHAR(128) NOT NULL,
+    product_name VARCHAR(255) NOT NULL,
+    production_order_no VARCHAR(128) UNIQUE,
+    cost_center_id BIGINT,
+    cost_center_name VARCHAR(255),
+    cost_date DATE NOT NULL,
+    actual_material_cost NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    actual_labor_cost NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    actual_overhead_cost NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    actual_total_cost NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    quantity NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    unit VARCHAR(32),
+    currency VARCHAR(8) NOT NULL DEFAULT 'CNY',
+    cost_type VARCHAR(32) NOT NULL,
+    remark TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT
+);
+
+CREATE INDEX IF NOT EXISTS idx_fin_actual_cost_product ON fin_actual_cost(product_code);
+CREATE INDEX IF NOT EXISTS idx_fin_actual_cost_center ON fin_actual_cost(cost_center_id);
+CREATE INDEX IF NOT EXISTS idx_fin_actual_cost_date ON fin_actual_cost(cost_date);
