@@ -12,7 +12,7 @@ public interface LiveOrderRepository {
     boolean claimCancellation(Long orderId, Long userId);
     boolean claimPendingCancellation(Long orderId);
     List<LiveOrder> findPendingCancellations();
-    long countPendingCancellations();
+    long countPendingCancellations(int threshold);
     List<LiveOrder> findByRoomId(Long roomId);
     List<LiveOrder> findByUserId(Long userId);
     List<LiveOrder> findAll();
