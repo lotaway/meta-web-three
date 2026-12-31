@@ -24,6 +24,8 @@ public class OrderCreatedEvent extends BaseEvent {
     private BigDecimal totalAmount;
     private String currency;
     private String warehouseCode;
+    private String promotionType;
+    private Long promotionId;
     private List<OrderItem> items;
     private String shippingAddress;
     private Instant orderTime;
