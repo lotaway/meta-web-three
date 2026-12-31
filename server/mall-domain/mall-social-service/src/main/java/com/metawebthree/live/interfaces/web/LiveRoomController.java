@@ -100,7 +100,7 @@ public class LiveRoomController {
     @PostMapping("/order/create")
     public LiveOrder createLiveOrder(
             @RequestHeader(HeaderConstants.USER_ID) Long userId,
-            @RequestBody Map<String, String> request) {
+            @RequestBody Map<String, Object> request) {
         return liveApplicationService.createLiveOrder(
                 Long.parseLong(String.valueOf(request.get("roomId"))),
                 Long.parseLong(String.valueOf(request.get("productId"))),
