@@ -33,6 +33,7 @@ message ProductDetailProto {
     int32 status = 9;
     int64 category_id = 10;
     string description = 11;
+    int64 sku_id = 12;
 }
 
 message ListProductsRequest {
