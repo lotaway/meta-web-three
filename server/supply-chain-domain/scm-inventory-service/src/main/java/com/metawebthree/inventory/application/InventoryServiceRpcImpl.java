@@ -131,7 +131,7 @@ public class InventoryServiceRpcImpl implements InventoryService {
                     .map(item -> {
                         com.metawebthree.inventory.application.dto.ReserveInventoryDTO dto =
                                 new com.metawebthree.inventory.application.dto.ReserveInventoryDTO();
-                        dto.setSkuCode(String.valueOf(item.getProductId()));
+                        dto.setSkuCode(String.valueOf(item.getSkuId()));
                         dto.setWarehouseId(warehouse.getId());
                         dto.setQuantity(item.getQuantity());
                         dto.setBizId(String.valueOf(request.getOrderId()));
