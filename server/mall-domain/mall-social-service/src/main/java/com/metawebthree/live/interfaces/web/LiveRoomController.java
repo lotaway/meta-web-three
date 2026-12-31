@@ -103,7 +103,7 @@ public class LiveRoomController {
             @RequestBody Map<String, Object> request) {
         return liveApplicationService.createLiveOrder(
                 Long.parseLong(String.valueOf(request.get("roomId"))),
-                Long.parseLong(String.valueOf(request.get("productId"))),
+                Long.parseLong(String.valueOf(request.getOrDefault("liveProductId", request.get("productId")))),
                 userId,
                 Long.parseLong(String.valueOf(request.get("shippingAddressId"))),
                 Integer.parseInt(String.valueOf(request.get("quantity"))),
