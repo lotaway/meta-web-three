@@ -305,18 +305,43 @@ public class GroupBuyApplicationService {
     public void retryExpiredGroupBuyTeams() {
         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
         for (GroupBuyTeamDO team : teamRepository.findExpiredPendingTeams(now)) {
-            if (!teamRepository.claimExpiry(team.getId(), now)) {
-                continue;
-            }
-            team.setStatus(STATUS_EXPIRING);
-            try {
-                expireTeam(team);
-            } catch (RuntimeException error) {
-                team.setStatus(STATUS_PENDING);
-                teamRepository.update(team);
-                log.error("Group-buy expiry compensation retry failed: {}", team.getId(), error);
+            if (teamRepository.claimExpiry(team.getId(), now)) {
+                processGroupBuyCompensation(team);
             }
         }
+    }
+
+    @Transactional
+    public GroupBuyTeamDO retryGroupBuyCompensation(Long teamId) {
+        GroupBuyTeamDO team = teamRepository.findById(teamId);
+        if (team == null) {
+            throw new IllegalArgumentException("Group-buy team not found");
+        }
+        Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        if (!teamRepository.claimExpiry(teamId, now)) {
+            throw new IllegalStateException("Group-buy team is not awaiting compensation");
+        }
+        return processGroupBuyCompensation(team);
+    }
+
+    public List<GroupBuyTeamDO> getPendingGroupBuyCompensations() {
+        return teamRepository.findExpiredPendingTeams(Timestamp.valueOf(LocalDateTime.now()));
+    }
+
+    private GroupBuyTeamDO processGroupBuyCompensation(GroupBuyTeamDO team) {
+        team.setStatus(STATUS_EXPIRING);
+        try {
+            expireTeam(team);
+            team.setCompensationLastError("");
+        } catch (RuntimeException error) {
+            team.setStatus(STATUS_PENDING);
+            team.setCompensationAttempts((team.getCompensationAttempts() == null ? 0 : team.getCompensationAttempts()) + 1);
+            team.setCompensationLastError(error.getMessage() == null ? error.getClass().getSimpleName()
+                    : error.getMessage().substring(0, Math.min(error.getMessage().length(), 2000)));
+            teamRepository.update(team);
+            log.error("Group-buy expiry compensation failed: {}", team.getId(), error);
+        }
+        return teamRepository.findById(team.getId());
     }
 
     private void expireTeam(GroupBuyTeamDO team) {
@@ -332,6 +357,7 @@ public class GroupBuyApplicationService {
             orderRepository.update(order);
         }
         team.setStatus(STATUS_EXPIRED);
+        team.setCompensationLastError("");
         teamRepository.update(team);
         eventPort.publishGroupBuyExpired(team.getId());
     }
