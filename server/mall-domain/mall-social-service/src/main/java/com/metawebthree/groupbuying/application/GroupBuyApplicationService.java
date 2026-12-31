@@ -122,7 +122,8 @@ public class GroupBuyApplicationService {
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
                 shippingAddressId, activityId, "GROUP_BUY:CREATE:" + activityId + ":" + userId + ":" + requestId, remark);
-        team.setOrderId(orderId);
+        try {
+            team.setOrderId(orderId);
         teamRepository.update(team);
         GroupBuyOrderDO order = GroupBuyOrderDO.builder()
                 .id(IdWorker.getId())
@@ -143,9 +144,13 @@ public class GroupBuyApplicationService {
         orderRepository.save(order);
         activity.setCurrentQuantity(activity.getCurrentQuantity() + 1);
         activityRepository.update(activity);
-        eventPort.publishGroupBuyCreated(teamId, activityId, userId);
-        log.info("Group buy team created: {}, leader: {}", teamId, userId);
-        return teamId;
+            eventPort.publishGroupBuyCreated(teamId, activityId, userId);
+            log.info("Group buy team created: {}, leader: {}", teamId, userId);
+            return teamId;
+        } catch (RuntimeException error) {
+            compensateOrder(orderId, userId, "Group-buy team creation failed");
+            throw error;
+        }
     }
 
     @Transactional(noRollbackFor = GroupBuyTeamExpiredException.class)
@@ -170,7 +175,8 @@ public class GroupBuyApplicationService {
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
                 shippingAddressId, activity.getId(), "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId, remark);
-        GroupBuyOrderDO order = GroupBuyOrderDO.builder()
+        try {
+            GroupBuyOrderDO order = GroupBuyOrderDO.builder()
                 .id(IdWorker.getId())
                 .teamId(teamId)
                 .activityId(activity.getId())
@@ -198,8 +204,12 @@ public class GroupBuyApplicationService {
             notifyTeamSuccess(team);
             eventPort.publishGroupBuySuccess(teamId, team.getOrderId());
         }
-        log.info("User {} joined group {}", userId, teamId);
-        return orderId;
+            log.info("User {} joined group {}", userId, teamId);
+            return orderId;
+        } catch (RuntimeException error) {
+            compensateOrder(orderId, userId, "Group-buy join persistence failed");
+            throw error;
+        }
     }
 
     public List<GroupBuyActivityDO> getActiveActivities() {
@@ -244,6 +254,19 @@ public class GroupBuyApplicationService {
         LocalDateTime now = LocalDateTime.now();
         if (now.isBefore(activity.getStartTime()) || now.isAfter(activity.getEndTime())) {
             throw new IllegalStateException("Activity is not within valid time range");
+        }
+    }
+
+    private void compensateOrder(Long orderId, Long userId, String reason) {
+        try {
+            orderPort.cancelOrder(orderId);
+        } catch (RuntimeException cancelError) {
+            try {
+                orderPort.refundOrder(orderId, userId, reason);
+            } catch (RuntimeException refundError) {
+                cancelError.addSuppressed(refundError);
+                log.error("Unable to compensate group-buy order {}", orderId, cancelError);
+            }
         }
     }
 
