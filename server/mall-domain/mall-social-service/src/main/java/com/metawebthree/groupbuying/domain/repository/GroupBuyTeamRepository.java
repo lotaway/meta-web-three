@@ -14,6 +14,7 @@ public interface GroupBuyTeamRepository {
     List<GroupBuyTeamDO> findByActivityId(Long activityId);
     List<GroupBuyTeamDO> findByStatus(String status);
     List<GroupBuyTeamDO> findExpiredPendingTeams(Timestamp now);
+    long countExpiredPendingTeams(Timestamp now);
     boolean claimExpiry(Long teamId, Timestamp now);
     void delete(Long id);
 }
