@@ -1,11 +1,17 @@
 package com.metawebthree.finance.domain.entity.cost;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+@TableName("fin_actual_cost")
 public class ActualCost {
+    @TableId(type = IdType.INPUT)
     private Long id;
     private String productCode;
     private String productName;
