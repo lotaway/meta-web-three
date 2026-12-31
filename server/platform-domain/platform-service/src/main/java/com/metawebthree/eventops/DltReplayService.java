@@ -1,8 +1,8 @@
 package com.metawebthree.eventops;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.nio.ByteBuffer;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.kafka.clients.consumer.Consumer;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.OffsetAndMetadata;
@@ -22,7 +21,6 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.springframework.kafka.core.ConsumerFactory;
-import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -48,19 +46,13 @@ public class DltReplayService {
         validate(request);
         int maxRecords = request.maxRecords() == null ? DEFAULT_MAX_RECORDS : request.maxRecords();
         boolean dryRun = request.dryRun() == null || request.dryRun();
-        String groupId = "manual-dlt-replay-" + request.dltTopic();
-
-        Map<String, Object> properties = new HashMap<>(consumerFactory.getConfigurationProperties());
-        properties.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
-        properties.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
-        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        String groupId = replayGroupId(request.dltTopic(), request.originalTopic());
 
         List<DltReplayRecord> previews = new ArrayList<>();
         Map<TopicPartition, OffsetAndMetadata> offsets = new HashMap<>();
         int replayed = 0;
 
-        try (Consumer<String, String> consumer =
-                     new DefaultKafkaConsumerFactory<String, String>(properties).createConsumer()) {
+        try (Consumer<String, String> consumer = consumerFactory.createConsumer(groupId)) {
             consumer.subscribe(List.of(request.dltTopic()));
             int emptyPolls = 0;
             while (previews.size() < maxRecords && emptyPolls < 2) {
@@ -74,18 +66,18 @@ public class DltReplayService {
                     if (previews.size() >= maxRecords) {
                         break;
                     }
+                    TopicPartition partition = new TopicPartition(record.topic(), record.partition());
                     String originalTopic = headerValue(record, ORIGINAL_TOPIC_HEADER);
                     if (!request.originalTopic().equals(originalTopic)) {
-                        throw new IllegalArgumentException("DLT record original topic does not match the requested topic");
+                        offsets.put(partition, new OffsetAndMetadata(record.offset() + 1));
+                        continue;
                     }
-                    DltReplayRecord preview = preview(record);
-                    previews.add(preview);
+                    previews.add(preview(record));
                     if (!dryRun) {
                         replayRecord(record, request.originalTopic());
-                        offsets.put(new TopicPartition(record.topic(), record.partition()),
-                                new OffsetAndMetadata(record.offset() + 1));
                         replayed++;
                     }
+                    offsets.put(partition, new OffsetAndMetadata(record.offset() + 1));
                 }
             }
             if (!dryRun && !offsets.isEmpty()) {
@@ -102,6 +94,16 @@ public class DltReplayService {
 
         return new DltReplayResult(request.dltTopic(), request.originalTopic(), dryRun,
                 previews.size(), replayed, previews);
+    }
+
+    private String replayGroupId(String dltTopic, String originalTopic) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest((dltTopic + ":" + originalTopic).getBytes(StandardCharsets.UTF_8));
+            return "manual-dlt-replay-" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 is unavailable", error);
+        }
     }
 
     private void validate(DltReplayRequest request) {
@@ -204,4 +206,3 @@ public class DltReplayService {
         }
     }
 }
-
