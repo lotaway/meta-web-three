@@ -8,6 +8,7 @@ public interface LiveOrderRepository {
     LiveOrder save(LiveOrder order);
     LiveOrder findById(Long id);
     LiveOrder findByOrderId(Long orderId);
+    LiveOrder findByUserIdAndRequestId(Long userId, String requestId);
     List<LiveOrder> findByRoomId(Long roomId);
     List<LiveOrder> findByUserId(Long userId);
     List<LiveOrder> findAll();
