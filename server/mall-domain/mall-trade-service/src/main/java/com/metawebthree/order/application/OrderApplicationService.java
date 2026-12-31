@@ -118,6 +118,7 @@ public class OrderApplicationService {
     @Transactional
     public Long createPromotionalOrder(Long userId, String remark, List<OrderItemCreate> items,
             Long memberReceiveAddressId, BigDecimal trustedUnitPrice,
+            String promotionType, Long promotionId,
             String promotionRequestKey, String promotionRequestHash) {
         if (items == null || items.size() != 1) {
             throw new BusinessException(ResponseStatus.PARAM_ERROR,
@@ -147,6 +148,8 @@ public class OrderApplicationService {
         String orderNo = String.valueOf(IdWorker.getId());
         OrderDO order = buildOrder(orderId, orderNo, userId, remark, memberReceiveAddressId,
                 null, 0, address, subtotal, discounts);
+        order.setPromotionType(promotionType);
+        order.setPromotionId(promotionId);
         order.setPromotionRequestKey(promotionRequestKey);
         order.setPromotionRequestHash(promotionRequestHash);
         persistOrder(orderId, orderNo, userId, buildOrderItems(pricedItems), order, discounts);
