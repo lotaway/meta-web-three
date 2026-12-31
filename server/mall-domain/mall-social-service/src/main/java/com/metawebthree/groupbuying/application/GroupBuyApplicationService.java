@@ -257,7 +257,12 @@ public class GroupBuyApplicationService {
         if (team.getExpireTime() != null && team.getExpireTime().before(Timestamp.valueOf(LocalDateTime.now()))) {
             List<GroupBuyOrderDO> orders = orderRepository.findByTeamId(team.getId());
             for (GroupBuyOrderDO order : orders) {
-                orderPort.cancelOrder(order.getOrderId());
+                try {
+                    orderPort.cancelOrder(order.getOrderId());
+                } catch (RuntimeException cancelError) {
+                    orderPort.refundOrder(order.getOrderId(), order.getUserId(),
+                            "Group-buy team expired before completion");
+                }
                 order.setStatus(STATUS_EXPIRED);
                 orderRepository.update(order);
             }
