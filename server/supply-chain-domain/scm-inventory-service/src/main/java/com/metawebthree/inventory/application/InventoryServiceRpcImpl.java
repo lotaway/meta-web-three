@@ -3,6 +3,8 @@ package com.metawebthree.inventory.application;
 import com.metawebthree.inventory.application.dto.InventoryDTO;
 import com.metawebthree.inventory.application.dto.InventoryOperationResult;
 import com.metawebthree.inventory.application.dto.StockInDTO;
+import com.metawebthree.warehouse.domain.entity.Warehouse;
+import com.metawebthree.warehouse.infrastructure.persistence.repository.WarehouseRepository;
 import com.metawebthree.supplychain.generated.rpc.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboService;
@@ -17,21 +19,31 @@ import java.util.concurrent.CompletableFuture;
 public class InventoryServiceRpcImpl implements InventoryService {
 
     private final InventoryApplicationService appService;
+    private final WarehouseRepository warehouseRepository;
 
-    public InventoryServiceRpcImpl(InventoryApplicationService appService) {
+    public InventoryServiceRpcImpl(InventoryApplicationService appService, WarehouseRepository warehouseRepository) {
         this.appService = appService;
+        this.warehouseRepository = warehouseRepository;
     }
 
     @Override
     public GetInventoryResponse getInventory(GetInventoryRequest request) {
         log.info("Dubbo call: getInventory, productId={}, warehouseCode={}", request.getProductId(), request.getWarehouseCode());
         try {
-            String skuCode = String.valueOf(request.getProductId());
-            List<InventoryDTO> inventories = appService.queryBySkuCode(skuCode);
-            if (inventories.isEmpty()) {
+            if (request.getProductId() <= 0 || request.getWarehouseCode().isBlank()) {
                 return GetInventoryResponse.newBuilder().build();
             }
-            return buildGetInventoryResponse(request, inventories.get(0));
+            Warehouse warehouse = warehouseRepository.findByWarehouseCode(request.getWarehouseCode())
+                    .filter(Warehouse::isAvailable)
+                    .orElse(null);
+            if (warehouse == null) {
+                return GetInventoryResponse.newBuilder().build();
+            }
+            InventoryDTO inventory = appService.queryBySku(String.valueOf(request.getProductId()), warehouse.getId());
+            if (inventory == null) {
+                return GetInventoryResponse.newBuilder().build();
+            }
+            return buildGetInventoryResponse(request, inventory);
         } catch (Exception e) {
             log.error("Failed to get inventory", e);
             return GetInventoryResponse.newBuilder().build();
@@ -57,10 +69,27 @@ public class InventoryServiceRpcImpl implements InventoryService {
     public ReserveInventoryResponse reserveInventory(ReserveInventoryRequest request) {
         log.info("Dubbo call: reserveInventory, orderId={}, productId={}, quantity={}", request.getOrderId(), request.getProductId(), request.getQuantity());
         try {
+            if (request.getOrderId() <= 0 || request.getProductId() <= 0
+                    || request.getQuantity() <= 0 || request.getWarehouseCode().isBlank()) {
+                return ReserveInventoryResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Invalid inventory reservation request")
+                        .build();
+            }
+            Warehouse warehouse = warehouseRepository.findByWarehouseCode(request.getWarehouseCode())
+                    .filter(Warehouse::isAvailable)
+                    .orElse(null);
+            if (warehouse == null) {
+                return ReserveInventoryResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Warehouse not found or inactive: " + request.getWarehouseCode())
+                        .build();
+            }
             InventoryOperationResult result = appService.reserveInventory(
                     request.getProductId(),
                     request.getQuantity(),
-                    String.valueOf(request.getOrderId()));
+                    String.valueOf(request.getOrderId()),
+                    warehouse.getId());
             return ReserveInventoryResponse.newBuilder()
                     .setSuccess(result.isSuccess())
                     .setMessage(result.getMessage())
