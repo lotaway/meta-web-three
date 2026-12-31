@@ -45,6 +45,11 @@ public class LiveOrderRepositoryImpl implements LiveOrderRepository {
     }
 
     @Override
+    public boolean claimCancellation(Long orderId, Long userId) {
+        return orderId != null && userId != null && mapper.claimCancellation(orderId, userId) == 1;
+    }
+
+    @Override
     public LiveOrder findByUserIdAndRequestId(Long userId, String requestId) {
         if (userId == null || requestId == null || requestId.isBlank()) return null;
         return mapper.selectOne(new LambdaQueryWrapper<LiveOrder>()
