@@ -52,7 +52,7 @@ public class InventoryClient {
                     return false;
                 }
                 request.addItems(ReserveInventoryItem.newBuilder()
-                        .setProductId(productId)
+                        .setSkuId(productId)
                         .setQuantity(quantity)
                         .build());
             }
