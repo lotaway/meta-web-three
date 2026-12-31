@@ -59,12 +59,11 @@ public class CommissionCommandService {
 
     @Transactional
     public boolean createDirectReward(Long orderId, Long userId, Long fromUserId, BigDecimal amount,
-            String businessKey, String sourceType, LocalDateTime availableAt) {
+            String businessKey, String sourceType) {
         if (orderId == null || orderId <= 0 || userId == null || userId <= 0
                 || fromUserId == null || fromUserId <= 0 || amount == null || amount.signum() <= 0
                 || businessKey == null || businessKey.isBlank() || businessKey.length() > 128
-                || availableAt == null
-                || !List.of("SHARE_REWARD", "DISTRIBUTION").contains(sourceType)) {
+                || sourceType == null || !List.of("SHARE_REWARD", "DISTRIBUTION").contains(sourceType)) {
             throw new IllegalArgumentException("invalid direct commission reward input");
         }
         CommissionRecord existing = recordStore.findByBusinessKey(businessKey);
@@ -91,7 +90,7 @@ public class CommissionCommandService {
         record.setSourceType(sourceType);
         record.setAmount(amount);
         record.setStatus(CommissionRecordStatus.PENDING.name());
-        record.setAvailableAt(availableAt);
+        record.setAvailableAt(now.plusDays(configProvider.getConfig().getReturnWindowDays()));
         record.setCreatedAt(now);
         record.setUpdatedAt(now);
         recordStore.save(record);
