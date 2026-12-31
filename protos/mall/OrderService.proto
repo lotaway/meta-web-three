@@ -45,6 +45,7 @@ service OrderService {
     rpc createOrder(CreateOrderRequest) returns (CreateOrderResponse);
     rpc createPromotionalOrder(CreatePromotionalOrderRequest) returns (CreateOrderResponse);
     rpc refundOrder(RefundOrderRequest) returns (RefundOrderResponse);
+    rpc getPromotionalOrder(GetPromotionalOrderRequest) returns (CreateOrderResponse);
     rpc getOrderStatusDistribution(GetOrderStatusDistributionRequest) returns (GetOrderStatusDistributionResponse);
     rpc getPendingOrdersCount(GetPendingOrdersCountRequest) returns (GetPendingOrdersCountResponse);
     rpc getPendingPaymentsCount(GetPendingPaymentsCountRequest) returns (GetPendingPaymentsCountResponse);
@@ -182,6 +183,13 @@ message CreateOrderResponse {
     string orderNo = 2;
     bool success = 3;
     string message = 4;
+}
+
+message GetPromotionalOrderRequest {
+    int64 user_id = 1;
+    string promotion_type = 2;
+    int64 promotion_id = 3;
+    string idempotency_key = 4;
 }
 
 message RefundOrderRequest {
