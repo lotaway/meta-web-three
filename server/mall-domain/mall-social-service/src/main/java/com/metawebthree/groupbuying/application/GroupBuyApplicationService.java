@@ -252,10 +252,16 @@ public class GroupBuyApplicationService {
             throw new IllegalStateException("Team is not pending");
         }
         if (team.getExpireTime() != null && team.getExpireTime().before(Timestamp.valueOf(LocalDateTime.now()))) {
+            List<GroupBuyOrderDO> orders = orderRepository.findByTeamId(team.getId());
+            for (GroupBuyOrderDO order : orders) {
+                orderPort.cancelOrder(order.getOrderId());
+                order.setStatus(STATUS_EXPIRED);
+                orderRepository.update(order);
+            }
             team.setStatus(STATUS_EXPIRED);
             teamRepository.update(team);
             eventPort.publishGroupBuyExpired(team.getId());
-            throw new IllegalStateException("Team has expired");
+            throw new IllegalStateException("Team has expired and unpaid orders were cancelled");
         }
     }
 
