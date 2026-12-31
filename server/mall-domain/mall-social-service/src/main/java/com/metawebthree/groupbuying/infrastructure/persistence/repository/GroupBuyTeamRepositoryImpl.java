@@ -32,6 +32,16 @@ public class GroupBuyTeamRepositoryImpl implements GroupBuyTeamRepository {
     }
 
     @Override
+    public GroupBuyTeamDO findByActivityIdAndLeaderIdAndRequestId(Long activityId, Long leaderId, String requestId) {
+        return teamMapper.selectOne(
+            new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<GroupBuyTeamDO>()
+                .eq(GroupBuyTeamDO::getActivityId, activityId)
+                .eq(GroupBuyTeamDO::getLeaderId, leaderId)
+                .eq(GroupBuyTeamDO::getRequestId, requestId)
+        );
+    }
+
+    @Override
     public List<GroupBuyTeamDO> findByActivityId(Long activityId) {
         return teamMapper.selectList(
             new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<GroupBuyTeamDO>()
