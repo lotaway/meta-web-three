@@ -12,7 +12,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         "com.metawebthree.mallsocial",
         "com.metawebthree.live",
         "com.metawebthree.groupbuying",
-        "com.metawebthree.socialcommerce"
+        "com.metawebthree.socialcommerce",
+        "com.metawebthree.compensation"
 })
 @MapperScan(
         basePackages = {
