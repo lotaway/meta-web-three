@@ -141,6 +141,9 @@ public class SocialCommerceApplicationService {
             return;
         }
         BigDecimal reward = calculateReward(config, orderAmount, record.getClickCount());
+        if (reward.signum() <= 0) {
+            return;
+        }
         String businessKey = "SHARE_REWARD:" + recordId + ":" + orderId;
         boolean duplicated = commissionPort.createReward(
                 orderId, record.getSharerId(), buyerId, reward, businessKey, "SHARE_REWARD");
@@ -199,6 +202,9 @@ public class SocialCommerceApplicationService {
                 ? BigDecimal.valueOf(0.10).multiply(BigDecimal.valueOf(referrerRelation.getLevel()))
                 : BigDecimal.valueOf(0.10);
         BigDecimal commission = orderAmount.multiply(commissionRate);
+        if (commission.signum() <= 0) {
+            return;
+        }
         DistributionRewardDO reward = DistributionRewardDO.builder()
                 .id(IdWorker.getId())
                 .referrerId(relation.getReferrerId())
