@@ -497,6 +497,24 @@ public class OrderRpcService implements OrderService {
 
 
     @Override
+    public RefundOrderResponse refundOrder(RefundOrderRequest request) {
+        if (request == null || request.getOrderId() <= 0 || request.getUserId() <= 0
+                || request.getReason().isBlank()) {
+            return RefundOrderResponse.newBuilder().setSuccess(false)
+                    .setMessage("Order ID, user ID and refund reason are required").build();
+        }
+        try {
+            boolean refunded = orderApplicationService.refundOrder(
+                    request.getOrderId(), request.getUserId(), request.getReason());
+            return RefundOrderResponse.newBuilder().setSuccess(refunded)
+                    .setMessage(refunded ? "Order refunded successfully" : "Order is not eligible for refund").build();
+        } catch (RuntimeException error) {
+            log.error("Failed to refund order {}", request.getOrderId(), error);
+            return RefundOrderResponse.newBuilder().setSuccess(false).setMessage(error.getMessage()).build();
+        }
+    }
+
+    @Override
     public CreateOrderResponse createPromotionalOrder(CreatePromotionalOrderRequest request) {
         if (request == null || request.getUserId() <= 0 || request.getProductId() <= 0
                 || request.getSkuId() <= 0 || request.getQuantity() <= 0
