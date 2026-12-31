@@ -264,7 +264,11 @@ public class LiveApplicationService {
         return liveCommentRepository.findByRoomId(roomId);
     }
 
-    public List<LiveOrder> getLiveOrdersByRoomId(Long roomId) {
+    public List<LiveOrder> getLiveOrdersByRoomId(Long userId, Long roomId) {
+        LiveRoom room = liveRoomRepository.findById(roomId);
+        if (room == null || !isRoomOwnedBy(room, userId)) {
+            throw new IllegalArgumentException("Live room does not belong to the current user");
+        }
         return liveOrderRepository.findByRoomId(roomId);
     }
 
