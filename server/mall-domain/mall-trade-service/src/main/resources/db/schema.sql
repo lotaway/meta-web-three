@@ -698,3 +698,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_outbox_event_event_id ON tb_outbox_event(ev
 CREATE INDEX IF NOT EXISTS idx_outbox_event_status_next ON tb_outbox_event(status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS idx_outbox_event_aggregate_status_next ON tb_outbox_event(aggregate_type, status, next_attempt_at);
 CREATE INDEX IF NOT EXISTS idx_outbox_event_aggregate_status_updated ON tb_outbox_event(aggregate_type, status, updated_at);
+
+ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS promotion_request_key VARCHAR(255);
+ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS promotion_request_hash VARCHAR(64);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_tb_order_promotion_request_key
+    ON tb_order(promotion_request_key)
+    WHERE promotion_request_key IS NOT NULL;
