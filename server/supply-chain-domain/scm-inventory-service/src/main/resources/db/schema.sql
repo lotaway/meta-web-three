@@ -192,8 +192,10 @@ CREATE TABLE IF NOT EXISTS inventory_reservation_record (
     status VARCHAR(32) DEFAULT 'PENDING',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_biz_id UNIQUE (biz_id)
 );
+ALTER TABLE inventory_reservation_record DROP CONSTRAINT IF EXISTS uk_biz_id;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_reservation_biz_sku_warehouse
+    ON inventory_reservation_record (biz_id, sku_code, warehouse_id);
 CREATE INDEX IF NOT EXISTS idx_reservation_sku_code ON inventory_reservation_record (sku_code);
 CREATE INDEX IF NOT EXISTS idx_reservation_warehouse_id ON inventory_reservation_record (warehouse_id);
 CREATE INDEX IF NOT EXISTS idx_reservation_status ON inventory_reservation_record (status);
