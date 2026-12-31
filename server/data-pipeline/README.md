@@ -192,9 +192,11 @@ From the repository root, reuse the shared dependency definition:
 
 ```bash
 docker compose -f docker-compose.env.yml up -d postgres kafka clickhouse
+docker exec -i default-postgres psql -U admin -d postgres < server/data-pipeline/src/main/resources/db/ledger-schema.sql
+docker exec -i default-clickhouse clickhouse-client --multiquery < server/data-pipeline/src/main/resources/db/schema.sql
 ```
 
-The PostgreSQL instance must contain the database configured by the active `spring.datasource.*` profile. Apply the ETL ledger DDL to that database before starting the consumers.
+The local command below uses the Compose default PostgreSQL database `postgres`. For another database or environment, apply each DDL file to the database configured by the active profile before starting the consumers.
 
 ### 2. Create Kafka Topics
 
