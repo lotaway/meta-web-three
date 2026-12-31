@@ -255,6 +255,9 @@ public class LiveApplicationService {
             order.setStatus(2);
         } catch (RuntimeException error) {
             order.setStatus(3);
+            order.setCompensationAttempts((order.getCompensationAttempts() == null ? 0 : order.getCompensationAttempts()) + 1);
+            order.setCompensationLastError(error.getMessage() == null ? error.getClass().getSimpleName()
+                    : error.getMessage().substring(0, Math.min(error.getMessage().length(), 2000)));
             logger.error("Live order cancellation requires retry: {}", liveOrderId, error);
         }
         order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
