@@ -37,9 +37,9 @@ public class LiveRoomController {
         return liveApplicationService.startLiveRoom(
                 userId,
                 Long.parseLong(String.valueOf(request.get("anchorId"))),
-                request.get("roomName"),
-                request.get("coverImage"),
-                request.get("description")
+                String.valueOf(request.get("roomName")),
+                String.valueOf(request.get("coverImage")),
+                String.valueOf(request.get("description"))
         );
     }
 
@@ -68,9 +68,9 @@ public class LiveRoomController {
                 userId,
                 Long.parseLong(String.valueOf(request.get("roomId"))),
                 Long.parseLong(String.valueOf(request.get("productId"))),
-                Long.parseLong((String) request.get("price")),
-                Long.parseLong((String) request.get("discountPrice")),
-                Integer.parseInt((String) request.get("stock"))
+                Long.parseLong(String.valueOf(request.get("price"))),
+                Long.parseLong(String.valueOf(request.get("discountPrice"))),
+                Integer.parseInt(String.valueOf(request.get("stock")))
         );
     }
 
@@ -83,12 +83,12 @@ public class LiveRoomController {
     public LiveComment postComment(
             @RequestHeader(HeaderConstants.USER_ID) Long userId,
             @RequestHeader(value = HeaderConstants.USER_NAME, required = false) String userName,
-            @RequestBody Map<String, String> request) {
+            @RequestBody Map<String, Object> request) {
         return liveApplicationService.postComment(
                 Long.parseLong(String.valueOf(request.get("roomId"))),
                 userId,
                 userName == null ? "" : userName,
-                request.get("content")
+                String.valueOf(request.get("content"))
         );
     }
 
@@ -102,7 +102,7 @@ public class LiveRoomController {
             @RequestHeader(HeaderConstants.USER_ID) Long userId,
             @RequestBody Map<String, String> request) {
         return liveApplicationService.createLiveOrder(
-                Long.parseLong(request.get("roomId")),
+                Long.parseLong(String.valueOf(request.get("roomId"))),
                 Long.parseLong(String.valueOf(request.get("productId"))),
                 userId,
                 Long.parseLong(String.valueOf(request.get("shippingAddressId"))),
