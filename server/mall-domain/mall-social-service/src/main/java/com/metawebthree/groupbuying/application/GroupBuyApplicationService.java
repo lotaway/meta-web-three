@@ -94,6 +94,11 @@ public class GroupBuyApplicationService {
         validateOrderRequest(userId, shippingAddressId, requestId);
         GroupBuyActivityDO activity = activityRepository.findById(activityId);
         validateActivity(activity);
+        GroupBuyTeamDO existingTeam = teamRepository.findByActivityIdAndLeaderIdAndRequestId(
+                activityId, userId, requestId);
+        if (existingTeam != null) {
+            return existingTeam.getId();
+        }
         Long teamId = IdWorker.getId();
         String teamNo = String.valueOf(IdWorker.getId());
         LocalDateTime expireTime = LocalDateTime.now().plusHours(activity.getValidityHours());
@@ -103,6 +108,7 @@ public class GroupBuyApplicationService {
                 .activityId(activityId)
                 .teamNo(teamNo)
                 .leaderId(userId)
+                .requestId(requestId)
                 .requiredQuantity(activity.getRequiredQuantity())
                 .currentQuantity(1)
                 .status(STATUS_PENDING)
@@ -121,6 +127,7 @@ public class GroupBuyApplicationService {
                 .userId(userId)
                 .orderNo(String.valueOf(IdWorker.getId()))
                 .orderId(orderId)
+                .requestId(requestId)
                 .productId(activity.getProductId())
                 .skuId(activity.getSkuId())
                 .quantity(1)
@@ -147,6 +154,9 @@ public class GroupBuyApplicationService {
         validateActivity(activity);
         GroupBuyOrderDO existingOrder = orderRepository.findByTeamIdAndUserId(teamId, userId);
         if (existingOrder != null) {
+            if (requestId.equals(existingOrder.getRequestId())) {
+                return existingOrder.getOrderId();
+            }
             throw new IllegalStateException("User already in this group");
         }
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
