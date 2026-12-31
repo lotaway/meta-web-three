@@ -89,10 +89,13 @@ public class OrderEventListener {
     }
 
     private void reserveItems(OrderCreatedEvent event) {
-        Warehouse warehouse = warehouseRepository.findByWarehouseCode(defaultWarehouseCode)
+        String warehouseCode = event.getWarehouseCode() == null || event.getWarehouseCode().isBlank()
+                ? defaultWarehouseCode
+                : event.getWarehouseCode();
+        Warehouse warehouse = warehouseRepository.findByWarehouseCode(warehouseCode)
                 .filter(Warehouse::isAvailable)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Configured inventory warehouse not found or inactive: " + defaultWarehouseCode));
+                        "Order inventory warehouse not found or inactive: " + warehouseCode));
         java.util.List<ReserveInventoryDTO> items = event.getItems().stream()
                 .map(item -> {
                     ReserveInventoryDTO dto = new ReserveInventoryDTO();
