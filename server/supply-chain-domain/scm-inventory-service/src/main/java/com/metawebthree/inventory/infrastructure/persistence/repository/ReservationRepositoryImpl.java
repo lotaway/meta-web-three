@@ -7,7 +7,6 @@ import com.metawebthree.inventory.infrastructure.persistence.mapper.ReservationR
 import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public class ReservationRepositoryImpl implements ReservationRepository {
@@ -19,12 +18,6 @@ public class ReservationRepositoryImpl implements ReservationRepository {
                                      ReservationRecordConverter converter) {
         this.reservationRecordMapper = reservationRecordMapper;
         this.converter = converter;
-    }
-
-    @Override
-    public Optional<ReservationRecord> findByBizId(String bizId) {
-        return reservationRecordMapper.findByBizId(bizId)
-                .map(converter::toEntity);
     }
 
     @Override
