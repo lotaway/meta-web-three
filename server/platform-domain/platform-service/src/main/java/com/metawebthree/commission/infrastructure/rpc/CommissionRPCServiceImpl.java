@@ -71,16 +71,13 @@ public class CommissionRPCServiceImpl implements CommissionService {
     @Override
     public DirectRewardResponse createDirectReward(DirectRewardRequest request) {
         try {
-            LocalDateTime availableAt = LocalDateTime.ofInstant(
-                    Instant.ofEpochMilli(request.getAvailableAt()), ZoneId.systemDefault());
             boolean duplicated = commandService.createDirectReward(
                     request.getOrderId(),
                     request.getUserId(),
                     request.getFromUserId(),
                     new BigDecimal(request.getAmount()),
                     request.getBusinessKey(),
-                    request.getSourceType(),
-                    availableAt);
+                    request.getSourceType());
             return DirectRewardResponse.newBuilder()
                     .setSuccess(true)
                     .setDuplicated(duplicated)
