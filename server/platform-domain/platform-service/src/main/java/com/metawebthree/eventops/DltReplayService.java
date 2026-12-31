@@ -44,48 +44,14 @@ public class DltReplayService {
 
     public DltReplayResult replay(DltReplayRequest request) {
         validate(request);
-        int maxRecords = request.maxRecords() == null ? DEFAULT_MAX_RECORDS : request.maxRecords();
         boolean dryRun = request.dryRun() == null || request.dryRun();
-        String groupId = replayGroupId(request.dltTopic(), request.originalTopic());
-
-        List<DltReplayRecord> previews = new ArrayList<>();
-        Map<TopicPartition, OffsetAndMetadata> offsets = new HashMap<>();
-        int replayed = 0;
-
-        try (Consumer<String, String> consumer = consumerFactory.createConsumer(groupId)) {
+        int maxRecords = request.maxRecords() == null ? DEFAULT_MAX_RECORDS : request.maxRecords();
+        ReplayState state = new ReplayState();
+        try (Consumer<String, String> consumer = consumerFactory.createConsumer(
+                replayGroupId(request.dltTopic(), request.originalTopic()))) {
             consumer.subscribe(List.of(request.dltTopic()));
-            int emptyPolls = 0;
-            while (previews.size() < maxRecords && emptyPolls < 2) {
-                ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
-                if (records.isEmpty()) {
-                    emptyPolls++;
-                    continue;
-                }
-                emptyPolls = 0;
-                for (ConsumerRecord<String, String> record : records) {
-                    if (previews.size() >= maxRecords) {
-                        break;
-                    }
-                    TopicPartition partition = new TopicPartition(record.topic(), record.partition());
-                    String originalTopic = headerValue(record, ORIGINAL_TOPIC_HEADER);
-                    if (originalTopic == null || originalTopic.isBlank()) {
-                        throw new IllegalArgumentException("DLT record is missing its original topic header");
-                    }
-                    if (!request.originalTopic().equals(originalTopic)) {
-                        offsets.put(partition, new OffsetAndMetadata(record.offset() + 1));
-                        continue;
-                    }
-                    previews.add(preview(record));
-                    if (!dryRun) {
-                        replayRecord(record, request.originalTopic());
-                        replayed++;
-                    }
-                    offsets.put(partition, new OffsetAndMetadata(record.offset() + 1));
-                }
-            }
-            if (!dryRun && !offsets.isEmpty()) {
-                consumer.commitSync(offsets);
-            }
+            readRecords(consumer, request, maxRecords, dryRun, state);
+            commitOffsets(consumer, dryRun, state.offsets);
         } catch (IllegalArgumentException error) {
             throw error;
         } catch (InterruptedException error) {
@@ -94,9 +60,63 @@ public class DltReplayService {
         } catch (Exception error) {
             throw new IllegalStateException("DLT replay failed: " + error.getMessage(), error);
         }
-
         return new DltReplayResult(request.dltTopic(), request.originalTopic(), dryRun,
-                previews.size(), replayed, previews);
+                state.previews.size(), state.replayed, state.previews);
+    }
+
+    private void readRecords(Consumer<String, String> consumer, DltReplayRequest request,
+            int maxRecords, boolean dryRun, ReplayState state) throws Exception {
+        int emptyPolls = 0;
+        while (state.previews.size() < maxRecords && emptyPolls < 2) {
+            ConsumerRecords<String, String> records = consumer.poll(Duration.ofSeconds(2));
+            if (records.isEmpty()) {
+                emptyPolls++;
+                continue;
+            }
+            emptyPolls = 0;
+            processRecords(records, request, maxRecords, dryRun, state);
+        }
+    }
+
+    private void processRecords(ConsumerRecords<String, String> records, DltReplayRequest request,
+            int maxRecords, boolean dryRun, ReplayState state) throws Exception {
+        for (ConsumerRecord<String, String> record : records) {
+            if (state.previews.size() >= maxRecords) {
+                break;
+            }
+            processRecord(record, request.originalTopic(), dryRun, state);
+        }
+    }
+
+    private void processRecord(ConsumerRecord<String, String> record, String requestedOriginalTopic,
+            boolean dryRun, ReplayState state) throws Exception {
+        String originalTopic = headerValue(record, ORIGINAL_TOPIC_HEADER);
+        if (originalTopic == null || originalTopic.isBlank()) {
+            throw new IllegalArgumentException("DLT record is missing its original topic header");
+        }
+        if (!requestedOriginalTopic.equals(originalTopic)) {
+            advanceOffset(record, state.offsets);
+            return;
+        }
+        state.previews.add(preview(record));
+        if (!dryRun) {
+            replayRecord(record, requestedOriginalTopic);
+            state.replayed++;
+        }
+        advanceOffset(record, state.offsets);
+    }
+
+    private void advanceOffset(ConsumerRecord<String, String> record,
+            Map<TopicPartition, OffsetAndMetadata> offsets) {
+        TopicPartition partition = new TopicPartition(record.topic(), record.partition());
+        offsets.put(partition, new OffsetAndMetadata(record.offset() + 1));
+    }
+
+    private void commitOffsets(Consumer<String, String> consumer, boolean dryRun,
+            Map<TopicPartition, OffsetAndMetadata> offsets) {
+        if (!dryRun && !offsets.isEmpty()) {
+            consumer.commitSync(offsets);
+        }
     }
 
     private String replayGroupId(String dltTopic, String originalTopic) {
@@ -114,20 +134,24 @@ public class DltReplayService {
                 || request.originalTopic() == null || request.originalTopic().isBlank()) {
             throw new IllegalArgumentException("DLT topic and original topic are required");
         }
-        String dltTopic = request.dltTopic();
-        if (!(dltTopic.endsWith("-dlt") || dltTopic.endsWith(".dlt") || dltTopic.endsWith(".DLT"))) {
-            throw new IllegalArgumentException("Only DLT topics can be replayed");
-        }
-        if (dltTopic.equals(request.originalTopic())
-                || request.originalTopic().endsWith("-dlt")
-                || request.originalTopic().endsWith(".dlt")
-                || request.originalTopic().endsWith(".DLT")) {
-            throw new IllegalArgumentException("Original topic cannot be a DLT topic");
-        }
+        validateTopicPair(request.dltTopic(), request.originalTopic());
         int maxRecords = request.maxRecords() == null ? DEFAULT_MAX_RECORDS : request.maxRecords();
         if (maxRecords < 1 || maxRecords > MAX_RECORDS) {
             throw new IllegalArgumentException("maxRecords must be between 1 and " + MAX_RECORDS);
         }
+    }
+
+    private void validateTopicPair(String dltTopic, String originalTopic) {
+        if (!(dltTopic.endsWith("-dlt") || dltTopic.endsWith(".dlt") || dltTopic.endsWith(".DLT"))) {
+            throw new IllegalArgumentException("Only DLT topics can be replayed");
+        }
+        if (dltTopic.equals(originalTopic) || isDltTopic(originalTopic)) {
+            throw new IllegalArgumentException("Original topic cannot be a DLT topic");
+        }
+    }
+
+    private boolean isDltTopic(String topic) {
+        return topic.endsWith("-dlt") || topic.endsWith(".dlt") || topic.endsWith(".DLT");
     }
 
     private void replayRecord(ConsumerRecord<String, String> record, String originalTopic) throws Exception {
@@ -137,10 +161,9 @@ public class DltReplayService {
                 headers.add(header.key(), header.value());
             }
         }
-        Long originalTimestamp = parseLongHeader(record, ORIGINAL_TIMESTAMP_HEADER);
-        Integer originalPartition = parseIntegerHeader(record, ORIGINAL_PARTITION_HEADER);
         ProducerRecord<String, String> replay = new ProducerRecord<>(
-                originalTopic, originalPartition, originalTimestamp, record.key(), record.value(), headers);
+                originalTopic, parseIntegerHeader(record, ORIGINAL_PARTITION_HEADER),
+                parseLongHeader(record, ORIGINAL_TIMESTAMP_HEADER), record.key(), record.value(), headers);
         kafkaTemplate.send(replay).get(10, TimeUnit.SECONDS);
     }
 
@@ -165,9 +188,12 @@ public class DltReplayService {
         if (header.value().length == Long.BYTES) {
             return ByteBuffer.wrap(header.value()).getLong();
         }
-        String value = new String(header.value(), StandardCharsets.UTF_8);
+        return parseLongHeaderValue(header.value(), name);
+    }
+
+    private Long parseLongHeaderValue(byte[] bytes, String name) {
         try {
-            return Long.parseLong(value);
+            return Long.parseLong(new String(bytes, StandardCharsets.UTF_8));
         } catch (NumberFormatException error) {
             throw new IllegalArgumentException("Invalid DLT metadata header: " + name, error);
         }
@@ -181,9 +207,12 @@ public class DltReplayService {
         if (header.value().length == Integer.BYTES) {
             return ByteBuffer.wrap(header.value()).getInt();
         }
-        String value = new String(header.value(), StandardCharsets.UTF_8);
+        return parseIntegerHeaderValue(header.value(), name);
+    }
+
+    private Integer parseIntegerHeaderValue(byte[] bytes, String name) {
         try {
-            return Integer.parseInt(value);
+            return Integer.parseInt(new String(bytes, StandardCharsets.UTF_8));
         } catch (NumberFormatException error) {
             throw new IllegalArgumentException("Invalid DLT metadata header: " + name, error);
         }
@@ -209,5 +238,11 @@ public class DltReplayService {
         } catch (NoSuchAlgorithmException error) {
             throw new IllegalStateException("SHA-256 is unavailable", error);
         }
+    }
+
+    private static final class ReplayState {
+        private final List<DltReplayRecord> previews = new ArrayList<>();
+        private final Map<TopicPartition, OffsetAndMetadata> offsets = new HashMap<>();
+        private int replayed;
     }
 }
