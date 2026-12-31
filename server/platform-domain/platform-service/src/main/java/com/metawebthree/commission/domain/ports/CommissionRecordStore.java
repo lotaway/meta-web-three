@@ -8,6 +8,7 @@ import com.metawebthree.commission.domain.CommissionRecord;
 public interface CommissionRecordStore {
     long countActiveByOrderId(Long orderId);
     void save(CommissionRecord record);
+    CommissionRecord findByBusinessKey(String businessKey);
     List<CommissionRecord> findPendingBefore(LocalDateTime executeBefore);
     List<CommissionRecord> findActiveByOrderId(Long orderId);
     boolean updateStatus(Long id, String fromStatus, String toStatus, LocalDateTime updatedAt);
