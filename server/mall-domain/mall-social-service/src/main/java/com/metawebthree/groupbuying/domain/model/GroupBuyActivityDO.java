@@ -23,6 +23,8 @@ public class GroupBuyActivityDO {
     private Long id;
     private String activityName;
     private Long productId;
+    private Long skuId;
+    private String skuCode;
     private String productName;
     private BigDecimal singlePrice;
     private BigDecimal groupPrice;
