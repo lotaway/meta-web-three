@@ -23,6 +23,7 @@ public class GroupBuyTeamDO {
     private String teamNo;
     private Long leaderId;
     private String requestId;
+    private String requestHash;
     private Integer requiredQuantity;
     private Integer currentQuantity;
     private String status;
