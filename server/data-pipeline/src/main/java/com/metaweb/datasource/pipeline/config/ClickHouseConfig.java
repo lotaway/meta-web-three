@@ -2,6 +2,7 @@ package com.metaweb.datasource.pipeline.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,7 +37,7 @@ public class ClickHouseConfig {
     }
 
     @Bean("clickHouseJdbcTemplate")
-    public JdbcTemplate clickHouseJdbcTemplate(DataSource clickHouseDataSource) {
+    public JdbcTemplate clickHouseJdbcTemplate(@Qualifier("clickHouseDataSource") DataSource clickHouseDataSource) {
         JdbcTemplate template = new JdbcTemplate(clickHouseDataSource);
         template.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
         log.info("ClickHouse JdbcTemplate initialized");
