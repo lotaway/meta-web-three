@@ -1,6 +1,7 @@
 package com.metawebthree.groupbuying.domain.repository;
 
 import java.util.List;
+import java.sql.Timestamp;
 import com.metawebthree.groupbuying.domain.model.GroupBuyTeamDO;
 
 public interface GroupBuyTeamRepository {
@@ -12,5 +13,7 @@ public interface GroupBuyTeamRepository {
     List<GroupBuyTeamDO> findByLeaderId(Long leaderId);
     List<GroupBuyTeamDO> findByActivityId(Long activityId);
     List<GroupBuyTeamDO> findByStatus(String status);
+    List<GroupBuyTeamDO> findExpiredPendingTeams(Timestamp now);
+    boolean claimExpiry(Long teamId, Timestamp now);
     void delete(Long id);
 }
