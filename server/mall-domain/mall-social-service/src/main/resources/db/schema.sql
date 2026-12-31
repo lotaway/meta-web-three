@@ -161,6 +161,9 @@ CREATE TABLE IF NOT EXISTS tb_live_product (
     update_time VARCHAR(64)
 );
 
+ALTER TABLE tb_live_product ADD COLUMN IF NOT EXISTS sku_id BIGINT;
+ALTER TABLE tb_live_product ADD COLUMN IF NOT EXISTS sku_code VARCHAR(128);
+
 CREATE INDEX IF NOT EXISTS idx_live_product_room ON tb_live_product(room_id);
 CREATE INDEX IF NOT EXISTS idx_live_product_product ON tb_live_product(product_id);
 
