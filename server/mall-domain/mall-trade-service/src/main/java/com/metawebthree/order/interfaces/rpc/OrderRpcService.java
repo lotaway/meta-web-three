@@ -6,6 +6,7 @@ import com.metawebthree.common.constants.PaginationConstants;
 import com.metawebthree.common.generated.rpc.*;
 import com.metawebthree.common.generated.rpc.google.type.Money;
 import com.metawebthree.common.utils.ValidationUtils;
+import com.metawebthree.common.security.PromotionOrderSigner;
 import com.metawebthree.order.application.AdminOrderQueryService;
 import com.metawebthree.order.application.OrderApplicationService;
 import com.metawebthree.order.application.OrderApplicationService.OrderItemCreate;
@@ -19,6 +20,7 @@ import com.metawebthree.order.infrastructure.persistence.mapper.ReturnApplyMappe
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboService;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -43,6 +45,9 @@ public class OrderRpcService implements OrderService {
     private final ReturnApplyMapper returnApplyMapper;
     private final InventoryClient inventoryClient;
     private final OrderApplicationService orderApplicationService;
+
+    @Value("${promotion.order.signing-secret:}")
+    private String promotionSigningSecret;
 
     public OrderRpcService(AdminOrderQueryService queryService,
                            OrderMapper orderMapper,
@@ -488,6 +493,89 @@ public class OrderRpcService implements OrderService {
             log.error("Failed to create order", e);
             return CreateOrderResponse.newBuilder().setSuccess(false).setMessage(e.getMessage()).build();
         }
+    }
+
+
+    @Override
+    public CreateOrderResponse createPromotionalOrder(CreatePromotionalOrderRequest request) {
+        if (request == null || request.getUserId() <= 0 || request.getProductId() <= 0
+                || request.getSkuId() <= 0 || request.getQuantity() <= 0
+                || request.getShippingAddressId() <= 0 || request.getPromotionId() <= 0
+                || request.getIdempotencyKey().isBlank() || request.getIdempotencyKey().length() > 128
+                || request.getTimestamp() <= 0) {
+            return CreateOrderResponse.newBuilder()
+                    .setSuccess(false)
+                    .setMessage("Promotional order request is incomplete")
+                    .build();
+        }
+        try {
+            long now = System.currentTimeMillis();
+            if (request.getTimestamp() < now - 120_000 || request.getTimestamp() > now + 120_000) {
+                return CreateOrderResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Promotional order signature has expired")
+                        .build();
+            }
+            if (!"LIVE".equals(request.getPromotionType()) && !"GROUP_BUY".equals(request.getPromotionType())) {
+                return CreateOrderResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Unsupported promotion type")
+                        .build();
+            }
+            BigDecimal unitPrice = new BigDecimal(request.getUnitPrice());
+            PromotionOrderSigner.Payload payload = new PromotionOrderSigner.Payload(
+                    request.getUserId(),
+                    request.getProductId(),
+                    request.getSkuId(),
+                    request.getSkuCode(),
+                    request.getQuantity(),
+                    request.getShippingAddressId(),
+                    request.getPromotionType(),
+                    request.getPromotionId(),
+                    unitPrice,
+                    request.getIdempotencyKey(),
+                    request.getTimestamp());
+            if (!PromotionOrderSigner.verify(promotionSigningSecret, payload, request.getSignature())) {
+                return CreateOrderResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Promotional order signature is invalid")
+                        .build();
+            }
+            String requestKey = request.getPromotionType() + ":" + request.getPromotionId()
+                    + ":" + request.getUserId() + ":" + request.getIdempotencyKey();
+            String requestHash = PromotionOrderSigner.fingerprint(payload);
+            OrderItemCreate item = new OrderItemCreate();
+            item.setProductId(request.getProductId());
+            item.setSkuId(request.getSkuId());
+            item.setSkuCode(request.getSkuCode());
+            item.setQuantity(request.getQuantity());
+            String remark = "PROMOTION:" + request.getPromotionType() + ":" + request.getPromotionId()
+                    + ":" + request.getRemark();
+            Long orderId = orderApplicationService.createPromotionalOrder(
+                    request.getUserId(), remark, List.of(item), request.getShippingAddressId(),
+                    unitPrice, requestKey, requestHash);
+            OrderDO order = orderMapper.selectById(orderId);
+            if (order == null) {
+                throw new IllegalStateException("Promotional order was not persisted");
+            }
+            return CreateOrderResponse.newBuilder()
+                    .setOrderId(orderId)
+                    .setOrderNo(order.getOrderNo())
+                    .setSuccess(true)
+                    .setMessage("Promotional order created successfully")
+                    .build();
+        } catch (RuntimeException error) {
+            log.error("Failed to create promotional order", error);
+            return CreateOrderResponse.newBuilder()
+                    .setSuccess(false)
+                    .setMessage(error.getMessage())
+                    .build();
+        }
+    }
+
+    @Override
+    public CompletableFuture<CreateOrderResponse> createPromotionalOrderAsync(CreatePromotionalOrderRequest request) {
+        return CompletableFuture.completedFuture(createPromotionalOrder(request));
     }
 
     private OrderItemCreate toOrderItemCreate(OrderItemProto item) {
