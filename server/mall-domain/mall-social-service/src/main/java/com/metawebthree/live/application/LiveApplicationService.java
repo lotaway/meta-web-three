@@ -241,7 +241,7 @@ public class LiveApplicationService {
         order.setShippingAddressId(shippingAddressId);
         order.setRequestId(requestId);
         order.setQuantity(quantity);
-        order.setTotalAmount(product.getDiscountPrice() * quantity);
+        order.setTotalAmount(Math.multiplyExact(product.getDiscountPrice(), quantity.longValue()));
         order.setStatus(1);
         order.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
         order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
