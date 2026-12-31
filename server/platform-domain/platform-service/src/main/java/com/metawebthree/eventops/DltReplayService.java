@@ -33,6 +33,7 @@ public class DltReplayService {
     private static final int MAX_RECORDS = 100;
     private static final String ORIGINAL_TOPIC_HEADER = "kafka_dlt-original-topic";
     private static final String ORIGINAL_TIMESTAMP_HEADER = "kafka_dlt-original-timestamp";
+    private static final String ORIGINAL_PARTITION_HEADER = "kafka_dlt-original-partition";
 
     private final ConsumerFactory<String, String> consumerFactory;
     private final KafkaTemplate<String, String> kafkaTemplate;
@@ -132,8 +133,9 @@ public class DltReplayService {
             }
         }
         Long originalTimestamp = parseLongHeader(record, ORIGINAL_TIMESTAMP_HEADER);
+        Integer originalPartition = parseIntegerHeader(record, ORIGINAL_PARTITION_HEADER);
         ProducerRecord<String, String> replay = new ProducerRecord<>(
-                originalTopic, null, originalTimestamp, record.key(), record.value(), headers);
+                originalTopic, originalPartition, originalTimestamp, record.key(), record.value(), headers);
         kafkaTemplate.send(replay).get(10, TimeUnit.SECONDS);
     }
 
@@ -159,6 +161,22 @@ public class DltReplayService {
         String value = new String(header.value(), StandardCharsets.UTF_8);
         try {
             return Long.parseLong(value);
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException("Invalid DLT metadata header: " + name, error);
+        }
+    }
+
+    private Integer parseIntegerHeader(ConsumerRecord<String, String> record, String name) {
+        Header header = record.headers().lastHeader(name);
+        if (header == null || header.value() == null || header.value().length == 0) {
+            return null;
+        }
+        if (header.value().length == Integer.BYTES) {
+            return ByteBuffer.wrap(header.value()).getInt();
+        }
+        String value = new String(header.value(), StandardCharsets.UTF_8);
+        try {
+            return Integer.parseInt(value);
         } catch (NumberFormatException error) {
             throw new IllegalArgumentException("Invalid DLT metadata header: " + name, error);
         }
