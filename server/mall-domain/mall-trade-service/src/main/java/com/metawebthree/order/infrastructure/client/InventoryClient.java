@@ -26,14 +26,23 @@ public class InventoryClient {
      */
     public boolean reserveInventory(Long orderId, List<Long> skuIds, List<Integer> quantities, String reason) {
         try {
-            if (skuIds == null || skuIds.isEmpty()) {
-                log.warn("No SKUs to reserve for order: {}", orderId);
-                return true;
+            if (skuIds == null || skuIds.isEmpty()
+                    || quantities == null || quantities.size() != skuIds.size()) {
+                log.warn("Cannot reserve inventory without matching SKU quantities - orderId: {}", orderId);
+                return false;
+            }
+            if (skuIds.size() != 1) {
+                log.warn("Multi-line inventory reservation is not supported by the current RPC contract - orderId: {}, lines: {}",
+                        orderId, skuIds.size());
+                return false;
             }
 
-            // Use first SKU for now (simplified)
             Long productId = skuIds.get(0);
-            Integer quantity = quantities != null && !quantities.isEmpty() ? quantities.get(0) : 1;
+            Integer quantity = quantities.get(0);
+            if (productId == null || productId <= 0 || quantity == null || quantity <= 0) {
+                log.warn("Invalid inventory reservation line - orderId: {}", orderId);
+                return false;
+            }
 
             ReserveInventoryRequest request = ReserveInventoryRequest.newBuilder()
                     .setOrderId(orderId)
