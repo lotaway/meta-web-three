@@ -24,11 +24,15 @@ public class InventoryClient {
      * @param reason reservation reason
      * @return true if success
      */
-    public boolean reserveInventory(Long orderId, List<Long> skuIds, List<Integer> quantities, String reason) {
+    public boolean reserveInventory(Long orderId, List<Long> skuIds, List<Integer> quantities, String warehouseCode, String reason) {
         try {
             if (skuIds == null || skuIds.isEmpty()
                     || quantities == null || quantities.size() != skuIds.size()) {
                 log.warn("Cannot reserve inventory without matching SKU quantities - orderId: {}", orderId);
+                return false;
+            }
+            if (warehouseCode == null || warehouseCode.isBlank()) {
+                log.warn("Cannot reserve inventory without a warehouse code - orderId: {}", orderId);
                 return false;
             }
             if (skuIds.size() != 1) {
@@ -47,7 +51,7 @@ public class InventoryClient {
             ReserveInventoryRequest request = ReserveInventoryRequest.newBuilder()
                     .setOrderId(orderId)
                     .setProductId(productId)
-                    .setWarehouseCode("DEFAULT")
+                    .setWarehouseCode(warehouseCode)
                     .setQuantity(quantity)
                     .build();
 
@@ -109,7 +113,7 @@ public class InventoryClient {
             GetInventoryResponse response = inventoryService.getInventory(
                     GetInventoryRequest.newBuilder()
                             .setProductId(productId)
-                            .setWarehouseCode(warehouseCode != null ? warehouseCode : "DEFAULT")
+                            .setWarehouseCode(warehouseCode != null ? warehouseCode : "")
                             .build());
             if (response.getProductId() == 0) {
                 // The inventory service returns an empty response when it cannot resolve
