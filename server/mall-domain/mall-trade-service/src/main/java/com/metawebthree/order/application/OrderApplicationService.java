@@ -123,7 +123,7 @@ public class OrderApplicationService {
             throw new BusinessException(ResponseStatus.PARAM_ERROR,
                     "Promotional orders must contain exactly one item");
         }
-        if (userId == null || memberReceiveAddressId == null || memberReceiveAddressId <= 0
+        if (userId == null || userId <= 0 || memberReceiveAddressId == null || memberReceiveAddressId <= 0
                 || trustedUnitPrice == null || trustedUnitPrice.signum() <= 0
                 || promotionRequestKey == null || promotionRequestKey.isBlank()
                 || promotionRequestHash == null || promotionRequestHash.isBlank()) {
