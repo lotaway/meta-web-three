@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS etl_event_ledger (
     sink_table VARCHAR(64) NOT NULL,
     event_id TEXT NOT NULL,
-    payload_hash CHAR(64) NOT NULL,
+    payload_hash VARCHAR(64) NOT NULL,
     status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
     attempt_count INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
