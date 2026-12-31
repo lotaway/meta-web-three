@@ -10,6 +10,7 @@ public class LiveOrder {
     private Long id;
     private Long roomId;
     private Long productId;
+    private Long liveProductId;
     private Long userId;
     private Long orderId;
     private Long shippingAddressId;
@@ -45,6 +46,14 @@ public class LiveOrder {
 
     public void setProductId(Long productId) {
         this.productId = productId;
+    }
+
+    public Long getLiveProductId() {
+        return liveProductId;
+    }
+
+    public void setLiveProductId(Long liveProductId) {
+        this.liveProductId = liveProductId;
     }
 
     public Long getUserId() {
