@@ -9,6 +9,8 @@ service CommissionService {
     rpc calculate(CalculateRequest) returns (CalculateResponse);
     rpc cancel(CancelRequest) returns (CancelResponse);
     rpc bind(BindRequest) returns (BindResponse);
+    rpc createDirectReward(DirectRewardRequest) returns (DirectRewardResponse);
+    rpc cancelDirectReward(CancelDirectRewardRequest) returns (CancelDirectRewardResponse);
 }
 
 message CalculateRequest {
@@ -37,4 +39,30 @@ message BindRequest {
 
 message BindResponse {
     bool success = 1;
+}
+
+message DirectRewardRequest {
+    int64 orderId = 1;
+    int64 userId = 2;
+    int64 fromUserId = 3;
+    string amount = 4;
+    string businessKey = 5;
+    string sourceType = 6;
+    int64 availableAt = 7;
+}
+
+message DirectRewardResponse {
+    bool success = 1;
+    bool duplicated = 2;
+    string message = 3;
+}
+
+message CancelDirectRewardRequest {
+    string businessKey = 1;
+}
+
+message CancelDirectRewardResponse {
+    bool success = 1;
+    bool duplicated = 2;
+    string message = 3;
 }
