@@ -99,6 +99,7 @@ public class GroupBuyApplicationService {
             return existingTeam.getId();
         }
         validateActivity(activity);
+        validateCurrentCatalogPrice(activity);
         Long teamId = IdWorker.getId();
         String teamNo = String.valueOf(IdWorker.getId());
         LocalDateTime expireTime = LocalDateTime.now().plusHours(activity.getValidityHours());
@@ -162,6 +163,7 @@ public class GroupBuyApplicationService {
         validateTeam(team);
         GroupBuyActivityDO activity = activityRepository.findById(team.getActivityId());
         validateActivity(activity);
+        validateCurrentCatalogPrice(activity);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
                 shippingAddressId, activity.getId(), "GROUP_BUY:" + userId + ":" + requestId, remark);
@@ -210,6 +212,14 @@ public class GroupBuyApplicationService {
 
     public List<GroupBuyActivityDO> getActivitiesByStatus(Integer status) {
         return activityRepository.findByStatus(status);
+    }
+
+    private void validateCurrentCatalogPrice(GroupBuyActivityDO activity) {
+        ProductDetailProto catalogProduct = catalogPort.getProductById(activity.getProductId());
+        if (catalogProduct.getSkuId() != activity.getSkuId()
+                || activity.getGroupPrice().compareTo(BigDecimal.valueOf(catalogProduct.getPrice())) > 0) {
+            throw new IllegalStateException("Group-buy promotion is no longer valid for the current catalog price");
+        }
     }
 
     private void validateOrderRequest(Long userId, Long shippingAddressId, String requestId) {
