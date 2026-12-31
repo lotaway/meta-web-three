@@ -63,6 +63,11 @@ public class LiveOrderRepositoryImpl implements LiveOrderRepository {
     }
 
     @Override
+    public long countPendingCancellations() {
+        return mapper.countPendingCancellations();
+    }
+
+    @Override
     public LiveOrder findByUserIdAndRequestId(Long userId, String requestId) {
         if (userId == null || requestId == null || requestId.isBlank()) return null;
         return mapper.selectOne(new LambdaQueryWrapper<LiveOrder>()
