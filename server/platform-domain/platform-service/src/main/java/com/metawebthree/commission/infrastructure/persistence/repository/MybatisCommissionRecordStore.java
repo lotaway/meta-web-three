@@ -25,6 +25,7 @@ public class MybatisCommissionRecordStore implements CommissionRecordStore {
     public long countActiveByOrderId(Long orderId) {
         return mapper.selectCount(new LambdaQueryWrapper<CommissionRecordRecord>()
                 .eq(CommissionRecordRecord::getOrderId, orderId)
+                .eq(CommissionRecordRecord::getSourceType, "UPLINE")
                 .ne(CommissionRecordRecord::getStatus, CommissionRecordStatus.CANCELED.name()));
     }
 
