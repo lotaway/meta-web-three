@@ -148,6 +148,8 @@ promotion:
     max-generate-count: 1000
     code-length: 10
     code-alphabet: ABCDEFGHJKLMNPQRSTUVWXYZ23456789
+  order:
+    signing-secret: ${PROMOTION_ORDER_SIGNING_SECRET:}
 ---
 spring:
   config:
@@ -164,6 +166,3 @@ spring:
     import:
       - optional:classpath:application-common.yml
       - optional:classpath:application-common-prod.yml
-promotion:
-  order:
-    signing-secret: ${PROMOTION_ORDER_SIGNING_SECRET:}
