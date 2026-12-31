@@ -4,6 +4,15 @@ import com.metaweb.datasource.pipeline.model.InventoryEvent;
 import com.metaweb.datasource.pipeline.model.OrderEvent;
 import com.metaweb.datasource.pipeline.model.UserBehaviorEvent;
 import com.metaweb.datasource.pipeline.repository.ClickHouseRepository;
+import com.metaweb.datasource.pipeline.repository.EventLedgerRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.MapperFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.nio.charset.StandardCharsets;
 import com.metaweb.datasource.pipeline.repository.entity.InventoryAnalytics;
 import com.metaweb.datasource.pipeline.repository.entity.OrderAnalytics;
 import com.metaweb.datasource.pipeline.repository.entity.UserBehaviorAnalytics;
@@ -21,12 +30,23 @@ public class EtlService {
     @Autowired
     private ClickHouseRepository clickHouseRepository;
 
+    @Autowired
+    private EventLedgerRepository eventLedgerRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
     private static final DateTimeFormatter YEAR_MONTH_FMT = DateTimeFormatter.ofPattern("yyyyMM");
 
     public void processOrderEvent(OrderEvent event) {
         try {
             OrderAnalytics analytics = transformOrderEvent(event);
-            clickHouseRepository.insertOrderAnalytics(analytics);
+            eventLedgerRepository.process(
+                    "order_analytics",
+                    analytics.getEventId(),
+                    fingerprint(event),
+                    () -> clickHouseRepository.orderEventExists(analytics.getEventId()),
+                    () -> clickHouseRepository.insertOrderAnalytics(analytics));
         } catch (Exception e) {
             log.error("Failed to process order event: {}", event.getOrderId(), e);
             throw new RuntimeException("ETL processing failed for order event", e);
@@ -36,7 +56,12 @@ public class EtlService {
     public void processInventoryEvent(InventoryEvent event) {
         try {
             InventoryAnalytics analytics = transformInventoryEvent(event);
-            clickHouseRepository.insertInventoryAnalytics(analytics);
+            eventLedgerRepository.process(
+                    "inventory_analytics",
+                    analytics.getEventId(),
+                    fingerprint(event),
+                    () -> clickHouseRepository.inventoryEventExists(analytics.getEventId()),
+                    () -> clickHouseRepository.insertInventoryAnalytics(analytics));
         } catch (Exception e) {
             log.error("Failed to process inventory event: {}", event.getProductId(), e);
             throw new RuntimeException("ETL processing failed for inventory event", e);
@@ -46,10 +71,27 @@ public class EtlService {
     public void processUserBehaviorEvent(UserBehaviorEvent event) {
         try {
             UserBehaviorAnalytics analytics = transformUserBehaviorEvent(event);
-            clickHouseRepository.insertUserBehaviorAnalytics(analytics);
+            eventLedgerRepository.process(
+                    "user_behavior_analytics",
+                    analytics.getEventId(),
+                    fingerprint(event),
+                    () -> clickHouseRepository.userBehaviorEventExists(analytics.getEventId()),
+                    () -> clickHouseRepository.insertUserBehaviorAnalytics(analytics));
         } catch (Exception e) {
             log.error("Failed to process user behavior event: {}", event.getEventId(), e);
             throw new RuntimeException("ETL processing failed for user behavior event", e);
+        }
+    }
+
+    private String fingerprint(Object event) {
+        try {
+            ObjectMapper canonicalMapper = objectMapper.copy()
+                    .configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true)
+                    .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
+            byte[] payload = canonicalMapper.writeValueAsBytes(event);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(payload));
+        } catch (JsonProcessingException | NoSuchAlgorithmException error) {
+            throw new IllegalStateException("Unable to fingerprint ETL event", error);
         }
     }
 
