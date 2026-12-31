@@ -493,6 +493,8 @@ public class OrderRpcService implements OrderService {
     private OrderItemCreate toOrderItemCreate(OrderItemProto item) {
         OrderItemCreate request = new OrderItemCreate();
         request.setProductId(item.getProductId());
+        request.setSkuId(item.getSkuId());
+        request.setSkuCode(item.getSku());
         request.setQuantity(item.getQuantity());
         return request;
     }
