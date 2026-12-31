@@ -43,6 +43,7 @@ service OrderService {
     rpc queryLogistics(QueryLogisticsRequest) returns (QueryLogisticsResponse);
     rpc createReturnApply(CreateReturnApplyRequest) returns (CreateReturnApplyResponse);
     rpc createOrder(CreateOrderRequest) returns (CreateOrderResponse);
+    rpc createPromotionalOrder(CreatePromotionalOrderRequest) returns (CreateOrderResponse);
     rpc getOrderStatusDistribution(GetOrderStatusDistributionRequest) returns (GetOrderStatusDistributionResponse);
     rpc getPendingOrdersCount(GetPendingOrdersCountRequest) returns (GetPendingOrdersCountResponse);
     rpc getPendingPaymentsCount(GetPendingPaymentsCountRequest) returns (GetPendingPaymentsCountResponse);
@@ -157,6 +158,22 @@ message OrderItemProto {
     google.type.Money price = 4;
     string sku = 5;
     int64 skuId = 6;
+}
+
+message CreatePromotionalOrderRequest {
+    int64 user_id = 1;
+    int64 product_id = 2;
+    int64 sku_id = 3;
+    string sku_code = 4;
+    int32 quantity = 5;
+    int64 shipping_address_id = 6;
+    string promotion_type = 7;
+    int64 promotion_id = 8;
+    string unit_price = 9;
+    string idempotency_key = 10;
+    int64 timestamp = 11;
+    string signature = 12;
+    string remark = 13;
 }
 
 message CreateOrderResponse {
