@@ -15,6 +15,8 @@ public class CommissionRecordRecord {
     private Long userId;
     private Long fromUserId;
     private Integer level;
+    private String businessKey;
+    private String sourceType;
     private BigDecimal amount;
     private String status;
     private LocalDateTime availableAt;
@@ -31,6 +33,10 @@ public class CommissionRecordRecord {
     public void setFromUserId(Long fromUserId) { this.fromUserId = fromUserId; }
     public Integer getLevel() { return level; }
     public void setLevel(Integer level) { this.level = level; }
+    public String getBusinessKey() { return businessKey; }
+    public void setBusinessKey(String businessKey) { this.businessKey = businessKey; }
+    public String getSourceType() { return sourceType; }
+    public void setSourceType(String sourceType) { this.sourceType = sourceType; }
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public String getStatus() { return status; }
