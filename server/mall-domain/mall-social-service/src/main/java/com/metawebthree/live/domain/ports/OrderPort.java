@@ -7,4 +7,5 @@ public interface OrderPort {
             Integer quantity, Long shippingAddressId, Long promotionId,
             BigDecimal unitPrice, String idempotencyKey);
     void cancelOrder(Long orderId);
+    void refundOrder(Long orderId, Long userId, String reason);
 }
