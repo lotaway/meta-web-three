@@ -222,7 +222,18 @@ public class LiveApplicationService {
         if (Integer.valueOf(2).equals(order.getStatus())) {
             return order;
         }
-        orderPort.cancelOrder(order.getOrderId());
+        if (!liveOrderRepository.claimCancellation(liveOrderId, userId)) {
+            LiveOrder latest = liveOrderRepository.findById(liveOrderId);
+            if (latest != null && Integer.valueOf(2).equals(latest.getStatus())) {
+                return latest;
+            }
+            throw new IllegalStateException("Live order cancellation is already in progress");
+        }
+        try {
+            orderPort.cancelOrder(order.getOrderId());
+        } catch (RuntimeException cancelError) {
+            orderPort.refundOrder(order.getOrderId(), userId, "Live promotional order cancelled");
+        }
         if (!liveProductRepository.restorePromotionStock(order.getLiveProductId(), order.getQuantity())) {
             throw new IllegalStateException("Unable to restore live promotion stock");
         }
