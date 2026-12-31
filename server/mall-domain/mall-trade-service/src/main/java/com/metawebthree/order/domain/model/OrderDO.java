@@ -65,6 +65,10 @@ public class OrderDO {
     private String receiverCity;
     private String receiverRegion;
     private String receiverDetailAddress;
+    @TableField("promotion_type")
+    private String promotionType;
+    @TableField("promotion_id")
+    private Long promotionId;
     @TableField("promotion_request_key")
     private String promotionRequestKey;
     @TableField("promotion_request_hash")
