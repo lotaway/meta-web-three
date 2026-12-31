@@ -15,6 +15,7 @@ import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -29,13 +30,16 @@ public class DigitalTwinKafkaConsumer {
 
     private final DigitalTwinWebSocketHandler webSocketHandler;
     private final WarehouseAIService aiService;
+    private final ProcessedDigitalTwinEventStore processedEventStore;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DigitalTwinKafkaConsumer(
             DigitalTwinWebSocketHandler webSocketHandler,
-            WarehouseAIService aiService) {
+            WarehouseAIService aiService,
+            ProcessedDigitalTwinEventStore processedEventStore) {
         this.webSocketHandler = webSocketHandler;
         this.aiService = aiService;
+        this.processedEventStore = processedEventStore;
     }
 
     @RetryableTopic(
@@ -45,6 +49,7 @@ public class DigitalTwinKafkaConsumer {
         include = {Exception.class}
     )
     @KafkaListener(topics = {"device.status.changed", "${digital-twin.kafka.topic-prefix:digital-twin}.device.status.changed"}, groupId = "digital-twin")
+    @Transactional
     public void consumeDeviceStatusChanged(String message) {
         processMessage("device.status.changed", message);
     }
@@ -164,6 +169,10 @@ public class DigitalTwinKafkaConsumer {
         String logicalTopic = topic;
         String messageId = extractMessageId(payload, message);
         logger.info("Received digital twin event: topic={}, eventId={}", logicalTopic, messageId);
+        if (!processedEventStore.markProcessed(messageId, "digital-twin", logicalTopic)) {
+            logger.info("Ignoring duplicate digital twin event: topic={}, eventId={}", logicalTopic, messageId);
+            return;
+        }
         dispatchToHandler(logicalTopic, message);
     }
 
