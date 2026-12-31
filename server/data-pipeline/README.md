@@ -219,14 +219,14 @@ kafka-topics --create --topic meta-web-user-behavior-events \
 
 When running the service on the host against the shared Compose services, override the development profile datasource and ClickHouse host with the Compose-published ports:
 
-```bash
+\`\`\`bash
 cd server/data-pipeline
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres \\
-SPRING_DATASOURCE_USERNAME=admin \\
-SPRING_DATASOURCE_PASSWORD=123123 \\
-CLICKHOUSE_URL=jdbc:clickhouse://localhost:8123/meta_web_analytics \\
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/postgres \
+SPRING_DATASOURCE_USERNAME=admin \
+SPRING_DATASOURCE_PASSWORD=123123 \
+CLICKHOUSE_URL=jdbc:clickhouse://localhost:8123/meta_web_analytics \
 mvn spring-boot:run
-```
+\`\`\`
 
 ### 4. Produce Test Events
 
