@@ -58,8 +58,11 @@ public class GroupBuyApplicationService {
     public Long createActivity(String name, Long productId, String productName,
             BigDecimal singlePrice, BigDecimal groupPrice, Integer requiredQuantity,
             Integer validityHours, LocalDateTime startTime, LocalDateTime endTime) {
-        if (singlePrice == null || groupPrice == null || singlePrice.signum() <= 0
-                || groupPrice.signum() <= 0 || groupPrice.compareTo(singlePrice) > 0) {
+        if (name == null || name.isBlank() || singlePrice == null || groupPrice == null
+                || singlePrice.signum() <= 0 || groupPrice.signum() <= 0
+                || groupPrice.compareTo(singlePrice) > 0 || requiredQuantity == null || requiredQuantity < 2
+                || validityHours == null || validityHours <= 0 || startTime == null || endTime == null
+                || !startTime.isBefore(endTime)) {
             throw new IllegalArgumentException("Group-buy prices are invalid");
         }
         ProductDetailProto catalogProduct = catalogPort.getProductById(productId);
