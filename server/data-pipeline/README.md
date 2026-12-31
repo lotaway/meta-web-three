@@ -183,17 +183,15 @@ GET /actuator/prometheus
 
 ## Usage
 
-### 1. Start Kafka and ClickHouse
+### 1. Start PostgreSQL, Kafka and ClickHouse
+
+From the repository root, reuse the shared dependency definition:
 
 ```bash
-# Start Kafka
-docker-compose -f infra/kafka/docker-compose.yml up -d
-
-# Start ClickHouse
-docker run -d --name clickhouse \
-  -p 8123:8123 -p 9000:9000 \
-  clickhouse/clickhouse-server:latest
+docker compose -f docker-compose.env.yml up -d postgres kafka clickhouse
 ```
+
+The PostgreSQL instance must contain the database configured by the active `spring.datasource.*` profile. Apply the ETL ledger DDL to that database before starting the consumers.
 
 ### 2. Create Kafka Topics
 
