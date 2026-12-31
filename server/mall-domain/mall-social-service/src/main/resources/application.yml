@@ -21,6 +21,7 @@ promotion:
     signing-secret: ${PROMOTION_ORDER_SIGNING_SECRET:}
   compensation:
     retry-delay-ms: ${PROMOTION_COMPENSATION_RETRY_DELAY_MS:30000}
+    alert-attempt-threshold: ${PROMOTION_COMPENSATION_ALERT_ATTEMPT_THRESHOLD:3}
 spring:
   application:
     name: mall-social-service
