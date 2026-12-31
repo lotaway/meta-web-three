@@ -115,8 +115,9 @@ public class LiveApplicationService {
             throw new IllegalArgumentException("Invalid live promotion price or stock");
         }
         var catalogProduct = productPort.getProductById(productId);
-        if (catalogProduct.getId() != productId || catalogProduct.getSkuId() <= 0) {
-            throw new IllegalArgumentException("Catalog product has no valid sellable SKU");
+        if (catalogProduct.getId() != productId || catalogProduct.getSkuId() <= 0
+                || BigDecimal.valueOf(price, 2).compareTo(BigDecimal.valueOf(catalogProduct.getPrice())) > 0) {
+            throw new IllegalArgumentException("Catalog product or promotion price is invalid");
         }
         LiveProduct product = buildLiveProduct(roomId, productId, catalogProduct.getSkuId(),
                 catalogProduct.getSku(), catalogProduct.getName(), catalogProduct.getPic(),
@@ -169,13 +170,14 @@ public class LiveApplicationService {
     }
 
     public LiveOrder createLiveOrder(Long roomId, Long productId, Long userId,
-            Long shippingAddressId, Integer quantity) {
+            Long shippingAddressId, Integer quantity, String requestId) {
         LiveRoom room = liveRoomRepository.findById(roomId);
         if (room == null || !Integer.valueOf(1).equals(room.getStatus())) {
             throw new IllegalArgumentException("Live room is not active");
         }
-        if (quantity == null || quantity <= 0 || shippingAddressId == null || shippingAddressId <= 0) {
-            throw new IllegalArgumentException("Quantity and shipping address are required");
+        if (quantity == null || quantity <= 0 || shippingAddressId == null || shippingAddressId <= 0
+                || requestId == null || requestId.isBlank() || requestId.length() > 128) {
+            throw new IllegalArgumentException("Quantity, shipping address and request ID are required");
         }
         LiveProduct product = validateAndGetProduct(roomId, productId);
         Long orderId = createExternalOrder(userId, product, quantity, roomId, shippingAddressId);
@@ -196,9 +198,11 @@ public class LiveApplicationService {
     }
 
     private Long createExternalOrder(Long userId, LiveProduct product, Integer quantity,
-            Long roomId, Long shippingAddressId) {
+            Long roomId, Long shippingAddressId, String requestId) {
         return orderPort.createOrder(userId, product.getProductId(), product.getSkuId(),
-                product.getSkuCode(), quantity, shippingAddressId, roomId);
+                product.getSkuCode(), quantity, shippingAddressId, product.getId(),
+                BigDecimal.valueOf(product.getDiscountPrice(), 2),
+                "LIVE:" + roomId + ":" + requestId);
     }
 
     private LiveOrder buildLiveOrder(Long roomId, Long productId, Long userId, Integer quantity, Long orderId, LiveProduct product) {
