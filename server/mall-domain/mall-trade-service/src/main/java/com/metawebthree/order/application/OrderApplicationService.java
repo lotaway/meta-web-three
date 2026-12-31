@@ -227,26 +227,35 @@ public class OrderApplicationService {
             throw new BusinessException(ResponseStatus.PRODUCT_NOT_FOUND,
                     "Product not found for item productId=" + item.getProductId() + ", skuId=" + item.getSkuId());
         }
-        if (product.getPrice() <= 0.0) {
-            throw new BusinessException(ResponseStatus.PARAM_ERROR, "Product is not available for sale");
+        if (item.getProductId() != null && item.getProductId() > 0
+                && product.getId() != item.getProductId()) {
+            throw new BusinessException(ResponseStatus.PARAM_ERROR, "SKU does not belong to the requested product");
+        }
+        if (item.getSkuId() != null && item.getSkuId() > 0
+                && product.getSkuId() != item.getSkuId()) {
+            throw new BusinessException(ResponseStatus.PARAM_ERROR, "SKU ID does not match the selected product SKU");
+        }
+        if (product.getSkuId() <= 0 || product.getPrice() <= 0.0) {
+            throw new BusinessException(ResponseStatus.PARAM_ERROR, "Product SKU is not available for sale");
         }
         return new ProductSnapshot(product.getId(), product.getName(), product.getPic(),
-                BigDecimal.valueOf(product.getPrice()));
+                product.getSkuId(), BigDecimal.valueOf(product.getPrice()));
     }
 
     private ProductDetailProto queryProductSnapshot(OrderItemCreate item) {
+        if (item.getSkuCode() != null && !item.getSkuCode().isBlank()) {
+            GetProductBySkuResponse bySku = productService.getProductBySku(
+                    GetProductBySkuRequest.newBuilder().setSku(item.getSkuCode()).build());
+            if (bySku != null && bySku.hasProduct()) {
+                return bySku.getProduct();
+            }
+            return null;
+        }
         if (item.getProductId() != null && item.getProductId() > 0) {
             GetProductDetailResponse detail = productService.getProductDetail(
                     GetProductDetailRequest.newBuilder().setProductId(item.getProductId()).build());
             if (detail != null && detail.hasProduct()) {
                 return detail.getProduct();
-            }
-        }
-        if (item.getSkuId() != null && item.getSkuId() > 0) {
-            GetProductBySkuResponse bySku = productService.getProductBySku(
-                    GetProductBySkuRequest.newBuilder().setSku(String.valueOf(item.getSkuId())).build());
-            if (bySku != null && bySku.hasProduct()) {
-                return bySku.getProduct();
             }
         }
         return null;
@@ -256,12 +265,14 @@ public class OrderApplicationService {
         private final Long productId;
         private final String productName;
         private final String imageUrl;
+        private final Long skuId;
         private final BigDecimal unitPrice;
 
-        ProductSnapshot(Long productId, String productName, String imageUrl, BigDecimal unitPrice) {
+        ProductSnapshot(Long productId, String productName, String imageUrl, Long skuId, BigDecimal unitPrice) {
             this.productId = productId;
             this.productName = productName;
             this.imageUrl = imageUrl;
+            this.skuId = skuId;
             this.unitPrice = unitPrice;
         }
     }
@@ -444,7 +455,7 @@ public class OrderApplicationService {
         ProductSnapshot snapshot = resolveProductSnapshot(request);
         BigDecimal lineTotal = snapshot.unitPrice.multiply(BigDecimal.valueOf(request.getQuantity()));
         return new PricedItem(snapshot.productId, snapshot.productName, snapshot.imageUrl,
-                request.getSkuId(), request.getQuantity(), snapshot.unitPrice, lineTotal);
+                snapshot.skuId, request.getQuantity(), snapshot.unitPrice, lineTotal);
     }
 
     private Discounts applyDiscounts(Long userId, BigDecimal subtotal, Long couponId, Integer useIntegration) {
@@ -843,6 +854,7 @@ public class OrderApplicationService {
         private String productName;
         @io.swagger.v3.oas.annotations.media.Schema(description = "SKU ID")
         private Long skuId;
+        private String skuCode;
         @io.swagger.v3.oas.annotations.media.Schema(description = "鏁伴噺")
         private Integer quantity;
         @io.swagger.v3.oas.annotations.media.Schema(description = "鍗曚环")
