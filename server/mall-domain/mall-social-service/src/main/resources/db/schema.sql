@@ -173,6 +173,8 @@ CREATE TABLE IF NOT EXISTS tb_live_order (
     product_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
     order_id BIGINT NOT NULL UNIQUE,
+    shipping_address_id BIGINT NOT NULL,
+    request_id VARCHAR(128) NOT NULL,
     quantity INT NOT NULL,
     total_amount BIGINT NOT NULL,
     status INT NOT NULL DEFAULT 0,
@@ -181,6 +183,12 @@ CREATE TABLE IF NOT EXISTS tb_live_order (
 );
 
 CREATE INDEX IF NOT EXISTS idx_live_order_room ON tb_live_order(room_id);
+ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS shipping_address_id BIGINT;
+ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS request_id VARCHAR(128);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_live_order_user_request
+    ON tb_live_order(user_id, request_id);
+
 CREATE INDEX IF NOT EXISTS idx_live_order_user ON tb_live_order(user_id);
 
 CREATE TABLE IF NOT EXISTS tb_live_comment (
