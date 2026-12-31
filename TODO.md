@@ -1106,8 +1106,8 @@ common 自动配置测试已单独列项；mall-catalog-service 编译与其他�
 以下是代码检查新确认的真实实现缺口，不属于测试验收；必须完成实现后再进入集中验证。
 
 - [ ] **订单多商品库存批量预留协议**：已先修复仓库定位缺陷：订单创建与库存查询统一使用 `inventory.default-warehouse-code`（默认 `WH001`）；库存 RPC 按 warehouseCode 查找 ACTIVE 仓库并传递真实 warehouseId，查询不再跨仓库取第一条记录，未知/停用仓库 fail-closed。当前 `InventoryService.reserveInventory` 仍仅接受单个 productId，`InventoryClient` 对 SKU 缺失、数量不匹配或多行订单 fail-closed。剩余需扩展 RPC 与应用服务，使一个 orderId 可原子预留多条商品行，并支持整单确认/释放、部分失败事务回滚和幂等重试；同步订单创建流程与 SQL。
-- [ ] **直播/拼团订单与商品库存真实服务接入**：`live.OrderClient` 以当前时间戳伪造订单 ID；`groupbuying.OrderPortClient` 以 `IdWorker` 生成假订单 ID；`live.ProductClient` 使用进程内固定商品和库存。需要接入真实 `OrderService`、商品目录和库存预留，补齐可信 userId、收货地址 ID、直播/拼团促销单价的服务端校验与补偿语义，并确认直播/拼团数据持久化；不得再生成假订单 ID 或使用进程内假库存。
-- [ ] **社交电商分佣端口真实接入**：`CommissionPortClient` 当前仅记录日志。现有 `CommissionService.calculate` 计算的是用户上级分佣，不等同于分享奖励/分销奖励直接入账；需为直接奖励建立明确的 RPC、幂等业务键、冻结/解冻和账户流水语义，再接入该端口，不能错误复用上级分佣接口。
+- [ ] **直播/拼团订单与商品库存真实服务接入**：已删除 `live.OrderClient` 的时间戳假订单 ID、`groupbuying.OrderPortClient` 的 `IdWorker` 假订单 ID，以及 `live.ProductClient` 的进程内固定商品/库存；未接入的下单/商品能力现在 fail-closed，不再返回假成功。剩余需接入真实 `OrderService`、商品目录和库存预留，补齐可信 userId、收货地址 ID、直播/拼团促销单价的服务端校验与补偿语义，并确认直播/拼团数据持久化。当前缺少社交业务到商城订单服务的收货地址 ID 传递契约，以及可验证的直播/拼团促销价授权契约，不能直接信任客户端传入金额。
+- [ ] **社交电商分佣端口真实接入**：已移除 `CommissionPortClient` 的仅记录日志假实现，未接入的结算/冻结/解冻现在抛出异常，使调用方事务回滚，不再将奖励记录误标为成功。现有 `CommissionService.calculate` 计算的是用户上级分佣，不等同于分享奖励/分销奖励直接入账；需为直接奖励建立明确的 RPC、幂等业务键、冻结/解冻和账户流水语义，再接入该端口，不能错误复用上级分佣接口。
 
 - [ ] **Kafka 消费者持久化幂等与受控 DLT 回放**：库存订单消费者已有 processed-event 持久化记录；逐项检查其余实际生产消费者，将去重记录与业务副作用放入同一事务或采用等价幂等约束；补充带权限边界、原 topic/key/header 保留、限量和 dry-run 的人工 DLT 回放工具。不要实现无条件自动回放。
 
