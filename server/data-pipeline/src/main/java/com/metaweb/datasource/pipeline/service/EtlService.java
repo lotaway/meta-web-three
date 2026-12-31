@@ -12,7 +12,6 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
-import java.nio.charset.StandardCharsets;
 import com.metaweb.datasource.pipeline.repository.entity.InventoryAnalytics;
 import com.metaweb.datasource.pipeline.repository.entity.OrderAnalytics;
 import com.metaweb.datasource.pipeline.repository.entity.UserBehaviorAnalytics;
