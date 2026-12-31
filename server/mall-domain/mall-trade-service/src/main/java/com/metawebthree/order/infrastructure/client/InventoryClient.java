@@ -45,14 +45,14 @@ public class InventoryClient {
                     .setOrderId(orderId)
                     .setWarehouseCode(warehouseCode);
             for (int i = 0; i < skuIds.size(); i++) {
-                Long productId = skuIds.get(i);
+                Long skuId = skuIds.get(i);
                 Integer quantity = quantities.get(i);
-                if (productId == null || productId <= 0 || quantity == null || quantity <= 0) {
+                if (skuId == null || skuId <= 0 || quantity == null || quantity <= 0) {
                     log.warn("Invalid inventory reservation line - orderId: {}, line: {}", orderId, i);
                     return false;
                 }
                 request.addItems(ReserveInventoryItem.newBuilder()
-                        .setSkuId(productId)
+                        .setSkuId(skuId)
                         .setQuantity(quantity)
                         .build());
             }
