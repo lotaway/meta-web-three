@@ -115,3 +115,78 @@ CREATE TABLE IF NOT EXISTS tb_share_reward_settlement (
 
 CREATE INDEX IF NOT EXISTS idx_share_reward_settlement_order ON tb_share_reward_settlement(order_id);
 CREATE INDEX IF NOT EXISTS idx_share_reward_settlement_sharer ON tb_share_reward_settlement(sharer_id);
+
+CREATE TABLE IF NOT EXISTS tb_anchor (
+    id BIGINT PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    anchor_name VARCHAR(128) NOT NULL,
+    avatar VARCHAR(512),
+    description TEXT,
+    follower_count INT NOT NULL DEFAULT 0,
+    status INT NOT NULL DEFAULT 0,
+    create_time VARCHAR(64),
+    update_time VARCHAR(64)
+);
+
+CREATE TABLE IF NOT EXISTS tb_live_room (
+    id BIGINT PRIMARY KEY,
+    anchor_id BIGINT NOT NULL,
+    room_name VARCHAR(200) NOT NULL,
+    cover_image VARCHAR(512),
+    description TEXT,
+    viewer_count INT NOT NULL DEFAULT 0,
+    status INT NOT NULL DEFAULT 0,
+    start_time VARCHAR(64),
+    end_time VARCHAR(64),
+    create_time VARCHAR(64),
+    update_time VARCHAR(64)
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_room_anchor ON tb_live_room(anchor_id);
+CREATE INDEX IF NOT EXISTS idx_live_room_status ON tb_live_room(status);
+
+CREATE TABLE IF NOT EXISTS tb_live_product (
+    id BIGINT PRIMARY KEY,
+    room_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    product_name VARCHAR(200) NOT NULL,
+    product_image VARCHAR(512),
+    price BIGINT NOT NULL,
+    discount_price BIGINT NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    status INT NOT NULL DEFAULT 0,
+    create_time VARCHAR(64),
+    update_time VARCHAR(64)
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_product_room ON tb_live_product(room_id);
+CREATE INDEX IF NOT EXISTS idx_live_product_product ON tb_live_product(product_id);
+
+CREATE TABLE IF NOT EXISTS tb_live_order (
+    id BIGINT PRIMARY KEY,
+    room_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    order_id BIGINT NOT NULL UNIQUE,
+    quantity INT NOT NULL,
+    total_amount BIGINT NOT NULL,
+    status INT NOT NULL DEFAULT 0,
+    create_time VARCHAR(64),
+    update_time VARCHAR(64)
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_order_room ON tb_live_order(room_id);
+CREATE INDEX IF NOT EXISTS idx_live_order_user ON tb_live_order(user_id);
+
+CREATE TABLE IF NOT EXISTS tb_live_comment (
+    id BIGINT PRIMARY KEY,
+    room_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    user_name VARCHAR(128) NOT NULL,
+    content TEXT NOT NULL,
+    type INT NOT NULL DEFAULT 0,
+    create_time VARCHAR(64)
+);
+
+CREATE INDEX IF NOT EXISTS idx_live_comment_room ON tb_live_comment(room_id);
+CREATE INDEX IF NOT EXISTS idx_live_comment_user ON tb_live_comment(user_id);
