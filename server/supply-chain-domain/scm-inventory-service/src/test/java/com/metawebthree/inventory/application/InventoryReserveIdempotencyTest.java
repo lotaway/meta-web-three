@@ -11,7 +11,7 @@ import com.metawebthree.inventory.infrastructure.persistence.repository.Reservat
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,8 +53,11 @@ class InventoryReserveIdempotencyTest {
     void duplicateReserveIsIdempotentAndDoesNotTouchInventory() {
         ReservationRecord existing = new ReservationRecord();
         existing.setBizId("ORDER-100");
+        existing.setSkuCode("9");
+        existing.setWarehouseId(1L);
         existing.setQuantity(2);
-        when(reservationRepository.findByBizId("ORDER-100")).thenReturn(Optional.of(existing));
+        existing.setStatus("PENDING");
+        when(reservationRepository.findAllByBizId("ORDER-100")).thenReturn(List.of(existing));
 
         InventoryOperationResult result = service.reserve(dto());
 
@@ -67,7 +70,7 @@ class InventoryReserveIdempotencyTest {
 
     @Test
     void firstReserveCreatesReservationRecord() {
-        when(reservationRepository.findByBizId("ORDER-100")).thenReturn(Optional.empty());
+        when(reservationRepository.findAllByBizId("ORDER-100")).thenReturn(List.of());
         when(domainService.findBySkuAndWarehouse("9", 1L)).thenReturn(Optional.of(mock(Inventory.class)));
 
         InventoryOperationResult result = service.reserve(dto());
