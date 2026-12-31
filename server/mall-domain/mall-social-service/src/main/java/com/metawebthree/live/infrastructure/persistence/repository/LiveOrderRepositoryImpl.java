@@ -63,8 +63,8 @@ public class LiveOrderRepositoryImpl implements LiveOrderRepository {
     }
 
     @Override
-    public long countPendingCancellations() {
-        return mapper.countPendingCancellations();
+    public long countPendingCancellations(int threshold) {
+        return mapper.countPendingCancellations(threshold);
     }
 
     @Override
