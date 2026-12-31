@@ -191,6 +191,7 @@ ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS request_id VARCHAR(128);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_live_order_user_request
     ON tb_live_order(user_id, request_id);
 
+CREATE INDEX IF NOT EXISTS idx_live_order_status ON tb_live_order(status, id);
 CREATE INDEX IF NOT EXISTS idx_live_order_user ON tb_live_order(user_id);
 
 CREATE TABLE IF NOT EXISTS tb_live_comment (
