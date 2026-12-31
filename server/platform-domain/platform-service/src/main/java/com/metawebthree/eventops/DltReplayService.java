@@ -68,6 +68,9 @@ public class DltReplayService {
                     }
                     TopicPartition partition = new TopicPartition(record.topic(), record.partition());
                     String originalTopic = headerValue(record, ORIGINAL_TOPIC_HEADER);
+                    if (originalTopic == null || originalTopic.isBlank()) {
+                        throw new IllegalArgumentException("DLT record is missing its original topic header");
+                    }
                     if (!request.originalTopic().equals(originalTopic)) {
                         offsets.put(partition, new OffsetAndMetadata(record.offset() + 1));
                         continue;
@@ -149,7 +152,9 @@ public class DltReplayService {
 
     private String headerValue(ConsumerRecord<String, String> record, String name) {
         Header header = record.headers().lastHeader(name);
-        return header == null ? null : new String(header.value(), StandardCharsets.UTF_8);
+        return header == null || header.value() == null
+                ? null
+                : new String(header.value(), StandardCharsets.UTF_8);
     }
 
     private Long parseLongHeader(ConsumerRecord<String, String> record, String name) {
