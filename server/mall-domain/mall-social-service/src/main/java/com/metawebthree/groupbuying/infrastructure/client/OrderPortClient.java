@@ -10,6 +10,7 @@ import com.metawebthree.common.generated.rpc.CloseOrderRequest;
 import com.metawebthree.common.generated.rpc.CloseOrderResponse;
 import com.metawebthree.common.generated.rpc.CreateOrderResponse;
 import com.metawebthree.common.generated.rpc.CreatePromotionalOrderRequest;
+import com.metawebthree.common.generated.rpc.GetPromotionalOrderRequest;
 import com.metawebthree.common.generated.rpc.OrderService;
 import com.metawebthree.common.generated.rpc.RefundOrderRequest;
 import com.metawebthree.common.generated.rpc.RefundOrderResponse;
@@ -49,7 +50,28 @@ public class OrderPortClient implements OrderPort {
                 .setSignature(signature)
                 .setRemark(remark == null ? "" : remark)
                 .build();
-        CreateOrderResponse response = orderService.createPromotionalOrder(request);
+        CreateOrderResponse response;
+        try {
+            response = orderService.createPromotionalOrder(request);
+        } catch (RuntimeException createError) {
+            try {
+                response = orderService.getPromotionalOrder(GetPromotionalOrderRequest.newBuilder()
+                        .setUserId(userId)
+                        .setPromotionType("GROUP_BUY")
+                        .setPromotionId(promotionId)
+                        .setIdempotencyKey(idempotencyKey)
+                        .build());
+                if (response == null || !response.getSuccess() || response.getOrderId() <= 0) {
+                    createError.addSuppressed(new IllegalStateException("Group-buy promotional order was not found after create timeout"));
+                    throw createError;
+                }
+            } catch (RuntimeException lookupError) {
+                if (lookupError != createError) {
+                    createError.addSuppressed(lookupError);
+                }
+                throw createError;
+            }
+        }
         if (response == null || !response.getSuccess() || response.getOrderId() <= 0) {
             throw new IllegalStateException(response == null ? "Group-buy order creation failed" : response.getMessage());
         }
