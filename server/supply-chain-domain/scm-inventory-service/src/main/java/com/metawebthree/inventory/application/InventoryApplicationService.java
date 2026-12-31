@@ -40,9 +40,14 @@ public interface InventoryApplicationService {
      * @param orderId order ID for bizId
      * @return operation result
      */
-    default InventoryOperationResult reserveInventory(Long productId, Integer quantity, String orderId) {
+    default InventoryOperationResult reserveInventory(Long productId, Integer quantity, String orderId, Long warehouseId) {
+        if (productId == null || productId <= 0 || quantity == null || quantity <= 0
+                || orderId == null || orderId.isBlank() || warehouseId == null || warehouseId <= 0) {
+            return InventoryOperationResult.fail("Invalid order inventory reservation request");
+        }
         ReserveInventoryDTO dto = new ReserveInventoryDTO();
         dto.setSkuCode(productId.toString());
+        dto.setWarehouseId(warehouseId);
         dto.setQuantity(quantity);
         dto.setBizId(orderId);
         dto.setBizType("ORDER");
