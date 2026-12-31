@@ -163,6 +163,8 @@ CREATE TABLE IF NOT EXISTS commission_record (
     user_id BIGINT NOT NULL,
     from_user_id BIGINT NOT NULL,
     level INT NOT NULL,
+    business_key VARCHAR(128),
+    source_type VARCHAR(32) NOT NULL DEFAULT 'UPLINE',
     amount DECIMAL(18,4) NOT NULL,
     status VARCHAR(20) NOT NULL,
     available_at TIMESTAMP NOT NULL,
@@ -170,8 +172,14 @@ CREATE TABLE IF NOT EXISTS commission_record (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE commission_record ADD COLUMN IF NOT EXISTS business_key VARCHAR(128);
+ALTER TABLE commission_record ADD COLUMN IF NOT EXISTS source_type VARCHAR(32) NOT NULL DEFAULT 'UPLINE';
+UPDATE commission_record SET business_key = 'LEGACY:' || id WHERE business_key IS NULL;
+ALTER TABLE commission_record ALTER COLUMN business_key SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_commission_record_business_key ON commission_record(business_key);
 CREATE INDEX IF NOT EXISTS idx_commission_record_order ON commission_record(order_id);
 CREATE INDEX IF NOT EXISTS idx_commission_record_user ON commission_record(user_id);
+CREATE INDEX IF NOT EXISTS idx_commission_record_source_order ON commission_record(source_type, order_id);
 CREATE INDEX IF NOT EXISTS idx_commission_record_available ON commission_record(available_at);
 
 CREATE TABLE IF NOT EXISTS commission_main (
