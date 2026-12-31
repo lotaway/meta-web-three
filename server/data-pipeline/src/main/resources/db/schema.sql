@@ -60,6 +60,7 @@ CREATE MATERIALIZED VIEW IF NOT EXISTS meta_web_analytics.mv_order_daily
 ENGINE = SummingMergeTree()
 PARTITION BY toYYYYMM(day)
 ORDER BY (day, event_type, status, payment_method)
+SETTINGS non_replicated_deduplication_window = 10000
 AS SELECT toDate(event_time) AS day, event_type, status, payment_method,
           count() AS order_count, sum(total_amount) AS total_amount,
           uniqExact(user_id) AS unique_users, uniqExact(order_id) AS unique_orders
@@ -70,6 +71,7 @@ CREATE MATERIALIZED VIEW IF NOT EXISTS meta_web_analytics.mv_user_behavior_daily
 ENGINE = SummingMergeTree()
 PARTITION BY toYYYYMM(day)
 ORDER BY (day, event_type, device_type, browser_family)
+SETTINGS non_replicated_deduplication_window = 10000
 AS SELECT toDate(event_time) AS day, event_type, device_type, browser_family, category,
           count() AS event_count, uniqExact(user_id) AS unique_users,
           uniqExact(session_id) AS unique_sessions, sum(duration) AS total_duration
@@ -90,6 +92,7 @@ CREATE MATERIALIZED VIEW IF NOT EXISTS meta_web_analytics.mv_inventory_daily
 ENGINE = SummingMergeTree()
 PARTITION BY toYYYYMM(day)
 ORDER BY (day, event_type, warehouse_id)
+SETTINGS non_replicated_deduplication_window = 10000
 AS SELECT toDate(event_time) AS day, event_type, warehouse_id,
           count() AS event_count, uniqExact(product_id) AS unique_products,
           sum(quantity) AS total_quantity
@@ -103,4 +106,13 @@ ALTER TABLE meta_web_analytics.inventory_analytics
     MODIFY SETTING non_replicated_deduplication_window = 10000;
 
 ALTER TABLE meta_web_analytics.user_behavior_analytics
+    MODIFY SETTING non_replicated_deduplication_window = 10000;
+
+ALTER TABLE meta_web_analytics.mv_order_daily
+    MODIFY SETTING non_replicated_deduplication_window = 10000;
+
+ALTER TABLE meta_web_analytics.mv_user_behavior_daily
+    MODIFY SETTING non_replicated_deduplication_window = 10000;
+
+ALTER TABLE meta_web_analytics.mv_inventory_daily
     MODIFY SETTING non_replicated_deduplication_window = 10000;
