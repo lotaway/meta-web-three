@@ -1105,7 +1105,7 @@ common 自动配置测试已单独列项；mall-catalog-service 编译与其他�
 
 以下是代码检查新确认的真实实现缺口，不属于测试验收；必须完成实现后再进入集中验证。
 
-- [ ] **订单多商品库存批量预留协议**：当前 `InventoryService.reserveInventory` 仅接受单个 productId，`InventoryClient` 已改为在 SKU 缺失、数量不匹配或多行订单时 fail-closed，避免漏预留仍创建订单。需要扩展库存 RPC 与应用服务，使一个 orderId 可原子预留多条商品行，并支持整单确认/释放、部分失败回滚和幂等重试；同步订单创建流程与 SQL/测试。
+- [ ] **订单多商品库存批量预留协议**：已先修复仓库定位缺陷：订单创建与库存查询统一使用 `inventory.default-warehouse-code`（默认 `WH001`）；库存 RPC 按 warehouseCode 查找 ACTIVE 仓库并传递真实 warehouseId，查询不再跨仓库取第一条记录，未知/停用仓库 fail-closed。当前 `InventoryService.reserveInventory` 仍仅接受单个 productId，`InventoryClient` 对 SKU 缺失、数量不匹配或多行订单 fail-closed。剩余需扩展 RPC 与应用服务，使一个 orderId 可原子预留多条商品行，并支持整单确认/释放、部分失败事务回滚和幂等重试；同步订单创建流程与 SQL。
 - [ ] **直播/拼团订单与商品库存真实服务接入**：`live.OrderClient` 以当前时间戳伪造订单 ID；`groupbuying.OrderPortClient` 以 `IdWorker` 生成假订单 ID；`live.ProductClient` 使用进程内固定商品和库存。需要接入真实 `OrderService`、商品目录和库存预留，补齐可信 userId、收货地址 ID、直播/拼团促销单价的服务端校验与补偿语义，并确认直播/拼团数据持久化；不得再生成假订单 ID 或使用进程内假库存。
 - [ ] **社交电商分佣端口真实接入**：`CommissionPortClient` 当前仅记录日志。现有 `CommissionService.calculate` 计算的是用户上级分佣，不等同于分享奖励/分销奖励直接入账；需为直接奖励建立明确的 RPC、幂等业务键、冻结/解冻和账户流水语义，再接入该端口，不能错误复用上级分佣接口。
 
