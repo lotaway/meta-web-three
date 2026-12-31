@@ -16,6 +16,8 @@ import com.metawebthree.groupbuying.domain.repository.GroupBuyActivityRepository
 import com.metawebthree.groupbuying.domain.repository.GroupBuyTeamRepository;
 import com.metawebthree.groupbuying.domain.repository.GroupBuyOrderRepository;
 import com.metawebthree.groupbuying.domain.ports.OrderPort;
+import com.metawebthree.groupbuying.domain.ports.CatalogPort;
+import com.metawebthree.common.generated.rpc.ProductDetailProto;
 import com.metawebthree.groupbuying.domain.ports.GroupBuyEventPort;
 
 import lombok.extern.slf4j.Slf4j;
@@ -35,30 +37,43 @@ public class GroupBuyApplicationService {
     private final GroupBuyOrderRepository orderRepository;
     private final OrderPort orderPort;
     private final GroupBuyEventPort eventPort;
+    private final CatalogPort catalogPort;
 
     public GroupBuyApplicationService(
             GroupBuyActivityRepository activityRepository,
             GroupBuyTeamRepository teamRepository,
             GroupBuyOrderRepository orderRepository,
             OrderPort orderPort,
-            GroupBuyEventPort eventPort) {
+            GroupBuyEventPort eventPort,
+            CatalogPort catalogPort) {
         this.activityRepository = activityRepository;
         this.teamRepository = teamRepository;
         this.orderRepository = orderRepository;
         this.orderPort = orderPort;
         this.eventPort = eventPort;
+        this.catalogPort = catalogPort;
     }
 
     @Transactional
     public Long createActivity(String name, Long productId, String productName,
             BigDecimal singlePrice, BigDecimal groupPrice, Integer requiredQuantity,
             Integer validityHours, LocalDateTime startTime, LocalDateTime endTime) {
+        if (singlePrice == null || groupPrice == null || singlePrice.signum() <= 0
+                || groupPrice.signum() <= 0 || groupPrice.compareTo(singlePrice) > 0) {
+            throw new IllegalArgumentException("Group-buy prices are invalid");
+        }
+        ProductDetailProto catalogProduct = catalogPort.getProductById(productId);
+        if (singlePrice.compareTo(BigDecimal.valueOf(catalogProduct.getPrice())) > 0) {
+            throw new IllegalArgumentException("Single price cannot exceed the catalog price");
+        }
         Long activityId = IdWorker.getId();
         GroupBuyActivityDO activity = GroupBuyActivityDO.builder()
                 .id(activityId)
                 .activityName(name)
                 .productId(productId)
-                .productName(productName)
+                .skuId(catalogProduct.getSkuId())
+                .skuCode(catalogProduct.getSku())
+                .productName(catalogProduct.getName())
                 .singlePrice(singlePrice)
                 .groupPrice(groupPrice)
                 .requiredQuantity(requiredQuantity)
@@ -74,7 +89,9 @@ public class GroupBuyApplicationService {
     }
 
     @Transactional
-    public Long createGroup(Long userId, Long activityId, String remark) {
+    public Long createGroup(Long userId, Long activityId, Long shippingAddressId,
+            String requestId, String remark) {
+        validateOrderRequest(userId, shippingAddressId, requestId);
         GroupBuyActivityDO activity = activityRepository.findById(activityId);
         validateActivity(activity);
         Long teamId = IdWorker.getId();
@@ -93,7 +110,8 @@ public class GroupBuyApplicationService {
                 .build();
         teamRepository.save(team);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
-                1, activity.getGroupPrice(), remark);
+                activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
+                shippingAddressId, activityId, "GROUP_BUY:" + userId + ":" + requestId, remark);
         team.setOrderId(orderId);
         teamRepository.update(team);
         GroupBuyOrderDO order = GroupBuyOrderDO.builder()
@@ -104,6 +122,7 @@ public class GroupBuyApplicationService {
                 .orderNo(String.valueOf(IdWorker.getId()))
                 .orderId(orderId)
                 .productId(activity.getProductId())
+                .skuId(activity.getSkuId())
                 .quantity(1)
                 .unitPrice(activity.getGroupPrice())
                 .totalAmount(activity.getGroupPrice())
@@ -119,7 +138,9 @@ public class GroupBuyApplicationService {
     }
 
     @Transactional
-    public Long joinGroup(Long userId, Long teamId, String remark) {
+    public Long joinGroup(Long userId, Long teamId, Long shippingAddressId,
+            String requestId, String remark) {
+        validateOrderRequest(userId, shippingAddressId, requestId);
         GroupBuyTeamDO team = teamRepository.findById(teamId);
         validateTeam(team);
         GroupBuyActivityDO activity = activityRepository.findById(team.getActivityId());
@@ -129,7 +150,8 @@ public class GroupBuyApplicationService {
             throw new IllegalStateException("User already in this group");
         }
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
-                1, activity.getGroupPrice(), remark);
+                activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
+                shippingAddressId, activity.getId(), "GROUP_BUY:" + userId + ":" + requestId, remark);
         GroupBuyOrderDO order = GroupBuyOrderDO.builder()
                 .id(IdWorker.getId())
                 .teamId(teamId)
@@ -138,6 +160,7 @@ public class GroupBuyApplicationService {
                 .orderNo(String.valueOf(IdWorker.getId()))
                 .orderId(orderId)
                 .productId(activity.getProductId())
+                .skuId(activity.getSkuId())
                 .quantity(1)
                 .unitPrice(activity.getGroupPrice())
                 .totalAmount(activity.getGroupPrice())
@@ -174,6 +197,13 @@ public class GroupBuyApplicationService {
 
     public List<GroupBuyActivityDO> getActivitiesByStatus(Integer status) {
         return activityRepository.findByStatus(status);
+    }
+
+    private void validateOrderRequest(Long userId, Long shippingAddressId, String requestId) {
+        if (userId == null || userId <= 0 || shippingAddressId == null || shippingAddressId <= 0
+                || requestId == null || requestId.isBlank() || requestId.length() > 128) {
+            throw new IllegalArgumentException("User, shipping address and request ID are required");
+        }
     }
 
     private void validateActivity(GroupBuyActivityDO activity) {
