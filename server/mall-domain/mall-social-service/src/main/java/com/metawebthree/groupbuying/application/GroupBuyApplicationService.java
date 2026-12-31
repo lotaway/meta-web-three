@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -29,6 +30,7 @@ public class GroupBuyApplicationService {
     private static final String STATUS_SUCCESS = "SUCCESS";
     private static final String STATUS_FAILED = "FAILED";
     private static final String STATUS_EXPIRED = "EXPIRED";
+    private static final String STATUS_EXPIRING = "EXPIRING";
     private static final Integer ACTIVITY_STATUS_ACTIVE = 1;
     private static final Integer ACTIVITY_STATUS_INACTIVE = 0;
 
@@ -270,6 +272,42 @@ public class GroupBuyApplicationService {
         }
     }
 
+    @Scheduled(fixedDelayString = "${promotion.compensation.retry-delay-ms:30000}")
+    @Transactional
+    public void retryExpiredGroupBuyTeams() {
+        Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        for (GroupBuyTeamDO team : teamRepository.findExpiredPendingTeams(now)) {
+            if (!teamRepository.claimExpiry(team.getId(), now)) {
+                continue;
+            }
+            team.setStatus(STATUS_EXPIRING);
+            try {
+                expireTeam(team);
+            } catch (RuntimeException error) {
+                team.setStatus(STATUS_PENDING);
+                teamRepository.update(team);
+                log.error("Group-buy expiry compensation retry failed: {}", team.getId(), error);
+            }
+        }
+    }
+
+    private void expireTeam(GroupBuyTeamDO team) {
+        List<GroupBuyOrderDO> orders = orderRepository.findByTeamId(team.getId());
+        for (GroupBuyOrderDO order : orders) {
+            try {
+                orderPort.cancelOrder(order.getOrderId());
+            } catch (RuntimeException cancelError) {
+                orderPort.refundOrder(order.getOrderId(), order.getUserId(),
+                        "Group-buy team expired before completion");
+            }
+            order.setStatus(STATUS_EXPIRED);
+            orderRepository.update(order);
+        }
+        team.setStatus(STATUS_EXPIRED);
+        teamRepository.update(team);
+        eventPort.publishGroupBuyExpired(team.getId());
+    }
+
     private void validateTeam(GroupBuyTeamDO team) {
         if (team == null) {
             throw new IllegalArgumentException("Team not found");
@@ -277,22 +315,14 @@ public class GroupBuyApplicationService {
         if (!STATUS_PENDING.equals(team.getStatus())) {
             throw new IllegalStateException("Team is not pending");
         }
-        if (team.getExpireTime() != null && team.getExpireTime().before(Timestamp.valueOf(LocalDateTime.now()))) {
-            List<GroupBuyOrderDO> orders = orderRepository.findByTeamId(team.getId());
-            for (GroupBuyOrderDO order : orders) {
-                try {
-                    orderPort.cancelOrder(order.getOrderId());
-                } catch (RuntimeException cancelError) {
-                    orderPort.refundOrder(order.getOrderId(), order.getUserId(),
-                            "Group-buy team expired before completion");
-                }
-                order.setStatus(STATUS_EXPIRED);
-                orderRepository.update(order);
+        Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        if (team.getExpireTime() != null && !team.getExpireTime().after(now)) {
+            if (!teamRepository.claimExpiry(team.getId(), now)) {
+                throw new IllegalStateException("Group-buy team expiry is already being processed");
             }
-            team.setStatus(STATUS_EXPIRED);
-            teamRepository.update(team);
-            eventPort.publishGroupBuyExpired(team.getId());
-            throw new GroupBuyTeamExpiredException("Team has expired and unpaid orders were cancelled");
+            team.setStatus(STATUS_EXPIRING);
+            expireTeam(team);
+            throw new GroupBuyTeamExpiredException("Team has expired and order compensation was processed");
         }
     }
 
