@@ -91,9 +91,11 @@ etl:
 
 ## ClickHouse Schema
 
-Apply `src/main/resources/db/schema.sql` to the target ClickHouse instance for both fresh installations and existing installations; the service does not execute ClickHouse DDL migrations automatically. The `ALTER TABLE ... MODIFY SETTING` statements enable deduplication on tables that were created before this change.
+Apply `src/main/resources/db/schema.sql` to the target ClickHouse instance and `src/main/resources/db/ledger-schema.sql` to the PostgreSQL database configured by the active `spring.datasource.*` profile. The service does not execute either DDL file automatically. The PostgreSQL connection reuses the repository's common profile datasource settings; ClickHouse remains the analytics store.
 
-ETL inserts use a SHA-256 token derived from the destination table and eventId. ClickHouse block deduplication is enabled with a 10,000-block non-replicated deduplication window, and dependent materialized views use the same deduplication token. This prevents concurrent retries of the same single-row event insert from racing through a read-before-write check. The guarantee is bounded by ClickHouse's deduplication window; it is not a permanent event ledger. Keep Kafka retries and manual replays within the configured window, and do not treat this mechanism as a cross-system transaction.
+Every event is first registered in the durable PostgreSQL `etl_event_ledger` using `(sink_table, event_id)` as its primary key and a canonical payload SHA-256 fingerprint. A row lock serializes concurrent deliveries of the same event. The ledger keeps `PENDING` rows until ClickHouse confirms the source row exists and the ledger transaction marks it `COMPLETED`. If the process stops after ClickHouse accepted the row but before PostgreSQL committed completion, the next delivery checks the ClickHouse source table and completes the ledger without inserting the event again. If the source row is absent, the event is inserted using the existing ClickHouse deduplication token. Reusing an event ID with a different payload is rejected. The ledger is not deleted by normal ETL processing, so its idempotency record does not expire with ClickHouse's finite block-deduplication window.
+
+The three incremental materialized views are not used by the current analytics REST or OLAP query paths; those paths read the source analytics tables directly. ClickHouse does not provide atomic commits across a source table and its dependent materialized views, so the current ledger recovery guarantee is scoped to the source tables used by the application APIs. The existing MV deduplication window remains a bounded safeguard, not a permanent exactly-once guarantee for those unused MV targets.
 
 ### Order Analytics Table
 ```sql
