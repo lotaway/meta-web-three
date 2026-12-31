@@ -225,7 +225,8 @@ public class GroupBuyApplicationService {
 
     private void validateOrderRequest(Long userId, Long shippingAddressId, String requestId) {
         if (userId == null || userId <= 0 || shippingAddressId == null || shippingAddressId <= 0
-                || requestId == null || requestId.isBlank() || requestId.length() > 128) {
+                || requestId == null || requestId.isBlank() || "null".equalsIgnoreCase(requestId)
+                || requestId.length() > 128) {
             throw new IllegalArgumentException("User, shipping address and request ID are required");
         }
     }
