@@ -74,6 +74,21 @@ public class GroupBuyTeamRepositoryImpl implements GroupBuyTeamRepository {
     }
 
     @Override
+    public List<GroupBuyTeamDO> findExpiredPendingTeams(java.sql.Timestamp now) {
+        return teamMapper.selectList(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<GroupBuyTeamDO>()
+                        .eq(GroupBuyTeamDO::getStatus, "PENDING")
+                        .le(GroupBuyTeamDO::getExpireTime, now)
+                        .orderByAsc(GroupBuyTeamDO::getExpireTime)
+                        .last("LIMIT 100"));
+    }
+
+    @Override
+    public boolean claimExpiry(Long teamId, java.sql.Timestamp now) {
+        return teamId != null && now != null && teamMapper.claimExpiry(teamId, now) == 1;
+    }
+
+    @Override
     public void delete(Long id) {
         teamMapper.deleteById(id);
     }
