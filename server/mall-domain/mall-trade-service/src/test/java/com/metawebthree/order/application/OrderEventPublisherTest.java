@@ -51,5 +51,6 @@ class OrderEventPublisherTest {
         assertNotNull(row.getEventId());
         assertTrue(row.getPayload().contains("\"orderId\":\"100\""), row.getPayload());
         assertTrue(row.getPayload().contains("\"eventId\""), row.getPayload());
+        assertTrue(row.getPayload().contains("\"warehouseCode\":\"WH001\""), row.getPayload());
     }
 }
