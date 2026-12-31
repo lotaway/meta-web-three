@@ -84,8 +84,8 @@ public class GroupBuyTeamRepositoryImpl implements GroupBuyTeamRepository {
     }
 
     @Override
-    public long countExpiredPendingTeams(java.sql.Timestamp now) {
-        return teamMapper.countExpiredPendingTeams(now);
+    public long countExpiredPendingTeams(java.sql.Timestamp now, int threshold) {
+        return teamMapper.countExpiredPendingTeams(now, threshold);
     }
 
     @Override
