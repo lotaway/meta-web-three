@@ -90,6 +90,8 @@ public class DltReplayService {
             if (!dryRun && !offsets.isEmpty()) {
                 consumer.commitSync(offsets);
             }
+        } catch (IllegalArgumentException error) {
+            throw error;
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("DLT replay was interrupted", error);
