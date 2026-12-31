@@ -187,6 +187,8 @@ CREATE INDEX IF NOT EXISTS idx_live_order_room ON tb_live_order(room_id);
 ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS live_product_id BIGINT;
 ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS shipping_address_id BIGINT;
 ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS request_id VARCHAR(128);
+ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS compensation_attempts INT NOT NULL DEFAULT 0;
+ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS compensation_last_error TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_live_order_user_request
     ON tb_live_order(user_id, request_id);
@@ -274,4 +276,6 @@ CREATE INDEX IF NOT EXISTS idx_group_buy_order_activity ON tb_group_buy_order(ac
 CREATE INDEX IF NOT EXISTS idx_group_buy_order_user ON tb_group_buy_order(user_id);
 
 ALTER TABLE tb_group_buy_team ADD COLUMN IF NOT EXISTS request_hash VARCHAR(64);
+ALTER TABLE tb_group_buy_team ADD COLUMN IF NOT EXISTS compensation_attempts INT NOT NULL DEFAULT 0;
+ALTER TABLE tb_group_buy_team ADD COLUMN IF NOT EXISTS compensation_last_error TEXT;
 ALTER TABLE tb_group_buy_order ADD COLUMN IF NOT EXISTS request_hash VARCHAR(64);
