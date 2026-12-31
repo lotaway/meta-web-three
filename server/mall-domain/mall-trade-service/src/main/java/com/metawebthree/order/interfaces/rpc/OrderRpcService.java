@@ -443,16 +443,16 @@ public class OrderRpcService implements OrderService {
                     .map(String::trim)
                     .map(Long::parseLong)
                     .toList();
+            boolean allClosed = true;
             for (Long orderId : orderIds) {
                 OrderDO order = orderMapper.selectById(orderId);
-                if (order != null) {
-                    order.setOrderStatus("CLOSED");
-                    orderMapper.updateById(order);
+                if (order == null || !orderApplicationService.cancelOrder(orderId, order.getUserId())) {
+                    allClosed = false;
                 }
             }
             return CloseOrderResponse.newBuilder()
-                    .setSuccess(true)
-                    .setMessage("Order closed successfully")
+                    .setSuccess(allClosed)
+                    .setMessage(allClosed ? "Order closed successfully" : "One or more orders could not be closed")
                     .build();
         } catch (Exception e) {
             log.error("Failed to close order", e);
