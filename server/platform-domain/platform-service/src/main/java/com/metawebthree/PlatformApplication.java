@@ -22,7 +22,8 @@ import com.metawebthree.media.config.UploadQuotaProperties;
         "com.metawebthree.cs",
         "com.metawebthree.dataanalysis",
         "com.metawebthree.developerportal",
-        "com.metawebthree.tenant"
+        "com.metawebthree.tenant",
+        "com.metawebthree.eventops"
 })
 @MapperScan(
         basePackages = {
