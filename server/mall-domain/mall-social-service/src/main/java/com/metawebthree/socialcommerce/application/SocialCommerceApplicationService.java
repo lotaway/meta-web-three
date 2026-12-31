@@ -141,10 +141,15 @@ public class SocialCommerceApplicationService {
             return;
         }
         BigDecimal reward = calculateReward(config, orderAmount, record.getClickCount());
+        String businessKey = "SHARE_REWARD:" + recordId + ":" + orderId;
+        boolean duplicated = commissionPort.createReward(
+                orderId, record.getSharerId(), buyerId, reward, businessKey, "SHARE_REWARD");
+        if (duplicated) {
+            return;
+        }
         record.setPurchaseCount(record.getPurchaseCount() + 1);
         record.setRewardAmount(record.getRewardAmount().add(reward));
         shareRecordRepository.update(record);
-        commissionPort.settleCommission(record.getSharerId(), reward, "SHARE_REWARD");
         eventPort.publishSharePurchased(recordId, orderId, buyerId);
         log.info("Share reward settled: {} for record {}", reward, recordId);
     }
@@ -205,8 +210,13 @@ public class SocialCommerceApplicationService {
                 .status(STATUS_SETTLED)
                 .settledTime(java.sql.Timestamp.valueOf(LocalDateTime.now()))
                 .build();
+        String businessKey = "DISTRIBUTION:" + orderId + ":" + buyerId + ":" + relation.getReferrerId();
+        boolean duplicated = commissionPort.createReward(
+                orderId, relation.getReferrerId(), buyerId, commission, businessKey, "DISTRIBUTION");
+        if (duplicated) {
+            return;
+        }
         rewardRepository.save(reward);
-        commissionPort.settleCommission(relation.getReferrerId(), commission, "DISTRIBUTION");
         eventPort.publishCommissionSettled(relation.getReferrerId(), orderId, relation.getLevel());
         log.info("Distribution reward settled: {} for order {}", commission, orderId);
     }
