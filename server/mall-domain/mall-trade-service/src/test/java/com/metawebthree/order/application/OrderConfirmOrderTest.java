@@ -27,6 +27,8 @@ import com.metawebthree.cart.application.CartService;
 import com.metawebthree.cart.dto.CartItemDTO;
 import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.generated.rpc.GetProductDetailRequest;
+import com.metawebthree.common.generated.rpc.GetProductBySkuIdRequest;
+import com.metawebthree.common.generated.rpc.GetProductBySkuResponse;
 import com.metawebthree.common.generated.rpc.GetProductDetailResponse;
 import com.metawebthree.common.generated.rpc.ProductDetailProto;
 import com.metawebthree.common.generated.rpc.ProductService;
@@ -117,9 +119,13 @@ class OrderConfirmOrderTest {
                 .setName(name)
                 .setPic("pic-" + productId)
                 .setPrice(price)
+                .setSkuId(2L)
+                .setSku("SKU-2")
                 .build();
         when(productService.getProductDetail(any(GetProductDetailRequest.class)))
                 .thenReturn(GetProductDetailResponse.newBuilder().setProduct(product).build());
+        when(productService.getProductBySkuId(any(GetProductBySkuIdRequest.class)))
+                .thenReturn(GetProductBySkuResponse.newBuilder().setProduct(product).build());
     }
 
     private CouponType couponType(long id, String discount, String minimum) {
