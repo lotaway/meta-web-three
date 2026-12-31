@@ -91,7 +91,7 @@ class OrderConfirmOrderTest {
         when(userClient.listMemberAddresses(anyLong())).thenReturn(new ArrayList<>());
         when(userClient.getUserIntegration(anyLong())).thenReturn(0);
         when(inventoryClient.getAvailableQuantity(any(), any())).thenReturn(null);
-        when(inventoryClient.reserveInventory(any(), any(), any(), any())).thenReturn(true);
+        when(inventoryClient.reserveInventory(any(), any(), any(), any(), any())).thenReturn(true);
         when(orderMapper.insert(any(OrderDO.class))).thenReturn(1);
     }
 
