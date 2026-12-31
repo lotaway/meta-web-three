@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +55,70 @@ public class CommissionCommandService {
         CommissionConfig config = configProvider.getConfig();
         List<Long> uplines = loadUplines(userId, config.getMaxLevels());
         createCommissionRecords(orderId, userId, payAmount, availableAt, uplines, config);
+    }
+
+    @Transactional
+    public boolean createDirectReward(Long orderId, Long userId, Long fromUserId, BigDecimal amount,
+            String businessKey, String sourceType, LocalDateTime availableAt) {
+        if (orderId == null || orderId <= 0 || userId == null || userId <= 0
+                || fromUserId == null || fromUserId <= 0 || amount == null || amount.signum() <= 0
+                || businessKey == null || businessKey.isBlank() || businessKey.length() > 128
+                || availableAt == null
+                || !List.of("SHARE_REWARD", "DISTRIBUTION").contains(sourceType)) {
+            throw new IllegalArgumentException("invalid direct commission reward input");
+        }
+        CommissionRecord existing = recordStore.findByBusinessKey(businessKey);
+        if (existing != null) {
+            boolean same = Objects.equals(existing.getOrderId(), orderId)
+                    && Objects.equals(existing.getUserId(), userId)
+                    && Objects.equals(existing.getFromUserId(), fromUserId)
+                    && existing.getAmount() != null
+                    && existing.getAmount().compareTo(amount) == 0
+                    && Objects.equals(existing.getSourceType(), sourceType);
+            if (!same || CommissionRecordStatus.CANCELED.name().equals(existing.getStatus())) {
+                throw new IllegalStateException("commission business key already exists with conflicting or cancelled data");
+            }
+            return true;
+        }
+
+        LocalDateTime now = timeProvider.now();
+        CommissionRecord record = new CommissionRecord();
+        record.setOrderId(orderId);
+        record.setUserId(userId);
+        record.setFromUserId(fromUserId);
+        record.setLevel(0);
+        record.setBusinessKey(businessKey);
+        record.setSourceType(sourceType);
+        record.setAmount(amount);
+        record.setStatus(CommissionRecordStatus.PENDING.name());
+        record.setAvailableAt(availableAt);
+        record.setCreatedAt(now);
+        record.setUpdatedAt(now);
+        recordStore.save(record);
+        increaseFrozen(userId, amount, now);
+        return false;
+    }
+
+    @Transactional
+    public boolean cancelDirectReward(String businessKey) {
+        if (businessKey == null || businessKey.isBlank()) {
+            throw new IllegalArgumentException("business key is required");
+        }
+        CommissionRecord record = recordStore.findByBusinessKey(businessKey);
+        if (record == null) {
+            return false;
+        }
+        if (CommissionRecordStatus.CANCELED.name().equals(record.getStatus())) {
+            return true;
+        }
+        LocalDateTime now = timeProvider.now();
+        if (recordStore.updateStatus(record.getId(), record.getStatus(),
+                CommissionRecordStatus.CANCELED.name(), now)) {
+            adjustAccountForCancel(record, now);
+            return false;
+        }
+        CommissionRecord latest = recordStore.findByBusinessKey(businessKey);
+        return latest != null && CommissionRecordStatus.CANCELED.name().equals(latest.getStatus());
     }
 
     @Transactional
@@ -178,6 +243,8 @@ public class CommissionCommandService {
         record.setUserId(uplineId);
         record.setFromUserId(userId);
         record.setLevel(index + 1);
+        record.setBusinessKey("UPLINE:" + orderId + ":" + uplineId + ":" + (index + 1));
+        record.setSourceType("UPLINE");
         record.setAmount(amount);
         record.setStatus(CommissionRecordStatus.PENDING.name());
         record.setAvailableAt(availableAt);
@@ -201,8 +268,10 @@ public class CommissionCommandService {
 
     private void cancelRecord(CommissionRecord record) {
         LocalDateTime now = timeProvider.now();
-        recordStore.updateStatus(record.getId(), CommissionRecordStatus.CANCELED.name(), now);
-        adjustAccountForCancel(record, now);
+        if (recordStore.updateStatus(record.getId(), record.getStatus(),
+                CommissionRecordStatus.CANCELED.name(), now)) {
+            adjustAccountForCancel(record, now);
+        }
     }
 
     private void adjustAccountForCancel(CommissionRecord record, LocalDateTime now) {
