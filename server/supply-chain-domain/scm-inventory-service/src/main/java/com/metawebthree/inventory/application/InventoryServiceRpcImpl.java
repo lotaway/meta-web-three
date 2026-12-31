@@ -53,7 +53,7 @@ public class InventoryServiceRpcImpl implements InventoryService {
     private GetInventoryResponse buildGetInventoryResponse(GetInventoryRequest request, InventoryDTO inv) {
         return GetInventoryResponse.newBuilder()
                 .setProductId(request.getProductId())
-                .setWarehouseCode(inv.getWarehouseName() != null ? inv.getWarehouseName() : "")
+                .setWarehouseCode(request.getWarehouseCode())
                 .setAvailableQty(inv.getAvailableQuantity() != null ? inv.getAvailableQuantity() : 0)
                 .setReservedQty(inv.getReservedQuantity() != null ? inv.getReservedQuantity() : 0)
                 .setTotalQty(inv.getTotalQuantity() != null ? inv.getTotalQuantity() : 0)
