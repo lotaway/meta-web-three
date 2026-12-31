@@ -250,12 +250,6 @@ public class UserController {
         return ApiResponse.success(credentials.getAddress());
     }
 
-    @GetMapping("/checkBitcoinSignature")
-    public ApiResponse<?> checkSignerMessage2() {
-        // PublicKey publicKey = new PublicKey("na");
-        return ApiResponse.error(com.metawebthree.common.enums.ResponseStatus.SYSTEM_ERROR, "todo");
-    }
-
     @GetMapping("/checkOAuth1")
     public String checkOAuth1() throws GeneralSecurityException, UnsupportedEncodingException {
         if (twitterApiKey.isBlank() || twitterSecretKey.isBlank()) {
