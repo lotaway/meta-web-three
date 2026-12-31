@@ -497,6 +497,36 @@ public class OrderRpcService implements OrderService {
 
 
     @Override
+    public CreateOrderResponse getPromotionalOrder(GetPromotionalOrderRequest request) {
+        if (request == null || request.getUserId() <= 0 || request.getPromotionId() <= 0
+                || request.getPromotionType().isBlank() || request.getIdempotencyKey().isBlank()) {
+            return CreateOrderResponse.newBuilder().setSuccess(false)
+                    .setMessage("Promotional order lookup request is incomplete").build();
+        }
+        String requestKey = request.getPromotionType() + ":" + request.getPromotionId()
+                + ":" + request.getUserId() + ":" + request.getIdempotencyKey();
+        OrderDO order = orderMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<OrderDO>()
+                        .eq(OrderDO::getUserId, request.getUserId())
+                        .eq(OrderDO::getPromotionType, request.getPromotionType())
+                        .eq(OrderDO::getPromotionId, request.getPromotionId())
+                        .eq(OrderDO::getPromotionRequestKey, requestKey));
+        if (order == null) {
+            return CreateOrderResponse.newBuilder().setSuccess(false)
+                    .setMessage("Promotional order was not found").build();
+        }
+        return CreateOrderResponse.newBuilder().setSuccess(true)
+                .setOrderId(order.getId())
+                .setOrderNo(order.getOrderNo())
+                .setMessage("Promotional order recovered").build();
+    }
+
+    @Override
+    public CompletableFuture<CreateOrderResponse> getPromotionalOrderAsync(GetPromotionalOrderRequest request) {
+        return CompletableFuture.completedFuture(getPromotionalOrder(request));
+    }
+
+    @Override
     public RefundOrderResponse refundOrder(RefundOrderRequest request) {
         if (request == null || request.getOrderId() <= 0 || request.getUserId() <= 0
                 || request.getReason().isBlank()) {
