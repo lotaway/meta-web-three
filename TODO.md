@@ -1093,28 +1093,17 @@ Redis 自定义 `DistributedCacheService` 覆盖验证已合并到文末 Common 
 common 自动配置测试已单独列项；mall-catalog-service 编译与其他受影响模块的编译错误在对应功能验证项中处理。
 - 验证状态规则：只有本地实际通过的项目才可标记完成；本清单不依赖 GitHub Actions。
 
-## 按功能拆分的未完成验证任务
+## 集中验证待办（所有对应功能的开发实现已完成）
 
-以下均为实现已完成、但尚无本地执行结果支撑的验证事项。每项只覆盖一个功能域；验证发现缺陷时，修复代码后再执行该项。不得以静态检查或历史 workflow 结果代替实际验证。
+以下任务只表示尚未取得实际测试结果，不表示功能尚未开发。验证过程中发现代码缺陷时，先修复代码，再继续当前验证批次；修复完成仍属于实现状态更新，不另建重复开发任务。按共享构建工具、依赖环境和运行设备合并任务，避免把同一轮测试拆成大量功能待办。
 
-- [ ] **Common 自动配置兼容性**：执行 `cd server && mvn -pl common test`，验证能力默认关闭、显式启用、服务自定义 Bean 覆盖、服务级数据库账号配置，以及 Servlet/Reactive 上下文隔离；重点确认 Redis 自定义 `DistributedCacheService` 覆盖用例。
-- [ ] **用户敏感字段加密与 blind-index**：执行 mall-user 相关单元测试和数据库集成测试，验证 AES-GCM 新写入、旧 AES-ECB/明文兼容读取、邮箱/电话 blind-index 查询、回填 runner 分页处理及回填后登录/管理端查询。
-- [ ] **仓库道路距离与 DOM 运费计算**：执行 warehouse/routing/DOM 相关测试，使用可控 geocoding 与 OSRM mock 验证坐标优先、地址地理编码、道路距离换算、运费计算、无路线时跳过仓库，以及坐标 SQL/API 映射。
-- [ ] **SCADA MQTT 设备命令执行与 ACK**：使用仓库既有 Compose 环境中的 Mosquitto 和模拟设备验证命令下发、QoS 1 ACK、重复 commandCode 返回原 ACK、冲突 payload 拒绝、执行结果持久化及进程重启后的 IN_PROGRESS 处理。
-- [ ] **库存邮件与短信通知**：使用模拟 SMTP 和 HTTP(S) JSON endpoint 验证收件人通过 UserService RPC 解析、邮件发送、短信请求体与认证 header、单个收件人失败隔离及敏感信息不进入日志。
-- [ ] **Solana Anchor 合约本地链验证**：在 WSL 启动 Surfpool，执行 `tests/solana-contract.ts`，验证合约部署、账户/PDA、交易及合约指令；测试交易必须发生在本地 ledger，不依赖 Devnet faucet 或生产 keypair。
-- [ ] **Blockchain Service Solana 业务链路**：将服务 RPC 指向本地 Surfpool，验证 Token/NFT/SFT、marketplace、activity/Merkle、commission、coupon 和 treasury 业务调用，并核对链上账户/PDA/交易与 PostgreSQL 记录及 Keccak Merkle proof。
-- [ ] **Kafka 领域事件契约与服务消费者**：验证真实 publisher 的 topic、eventId、eventType、timestamp、聚合 key 和 DTO 与 consumer 一致；覆盖 MES、库存、物流、财务消费者的重复事件幂等、失败重试及 DLT 行为。
-- [ ] **Data Pipeline Kafka 批量消费与 ClickHouse 落库**：验证部分批次失败重投、重复 eventId 去重、非法 JSON 进入 DLT、ClickHouse 不可用重试、DLT broker 不可用时 offset 不提交，以及 ClickHouse OSS 真实查询。
-- [ ] **SCADA MQTT 遥测持久化与失败重放**：验证 MQTT QoS 1 manual ACK、eventId 幂等、PostgreSQL/Influx 写入一致性、失败阶段分类、有界重试、OPEN 失败记录重放及失败记录无法持久化时不 ACK。
-- [ ] **InfluxDB OSS 2.7 查询安全与时间边界**：验证 bucket/设备编码特殊字符转义、注入字符串拒绝或安全处理、UTC 时区、时间范围边界及真实 InfluxDB OSS 2.7 查询。
-- [ ] **数字孪生设备状态同步与 WebSocket**：验证设备注册/状态/心跳/位置同步、未绑定设备、重复绑定拒绝、未知状态拒绝、EquipmentRepository 双向字段映射、数据库唯一索引，以及 WebSocket 事件与管理端状态更新。
-- [ ] **Demo profile 初始化与数据隔离**：在干净环境启动 demo profile，验证数据库连接、Zookeeper/Dubbo 注册、Kafka 发布、数字孪生种子初始化 fail-fast/幂等行为，以及 demo 注册命名空间与 dev/prod 隔离。
-- [ ] **商城客户端与管理端单元测试**：分别执行 `cd apps/client && yarn test:coverage` 和 `cd apps/backstage-admin && yarn test`，记录测试数、失败数和覆盖率结果。
-- [ ] **商城客户端与管理端浏览器质量门禁**：配置关键路由及必要登录状态后执行仓库根目录 `yarn quality:all`，验证路由加载、可访问性、视口/横向溢出、视觉基线和性能指标。代码规范扫描是每次开发的持续要求，不作为本项独立任务。
-- [ ] **商城客户端 Android Detox E2E**：在 Android emulator 或 attached device 启动仓库要求的 mock gateway/Metro，执行 `cd apps/client && yarn e2e:run`，记录真实端到端结果。
-- [ ] **支付服务端与原生客户端支付链路**：执行 mall-trade-service 编译和测试；分别验证 Stripe/Alipay 订单归属、金额和状态校验，WeChat API v3 下单/验签/解密/回调幂等，以及 Android/iOS 原生 SDK 构建和回调处理。真实商户凭据仅用于对应的外部商户验收，不阻塞 mock 自动化测试。
-- [ ] **BY_BOM 工单拆分业务**：执行 `cd server && mvn -pl factory-domain/factory-service -Dtest=BomWorkOrderSplitterTest,WorkOrderSplitTest,MaterialRequirementTest test`，验证 BOM 版本/层级/循环、递归子工单、物料精度、报废退料和并发事务回滚。
-- [ ] **Demo 种子初始化回归**：执行 `cd server && mvn -pl factory-domain/factory-service -Dtest=DigitalTwinDevDataInitializerTest,DigitalTwinDomainServiceImplTest test`，验证幂等初始化、真实数据隔离和失败时 fail-fast。
-- [ ] **Gateway 租户隔离与权限安全**：执行 gateway 及相关服务测试，验证匿名 Host→tenant 映射、伪造 X-Tenant-Id 剥离、JWT/Host tenant 冲突拒绝、跨租户访问隔离和内部 token 校验。
+- [ ] **后端全模块 Maven 回归验证**：在仓库根目录执行 `cd server && mvn test`，统一验证 common 自动配置及 Bean 覆盖、用户 AES-GCM/blind-index 与回填、仓库道路距离/DOM 运费、Kafka 领域事件契约与消费者、数字孪生设备状态与 WebSocket、BY_BOM 工单拆分、Demo 种子初始化、Gateway 租户隔离、支付服务端订单与回调校验，以及库存通知服务端逻辑。重点检查受影响模块的编译、单元测试和可在 Maven 测试上下文中运行的集成测试；记录总测试数、失败数、跳过数及各模块 Surefire 报告。不得用静态检查或历史 workflow 结果代替实际执行结果。
+
+- [ ] **后端共享基础设施集成验证**：复用仓库现有 `docker-compose.env.yml` 定义的服务，不重复创建同类容器或独立环境；在同一轮集成验证中覆盖 SCADA MQTT 命令下发/QoS 1 ACK/重复命令/冲突 payload/进程重启，SCADA MQTT 遥测 manual ACK/eventId 幂等/PostgreSQL 与 InfluxDB 写入/失败重放，Kafka 批量消费/重复事件去重/DLT/ClickHouse 落库与查询，InfluxDB OSS 2.7 查询安全和 UTC 时间边界，SMTP 邮件与 HTTP(S) JSON 短信通知，以及 Demo profile 的服务注册、Kafka 发布、种子初始化幂等和数据隔离。只有仓库 Compose 已提供的依赖才可直接启动；缺少的依赖应明确记录，不得另起重复服务。记录各链路结果及日志/报告位置。
+
+- [ ] **Solana 本地链端到端验证**：在 WSL 使用本地 Surfpool ledger，一次验证 Anchor 合约部署、账户/PDA、交易和指令，以及 Blockchain Service 的 Token/NFT/SFT、marketplace、activity/Merkle、commission、coupon、treasury 业务调用；核对链上账户/PDA/交易与 PostgreSQL 记录及 Keccak Merkle proof。不得依赖 Devnet faucet 或生产 keypair。记录合约测试和服务链路结果。
+
+- [ ] **商城 Web 客户端与管理端验证**：在同一轮前端验证中执行 `cd apps/client && yarn test:coverage`、`cd apps/backstage-admin && yarn test`，再执行仓库根目录 `yarn quality:all`；覆盖客户端/管理端单元测试、关键路由加载、必要登录状态、可访问性、视口与横向溢出、视觉基线和性能指标。记录测试数、失败数、覆盖率及质量门禁报告。代码规范扫描仍是每次开发的持续要求，不单独列为任务。
+
+- [ ] **Android 与原生支付客户端验证**：在 Android emulator 或 attached device 上启动仓库要求的 mock gateway/Metro，执行 `cd apps/client && yarn e2e:run`；同时验证 Android/iOS 原生支付 SDK 构建与回调处理，覆盖 WeChat/Stripe/Alipay 客户端回调与服务端订单状态衔接。真实商户凭据仅用于外部商户验收，不阻塞 mock 自动化测试；记录设备、构建结果、E2E 结果和失败日志。
 
