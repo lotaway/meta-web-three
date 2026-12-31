@@ -185,7 +185,7 @@ public class OrderApplicationService {
         List<OrderEventPublisher.OrderItemCreate> eventItems = items.stream()
                 .map(this::toEventItem)
                 .collect(Collectors.toList());
-        eventPublisher.publishOrderCreated(orderId, orderNo, userId, payable, "USD", eventItems);
+        eventPublisher.publishOrderCreated(orderId, orderNo, userId, payable, "USD", defaultWarehouseCode, eventItems);
     }
 
     private MemberAddressProto resolveDeliveryAddress(Long userId, Long addressId) {
