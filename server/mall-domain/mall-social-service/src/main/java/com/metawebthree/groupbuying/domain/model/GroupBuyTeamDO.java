@@ -22,6 +22,7 @@ public class GroupBuyTeamDO {
     private Long activityId;
     private String teamNo;
     private Long leaderId;
+    private String requestId;
     private Integer requiredQuantity;
     private Integer currentQuantity;
     private String status;
