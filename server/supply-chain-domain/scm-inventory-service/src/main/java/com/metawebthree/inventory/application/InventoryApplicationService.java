@@ -14,6 +14,8 @@ public interface InventoryApplicationService {
 
     InventoryOperationResult reserve(ReserveInventoryDTO dto);
 
+    InventoryOperationResult reserveBatch(List<ReserveInventoryDTO> items);
+
     InventoryOperationResult confirm(String bizId);
 
     InventoryOperationResult cancel(String bizId);
@@ -40,6 +42,10 @@ public interface InventoryApplicationService {
      * @param orderId order ID for bizId
      * @return operation result
      */
+    default InventoryOperationResult reserveInventory(Long productId, Integer quantity, String orderId) {
+        return InventoryOperationResult.fail("Warehouse ID is required for inventory reservation");
+    }
+
     default InventoryOperationResult reserveInventory(Long productId, Integer quantity, String orderId, Long warehouseId) {
         if (productId == null || productId <= 0 || quantity == null || quantity <= 0
                 || orderId == null || orderId.isBlank() || warehouseId == null || warehouseId <= 0) {
