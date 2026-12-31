@@ -118,6 +118,14 @@ public class LiveRoomController {
         return liveApplicationService.getLiveOrdersByRoomId(userId, roomId);
     }
 
+
+    @PostMapping("/order/{liveOrderId}/cancel")
+    public LiveOrder cancelLiveOrder(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @PathVariable Long liveOrderId) {
+        return liveApplicationService.cancelLiveOrder(userId, liveOrderId);
+    }
+
     @GetMapping({"/user/orders", "/user/{userId}/orders"})
     public List<LiveOrder> getLiveOrdersByUserId(
             @RequestHeader(HeaderConstants.USER_ID) Long userId) {
