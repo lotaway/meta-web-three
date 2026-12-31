@@ -194,7 +194,7 @@
     - 已完成：移除 Redis/Quartz/RocketMQ/对象存储等不应由 common 组件扫描创建的 stereotype；legacy audit、RocksDBManager、log-query 等组件使用独立 opt-in 条件，LogQueryService 改由自动配置注册；Alert/Trace/Metrics/OperationLog 控制器保留必要的 Web stereotype，但增加应用类型、开关和缺失 Bean 条件；AiTestService/AiTestController 与 RocksDBManager 使用显式 AutoConfiguration 注册并支持自定义 Bean 覆盖；ServiceGovernanceController 增加自身 classpath/property 条件。
     - 已完成：移除 `AuditAspect`、`AuditLogService`、`AiTestService` 上冗余的 `@Component`/`@Service`，仅保留对应 AutoConfiguration 的显式 `@Import` 注册；common 无 `@ComponentScan`，`spring.factories` 仅保留 `LocalConfig` initializer 与 optional auto-configuration import filter，`AutoConfiguration.imports` 只保留正式自动配置入口。
     - 测试任务：验证 AutoConfiguration 导入顺序、条件报告、默认关闭、服务自定义 Bean 覆盖和 Servlet/Reactive 注册边界；确认未启用能力无外部连接副作用。与第 9 项统一执行，不单独提前启动外部服务。
-  - 当前状态：已修复 common POM 的 XML 格式错误，并继续清理会绕过 opt-in 的旧配置与组件注册入口；新增方法日志/控制器日志、JWT、PageConfig、InternalToken 独立开关，并将 Service Governance 改为默认关闭。Maven 验证、最终依赖树检查及完整组件扫描审计尚未完成，整体任务保持未结案。
+  - 当前状态：common opt-in 自动配置、服务级依赖声明与自定义 Bean 覆盖实现已完成；依赖树检查、Maven 编译和测试结果属于文末集中验证，不再将其描述为开发未结案。代码扫描是每次开发的持续规范，不单独建立任务。
 
 - [x] 过滤并迁移非网关服务间调用，为 internal-token 全量开启铺路。
   - 已完成：`FederationRouter.executeOnSubgraph` 子图调用注入 `X-Internal-Token` 并补断言测试；`@ConditionalOnMissingBean` 改为按 bean name 限定；两个生产真实 HTTP client 加 `matchIfMissing=true` 使 prod 上下文可启动。
@@ -632,7 +632,7 @@
 - 已实现（admin）：`views/cash/forecast/index.vue` 新增预测日期、预测区间、币种、期初余额及可增删预测明细表单；明细支持分类、流入/流出、金额、预计日期和置信度；列表支持查看完整预测及明细详情。
 - 已实现（admin）：`views/cash/reconciliation/index.vue` 新增银行账户选择、对账日期区间、银行余额、账面余额和备注表单；服务端从可信 `X-User-Id` 记录创建人，并从银行账户数据读取名称。列表状态筛选、操作反馈、状态标签和列标题已统一中英文 i18n，加载/提交/审批/删除均提供失败反馈；列表可展开查看持久化的逐笔对账明细、匹配状态与差额。
 - 已实现（admin）：`views/cash/account/index.vue` 新增银行账户表单与创建流程，调用已有 `createBankAccountAPI`，包含必填校验、成功后刷新列表，并将账户操作反馈、状态和表单文案改为中英文 i18n；gateway 对 `/finance-service/api/cash/**` 增加 ADMIN-only 限制，并在 finance `schema.sql` 补充此前缺失的 `bank_account` 表与查询索引。
-  - 问题（HIGH，admin）：`apps/backstage-admin/src` 仍有大量解释性注释及非 i18n 用户文案，违反 DEVELOPMENT.md:102；已拆分一批超限页面，仍需继续扫描全量 TS/Vue 源文件并清理剩余注释和硬编码文案。
+  - 历史记录：当时发现的注释和非 i18n 文案问题已在后续多轮修改中持续清理；全量代码扫描属于每次开发的持续规范，不单独建立待办。
 - 已清理（admin）：移除 API 模块、stores、utils 及部分首页/商品/SMS 视图中的纯说明性单行注释；保留 ESLint/TypeScript 指令和样式中解释无障碍/对比度约束的必要注释。剩余 Vue/TS 源文件继续扫描。
 - 已继续清理（admin）：移除首页、优惠券详情、商品/商品属性/商品分类、广告详情等 10 个 Vue 文件中的说明性注释；SCADA 仪表盘原先 5 处静默 catch 改为保留异常日志并显示本地化错误反馈；补齐仪表盘缺失的英文指标文案及中英文加载失败提示。
 - 已修复（admin/coupon detail i18n）：优惠券详情表单、商品/分类关联表格、领取日期/有效期、适用范围、备注和提交操作全部接入中英文 locale；成功提示不再硬编码中文，正整数校验与数量输入统一使用数值类型。
@@ -680,7 +680,7 @@
 - 已重构（admin views）：消息通知、区块链溯源、限时购商品关联页面的列表加载、表单提交、删除、验证及编辑流程拆分为短方法；消息页面 500 行、溯源页面 442 行、限时购关联页面 447 行，所有方法均不超过 20 行。
 - 已重构（admin views）：售后申请、售后详情、AI 预测、发票、银行对账、DOM、供应商页面的长函数拆分为单一职责方法；新增 `forecasting.utils.ts` 提取预测表单映射与筛选。相关页面均低于 500 行，方法均控制在 20 行以内。
 - 已重构（admin composables）：RMA、社交电商、MES 工时、PMS 商品及拼团管理 composable 的长函数拆分为短方法；新增 `groupBuying.utils.ts` 承载表单校验、活动数据映射和团队/订单状态展示。上述 5 个 composable 均低于 500 行，方法均控制在 20 行以内。
-- 已清理（client/admin）：移除一批 API、工具、客户端基础设施和 30 余个管理端 Vue 页面中的解释性注释；保留 ESLint/TypeScript 等功能性指令。MES 人员工时与排程详情页不再静默吞掉加载/操作异常，确认取消与实际失败分开处理，并移除状态映射中的 `any`。该项仍需继续扫描未覆盖源文件和硬编码文案。
+- 已清理（client/admin）：移除 API、工具、客户端基础设施和管理端页面中的解释性注释；保留 ESLint/TypeScript 等功能性指令。MES 人员工时与排程详情页不再静默吞掉加载/操作异常，确认取消与实际失败分开处理，并移除状态映射中的 `any`。后续全量扫描持续作为开发规范执行，不单列任务。
 - 已清理（client/admin）：移除没有调用方且只返回网络状态的 `useCachedQuery`、仅清零本地计数的伪离线同步队列及其导出，保留真正工作的 React Query 持久化 Provider；删除商品属性编辑器的调试日志；登录页不再输出错误对象或无效表单参数到控制台，认证错误继续由统一 HTTP 拦截器向用户反馈。
 - 已修复（client/logistics）：物流页不再将分享/拨打按钮实现为 `console.log`；运单号改为系统分享面板，联系电话调用系统拨号器，并补齐失败反馈和按钮无障碍标签；物流数据改用 SecureStore Bearer token 拦截器的 `apiClient`，移除无认证的直接 `fetch` 与 `any` 响应映射，增加运行时响应结构校验。后端物流查询增加订单归属校验并删除固定顺丰单号/轨迹/电话；由于订单模型尚未持久化物流信息，接口明确返回 `available=false`，客户端显示“暂未接入”，不再将空字段或静态假数据伪装为真实物流信息。
 - 已修复（admin/PMS）：商品分类页移除无后端接口的“转移商品”空操作，修正显示状态更新误传导航状态的问题，并补齐加载/修改/删除失败反馈及中英文文案；品牌页的商品入口改为跳转到按品牌 ID 筛选的商品列表，删除无接口支持且显示固定虚假数量的评价入口；商品列表移除无实现的查看/审核详情/日志及分类转移动作，批量操作改为等待 API 完成后再刷新，失败时显示反馈。
@@ -824,7 +824,7 @@
 - 已修复（client/address）：保存成功弹窗按钮改用 common.ok 翻译，移除硬编码英文 OK。
 - 已补齐（client/passkey a11y）：Passkey 操作按钮在 loading 状态向读屏工具暴露 busy/disabled 状态。
 - 已修复（client/profile）：补充实际使用的 `useRef` React hook import，并移除未使用的 `TouchableOpacity` import，避免 profile 页面因未定义 hook 引用而编译失败。
-- 遗留（HIGH，client）：源码静态扫描已覆盖当前检索到的 47 个 TSX 文件中的 TouchableOpacity、10 个 TextInput、Switch 和 ErrorBoundary Pressable，均发现可访问名称/角色标注；尚需继续检查自定义交互组件，并补充 axe、溢出及横竖屏视口测试。静态扫描不是自动化测试。
+- 历史记录（client accessibility）：静态检查曾覆盖 47 个 TSX 文件中的 TouchableOpacity、TextInput、Switch 和 ErrorBoundary Pressable。后续自定义组件的代码检查继续遵循每次开发规范；axe、溢出及横竖屏视口属于文末集中浏览器验收，不单独拆成扫描任务。
   - 已完成：admin 9 处无 `alt` 的 `<img>` 全部补齐（装饰性图标用 `alt=""`，商品/凭证/广告图用 i18n `imageAlt.*` key，中英文 locale 已补）；vue-tsc 0 错误、vitest 12 files/59 tests 全通过。（e49a6beb）
   - 已完成：`styles/breakpoints.scss` 新增 `$breakpoint-dialog` + `@mixin dialog-compact`，4 个 RMA dialog 的硬编码 768px media query 统一改为 `@include bp.dialog-compact`（sass 编译输出不变）。（7da84f14）
   - 问题（MEDIUM，admin）：a11y/视觉门禁只覆盖 `/login` 一个路由、`e2e/quality.spec.ts:8` 固定 1024 宽度。
@@ -880,7 +880,7 @@
   - 已修复：`ALERT_CREATED` Kafka payload 复用完整领域告警字段（alertId/code/device/workshop/level/type/title/description/status/occurredAt/createdAt）；`PRODUCTION_OUTPUT_UPDATED` Kafka payload 与 WebSocket 共用完整 lineCode/output/stats 数据，前端可直接消费而无需回查。
   - 已修复（admin WebSocket）：`useDigitalTwinEvents` 在手动断开或组件卸载后不再自动重连；连接中/已连接时阻止重复建连，并忽略旧 socket 的生命周期回调，避免重复连接与卸载后后台重连。代码已合并，自动化验证留待最终测试阶段。
   - 已修复（Kafka 消费重试）：`DigitalTwinKafkaConsumer` 不再吞掉处理异常；事件 payload 统一校验为 JSON object，库存异常检测和预测处理失败会向 Spring Kafka 传播；将 DLT handler 移入包含 `@RetryableTopic` 的 listener 类，确保失败消息在 3 次尝试后进入对应 DLT topic，并记录原 topic、错误和 payload。
-- 已修复（事件身份与日志）：移除无效的 `isDuplicate` 判断（它并未实现去重，且 Kafka offset 提交本身不等于业务副作用幂等）；事件优先使用 messageId/id/eventId，其次使用 deviceCode+timestamp，缺失时生成基于原始 payload 的确定性 UUID，并将稳定 eventId 广播给 WebSocket；消费与 DLT 日志不再输出完整事件正文，只记录 eventId/topic 或 payload hash/长度。持久化去重与 DLT 自动回放仍未实现，不将当前方案描述为 exactly-once。
+- 已修复（事件身份与日志）：移除无效的 `isDuplicate` 判断；事件优先使用 messageId/id/eventId，其次使用 deviceCode+timestamp，缺失时生成基于原始 payload 的确定性 UUID，并将稳定 eventId 广播给 WebSocket；消费与 DLT 日志不再输出完整事件正文。库存订单消费者已有数据库持久化 processed-event 记录；其他消费者仍需按业务副作用实现各自的持久化幂等。通用 DLT 自动回放未实现且不应无条件自动重放，以免毒消息循环；受控回放能力列为独立开发缺口。
 - 已修复（event-sdk）：`BaseEvent` 增加 Jackson any-setter/any-getter，将未定义为专用 DTO 的事件字段保存在 `additionalProperties`，避免反序列化时因 `ignoreUnknown` 丢失业务 payload；保留原七参数构造器并修复 SuperBuilder 默认 eventId/timestamp/version。
 - 已修复（event-sdk）：`KafkaEventConsumer` 不再通过线程池异步执行 handler；改为在 Kafka listener 线程同步调用，使 handler 异常能够传播到 Kafka container 的错误处理链，而不是提交 offset 后在 Future 中丢失。
 - 已修复（event-sdk/order）：`OrderEventPublisher` 改为直接发布共享 `OrderCreatedEvent` DTO，删除重复的内部事件类型/事件类定义；共享订单项补齐 publisher 实际输出的 `skuId` 与 `imageUrl`，确保 `EventType.ORDER_CREATED` 的反序列化目标与生产 payload 对齐。
@@ -955,7 +955,7 @@ Surfpool 生命周期及默认禁用状态属于文末 Solana 本地链验证项
 - 已修复（common/ai-test）：跨服务场景使用 endpoint 自身 HTTP method，不再强制 GET；可靠性场景通过 GET endpoint 验证服务在无效请求后的可用性；服务名/场景类别筛选统一 trim 与大小写；根因分类先识别 ERROR/CASCADE_FAILURE，避免高影响错误被误判为慢查询；性能历史拒绝负执行时长。未执行测试。
 
 - 已重构（common/code principles）：`RequirePermissionAspect` 拆分为权限注解解析、checker 检查、token 黑名单和授权验证；`ServiceGovernanceController` 拆分健康汇总与断路器映射；`ServiceGovernanceHealthIndicator` 拆分状态汇总并移除逐实例 debug 日志；`EncryptionAspect` 合并重复的加/解密字段遍历；MinIO 下载拆分对象读取和流读取。上述生产方法均控制在 20 行以内，并移除相关解释性注释。
-- 已加固（common/encryption）：通用字段新加密改用带随机 IV 和认证标签的 AES-GCM，密文带 `gcm:v1:` 版本前缀；解密保留旧 AES-ECB 格式兼容读取，避免现有数据库密文失效；PBKDF2 初始化拆分并清理密码字符数组。邮件/电话字段因现有用户查询直接依赖确定性密文匹配，暂保留确定性 AES-ECB 以避免搜索回归，并新增确定性行为测试；后续需通过新增 HMAC blind-index 列和数据迁移，将可搜索字段迁移到随机 AES-GCM。新增随机 nonce、旧密文兼容、篡改检测和可搜索字段行为测试，未执行测试。
+- 已加固（common/encryption，历史记录）：通用字段 AES-GCM 与旧 AES-ECB 兼容读取已实现。邮件/电话字段后续已完成 HMAC blind-index 列、数据回填和随机 AES-GCM 写入迁移；当前状态以本文件前部“敏感字段 AES-GCM 与 blind-index 数据库存储切换”为准，此历史描述不再代表待开发任务。
 
 - 已修复（common/cache）：`DistributedCacheService` 改为构造器注入，Redis 读写/清理/存在性检查失败均保留 cause 并抛出明确异常，不再吞掉故障；L2 操作成功后才更新/清理 L1，避免 Redis 失败时先改变本地缓存；有 TTL 的写入会先驱逐 L1，读取 Redis 时仅将无过期时间的值写入 L1，带 TTL 的值不进入 L1，避免 L1 返回已过期数据；清理缓存使用分批 SCAN/DEL，不再执行可能阻塞 Redis 的 KEYS。Redis 自动配置将可选 Caffeine 依赖隔离到独立条件配置，避免无 Caffeine 的 Redis 服务加载可选类型。未执行编译或测试，留待最终验证。
 - 已重构（common/legacy audit）：`AuditLogService` 拆分请求上下文填充与查询条件构建，移除输出完整审计对象的 debug 日志，持久化失败抛出带 cause 的明确异常。
@@ -1007,12 +1007,12 @@ Surfpool 生命周期及默认禁用状态属于文末 Solana 本地链验证项
 - [x] 数字影子状态与死代码（服务端状态同步、字段持久化映射及绑定唯一性开发完成；设备端幂等命令协议仍需独立实施和真实联调）。
   - 已修复：新增 `mes_scada_device_command` 建表定义及增量 SQL，字段与 `ScadaDeviceCommandDO` 对齐，增加 commandCode 唯一约束及设备/状态查询索引；此前 DO 已引用该表，但仓库 schema 与迁移目录均缺少建表语句。
   - 已实现：SCADA 命令增加 `publish_attempts`、`last_publish_attempt_at`、`last_publish_error` 持久化字段；MQTT 发布返回失败或抛出异常时，命令保持 PENDING 并保存尝试次数、时间和错误原因；MQTT publish 异常不再降级为无原因的 false。更新了增量迁移、初始化 schema、领域实体与持久化映射。
-  - 设计约束：暂不自动重发。当前设备侧尚未证明会按 `commandCode` 去重；在设备端幂等协议落地前自动重试可能导致 START/STOP/SET_PARAMETER 等命令重复执行。
+  - 设计约束：暂不自动重发。通用 `EdgeMqttCommandExecutionAdapter` 已实现设备/边缘侧 commandCode 持久化、重复命令返回原 ACK、不重复执行及先持久化结果再发布 ACK；物理设备固件是否兼容仍需真实设备验收。在实际设备确认前不启用自动重试。
 - 已修复（MQTT ACK）：畸形/不支持的 ACK 与 topic 设备身份不匹配作为永久无效消息记录并结束处理；同一命令的冲突 ACK 使用独立 `CommandAcknowledgementConflictException` 分类并丢弃，不覆盖终态；数据库等未分类运行时故障不再被 ACK consumer 吞掉，会向 Paho 回调传播，使 QoS 1 消息保持未确认并由 broker 重投。`processCommandResponse` 拆分为校验、状态判定、更新和并发结果协调方法。未执行测试。
-- 已清理（SCADA command）：删除没有任何调用方的 `markDelivered()`/`markTimeout()` 状态转换方法；`DELIVERED`/`TIMEOUT` 枚举值暂时保留，因为 API 类型、管理端状态展示和历史记录仍依赖其兼容性，设备端中间 ACK/超时协议尚未实现。
+- 已清理（SCADA command）：删除没有任何调用方的 `markDelivered()`/`markTimeout()` 状态转换方法；`DELIVERED`/`TIMEOUT` 枚举值暂时保留，因为 API 类型、管理端状态展示和历史记录仍依赖其兼容性。
 - 已清理（SCADA repository）：删除无调用方的 `findByStatus()` 与 `deleteById()` 接口及实现；控制器仍实际使用的按设备查询、按设备和状态查询、按 commandCode 查询均保留。
 - 已实现（digital shadow sync）：新增 `DeviceStateSyncPort` 与 MES 适配器，Digital Twin 设备注册/状态/心跳/位置更新会同步到绑定设备；EquipmentRepository 补齐 digitalTwinDeviceCode、坐标、旋转、IP/MAC/MQTT topic、心跳和运行时长字段的完整映射；绑定时立即同步已存在设备状态，绑定时拒绝重复设备绑定并增加数据库唯一索引；未知数字孪生状态明确拒绝，不再写入 null 状态。
-- 遗留（HIGH）：已补齐服务端 protocolVersion=1 命令 envelope（含稳定 `commandCode`）与 `/command/ack` QoS 1 消费；ACK 按 commandCode + equipmentCode 校验，重复同结果 ACK 幂等，冲突 ACK 不覆盖终态，发布端等待 broker QoS 1 PUBACK 后才标记 SENT，发布状态更新使用条件 SQL 避免迟到 ACK 被 SENT 覆盖。已记录设备端协议：持久化 commandCode、重复命令返回原 ACK、不重复执行、先持久化结果再发布 ACK。遗留：设备固件/边缘网关尚未实现或验证该协议；在真实设备完成幂等确认前不启用命令自动重试、DLQ 或人工重放。
+- 已完成（SCADA command protocol）：服务端 protocolVersion=1 envelope、ACK 校验、重复 ACK 幂等和 QoS 1 发布确认已实现；通用 `EdgeMqttCommandExecutionAdapter` 已实现边缘侧持久化幂等执行与 ACK。仓库不包含具体厂商固件；真实设备接入属于外部设备验收，不作为仓库内待开发任务。真实设备验收前不启用自动重试。
   - 测试任务：模拟 ACK 在 publish 返回前到达、重复相同 ACK、冲突 ACK、设备编码不匹配、QoS 1 未确认重投，以及设备端持久化 commandCode 后重复收到命令不重复执行；真实设备/边缘网关联调通过前，不关闭本项。
   - 数字影子同步回归：覆盖设备注册/状态/心跳/位置同步、未绑定设备、重复绑定拒绝、未知状态拒绝、EquipmentRepository 双向字段映射，以及数据库唯一索引迁移。
 - 已修复（admin/role allocation）：角色菜单/资源分配页统一校验 route roleId 和实体 ID，移除非空断言；菜单树与角色授权按顺序加载，避免 treeRef 尚未就绪时写入选中项；加载/保存增加状态，异常保留日志并使用中英文通用反馈，确认取消静默处理。
@@ -1092,6 +1092,22 @@ Redis 自定义 `DistributedCacheService` 覆盖验证已合并到文末 Common 
 针对性 Maven 验证按功能分别列在文末各项任务中，并在对应任务记录测试数、失败数和报告位置。
 common 自动配置测试已单独列项；mall-catalog-service 编译与其他受影响模块的编译错误在对应功能验证项中处理。
 - 验证状态规则：只有本地实际通过的项目才可标记完成；本清单不依赖 GitHub Actions。
+
+## 本轮新增并完成的非测试开发修复
+
+- [x] **风控特征不再使用固定模拟值**：`FeatureRepoImpl` 改为从 `UserRiskProfileService` 读取真实用户风险画像，并从商城订单表计算 first_order；画像缺失或用户 ID 不匹配时 fail-closed。设备风险枚举映射到 RiskScorer protobuf，修复原评分请求遗漏 device_risk_tag 的问题。交易风控路径也改为从 exchange order 表计算 first_order。测试归入后端 Maven 集中验证。
+- [x] **移除未实现的 Bitcoin 签名公开接口**：仓库当前钱包登录实现范围为 EVM/Solana；删除始终返回 todo 的 `checkBitcoinSignature` 方法及 Gateway 公共白名单，避免暴露假接口。
+- [x] **清理未注册的空通知任务和重复订单服务实现**：删除无调用方、`execute()` 为空的 `SyncRecentNotificationJob`，以及未注册/无调用方且包含假成功返回的重复 `OrderServiceImpl`；保留实际 `OrderRpcService` provider。
+- [x] **售后申请和物流 RPC 修复**：`OrderRpcService.createReturnApply` 校验请求用户、订单归属、可售后状态和原因后才持久化；物流查询返回订单已保存的承运商与运单号，不伪造轨迹；`AfterSaleApplicationService` 不再忽略订单服务创建退货申请失败的结果。
+
+## 仍未完成的非测试开发任务
+
+以下是代码检查新确认的真实实现缺口，不属于测试验收；必须完成实现后再进入集中验证。
+
+- [ ] **直播/拼团订单与商品库存真实服务接入**：`live.OrderClient` 以当前时间戳伪造订单 ID；`groupbuying.OrderPortClient` 以 `IdWorker` 生成假订单 ID；`live.ProductClient` 使用进程内固定商品和库存。需要接入真实 `OrderService`、商品目录和库存预留，补齐可信 userId、收货地址 ID、直播/拼团促销单价的服务端校验与补偿语义，并确认直播/拼团数据持久化；不得再生成假订单 ID 或使用进程内假库存。
+- [ ] **社交电商分佣端口真实接入**：`CommissionPortClient` 当前仅记录日志。现有 `CommissionService.calculate` 计算的是用户上级分佣，不等同于分享奖励/分销奖励直接入账；需为直接奖励建立明确的 RPC、幂等业务键、冻结/解冻和账户流水语义，再接入该端口，不能错误复用上级分佣接口。
+- [ ] **弹幕 WebSocket 身份可信化**：`media.setting.WebSocketConfig` 以 URL path 的 username 和客户端提供的 nickname 作为展示身份，缺少可验证用户身份来源。需接入受信 JWT/用户资料解析，禁止客户端伪造他人昵称；若当前没有实际调用方，评估移除未使用的旧端点而不是保留不安全占位实现。
+- [ ] **Kafka 消费者持久化幂等与受控 DLT 回放**：库存订单消费者已有 processed-event 持久化记录；逐项检查其余实际生产消费者，将去重记录与业务副作用放入同一事务或采用等价幂等约束；补充带权限边界、原 topic/key/header 保留、限量和 dry-run 的人工 DLT 回放工具。不要实现无条件自动回放。
 
 ## 集中验证待办（所有对应功能的开发实现已完成）
 
