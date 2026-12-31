@@ -191,7 +191,7 @@ CREATE TABLE IF NOT EXISTS inventory_reservation_record (
     quantity INT NOT NULL,
     status VARCHAR(32) DEFAULT 'PENDING',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 ALTER TABLE inventory_reservation_record DROP CONSTRAINT IF EXISTS uk_biz_id;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_reservation_biz_sku_warehouse
