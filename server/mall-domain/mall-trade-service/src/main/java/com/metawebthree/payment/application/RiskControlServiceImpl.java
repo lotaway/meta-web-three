@@ -99,7 +99,8 @@ public class RiskControlServiceImpl {
                         Feature.newBuilder().setDeviceRiskTag(userProfile.getDeviceRiskTag()).build());
             }
 
-            features.put("first_order", Feature.newBuilder().setFirstOrder(false).build());
+            features.put("first_order",
+                    Feature.newBuilder().setFirstOrder(exchangeOrderRepository.countByUserId(userId) == 0L).build());
 
             ScoreRequest scoreRequest = ScoreRequest.newBuilder()
                     .setScene(Scene.SCENE_PAYMENT)
