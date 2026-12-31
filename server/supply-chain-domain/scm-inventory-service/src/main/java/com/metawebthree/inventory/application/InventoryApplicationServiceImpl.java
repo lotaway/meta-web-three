@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
@@ -55,65 +56,148 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
     @Override
     @Transactional
     public InventoryOperationResult reserve(ReserveInventoryDTO dto) {
-        // Idempotency: reservations are keyed by the caller supplied business id.
-        // Re-issuing the same reservation (for example an at-least-once event
-        // redelivery) must not consume inventory twice.
-        // Additionally, if the same bizId is reused with different SKU, warehouse,
-        // or quantity, the request must be rejected rather than silently consuming
-        // inventory twice.
-        if (dto.getBizId() != null) {
-            var existing = reservationRepository.findByBizId(dto.getBizId());
-            if (existing.isPresent()) {
-                ReservationRecord record = existing.get();
-                // Same business key with identical parameters: return the existing
-                // result without touching inventory (genuine idempotency).
-                if (isSameReservation(dto, record)) {
-                    return InventoryOperationResult.success(dto.getBizId(), record.getQuantity());
-                }
-                // Same bizId but conflicting params: reject to avoid double-booking.
-                return InventoryOperationResult.fail(
-                    "Reservation " + dto.getBizId() + " already exists with different parameters (sku=" + record.getSkuCode()
-                    + ", warehouse=" + record.getWarehouseId() + ", quantity=" + record.getQuantity() + ")");
-            }
+        return reserveBatch(dto == null ? null : List.of(dto));
+    }
+
+    @Override
+    @Transactional
+    public InventoryOperationResult reserveBatch(List<ReserveInventoryDTO> items) {
+        if (items == null || items.isEmpty()) {
+            return InventoryOperationResult.fail("At least one inventory reservation line is required");
         }
-        InventoryOperationLog operationLog = buildOperationLog("RESERVE", dto.getSkuCode(),
-            dto.getWarehouseId(), -dto.getQuantity(), dto.getBizId());
+        String bizId = items.get(0) == null ? null : items.get(0).getBizId();
+        if (bizId == null || bizId.isBlank()) {
+            return InventoryOperationResult.fail("Reservation business ID is required");
+        }
+
+        Map<String, ReserveInventoryDTO> normalized = new java.util.LinkedHashMap<>();
         try {
-            doReserve(operationLog, dto);
-            return InventoryOperationResult.success(dto.getBizId(), dto.getQuantity());
+            for (ReserveInventoryDTO item : items) {
+                if (item == null || !Objects.equals(bizId, item.getBizId())
+                        || item.getSkuCode() == null || item.getSkuCode().isBlank()
+                        || item.getWarehouseId() == null || item.getWarehouseId() <= 0
+                        || item.getQuantity() == null || item.getQuantity() <= 0) {
+                    return InventoryOperationResult.fail("Invalid or inconsistent inventory reservation line");
+                }
+                String key = item.getSkuCode() + ":" + item.getWarehouseId();
+                ReserveInventoryDTO existing = normalized.get(key);
+                if (existing == null) {
+                    ReserveInventoryDTO merged = new ReserveInventoryDTO();
+                    merged.setBizId(bizId);
+                    merged.setBizType(item.getBizType());
+                    merged.setSkuCode(item.getSkuCode());
+                    merged.setWarehouseId(item.getWarehouseId());
+                    merged.setQuantity(item.getQuantity());
+                    merged.setRemark(item.getRemark());
+                    normalized.put(key, merged);
+                } else {
+                    existing.setQuantity(Math.addExact(existing.getQuantity(), item.getQuantity()));
+                }
+            }
+        } catch (ArithmeticException error) {
+            return InventoryOperationResult.fail("Inventory reservation quantity overflow");
+        }
+
+        List<ReservationRecord> existingRecords = reservationRepository.findAllByBizId(bizId);
+        Map<String, ReservationRecord> existingByLine = new java.util.HashMap<>();
+        for (ReservationRecord record : existingRecords) {
+            String key = record.getSkuCode() + ":" + record.getWarehouseId();
+            ReserveInventoryDTO requested = normalized.get(key);
+            if (requested == null || !Objects.equals(requested.getQuantity(), record.getQuantity())) {
+                return InventoryOperationResult.fail("Reservation " + bizId + " already exists with conflicting lines");
+            }
+            if (!"PENDING".equals(record.getStatus()) && !"CONFIRMED".equals(record.getStatus())) {
+                return InventoryOperationResult.fail("Reservation " + bizId + " is no longer reservable");
+            }
+            existingByLine.put(key, record);
+        }
+
+        int totalQuantity = normalized.values().stream().mapToInt(ReserveInventoryDTO::getQuantity).sum();
+        if (existingRecords.size() == normalized.size()
+                && existingRecords.stream().allMatch(record -> "CONFIRMED".equals(record.getStatus()))) {
+            return InventoryOperationResult.successDuplicated(bizId, totalQuantity);
+        }
+        if (existingRecords.stream().anyMatch(record -> "CONFIRMED".equals(record.getStatus()))) {
+            return InventoryOperationResult.fail("Cannot extend a partially confirmed inventory reservation");
+        }
+
+        try {
+            for (Map.Entry<String, ReserveInventoryDTO> entry : normalized.entrySet()) {
+                if (existingByLine.containsKey(entry.getKey())) {
+                    continue;
+                }
+                ReserveInventoryDTO item = entry.getValue();
+                InventoryOperationLog operationLog = buildOperationLog("RESERVE", item.getSkuCode(),
+                        item.getWarehouseId(), -item.getQuantity(), bizId);
+                doReserve(operationLog, item);
+            }
+            return existingRecords.isEmpty()
+                    ? InventoryOperationResult.success(bizId, totalQuantity)
+                    : InventoryOperationResult.successDuplicated(bizId, totalQuantity);
         } catch (Exception error) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            log.error("Inventory reservation failed: bizId={}, skuCode={}",
-                dto.getBizId(), dto.getSkuCode(), error);
+            log.error("Batch inventory reservation failed: bizId={}", bizId, error);
             return InventoryOperationResult.fail(error.getMessage());
         }
     }
 
     @Override
+    @Transactional
     public InventoryOperationResult confirm(String bizId) {
-        InventoryOperationLog log = buildOperationLog("CONFIRM", null, null, null, bizId);
+        List<ReservationRecord> reservations = reservationRepository.findAllByBizId(bizId);
+        if (reservations.isEmpty()) {
+            return InventoryOperationResult.fail("Reservation not found: " + bizId);
+        }
+        if (reservations.stream().allMatch(record -> "CONFIRMED".equals(record.getStatus()))) {
+            int quantity = reservations.stream().mapToInt(ReservationRecord::getQuantity).sum();
+            return InventoryOperationResult.successDuplicated(bizId, quantity);
+        }
+        if (reservations.stream().anyMatch(record -> "CANCELLED".equals(record.getStatus()))) {
+            return InventoryOperationResult.fail("Cancelled reservation cannot be confirmed: " + bizId);
+        }
         try {
-            var reservation = findReservation(bizId);
-            validateReservationStatus(reservation);
-            doConfirm(log, reservation);
-            return InventoryOperationResult.success(bizId, reservation.getQuantity());
-        } catch (Exception e) {
-            saveOperationLog(log, null, null, "FAILED", e.getMessage());
-            return InventoryOperationResult.fail(e.getMessage());
+            for (ReservationRecord reservation : reservations) {
+                if ("PENDING".equals(reservation.getStatus())) {
+                    InventoryOperationLog operationLog = buildOperationLog("CONFIRM", null, null, null, bizId);
+                    doConfirm(operationLog, reservation);
+                }
+            }
+            int quantity = reservations.stream().mapToInt(ReservationRecord::getQuantity).sum();
+            return InventoryOperationResult.success(bizId, quantity);
+        } catch (Exception error) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            log.error("Batch inventory confirmation failed: bizId={}", bizId, error);
+            return InventoryOperationResult.fail(error.getMessage());
         }
     }
 
     @Override
+    @Transactional
     public InventoryOperationResult cancel(String bizId) {
-        InventoryOperationLog log = buildOperationLog("CANCEL", null, null, null, bizId);
+        List<ReservationRecord> reservations = reservationRepository.findAllByBizId(bizId);
+        if (reservations.isEmpty()) {
+            return InventoryOperationResult.fail("Reservation not found: " + bizId);
+        }
+        if (reservations.stream().anyMatch(record -> "CONFIRMED".equals(record.getStatus()))) {
+            return InventoryOperationResult.fail("Confirmed reservation cannot be cancelled: " + bizId);
+        }
+        if (reservations.stream().allMatch(record -> "CANCELLED".equals(record.getStatus()))) {
+            int quantity = reservations.stream().mapToInt(ReservationRecord::getQuantity).sum();
+            return InventoryOperationResult.successDuplicated(bizId, quantity);
+        }
         try {
-            var reservation = findReservation(bizId);
-            validateReservationStatusForCancel(reservation);
-            doCancel(log, reservation);
-            return InventoryOperationResult.success(bizId, reservation.getQuantity());
-        } catch (Exception e) {
-            saveOperationLog(log, null, null, "FAILED", e.getMessage());
-            return InventoryOperationResult.fail(e.getMessage());
+            for (ReservationRecord reservation : reservations) {
+                if ("PENDING".equals(reservation.getStatus())) {
+                    InventoryOperationLog operationLog = buildOperationLog("CANCEL", null, null, null, bizId);
+                    doCancel(operationLog, reservation);
+                }
+            }
+            int quantity = reservations.stream().mapToInt(ReservationRecord::getQuantity).sum();
+            return InventoryOperationResult.success(bizId, quantity);
+        } catch (Exception error) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            log.error("Batch inventory cancellation failed: bizId={}", bizId, error);
+            return InventoryOperationResult.fail(error.getMessage());
         }
     }
 
@@ -267,11 +351,6 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
 
     // ==================== Private Helper Methods ====================
 
-    private ReservationRecord findReservation(String bizId) {
-        return reservationRepository.findByBizId(bizId)
-            .orElseThrow(() -> new IllegalStateException("Reservation not found: " + bizId));
-    }
-
     private InventoryOperationLog buildOperationLog(String opType, String skuCode,
             Long warehouseId, Integer quantity, String bizId) {
         InventoryOperationLog log = new InventoryOperationLog();
@@ -303,24 +382,6 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
         record.setCreatedAt(LocalDateTime.now());
         record.setUpdatedAt(LocalDateTime.now());
         reservationRepository.save(record);
-    }
-
-    private void validateReservationStatus(ReservationRecord reservation) {
-        if ("CONFIRMED".equals(reservation.getStatus())) {
-            throw new IllegalStateException("Reservation already confirmed");
-        }
-        if ("CANCELLED".equals(reservation.getStatus())) {
-            throw new IllegalStateException("Reservation already cancelled");
-        }
-    }
-
-    private void validateReservationStatusForCancel(ReservationRecord reservation) {
-        if ("CONFIRMED".equals(reservation.getStatus())) {
-            throw new IllegalStateException("Reservation already confirmed, cannot cancel");
-        }
-        if ("CANCELLED".equals(reservation.getStatus())) {
-            throw new IllegalStateException("Reservation already cancelled");
-        }
     }
 
     private void populateLogFromReservation(InventoryOperationLog log, ReservationRecord reservation) {
