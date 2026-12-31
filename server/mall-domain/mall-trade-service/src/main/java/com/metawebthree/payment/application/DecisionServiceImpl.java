@@ -9,7 +9,7 @@ import com.metawebthree.payment.infrastructure.persistence.mapper.AuditRepo;
 import com.metawebthree.payment.infrastructure.persistence.mapper.CreditProfileRepo;
 import com.metawebthree.payment.infrastructure.persistence.mapper.FeatureRepo;
 import com.metawebthree.payment.infrastructure.persistence.mapper.RuleRepo;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.common.generated.rpc.DeviceRiskTag;
 import com.metawebthree.common.generated.rpc.Feature;
 import com.metawebthree.common.generated.rpc.RiskScorerService;
 import com.metawebthree.common.generated.rpc.Scene;
@@ -65,8 +65,6 @@ public class DecisionServiceImpl implements DecisionService {
             ScoreRequest.Builder requestBuilder = ScoreRequest
                     .newBuilder()
                     .setScene(toScene(scene));
-            Feature finalFeatures = new ObjectMapper().convertValue(features, Feature.class);
-            log.info("Features: {}", finalFeatures);
             for (Map.Entry<String, Object> entry : features.entrySet()) {
                 Feature.Builder featureBuilder = Feature
                         .newBuilder();
@@ -104,6 +102,9 @@ public class DecisionServiceImpl implements DecisionService {
                             featureBuilder.setDeviceSharedDegree((Integer) value);
                         }
                         break;
+                    case "device_risk_tag":
+                        featureBuilder.setDeviceRiskTag(toDeviceRiskTag(value));
+                        break;
                 }
 
                 requestBuilder.putFeatures(key, featureBuilder.build());
@@ -118,6 +119,16 @@ public class DecisionServiceImpl implements DecisionService {
             log.error("Failed to get risk score from Risk Scorer Service for scene: {}", scene, e);
             throw new RuntimeException("Failed to get risk score from Risk Scorer Service for scene: " + scene, e);
         }
+    }
+
+    private DeviceRiskTag toDeviceRiskTag(Object value) {
+        if (value == null) return DeviceRiskTag.UNKNOWN;
+        return switch (String.valueOf(value)) {
+            case "NORMAL", "LOW_RISK" -> DeviceRiskTag.LOW_RISK;
+            case "EMU" -> DeviceRiskTag.EMU;
+            case "HIGH_RISK", "ROOT", "HOOK" -> DeviceRiskTag.HIGH_RISK;
+            default -> DeviceRiskTag.UNKNOWN;
+        };
     }
 
     private Scene toScene(String scene) {
