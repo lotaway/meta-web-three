@@ -106,46 +106,44 @@ public class GroupBuyApplicationService {
         validateActivity(activity);
         validateCurrentCatalogPrice(activity);
         Long teamId = IdWorker.getId();
-        String teamNo = String.valueOf(IdWorker.getId());
-        LocalDateTime expireTime = LocalDateTime.now().plusHours(activity.getValidityHours());
-        Timestamp expireTimestamp = Timestamp.valueOf(expireTime);
         GroupBuyTeamDO team = GroupBuyTeamDO.builder()
                 .id(teamId)
                 .activityId(activityId)
-                .teamNo(teamNo)
+                .teamNo(String.valueOf(IdWorker.getId()))
                 .leaderId(userId)
                 .requestId(requestId)
                 .requiredQuantity(activity.getRequiredQuantity())
                 .currentQuantity(1)
                 .status(STATUS_PENDING)
-                .expireTime(expireTimestamp)
+                .expireTime(Timestamp.valueOf(LocalDateTime.now().plusHours(activity.getValidityHours())))
                 .build();
         teamRepository.save(team);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
-                shippingAddressId, activityId, "GROUP_BUY:CREATE:" + activityId + ":" + userId + ":" + requestId, remark);
+                shippingAddressId, activityId,
+                "GROUP_BUY:CREATE:" + activityId + ":" + userId + ":" + requestId, remark);
         try {
             team.setOrderId(orderId);
-        teamRepository.update(team);
-        GroupBuyOrderDO order = GroupBuyOrderDO.builder()
-                .id(IdWorker.getId())
-                .teamId(teamId)
-                .activityId(activityId)
-                .userId(userId)
-                .orderNo(String.valueOf(IdWorker.getId()))
-                .orderId(orderId)
-                .requestId(requestId)
-                .productId(activity.getProductId())
-                .skuId(activity.getSkuId())
-                .quantity(1)
-                .unitPrice(activity.getGroupPrice())
-                .totalAmount(activity.getGroupPrice())
-                .status(STATUS_PENDING)
-                .isLeader(true)
-                .build();
-        orderRepository.save(order);
-        activity.setCurrentQuantity(activity.getCurrentQuantity() + 1);
-        activityRepository.update(activity);
+            teamRepository.update(team);
+            GroupBuyOrderDO order = GroupBuyOrderDO.builder()
+                    .id(IdWorker.getId())
+                    .teamId(teamId)
+                    .activityId(activityId)
+                    .userId(userId)
+                    .orderNo(String.valueOf(IdWorker.getId()))
+                    .orderId(orderId)
+                    .requestId(requestId)
+                    .productId(activity.getProductId())
+                    .skuId(activity.getSkuId())
+                    .quantity(1)
+                    .unitPrice(activity.getGroupPrice())
+                    .totalAmount(activity.getGroupPrice())
+                    .status(STATUS_PENDING)
+                    .isLeader(true)
+                    .build();
+            orderRepository.save(order);
+            activity.setCurrentQuantity(activity.getCurrentQuantity() + 1);
+            activityRepository.update(activity);
             eventPort.publishGroupBuyCreated(teamId, activityId, userId);
             log.info("Group buy team created: {}, leader: {}", teamId, userId);
             return teamId;
@@ -176,36 +174,37 @@ public class GroupBuyApplicationService {
         validateCurrentCatalogPrice(activity);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
-                shippingAddressId, activity.getId(), "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId, remark);
+                shippingAddressId, activity.getId(),
+                "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId, remark);
         try {
             GroupBuyOrderDO order = GroupBuyOrderDO.builder()
-                .id(IdWorker.getId())
-                .teamId(teamId)
-                .activityId(activity.getId())
-                .userId(userId)
-                .orderNo(String.valueOf(IdWorker.getId()))
-                .orderId(orderId)
-                .requestId(requestId)
-                .productId(activity.getProductId())
-                .skuId(activity.getSkuId())
-                .quantity(1)
-                .unitPrice(activity.getGroupPrice())
-                .totalAmount(activity.getGroupPrice())
-                .status(STATUS_PENDING)
-                .isLeader(false)
-                .build();
-        orderRepository.save(order);
-        team.setCurrentQuantity(team.getCurrentQuantity() + 1);
-        teamRepository.update(team);
-        activity.setCurrentQuantity(activity.getCurrentQuantity() + 1);
-        activityRepository.update(activity);
-        eventPort.publishGroupBuyJoined(teamId, userId);
-        if (team.getCurrentQuantity() >= team.getRequiredQuantity()) {
-            team.setStatus(STATUS_SUCCESS);
+                    .id(IdWorker.getId())
+                    .teamId(teamId)
+                    .activityId(activity.getId())
+                    .userId(userId)
+                    .orderNo(String.valueOf(IdWorker.getId()))
+                    .orderId(orderId)
+                    .requestId(requestId)
+                    .productId(activity.getProductId())
+                    .skuId(activity.getSkuId())
+                    .quantity(1)
+                    .unitPrice(activity.getGroupPrice())
+                    .totalAmount(activity.getGroupPrice())
+                    .status(STATUS_PENDING)
+                    .isLeader(false)
+                    .build();
+            orderRepository.save(order);
+            team.setCurrentQuantity(team.getCurrentQuantity() + 1);
             teamRepository.update(team);
-            notifyTeamSuccess(team);
-            eventPort.publishGroupBuySuccess(teamId, team.getOrderId());
-        }
+            activity.setCurrentQuantity(activity.getCurrentQuantity() + 1);
+            activityRepository.update(activity);
+            eventPort.publishGroupBuyJoined(teamId, userId);
+            if (team.getCurrentQuantity() >= team.getRequiredQuantity()) {
+                team.setStatus(STATUS_SUCCESS);
+                teamRepository.update(team);
+                notifyTeamSuccess(team);
+                eventPort.publishGroupBuySuccess(teamId, team.getOrderId());
+            }
             log.info("User {} joined group {}", userId, teamId);
             return orderId;
         } catch (RuntimeException error) {
