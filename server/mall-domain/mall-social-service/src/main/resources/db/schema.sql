@@ -171,6 +171,7 @@ CREATE TABLE IF NOT EXISTS tb_live_order (
     id BIGINT PRIMARY KEY,
     room_id BIGINT NOT NULL,
     product_id BIGINT NOT NULL,
+    live_product_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
     order_id BIGINT NOT NULL UNIQUE,
     shipping_address_id BIGINT NOT NULL,
@@ -183,6 +184,7 @@ CREATE TABLE IF NOT EXISTS tb_live_order (
 );
 
 CREATE INDEX IF NOT EXISTS idx_live_order_room ON tb_live_order(room_id);
+ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS live_product_id BIGINT;
 ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS shipping_address_id BIGINT;
 ALTER TABLE tb_live_order ADD COLUMN IF NOT EXISTS request_id VARCHAR(128);
 
