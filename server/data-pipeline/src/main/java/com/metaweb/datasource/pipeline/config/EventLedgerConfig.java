@@ -17,7 +17,7 @@ public class EventLedgerConfig {
             @Value("${spring.datasource.url}") String url,
             @Value("${spring.datasource.username}") String username,
             @Value("${spring.datasource.password}") String password,
-            @Value("${spring.datasource.hikari.maximum-pool-size:4}") int maximumPoolSize,
+            @Value("${etl.ledger.datasource.maximum-pool-size:4}") int maximumPoolSize,
             @Value("${spring.datasource.hikari.minimum-idle:0}") int minimumIdle,
             @Value("${spring.datasource.hikari.connection-timeout:5000}") long connectionTimeout) {
         HikariDataSource dataSource = new HikariDataSource();
