@@ -7,6 +7,7 @@ public interface GroupBuyTeamRepository {
     void save(GroupBuyTeamDO team);
     void update(GroupBuyTeamDO team);
     GroupBuyTeamDO findById(Long id);
+    GroupBuyTeamDO findByActivityIdAndLeaderIdAndRequestId(Long activityId, Long leaderId, String requestId);
     GroupBuyTeamDO findByTeamNo(String teamNo);
     List<GroupBuyTeamDO> findByLeaderId(Long leaderId);
     List<GroupBuyTeamDO> findByActivityId(Long activityId);
