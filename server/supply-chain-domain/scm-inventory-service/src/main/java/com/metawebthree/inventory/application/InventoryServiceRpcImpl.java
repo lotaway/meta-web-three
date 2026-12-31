@@ -110,6 +110,56 @@ public class InventoryServiceRpcImpl implements InventoryService {
     }
 
     @Override
+    public ReserveInventoryBatchResponse reserveInventoryBatch(ReserveInventoryBatchRequest request) {
+        try {
+            if (request.getOrderId() <= 0 || request.getWarehouseCode().isBlank() || request.getItemsCount() == 0) {
+                return ReserveInventoryBatchResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Order ID, warehouse code and inventory lines are required")
+                        .build();
+            }
+            Warehouse warehouse = warehouseRepository.findByWarehouseCode(request.getWarehouseCode())
+                    .filter(Warehouse::isAvailable)
+                    .orElse(null);
+            if (warehouse == null) {
+                return ReserveInventoryBatchResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Warehouse not found or inactive: " + request.getWarehouseCode())
+                        .build();
+            }
+            List<com.metawebthree.inventory.application.dto.ReserveInventoryDTO> items = request.getItemsList().stream()
+                    .map(item -> {
+                        com.metawebthree.inventory.application.dto.ReserveInventoryDTO dto =
+                                new com.metawebthree.inventory.application.dto.ReserveInventoryDTO();
+                        dto.setSkuCode(String.valueOf(item.getProductId()));
+                        dto.setWarehouseId(warehouse.getId());
+                        dto.setQuantity(item.getQuantity());
+                        dto.setBizId(String.valueOf(request.getOrderId()));
+                        dto.setBizType("ORDER");
+                        return dto;
+                    })
+                    .toList();
+            InventoryOperationResult result = appService.reserveBatch(items);
+            return ReserveInventoryBatchResponse.newBuilder()
+                    .setSuccess(result.isSuccess())
+                    .setMessage(result.getMessage() == null ? "" : result.getMessage())
+                    .setReservedCount(result.isSuccess() ? request.getItemsCount() : 0)
+                    .build();
+        } catch (Exception e) {
+            log.error("Failed to reserve inventory batch", e);
+            return ReserveInventoryBatchResponse.newBuilder()
+                    .setSuccess(false)
+                    .setMessage("Batch inventory reservation failed: " + e.getMessage())
+                    .build();
+        }
+    }
+
+    @Override
+    public CompletableFuture<ReserveInventoryBatchResponse> reserveInventoryBatchAsync(ReserveInventoryBatchRequest request) {
+        return CompletableFuture.completedFuture(reserveInventoryBatch(request));
+    }
+
+    @Override
     public ReleaseInventoryResponse releaseInventory(ReleaseInventoryRequest request) {
         log.info("Dubbo call: releaseInventory, reservationId={}", request.getReservationId());
         try {
