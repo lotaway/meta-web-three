@@ -89,7 +89,6 @@ gateway:
       - /mall-user-service/user/signInWithWallet
       - /mall-user-service/user/create
       - /mall-user-service/user/checkWeb3SignerMessage
-      - /mall-user-service/user/checkBitcoinSignature
       - /mall-user-service/user/checkOAuth1
       # Passkey — login steps (register needs auth)
       - /mall-user-service/user/passkey/login/options
