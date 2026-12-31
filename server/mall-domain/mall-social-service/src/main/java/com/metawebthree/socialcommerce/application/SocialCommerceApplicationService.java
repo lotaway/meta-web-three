@@ -17,6 +17,8 @@ import com.metawebthree.socialcommerce.domain.model.CommunityDO;
 import com.metawebthree.socialcommerce.domain.model.CommunityMemberDO;
 import com.metawebthree.socialcommerce.domain.repository.ShareRewardConfigRepository;
 import com.metawebthree.socialcommerce.domain.repository.ShareRecordRepository;
+import com.metawebthree.socialcommerce.domain.repository.ShareRewardSettlementRepository;
+import com.metawebthree.socialcommerce.domain.model.ShareRewardSettlementDO;
 import com.metawebthree.socialcommerce.domain.repository.DistributionRelationRepository;
 import com.metawebthree.socialcommerce.domain.repository.DistributionRewardRepository;
 import com.metawebthree.socialcommerce.domain.repository.CommunityRepository;
@@ -41,6 +43,7 @@ public class SocialCommerceApplicationService {
 
     private final ShareRewardConfigRepository configRepository;
     private final ShareRecordRepository shareRecordRepository;
+    private final ShareRewardSettlementRepository shareRewardSettlementRepository;
     private final DistributionRelationRepository relationRepository;
     private final DistributionRewardRepository rewardRepository;
     private final CommunityRepository communityRepository;
@@ -52,6 +55,7 @@ public class SocialCommerceApplicationService {
     public SocialCommerceApplicationService(
             ShareRewardConfigRepository configRepository,
             ShareRecordRepository shareRecordRepository,
+            ShareRewardSettlementRepository shareRewardSettlementRepository,
             DistributionRelationRepository relationRepository,
             DistributionRewardRepository rewardRepository,
             CommunityRepository communityRepository,
@@ -61,6 +65,7 @@ public class SocialCommerceApplicationService {
             SocialCommerceEventPort eventPort) {
         this.configRepository = configRepository;
         this.shareRecordRepository = shareRecordRepository;
+        this.shareRewardSettlementRepository = shareRewardSettlementRepository;
         this.relationRepository = relationRepository;
         this.rewardRepository = rewardRepository;
         this.communityRepository = communityRepository;
@@ -135,6 +140,9 @@ public class SocialCommerceApplicationService {
         if (record == null) {
             throw new IllegalArgumentException("Share record not found");
         }
+        if (shareRewardSettlementRepository.findByShareRecordIdAndOrderId(recordId, orderId) != null) {
+            return;
+        }
         ShareRewardConfigDO config = configRepository.findActiveConfig();
         if (config == null) {
             log.warn("No active reward config found");
@@ -145,13 +153,19 @@ public class SocialCommerceApplicationService {
             return;
         }
         String businessKey = "SHARE_REWARD:" + recordId + ":" + orderId;
-        boolean duplicated = commissionPort.createReward(
+        commissionPort.createReward(
                 orderId, record.getSharerId(), buyerId, reward, businessKey, "SHARE_REWARD");
-        if (duplicated) {
-            return;
-        }
-        record.setPurchaseCount(record.getPurchaseCount() + 1);
-        record.setRewardAmount(record.getRewardAmount().add(reward));
+        shareRewardSettlementRepository.save(ShareRewardSettlementDO.builder()
+                .id(IdWorker.getId())
+                .shareRecordId(recordId)
+                .orderId(orderId)
+                .buyerId(buyerId)
+                .sharerId(record.getSharerId())
+                .rewardAmount(reward)
+                .createdAt(java.sql.Timestamp.valueOf(LocalDateTime.now()))
+                .build());
+        record.setPurchaseCount((record.getPurchaseCount() == null ? 0 : record.getPurchaseCount()) + 1);
+        record.setRewardAmount((record.getRewardAmount() == null ? BigDecimal.ZERO : record.getRewardAmount()).add(reward));
         shareRecordRepository.update(record);
         eventPort.publishSharePurchased(recordId, orderId, buyerId);
         log.info("Share reward settled: {} for record {}", reward, recordId);
@@ -205,6 +219,12 @@ public class SocialCommerceApplicationService {
         if (commission.signum() <= 0) {
             return;
         }
+        boolean alreadyRecorded = rewardRepository.findByOrderId(orderId).stream()
+                .anyMatch(existing -> java.util.Objects.equals(existing.getBuyerId(), buyerId)
+                        && java.util.Objects.equals(existing.getReferrerId(), relation.getReferrerId()));
+        if (alreadyRecorded) {
+            return;
+        }
         DistributionRewardDO reward = DistributionRewardDO.builder()
                 .id(IdWorker.getId())
                 .referrerId(relation.getReferrerId())
@@ -217,11 +237,8 @@ public class SocialCommerceApplicationService {
                 .settledTime(java.sql.Timestamp.valueOf(LocalDateTime.now()))
                 .build();
         String businessKey = "DISTRIBUTION:" + orderId + ":" + buyerId + ":" + relation.getReferrerId();
-        boolean duplicated = commissionPort.createReward(
+        commissionPort.createReward(
                 orderId, relation.getReferrerId(), buyerId, commission, businessKey, "DISTRIBUTION");
-        if (duplicated) {
-            return;
-        }
         rewardRepository.save(reward);
         eventPort.publishCommissionSettled(relation.getReferrerId(), orderId, relation.getLevel());
         log.info("Distribution reward settled: {} for order {}", commission, orderId);
