@@ -33,10 +33,10 @@ public class LiveRoomController {
     @PostMapping("/start")
     public LiveRoom startLiveRoom(
             @RequestHeader(HeaderConstants.USER_ID) Long userId,
-            @RequestBody Map<String, String> request) {
+            @RequestBody Map<String, Object> request) {
         return liveApplicationService.startLiveRoom(
                 userId,
-                Long.parseLong(request.get("anchorId")),
+                Long.parseLong(String.valueOf(request.get("anchorId"))),
                 request.get("roomName"),
                 request.get("coverImage"),
                 request.get("description")
@@ -66,8 +66,8 @@ public class LiveRoomController {
             @RequestBody Map<String, Object> request) {
         return liveApplicationService.attachProduct(
                 userId,
-                Long.parseLong((String) request.get("roomId")),
-                Long.parseLong((String) request.get("productId")),
+                Long.parseLong(String.valueOf(request.get("roomId"))),
+                Long.parseLong(String.valueOf(request.get("productId"))),
                 Long.parseLong((String) request.get("price")),
                 Long.parseLong((String) request.get("discountPrice")),
                 Integer.parseInt((String) request.get("stock"))
@@ -85,7 +85,7 @@ public class LiveRoomController {
             @RequestHeader(value = HeaderConstants.USER_NAME, required = false) String userName,
             @RequestBody Map<String, String> request) {
         return liveApplicationService.postComment(
-                Long.parseLong(request.get("roomId")),
+                Long.parseLong(String.valueOf(request.get("roomId"))),
                 userId,
                 userName == null ? "" : userName,
                 request.get("content")
@@ -103,10 +103,10 @@ public class LiveRoomController {
             @RequestBody Map<String, String> request) {
         return liveApplicationService.createLiveOrder(
                 Long.parseLong(request.get("roomId")),
-                Long.parseLong(request.get("productId")),
+                Long.parseLong(String.valueOf(request.get("productId"))),
                 userId,
-                Long.parseLong(request.get("shippingAddressId")),
-                Integer.parseInt(request.get("quantity"))
+                Long.parseLong(String.valueOf(request.get("shippingAddressId"))),
+                Integer.parseInt(String.valueOf(request.get("quantity")))
         );
     }
 
