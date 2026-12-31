@@ -117,7 +117,10 @@ public class CommissionCommandService {
             return false;
         }
         CommissionRecord latest = recordStore.findByBusinessKey(businessKey);
-        return latest != null && CommissionRecordStatus.CANCELED.name().equals(latest.getStatus());
+        if (latest != null && CommissionRecordStatus.CANCELED.name().equals(latest.getStatus())) {
+            return true;
+        }
+        throw new IllegalStateException("commission reward cancellation did not complete");
     }
 
     @Transactional
