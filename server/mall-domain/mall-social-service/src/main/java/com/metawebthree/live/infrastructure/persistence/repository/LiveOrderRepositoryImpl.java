@@ -50,6 +50,19 @@ public class LiveOrderRepositoryImpl implements LiveOrderRepository {
     }
 
     @Override
+    public boolean claimPendingCancellation(Long orderId) {
+        return orderId != null && mapper.claimPendingCancellation(orderId) == 1;
+    }
+
+    @Override
+    public List<LiveOrder> findPendingCancellations() {
+        return mapper.selectList(new LambdaQueryWrapper<LiveOrder>()
+                .eq(LiveOrder::getStatus, 3)
+                .orderByAsc(LiveOrder::getId)
+                .last("LIMIT 100"));
+    }
+
+    @Override
     public LiveOrder findByUserIdAndRequestId(Long userId, String requestId) {
         if (userId == null || requestId == null || requestId.isBlank()) return null;
         return mapper.selectOne(new LambdaQueryWrapper<LiveOrder>()
