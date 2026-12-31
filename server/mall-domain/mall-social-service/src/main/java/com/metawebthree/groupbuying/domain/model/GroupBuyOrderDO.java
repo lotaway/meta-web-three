@@ -25,6 +25,7 @@ public class GroupBuyOrderDO {
     private Long userId;
     private String orderNo;
     private Long orderId;
+    private String requestId;
     private Long productId;
     private Long skuId;
     private Integer quantity;
