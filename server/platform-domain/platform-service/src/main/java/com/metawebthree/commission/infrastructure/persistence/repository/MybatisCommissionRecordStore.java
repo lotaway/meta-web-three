@@ -34,6 +34,13 @@ public class MybatisCommissionRecordStore implements CommissionRecordStore {
     }
 
     @Override
+    public CommissionRecord findByBusinessKey(String businessKey) {
+        CommissionRecordRecord record = mapper.selectOne(new LambdaQueryWrapper<CommissionRecordRecord>()
+                .eq(CommissionRecordRecord::getBusinessKey, businessKey));
+        return record == null ? null : toDomain(record);
+    }
+
+    @Override
     public List<CommissionRecord> findPendingBefore(LocalDateTime executeBefore) {
         List<CommissionRecordRecord> records = mapper.selectList(new LambdaQueryWrapper<CommissionRecordRecord>()
                 .eq(CommissionRecordRecord::getStatus, CommissionRecordStatus.PENDING.name())
@@ -95,6 +102,8 @@ public class MybatisCommissionRecordStore implements CommissionRecordStore {
         domain.setUserId(record.getUserId());
         domain.setFromUserId(record.getFromUserId());
         domain.setLevel(record.getLevel());
+        domain.setBusinessKey(record.getBusinessKey());
+        domain.setSourceType(record.getSourceType());
         domain.setAmount(record.getAmount());
         domain.setStatus(record.getStatus());
         domain.setAvailableAt(record.getAvailableAt());
@@ -110,6 +119,8 @@ public class MybatisCommissionRecordStore implements CommissionRecordStore {
         entity.setUserId(record.getUserId());
         entity.setFromUserId(record.getFromUserId());
         entity.setLevel(record.getLevel());
+        entity.setBusinessKey(record.getBusinessKey());
+        entity.setSourceType(record.getSourceType());
         entity.setAmount(record.getAmount());
         entity.setStatus(record.getStatus());
         entity.setAvailableAt(record.getAvailableAt());
