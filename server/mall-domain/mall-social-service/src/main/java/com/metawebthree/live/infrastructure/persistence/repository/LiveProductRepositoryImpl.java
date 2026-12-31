@@ -44,6 +44,12 @@ public class LiveProductRepositoryImpl implements LiveProductRepository {
     }
 
     @Override
+    public boolean restorePromotionStock(Long liveProductId, Integer quantity) {
+        return liveProductId != null && quantity != null && quantity > 0
+                && mapper.restorePromotionStock(liveProductId, quantity) == 1;
+    }
+
+    @Override
     public List<LiveProduct> findByRoomId(Long roomId) {
         if (roomId == null) return List.of();
         return mapper.selectList(new LambdaQueryWrapper<LiveProduct>()
