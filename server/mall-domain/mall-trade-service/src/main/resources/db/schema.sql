@@ -705,3 +705,6 @@ ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS promotion_request_hash VARCHAR(64)
 CREATE UNIQUE INDEX IF NOT EXISTS uk_tb_order_promotion_request_key
     ON tb_order(promotion_request_key)
     WHERE promotion_request_key IS NOT NULL;
+
+ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS promotion_type VARCHAR(32);
+ALTER TABLE tb_order ADD COLUMN IF NOT EXISTS promotion_id BIGINT;
