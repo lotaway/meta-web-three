@@ -1099,6 +1099,7 @@ common 自动配置测试已单独列项；mall-catalog-service 编译与其他�
 - [x] **移除未实现的 Bitcoin 签名公开接口**：仓库当前钱包登录实现范围为 EVM/Solana；删除始终返回 todo 的 `checkBitcoinSignature` 方法及 Gateway 公共白名单，避免暴露假接口。
 - [x] **清理未注册的空通知任务和重复订单服务实现**：删除无调用方、`execute()` 为空的 `SyncRecentNotificationJob`，以及未注册/无调用方且包含假成功返回的重复 `OrderServiceImpl`；保留实际 `OrderRpcService` provider。
 - [x] **售后申请和物流 RPC 修复**：`OrderRpcService.createReturnApply` 校验请求用户、订单归属、可售后状态和原因后才持久化；物流查询返回订单已保存的承运商与运单号，不伪造轨迹；`AfterSaleApplicationService` 不再忽略订单服务创建退货申请失败的结果。
+- [x] **移除未使用且未认证的弹幕 WebSocket 端点**：仓库内没有任何客户端调用方；旧 `/ws/{username}` 直接信任 URL username 和消息 nickname，且没有身份校验。已删除该端点与专用 DTO，并移除仅为其提供的 `ServerEndpointExporter`，保留使用 Gateway 可信上下文校验的客服 WebSocket。
 
 ## 仍未完成的非测试开发任务
 
@@ -1106,14 +1107,14 @@ common 自动配置测试已单独列项；mall-catalog-service 编译与其他�
 
 - [ ] **直播/拼团订单与商品库存真实服务接入**：`live.OrderClient` 以当前时间戳伪造订单 ID；`groupbuying.OrderPortClient` 以 `IdWorker` 生成假订单 ID；`live.ProductClient` 使用进程内固定商品和库存。需要接入真实 `OrderService`、商品目录和库存预留，补齐可信 userId、收货地址 ID、直播/拼团促销单价的服务端校验与补偿语义，并确认直播/拼团数据持久化；不得再生成假订单 ID 或使用进程内假库存。
 - [ ] **社交电商分佣端口真实接入**：`CommissionPortClient` 当前仅记录日志。现有 `CommissionService.calculate` 计算的是用户上级分佣，不等同于分享奖励/分销奖励直接入账；需为直接奖励建立明确的 RPC、幂等业务键、冻结/解冻和账户流水语义，再接入该端口，不能错误复用上级分佣接口。
-- [ ] **弹幕 WebSocket 身份可信化**：`media.setting.WebSocketConfig` 以 URL path 的 username 和客户端提供的 nickname 作为展示身份，缺少可验证用户身份来源。需接入受信 JWT/用户资料解析，禁止客户端伪造他人昵称；若当前没有实际调用方，评估移除未使用的旧端点而不是保留不安全占位实现。
+
 - [ ] **Kafka 消费者持久化幂等与受控 DLT 回放**：库存订单消费者已有 processed-event 持久化记录；逐项检查其余实际生产消费者，将去重记录与业务副作用放入同一事务或采用等价幂等约束；补充带权限边界、原 topic/key/header 保留、限量和 dry-run 的人工 DLT 回放工具。不要实现无条件自动回放。
 
 ## 集中验证待办（所有对应功能的开发实现已完成）
 
 以下任务只表示尚未取得实际测试结果，不表示功能尚未开发。验证过程中发现代码缺陷时，先修复代码，再继续当前验证批次；修复完成仍属于实现状态更新，不另建重复开发任务。按共享构建工具、依赖环境和运行设备合并任务，避免把同一轮测试拆成大量功能待办。
 
-- [ ] **后端全模块 Maven 回归验证**：在仓库根目录执行 `cd server && mvn test`，统一验证 common 自动配置及 Bean 覆盖、用户 AES-GCM/blind-index 与回填、仓库道路距离/DOM 运费、Kafka 领域事件契约与消费者、数字孪生设备状态与 WebSocket、BY_BOM 工单拆分、Demo 种子初始化、Gateway 租户隔离、支付服务端订单与回调校验，以及库存通知服务端逻辑。重点检查受影响模块的编译、单元测试和可在 Maven 测试上下文中运行的集成测试；记录总测试数、失败数、跳过数及各模块 Surefire 报告。不得用静态检查或历史 workflow 结果代替实际执行结果。
+- [ ] **后端全模块 Maven 回归验证**：在仓库根目录执行 `cd server && mvn test`，统一验证 common 自动配置及 Bean 覆盖、用户 AES-GCM/blind-index 与回填、风控真实特征来源和 protobuf 映射、售后订单归属与物流字段、仓库道路距离/DOM 运费、Kafka 领域事件契约与消费者、数字孪生设备状态与 WebSocket、BY_BOM 工单拆分、Demo 种子初始化、Gateway 租户隔离、支付服务端订单与回调校验，以及库存通知服务端逻辑。重点检查受影响模块的编译、单元测试和可在 Maven 测试上下文中运行的集成测试；记录总测试数、失败数、跳过数及各模块 Surefire 报告。不得用静态检查或历史 workflow 结果代替实际执行结果。
 
 - [ ] **后端共享基础设施集成验证**：复用仓库现有 `docker-compose.env.yml` 定义的服务，不重复创建同类容器或独立环境；在同一轮集成验证中覆盖 SCADA MQTT 命令下发/QoS 1 ACK/重复命令/冲突 payload/进程重启，SCADA MQTT 遥测 manual ACK/eventId 幂等/PostgreSQL 与 InfluxDB 写入/失败重放，Kafka 批量消费/重复事件去重/DLT/ClickHouse 落库与查询，InfluxDB OSS 2.7 查询安全和 UTC 时间边界，SMTP 邮件与 HTTP(S) JSON 短信通知，以及 Demo profile 的服务注册、Kafka 发布、种子初始化幂等和数据隔离。只有仓库 Compose 已提供的依赖才可直接启动；缺少的依赖应明确记录，不得另起重复服务。记录各链路结果及日志/报告位置。
 
