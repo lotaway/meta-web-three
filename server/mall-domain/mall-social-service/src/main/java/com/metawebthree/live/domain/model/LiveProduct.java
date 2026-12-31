@@ -10,6 +10,8 @@ public class LiveProduct {
     private Long id;
     private Long roomId;
     private Long productId;
+    private Long skuId;
+    private String skuCode;
     private String productName;
     private String productImage;
     private Long price;
