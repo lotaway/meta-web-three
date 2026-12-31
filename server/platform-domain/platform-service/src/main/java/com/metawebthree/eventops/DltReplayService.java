@@ -2,6 +2,7 @@ package com.metawebthree.eventops;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.nio.ByteBuffer;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -109,8 +110,11 @@ public class DltReplayService {
         if (!(dltTopic.endsWith("-dlt") || dltTopic.endsWith(".dlt") || dltTopic.endsWith(".DLT"))) {
             throw new IllegalArgumentException("Only DLT topics can be replayed");
         }
-        if (dltTopic.equals(request.originalTopic())) {
-            throw new IllegalArgumentException("Original topic cannot be the DLT topic");
+        if (dltTopic.equals(request.originalTopic())
+                || request.originalTopic().endsWith("-dlt")
+                || request.originalTopic().endsWith(".dlt")
+                || request.originalTopic().endsWith(".DLT")) {
+            throw new IllegalArgumentException("Original topic cannot be a DLT topic");
         }
         int maxRecords = request.maxRecords() == null ? DEFAULT_MAX_RECORDS : request.maxRecords();
         if (maxRecords < 1 || maxRecords > MAX_RECORDS) {
@@ -143,10 +147,14 @@ public class DltReplayService {
     }
 
     private Long parseLongHeader(ConsumerRecord<String, String> record, String name) {
-        String value = headerValue(record, name);
-        if (value == null || value.isBlank()) {
+        Header header = record.headers().lastHeader(name);
+        if (header == null || header.value() == null || header.value().length == 0) {
             return null;
         }
+        if (header.value().length == Long.BYTES) {
+            return ByteBuffer.wrap(header.value()).getLong();
+        }
+        String value = new String(header.value(), StandardCharsets.UTF_8);
         try {
             return Long.parseLong(value);
         } catch (NumberFormatException error) {
