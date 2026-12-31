@@ -1,6 +1,7 @@
 package com.metawebthree.live.interfaces.web;
 
 import com.metawebthree.live.application.LiveApplicationService;
+import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.live.domain.model.*;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,9 +18,11 @@ public class AnchorController {
     }
 
     @PostMapping("/create")
-    public Anchor createAnchor(@RequestBody Map<String, String> request) {
+    public Anchor createAnchor(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @RequestBody Map<String, String> request) {
         return liveApplicationService.createAnchor(
-                Long.parseLong(request.get("userId")),
+                userId,
                 request.get("anchorName"),
                 request.get("avatar"),
                 request.get("description")
