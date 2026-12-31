@@ -35,7 +35,8 @@ class OrderEventPublisherTest {
                 new OrderEventPublisher.OrderItemCreate(7L, "Widget", 9L, 2,
                         new BigDecimal("10.00"), "img.png"));
 
-        publisher.publishOrderCreated(100L, "NO-100", 5L, new BigDecimal("20.00"), "USD", "WH001", items);
+        publisher.publishOrderCreated(100L, "NO-100", 5L, new BigDecimal("20.00"),
+                "USD", "WH001", items, "LIVE", 77L);
 
         ArgumentCaptor<OutboxEventDO> captor = ArgumentCaptor.forClass(OutboxEventDO.class);
         verify(outboxEventMapper).insert(captor.capture());
@@ -52,5 +53,7 @@ class OrderEventPublisherTest {
         assertTrue(row.getPayload().contains("\"orderId\":\"100\""), row.getPayload());
         assertTrue(row.getPayload().contains("\"eventId\""), row.getPayload());
         assertTrue(row.getPayload().contains("\"warehouseCode\":\"WH001\""), row.getPayload());
+        assertTrue(row.getPayload().contains("\"promotionType\":\"LIVE\""), row.getPayload());
+        assertTrue(row.getPayload().contains("\"promotionId\":77"), row.getPayload());
     }
 }
