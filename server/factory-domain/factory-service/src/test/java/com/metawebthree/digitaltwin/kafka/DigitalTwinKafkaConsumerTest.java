@@ -14,18 +14,22 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class DigitalTwinKafkaConsumerTest {
 
     @Mock private DigitalTwinWebSocketHandler webSocketHandler;
     @Mock private WarehouseAIService aiService;
+    @Mock private ProcessedDigitalTwinEventStore processedEventStore;
 
     private DigitalTwinKafkaConsumer consumer;
 
     @BeforeEach
     void setUp() {
-        consumer = new DigitalTwinKafkaConsumer(webSocketHandler, aiService);
+        consumer = new DigitalTwinKafkaConsumer(webSocketHandler, aiService, processedEventStore);
+        org.mockito.Mockito.when(processedEventStore.markProcessed(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq("digital-twin"), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
         ReflectionTestUtils.setField(consumer, "topicPrefix", "digital-twin");
     }
 
@@ -45,6 +49,16 @@ class DigitalTwinKafkaConsumerTest {
         assertThat(data.get("eventId")).isNotNull();
         assertThat(data.get("eventType")).isEqualTo("ALERT_CREATED");
         assertThat(data.get("timestamp")).isNotNull();
+    }
+
+    @Test
+    void duplicateEventIsNotBroadcastAgain() {
+        org.mockito.Mockito.when(processedEventStore.markProcessed(
+                "alert.created:evt-1", "digital-twin", "alert.created")).thenReturn(false);
+
+        consumer.consumeAlertCreated("{\\"eventId\\":\\"evt-1\\",\\"alertCode\\":\\"ALERT-1\\"}");
+
+        verify(webSocketHandler, never()).broadcast(org.mockito.ArgumentMatchers.anyMap());
     }
 
     @Test
