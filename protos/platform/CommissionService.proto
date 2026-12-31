@@ -48,7 +48,6 @@ message DirectRewardRequest {
     string amount = 4;
     string businessKey = 5;
     string sourceType = 6;
-    int64 availableAt = 7;
 }
 
 message DirectRewardResponse {
