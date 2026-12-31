@@ -33,7 +33,7 @@ public class CompensationOperationsController {
     }
 
     @GetMapping
-    public Map<String, List<?>> getPendingCompensations(
+    public Map<String, Object> getPendingCompensations(
             @RequestHeader(HeaderConstants.USER_ROLE) String userRole) {
         requireAdmin(userRole);
         return Map.of(
