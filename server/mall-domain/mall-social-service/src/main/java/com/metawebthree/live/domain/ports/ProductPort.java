@@ -1,6 +1,7 @@
 package com.metawebthree.live.domain.ports;
 
+import com.metawebthree.common.generated.rpc.ProductDetailProto;
+
 public interface ProductPort {
-    Object getProductById(Long productId);
-    Boolean reduceStock(Long productId, Integer quantity);
+    ProductDetailProto getProductById(Long productId);
 }
