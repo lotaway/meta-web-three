@@ -78,7 +78,10 @@ class CommissionDirectRewardTest {
                 40L, 20L, 50L, new BigDecimal("1.25"), "SHARE_REWARD:60:40", "SHARE_REWARD");
 
         assertFalse(duplicated);
-        verify(recordStore).save(any(CommissionRecord.class));
+        ArgumentCaptor<CommissionRecord> captor = ArgumentCaptor.forClass(CommissionRecord.class);
+        verify(recordStore).save(captor.capture());
+        assertEquals(now.plusDays(30), captor.getValue().getAvailableAt());
+        assertEquals("SHARE_REWARD", captor.getValue().getSourceType());
         verify(accountStore).updateBalances(eq(10L), any(CommissionAccount.class), eq(now));
     }
 
