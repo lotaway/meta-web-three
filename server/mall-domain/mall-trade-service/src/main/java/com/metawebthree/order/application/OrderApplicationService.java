@@ -748,7 +748,7 @@ public class OrderApplicationService {
 
     @Transactional
     public boolean refundOrder(Long orderId, Long userId) {
-        return refundOrder(orderId, userId, reason == null || reason.isBlank() ? "Order refund" : reason.trim());
+        return refundOrder(orderId, userId, "User requested refund");
     }
 
     @Transactional
@@ -781,7 +781,7 @@ public class OrderApplicationService {
         boolean channelRefunded;
         try {
             channelRefunded = paymentRefundPort.refund(orderId, order.getOrderNo(), order.getOrderAmount(),
-                    "User requested refund");
+                    reason == null || reason.isBlank() ? "Order refund" : reason.trim());
         } catch (RuntimeException e) {
             releaseRefundClaim(orderId, previousStatus);
             throw e;
