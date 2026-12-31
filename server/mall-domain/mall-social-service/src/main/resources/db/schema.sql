@@ -235,6 +235,7 @@ CREATE TABLE IF NOT EXISTS tb_group_buy_team (
     team_no VARCHAR(64) NOT NULL UNIQUE,
     leader_id BIGINT NOT NULL,
     request_id VARCHAR(128) NOT NULL,
+    request_hash VARCHAR(64) NOT NULL,
     required_quantity INT NOT NULL,
     current_quantity INT NOT NULL DEFAULT 0,
     status VARCHAR(32) NOT NULL,
@@ -256,6 +257,7 @@ CREATE TABLE IF NOT EXISTS tb_group_buy_order (
     order_no VARCHAR(64) NOT NULL UNIQUE,
     order_id BIGINT NOT NULL UNIQUE,
     request_id VARCHAR(128) NOT NULL,
+    request_hash VARCHAR(64) NOT NULL,
     product_id BIGINT NOT NULL,
     sku_id BIGINT NOT NULL,
     quantity INT NOT NULL,
@@ -270,3 +272,6 @@ CREATE TABLE IF NOT EXISTS tb_group_buy_order (
 
 CREATE INDEX IF NOT EXISTS idx_group_buy_order_activity ON tb_group_buy_order(activity_id);
 CREATE INDEX IF NOT EXISTS idx_group_buy_order_user ON tb_group_buy_order(user_id);
+
+ALTER TABLE tb_group_buy_team ADD COLUMN IF NOT EXISTS request_hash VARCHAR(64);
+ALTER TABLE tb_group_buy_order ADD COLUMN IF NOT EXISTS request_hash VARCHAR(64);
