@@ -91,6 +91,8 @@ etl:
 
 ## ClickHouse Schema
 
+ETL inserts use a SHA-256 token derived from the destination table and eventId. ClickHouse block deduplication is enabled with a 10,000-block non-replicated deduplication window, and dependent materialized views use the same deduplication token. This prevents concurrent retries of the same single-row event insert from racing through a read-before-write check. The guarantee is bounded by ClickHouse's deduplication window; it is not a permanent event ledger. Keep Kafka retries and manual replays within the configured window, and do not treat this mechanism as a cross-system transaction.
+
 ### Order Analytics Table
 ```sql
 CREATE TABLE meta_web_analytics.order_analytics (
@@ -111,6 +113,7 @@ CREATE TABLE meta_web_analytics.order_analytics (
 ) ENGINE = MergeTree()
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_time, order_id)
+SETTINGS non_replicated_deduplication_window = 10000
 ```
 
 ### Inventory Analytics Table
@@ -131,6 +134,7 @@ CREATE TABLE meta_web_analytics.inventory_analytics (
 ) ENGINE = MergeTree()
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_time, product_id)
+SETTINGS non_replicated_deduplication_window = 10000
 ```
 
 ### User Behavior Analytics Table
@@ -157,6 +161,7 @@ CREATE TABLE meta_web_analytics.user_behavior_analytics (
 ) ENGINE = MergeTree()
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_time, user_id, session_id)
+SETTINGS non_replicated_deduplication_window = 10000
 ```
 
 ## API Endpoints
