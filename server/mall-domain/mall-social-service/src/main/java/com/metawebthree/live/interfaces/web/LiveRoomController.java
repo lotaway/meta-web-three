@@ -1,6 +1,7 @@
 package com.metawebthree.live.interfaces.web;
 
 import com.metawebthree.live.application.LiveApplicationService;
+import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.live.domain.model.LiveRoom;
 import com.metawebthree.live.domain.model.LiveProduct;
 import com.metawebthree.live.domain.model.LiveComment;
@@ -30,8 +31,11 @@ public class LiveRoomController {
     }
 
     @PostMapping("/start")
-    public LiveRoom startLiveRoom(@RequestBody Map<String, String> request) {
+    public LiveRoom startLiveRoom(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @RequestBody Map<String, String> request) {
         return liveApplicationService.startLiveRoom(
+                userId,
                 Long.parseLong(request.get("anchorId")),
                 request.get("roomName"),
                 request.get("coverImage"),
@@ -40,8 +44,10 @@ public class LiveRoomController {
     }
 
     @PostMapping("/end/{roomId}")
-    public LiveRoom endLiveRoom(@PathVariable Long roomId) {
-        return liveApplicationService.endLiveRoom(roomId);
+    public LiveRoom endLiveRoom(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @PathVariable Long roomId) {
+        return liveApplicationService.endLiveRoom(userId, roomId);
     }
 
     @GetMapping("/{id}")
@@ -55,8 +61,11 @@ public class LiveRoomController {
     }
 
     @PostMapping("/product/attach")
-    public LiveProduct attachProduct(@RequestBody Map<String, Object> request) {
+    public LiveProduct attachProduct(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @RequestBody Map<String, Object> request) {
         return liveApplicationService.attachProduct(
+                userId,
                 Long.parseLong((String) request.get("roomId")),
                 Long.parseLong((String) request.get("productId")),
                 Long.parseLong((String) request.get("price")),
@@ -71,11 +80,14 @@ public class LiveRoomController {
     }
 
     @PostMapping("/comment")
-    public LiveComment postComment(@RequestBody Map<String, String> request) {
+    public LiveComment postComment(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @RequestHeader(value = HeaderConstants.USER_NAME, required = false) String userName,
+            @RequestBody Map<String, String> request) {
         return liveApplicationService.postComment(
                 Long.parseLong(request.get("roomId")),
-                Long.parseLong(request.get("userId")),
-                request.get("userName"),
+                userId,
+                userName == null ? "" : userName,
                 request.get("content")
         );
     }
@@ -86,11 +98,14 @@ public class LiveRoomController {
     }
 
     @PostMapping("/order/create")
-    public LiveOrder createLiveOrder(@RequestBody Map<String, String> request) {
+    public LiveOrder createLiveOrder(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @RequestBody Map<String, String> request) {
         return liveApplicationService.createLiveOrder(
                 Long.parseLong(request.get("roomId")),
                 Long.parseLong(request.get("productId")),
-                Long.parseLong(request.get("userId")),
+                userId,
+                Long.parseLong(request.get("shippingAddressId")),
                 Integer.parseInt(request.get("quantity"))
         );
     }
@@ -100,8 +115,9 @@ public class LiveRoomController {
         return liveApplicationService.getLiveOrdersByRoomId(roomId);
     }
 
-    @GetMapping("/user/{userId}/orders")
-    public List<LiveOrder> getLiveOrdersByUserId(@PathVariable Long userId) {
+    @GetMapping({"/user/orders", "/user/{userId}/orders"})
+    public List<LiveOrder> getLiveOrdersByUserId(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId) {
         return liveApplicationService.getLiveOrdersByUserId(userId);
     }
 }
