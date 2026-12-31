@@ -93,12 +93,12 @@ public class GroupBuyApplicationService {
             String requestId, String remark) {
         validateOrderRequest(userId, shippingAddressId, requestId);
         GroupBuyActivityDO activity = activityRepository.findById(activityId);
-        validateActivity(activity);
         GroupBuyTeamDO existingTeam = teamRepository.findByActivityIdAndLeaderIdAndRequestId(
                 activityId, userId, requestId);
         if (existingTeam != null) {
             return existingTeam.getId();
         }
+        validateActivity(activity);
         Long teamId = IdWorker.getId();
         String teamNo = String.valueOf(IdWorker.getId());
         LocalDateTime expireTime = LocalDateTime.now().plusHours(activity.getValidityHours());
@@ -149,9 +149,9 @@ public class GroupBuyApplicationService {
             String requestId, String remark) {
         validateOrderRequest(userId, shippingAddressId, requestId);
         GroupBuyTeamDO team = teamRepository.findById(teamId);
-        validateTeam(team);
-        GroupBuyActivityDO activity = activityRepository.findById(team.getActivityId());
-        validateActivity(activity);
+        if (team == null) {
+            throw new IllegalArgumentException("Team not found");
+        }
         GroupBuyOrderDO existingOrder = orderRepository.findByTeamIdAndUserId(teamId, userId);
         if (existingOrder != null) {
             if (requestId.equals(existingOrder.getRequestId())) {
@@ -159,6 +159,9 @@ public class GroupBuyApplicationService {
             }
             throw new IllegalStateException("User already in this group");
         }
+        validateTeam(team);
+        GroupBuyActivityDO activity = activityRepository.findById(team.getActivityId());
+        validateActivity(activity);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
                 shippingAddressId, activity.getId(), "GROUP_BUY:" + userId + ":" + requestId, remark);
