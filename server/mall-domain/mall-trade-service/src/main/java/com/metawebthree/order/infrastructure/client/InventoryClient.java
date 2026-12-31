@@ -6,6 +6,7 @@ import com.metawebthree.supplychain.generated.rpc.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.List;
 
@@ -16,6 +17,9 @@ public class InventoryClient {
     @DubboReference(check = false, lazy = true)
     private InventoryService inventoryService;
 
+    @Value("${inventory.default-warehouse-code:WH001}")
+    private String defaultWarehouseCode;
+
     /**
      * Reserve inventory for order
      * @param orderId order ID
@@ -24,50 +28,44 @@ public class InventoryClient {
      * @param reason reservation reason
      * @return true if success
      */
+    public boolean reserveInventory(Long orderId, List<Long> skuIds, List<Integer> quantities, String reason) {
+        return reserveInventory(orderId, skuIds, quantities, defaultWarehouseCode, reason);
+    }
+
     public boolean reserveInventory(Long orderId, List<Long> skuIds, List<Integer> quantities, String warehouseCode, String reason) {
         try {
-            if (skuIds == null || skuIds.isEmpty()
-                    || quantities == null || quantities.size() != skuIds.size()) {
-                log.warn("Cannot reserve inventory without matching SKU quantities - orderId: {}", orderId);
+            if (orderId == null || orderId <= 0 || skuIds == null || skuIds.isEmpty()
+                    || quantities == null || quantities.size() != skuIds.size()
+                    || warehouseCode == null || warehouseCode.isBlank()) {
+                log.warn("Invalid batch inventory reservation request - orderId: {}", orderId);
                 return false;
             }
-            if (warehouseCode == null || warehouseCode.isBlank()) {
-                log.warn("Cannot reserve inventory without a warehouse code - orderId: {}", orderId);
-                return false;
-            }
-            if (skuIds.size() != 1) {
-                log.warn("Multi-line inventory reservation is not supported by the current RPC contract - orderId: {}, lines: {}",
-                        orderId, skuIds.size());
-                return false;
-            }
-
-            Long productId = skuIds.get(0);
-            Integer quantity = quantities.get(0);
-            if (productId == null || productId <= 0 || quantity == null || quantity <= 0) {
-                log.warn("Invalid inventory reservation line - orderId: {}", orderId);
-                return false;
-            }
-
-            ReserveInventoryRequest request = ReserveInventoryRequest.newBuilder()
+            ReserveInventoryBatchRequest.Builder request = ReserveInventoryBatchRequest.newBuilder()
                     .setOrderId(orderId)
-                    .setProductId(productId)
-                    .setWarehouseCode(warehouseCode)
-                    .setQuantity(quantity)
-                    .build();
-
-            ReserveInventoryResponse response = inventoryService.reserveInventory(request);
-            
-            if (response.getSuccess()) {
-                log.info("Inventory reserved successfully - orderId: {}, reservationId: {}", 
-                        orderId, response.getReservationId());
-                return true;
-            } else {
-                log.warn("Inventory reservation failed - orderId: {}, message: {}", 
-                        orderId, response.getMessage());
-                return false;
+                    .setWarehouseCode(warehouseCode);
+            for (int i = 0; i < skuIds.size(); i++) {
+                Long productId = skuIds.get(i);
+                Integer quantity = quantities.get(i);
+                if (productId == null || productId <= 0 || quantity == null || quantity <= 0) {
+                    log.warn("Invalid inventory reservation line - orderId: {}, line: {}", orderId, i);
+                    return false;
+                }
+                request.addItems(ReserveInventoryItem.newBuilder()
+                        .setProductId(productId)
+                        .setQuantity(quantity)
+                        .build());
             }
+            ReserveInventoryBatchResponse response = inventoryService.reserveInventoryBatch(request.build());
+            if (response.getSuccess()) {
+                log.info("Inventory batch reserved successfully - orderId: {}, lines: {}, reason: {}",
+                        orderId, response.getReservedCount(), reason);
+                return true;
+            }
+            log.warn("Inventory batch reservation failed - orderId: {}, message: {}",
+                    orderId, response.getMessage());
+            return false;
         } catch (Exception e) {
-            log.error("Inventory reservation exception - orderId: {}, error: {}", orderId, e.getMessage());
+            log.error("Inventory batch reservation exception - orderId: {}", orderId, e);
             throw new BusinessException(ResponseStatus.SYSTEM_ERROR, "Failed to reserve inventory: " + e.getMessage());
         }
     }
