@@ -170,7 +170,7 @@ public class LiveApplicationService {
     }
 
     @Transactional
-    public LiveOrder createLiveOrder(Long roomId, Long productId, Long userId,
+    public LiveOrder createLiveOrder(Long roomId, Long liveProductId, Long userId,
             Long shippingAddressId, Integer quantity, String requestId) {
         if (userId == null || userId <= 0 || quantity == null || quantity <= 0
                 || shippingAddressId == null || shippingAddressId <= 0
@@ -180,7 +180,7 @@ public class LiveApplicationService {
         LiveOrder existing = liveOrderRepository.findByUserIdAndRequestId(userId, requestId);
         if (existing != null) {
             if (!java.util.Objects.equals(existing.getRoomId(), roomId)
-                    || !java.util.Objects.equals(existing.getProductId(), productId)
+                    || !java.util.Objects.equals(existing.getLiveProductId(), liveProductId)
                     || !java.util.Objects.equals(existing.getQuantity(), quantity)
                     || !java.util.Objects.equals(existing.getShippingAddressId(), shippingAddressId)) {
                 throw new IllegalArgumentException("Live order request ID was reused with different data");
@@ -191,7 +191,7 @@ public class LiveApplicationService {
         if (room == null || !Integer.valueOf(1).equals(room.getStatus())) {
             throw new IllegalArgumentException("Live room is not active");
         }
-        LiveProduct product = validateAndGetProduct(roomId, productId);
+        LiveProduct product = validateAndGetProduct(roomId, liveProductId);
         var catalogProduct = productPort.getProductById(product.getProductId());
         if (catalogProduct.getSkuId() != product.getSkuId()
                 || BigDecimal.valueOf(product.getDiscountPrice(), 2)
@@ -202,7 +202,7 @@ public class LiveApplicationService {
             throw new IllegalStateException("Live promotion stock is insufficient");
         }
         Long orderId = createExternalOrder(userId, product, quantity, roomId, shippingAddressId, requestId);
-        LiveOrder order = buildLiveOrder(roomId, productId, userId, quantity, orderId, product,
+        LiveOrder order = buildLiveOrder(roomId, userId, quantity, orderId, product,
                 shippingAddressId, requestId);
         LiveOrder saved = liveOrderRepository.save(order);
         logger.info("Live order created: {} for user: {} in room: {}", saved.getId(), userId, roomId);
@@ -227,11 +227,12 @@ public class LiveApplicationService {
                 "LIVE:" + roomId + ":" + requestId);
     }
 
-    private LiveOrder buildLiveOrder(Long roomId, Long productId, Long userId, Integer quantity,
+    private LiveOrder buildLiveOrder(Long roomId, Long userId, Integer quantity,
             Long orderId, LiveProduct product, Long shippingAddressId, String requestId) {
         LiveOrder order = new LiveOrder();
         order.setRoomId(roomId);
-        order.setProductId(productId);
+        order.setProductId(product.getProductId());
+        order.setLiveProductId(product.getId());
         order.setUserId(userId);
         order.setOrderId(orderId);
         order.setShippingAddressId(shippingAddressId);
