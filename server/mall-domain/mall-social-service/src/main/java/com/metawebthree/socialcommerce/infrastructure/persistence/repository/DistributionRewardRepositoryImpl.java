@@ -1,68 +1,64 @@
 package com.metawebthree.socialcommerce.infrastructure.persistence.repository;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Repository;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.metawebthree.socialcommerce.domain.model.DistributionRewardDO;
 import com.metawebthree.socialcommerce.domain.repository.DistributionRewardRepository;
+import com.metawebthree.socialcommerce.infrastructure.persistence.mapper.DistributionRewardMapper;
 
-/**
- * 分销奖励仓储（本地开发用内存实现）。
- */
 @Repository
 public class DistributionRewardRepositoryImpl implements DistributionRewardRepository {
 
-    private final Map<Long, DistributionRewardDO> store = new ConcurrentHashMap<>();
+    private final DistributionRewardMapper mapper;
+
+    public DistributionRewardRepositoryImpl(DistributionRewardMapper mapper) {
+        this.mapper = mapper;
+    }
 
     @Override
     public void save(DistributionRewardDO reward) {
         if (reward.getId() == null) {
             reward.setId(IdWorker.getId());
         }
-        store.put(reward.getId(), reward);
+        mapper.insert(reward);
     }
 
     @Override
     public void update(DistributionRewardDO reward) {
         if (reward.getId() != null) {
-            store.put(reward.getId(), reward);
+            mapper.updateById(reward);
         }
     }
 
     @Override
     public DistributionRewardDO findById(Long id) {
-        return store.get(id);
+        return mapper.selectById(id);
     }
 
     @Override
     public List<DistributionRewardDO> findByReferrerId(Long referrerId) {
-        return store.values().stream()
-                .filter(r -> Objects.equals(r.getReferrerId(), referrerId))
-                .collect(Collectors.toList());
+        return mapper.selectList(new LambdaQueryWrapper<DistributionRewardDO>()
+                .eq(DistributionRewardDO::getReferrerId, referrerId));
     }
 
     @Override
     public List<DistributionRewardDO> findByOrderId(Long orderId) {
-        return store.values().stream()
-                .filter(r -> Objects.equals(r.getOrderId(), orderId))
-                .collect(Collectors.toList());
+        return mapper.selectList(new LambdaQueryWrapper<DistributionRewardDO>()
+                .eq(DistributionRewardDO::getOrderId, orderId));
     }
 
     @Override
     public List<DistributionRewardDO> findByStatus(String status) {
-        return store.values().stream()
-                .filter(r -> Objects.equals(r.getStatus(), status))
-                .collect(Collectors.toList());
+        return mapper.selectList(new LambdaQueryWrapper<DistributionRewardDO>()
+                .eq(DistributionRewardDO::getStatus, status));
     }
 
     @Override
     public void delete(Long id) {
-        store.remove(id);
+        mapper.deleteById(id);
     }
 }
