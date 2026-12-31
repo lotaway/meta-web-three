@@ -43,14 +43,16 @@ public class OrderEventPublisher {
      */
     public void publishOrderCreated(Long orderId, String orderNo, Long userId,
                                      BigDecimal totalAmount, String currency, String warehouseCode,
-                                     List<OrderItemCreate> items) {
-        OrderCreatedEvent event = buildOrderCreatedEvent(orderId, orderNo, userId, totalAmount, currency, warehouseCode, items);
+                                     List<OrderItemCreate> items, String promotionType, Long promotionId) {
+        OrderCreatedEvent event = buildOrderCreatedEvent(
+                orderId, orderNo, userId, totalAmount, currency, warehouseCode, items, promotionType, promotionId);
         persistToOutbox(orderCreatedTopic, orderNo, event, orderId.toString(), event.getEventId(),
             EventType.ORDER_CREATED.name());
     }
 
     private OrderCreatedEvent buildOrderCreatedEvent(Long orderId, String orderNo, Long userId,
-            BigDecimal totalAmount, String currency, String warehouseCode, List<OrderItemCreate> items) {
+            BigDecimal totalAmount, String currency, String warehouseCode, List<OrderItemCreate> items,
+            String promotionType, Long promotionId) {
         Instant now = Instant.now();
         return OrderCreatedEvent.builder()
             .eventId(UUID.randomUUID().toString())
@@ -63,6 +65,8 @@ public class OrderEventPublisher {
             .totalAmount(totalAmount)
             .currency(currency)
             .warehouseCode(warehouseCode)
+            .promotionType(promotionType)
+            .promotionId(promotionId)
             .orderTime(now)
             .items(mapItems(items))
             .build();
