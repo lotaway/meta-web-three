@@ -65,8 +65,4 @@ public class OrderPortClient implements OrderPort {
         }
     }
 
-    @Override
-    public void payOrder(Long orderId) {
-        throw new IllegalStateException("Group-buy payment is handled by the payment service");
-    }
 }
