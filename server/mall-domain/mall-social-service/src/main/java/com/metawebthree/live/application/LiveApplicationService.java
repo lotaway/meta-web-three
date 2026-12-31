@@ -60,18 +60,18 @@ public class LiveApplicationService {
         return saved;
     }
 
-    public LiveRoom startLiveRoom(Long anchorId, String roomName, String coverImage, String description) {
-        Anchor anchor = validateAnchor(anchorId);
+    public LiveRoom startLiveRoom(Long userId, Long anchorId, String roomName, String coverImage, String description) {
+        Anchor anchor = validateAnchor(anchorId, userId);
         LiveRoom room = buildLiveRoom(anchorId, roomName, coverImage, description);
         LiveRoom saved = liveRoomRepository.save(room);
         logger.info("Live room started: {} by anchor: {}", saved.getId(), anchorId);
         return saved;
     }
 
-    private Anchor validateAnchor(Long anchorId) {
+    private Anchor validateAnchor(Long anchorId, Long userId) {
         Anchor anchor = anchorRepository.findById(anchorId);
-        if (anchor == null) {
-            throw new IllegalArgumentException("Anchor not found");
+        if (anchor == null || !java.util.Objects.equals(anchor.getUserId(), userId)) {
+            throw new IllegalArgumentException("Anchor does not belong to the current user");
         }
         return anchor;
     }
@@ -90,10 +90,10 @@ public class LiveApplicationService {
         return room;
     }
 
-    public LiveRoom endLiveRoom(Long roomId) {
+    public LiveRoom endLiveRoom(Long userId, Long roomId) {
         LiveRoom room = liveRoomRepository.findById(roomId);
-        if (room == null) {
-            throw new IllegalArgumentException("Live room not found");
+        if (room == null || !isRoomOwnedBy(room, userId)) {
+            throw new IllegalArgumentException("Live room does not belong to the current user");
         }
 
         room.setStatus(2);
@@ -105,25 +105,35 @@ public class LiveApplicationService {
         return saved;
     }
 
-    public LiveProduct attachProduct(Long roomId, Long productId, Long price, Long discountPrice, Integer stock) {
-        validateRoomExists(roomId);
-        LiveProduct product = buildLiveProduct(roomId, productId, price, discountPrice, stock);
+    public LiveProduct attachProduct(Long userId, Long roomId, Long productId, Long price, Long discountPrice, Integer stock) {
+        LiveRoom room = liveRoomRepository.findById(roomId);
+        if (room == null || !isRoomOwnedBy(room, userId)) {
+            throw new IllegalArgumentException("Live room does not belong to the current user");
+        }
+        if (price == null || price <= 0 || discountPrice == null || discountPrice <= 0
+                || discountPrice > price || stock == null || stock <= 0) {
+            throw new IllegalArgumentException("Invalid live promotion price or stock");
+        }
+        var catalogProduct = productPort.getProductById(productId);
+        LiveProduct product = buildLiveProduct(roomId, productId, catalogProduct.getSkuId(),
+                catalogProduct.getSku(), price, discountPrice, stock);
         LiveProduct saved = liveProductRepository.save(product);
         logger.info("Product attached to room: {} product: {}", roomId, productId);
         return saved;
     }
 
-    private void validateRoomExists(Long roomId) {
-        LiveRoom room = liveRoomRepository.findById(roomId);
-        if (room == null) {
-            throw new IllegalArgumentException("Live room not found");
-        }
+    private boolean isRoomOwnedBy(LiveRoom room, Long userId) {
+        Anchor anchor = anchorRepository.findById(room.getAnchorId());
+        return anchor != null && java.util.Objects.equals(anchor.getUserId(), userId);
     }
 
-    private LiveProduct buildLiveProduct(Long roomId, Long productId, Long price, Long discountPrice, Integer stock) {
+    private LiveProduct buildLiveProduct(Long roomId, Long productId, Long skuId, String skuCode,
+            Long price, Long discountPrice, Integer stock) {
         LiveProduct product = new LiveProduct();
         product.setRoomId(roomId);
         product.setProductId(productId);
+        product.setSkuId(skuId);
+        product.setSkuCode(skuCode);
         product.setPrice(price);
         product.setDiscountPrice(discountPrice);
         product.setStock(stock);
@@ -152,32 +162,37 @@ public class LiveApplicationService {
         return saved;
     }
 
-    public LiveOrder createLiveOrder(Long roomId, Long productId, Long userId, Integer quantity) {
-        LiveProduct product = validateAndGetProduct(productId);
-        reduceProductStock(productId, quantity, product);
-        Long orderId = createExternalOrder(userId, product.getProductId(), quantity, roomId);
+    public LiveOrder createLiveOrder(Long roomId, Long productId, Long userId,
+            Long shippingAddressId, Integer quantity) {
+        LiveRoom room = liveRoomRepository.findById(roomId);
+        if (room == null || !Integer.valueOf(1).equals(room.getStatus())) {
+            throw new IllegalArgumentException("Live room is not active");
+        }
+        if (quantity == null || quantity <= 0 || shippingAddressId == null || shippingAddressId <= 0) {
+            throw new IllegalArgumentException("Quantity and shipping address are required");
+        }
+        LiveProduct product = validateAndGetProduct(roomId, productId);
+        Long orderId = createExternalOrder(userId, product, quantity, roomId, shippingAddressId);
         LiveOrder order = buildLiveOrder(roomId, productId, userId, quantity, orderId, product);
         LiveOrder saved = liveOrderRepository.save(order);
         logger.info("Live order created: {} for user: {} in room: {}", saved.getId(), userId, roomId);
         return saved;
     }
 
-    private LiveProduct validateAndGetProduct(Long productId) {
+    private LiveProduct validateAndGetProduct(Long roomId, Long productId) {
         LiveProduct product = liveProductRepository.findById(productId);
-        if (product == null) {
-            throw new IllegalArgumentException("Live product not found");
+        if (product == null || !java.util.Objects.equals(product.getRoomId(), roomId)
+                || !Integer.valueOf(1).equals(product.getStatus())
+                || product.getSkuId() == null || product.getSkuId() <= 0) {
+            throw new IllegalArgumentException("Live product is unavailable for this room");
         }
         return product;
     }
 
-    private void reduceProductStock(Long productId, Integer quantity, LiveProduct product) {
-        if (!productPort.reduceStock(product.getProductId(), quantity)) {
-            throw new IllegalStateException("Insufficient stock");
-        }
-    }
-
-    private Long createExternalOrder(Long userId, Long productId, Integer quantity, Long roomId) {
-        return orderPort.createOrder(userId, productId, quantity, roomId);
+    private Long createExternalOrder(Long userId, LiveProduct product, Integer quantity,
+            Long roomId, Long shippingAddressId) {
+        return orderPort.createOrder(userId, product.getProductId(), product.getSkuId(),
+                product.getSkuCode(), quantity, shippingAddressId, roomId);
     }
 
     private LiveOrder buildLiveOrder(Long roomId, Long productId, Long userId, Integer quantity, Long orderId, LiveProduct product) {
