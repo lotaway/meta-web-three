@@ -195,3 +195,64 @@ CREATE TABLE IF NOT EXISTS tb_live_comment (
 
 CREATE INDEX IF NOT EXISTS idx_live_comment_room ON tb_live_comment(room_id);
 CREATE INDEX IF NOT EXISTS idx_live_comment_user ON tb_live_comment(user_id);
+
+CREATE TABLE IF NOT EXISTS tb_group_buy_activity (
+    id BIGINT PRIMARY KEY,
+    activity_name VARCHAR(200) NOT NULL,
+    product_id BIGINT NOT NULL,
+    sku_id BIGINT NOT NULL,
+    sku_code VARCHAR(128) NOT NULL,
+    product_name VARCHAR(255) NOT NULL,
+    single_price NUMERIC(18, 2) NOT NULL,
+    group_price NUMERIC(18, 2) NOT NULL,
+    required_quantity INT NOT NULL,
+    current_quantity INT NOT NULL DEFAULT 0,
+    status INT NOT NULL DEFAULT 0,
+    start_time TIMESTAMP,
+    end_time TIMESTAMP,
+    validity_hours INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_buy_activity_status_time
+    ON tb_group_buy_activity(status, start_time, end_time);
+
+CREATE TABLE IF NOT EXISTS tb_group_buy_team (
+    id BIGINT PRIMARY KEY,
+    activity_id BIGINT NOT NULL,
+    team_no VARCHAR(64) NOT NULL UNIQUE,
+    leader_id BIGINT NOT NULL,
+    required_quantity INT NOT NULL,
+    current_quantity INT NOT NULL DEFAULT 0,
+    status VARCHAR(32) NOT NULL,
+    order_id BIGINT,
+    expire_time TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_buy_team_activity ON tb_group_buy_team(activity_id);
+CREATE INDEX IF NOT EXISTS idx_group_buy_team_status_expire ON tb_group_buy_team(status, expire_time);
+
+CREATE TABLE IF NOT EXISTS tb_group_buy_order (
+    id BIGINT PRIMARY KEY,
+    team_id BIGINT NOT NULL,
+    activity_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    order_no VARCHAR(64) NOT NULL UNIQUE,
+    order_id BIGINT NOT NULL UNIQUE,
+    product_id BIGINT NOT NULL,
+    sku_id BIGINT NOT NULL,
+    quantity INT NOT NULL,
+    unit_price NUMERIC(18, 2) NOT NULL,
+    total_amount NUMERIC(18, 2) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    is_leader BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_group_buy_order_team_user UNIQUE(team_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_buy_order_activity ON tb_group_buy_order(activity_id);
+CREATE INDEX IF NOT EXISTS idx_group_buy_order_user ON tb_group_buy_order(user_id);
