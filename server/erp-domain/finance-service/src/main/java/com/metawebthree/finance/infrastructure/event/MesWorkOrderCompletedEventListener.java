@@ -16,6 +16,7 @@ import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.DltStrategy;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -31,13 +32,16 @@ public class MesWorkOrderCompletedEventListener implements WorkOrderCompletionPr
     private final CostCommandService costCommandService;
     private final ActualCostRepository actualCostRepository;
     private final ObjectMapper objectMapper;
+    private final ProcessedFinanceEventStore processedEventStore;
 
     public MesWorkOrderCompletedEventListener(CostCommandService costCommandService,
                                                ActualCostRepository actualCostRepository,
-                                               ObjectMapper objectMapper) {
+                                               ObjectMapper objectMapper,
+                                               ProcessedFinanceEventStore processedEventStore) {
         this.costCommandService = costCommandService;
         this.actualCostRepository = actualCostRepository;
         this.objectMapper = objectMapper;
+        this.processedEventStore = processedEventStore;
     }
 
     @Override
@@ -47,10 +51,16 @@ public class MesWorkOrderCompletedEventListener implements WorkOrderCompletionPr
         dltStrategy = DltStrategy.FAIL_ON_ERROR
     )
     @KafkaListener(topics = EventType.MES_WORK_ORDER_COMPLETED_TOPIC, groupId = "finance-service")
+    @Transactional
     public void onWorkOrderCompleted(String message) {
         try {
             MesWorkOrderCompletedEvent event = objectMapper.readValue(message, MesWorkOrderCompletedEvent.class);
             validateWorkOrderEvent(event);
+            if (!processedEventStore.markProcessed(
+                    event.getEventId(), "finance-service", EventType.MES_WORK_ORDER_COMPLETED_TOPIC)) {
+                log.info("Skipping duplicate MES completion event: eventId={}", event.getEventId());
+                return;
+            }
             if (!actualCostRepository.findByProductionOrderNo(event.getWorkOrderNo()).isEmpty()) {
                 log.info("Skipping duplicate MES completion event: eventId={}, workOrderNo={}",
                     event.getEventId(), event.getWorkOrderNo());
