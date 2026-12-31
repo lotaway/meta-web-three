@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS meta_web_analytics.order_analytics (
 ) ENGINE = MergeTree()
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (event_time, order_id)
-SETTINGS index_granularity = 8192;
+SETTINGS index_granularity = 8192, non_replicated_deduplication_window = 10000;
 
 CREATE TABLE IF NOT EXISTS meta_web_analytics.inventory_analytics (
     event_id String, event_type String, product_id UInt64, product_name String,
@@ -95,3 +95,12 @@ AS SELECT toDate(event_time) AS day, event_type, warehouse_id,
           sum(quantity) AS total_quantity
    FROM meta_web_analytics.inventory_analytics
    GROUP BY day, event_type, warehouse_id;
+
+ALTER TABLE meta_web_analytics.order_analytics
+    MODIFY SETTING non_replicated_deduplication_window = 10000;
+
+ALTER TABLE meta_web_analytics.inventory_analytics
+    MODIFY SETTING non_replicated_deduplication_window = 10000;
+
+ALTER TABLE meta_web_analytics.user_behavior_analytics
+    MODIFY SETTING non_replicated_deduplication_window = 10000;
