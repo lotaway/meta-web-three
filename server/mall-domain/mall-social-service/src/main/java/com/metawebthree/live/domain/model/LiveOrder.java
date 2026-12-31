@@ -12,6 +12,8 @@ public class LiveOrder {
     private Long productId;
     private Long userId;
     private Long orderId;
+    private Long shippingAddressId;
+    private String requestId;
     private Integer quantity;
     private Long totalAmount;
     private Integer status;
@@ -59,6 +61,22 @@ public class LiveOrder {
 
     public void setOrderId(Long orderId) {
         this.orderId = orderId;
+    }
+
+    public Long getShippingAddressId() {
+        return shippingAddressId;
+    }
+
+    public void setShippingAddressId(Long shippingAddressId) {
+        this.shippingAddressId = shippingAddressId;
+    }
+
+    public String getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(String requestId) {
+        this.requestId = requestId;
     }
 
     public Integer getQuantity() {
