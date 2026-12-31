@@ -18,6 +18,8 @@ public class LiveOrder {
     private Integer quantity;
     private Long totalAmount;
     private Integer status;
+    private Integer compensationAttempts;
+    private String compensationLastError;
     private String createTime;
     private String updateTime;
 
@@ -110,6 +112,22 @@ public class LiveOrder {
 
     public void setStatus(Integer status) {
         this.status = status;
+    }
+
+    public Integer getCompensationAttempts() {
+        return compensationAttempts;
+    }
+
+    public void setCompensationAttempts(Integer compensationAttempts) {
+        this.compensationAttempts = compensationAttempts;
+    }
+
+    public String getCompensationLastError() {
+        return compensationLastError;
+    }
+
+    public void setCompensationLastError(String compensationLastError) {
+        this.compensationLastError = compensationLastError;
     }
 
     public String getCreateTime() {
