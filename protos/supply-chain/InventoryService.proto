@@ -9,6 +9,7 @@ import "shared/google/type/money.proto";
 service InventoryService {
     rpc getInventory(GetInventoryRequest) returns (GetInventoryResponse);
     rpc reserveInventory(ReserveInventoryRequest) returns (ReserveInventoryResponse);
+    rpc reserveInventoryBatch(ReserveInventoryBatchRequest) returns (ReserveInventoryBatchResponse);
     rpc releaseInventory(ReleaseInventoryRequest) returns (ReleaseInventoryResponse);
     rpc releaseInventoryByOrderId(ReleaseInventoryByOrderIdRequest) returns (ReleaseInventoryByOrderIdResponse);
     rpc confirmInventory(ConfirmInventoryRequest) returns (ConfirmInventoryResponse);
@@ -39,6 +40,23 @@ message ReserveInventoryResponse {
     bool success = 1;
     string message = 2;
     string reservationId = 3;
+}
+
+message ReserveInventoryBatchRequest {
+    int64 orderId = 1;
+    string warehouseCode = 2;
+    repeated ReserveInventoryItem items = 3;
+}
+
+message ReserveInventoryItem {
+    int64 productId = 1;
+    int32 quantity = 2;
+}
+
+message ReserveInventoryBatchResponse {
+    bool success = 1;
+    string message = 2;
+    int32 reservedCount = 3;
 }
 
 message ReleaseInventoryRequest {
