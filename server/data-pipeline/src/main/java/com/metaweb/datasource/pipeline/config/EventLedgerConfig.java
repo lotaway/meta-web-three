@@ -52,7 +52,7 @@ public class EventLedgerConfig {
             @org.springframework.beans.factory.annotation.Qualifier("eventLedgerTransactionManager")
             PlatformTransactionManager transactionManager) {
         TransactionTemplate template = new TransactionTemplate(transactionManager);
-        template.setTimeout(60);
+        template.setTimeout(360);
         return template;
     }
 }
