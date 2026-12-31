@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.metawebthree.common.constants.HeaderConstants;
 import com.metawebthree.groupbuying.application.GroupBuyApplicationService;
@@ -57,7 +59,7 @@ public class CompensationOperationsController {
 
     private void requireAdmin(String userRole) {
         if (!"ADMIN".equals(userRole)) {
-            throw new IllegalArgumentException("Administrator role is required");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator role is required");
         }
     }
 }
