@@ -101,3 +101,17 @@ CREATE TABLE IF NOT EXISTS tb_community_member (
 
 CREATE INDEX IF NOT EXISTS idx_community_member_user ON tb_community_member(user_id);
 CREATE INDEX IF NOT EXISTS idx_community_member_role ON tb_community_member(role);
+
+CREATE TABLE IF NOT EXISTS tb_share_reward_settlement (
+    id BIGINT PRIMARY KEY,
+    share_record_id BIGINT NOT NULL,
+    order_id BIGINT NOT NULL,
+    buyer_id BIGINT NOT NULL,
+    sharer_id BIGINT NOT NULL,
+    reward_amount NUMERIC(18, 4) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_share_reward_settlement_record_order UNIQUE(share_record_id, order_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_share_reward_settlement_order ON tb_share_reward_settlement(order_id);
+CREATE INDEX IF NOT EXISTS idx_share_reward_settlement_sharer ON tb_share_reward_settlement(sharer_id);
