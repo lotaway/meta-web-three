@@ -46,3 +46,6 @@ spring:
     import:
       - optional:classpath:application-common.yml
       - optional:classpath:application-common-prod.yml
+promotion:
+  order:
+    signing-secret: ${PROMOTION_ORDER_SIGNING_SECRET:}
