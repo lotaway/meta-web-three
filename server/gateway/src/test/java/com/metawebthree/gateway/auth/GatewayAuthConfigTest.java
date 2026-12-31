@@ -10,6 +10,17 @@ class GatewayAuthConfigTest {
     private final GatewayAuthConfig config = new GatewayAuthConfig();
 
     @Test
+    void dltReplayRoute_shouldAllowOnlyAdmin() {
+        String route = "/platform-service/internal/events/dlt/replay";
+
+        assertTrue(config.hasRoleForRoute("ADMIN", route));
+        assertFalse(config.hasRoleForRoute("MANAGER", route));
+        assertFalse(config.hasRoleForRoute("USER", route));
+        assertFalse(config.hasRoleForRoute("MERCHANT", route));
+        assertFalse(config.hasRoleForRoute("GUEST", route));
+    }
+
+    @Test
     void digitalTwinWebSocketRoute_shouldAllowOnlyAdminAndManager() {
         String route = "/factory-service/ws/digital-twin";
 
