@@ -59,11 +59,12 @@ public class GroupBuyController {
             @RequestHeader(HeaderConstants.USER_ID) Long userId,
             @PathVariable Long teamId) {
         GroupBuyTeamDO team = applicationService.getTeamById(teamId);
+        List<GroupBuyOrderDO> orders = applicationService.getTeamOrders(teamId);
         if (team == null || (!userId.equals(team.getLeaderId())
-                && applicationService.getTeamOrders(teamId).stream().noneMatch(order -> userId.equals(order.getUserId())))) {
+                && orders.stream().noneMatch(order -> userId.equals(order.getUserId())))) {
             throw new IllegalArgumentException("Current user is not a member of this group");
         }
-        return applicationService.getTeamOrders(teamId);
+        return orders;
     }
 
     public record GroupBuyOrderRequest(Long shippingAddressId, String requestId, String remark) {
