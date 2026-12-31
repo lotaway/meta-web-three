@@ -380,8 +380,12 @@ public class OrderApplicationService {
         if (order == null || !order.getUserId().equals(userId)) {
             return false;
         }
-        if ("CANCELED".equals(order.getOrderStatus())) {
+        if ("CANCELED".equals(order.getOrderStatus()) || "CLOSED".equals(order.getOrderStatus())) {
             return true;
+        }
+        if (!"CREATED".equals(order.getOrderStatus())
+                && !"PENDING_PAYMENT".equals(order.getOrderStatus())) {
+            return false;
         }
         order.setOrderStatus("CANCELED");
         boolean updated = orderMapper.updateById(order) > 0;
