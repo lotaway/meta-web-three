@@ -748,6 +748,11 @@ public class OrderApplicationService {
 
     @Transactional
     public boolean refundOrder(Long orderId, Long userId) {
+        return refundOrder(orderId, userId, reason == null || reason.isBlank() ? "Order refund" : reason.trim());
+    }
+
+    @Transactional
+    public boolean refundOrder(Long orderId, Long userId, String reason) {
         OrderDO order = orderMapper.selectById(orderId);
         if (order == null || !Objects.equals(order.getUserId(), userId)) {
             return false;
