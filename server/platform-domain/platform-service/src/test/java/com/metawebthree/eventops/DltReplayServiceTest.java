@@ -51,7 +51,7 @@ class DltReplayServiceTest {
         when(consumerFactory.createConsumer(anyString())).thenReturn(consumer);
         when(consumer.poll(any(Duration.class))).thenReturn(
                 records(
-                        record("inventory-dlt", 0, 0, "inventory"),
+                        record("orders-dlt", 0, 0, "inventory"),
                         record("orders-dlt", 0, 1, "orders")),
                 new ConsumerRecords<>(Map.of()),
                 new ConsumerRecords<>(Map.of()));
