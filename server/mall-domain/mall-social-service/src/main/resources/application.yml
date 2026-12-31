@@ -16,6 +16,11 @@ meta:
         enabled: true
 internal-token:
   enabled: true
+promotion:
+  order:
+    signing-secret: ${PROMOTION_ORDER_SIGNING_SECRET:}
+  compensation:
+    retry-delay-ms: ${PROMOTION_COMPENSATION_RETRY_DELAY_MS:30000}
 spring:
   application:
     name: mall-social-service
@@ -46,8 +51,3 @@ spring:
     import:
       - optional:classpath:application-common.yml
       - optional:classpath:application-common-prod.yml
-promotion:
-  order:
-    signing-secret: ${PROMOTION_ORDER_SIGNING_SECRET:}
-  compensation:
-    retry-delay-ms: ${PROMOTION_COMPENSATION_RETRY_DELAY_MS:30000}
