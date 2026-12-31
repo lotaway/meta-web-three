@@ -105,7 +105,7 @@ public class CommissionCommandService {
         }
         CommissionRecord record = recordStore.findByBusinessKey(businessKey);
         if (record == null) {
-            return false;
+            throw new IllegalArgumentException("commission reward not found");
         }
         if (CommissionRecordStatus.CANCELED.name().equals(record.getStatus())) {
             return true;
