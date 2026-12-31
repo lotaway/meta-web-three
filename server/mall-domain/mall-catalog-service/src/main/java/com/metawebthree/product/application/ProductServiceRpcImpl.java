@@ -104,6 +104,34 @@ public class ProductServiceRpcImpl implements com.metawebthree.common.generated.
     }
 
     @Override
+    public GetProductBySkuResponse getProductBySkuId(GetProductBySkuIdRequest request) {
+        ProductEntityDO entity = productEntityMapper.selectById(
+                ValidationUtils.safeIntFromLong(request.getSkuId(), "skuId"));
+        if (entity == null) {
+            return GetProductBySkuResponse.newBuilder().build();
+        }
+        ProductDO product = productMapper.selectById(entity.getProductId());
+        if (product == null) {
+            return GetProductBySkuResponse.newBuilder().build();
+        }
+        ProductDetailProto proto = ProductDetailProto.newBuilder()
+                .setId(product.getId() == null ? 0 : product.getId())
+                .setName(product.getProductName() == null ? "" : product.getProductName())
+                .setPrice(entity.getSalePrice() == null ? 0.0 : entity.getSalePrice().doubleValue())
+                .setPic(entity.getImageUrl() == null ? "" : entity.getImageUrl())
+                .setSkuId(entity.getId() == null ? 0L : entity.getId())
+                .setSku(entity.getSku() == null ? "" : entity.getSku())
+                .setStock(entity.getInventory() == null ? 0 : entity.getInventory())
+                .build();
+        return GetProductBySkuResponse.newBuilder().setProduct(proto).build();
+    }
+
+    @Override
+    public CompletableFuture<GetProductBySkuResponse> getProductBySkuIdAsync(GetProductBySkuIdRequest request) {
+        return CompletableFuture.completedFuture(getProductBySkuId(request));
+    }
+
+    @Override
     public CreateProductResponse createProduct(CreateProductRequest request) {
         ProductDO product = saveProduct(request);
         return CreateProductResponse.newBuilder()
