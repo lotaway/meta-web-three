@@ -53,6 +53,24 @@ public class ClickHouseRepository {
                 analytics.getProcessedTime(), analytics.getBrowserFamily());
     }
 
+    public boolean orderEventExists(String eventId) {
+        return containsEvent("order_analytics", eventId);
+    }
+
+    public boolean inventoryEventExists(String eventId) {
+        return containsEvent("inventory_analytics", eventId);
+    }
+
+    public boolean userBehaviorEventExists(String eventId) {
+        return containsEvent("user_behavior_analytics", eventId);
+    }
+
+    private boolean containsEvent(String table, String eventId) {
+        return !clickHouseJdbcTemplate.queryForList(
+                "SELECT 1 FROM meta_web_analytics." + table + " WHERE event_id = ? LIMIT 1",
+                eventId).isEmpty();
+    }
+
     private String insertSql(String table, String columns, String eventId, int valueCount) {
         String placeholders = String.join(",", java.util.Collections.nCopies(valueCount, "?"));
         return "INSERT INTO meta_web_analytics." + table + " (" + columns + ") "
