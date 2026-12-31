@@ -115,8 +115,12 @@ public class LiveApplicationService {
             throw new IllegalArgumentException("Invalid live promotion price or stock");
         }
         var catalogProduct = productPort.getProductById(productId);
+        if (catalogProduct.getId() != productId || catalogProduct.getSkuId() <= 0) {
+            throw new IllegalArgumentException("Catalog product has no valid sellable SKU");
+        }
         LiveProduct product = buildLiveProduct(roomId, productId, catalogProduct.getSkuId(),
-                catalogProduct.getSku(), price, discountPrice, stock);
+                catalogProduct.getSku(), catalogProduct.getName(), catalogProduct.getPic(),
+                price, discountPrice, stock);
         LiveProduct saved = liveProductRepository.save(product);
         logger.info("Product attached to room: {} product: {}", roomId, productId);
         return saved;
@@ -128,12 +132,14 @@ public class LiveApplicationService {
     }
 
     private LiveProduct buildLiveProduct(Long roomId, Long productId, Long skuId, String skuCode,
-            Long price, Long discountPrice, Integer stock) {
+            String productName, String productImage, Long price, Long discountPrice, Integer stock) {
         LiveProduct product = new LiveProduct();
         product.setRoomId(roomId);
         product.setProductId(productId);
         product.setSkuId(skuId);
         product.setSkuCode(skuCode);
+        product.setProductName(productName);
+        product.setProductImage(productImage);
         product.setPrice(price);
         product.setDiscountPrice(discountPrice);
         product.setStock(stock);
