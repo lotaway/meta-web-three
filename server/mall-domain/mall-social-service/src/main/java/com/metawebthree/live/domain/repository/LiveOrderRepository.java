@@ -10,6 +10,8 @@ public interface LiveOrderRepository {
     LiveOrder findByOrderId(Long orderId);
     LiveOrder findByUserIdAndRequestId(Long userId, String requestId);
     boolean claimCancellation(Long orderId, Long userId);
+    boolean claimPendingCancellation(Long orderId);
+    List<LiveOrder> findPendingCancellations();
     List<LiveOrder> findByRoomId(Long roomId);
     List<LiveOrder> findByUserId(Long userId);
     List<LiveOrder> findAll();
