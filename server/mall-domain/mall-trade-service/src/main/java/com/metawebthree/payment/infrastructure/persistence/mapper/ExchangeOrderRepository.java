@@ -19,6 +19,9 @@ public interface ExchangeOrderRepository extends BaseMapper<ExchangeOrder> {
         @Select("SELECT * FROM Exchange_Orders WHERE user_id = #{userId}")
         List<ExchangeOrder> findByUserId(@Param("userId") Long userId);
 
+        @Select("SELECT COUNT(*) FROM Exchange_Orders WHERE user_id = #{userId}")
+        Long countByUserId(@Param("userId") Long userId);
+
         @Select("SELECT * FROM Exchange_Orders WHERE user_id = #{userId} AND status = #{status}")
         List<ExchangeOrder> findByUserIdAndStatus(@Param("userId") Long userId, @Param("status") String status);
 
