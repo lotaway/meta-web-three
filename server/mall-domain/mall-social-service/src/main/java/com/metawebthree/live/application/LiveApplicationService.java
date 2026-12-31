@@ -7,6 +7,7 @@ import com.metawebthree.live.domain.ports.ProductPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -239,22 +240,56 @@ public class LiveApplicationService {
         }
         if (!liveOrderRepository.claimCancellation(liveOrderId, userId)) {
             LiveOrder latest = liveOrderRepository.findById(liveOrderId);
-            if (latest != null && Integer.valueOf(2).equals(latest.getStatus())) {
+            if (latest != null && (Integer.valueOf(2).equals(latest.getStatus())
+                    || Integer.valueOf(3).equals(latest.getStatus())
+                    || Integer.valueOf(4).equals(latest.getStatus()))) {
                 return latest;
             }
             throw new IllegalStateException("Live order cancellation is already in progress");
         }
         try {
+            cancelOrRefundLiveOrder(order, userId);
+            if (!liveProductRepository.restorePromotionStock(order.getLiveProductId(), order.getQuantity())) {
+                throw new IllegalStateException("Unable to restore live promotion stock");
+            }
+            order.setStatus(2);
+        } catch (RuntimeException error) {
+            order.setStatus(3);
+            logger.error("Live order cancellation requires retry: {}", liveOrderId, error);
+        }
+        order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        return liveOrderRepository.save(order);
+    }
+
+    @Scheduled(fixedDelayString = "${promotion.compensation.retry-delay-ms:30000}")
+    @Transactional
+    public void retryPendingLiveOrderCompensations() {
+        for (LiveOrder order : liveOrderRepository.findPendingCancellations()) {
+            if (!liveOrderRepository.claimPendingCancellation(order.getId())) {
+                continue;
+            }
+            order.setStatus(4);
+            try {
+                cancelOrRefundLiveOrder(order, order.getUserId());
+                if (!liveProductRepository.restorePromotionStock(order.getLiveProductId(), order.getQuantity())) {
+                    throw new IllegalStateException("Unable to restore live promotion stock");
+                }
+                order.setStatus(2);
+            } catch (RuntimeException error) {
+                order.setStatus(3);
+                logger.error("Live order compensation retry failed: {}", order.getId(), error);
+            }
+            order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+            liveOrderRepository.save(order);
+        }
+    }
+
+    private void cancelOrRefundLiveOrder(LiveOrder order, Long userId) {
+        try {
             orderPort.cancelOrder(order.getOrderId());
         } catch (RuntimeException cancelError) {
             orderPort.refundOrder(order.getOrderId(), userId, "Live promotional order cancelled");
         }
-        if (!liveProductRepository.restorePromotionStock(order.getLiveProductId(), order.getQuantity())) {
-            throw new IllegalStateException("Unable to restore live promotion stock");
-        }
-        order.setStatus(2);
-        order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
-        return liveOrderRepository.save(order);
     }
 
     private LiveProduct validateAndGetProduct(Long roomId, Long productId) {
