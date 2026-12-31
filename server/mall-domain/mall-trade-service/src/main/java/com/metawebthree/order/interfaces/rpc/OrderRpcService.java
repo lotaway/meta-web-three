@@ -515,6 +515,11 @@ public class OrderRpcService implements OrderService {
     }
 
     @Override
+    public CompletableFuture<RefundOrderResponse> refundOrderAsync(RefundOrderRequest request) {
+        return CompletableFuture.completedFuture(refundOrder(request));
+    }
+
+    @Override
     public CreateOrderResponse createPromotionalOrder(CreatePromotionalOrderRequest request) {
         if (request == null || request.getUserId() <= 0 || request.getProductId() <= 0
                 || request.getSkuId() <= 0 || request.getQuantity() <= 0
