@@ -65,6 +65,21 @@ class DltReplayServiceTest {
     }
 
     @Test
+    void rejectsRecordsMissingTheirOriginalTopicHeader() {
+        ConsumerFactory<String, String> consumerFactory = mock(ConsumerFactory.class);
+        Consumer<String, String> consumer = mock(Consumer.class);
+        KafkaTemplate<String, String> kafkaTemplate = mock(KafkaTemplate.class);
+        when(consumerFactory.createConsumer(anyString())).thenReturn(consumer);
+        when(consumer.poll(any(Duration.class))).thenReturn(records(
+                new ConsumerRecord<>("orders-dlt", 0, 0, "event-0", "payload")));
+
+        DltReplayService service = new DltReplayService(consumerFactory, kafkaTemplate);
+
+        assertThrows(IllegalArgumentException.class, () -> service.replay(
+                new DltReplayRequest("orders-dlt", "orders", 10, true)));
+    }
+
+    @Test
     void usesIndependentConsumerOffsetsForEachOriginalTopic() {
         ConsumerFactory<String, String> consumerFactory = mock(ConsumerFactory.class);
         Consumer<String, String> firstConsumer = mock(Consumer.class);
