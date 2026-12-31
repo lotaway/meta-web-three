@@ -8,6 +8,7 @@ service ProductService {
     rpc getProductDetail(GetProductDetailRequest) returns (GetProductDetailResponse);
     rpc listProducts(ListProductsRequest) returns (ListProductsResponse);
     rpc getProductBySku(GetProductBySkuRequest) returns (GetProductBySkuResponse);
+    rpc getProductBySkuId(GetProductBySkuIdRequest) returns (GetProductBySkuResponse);
     rpc createProduct(CreateProductRequest) returns (CreateProductResponse);
     rpc updateProduct(UpdateProductRequest) returns (UpdateProductResponse);
     rpc deleteProduct(DeleteProductRequest) returns (DeleteProductResponse);
@@ -51,6 +52,10 @@ message ListProductsResponse {
 
 message GetProductBySkuRequest {
     string sku = 1;
+}
+
+message GetProductBySkuIdRequest {
+    int64 sku_id = 1;
 }
 
 message GetProductBySkuResponse {
