@@ -1,0 +1,103 @@
+CREATE TABLE IF NOT EXISTS tb_share_reward_config (
+    id BIGINT PRIMARY KEY,
+    config_name VARCHAR(128) NOT NULL,
+    reward_type INT NOT NULL,
+    fixed_amount NUMERIC(18, 4),
+    percentage NUMERIC(10, 4),
+    max_reward_count INT,
+    max_reward_amount NUMERIC(18, 4),
+    status INT NOT NULL DEFAULT 0,
+    valid_from TIMESTAMP,
+    valid_to TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_share_reward_config_status ON tb_share_reward_config(status);
+
+CREATE TABLE IF NOT EXISTS tb_share_record (
+    id BIGINT PRIMARY KEY,
+    sharer_id BIGINT NOT NULL,
+    shared_item_id BIGINT NOT NULL,
+    item_type VARCHAR(32) NOT NULL,
+    share_channel VARCHAR(32),
+    share_url VARCHAR(512) NOT NULL UNIQUE,
+    click_count INT NOT NULL DEFAULT 0,
+    purchase_count INT NOT NULL DEFAULT 0,
+    reward_amount NUMERIC(18, 4) NOT NULL DEFAULT 0,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_share_record_sharer ON tb_share_record(sharer_id);
+CREATE INDEX IF NOT EXISTS idx_share_record_item ON tb_share_record(shared_item_id, item_type);
+
+CREATE TABLE IF NOT EXISTS tb_distribution_relation (
+    id BIGINT PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    referrer_id BIGINT NOT NULL,
+    level INT NOT NULL DEFAULT 1,
+    root_referrer_id BIGINT NOT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    bind_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_distribution_relation_referrer ON tb_distribution_relation(referrer_id);
+CREATE INDEX IF NOT EXISTS idx_distribution_relation_root ON tb_distribution_relation(root_referrer_id);
+
+CREATE TABLE IF NOT EXISTS tb_distribution_reward (
+    id BIGINT PRIMARY KEY,
+    referrer_id BIGINT NOT NULL,
+    buyer_id BIGINT NOT NULL,
+    order_id BIGINT NOT NULL,
+    order_amount NUMERIC(18, 4) NOT NULL,
+    commission_amount NUMERIC(18, 4) NOT NULL,
+    level INT NOT NULL DEFAULT 1,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    settled_time TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_distribution_reward_order_buyer_referrer UNIQUE(order_id, buyer_id, referrer_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_distribution_reward_referrer ON tb_distribution_reward(referrer_id);
+CREATE INDEX IF NOT EXISTS idx_distribution_reward_order ON tb_distribution_reward(order_id);
+CREATE INDEX IF NOT EXISTS idx_distribution_reward_status ON tb_distribution_reward(status);
+
+CREATE TABLE IF NOT EXISTS tb_community (
+    id BIGINT PRIMARY KEY,
+    community_name VARCHAR(128) NOT NULL,
+    description TEXT,
+    owner_id BIGINT NOT NULL,
+    avatar_url VARCHAR(512),
+    member_count INT NOT NULL DEFAULT 0,
+    max_members INT NOT NULL DEFAULT 500,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    invite_code VARCHAR(64) NOT NULL UNIQUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_owner ON tb_community(owner_id);
+CREATE INDEX IF NOT EXISTS idx_community_status ON tb_community(status);
+
+CREATE TABLE IF NOT EXISTS tb_community_member (
+    id BIGINT PRIMARY KEY,
+    community_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    role VARCHAR(32) NOT NULL DEFAULT 'MEMBER',
+    nickname VARCHAR(128),
+    message_count INT NOT NULL DEFAULT 0,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_active_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_community_member_user UNIQUE(community_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_member_user ON tb_community_member(user_id);
+CREATE INDEX IF NOT EXISTS idx_community_member_role ON tb_community_member(role);
