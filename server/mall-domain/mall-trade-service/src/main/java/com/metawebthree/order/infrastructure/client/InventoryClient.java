@@ -25,6 +25,7 @@ public class InventoryClient {
      * @param orderId order ID
      * @param skuIds SKU ID list
      * @param quantities quantity list
+     * @param warehouseCode configured warehouse code
      * @param reason reservation reason
      * @return true if success
      */
