@@ -19,6 +19,7 @@ import com.metawebthree.groupbuying.domain.repository.GroupBuyOrderRepository;
 import com.metawebthree.groupbuying.domain.ports.OrderPort;
 import com.metawebthree.groupbuying.domain.ports.CatalogPort;
 import com.metawebthree.common.generated.rpc.ProductDetailProto;
+import com.metawebthree.common.security.PromotionOrderSigner;
 import com.metawebthree.groupbuying.domain.ports.GroupBuyEventPort;
 
 import lombok.extern.slf4j.Slf4j;
@@ -98,9 +99,15 @@ public class GroupBuyApplicationService {
             String requestId, String remark) {
         validateOrderRequest(userId, shippingAddressId, requestId);
         GroupBuyActivityDO activity = activityRepository.findById(activityId);
+        String idempotencyKey = "GROUP_BUY:CREATE:" + activityId + ":" + userId + ":" + requestId;
+        String requestHash = requestHash(userId, activity.getProductId(), activity.getSkuId(),
+                activity.getSkuCode(), shippingAddressId, activityId, activity.getGroupPrice(), idempotencyKey);
         GroupBuyTeamDO existingTeam = teamRepository.findByActivityIdAndLeaderIdAndRequestId(
                 activityId, userId, requestId);
         if (existingTeam != null) {
+            if (!requestHash.equals(existingTeam.getRequestHash())) {
+                throw new IllegalArgumentException("Group-buy request ID was reused with different data");
+            }
             return existingTeam.getId();
         }
         validateActivity(activity);
@@ -112,6 +119,7 @@ public class GroupBuyApplicationService {
                 .teamNo(String.valueOf(IdWorker.getId()))
                 .leaderId(userId)
                 .requestId(requestId)
+                .requestHash(requestHash)
                 .requiredQuantity(activity.getRequiredQuantity())
                 .currentQuantity(1)
                 .status(STATUS_PENDING)
@@ -120,8 +128,7 @@ public class GroupBuyApplicationService {
         teamRepository.save(team);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
-                shippingAddressId, activityId,
-                "GROUP_BUY:CREATE:" + activityId + ":" + userId + ":" + requestId, remark);
+                shippingAddressId, activityId, idempotencyKey, remark);
         try {
             team.setOrderId(orderId);
             teamRepository.update(team);
@@ -133,6 +140,7 @@ public class GroupBuyApplicationService {
                     .orderNo(String.valueOf(IdWorker.getId()))
                     .orderId(orderId)
                     .requestId(requestId)
+                    .requestHash(requestHash)
                     .productId(activity.getProductId())
                     .skuId(activity.getSkuId())
                     .quantity(1)
@@ -161,21 +169,28 @@ public class GroupBuyApplicationService {
         if (team == null) {
             throw new IllegalArgumentException("Team not found");
         }
+        GroupBuyActivityDO activity = activityRepository.findById(team.getActivityId());
         GroupBuyOrderDO existingOrder = orderRepository.findByTeamIdAndUserId(teamId, userId);
         if (existingOrder != null) {
-            if (requestId.equals(existingOrder.getRequestId())) {
+            String existingIdempotencyKey = "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId;
+            String existingRequestHash = requestHash(userId, activity.getProductId(), activity.getSkuId(),
+                    activity.getSkuCode(), shippingAddressId, activity.getId(), activity.getGroupPrice(),
+                    existingIdempotencyKey);
+            if (requestId.equals(existingOrder.getRequestId())
+                    && existingRequestHash.equals(existingOrder.getRequestHash())) {
                 return existingOrder.getOrderId();
             }
-            throw new IllegalStateException("User already in this group");
+            throw new IllegalStateException("User already joined this group or reused the request ID with different data");
         }
         validateTeam(team);
-        GroupBuyActivityDO activity = activityRepository.findById(team.getActivityId());
         validateActivity(activity);
         validateCurrentCatalogPrice(activity);
+        String idempotencyKey = "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId;
+        String requestHash = requestHash(userId, activity.getProductId(), activity.getSkuId(),
+                activity.getSkuCode(), shippingAddressId, activity.getId(), activity.getGroupPrice(), idempotencyKey);
         Long orderId = orderPort.createOrder(userId, activity.getProductId(),
                 activity.getSkuId(), activity.getSkuCode(), 1, activity.getGroupPrice(),
-                shippingAddressId, activity.getId(),
-                "GROUP_BUY:JOIN:" + teamId + ":" + userId + ":" + requestId, remark);
+                shippingAddressId, activity.getId(), idempotencyKey, remark);
         try {
             GroupBuyOrderDO order = GroupBuyOrderDO.builder()
                     .id(IdWorker.getId())
@@ -185,6 +200,7 @@ public class GroupBuyApplicationService {
                     .orderNo(String.valueOf(IdWorker.getId()))
                     .orderId(orderId)
                     .requestId(requestId)
+                    .requestHash(requestHash)
                     .productId(activity.getProductId())
                     .skuId(activity.getSkuId())
                     .quantity(1)
@@ -227,6 +243,13 @@ public class GroupBuyApplicationService {
 
     public List<GroupBuyActivityDO> getActivitiesByStatus(Integer status) {
         return activityRepository.findByStatus(status);
+    }
+
+    private String requestHash(Long userId, Long productId, Long skuId, String skuCode,
+            Long shippingAddressId, Long promotionId, BigDecimal unitPrice, String idempotencyKey) {
+        return PromotionOrderSigner.fingerprint(new PromotionOrderSigner.Payload(
+                userId, productId, skuId, skuCode, 1, shippingAddressId,
+                "GROUP_BUY", promotionId, unitPrice, idempotencyKey, 0L));
     }
 
     private void validateCurrentCatalogPrice(GroupBuyActivityDO activity) {
