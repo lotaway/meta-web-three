@@ -1109,7 +1109,7 @@ common 自动配置测试已单独列项；mall-catalog-service 编译与其他�
 - [ ] **直播/拼团订单与商品库存真实服务接入**：已删除 `live.OrderClient` 的时间戳假订单 ID、`groupbuying.OrderPortClient` 的 `IdWorker` 假订单 ID，以及 `live.ProductClient` 的进程内固定商品/库存；未接入的下单/商品能力现在 fail-closed，不再返回假成功。已将 Anchor、LiveRoom、LiveProduct、LiveOrder、LiveComment 的五个 `ConcurrentHashMap` 仓储改为 MyBatis，并新增 PostgreSQL schema；拼团活动/团队/订单仓储原本已使用 MyBatis。剩余需接入真实 `OrderService`、商品目录和库存预留，补齐可信 userId、收货地址 ID、SKU ID 与商品归属校验、直播/拼团促销单价的服务端校验与补偿语义。商城 `CreateOrderRequest` 已要求 `shippingAddressId`，但直播/拼团端口当前未传递该字段；订单 RPC 的商品转换也未提供 SKU ID，而库存预留必须使用有效 SKU。促销价必须由服务端基于已持久化活动/直播商品记录校验，不能直接信任客户端金额。
 - [x] **社交电商分佣端口真实接入（代码实现完成，验证待执行）**：新增独立 `createDirectReward`/`cancelDirectReward` RPC，不复用上级分佣 `calculate`；直接奖励以唯一 `business_key` 和 `source_type` 持久化，创建时增加佣金账户 total/frozen，按佣金配置的退货窗口转为 available，取消时通过状态 CAS 防止重复扣减。订单级取消同时覆盖上级分佣与直接奖励。社交电商端已接入 Dubbo 端口，分享奖励/分销奖励使用稳定业务键；分享结算新增 `(share_record_id, order_id)` 唯一记录，分销奖励新增 `(order_id, buyer_id, referrer_id)` 唯一约束。另将分享配置、分享记录、分销关系/奖励、社区/成员等原 `ConcurrentHashMap` 内存仓储全部改为 MyBatis 持久化，并新增 PostgreSQL schema。已更新相关单测代码但未执行 Maven 验证。
 
-- [ ] **Kafka 消费者持久化幂等与受控 DLT 回放**：库存订单消费者已有 processed-event 持久化记录；逐项检查其余实际生产消费者，将去重记录与业务副作用放入同一事务或采用等价幂等约束；补充带权限边界、原 topic/key/header 保留、限量和 dry-run 的人工 DLT 回放工具。不要实现无条件自动回放。
+- [ ] **Kafka 消费者持久化幂等与受控 DLT 回放**：库存订单消费者已有 processed-event 持久化记录；数字孪生消费者现已新增 `(event_id, consumer_group)` 唯一去重表，并在事务中先占用事件键、执行 WebSocket/AI 分发后提交，异常时事务回滚供 Kafka 重试。物流结算、MES 工单/实际成本消费者已有 trackingNo、workOrderNo、productionOrderNo 业务键检查，仍需核实数据库唯一约束和并发重放；继续检查 ETL 与共享事件消费者，将去重与业务副作用放入同一事务或采用等价幂等约束。剩余还需补充带权限边界、原 topic/key/header 保留、限量和 dry-run 的人工 DLT 回放工具。不要实现无条件自动回放。
 
 ## 集中验证待办（所有对应功能的开发实现已完成）
 
