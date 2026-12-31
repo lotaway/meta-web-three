@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
-@TableName("tb_liveProduct")
+@TableName("tb_live_product")
 public class LiveProduct {
     @TableId(type = IdType.INPUT)
     private Long id;
