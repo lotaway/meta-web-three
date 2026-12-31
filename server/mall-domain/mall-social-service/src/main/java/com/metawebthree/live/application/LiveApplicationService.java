@@ -212,6 +212,25 @@ public class LiveApplicationService {
         return saved;
     }
 
+
+    @Transactional
+    public LiveOrder cancelLiveOrder(Long userId, Long liveOrderId) {
+        LiveOrder order = liveOrderRepository.findById(liveOrderId);
+        if (order == null || !java.util.Objects.equals(order.getUserId(), userId)) {
+            throw new IllegalArgumentException("Live order does not belong to the current user");
+        }
+        if (Integer.valueOf(2).equals(order.getStatus())) {
+            return order;
+        }
+        orderPort.cancelOrder(order.getOrderId());
+        if (!liveProductRepository.restorePromotionStock(order.getLiveProductId(), order.getQuantity())) {
+            throw new IllegalStateException("Unable to restore live promotion stock");
+        }
+        order.setStatus(2);
+        order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        return liveOrderRepository.save(order);
+    }
+
     private LiveProduct validateAndGetProduct(Long roomId, Long productId) {
         LiveProduct product = liveProductRepository.findById(productId);
         if (product == null || !java.util.Objects.equals(product.getRoomId(), roomId)
