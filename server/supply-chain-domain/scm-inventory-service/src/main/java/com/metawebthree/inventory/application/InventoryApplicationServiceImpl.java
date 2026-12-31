@@ -70,7 +70,7 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
             return InventoryOperationResult.fail("Reservation business ID is required");
         }
 
-        Map<String, ReserveInventoryDTO> normalized = new java.util.LinkedHashMap<>();
+        Map<Map.Entry<String, Long>, ReserveInventoryDTO> normalized = new java.util.LinkedHashMap<>();
         try {
             for (ReserveInventoryDTO item : items) {
                 if (item == null || !Objects.equals(bizId, item.getBizId())
@@ -79,7 +79,7 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
                         || item.getQuantity() == null || item.getQuantity() <= 0) {
                     return InventoryOperationResult.fail("Invalid or inconsistent inventory reservation line");
                 }
-                String key = item.getSkuCode() + ":" + item.getWarehouseId();
+                Map.Entry<String, Long> key = Map.entry(item.getSkuCode(), item.getWarehouseId());
                 ReserveInventoryDTO existing = normalized.get(key);
                 if (existing == null) {
                     ReserveInventoryDTO merged = new ReserveInventoryDTO();
@@ -99,9 +99,9 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
         }
 
         List<ReservationRecord> existingRecords = reservationRepository.findAllByBizId(bizId);
-        Map<String, ReservationRecord> existingByLine = new java.util.HashMap<>();
+        Map<Map.Entry<String, Long>, ReservationRecord> existingByLine = new java.util.HashMap<>();
         for (ReservationRecord record : existingRecords) {
-            String key = record.getSkuCode() + ":" + record.getWarehouseId();
+            Map.Entry<String, Long> key = Map.entry(record.getSkuCode(), record.getWarehouseId());
             ReserveInventoryDTO requested = normalized.get(key);
             if (requested == null || !Objects.equals(requested.getQuantity(), record.getQuantity())) {
                 return InventoryOperationResult.fail("Reservation " + bizId + " already exists with conflicting lines");
@@ -117,6 +117,9 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
             return InventoryOperationResult.fail("Total inventory reservation quantity exceeds the supported range");
         }
         int totalQuantity = (int) totalQuantityLong;
+        if (existingByLine.size() != existingRecords.size()) {
+            return InventoryOperationResult.fail("Reservation " + bizId + " contains duplicate inventory lines");
+        }
         if (existingRecords.size() == normalized.size()
                 && existingRecords.stream().allMatch(record -> "CONFIRMED".equals(record.getStatus()))) {
             return InventoryOperationResult.successDuplicated(bizId, totalQuantity);
@@ -126,7 +129,7 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
         }
 
         try {
-            for (Map.Entry<String, ReserveInventoryDTO> entry : normalized.entrySet()) {
+            for (Map.Entry<Map.Entry<String, Long>, ReserveInventoryDTO> entry : normalized.entrySet()) {
                 if (existingByLine.containsKey(entry.getKey())) {
                     continue;
                 }
@@ -162,6 +165,10 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
         if (reservations.stream().anyMatch(record -> "CANCELLED".equals(record.getStatus()))) {
             return InventoryOperationResult.fail("Cancelled reservation cannot be confirmed: " + bizId);
         }
+        long totalQuantity = reservations.stream().mapToLong(ReservationRecord::getQuantity).sum();
+        if (totalQuantity > Integer.MAX_VALUE) {
+            return InventoryOperationResult.fail("Total confirmed inventory quantity exceeds the supported range");
+        }
         try {
             for (ReservationRecord reservation : reservations) {
                 if ("PENDING".equals(reservation.getStatus())) {
@@ -169,11 +176,7 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
                     doConfirm(operationLog, reservation);
                 }
             }
-            long quantityLong = reservations.stream().mapToLong(ReservationRecord::getQuantity).sum();
-            if (quantityLong > Integer.MAX_VALUE) {
-                return InventoryOperationResult.fail("Total confirmed inventory quantity exceeds the supported range");
-            }
-            return InventoryOperationResult.success(bizId, (int) quantityLong);
+            return InventoryOperationResult.success(bizId, (int) totalQuantity);
         } catch (Exception error) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             log.error("Batch inventory confirmation failed: bizId={}", bizId, error);
@@ -191,12 +194,12 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
         if (reservations.stream().anyMatch(record -> "CONFIRMED".equals(record.getStatus()))) {
             return InventoryOperationResult.fail("Confirmed reservation cannot be cancelled: " + bizId);
         }
+        long totalQuantity = reservations.stream().mapToLong(ReservationRecord::getQuantity).sum();
+        if (totalQuantity > Integer.MAX_VALUE) {
+            return InventoryOperationResult.fail("Total cancelled inventory quantity exceeds the supported range");
+        }
         if (reservations.stream().allMatch(record -> "CANCELLED".equals(record.getStatus()))) {
-            long quantityLong = reservations.stream().mapToLong(ReservationRecord::getQuantity).sum();
-            if (quantityLong > Integer.MAX_VALUE) {
-                return InventoryOperationResult.fail("Total cancelled inventory quantity exceeds the supported range");
-            }
-            return InventoryOperationResult.successDuplicated(bizId, (int) quantityLong);
+            return InventoryOperationResult.successDuplicated(bizId, (int) totalQuantity);
         }
         try {
             for (ReservationRecord reservation : reservations) {
@@ -205,11 +208,7 @@ public class InventoryApplicationServiceImpl implements InventoryApplicationServ
                     doCancel(operationLog, reservation);
                 }
             }
-            long quantityLong = reservations.stream().mapToLong(ReservationRecord::getQuantity).sum();
-            if (quantityLong > Integer.MAX_VALUE) {
-                return InventoryOperationResult.fail("Total cancelled inventory quantity exceeds the supported range");
-            }
-            return InventoryOperationResult.success(bizId, (int) quantityLong);
+            return InventoryOperationResult.success(bizId, (int) totalQuantity);
         } catch (Exception error) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             log.error("Batch inventory cancellation failed: bizId={}", bizId, error);
