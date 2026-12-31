@@ -50,6 +50,24 @@ public class ProductServiceRpcImpl implements com.metawebthree.common.generated.
         if (detail.getPictures() != null) {
             builder.addAllPictures(detail.getPictures());
         }
+        ProductEntityDO entity = detail.getGoodsEntityId() == null
+                ? null
+                : productEntityMapper.selectById(detail.getGoodsEntityId());
+        if (entity == null && detail.getId() != null) {
+            entity = productEntityMapper.selectList(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ProductEntityDO>()
+                            .eq(ProductEntityDO::getProductId, detail.getId())
+                            .orderByAsc(ProductEntityDO::getId)
+                            .last("LIMIT 1")).stream().findFirst().orElse(null);
+        }
+        if (entity != null) {
+            builder.setSkuId(entity.getId() == null ? 0L : entity.getId())
+                    .setSku(entity.getSku() == null ? "" : entity.getSku())
+                    .setStock(entity.getInventory() == null ? 0 : entity.getInventory());
+            if (entity.getSalePrice() != null) {
+                builder.setPrice(entity.getSalePrice().doubleValue());
+            }
+        }
         return builder.build();
     }
 
@@ -176,6 +194,9 @@ public class ProductServiceRpcImpl implements com.metawebthree.common.generated.
                 .setName(product.getProductName() != null ? product.getProductName() : "")
                 .setPrice(entity.getSalePrice() != null ? entity.getSalePrice().doubleValue() : 0.0)
                 .setPic(entity.getImageUrl() != null ? entity.getImageUrl() : "")
+                .setSkuId(entity.getId() == null ? 0L : entity.getId())
+                .setSku(entity.getSku() == null ? "" : entity.getSku())
+                .setStock(entity.getInventory() == null ? 0 : entity.getInventory())
                 .build();
         return GetProductBySkuResponse.newBuilder().setProduct(proto).build();
     }
