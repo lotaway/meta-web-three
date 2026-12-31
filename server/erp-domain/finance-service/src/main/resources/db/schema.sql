@@ -574,3 +574,15 @@ CREATE TABLE IF NOT EXISTS fin_actual_cost (
 CREATE INDEX IF NOT EXISTS idx_fin_actual_cost_product ON fin_actual_cost(product_code);
 CREATE INDEX IF NOT EXISTS idx_fin_actual_cost_center ON fin_actual_cost(cost_center_id);
 CREATE INDEX IF NOT EXISTS idx_fin_actual_cost_date ON fin_actual_cost(cost_date);
+
+CREATE TABLE IF NOT EXISTS finance_processed_event (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id VARCHAR(255) NOT NULL,
+    consumer_group VARCHAR(128) NOT NULL,
+    topic VARCHAR(255) NOT NULL,
+    processed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_finance_processed_event UNIQUE(event_id, consumer_group)
+);
+
+CREATE INDEX IF NOT EXISTS idx_finance_processed_event_time
+    ON finance_processed_event(processed_at);
