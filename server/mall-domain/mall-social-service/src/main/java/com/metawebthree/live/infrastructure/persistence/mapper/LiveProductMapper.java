@@ -17,4 +17,12 @@ public interface LiveProductMapper extends BaseMapper<LiveProduct> {
         """)
     int reservePromotionStock(@Param("liveProductId") Long liveProductId,
                               @Param("quantity") Integer quantity);
+
+    @Update("""
+        UPDATE tb_live_product
+        SET stock = stock + #{quantity}, update_time = CURRENT_TIMESTAMP
+        WHERE id = #{liveProductId}
+        """)
+    int restorePromotionStock(@Param("liveProductId") Long liveProductId,
+                              @Param("quantity") Integer quantity);
 }
