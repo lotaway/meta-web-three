@@ -145,7 +145,7 @@ public class GroupBuyApplicationService {
         return teamId;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = GroupBuyTeamExpiredException.class)
     public Long joinGroup(Long userId, Long teamId, Long shippingAddressId,
             String requestId, String remark) {
         validateOrderRequest(userId, shippingAddressId, requestId);
@@ -261,7 +261,7 @@ public class GroupBuyApplicationService {
             team.setStatus(STATUS_EXPIRED);
             teamRepository.update(team);
             eventPort.publishGroupBuyExpired(team.getId());
-            throw new IllegalStateException("Team has expired and unpaid orders were cancelled");
+            throw new GroupBuyTeamExpiredException("Team has expired and unpaid orders were cancelled");
         }
     }
 
