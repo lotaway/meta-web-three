@@ -109,8 +109,8 @@ public class LiveApplicationService {
 
     public LiveProduct attachProduct(Long userId, Long roomId, Long productId, Long price, Long discountPrice, Integer stock) {
         LiveRoom room = liveRoomRepository.findById(roomId);
-        if (room == null || !isRoomOwnedBy(room, userId)) {
-            throw new IllegalArgumentException("Live room does not belong to the current user");
+        if (room == null || !Integer.valueOf(1).equals(room.getStatus()) || !isRoomOwnedBy(room, userId)) {
+            throw new IllegalArgumentException("Live room is not active or does not belong to the current user");
         }
         if (price == null || price <= 0 || discountPrice == null || discountPrice <= 0
                 || discountPrice > price || stock == null || stock <= 0) {
@@ -176,7 +176,8 @@ public class LiveApplicationService {
             Long shippingAddressId, Integer quantity, String requestId) {
         if (userId == null || userId <= 0 || quantity == null || quantity <= 0
                 || shippingAddressId == null || shippingAddressId <= 0
-                || requestId == null || requestId.isBlank() || requestId.length() > 128) {
+                || requestId == null || requestId.isBlank() || "null".equalsIgnoreCase(requestId)
+                || requestId.length() > 128) {
             throw new IllegalArgumentException("User, quantity, shipping address and request ID are required");
         }
         LiveOrder existing = liveOrderRepository.findByUserIdAndRequestId(userId, requestId);
