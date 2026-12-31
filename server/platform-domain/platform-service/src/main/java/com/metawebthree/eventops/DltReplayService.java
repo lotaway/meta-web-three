@@ -177,13 +177,3 @@ public class DltReplayService {
     }
 }
 
-record DltReplayRequest(String dltTopic, String originalTopic, Integer maxRecords, Boolean dryRun) {
-}
-
-record DltReplayRecord(int partition, long offset, String key, int payloadLength,
-                       String payloadHash, List<String> originalHeaders) {
-}
-
-record DltReplayResult(String dltTopic, String originalTopic, boolean dryRun,
-                       int selectedCount, int replayedCount, List<DltReplayRecord> records) {
-}
