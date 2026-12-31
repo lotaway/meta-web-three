@@ -265,23 +265,50 @@ public class LiveApplicationService {
     @Transactional
     public void retryPendingLiveOrderCompensations() {
         for (LiveOrder order : liveOrderRepository.findPendingCancellations()) {
-            if (!liveOrderRepository.claimPendingCancellation(order.getId())) {
-                continue;
+            if (liveOrderRepository.claimPendingCancellation(order.getId())) {
+                order.setStatus(4);
+                processLiveOrderCompensation(order);
             }
-            order.setStatus(4);
-            try {
-                cancelOrRefundLiveOrder(order, order.getUserId());
-                if (!liveProductRepository.restorePromotionStock(order.getLiveProductId(), order.getQuantity())) {
-                    throw new IllegalStateException("Unable to restore live promotion stock");
-                }
-                order.setStatus(2);
-            } catch (RuntimeException error) {
-                order.setStatus(3);
-                logger.error("Live order compensation retry failed: {}", order.getId(), error);
-            }
-            order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
-            liveOrderRepository.save(order);
         }
+    }
+
+    @Transactional
+    public LiveOrder retryLiveOrderCompensation(Long liveOrderId) {
+        LiveOrder order = liveOrderRepository.findById(liveOrderId);
+        if (order == null) {
+            throw new IllegalArgumentException("Live order not found");
+        }
+        if (Integer.valueOf(2).equals(order.getStatus())) {
+            return order;
+        }
+        if (!liveOrderRepository.claimPendingCancellation(liveOrderId)) {
+            throw new IllegalStateException("Live order is not awaiting compensation");
+        }
+        order.setStatus(4);
+        return processLiveOrderCompensation(order);
+    }
+
+    public List<LiveOrder> getPendingLiveOrderCompensations() {
+        return liveOrderRepository.findPendingCancellations();
+    }
+
+    private LiveOrder processLiveOrderCompensation(LiveOrder order) {
+        try {
+            cancelOrRefundLiveOrder(order, order.getUserId());
+            if (!liveProductRepository.restorePromotionStock(order.getLiveProductId(), order.getQuantity())) {
+                throw new IllegalStateException("Unable to restore live promotion stock");
+            }
+            order.setStatus(2);
+            order.setCompensationLastError("");
+        } catch (RuntimeException error) {
+            order.setStatus(3);
+            order.setCompensationAttempts((order.getCompensationAttempts() == null ? 0 : order.getCompensationAttempts()) + 1);
+            order.setCompensationLastError(error.getMessage() == null ? error.getClass().getSimpleName()
+                    : error.getMessage().substring(0, Math.min(error.getMessage().length(), 2000)));
+            logger.error("Live order compensation failed: {}", order.getId(), error);
+        }
+        order.setUpdateTime(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+        return liveOrderRepository.save(order);
     }
 
     private void cancelOrRefundLiveOrder(LiveOrder order, Long userId) {
