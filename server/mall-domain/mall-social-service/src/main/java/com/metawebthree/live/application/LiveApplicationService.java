@@ -205,11 +205,26 @@ public class LiveApplicationService {
             throw new IllegalStateException("Live promotion stock is insufficient");
         }
         Long orderId = createExternalOrder(userId, product, quantity, roomId, shippingAddressId, requestId);
-        LiveOrder order = buildLiveOrder(roomId, userId, quantity, orderId, product,
-                shippingAddressId, requestId);
-        LiveOrder saved = liveOrderRepository.save(order);
-        logger.info("Live order created: {} for user: {} in room: {}", saved.getId(), userId, roomId);
-        return saved;
+        try {
+            LiveOrder order = buildLiveOrder(roomId, userId, quantity, orderId, product,
+                    shippingAddressId, requestId);
+            LiveOrder saved = liveOrderRepository.save(order);
+            logger.info("Live order created: {} for user: {} in room: {}", saved.getId(), userId, roomId);
+            return saved;
+        } catch (RuntimeException error) {
+            try {
+                orderPort.cancelOrder(orderId);
+            } catch (RuntimeException cancelError) {
+                try {
+                    orderPort.refundOrder(orderId, userId, "Live order persistence failed");
+                } catch (RuntimeException refundError) {
+                    cancelError.addSuppressed(refundError);
+                    error.addSuppressed(cancelError);
+                    logger.error("Unable to compensate live order {}", orderId, cancelError);
+                }
+            }
+            throw error;
+        }
     }
 
 
