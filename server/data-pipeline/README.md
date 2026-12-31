@@ -83,6 +83,9 @@ etl:
   batch:
     size: 100
     interval: 5000
+  ledger:
+    datasource:
+      maximum-pool-size: 4
   topics:
     order: meta-web-order-events
     inventory: meta-web-inventory-events
@@ -337,6 +340,7 @@ ORDER BY event_time DESC;
 
 - Spring Boot 3.5.4
 - Spring Kafka
+- PostgreSQL JDBC for the durable event ledger
 - ClickHouse JDBC
 - RocketMQ Spring Boot Starter
 - Lombok
