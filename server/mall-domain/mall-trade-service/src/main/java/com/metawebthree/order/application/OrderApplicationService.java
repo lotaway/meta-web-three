@@ -23,6 +23,7 @@ import com.metawebthree.cart.dto.CartItemDTO;
 import com.metawebthree.common.enums.ResponseStatus;
 import com.metawebthree.common.exception.BusinessException;
 import com.metawebthree.common.generated.rpc.GetProductBySkuRequest;
+import com.metawebthree.common.generated.rpc.GetProductBySkuIdRequest;
 import com.metawebthree.common.generated.rpc.GetProductBySkuResponse;
 import com.metawebthree.common.generated.rpc.GetProductDetailRequest;
 import com.metawebthree.common.generated.rpc.GetProductDetailResponse;
@@ -110,7 +111,7 @@ public class OrderApplicationService {
         Long orderId = IdWorker.getId();
         String orderNo = String.valueOf(IdWorker.getId());
         OrderDO order = buildOrder(orderId, orderNo, userId, remark, memberReceiveAddressId, couponId, useIntegration, address, subtotal, discounts);
-        persistOrder(orderId, orderNo, userId, items, buildOrderItems(pricedItems), order, discounts);
+        persistOrder(orderId, orderNo, userId, buildOrderItems(pricedItems), order, discounts);
         return orderId;
     }
 
@@ -152,10 +153,10 @@ public class OrderApplicationService {
                 .build();
     }
 
-    private void persistOrder(Long orderId, String orderNo, Long userId, List<OrderItemCreate> requests,
+    private void persistOrder(Long orderId, String orderNo, Long userId,
             List<OrderItemDO> orderItems, OrderDO order, Discounts discounts) {
-        List<Long> skuIds = requests.stream().map(OrderItemCreate::getSkuId).collect(Collectors.toList());
-        List<Integer> quantities = requests.stream().map(OrderItemCreate::getQuantity).collect(Collectors.toList());
+        List<Long> skuIds = orderItems.stream().map(OrderItemDO::getSkuId).collect(Collectors.toList());
+        List<Integer> quantities = orderItems.stream().map(OrderItemDO::getQuantity).collect(Collectors.toList());
         boolean reserved = false;
         try {
             reserved = inventoryClient.reserveInventory(orderId, skuIds, quantities, defaultWarehouseCode, "Order creation");
@@ -246,10 +247,12 @@ public class OrderApplicationService {
         if (item.getSkuCode() != null && !item.getSkuCode().isBlank()) {
             GetProductBySkuResponse bySku = productService.getProductBySku(
                     GetProductBySkuRequest.newBuilder().setSku(item.getSkuCode()).build());
-            if (bySku != null && bySku.hasProduct()) {
-                return bySku.getProduct();
-            }
-            return null;
+            return bySku != null && bySku.hasProduct() ? bySku.getProduct() : null;
+        }
+        if (item.getSkuId() != null && item.getSkuId() > 0) {
+            GetProductBySkuResponse bySku = productService.getProductBySkuId(
+                    GetProductBySkuIdRequest.newBuilder().setSkuId(item.getSkuId()).build());
+            return bySku != null && bySku.hasProduct() ? bySku.getProduct() : null;
         }
         if (item.getProductId() != null && item.getProductId() > 0) {
             GetProductDetailResponse detail = productService.getProductDetail(
