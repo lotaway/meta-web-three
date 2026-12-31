@@ -111,8 +111,10 @@ public class LiveRoomController {
     }
 
     @GetMapping("/{roomId}/orders")
-    public List<LiveOrder> getLiveOrdersByRoomId(@PathVariable Long roomId) {
-        return liveApplicationService.getLiveOrdersByRoomId(roomId);
+    public List<LiveOrder> getLiveOrdersByRoomId(
+            @RequestHeader(HeaderConstants.USER_ID) Long userId,
+            @PathVariable Long roomId) {
+        return liveApplicationService.getLiveOrdersByRoomId(userId, roomId);
     }
 
     @GetMapping({"/user/orders", "/user/{userId}/orders"})
