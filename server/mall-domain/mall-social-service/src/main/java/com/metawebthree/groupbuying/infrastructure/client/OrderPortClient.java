@@ -11,6 +11,8 @@ import com.metawebthree.common.generated.rpc.CloseOrderResponse;
 import com.metawebthree.common.generated.rpc.CreateOrderResponse;
 import com.metawebthree.common.generated.rpc.CreatePromotionalOrderRequest;
 import com.metawebthree.common.generated.rpc.OrderService;
+import com.metawebthree.common.generated.rpc.RefundOrderRequest;
+import com.metawebthree.common.generated.rpc.RefundOrderResponse;
 import com.metawebthree.common.security.PromotionOrderSigner;
 import com.metawebthree.groupbuying.domain.ports.OrderPort;
 
@@ -52,6 +54,18 @@ public class OrderPortClient implements OrderPort {
             throw new IllegalStateException(response == null ? "Group-buy order creation failed" : response.getMessage());
         }
         return response.getOrderId();
+    }
+
+    @Override
+    public void refundOrder(Long orderId, Long userId, String reason) {
+        RefundOrderResponse response = orderService.refundOrder(RefundOrderRequest.newBuilder()
+                .setOrderId(orderId)
+                .setUserId(userId)
+                .setReason(reason)
+                .build());
+        if (response == null || !response.getSuccess()) {
+            throw new IllegalStateException(response == null ? "Group-buy order refund failed" : response.getMessage());
+        }
     }
 
     @Override
