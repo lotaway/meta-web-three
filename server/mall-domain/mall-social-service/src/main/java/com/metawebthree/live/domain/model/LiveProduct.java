@@ -1,6 +1,12 @@
 package com.metawebthree.live.domain.model;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+
+@TableName("tb_liveProduct")
 public class LiveProduct {
+    @TableId(type = IdType.INPUT)
     private Long id;
     private Long roomId;
     private Long productId;
