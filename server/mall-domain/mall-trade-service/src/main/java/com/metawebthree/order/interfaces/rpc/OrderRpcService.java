@@ -177,6 +177,12 @@ public class OrderRpcService implements OrderService {
     @Override
     public CreateReturnApplyResponse createReturnApply(CreateReturnApplyRequest request) {
         try {
+            if (request.getOrderId() <= 0 || request.getUserId() <= 0 || request.getReason().isBlank()) {
+                return CreateReturnApplyResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Order ID, user ID and return reason are required")
+                        .build();
+            }
             OrderDO order = orderMapper.selectById(request.getOrderId());
             if (order == null) {
                 return CreateReturnApplyResponse.newBuilder()
@@ -184,12 +190,32 @@ public class OrderRpcService implements OrderService {
                         .setMessage("Order not found")
                         .build();
             }
+            if (!java.util.Objects.equals(order.getUserId(), request.getUserId())) {
+                return CreateReturnApplyResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Order does not belong to the requesting user")
+                        .build();
+            }
+            if (!"PAID".equals(order.getOrderStatus())
+                    && !"SHIPPED".equals(order.getOrderStatus())
+                    && !"COMPLETED".equals(order.getOrderStatus())) {
+                return CreateReturnApplyResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Order status does not allow a return application")
+                        .build();
+            }
             ReturnApplyDO returnApply = new ReturnApplyDO();
             returnApply.setOrderId(request.getOrderId());
-            returnApply.setReason(request.getReason());
+            returnApply.setOrderSn(order.getOrderNo());
+            returnApply.setReason(request.getReason().trim());
             returnApply.setStatus(0);
             returnApply.setCreateTime(LocalDateTime.now());
-            returnApplyMapper.insert(returnApply);
+            if (returnApplyMapper.insert(returnApply) <= 0) {
+                return CreateReturnApplyResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Return application was not persisted")
+                        .build();
+            }
             return CreateReturnApplyResponse.newBuilder()
                     .setSuccess(true)
                     .setMessage("Return apply created successfully")
@@ -210,11 +236,17 @@ public class OrderRpcService implements OrderService {
 
     @Override
     public QueryLogisticsResponse queryLogistics(QueryLogisticsRequest request) {
+        if (request == null || request.getOrderId() <= 0) {
+            throw new IllegalArgumentException("A valid order ID is required");
+        }
         OrderDO order = orderMapper.selectById(request.getOrderId());
         if (order == null) {
             return QueryLogisticsResponse.newBuilder().build();
         }
-        return QueryLogisticsResponse.newBuilder().build();
+        return QueryLogisticsResponse.newBuilder()
+                .setLogisticsCompany(order.getDeliveryCompany() == null ? "" : order.getDeliveryCompany())
+                .setTrackingNumber(order.getDeliverySn() == null ? "" : order.getDeliverySn())
+                .build();
     }
 
     @Override
