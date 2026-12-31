@@ -7,13 +7,9 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 import java.util.List;
-import java.util.Optional;
 
 @Mapper
 public interface ReservationRecordMapper extends BaseMapper<ReservationRecordDO> {
-    @Select("SELECT * FROM inventory_reservation_record WHERE biz_id = #{bizId} ORDER BY id")
-    Optional<ReservationRecordDO> findByBizId(String bizId);
-
     @Select("SELECT * FROM inventory_reservation_record WHERE biz_id = #{bizId} ORDER BY id")
     List<ReservationRecordDO> findAllByBizId(String bizId);
 
