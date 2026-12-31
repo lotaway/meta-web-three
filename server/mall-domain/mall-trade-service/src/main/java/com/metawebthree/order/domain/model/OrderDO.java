@@ -65,6 +65,10 @@ public class OrderDO {
     private String receiverCity;
     private String receiverRegion;
     private String receiverDetailAddress;
+    @TableField("promotion_request_key")
+    private String promotionRequestKey;
+    @TableField("promotion_request_hash")
+    private String promotionRequestHash;
 
     public void setOrderStatus(String orderStatus) {
         this.orderStatus = orderStatus;
