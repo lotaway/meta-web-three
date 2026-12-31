@@ -106,7 +106,8 @@ public class LiveRoomController {
                 Long.parseLong(String.valueOf(request.get("productId"))),
                 userId,
                 Long.parseLong(String.valueOf(request.get("shippingAddressId"))),
-                Integer.parseInt(String.valueOf(request.get("quantity")))
+                Integer.parseInt(String.valueOf(request.get("quantity"))),
+                String.valueOf(request.get("requestId"))
         );
     }
 
