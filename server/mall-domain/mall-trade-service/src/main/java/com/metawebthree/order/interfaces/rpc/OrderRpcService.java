@@ -553,7 +553,7 @@ public class OrderRpcService implements OrderService {
                     + ":" + request.getRemark();
             Long orderId = orderApplicationService.createPromotionalOrder(
                     request.getUserId(), remark, List.of(item), request.getShippingAddressId(),
-                    unitPrice, requestKey, requestHash);
+                    unitPrice, request.getPromotionType(), request.getPromotionId(), requestKey, requestHash);
             OrderDO order = orderMapper.selectById(orderId);
             if (order == null) {
                 throw new IllegalStateException("Promotional order was not persisted");
