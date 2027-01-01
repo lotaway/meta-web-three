@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -11,7 +14,9 @@ class WarehouseServiceMockClientTest {
 
     @Test
     void doesNotInventWarehouseDistanceWhenRoutingReturnsNoRoute() {
-        WarehouseServiceMockClient client = new WarehouseServiceMockClient(mock(RoutingDistanceService.class));
+        RoutingDistanceService routing = mock(RoutingDistanceService.class);
+        when(routing.distanceKm(nullable(String.class), anyString(), anyDouble(), anyDouble())).thenReturn(null);
+        WarehouseServiceMockClient client = new WarehouseServiceMockClient(routing);
 
         assertNull(client.getWarehouseDistance("华东", 1L));
         assertNull(client.getWarehouseDistance(null, 1L));

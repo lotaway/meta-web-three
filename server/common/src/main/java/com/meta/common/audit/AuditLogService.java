@@ -13,7 +13,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @ConditionalOnClass(name = "com.baomidou.mybatisplus.core.mapper.BaseMapper")
-@ConditionalOnMissingBean(AuditLogService.class)
 @ConditionalOnProperty(prefix = "meta.common.features.legacy-audit", name = "enabled", havingValue = "true")
 public class AuditLogService {
 

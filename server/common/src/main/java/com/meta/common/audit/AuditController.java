@@ -15,7 +15,6 @@ import java.util.List;
 @RestController
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnClass(name = "com.baomidou.mybatisplus.core.mapper.BaseMapper")
-@ConditionalOnMissingBean(AuditController.class)
 @ConditionalOnProperty(prefix = "meta.common.features.legacy-audit", name = "enabled", havingValue = "true")
 @RequestMapping("/api/audit")
 public class AuditController {

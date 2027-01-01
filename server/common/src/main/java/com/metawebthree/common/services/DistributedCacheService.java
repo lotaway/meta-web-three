@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-@ConditionalOnMissingBean(DistributedCacheService.class)
 @ConditionalOnProperty(prefix = "meta.common.storage.redis", name = "enabled", havingValue = "true")
 public class DistributedCacheService {
 

@@ -67,9 +67,9 @@ public class DigitalTwinDeviceRegistrationAdapter implements DeviceRegistrationP
             log.info("Auto-registered REAL device {} from telemetry topic {}", equipmentCode, topic);
         } catch (DuplicateKeyException e) {
             try {
-                Device existing = deviceRepository.findByDeviceCode(equipmentCode).orElse(null);
-                if (existing != null) {
-                    syncDevice(existing);
+                Device registered = deviceRepository.findByDeviceCode(equipmentCode).orElse(null);
+                if (registered != null) {
+                    syncDevice(registered);
                     return;
                 }
             } catch (TransientDataAccessException lookupException) {

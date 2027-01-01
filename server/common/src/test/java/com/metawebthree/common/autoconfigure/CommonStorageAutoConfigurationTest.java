@@ -359,7 +359,9 @@ class CommonStorageAutoConfigurationTest {
         runner.withPropertyValues(
                         "meta.common.storage.object.enabled=true",
                         "storage.type=minio")
-                .withConfiguration(AutoConfigurations.of(MinioStorageAutoConfiguration.class))
+                .withConfiguration(AutoConfigurations.of(
+                        org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration.class,
+                        MinioStorageAutoConfiguration.class))
                 .run(context -> assertThat(context).hasFailed());
     }
 

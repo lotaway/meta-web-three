@@ -32,7 +32,9 @@ class CommonOptionalComponentOverrideTest {
         new WebApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(RocksDBManagerAutoConfiguration.class))
                 .withBean(RocksDBManager.class, () -> custom)
-                .withPropertyValues("meta.common.features.rocksdb-manager.enabled=true")
+                .withPropertyValues(
+                        "meta.common.features.rocksdb-manager.enabled=true",
+                        "logging.expire-time=86400000")
                 .run(context -> {
                     assertThat(context.getBeansOfType(RocksDBManager.class)).hasSize(1);
                     assertThat(context.getBean(RocksDBManager.class)).isSameAs(custom);

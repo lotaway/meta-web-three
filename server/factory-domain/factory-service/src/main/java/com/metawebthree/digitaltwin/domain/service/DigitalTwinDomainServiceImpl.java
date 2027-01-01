@@ -42,7 +42,8 @@ public class DigitalTwinDomainServiceImpl implements DigitalTwinDomainService {
             WorkshopRepository workshopRepository,
             ProductionLineRepository productionLineRepository,
             AlertRepository alertRepository) {
-        this(deviceRepository, workshopRepository, productionLineRepository, alertRepository, null);
+        this(deviceRepository, workshopRepository, productionLineRepository, alertRepository,
+                (DeviceStateSyncPort) null);
     }
 
     private DigitalTwinDomainServiceImpl(

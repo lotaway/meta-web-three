@@ -269,6 +269,11 @@ public class OrderRpcService implements OrderService {
     }
 
     @Override
+    public CompletableFuture<GetOrderByIdResponse> getOrderByIdAsync(GetOrderByIdRequest request) {
+        return CompletableFuture.completedFuture(getOrderById(request));
+    }
+
+    @Override
     public GetOrderByOrderNoResponse getOrderByOrderNo(GetOrderByOrderNoRequest request) {
         try {
             OrderDO order = orderMapper.selectOne(

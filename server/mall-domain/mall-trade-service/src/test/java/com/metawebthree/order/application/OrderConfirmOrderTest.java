@@ -30,6 +30,7 @@ import com.metawebthree.common.generated.rpc.GetProductDetailRequest;
 import com.metawebthree.common.generated.rpc.GetProductBySkuIdRequest;
 import com.metawebthree.common.generated.rpc.GetProductBySkuResponse;
 import com.metawebthree.common.generated.rpc.GetProductDetailResponse;
+import com.metawebthree.common.generated.rpc.MemberAddressProto;
 import com.metawebthree.common.generated.rpc.ProductDetailProto;
 import com.metawebthree.common.generated.rpc.ProductService;
 import com.metawebthree.order.domain.model.OrderDO;
@@ -53,6 +54,7 @@ import com.metawebthree.promotion.domain.model.CouponType;
 class OrderConfirmOrderTest {
 
     private static final Long USER_ID = 5L;
+    private static final Long ADDRESS_ID = 11L;
 
     private OrderMapper orderMapper;
     private CartService cartService;
@@ -101,6 +103,15 @@ class OrderConfirmOrderTest {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    private void stubDeliveryAddress() {
+        when(userClient.listMemberAddresses(USER_ID)).thenReturn(Collections.singletonList(
+                MemberAddressProto.newBuilder()
+                        .setId(ADDRESS_ID)
+                        .setName("Tester")
+                        .setPhoneNumber("13800000000")
+                        .build()));
     }
 
     private CartItemDTO cartItem(long id, long productId, long skuId, int quantity, String price) {
@@ -248,6 +259,7 @@ class OrderConfirmOrderTest {
                 .thenReturn(Collections.singletonList(coupon(9L, 77L, "ABC")));
         when(couponQueryService.getCouponType(77L)).thenReturn(couponType(77L, "3.00", "10.00"));
         when(userClient.getUserIntegration(USER_ID)).thenReturn(2000);
+        stubDeliveryAddress();
 
         // subtotal 15.00 - coupon 3.00 - points 10.00 = 2.00
         OrderApplicationService.ConfirmOrderResult preview =
@@ -258,7 +270,7 @@ class OrderConfirmOrderTest {
         item.setSkuId(2L);
         item.setQuantity(2);
 
-        service.createOrder(USER_ID, "remark", Collections.singletonList(item), null, 9L, 1000);
+        service.createOrder(USER_ID, "remark", Collections.singletonList(item), ADDRESS_ID, 9L, 1000);
 
         ArgumentCaptor<OrderDO> captor = ArgumentCaptor.forClass(OrderDO.class);
         verify(orderMapper).insert(captor.capture());
@@ -276,13 +288,14 @@ class OrderConfirmOrderTest {
         when(couponQueryService.listByOwner(USER_ID, 0))
                 .thenReturn(Collections.singletonList(coupon(9L, 77L, "ABC")));
         when(couponQueryService.getCouponType(77L)).thenReturn(couponType(77L, "3.00", "10.00"));
+        stubDeliveryAddress();
 
         OrderApplicationService.OrderItemCreate item = new OrderApplicationService.OrderItemCreate();
         item.setProductId(1L);
         item.setSkuId(2L);
         item.setQuantity(2);
 
-        service.createOrder(USER_ID, "remark", Collections.singletonList(item), null, 9L, null);
+        service.createOrder(USER_ID, "remark", Collections.singletonList(item), ADDRESS_ID, 9L, null);
 
         verify(couponCommandService).consume(any(), anyLong(), any(), any(), any());
     }

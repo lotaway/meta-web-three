@@ -1,6 +1,5 @@
 package com.metawebthree.media.interfaces.web;
 import com.metawebthree.media.application.*;
-import com.metawebthree.media.application.dto.*;
 import com.metawebthree.media.domain.model.*;
 
 import org.springframework.http.HttpHeaders;

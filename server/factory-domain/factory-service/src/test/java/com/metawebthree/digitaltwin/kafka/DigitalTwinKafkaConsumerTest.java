@@ -54,14 +54,14 @@ class DigitalTwinKafkaConsumerTest {
         org.mockito.Mockito.when(processedEventStore.markProcessed(
                 "alert.created:evt-1", "digital-twin", "alert.created")).thenReturn(false);
 
-        consumer.consumeAlertCreated("{\\"eventId\\":\\"evt-1\\",\\"alertCode\\":\\"ALERT-1\\"}");
+        consumer.consumeAlertCreated("{\"eventId\":\"evt-1\",\"alertCode\":\"ALERT-1\"}");
 
         verify(webSocketHandler, never()).broadcast(org.mockito.ArgumentMatchers.anyMap());
     }
 
     @Test
     void deviceStatusEventIsDispatchedToTheLogicalHandler() {
-        consumer.consumeDeviceStatusChanged("{\\"deviceCode\\":\\"AGV-001\\",\\"status\\":\\"RUNNING\\"}");
+        consumer.consumeDeviceStatusChanged("{\"deviceCode\":\"AGV-001\",\"status\":\"RUNNING\"}");
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);

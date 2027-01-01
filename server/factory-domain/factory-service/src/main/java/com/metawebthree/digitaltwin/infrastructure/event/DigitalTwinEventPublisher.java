@@ -50,18 +50,26 @@ public class DigitalTwinEventPublisher {
     }
 
     private void submit(String topic, String eventType, Map<String, Object> event, String json) {
-        kafkaTemplate.send(topic, json)
-            .whenComplete((result, error) -> logSendResult(topic, eventType, event, result, error));
+        try {
+            kafkaTemplate.send(topic, json)
+                .whenComplete((result, error) -> logSendResult(topic, eventType, event, result, error));
+        } catch (RuntimeException error) {
+            logSendEventFailure(topic, eventType, event, error);
+        }
     }
 
     private void logSendResult(String topic, String eventType, Map<String, Object> event, SendResult<String, String> result, Throwable error) {
         if (error != null) {
-            logger.error("Failed to send digital twin event: topic={}, eventType={}, eventId={}",
-                topic, eventType, event.get("eventId"), error);
+            logSendEventFailure(topic, eventType, event, error);
             return;
         }
         logger.info("Digital twin event sent: topic={}, partition={}, offset={}, eventId={}",
             topic, result.getRecordMetadata().partition(), result.getRecordMetadata().offset(), event.get("eventId"));
+    }
+
+    private void logSendEventFailure(String topic, String eventType, Map<String, Object> event, Throwable error) {
+        logger.error("Failed to send digital twin event: topic={}, eventType={}, eventId={}",
+            topic, eventType, event.get("eventId"), error);
     }
 
     private void publishEvent(DigitalTwinEventType type, String topic, Map<String, Object> fields) {

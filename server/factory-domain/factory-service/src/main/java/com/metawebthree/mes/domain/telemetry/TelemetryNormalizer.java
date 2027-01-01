@@ -97,9 +97,34 @@ public final class TelemetryNormalizer {
         }
         if (segment != null && !segment.isBlank()) {
             int idx = indexOfSegment(segments, segment);
-            return idx >= 0 && idx + 1 < segments.length ? segments[idx + 1] : null;
+            if (idx >= 0 && idx + 1 < segments.length) return segments[idx + 1];
         }
+        String fromPattern = matchTopicPattern(segments);
+        if (fromPattern != null) return fromPattern;
         return segments.length >= 3 ? segments[segments.length - 2] : null;
+    }
+
+    private String matchTopicPattern(String[] segments) {
+        for (String pattern : properties.getTopicPatterns()) {
+            if (pattern == null || pattern.isBlank()) continue;
+            String[] expected = pattern.split("/");
+            if (expected.length != segments.length) continue;
+            String captured = captureWildcard(expected, segments);
+            if (captured != null) return captured;
+        }
+        return null;
+    }
+
+    private String captureWildcard(String[] expected, String[] actual) {
+        String captured = null;
+        for (int i = 0; i < expected.length; i++) {
+            if ("+".equals(expected[i])) {
+                if (captured == null) captured = actual[i];
+            } else if (!expected[i].equals(actual[i])) {
+                return null;
+            }
+        }
+        return captured;
     }
 
     private int indexOfSegment(String[] segments, String target) {

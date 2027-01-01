@@ -70,7 +70,7 @@ class DataBucketMapTest {
     }
 
     @Test
-    void release_shouldNotDecrementBelowZero() {
+    void release_shouldNotDecrementBelowZero() throws Exception {
         DataBucketMap<String> bucketMap = new DataBucketMap<>();
         bucketMap.add("A", 1);
         bucketMap.add("B", 1);

@@ -1,6 +1,7 @@
 package com.metawebthree.mes.infrastructure.mqtt;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.metawebthree.mes.application.scada.MqttCommandAckIngestService;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended;
@@ -182,7 +183,7 @@ public class EdgeMqttCommandExecutionAdapter implements AutoCloseable {
         MqttMessage message = new MqttMessage(payload);
         message.setQos(1);
         message.setRetained(false);
-        client.publish(acknowledgementTopic, message).waitForCompletion(5000);
+        client.publish(acknowledgementTopic, message);
     }
 
     private String requireText(String value, String field) {

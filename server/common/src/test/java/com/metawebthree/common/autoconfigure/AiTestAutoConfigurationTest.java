@@ -2,14 +2,10 @@ package com.metawebthree.common.autoconfigure;
 
 import com.metawebthree.common.aitest.AiTestController;
 import com.metawebthree.common.aitest.AiTestService;
-import com.metawebthree.common.alert.AlertService;
-import com.metawebthree.common.metrics.PerformanceMetricsService;
 import com.metawebthree.common.trace.DistributedTraceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -53,8 +49,6 @@ class AiTestAutoConfigurationTest {
         AiTestService custom = mock(AiTestService.class);
         runner.withPropertyValues("meta.common.features.ai-test.enabled=true")
                 .withBean(DistributedTraceService.class, () -> mock(DistributedTraceService.class))
-                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-                .withBean(AlertService.class, () -> mock(AlertService.class))
                 .withBean(AiTestService.class, () -> custom)
                 .run(context -> {
                     assertThat(context.getBean(AiTestService.class)).isSameAs(custom);

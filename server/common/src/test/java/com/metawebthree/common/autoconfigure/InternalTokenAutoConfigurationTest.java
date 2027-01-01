@@ -100,10 +100,10 @@ class InternalTokenAutoConfigurationTest {
     }
 
     @Test
-    void permissionAspectIsCreatedOnlyWhenACheckerExists() {
+    void permissionAspectIsCreatedEvenWithoutACheckerToFailClosed() {
         new WebApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(PermissionAutoConfiguration.class))
-                .run(context -> assertThat(context).doesNotHaveBean(RequirePermissionAspect.class));
+                .run(context -> assertThat(context).hasSingleBean(RequirePermissionAspect.class));
 
         new WebApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(PermissionAutoConfiguration.class))

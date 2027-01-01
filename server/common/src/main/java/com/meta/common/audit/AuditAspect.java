@@ -25,7 +25,6 @@ import java.util.Map;
 
 @Aspect
 @ConditionalOnClass(name = "com.baomidou.mybatisplus.core.mapper.BaseMapper")
-@ConditionalOnMissingBean(AuditAspect.class)
 @ConditionalOnProperty(prefix = "meta.common.features.legacy-audit", name = "enabled", havingValue = "true")
 public class AuditAspect {
 

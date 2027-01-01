@@ -111,4 +111,20 @@ public class LiveProduct {
     public void setUpdateTime(String updateTime) {
         this.updateTime = updateTime;
     }
+
+    public Long getSkuId() {
+        return skuId;
+    }
+
+    public void setSkuId(Long skuId) {
+        this.skuId = skuId;
+    }
+
+    public String getSkuCode() {
+        return skuCode;
+    }
+
+    public void setSkuCode(String skuCode) {
+        this.skuCode = skuCode;
+    }
 }

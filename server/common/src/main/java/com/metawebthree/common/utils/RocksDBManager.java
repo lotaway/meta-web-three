@@ -24,7 +24,6 @@ import java.util.StringJoiner;
 
 @EnableScheduling
 @ConditionalOnClass(name = "org.rocksdb.RocksDB")
-@ConditionalOnMissingBean(RocksDBManager.class)
 @ConditionalOnProperty(prefix = "meta.common.features.rocksdb-manager", name = "enabled", havingValue = "true")
 public class RocksDBManager {
 

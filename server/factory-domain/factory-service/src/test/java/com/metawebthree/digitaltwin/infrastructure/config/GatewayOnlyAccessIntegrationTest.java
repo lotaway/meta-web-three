@@ -49,7 +49,9 @@ class GatewayOnlyAccessIntegrationTest {
                 .withConfiguration(AutoConfigurations.of(
                         InternalTokenAutoConfiguration.class,
                         InternalTokenServletFilterAutoConfiguration.class))
-                .withPropertyValues("internal-token.enabled=true")
+                .withPropertyValues(
+                        "meta.common.features.internal-token.enabled=true",
+                        "internal-token.enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(FilterRegistrationBean.class);
                     FilterRegistrationBean<?> registration = context.getBean(FilterRegistrationBean.class);

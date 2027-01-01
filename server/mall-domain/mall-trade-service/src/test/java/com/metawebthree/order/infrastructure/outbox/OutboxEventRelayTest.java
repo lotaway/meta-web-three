@@ -52,8 +52,9 @@ class OutboxEventRelayTest {
 
     @Test
     void deliversAndMarksSent() {
-        when(outboxEventMapper.findPending(any(), anyInt())).thenReturn(java.util.List.of(event(0)));
-        when(outboxEventMapper.claimPending(eq(1L), any())).thenReturn(1);
+        when(outboxEventMapper.findPending(any(), any(), anyInt())).thenReturn(java.util.List.of(event(0)));
+        when(outboxEventMapper.claimPending(eq(1L), any(), any())).thenReturn(1);
+        when(outboxEventMapper.markSent(eq(1L), any())).thenReturn(1);
         when(kafkaTemplate.send(anyString(), anyString(), anyString()))
                 .thenReturn(java.util.concurrent.CompletableFuture.completedFuture(null));
 
@@ -66,8 +67,8 @@ class OutboxEventRelayTest {
 
     @Test
     void losingClaimDoesNotPublish() {
-        when(outboxEventMapper.findPending(any(), anyInt())).thenReturn(java.util.List.of(event(0)));
-        when(outboxEventMapper.claimPending(eq(1L), any())).thenReturn(0);
+        when(outboxEventMapper.findPending(any(), any(), anyInt())).thenReturn(java.util.List.of(event(0)));
+        when(outboxEventMapper.claimPending(eq(1L), any(), any())).thenReturn(0);
 
         relay.relayPendingEvents();
 
@@ -77,8 +78,8 @@ class OutboxEventRelayTest {
 
     @Test
     void failureIsRescheduledForRetry() {
-        when(outboxEventMapper.findPending(any(), anyInt())).thenReturn(java.util.List.of(event(0)));
-        when(outboxEventMapper.claimPending(eq(1L), any())).thenReturn(1);
+        when(outboxEventMapper.findPending(any(), any(), anyInt())).thenReturn(java.util.List.of(event(0)));
+        when(outboxEventMapper.claimPending(eq(1L), any(), any())).thenReturn(1);
         when(kafkaTemplate.send(anyString(), anyString(), anyString()))
                 .thenReturn(java.util.concurrent.CompletableFuture.failedFuture(new RuntimeException("broker down")));
 
@@ -91,8 +92,8 @@ class OutboxEventRelayTest {
 
     @Test
     void failureAfterMaxAttemptsIsParked() {
-        when(outboxEventMapper.findPending(any(), anyInt())).thenReturn(java.util.List.of(event(2)));
-        when(outboxEventMapper.claimPending(eq(1L), any())).thenReturn(1);
+        when(outboxEventMapper.findPending(any(), any(), anyInt())).thenReturn(java.util.List.of(event(2)));
+        when(outboxEventMapper.claimPending(eq(1L), any(), any())).thenReturn(1);
         when(kafkaTemplate.send(anyString(), anyString(), anyString()))
                 .thenReturn(java.util.concurrent.CompletableFuture.failedFuture(new RuntimeException("broker down")));
 

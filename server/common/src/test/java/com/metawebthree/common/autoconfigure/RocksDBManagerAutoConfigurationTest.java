@@ -48,8 +48,10 @@ class RocksDBManagerAutoConfigurationTest {
     @Test
     void customRocksDbManagerOverridesTheDefault() {
         RocksDBManager custom = mock(RocksDBManager.class);
-        runner.withPropertyValues("meta.common.features.rocksdb-manager.enabled=true")
-                .withBean(RocksDBManager.class, () -> custom)
+        runner.withPropertyValues(
+                        "meta.common.features.rocksdb-manager.enabled=true",
+                        "logging.expire-time=86400000")
+                .withBean("customRocksDBManager", RocksDBManager.class, () -> custom)
                 .run(context -> assertThat(context.getBean(RocksDBManager.class)).isSameAs(custom));
     }
 }

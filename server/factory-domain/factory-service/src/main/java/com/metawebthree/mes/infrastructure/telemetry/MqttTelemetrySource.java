@@ -2,6 +2,7 @@ package com.metawebthree.mes.infrastructure.telemetry;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.metawebthree.mes.application.telemetry.port.TelemetryFailureRecorder;
+import com.metawebthree.mes.domain.telemetry.TelemetryMappingProperties;
 import com.metawebthree.mes.domain.telemetry.TelemetryNormalizer;
 import com.metawebthree.mes.domain.telemetry.TelemetryPoint;
 import com.metawebthree.mes.domain.telemetry.TelemetrySource;

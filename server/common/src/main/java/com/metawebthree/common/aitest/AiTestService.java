@@ -11,7 +11,6 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-@ConditionalOnMissingBean(AiTestService.class)
 @ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 public class AiTestService {
     

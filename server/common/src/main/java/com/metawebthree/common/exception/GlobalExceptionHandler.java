@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestControllerAdvice
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnMissingBean(GlobalExceptionHandler.class)
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)

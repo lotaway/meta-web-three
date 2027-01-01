@@ -90,7 +90,10 @@ class EventLedgerRepositoryTest {
         EventLedgerRepository repository = new EventLedgerRepository(jdbcTemplate, transactionTemplate);
 
         repository.process("order_analytics", EVENT_ID, PAYLOAD_HASH,
-                () -> targetChecked.set(true), () -> inserted.set(true));
+                () -> {
+                    targetChecked.set(true);
+                    return false;
+                }, () -> inserted.set(true));
 
         org.junit.jupiter.api.Assertions.assertFalse(targetChecked.get());
         org.junit.jupiter.api.Assertions.assertFalse(inserted.get());

@@ -36,6 +36,7 @@ class AfterSaleApplicationServiceTest {
     private AfterSaleRepository afterSaleRepository;
     private OrderMapper orderMapper;
     private OrderItemMapper orderItemMapper;
+    private OrderClient orderClient;
     private AfterSaleApplicationService service;
 
     @BeforeAll
@@ -50,7 +51,9 @@ class AfterSaleApplicationServiceTest {
         afterSaleRepository = mock(AfterSaleRepository.class);
         orderMapper = mock(OrderMapper.class);
         orderItemMapper = mock(OrderItemMapper.class);
-        service = new AfterSaleApplicationService(afterSaleRepository, mock(OrderClient.class),
+        orderClient = mock(OrderClient.class);
+        when(orderClient.createReturnApply(anyLong(), any(), anyLong())).thenReturn(true);
+        service = new AfterSaleApplicationService(afterSaleRepository, orderClient,
                 orderMapper, orderItemMapper);
         when(afterSaleRepository.findByOrderId(anyLong())).thenReturn(new ArrayList<>());
     }

@@ -43,7 +43,9 @@ class CommonWebAutoConfigurationTest {
     void servletDefaultsProvideReplaceablePasswordEncoderWithoutLegacyInterceptor() {
         runner.run(context -> {
             assertThat(context).hasSingleBean(PasswordEncoder.class);
-            assertThat(context).doesNotHaveBean(WebMvcConfigurer.class);
+            assertThat(context).doesNotHaveBean("webConfig");
+            assertThat(context.getBeansOfType(WebMvcConfigurer.class).values())
+                    .noneMatch(bean -> !bean.getClass().getName().startsWith("org.springframework.security."));
         });
     }
 

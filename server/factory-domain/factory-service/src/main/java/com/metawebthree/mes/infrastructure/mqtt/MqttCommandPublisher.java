@@ -17,7 +17,7 @@ public class MqttCommandPublisher {
     private final String topicPrefix;
     private final boolean enabled;
     private final ObjectMapper objectMapper;
-    private MqttClient client;
+    private MqttAsyncClient client;
 
     public MqttCommandPublisher(String brokerUrl, String clientId, String topicPrefix, boolean enabled) {
         this(brokerUrl, clientId, topicPrefix, enabled, new ObjectMapper().findAndRegisterModules());
@@ -39,11 +39,11 @@ public class MqttCommandPublisher {
     public void connect() {
         if (!enabled) return;
         try {
-            client = new MqttClient(brokerUrl, clientId, new MemoryPersistence());
+            client = new MqttAsyncClient(brokerUrl, clientId, new MemoryPersistence());
             MqttConnectOptions opts = new MqttConnectOptions();
             opts.setCleanSession(true);
             opts.setAutomaticReconnect(true);
-            client.connect(opts);
+            client.connect(opts).waitForCompletion(5000);
             log.info("MQTT publisher connected to {}", brokerUrl);
         } catch (MqttException e) {
             if (client != null) {
@@ -105,7 +105,7 @@ public class MqttCommandPublisher {
         if (client == null) return;
         try {
             if (client.isConnected()) {
-                client.disconnect();
+                client.disconnect().waitForCompletion(5000);
             }
             client.close();
         } catch (MqttException e) {

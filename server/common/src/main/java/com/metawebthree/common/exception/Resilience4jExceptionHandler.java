@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Slf4j
 @RestControllerAdvice
 @ConditionalOnClass(name = "io.github.resilience4j.ratelimiter.RequestNotPermitted")
-@ConditionalOnProperty(prefix = "meta.common.features.resilience4j-exception-handler", name = "enabled", havingValue = "true")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class Resilience4jExceptionHandler {
 

@@ -12,7 +12,6 @@ import java.util.Map;
 
 @RestController
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnMissingBean(AiTestController.class)
 @ConditionalOnProperty(prefix = "meta.common.features.ai-test", name = "enabled", havingValue = "true")
 @RequestMapping("/ai-test")
 public class AiTestController {
