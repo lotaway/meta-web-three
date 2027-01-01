@@ -1125,3 +1125,22 @@ common 自动配置测试已单独列项；mall-catalog-service 编译与其他�
 
 - [ ] **Android 与原生支付客户端验证**：在 Android emulator 或 attached device 上启动仓库要求的 mock gateway/Metro，执行 `cd apps/client && yarn e2e:run`；同时验证 Android/iOS 原生支付 SDK 构建与回调处理，覆盖 WeChat/Stripe/Alipay 客户端回调与服务端订单状态衔接。真实商户凭据仅用于外部商户验收，不阻塞 mock 自动化测试；记录设备、构建结果、E2E 结果和失败日志。
 
+
+## 本轮集中验证发现的问题
+
+### 已定位问题（按修复点拆分）
+- [ ] **客户端 Web 全局缺少 `<title>`**：`axe serious: document-title`。
+- [ ] **客户端底部 Tab 栏文字对比度不足**：`#8e8e8f` / `#fa436a` 在白色背景上对比度 3.27 / 3.45，低于 4.5:1。
+- [ ] **客户端购物车空态文案对比度不足**：`Your cart is empty` 的 `#c0c4cc` 在 `#f8f8f8` 背景上对比度 1.64，低于 4.5:1。
+- [ ] **客户端订单状态 Tab 缺少 `tablist` 父角色**：`app/orders/index.tsx` 的 6 个 `role="tab"` 节点触发 `axe critical: aria-required-parent`。
+
+### 单条问题记录
+- [ ] **客户端 390x844 首屏 LCP 超过 4000ms**：实测 12628ms。
+- [ ] **管理端出现 `duplicate IDs: app`**。
+- [ ] **管理端首屏同源传输体积超过 5MB**：实测 9626073 字节。
+- [ ] **管理端出现 `axe serious: aria-prohibited-attr` 与 `axe critical: aria-roles`**。
+- [ ] **管理端 Vite dev server 在浏览器门禁运行中退出**：后续视口报 `ERR_CONNECTION_REFUSED` 与 `axe execution failed`。
+- [ ] **SCADA MQTT 遥测 InfluxDB 写入与 OSS 2.7 查询安全、UTC 时间边界未验证**：`docker-compose.digital-twin.yml` 的 InfluxDB 未启动且无镜像。
+- [ ] **SMTP 邮件与 HTTP(S) JSON 短信通知未验证**：`docker-compose*.yml` 未提供对应服务。
+- [ ] **Kafka 9092 宿主机不可达**：`default-kafka` 使用 `network_mode: host`，`ErpMesIntegrationTest` 未执行。
+- [ ] **管理端 locale 文件存在重复键**：`apps/backstage-admin/src/locales` 下 `en-US` 与 `zh-CN` 的 `part-01.ts`、`part-03.ts`、`part-06.ts`、`part-07.ts`、`mes-01.ts` 触发 Vite `Duplicate key` 警告。

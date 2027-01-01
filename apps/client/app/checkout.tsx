@@ -30,17 +30,22 @@ function CouponArea(props: CheckoutViewProps) {
   )
 }
 
+function CheckoutAddress(props: CheckoutViewProps) {
+  if (props.isExistingOrder) return null
+  return (
+    <AddressSection
+      selectedAddress={props.selectedAddress}
+      colors={props.colors}
+      onPress={props.onSelectAddress}
+      selectAddressLabel={props.t('cart.selectAddress')}
+    />
+  )
+}
+
 function CheckoutContent(props: CheckoutViewProps) {
   return (
     <ScrollView style={styles.content}>
-      {!props.isExistingOrder && (
-        <AddressSection
-          selectedAddress={props.selectedAddress}
-          colors={props.colors}
-          onPress={props.onSelectAddress}
-          selectAddressLabel={props.t('cart.selectAddress')}
-        />
-      )}
+      <CheckoutAddress {...props} />
       <ProductListSection orderInfo={props.orderInfo} colors={props.colors} />
       {!props.isExistingOrder && <CouponArea {...props} />}
       <PaymentSection

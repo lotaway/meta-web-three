@@ -79,7 +79,7 @@ describe('order/ActionButtons', () => {
     props.status = 99
     render(<ActionButtons {...props} />)
 
-    expect(screen.getByText('客服')).toBeTruthy()
+    expect(screen.getByText('t:orders.contact_service')).toBeTruthy()
     expect(screen.queryByText('t:orders.pay')).toBeNull()
     expect(screen.queryByText('t:orders.refund')).toBeNull()
   })

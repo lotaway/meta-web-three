@@ -61,6 +61,11 @@ function useEndReached(loadMore: () => void, hasMore: boolean, isLoadingMore: bo
   }, [hasMore, isLoadingMore, loadMore])
 }
 
+function listKeyExtractor<T>(item: T, index: number) {
+  const itemId = typeof item === 'object' && item !== null && 'id' in item ? item.id : index
+  return String(itemId)
+}
+
 function createListProps<T>(
   data: T[],
   onEndReached: () => void,
@@ -77,10 +82,7 @@ function createListProps<T>(
     maxToRenderPerBatch,
     windowSize,
     removeClippedSubviews: true,
-    keyExtractor: (item, index) => {
-      const itemId = typeof item === 'object' && item !== null && 'id' in item ? item.id : index
-      return String(itemId)
-    },
+    keyExtractor: listKeyExtractor,
     ListFooterComponent: isLoadingMore ? () => <LoadingIndicator /> : null,
   }
 }

@@ -45,30 +45,18 @@ function AddressContent({
   )
 }
 
-export function AddressInfo({
-  receiverName,
-  receiverPhone,
-  receiverProvince,
-  receiverCity,
-  receiverRegion,
-  receiverDetailAddress,
-}: AddressInfoProps) {
+function useAddressTheme() {
   const { t } = useTranslation()
   const colorScheme = useColorScheme() ?? 'light'
-  const colors = Colors[colorScheme]
+  return { t, colors: Colors[colorScheme] }
+}
 
+export function AddressInfo(props: AddressInfoProps) {
+  const { t, colors } = useAddressTheme()
   return (
     <View style={[styles.section, { backgroundColor: colors.card }]}>
       <AddressHeader colors={colors} title={t('orders.address_title')} />
-      <AddressContent
-        receiverName={receiverName}
-        receiverPhone={receiverPhone}
-        receiverProvince={receiverProvince}
-        receiverCity={receiverCity}
-        receiverRegion={receiverRegion}
-        receiverDetailAddress={receiverDetailAddress}
-        colors={colors}
-      />
+      <AddressContent {...props} colors={colors} />
     </View>
   )
 }

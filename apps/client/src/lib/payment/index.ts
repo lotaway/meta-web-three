@@ -108,18 +108,18 @@ export async function pay(...args: PayArguments): Promise<PayResult> {
   }
 }
 
-async function wechatPay(
-  params: WechatPayParams
-): Promise<PayResult> {
+async function resolveWechatAppId(runtimeParams: WechatRuntimeParams): Promise<string | PayResult> {
+  const appId = runtimeParams.appId || WECHAT_APP_ID
+  if (!appId) return payFail('wechat', 'APP_ID_MISSING', 'WeChat App ID is not configured')
+  if (!(await WechatPayModule.isWechatInstalled())) return payFail('wechat', 'WECHAT_UNAVAILABLE', 'WeChat Pay is unavailable on this device')
+  return appId
+}
+
+async function wechatPay(params: WechatPayParams): Promise<PayResult> {
+  const runtimeParams = params as WechatRuntimeParams
   try {
-    const runtimeParams = params as WechatRuntimeParams
-    const appId = runtimeParams.appId || WECHAT_APP_ID
-    if (!appId) {
-      return payFail('wechat', 'APP_ID_MISSING', 'WeChat App ID is not configured')
-    }
-    if (!(await WechatPayModule.isWechatInstalled())) {
-      return payFail('wechat', 'WECHAT_UNAVAILABLE', 'WeChat Pay is unavailable on this device')
-    }
+    const appId = await resolveWechatAppId(runtimeParams)
+    if (typeof appId !== 'string') return appId
     WechatPayModule.init(appId)
     await WechatPayModule.pay(runtimeParams)
     return { status: 'success', type: 'wechat' }

@@ -216,8 +216,15 @@ const handleSubmitVerification = (row: MallSupplier) =>
     ElMessage.success(t('mallSupplier.verificationSubmitted'))
   })
 
+const parseVerificationDecision = (value: string) => {
+  const decision = value.trim().toLowerCase()
+  if (decision === 'approve' || decision === 'reject') return decision
+  ElMessage.warning(t('mallSupplier.invalidVerificationDecision'))
+  return null
+}
+
 const handleVerify = (row: MallSupplier) =>
-  runSupplierAction(row, async () => {
+  runSupplierAction(row, async supplierId => {
     const { value } = await ElMessageBox.prompt(
       t('mallSupplier.verifyPrompt', { name: row.supplierName }),
       t('mallSupplier.verifyTitle'),
@@ -227,11 +234,8 @@ const handleVerify = (row: MallSupplier) =>
         inputPlaceholder: t('mallSupplier.verifyInputPlaceholder')
       }
     )
-    const decision = value.trim().toLowerCase()
-    if (decision !== 'approve' && decision !== 'reject') {
-      ElMessage.warning(t('mallSupplier.invalidVerificationDecision'))
-      return
-    }
+    const decision = parseVerificationDecision(value)
+    if (!decision) return
     await verifyMallSupplierAPI({
       supplierId,
       approved: decision === 'approve',
@@ -241,7 +245,7 @@ const handleVerify = (row: MallSupplier) =>
   })
 
 const handleScore = (row: MallSupplier) =>
-  runSupplierAction(row, async () => {
+  runSupplierAction(row, async supplierId => {
     const { value } = await ElMessageBox.prompt(
       t('mallSupplier.scorePrompt', { name: row.supplierName, score: row.score ?? 0 }),
       t('mallSupplier.scoreTitle'),
@@ -261,7 +265,7 @@ const handleScore = (row: MallSupplier) =>
   })
 
 const handleViewPerformance = (row: MallSupplier) =>
-  runSupplierAction(row, async () => {
+  runSupplierAction(row, async supplierId => {
     const response = await getMallSupplierPerformanceAPI(supplierId)
     const performance = response.data
     const details = [

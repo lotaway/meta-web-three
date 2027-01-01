@@ -115,6 +115,37 @@ const handleEdit = () => {
   router.push({ path: '/mes/equipment/form', query: { id } })
 }
 
+const confirmEquipmentAction = async (message: string, errorMessage: string) => {
+  try {
+    await ElMessageBox.confirm(message, t('common.warning'), { type: 'warning' })
+    return true
+  } catch (error: unknown) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to confirm equipment action:', error)
+      ElMessage.error(errorMessage)
+    }
+    return false
+  }
+}
+
+const executeEquipmentAction = async (
+  id: number,
+  action: (id: number) => Promise<{ data: Equipment }>,
+  successMessage: string,
+  errorMessage: string
+) => {
+  try {
+    const response = await action(id)
+    if (disposed) return
+    equipment.value = response.data
+    ElMessage.success(successMessage)
+  } catch (error: unknown) {
+    if (disposed) return
+    console.error('Failed to perform equipment action:', error)
+    ElMessage.error(errorMessage)
+  }
+}
+
 const runEquipmentAction = async (
   action: (id: number) => Promise<{ data: Equipment }>,
   successMessage: string,
@@ -124,29 +155,8 @@ const runEquipmentAction = async (
   if (disposed) return
   const id = getEquipmentId()
   if (!id) return
-  if (confirmMessage) {
-    try {
-      await ElMessageBox.confirm(confirmMessage, t('common.warning'), { type: 'warning' })
-    } catch (error: unknown) {
-      if (error !== 'cancel' && error !== 'close') {
-        console.error('Failed to confirm equipment action:', error)
-        ElMessage.error(errorMessage)
-      }
-      return
-    }
-  }
-  try {
-    const response = await action(id)
-    if (!disposed) {
-      equipment.value = response.data
-      ElMessage.success(successMessage)
-    }
-  } catch (error: unknown) {
-    if (!disposed) {
-      console.error('Failed to perform equipment action:', error)
-      ElMessage.error(errorMessage)
-    }
-  }
+  if (confirmMessage && !(await confirmEquipmentAction(confirmMessage, errorMessage))) return
+  await executeEquipmentAction(id, action, successMessage, errorMessage)
 }
 
 const promptEquipmentTaskNumber = async () => {

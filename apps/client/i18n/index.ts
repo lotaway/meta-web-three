@@ -11,23 +11,36 @@ const resources = {
   zh: { translation: zh },
 };
 
-const initI18n = async () => {
-  let savedLanguage = await AsyncStorage.getItem('user-language');
-  
-  if (!savedLanguage) {
-    savedLanguage = Localization.getLocales()[0].languageCode;
+function getDefaultLanguage() {
+  try {
+    return Localization.getLocales()[0]?.languageCode || 'zh';
+  } catch {
+    return 'zh';
   }
+}
 
-  i18n
-    .use(initReactI18next)
-    .init({
-      resources,
-      lng: savedLanguage || 'zh',
-      fallbackLng: 'zh',
-      interpolation: {
-        escapeValue: false,
-      },
-    });
+function initI18nInstance() {
+  i18n.use(initReactI18next).init({
+    resources,
+    lng: getDefaultLanguage(),
+    fallbackLng: 'zh',
+    interpolation: { escapeValue: false },
+  });
+}
+
+async function readSavedLanguage() {
+  if (typeof window === 'undefined') return null;
+  try {
+    return await AsyncStorage.getItem('user-language');
+  } catch {
+    return null;
+  }
+}
+
+const initI18n = async () => {
+  initI18nInstance();
+  const savedLanguage = await readSavedLanguage();
+  if (savedLanguage && savedLanguage !== i18n.language) await i18n.changeLanguage(savedLanguage);
 };
 
 initI18n();

@@ -11,7 +11,7 @@ import { styles } from './orders.styles'
 import { IconSymbol } from '@/components/ui/IconSymbol'
 import { type OrderDetailViewModel, type OrderItemViewModel } from '@/adapters/orderAdapter'
 import { getStatusColor, getStatusText, STATUS_TABS, type OrderStatus } from './orders.helpers'
-import { useOrdersController, type OrdersController } from './orders.controller'
+import { useOrdersController, type OrdersController } from '../orders.controller'
 
 type OrdersViewProps = OrdersController
 type AppColors = OrdersController['colors']

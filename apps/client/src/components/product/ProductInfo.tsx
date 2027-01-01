@@ -35,10 +35,21 @@ function ProductIntro({ productDetails, themeColors, t }: {
         <Text style={[styles.priceValue, { color: themeColors.primary }]}>{productDetails.price}</Text>
         <Text style={[styles.originalPrice, { color: themeColors.fontColorLight }]}>¥{productDetails.originalPrice}</Text>
       </View>
-      <View style={[styles.statsBar, { borderTopColor: themeColors.border }]}>
-        <Text style={[styles.statsText, { color: themeColors.fontColorLight }]}>{t('home.product.sales')}: {productDetails.sale}</Text>
-        <Text style={[styles.statsText, { color: themeColors.fontColorLight }]}>{t('home.product.stock')}: {productDetails.stock}</Text>
-      </View>
+      <ProductStats sale={productDetails.sale} stock={productDetails.stock} themeColors={themeColors} t={t} />
+    </View>
+  );
+}
+
+function ProductStats({ sale, stock, themeColors, t }: {
+  sale?: number;
+  stock?: number;
+  themeColors: AppColors;
+  t: (key: string) => string;
+}) {
+  return (
+    <View style={[styles.statsBar, { borderTopColor: themeColors.border }]}>
+      <Text style={[styles.statsText, { color: themeColors.fontColorLight }]}>{t('home.product.sales')}: {sale}</Text>
+      <Text style={[styles.statsText, { color: themeColors.fontColorLight }]}>{t('home.product.stock')}: {stock}</Text>
     </View>
   );
 }

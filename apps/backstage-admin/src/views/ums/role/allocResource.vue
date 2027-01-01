@@ -79,16 +79,20 @@ const isAllChecked = (categoryId: number | undefined) => {
 const collectResourceIds = () =>
   allResource.value.flatMap(item => item.checked && isValidId(item.id) ? [item.id] : []).join(',')
 
+const confirmAllocResource = async () => {
+  await ElMessageBox.confirm(t('dialog.confirmAssignResource'), t('dialog.title'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning'
+  })
+}
+
 const handleSave = async () => {
   const currentRoleId = roleId.value
   if (saving.value || !isValidId(currentRoleId)) return
   saving.value = true
   try {
-    await ElMessageBox.confirm(t('dialog.confirmAssignResource'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmAllocResource()
     await roleAllocResourceAPI({ roleId: currentRoleId, resourceIds: collectResourceIds() })
     ElMessage.success(t('message.operationSuccess'))
     router.back()

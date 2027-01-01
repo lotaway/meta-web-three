@@ -70,27 +70,16 @@ function RegisterActionButton({ status, onRegister }: { status: PasskeyStatus; o
   )
 }
 
-function RegisterSection({ inputName, setInputName, status, onRegister, colors }: {
-  inputName: string;
-  setInputName: (name: string) => void;
-  status: PasskeyStatus;
-  onRegister: () => void;
-  colors: typeof Colors.light;
-}) {
-  const { t } = useTranslation()
+type RegisterSectionProps = { inputName: string; setInputName: (name: string) => void; status: PasskeyStatus; onRegister: () => void; colors: typeof Colors.light };
 
+type PasskeyDemoCardProps = { userId?: number; inputName: string; setInputName: (name: string) => void; status: PasskeyStatus; errorMessage: string | null; token: string | null; onRegister: () => void; onLogin: () => void; onReset: () => void };
+
+function RegisterSection({ inputName, setInputName, status, onRegister, colors }: RegisterSectionProps) {
+  const { t } = useTranslation()
   return (
     <View style={passkeyStyles.section}>
       <Text style={[passkeyStyles.sectionLabel, { color: colors.textSecondary }]}>{t('passkey.register_section')}</Text>
-      <TextInput
-        style={[passkeyStyles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
-        value={inputName}
-        onChangeText={setInputName}
-        placeholder={t('passkey.register_input_label')}
-        accessibilityLabel={t('passkey.register_input_label')}
-        placeholderTextColor={colors.textSecondary}
-        editable={status !== 'loading'}
-      />
+      <TextInput style={[passkeyStyles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]} value={inputName} onChangeText={setInputName} placeholder={t('passkey.register_input_label')} accessibilityLabel={t('passkey.register_input_label')} placeholderTextColor={colors.textSecondary} editable={status !== 'loading'} />
       <RegisterActionButton status={status} onRegister={onRegister} />
     </View>
   )
@@ -132,32 +121,16 @@ function RegisterArea({ userId, inputName, setInputName, status, onRegister, col
   )
 }
 
-function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage, token, onRegister, onLogin, onReset }: {
-  userId?: number;
-  inputName: string;
-  setInputName: (name: string) => void;
-  status: PasskeyStatus;
-  errorMessage: string | null;
-  token: string | null;
-  onRegister: () => void;
-  onLogin: () => void;
-  onReset: () => void;
-}) {
+function PasskeyDemoCard({ userId, inputName, setInputName, status, errorMessage, token, onRegister, onLogin, onReset }: PasskeyDemoCardProps) {
   const { t } = useTranslation()
   const colors = Colors[useColorScheme() ?? 'light']
-
   return (
     <View style={[passkeyStyles.card, { backgroundColor: colors.card }]}>
       <PasskeyDemoHeader colors={colors} />
       <Text style={[passkeyStyles.description, { color: colors.textSecondary }]}>{t('passkey.description')}</Text>
       <RegisterArea userId={userId} inputName={inputName} setInputName={setInputName} status={status} onRegister={onRegister} colors={colors} />
       <LoginSection status={status} onLogin={onLogin} colors={colors} />
-      <PasskeyStatusNotice
-        status={status}
-        token={token}
-        errorMessage={errorMessage}
-        onReset={onReset}
-      />
+      <PasskeyStatusNotice status={status} token={token} errorMessage={errorMessage} onReset={onReset} />
     </View>
   )
 }

@@ -121,20 +121,25 @@ const handleEventView = (row: RiskEvent) => {
   eventDialogVisible.value = true
 }
 
+const confirmRiskEventAction = async (confirmMessage: string) => {
+  try {
+    await ElMessageBox.confirm(confirmMessage, t('common.warning'), { type: 'info' })
+    return true
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return false
+    console.error('Failed to confirm risk event action:', error)
+    ElMessage.error(t('message.operationFailed'))
+    return false
+  }
+}
+
 async function updateRiskEventStatus(row: RiskEvent, status: 1 | 2, confirmMessage: string) {
   const eventId = row.id
   if (typeof eventId !== 'number' || !Number.isSafeInteger(eventId) || eventId <= 0) {
     ElMessage.error(t('message.operationFailed'))
     return
   }
-  try {
-    await ElMessageBox.confirm(confirmMessage, t('common.warning'), { type: 'info' })
-  } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
-    console.error('Failed to confirm risk event action:', error)
-    ElMessage.error(t('message.operationFailed'))
-    return
-  }
+  if (!(await confirmRiskEventAction(confirmMessage))) return
   try {
     await updateRiskEventStatusAPI(eventId, status)
     await Promise.all([getEventList(), getStatistics()])

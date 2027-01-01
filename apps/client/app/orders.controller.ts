@@ -7,7 +7,7 @@ import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
 import { useAuth } from '@/contexts/AuthContext'
 import type { OrderDetailViewModel } from '@/adapters/orderAdapter'
-import { fetchOrderPage, PAGE_SIZE, STATUS_MAP, type OrderStatus } from './orders.helpers'
+import { fetchOrderPage, PAGE_SIZE, STATUS_MAP, type OrderStatus } from './orders/orders.helpers'
 import { showCancelConfirm, showReceiveConfirm } from '@/features/order/orderActions'
 
 type SetBoolean = React.Dispatch<React.SetStateAction<boolean>>

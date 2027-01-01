@@ -50,7 +50,10 @@ describe('permission store blockchain gating', () => {
 
   it('keeps the normal (fiat) routes intact when disabled', () => {
     const store = usePermissionStore()
-    store.generateRoutes({ menus: [], username: 'admin' })
+    store.generateRoutes({
+      menus: [{ name: 'Dashboard', title: 'dashboard.title', parentId: 0, sort: 0, icon: '', hidden: 0 }],
+      username: 'admin',
+    })
 
     const paths = store.addRouters.map(route => route.path)
     expect(paths).toContain('/dashboard')

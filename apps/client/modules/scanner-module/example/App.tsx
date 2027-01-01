@@ -15,7 +15,7 @@ type ScannerDemoProps = {
   onError: (event: ScannerErrorEvent) => void
 }
 
-function Group(props: { name: string children: ReactNode }) {
+function Group(props: { name: string; children: ReactNode }) {
   return (
     <View style={styles.group}>
       <Text style={styles.groupHeader}>{props.name}</Text>

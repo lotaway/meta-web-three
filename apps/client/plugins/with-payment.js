@@ -7,81 +7,7 @@ const {
 const fs = require('fs')
 const path = require('path')
 
-module.exports = (config, {
-  wechatAppId,
-  wechatUniversalLink,
-  alipayAppId
-} = {}) => {
-  if (wechatAppId) {
-    config = withWechatConfig(config, wechatAppId, wechatUniversalLink)
-  }
-
-  if (alipayAppId) {
-    config = withAlipayConfig(config, alipayAppId)
-  }
-
-  return config
-}
-
-function withWechatConfig(config, appId, universalLink) {
-  config = withInfoPlist(config, c => {
-    c.modResults.WeChatAppId = appId
-    if (universalLink) c.modResults.WeChatUniversalLink = universalLink
-    c.modResults.CFBundleURLTypes = c.modResults.CFBundleURLTypes || []
-    c.modResults.CFBundleURLTypes.push({
-      CFBundleURLSchemes: [`wx${appId}`]
-    })
-    c.modResults.LSApplicationQueriesSchemes = [
-      ...new Set([...(c.modResults.LSApplicationQueriesSchemes || []), 'weixin', 'weixinULAPI'])
-    ]
-    return c
-  })
-
-  if (universalLink) {
-    const url = new URL(universalLink)
-    if (url.protocol !== 'https:' || !url.hostname) {
-      throw new Error('WeChat Universal Link must be a valid HTTPS URL')
-    }
-    config = withEntitlementsPlist(config, c => {
-      const domains = c.modResults['com.apple.developer.associated-domains'] || []
-      const domain = `applinks:${url.hostname}`
-      c.modResults['com.apple.developer.associated-domains'] = [...new Set([...domains, domain])]
-      return c
-    })
-  }
-
-  config = withAndroidManifest(config, c => {
-    const application = c.modResults.manifest.application[0]
-    application.activity = application.activity || []
-    application['meta-data'] = application['meta-data'] || []
-    const metadataName = 'com.metawebthree.wechat.APP_ID'
-    const appIdMetadata = application['meta-data'].find(item => item.$['android:name'] === metadataName)
-    const metadata = appIdMetadata || { $: { 'android:name': metadataName } }
-    metadata.$['android:value'] = appId
-    if (!appIdMetadata) application['meta-data'].push(metadata)
-    const activityName = '.wxapi.WXPayEntryActivity'
-    const existing = application.activity.find(activity => activity.$['android:name'] === activityName)
-    const activity = existing || { $: { 'android:name': activityName } }
-    Object.assign(activity.$, {
-      'android:exported': 'true',
-      'android:taskAffinity': config.android.package,
-      'android:launchMode': 'singleTask',
-      'android:theme': '@android:style/Theme.Translucent.NoTitleBar'
-    })
-    if (!existing) application.activity.push(activity)
-    return c
-  })
-
-  return withDangerousMod(config, ['android', async c => {
-    const packageName = c.android.package
-    const sourceDirectory = path.join(
-      c.modRequest.platformProjectRoot,
-      'app/src/main/java',
-      packageName.replace(/\./g, '/'),
-      'wxapi'
-    )
-    fs.mkdirSync(sourceDirectory, { recursive: true })
-    const activitySource = `package ${packageName}.wxapi;
+const WECHAT_WXPAY_ENTRY_ACTIVITY_SOURCE = `package __PACKAGE__.wxapi;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -146,17 +72,90 @@ public class WXPayEntryActivity extends Activity implements IWXAPIEventHandler {
     }
 }
 `
-    fs.writeFileSync(path.join(sourceDirectory, 'WXPayEntryActivity.java'), activitySource)
+
+function applyWechatInfoPlist(config, appId, universalLink) {
+  return withInfoPlist(config, c => {
+    c.modResults.WeChatAppId = appId
+    if (universalLink) c.modResults.WeChatUniversalLink = universalLink
+    c.modResults.CFBundleURLTypes = c.modResults.CFBundleURLTypes || []
+    c.modResults.CFBundleURLTypes.push({ CFBundleURLSchemes: ['wx' + appId] })
+    c.modResults.LSApplicationQueriesSchemes = [...new Set([...(c.modResults.LSApplicationQueriesSchemes || []), 'weixin', 'weixinULAPI'])]
     return c
-  }])
+  })
+}
+
+function applyWechatUniversalLink(config, universalLink) {
+  const url = new URL(universalLink)
+  if (url.protocol !== 'https:' || !url.hostname) throw new Error('WeChat Universal Link must be a valid HTTPS URL')
+  return withEntitlementsPlist(config, c => {
+    const domains = c.modResults['com.apple.developer.associated-domains'] || []
+    const domain = 'applinks:' + url.hostname
+    c.modResults['com.apple.developer.associated-domains'] = [...new Set([...domains, domain])]
+    return c
+  })
+}
+
+function mergeWechatMetadata(application, appId) {
+  const metadataName = 'com.metawebthree.wechat.APP_ID'
+  const appIdMetadata = application['meta-data'].find(item => item.$['android:name'] === metadataName)
+  const metadata = appIdMetadata || { $: { 'android:name': metadataName } }
+  metadata.$['android:value'] = appId
+  if (!appIdMetadata) application['meta-data'].push(metadata)
+}
+
+function mergeWechatPayActivity(application, packageName) {
+  const activityName = '.wxapi.WXPayEntryActivity'
+  const existing = application.activity.find(activity => activity.$['android:name'] === activityName)
+  const activity = existing || { $: { 'android:name': activityName } }
+  Object.assign(activity.$, {
+    'android:exported': 'true',
+    'android:taskAffinity': packageName,
+    'android:launchMode': 'singleTask',
+    'android:theme': '@android:style/Theme.Translucent.NoTitleBar'
+  })
+  if (!existing) application.activity.push(activity)
+}
+
+function applyWechatAndroidManifest(config, appId) {
+  return withAndroidManifest(config, c => {
+    const application = c.modResults.manifest.application[0]
+    application.activity = application.activity || []
+    application['meta-data'] = application['meta-data'] || []
+    mergeWechatMetadata(application, appId)
+    mergeWechatPayActivity(application, config.android.package)
+    return c
+  })
+}
+
+async function writeWechatEntryActivity(c) {
+  const packageName = c.android.package
+  const sourceDirectory = path.join(c.modRequest.platformProjectRoot, 'app/src/main/java', packageName.replace(/\./g, '/'), 'wxapi')
+  fs.mkdirSync(sourceDirectory, { recursive: true })
+  fs.writeFileSync(path.join(sourceDirectory, 'WXPayEntryActivity.java'), WECHAT_WXPAY_ENTRY_ACTIVITY_SOURCE.replaceAll('__PACKAGE__', packageName))
+  return c
+}
+
+function withWechatConfig(config, appId, universalLink) {
+  config = applyWechatInfoPlist(config, appId, universalLink)
+  if (universalLink) config = applyWechatUniversalLink(config, universalLink)
+  config = applyWechatAndroidManifest(config, appId)
+  return withDangerousMod(config, ['android', writeWechatEntryActivity])
 }
 
 function withAlipayConfig(config, appId) {
   return withInfoPlist(config, c => {
     c.modResults.CFBundleURLTypes = c.modResults.CFBundleURLTypes || []
-    c.modResults.CFBundleURLTypes.push({
-      CFBundleURLSchemes: [`alipay${appId}`]
-    })
+    c.modResults.CFBundleURLTypes.push({ CFBundleURLSchemes: ['alipay' + appId] })
     return c
   })
+}
+
+module.exports = (config, {
+  wechatAppId,
+  wechatUniversalLink,
+  alipayAppId
+} = {}) => {
+  if (wechatAppId) config = withWechatConfig(config, wechatAppId, wechatUniversalLink)
+  if (alipayAppId) config = withAlipayConfig(config, alipayAppId)
+  return config
 }

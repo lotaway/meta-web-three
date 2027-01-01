@@ -25,27 +25,26 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   render() {
-    const { t, colors } = this.props
-
-    if (this.state.hasError) {
-      return (
-        <View style={[styles.container, { backgroundColor: colors.background }]}>
-          <Text style={[styles.title, { color: colors.text }]}>{t('errors.unexpected.title')}</Text>
-          <Text style={[styles.message, { color: colors.textSecondary }]}>{t('errors.unexpected.message')}</Text>
-          <Pressable
-            style={[styles.button, { backgroundColor: colors.primary }]}
-            onPress={() => this.setState({ hasError: false })}
-            accessibilityRole="button"
-            accessibilityLabel={t('errors.unexpected.retry')}
-          >
-            <Text style={styles.buttonText}>{t('errors.unexpected.retry')}</Text>
-          </Pressable>
-        </View>
-      )
-    }
-
-    return this.props.children
+    if (!this.state.hasError) return this.props.children
+    return <ErrorFallback t={this.props.t} colors={this.props.colors} onRetry={() => this.setState({ hasError: false })} />
   }
+}
+
+function ErrorFallback({ t, colors, onRetry }: { t: Props['t']; colors: Props['colors']; onRetry: () => void }) {
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.text }]}>{t('errors.unexpected.title')}</Text>
+      <Text style={[styles.message, { color: colors.textSecondary }]}>{t('errors.unexpected.message')}</Text>
+      <Pressable
+        style={[styles.button, { backgroundColor: colors.primary }]}
+        onPress={onRetry}
+        accessibilityRole="button"
+        accessibilityLabel={t('errors.unexpected.retry')}
+      >
+        <Text style={styles.buttonText}>{t('errors.unexpected.retry')}</Text>
+      </Pressable>
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({

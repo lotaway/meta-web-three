@@ -35,61 +35,32 @@ function getButtonStyle(
   return { backgroundColor: idleBackgroundColor }
 }
 
-function getButtonContent(
-  status: PasskeyStatus,
-  label: string,
-  idleIconName: IconName,
-  successLabel: string,
-  errorLabel: string,
-) {
-  if (status === 'loading') {
-    return <ActivityIndicator color="#fff" size="small" />
-  }
+function getButtonAppearance(status: PasskeyStatus, label: string, idleIconName: IconName, successLabel: string, errorLabel: string): { icon: IconName; text: string } {
+  if (status === 'success') return { icon: 'checkmark.shield.fill', text: successLabel }
+  if (status === 'error') return { icon: 'exclamationmark.triangle.fill', text: errorLabel }
+  return { icon: idleIconName, text: label }
+}
 
-  if (status === 'success') {
-    return (
-      <>
-        <IconSymbol name="checkmark.shield.fill" size={18} color="#fff" />
-        <Text style={passkeyStyles.buttonText}>{successLabel}</Text>
-      </>
-    )
-  }
-
-  if (status === 'error') {
-    return (
-      <>
-        <IconSymbol name="exclamationmark.triangle.fill" size={18} color="#fff" />
-        <Text style={passkeyStyles.buttonText}>{errorLabel}</Text>
-      </>
-    )
-  }
-
+function getButtonContent(status: PasskeyStatus, label: string, idleIconName: IconName, successLabel: string, errorLabel: string) {
+  if (status === 'loading') return <ActivityIndicator color="#fff" size="small" />
+  const appearance = getButtonAppearance(status, label, idleIconName, successLabel, errorLabel)
   return (
     <>
-      <IconSymbol name={idleIconName} size={18} color="#fff" />
-      <Text style={passkeyStyles.buttonText}>{label}</Text>
+      <IconSymbol name={appearance.icon} size={18} color="#fff" />
+      <Text style={passkeyStyles.buttonText}>{appearance.text}</Text>
     </>
   )
 }
 
-export function PasskeyActionButton({
-  label,
-  onPress,
-  status,
-  idleIconName,
-  successLabel = label,
-  errorLabel = label,
-  idleBackgroundColor,
-}: PasskeyActionButtonProps) {
+function resolveAccessibilityLabel(status: PasskeyStatus, label: string, successLabel: string, errorLabel: string) {
+  if (status === 'success') return successLabel
+  if (status === 'error') return errorLabel
+  return label
+}
+
+export function PasskeyActionButton({ label, onPress, status, idleIconName, successLabel = label, errorLabel = label, idleBackgroundColor }: PasskeyActionButtonProps) {
   return (
-    <TouchableOpacity
-      style={[passkeyStyles.button, getButtonStyle(status, idleBackgroundColor)]}
-      onPress={onPress}
-      disabled={status === 'loading'}
-      accessibilityRole="button"
-      accessibilityLabel={status === 'success' ? successLabel : status === 'error' ? errorLabel : label}
-      accessibilityState={{ disabled: status === 'loading', busy: status === 'loading' }}
-      activeOpacity={0.82}>
+    <TouchableOpacity style={[passkeyStyles.button, getButtonStyle(status, idleBackgroundColor)]} onPress={onPress} disabled={status === 'loading'} accessibilityRole="button" accessibilityLabel={resolveAccessibilityLabel(status, label, successLabel, errorLabel)} accessibilityState={{ disabled: status === 'loading', busy: status === 'loading' }} activeOpacity={0.82}>
       {getButtonContent(status, label, idleIconName, successLabel, errorLabel)}
     </TouchableOpacity>
   )

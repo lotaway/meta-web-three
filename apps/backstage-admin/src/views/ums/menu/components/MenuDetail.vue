@@ -65,31 +65,34 @@ const getSelectMenuList = async () => {
   }
 }
 
+const loadMenuDetail = async (id: number) => {
+  const [menuResponse] = await Promise.all([getMenuByIdAPI(id), getSelectMenuList()])
+  if (!disposed) menu.value = menuResponse.data
+}
+
+const handleMenuLoadError = (error: unknown) => {
+  if (disposed) return
+  console.error('Failed to load menu detail:', error)
+  ElMessage.error(t('message.operationFailed'))
+  router.back()
+}
+
 onMounted(async () => {
-  if (props.isEdit) {
-    const id = menuId.value
-    if (!id) {
-      ElMessage.error(t('message.operationFailed'))
-      router.back()
-      return
-    }
-    try {
-      const [menuResponse] = await Promise.all([
-        getMenuByIdAPI(id),
-        getSelectMenuList()
-      ])
-      if (!disposed) menu.value = menuResponse.data
-    } catch (error: unknown) {
-      if (!disposed) {
-        console.error('Failed to load menu detail:', error)
-        ElMessage.error(t('message.operationFailed'))
-        router.back()
-      }
-      return
-    }
-  } else {
+  if (!props.isEdit) {
     menu.value = { ...defaultMenu }
     await getSelectMenuList()
+    return
+  }
+  const id = menuId.value
+  if (!id) {
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+    return
+  }
+  try {
+    await loadMenuDetail(id)
+  } catch (error: unknown) {
+    handleMenuLoadError(error)
   }
 })
 
@@ -112,6 +115,22 @@ const saveMenu = async () => {
   return t('message.createSuccess')
 }
 
+const confirmMenuSubmit = async () => {
+  try {
+    await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
+      type: 'warning'
+    })
+    return true
+  } catch (error: unknown) {
+    if (error === 'cancel' || error === 'close') return false
+    console.error('Failed to confirm menu submission:', error)
+    ElMessage.error(t('message.operationFailed'))
+    return false
+  }
+}
+
 const onSubmit = async () => {
   if (!menuFromRef.value) return
   const valid = await menuFromRef.value.validate().catch(() => false)
@@ -119,18 +138,7 @@ const onSubmit = async () => {
     ElMessage.error(t('ums.validationFailed'))
     return
   }
-  try {
-    await ElMessageBox.confirm(t('dialog.confirmSubmit'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
-  } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
-    console.error('Failed to confirm menu submission:', error)
-    ElMessage.error(t('message.operationFailed'))
-    return
-  }
+  if (!(await confirmMenuSubmit())) return
   try {
     ElMessage.success(await saveMenu())
     router.back()

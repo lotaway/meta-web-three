@@ -63,13 +63,15 @@ function MethodLabel({ method, isSelected, colors, label, unavailableLabel }: {
   )
 }
 
-function PayMethodItem({ method, selectedMethod, colors, onSelectMethod, t }: {
+interface PayMethodItemProps {
   method: PayMethodOption
   selectedMethod: PayMethod
   colors: typeof Colors.light
   onSelectMethod: (method: PayMethod) => void
   t: (key: string) => string
-}) {
+}
+
+function PayMethodItem({ method, selectedMethod, colors, onSelectMethod, t }: PayMethodItemProps) {
   const isSelected = selectedMethod === method.id
   return (
     <TouchableOpacity

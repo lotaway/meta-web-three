@@ -18,7 +18,9 @@ describe('tokenStorage', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     getItem.mockImplementation((key: string) =>
-      Promise.resolve(key === TOKEN_KEY ? 'stored-token' : null),
+      Promise.resolve(
+        key === TOKEN_KEY ? 'stored-token' : String(Date.now() + DEFAULT_TOKEN_TTL_MS),
+      ),
     )
     setItem.mockResolvedValue(undefined)
     deleteItem.mockResolvedValue(undefined)

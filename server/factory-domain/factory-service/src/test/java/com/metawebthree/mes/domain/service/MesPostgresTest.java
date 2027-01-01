@@ -44,7 +44,8 @@ class MesPostgresTest {
     @MapperScan("com.metawebthree.mes.infrastructure.persistence.mapper")
     @Import({AndonTypeRepositoryImpl.class,AndonLevelRepositoryImpl.class,AndonEventRepositoryImpl.class,
         EquipmentTypeRepositoryImpl.class,EquipmentStatusConfigRepositoryImpl.class,EquipmentStatusTransitionRepositoryImpl.class,
-        WorkOrderSplitRuleRepositoryImpl.class,WorkOrderRepositoryImpl.class,EquipmentRepositoryImpl.class,
+        WorkOrderSplitRuleRepositoryImpl.class,WorkOrderRepositoryImpl.class,ProcessRouteRepositoryImpl.class,EquipmentRepositoryImpl.class,
+        BomRepositoryImpl.class,MaterialRequirementRepositoryImpl.class,BomWorkOrderSplitter.class,
         StatusMachineRepositoryImpl.class,WorkOrderSplitServiceImpl.class,AndonServiceImpl.class,
         EquipmentTypeService.class,EquipmentStatusService.class,EquipmentTransitionPolicy.class,
         WorkOrderSplitController.class,AndonController.class,EquipmentConfigurationController.class,EquipmentController.class})
@@ -57,9 +58,17 @@ class MesPostgresTest {
         @Bean SqlSessionFactory sqlSessionFactory(DataSource ds) throws Exception {
             MybatisSqlSessionFactoryBean factory=new MybatisSqlSessionFactoryBean(); factory.setDataSource(ds);
             com.baomidou.mybatisplus.core.MybatisConfiguration configuration=new com.baomidou.mybatisplus.core.MybatisConfiguration();
-            configuration.setMapUnderscoreToCamelCase(true); factory.setConfiguration(configuration); return factory.getObject();
+            configuration.setMapUnderscoreToCamelCase(true); factory.setConfiguration(configuration);
+            factory.setMapperLocations(new org.springframework.core.io.support.PathMatchingResourcePatternResolver().getResources("classpath*:mapper/*.xml"));
+            return factory.getObject();
         }
         @Bean PlatformTransactionManager transactionManager(DataSource ds) { return new DataSourceTransactionManager(ds); }
+        @Bean com.metawebthree.digitaltwin.domain.port.DeviceStateSyncPort deviceStateSyncPort() {
+            return new com.metawebthree.digitaltwin.domain.port.DeviceStateSyncPort() {
+                @Override public void sync(com.metawebthree.digitaltwin.domain.entity.Device device) { }
+                @Override public void syncByCode(String deviceCode) { }
+            };
+        }
     }
     @BeforeAll void setup() throws Exception {
         schema="mes_verify_"+UUID.randomUUID().toString().replace("-","");
@@ -69,6 +78,17 @@ class MesPostgresTest {
         jdbc=new JdbcTemplate(context.getBean(DataSource.class)); json=context.getBean(ObjectMapper.class);
         try(Connection connection=context.getBean(DataSource.class).getConnection()) {
             for(int i=0;i<2;i++) ScriptUtils.executeSqlScript(connection,new ClassPathResource("db/migration/V20261015__mes_configuration_and_safe_split.sql"));
+            String[] laterMigrations={"V20261016__digital_twin_tables.sql","V20261121__device_source.sql","V20261125__scada_telemetry.sql",
+                "V20261224__scada_device_command.sql","V20261226_1__scada_telemetry_failure.sql","V20261226__scada_command_publish_tracking.sql",
+                "V20261227_1__scada_telemetry_event_idempotency.sql","V20261229__mes_work_order_process_split_snapshot.sql",
+                "V20261230__mes_material_requirement.sql","V20261231_1__mes_work_order_bom_snapshot.sql",
+                "V20261231_2__unique_mes_equipment_digital_twin_binding.sql","V20261231__mes_material_requirement_decimal_quantities.sql"};
+            for(String migration:laterMigrations) {
+                ClassPathResource resource=new ClassPathResource("db/migration/"+migration);
+                try(java.sql.Statement statement=connection.createStatement()) {
+                    statement.execute(new String(resource.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
         }
         mvc=MockMvcBuilders.standaloneSetup(context.getBean(AndonController.class),context.getBean(EquipmentConfigurationController.class),
                 context.getBean(EquipmentController.class),context.getBean(WorkOrderSplitController.class))
@@ -196,10 +216,10 @@ class MesPostgresTest {
         mvc.perform(get("/api/mes/work-order-splits/"+parent.getId()+"/children")).andExpect(jsonPath("$.length()").value(2));
         WorkOrder other=parent(); WorkOrderSplitRule bom=rule("BY_BOM");
         mvc.perform(post("/api/mes/work-order-splits/"+other.getId()).contentType("application/json")
-                .content(json.writeValueAsString(Map.of("ruleId",bom.getId())))).andExpect(status().isUnprocessableEntity());
+                .content(json.writeValueAsString(Map.of("ruleId",bom.getId())))).andExpect(status().isBadRequest());
         assertTrue(bean(WorkOrderRepository.class).findByParentWorkOrderId(other.getId()).isEmpty());
         mvc.perform(post("/api/mes/work-order-splits/rules").contentType("application/json")
-                .content("{\"ruleCode\":\"invalid\",\"ruleName\":\"Invalid\",\"splitType\":\"BY_PROCESS\"}"))
+                .content("{\"ruleCode\":\"invalid\",\"ruleName\":\"Invalid\",\"splitType\":\"BOGUS\"}"))
                 .andExpect(status().isBadRequest());
     }
 

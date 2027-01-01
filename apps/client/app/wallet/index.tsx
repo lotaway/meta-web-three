@@ -91,8 +91,7 @@ type WalletState = ReturnType<typeof useWalletState>;
 function useWalletController() {
   const { t } = useTranslation();
   const router = useRouter();
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const colors = Colors[useColorScheme() ?? 'light'];
   const { isAuthenticated, userId } = useAuth();
   const state = useWalletState();
   const requestIdRef = useRef(0)
@@ -100,14 +99,24 @@ function useWalletController() {
     const requestId = ++requestIdRef.current
     return loadWalletDataFlow(isRefresh, { ...state, isAuthenticated, userId }, t, () => requestId === requestIdRef.current)
   }
+  useWalletReset(isAuthenticated, userId, state.setWalletData, loadWalletData, requestIdRef)
+  return { t, router, colors, isAuthenticated, userId, ...state, loadWalletData };
+}
+
+function useWalletReset(
+  isAuthenticated: boolean,
+  userId: number | null,
+  setWalletData: WalletState['setWalletData'],
+  loadWalletData: (isRefresh?: boolean) => Promise<void>,
+  requestIdRef: { current: number },
+) {
   useEffect(() => {
-    state.setWalletData({ integration: 0, growth: 0, commissionBalance: 0 })
+    setWalletData({ integration: 0, growth: 0, commissionBalance: 0 })
     void loadWalletData()
     return () => {
       requestIdRef.current += 1
     }
   }, [isAuthenticated, userId]);
-  return { t, router, colors, isAuthenticated, userId, ...state, loadWalletData };
 }
 
 interface WalletViewProps extends WalletState {

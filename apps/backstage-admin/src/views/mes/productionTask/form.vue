@@ -93,11 +93,16 @@ const toTaskForm = (task: ProductionTask): CreateTaskRequest => ({
   operatorId: task.operatorId || '',
 })
 
-const loadTask = async () => {
-  if (!isEdit.value) return
+const getRouteTaskId = () => {
   const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
   const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
-  if (!Number.isSafeInteger(id) || id <= 0) {
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+const loadTask = async () => {
+  if (!isEdit.value) return
+  const id = getRouteTaskId()
+  if (!id) {
     ElMessage.error(t('mes.productionTask.loadFailed'))
     goBack()
     return
@@ -106,13 +111,9 @@ const loadTask = async () => {
   loading.value = true
   try {
     const response = await getTaskByIdAPI(id)
-    if (!disposed && requestId === loadRequestId && response.data) {
-      form.value = toTaskForm(response.data)
-    }
+    if (!disposed && requestId === loadRequestId && response.data) form.value = toTaskForm(response.data)
   } catch (error: unknown) {
-    if (!disposed && requestId === loadRequestId) {
-      ElMessage.error(getErrorMessage(error, t('mes.productionTask.loadFailed')))
-    }
+    if (!disposed && requestId === loadRequestId) ElMessage.error(getErrorMessage(error, t('mes.productionTask.loadFailed')))
   } finally {
     if (!disposed && requestId === loadRequestId) loading.value = false
   }

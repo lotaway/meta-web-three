@@ -69,21 +69,26 @@ function compare(a: RouteRecordExt, b: RouteRecordExt) {
   }
 }
 
+function filterRouteByMenu(route: RouteRecordExt, menus: UmsMenu[]) {
+  if (!hasPermission(menus, route)) return false
+  if (route.children && route.children.length > 0) {
+    route.children = route.children.filter(child => hasPermission(menus, child))
+  }
+  return true
+}
+
+function buildAccessedRouters(menus: UmsMenu[]) {
+  let accessedRouters = asyncRouterMap.filter(route => filterRouteByMenu(route, menus))
+  if (!isBlockchainEnabled) accessedRouters = filterBlockchainRoutes(accessedRouters)
+  sortRouters(accessedRouters)
+  return accessedRouters
+}
+
 export const usePermissionStore = defineStore('permission', () => {
   const routers = shallowRef(constantRouterMap)
   const addRouters = shallowRef<RouteRecordExt[]>([])
-  const filterRouteByMenu = (route: RouteRecordExt, menus: UmsMenu[]) => {
-    if (!hasPermission(menus, route)) return false
-    if (route.children && route.children.length > 0) {
-      route.children = route.children.filter(child => hasPermission(menus, child))
-    }
-    return true
-  }
-
   const generateRoutes = (data: { menus: UmsMenu[]; username: string }) => {
-    let accessedRouters = asyncRouterMap.filter(route => filterRouteByMenu(route, data.menus))
-    if (!isBlockchainEnabled) accessedRouters = filterBlockchainRoutes(accessedRouters)
-    sortRouters(accessedRouters)
+    const accessedRouters = buildAccessedRouters(data.menus)
     addRouters.value = accessedRouters
     routers.value = constantRouterMap.concat(accessedRouters)
   }

@@ -17,30 +17,16 @@ function toPasskeyRuntimeError(error: unknown): PasskeyRuntimeError | null {
   }
 }
 
-export function getPasskeyErrorMessage(
-  error: unknown,
-  scope: PasskeyErrorScope,
-  t: Translate,
-): string {
+const codeMessageResolvers: Record<string, (t: Translate) => string> = {
+  BUSY: t => t('passkey.busy'),
+  UNSUPPORTED: t => t('passkey.unsupported'),
+}
+
+export function getPasskeyErrorMessage(error: unknown, scope: PasskeyErrorScope, t: Translate): string {
   const runtimeError = toPasskeyRuntimeError(error)
-
-  if (runtimeError?.code === 'BUSY') {
-    return t('passkey.busy')
-  }
-
-  if (runtimeError?.code === 'UNSUPPORTED') {
-    return t('passkey.unsupported')
-  }
-
-  if (scope === 'login' && runtimeError?.code === 'AUTH_ERROR') {
-    return t('passkey.auth_failed')
-  }
-
-  if (runtimeError?.message) {
-    return runtimeError.message
-  }
-
-  return scope === 'register'
-    ? t('passkey.register_failed')
-    : t('passkey.login_failed')
+  const resolver = runtimeError?.code ? codeMessageResolvers[runtimeError.code] : undefined
+  if (resolver) return resolver(t)
+  if (scope === 'login' && runtimeError?.code === 'AUTH_ERROR') return t('passkey.auth_failed')
+  if (runtimeError?.message) return runtimeError.message
+  return scope === 'register' ? t('passkey.register_failed') : t('passkey.login_failed')
 }

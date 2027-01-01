@@ -64,7 +64,7 @@ const getDashboard = async () => {
   }
 }
 
-const createEmptyPerformanceForm = () => ({
+const EMPTY_PERFORMANCE_FORM: SupplierPerformance = {
   supplierId: 0,
   supplierCode: '',
   supplierName: '',
@@ -84,7 +84,9 @@ const createEmptyPerformanceForm = () => ({
   remark: '',
   assessor: '',
   assessmentDate: ''
-} as SupplierPerformance)
+}
+
+const createEmptyPerformanceForm = (): SupplierPerformance => ({ ...EMPTY_PERFORMANCE_FORM })
 
 const handleAdd = () => {
   isEdit.value = false

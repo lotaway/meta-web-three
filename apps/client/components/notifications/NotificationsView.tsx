@@ -71,30 +71,22 @@ function getTypeColor(type: string, colors: AppColors) {
   return colorsByType[type] || colors.fontColorDisabled
 }
 
+function MarkAllReadButton({ colors, onPress, label }: { colors: AppColors; onPress: () => void; label: string }) {
+  return (
+    <TouchableOpacity style={styles.markAllBtn} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+      <Text style={[styles.markAllText, { color: colors.primary }]}>{label}</Text>
+    </TouchableOpacity>
+  )
+}
+
 function NotificationsHeader({ colors, unreadCount, onMarkAllRead, onBack, t }: Pick<NotificationsViewProps, 'colors' | 'unreadCount' | 'onMarkAllRead' | 'onBack' | 't'>) {
   return (
     <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-      <TouchableOpacity
-        style={styles.backBtn}
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel={t('notifications.back')}
-      >
+      <TouchableOpacity style={styles.backBtn} onPress={onBack} accessibilityRole="button" accessibilityLabel={t('notifications.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('notifications.title')}</Text>
-      {unreadCount > 0 ? (
-        <TouchableOpacity
-          style={styles.markAllBtn}
-          onPress={onMarkAllRead}
-          accessibilityRole="button"
-          accessibilityLabel={t('notifications.mark_all_read')}
-        >
-          <Text style={[styles.markAllText, { color: colors.primary }]}>{t('notifications.mark_all_read')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <View style={styles.headerRight} />
-      )}
+      {unreadCount > 0 ? <MarkAllReadButton colors={colors} onPress={onMarkAllRead} label={t('notifications.mark_all_read')} /> : <View style={styles.headerRight} />}
     </View>
   )
 }
@@ -120,25 +112,20 @@ function TypeTab({ label, icon, selected, colors, onPress }: {
   )
 }
 
-function TypeTabs({ selectedType, colors, onSelectType, t }: Pick<NotificationsViewProps, 'selectedType' | 'colors' | 'onSelectType' | 't'>) {
-  const tabs = [
+function notificationTypeTabs(t: NotificationsViewProps['t']) {
+  return [
     { value: null, label: t('notifications.all'), icon: 'bell.fill' },
     { value: 'SYSTEM', label: t('notifications.system'), icon: 'gear' },
     { value: 'ORDER', label: t('notifications.orders'), icon: 'shippingbox' },
     { value: 'PROMOTION', label: t('notifications.promotions'), icon: 'tag.fill' }
   ] as const
+}
 
+function TypeTabs({ selectedType, colors, onSelectType, t }: Pick<NotificationsViewProps, 'selectedType' | 'colors' | 'onSelectType' | 't'>) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabContainer}>
-      {tabs.map(tab => (
-        <TypeTab
-          key={tab.value || 'all'}
-          label={tab.label}
-          icon={tab.icon}
-          selected={selectedType === tab.value}
-          colors={colors}
-          onPress={() => onSelectType(tab.value)}
-        />
+      {notificationTypeTabs(t).map(tab => (
+        <TypeTab key={tab.value || 'all'} label={tab.label} icon={tab.icon} selected={selectedType === tab.value} colors={colors} onPress={() => onSelectType(tab.value)} />
       ))}
     </ScrollView>
   )
@@ -161,38 +148,26 @@ function EmptyNotifications({ colors, t }: Pick<NotificationsViewProps, 'colors'
   )
 }
 
-function NotificationContent({ item, colors, t, locale }: {
-  item: NotificationItem
-  colors: AppColors
-  t: NotificationsViewProps['t']
-  locale: string
-}) {
+type NotificationContentProps = { item: NotificationItem; colors: AppColors; t: NotificationsViewProps['t']; locale: string }
+
+type NotificationItemViewProps = NotificationContentProps & { onPress: () => void; onLongPress: () => void }
+
+type NotificationListProps = { notifications: NotificationItem[]; colors: AppColors; onPress: (item: NotificationItem) => void; onLongPress: (id: number) => void; t: NotificationsViewProps['t']; locale: string }
+
+function NotificationContent({ item, colors, t, locale }: NotificationContentProps) {
   return (
     <View style={styles.notificationContent}>
       <View style={styles.notificationHeader}>
-        <Text style={[styles.notificationTitle, { color: colors.text }]} numberOfLines={1}>
-          {item.title}
-        </Text>
+        <Text style={[styles.notificationTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
         {item.readStatus === 0 && <View style={styles.unreadDot} />}
       </View>
-      <Text style={[styles.notificationText, { color: colors.textSecondary }]} numberOfLines={2}>
-        {item.content}
-      </Text>
-      <Text style={[styles.notificationTime, { color: colors.textSecondary }]}>
-        {formatNotificationTime(item.createTime, t, locale)}
-      </Text>
+      <Text style={[styles.notificationText, { color: colors.textSecondary }]} numberOfLines={2}>{item.content}</Text>
+      <Text style={[styles.notificationTime, { color: colors.textSecondary }]}>{formatNotificationTime(item.createTime, t, locale)}</Text>
     </View>
   )
 }
 
-function NotificationItemView({ item, colors, onPress, onLongPress, t, locale }: {
-  item: NotificationItem
-  colors: AppColors
-  onPress: () => void
-  onLongPress: () => void
-  t: NotificationsViewProps['t']
-  locale: string
-}) {
+function NotificationItemView({ item, colors, onPress, onLongPress, t, locale }: NotificationItemViewProps) {
   const typeColor = getTypeColor(item.type, colors)
   return (
     <TouchableOpacity
@@ -212,30 +187,13 @@ function NotificationItemView({ item, colors, onPress, onLongPress, t, locale }:
   )
 }
 
-function NotificationList({ notifications, colors, onPress, onLongPress, t, locale }: {
-  notifications: NotificationItem[]
-  colors: AppColors
-  onPress: (item: NotificationItem) => void
-  onLongPress: (id: number) => void
-  t: NotificationsViewProps['t']
-  locale: string
-}) {
+function NotificationRow({ item, colors, onPress, onLongPress, t, locale }: Omit<NotificationListProps, 'notifications'> & { item: NotificationItem }) {
+  return <NotificationItemView item={item} colors={colors} onPress={() => onPress(item)} onLongPress={() => onLongPress(item.id)} t={t} locale={locale} />
+}
+
+function NotificationList({ notifications, colors, onPress, onLongPress, t, locale }: NotificationListProps) {
   return (
-    <FlatList
-      data={notifications}
-      keyExtractor={item => String(item.id)}
-      renderItem={({ item }) => (
-        <NotificationItemView
-          item={item}
-          colors={colors}
-          onPress={() => onPress(item)}
-          onLongPress={() => onLongPress(item.id)}
-          t={t}
-          locale={locale}
-        />
-      )}
-      contentContainerStyle={styles.listContent}
-    />
+    <FlatList data={notifications} keyExtractor={item => String(item.id)} renderItem={({ item }) => <NotificationRow item={item} colors={colors} onPress={onPress} onLongPress={onLongPress} t={t} locale={locale} />} contentContainerStyle={styles.listContent} />
   )
 }
 

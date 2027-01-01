@@ -1,37 +1,32 @@
 import { reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
 
-export const useAppStore = defineStore('app', () => {
-  const sidebar = reactive({
-    opened: true,
-    withoutAnimation: false,
-  })
-  const device = ref('desktop')
+interface SidebarState {
+  opened: boolean
+  withoutAnimation: boolean
+}
 
-  function toggleSideBar() {
-    sidebar.opened = !sidebar.opened
-  }
+const createSidebarState = (): SidebarState => reactive({ opened: true, withoutAnimation: false })
 
-  function closeSideBar(withoutAnimation: boolean) {
+const createSidebarActions = (sidebar: SidebarState) => ({
+  toggleSideBar: () => { sidebar.opened = !sidebar.opened },
+  closeSideBar: (withoutAnimation: boolean) => {
     sidebar.opened = false
     sidebar.withoutAnimation = withoutAnimation
-  }
-
-  function openSideBar(withoutAnimation: boolean) {
+  },
+  openSideBar: (withoutAnimation: boolean) => {
     sidebar.opened = true
     sidebar.withoutAnimation = withoutAnimation
-  }
+  },
+})
 
-  function toggleDevice(deviceType: string) {
-    device.value = deviceType
-  }
-
+export const useAppStore = defineStore('app', () => {
+  const sidebar = createSidebarState()
+  const device = ref('desktop')
   return {
     sidebar,
     device,
-    toggleSideBar,
-    closeSideBar,
-    openSideBar,
-    toggleDevice,
+    ...createSidebarActions(sidebar),
+    toggleDevice: (deviceType: string) => { device.value = deviceType },
   }
 })

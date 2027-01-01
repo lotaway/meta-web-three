@@ -97,6 +97,13 @@ const resolveProductId = () => {
   return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
+const handleProductLoadError = async (error: unknown) => {
+  if (disposed) return
+  console.error('Failed to load product details:', error)
+  ElMessage.error(t('message.operationFailed'))
+  await router.replace('/pms/product')
+}
+
 const loadProduct = async () => {
   if (!props.isEdit) return
   const id = resolveProductId()
@@ -110,10 +117,7 @@ const loadProduct = async () => {
     const response = await getPruductUpdateInfoAPI(id)
     if (!disposed) productParam.value = response.data
   } catch (error: unknown) {
-    if (disposed) return
-    console.error('Failed to load product details:', error)
-    ElMessage.error(t('message.operationFailed'))
-    await router.replace('/pms/product')
+    await handleProductLoadError(error)
   } finally {
     if (!disposed) loading.value = false
   }

@@ -38,26 +38,14 @@ function getPasskeyFlowSteps(t: Translate): { step: string; icon: IconName; colo
   ]
 }
 
-function PasskeyDisabledState({
-  backgroundColor,
-  titleColor,
-  descriptionColor,
-  iconColor,
-}: {
-  backgroundColor: string
-  titleColor: string
-  descriptionColor: string
-  iconColor: string
-}) {
+function PasskeyDisabledState({ backgroundColor, titleColor, descriptionColor, iconColor }: PasskeyDisabledStyle) {
   const { t } = useTranslation()
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor }]}>
       <View style={styles.disabledWrap}>
         <IconSymbol name="lock.slash.fill" size={48} color={iconColor} />
         <Text style={[styles.disabledTitle, { color: titleColor }]}>{t('passkeyDemo.disabledTitle')}</Text>
-        <Text style={[styles.disabledDesc, { color: descriptionColor }]}>
-          {t('passkeyDemo.disabledDescription', { setting: 'EXPO_PUBLIC_PASSKEY_ENABLED=true' })}
-        </Text>
+        <Text style={[styles.disabledDesc, { color: descriptionColor }]}>{t('passkeyDemo.disabledDescription', { setting: 'EXPO_PUBLIC_PASSKEY_ENABLED=true' })}</Text>
       </View>
     </SafeAreaView>
   )
@@ -84,38 +72,25 @@ function PasskeyFlowStep({ step, icon, color, description, titleColor, descripti
   )
 }
 
-function PasskeyFlowCard({
-  cardBackgroundColor,
-  titleColor,
-  descriptionColor,
-}: {
-  cardBackgroundColor: string
-  titleColor: string
-  descriptionColor: string
-}) {
+type PasskeyDisabledStyle = { backgroundColor: string; titleColor: string; descriptionColor: string; iconColor: string }
+
+type PasskeyFlowCardStyle = { cardBackgroundColor: string; titleColor: string; descriptionColor: string }
+
+type PasskeyPageHeaderStyle = { titleColor: string; subtitleColor: string }
+
+function PasskeyFlowCard({ cardBackgroundColor, titleColor, descriptionColor }: PasskeyFlowCardStyle) {
   const { t } = useTranslation()
   return (
     <View style={[styles.infoCard, { backgroundColor: cardBackgroundColor }]}>
       <Text style={[styles.infoTitle, { color: titleColor }]}>{t('passkeyDemo.flowTitle')}</Text>
       {getPasskeyFlowSteps(t).map((item) => (
-        <PasskeyFlowStep
-          key={item.step}
-          step={item.step}
-          icon={item.icon}
-          color={item.color}
-          description={item.description}
-          titleColor={titleColor}
-          descriptionColor={descriptionColor}
-        />
+        <PasskeyFlowStep key={item.step} step={item.step} icon={item.icon} color={item.color} description={item.description} titleColor={titleColor} descriptionColor={descriptionColor} />
       ))}
     </View>
   )
 }
 
-function PasskeyPageHeader({ titleColor, subtitleColor }: {
-  titleColor: string
-  subtitleColor: string
-}) {
+function PasskeyPageHeader({ titleColor, subtitleColor }: PasskeyPageHeaderStyle) {
   const { t } = useTranslation()
   return (
     <View style={styles.pageHeader}>
@@ -123,12 +98,8 @@ function PasskeyPageHeader({ titleColor, subtitleColor }: {
         <IconSymbol name="lock.shield.fill" size={28} color="#fff" />
       </View>
       <View style={styles.headerText}>
-        <Text style={[styles.pageTitle, { color: titleColor }]}>
-          {t('passkeyDemo.title')}
-        </Text>
-        <Text style={[styles.pageSubtitle, { color: subtitleColor }]}>
-          {t('passkeyDemo.subtitle')}
-        </Text>
+        <Text style={[styles.pageTitle, { color: titleColor }]}>{t('passkeyDemo.title')}</Text>
+        <Text style={[styles.pageSubtitle, { color: subtitleColor }]}>{t('passkeyDemo.subtitle')}</Text>
       </View>
     </View>
   )

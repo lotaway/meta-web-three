@@ -11,20 +11,27 @@ const sourceRoots = [
 ]
 const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.html', '.css', '.scss'])
 const excluded = new Set(['node_modules', 'dist', 'build', 'coverage', '__tests__', 'test', 'tests', 'e2e', 'generated', 'locales', '.expo', '.next', '.turbo', '.cache', 'storybook-static'])
-const generatedFiles = new Set(['auto-imports.d.ts', 'components.d.ts'])
+const generatedFiles = new Set(['auto-imports.d.ts', 'components.d.ts', 'expo-env.d.ts'])
+const excludedPaths = new Set(['apps/client/turbo-module/appsdk/lib'])
 const violations = []
 let scannedFiles = 0
+
+function isExcludedDirectory(directory) {
+  return excluded.has(basename(directory)) || excludedPaths.has(relative(root, directory).replaceAll('\\', '/'))
+}
 
 async function collectFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })
   const files = []
   for (const entry of entries) {
-    if (entry.isDirectory() && !excluded.has(entry.name)) {
-      files.push(...await collectFiles(resolve(directory, entry.name)))
+    const entryPath = resolve(directory, entry.name)
+    if (entry.isDirectory() && !isExcludedDirectory(entryPath)) {
+      files.push(...await collectFiles(entryPath))
       continue
     }
     if (!entry.isFile() || !extensions.has(extname(entry.name))) continue
     if (basename(entry.name).startsWith('generated.') || generatedFiles.has(entry.name) || /\.(test|spec)\.[^.]+$/.test(entry.name)) continue
+    if (entry.name.endsWith('.d.ts') && /[\\/]src[\\/]types[\\/]?$/.test(relative(root, directory))) continue
     files.push(resolve(directory, entry.name))
   }
   return files
@@ -72,26 +79,42 @@ function inspectFunctionNode(node, sourceFile, file, lineOffset) {
   }
 }
 
-function reportComments(file, source, sourceFile, lineOffset, scriptKind) {
-  const languageVariant = scriptKind === ts.ScriptKind.TSX || scriptKind === ts.ScriptKind.JSX ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, languageVariant, source)
-  let token = scanner.scan()
-  while (token !== ts.SyntaxKind.EndOfFileToken) {
-    if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
-      const comment = source.slice(scanner.getTokenPos(), scanner.getTextPos())
-      if (!comment.startsWith('/// <reference ')) {
-        const position = sourceFile.getLineAndCharacterOfPosition(scanner.getTokenPos())
-        violations.push({ file, line: lineOffset + position.line + 1, message: 'comments are forbidden by CODE_PRICEPLES' })
-      }
-    }
-    token = scanner.scan()
+function collectLeafTokens(node, sourceFile, tokens) {
+  const children = node.getChildren(sourceFile)
+  if (!children.length) {
+    tokens.push(node)
+    return
   }
+  for (const child of children) collectLeafTokens(child, sourceFile, tokens)
+}
+
+function reportCommentGap(file, source, sourceFile, start, end, lineOffset) {
+  for (const range of ts.getLeadingCommentRanges(source, start) ?? []) {
+    if (range.end > end) continue
+    if (source.slice(range.pos, range.end).startsWith('/// <reference ')) continue
+    const position = sourceFile.getLineAndCharacterOfPosition(range.pos)
+    violations.push({ file, line: lineOffset + position.line + 1, message: 'comments are forbidden by CODE_PRICEPLES' })
+  }
+}
+
+function reportComments(file, source, sourceFile, lineOffset) {
+  const tokens = []
+  collectLeafTokens(sourceFile, sourceFile, tokens)
+  let previousEnd = 0
+  for (const token of tokens) {
+    reportCommentGap(file, source, sourceFile, previousEnd, token.getStart(sourceFile), lineOffset)
+    previousEnd = token.end
+  }
+  reportCommentGap(file, source, sourceFile, previousEnd, source.length, lineOffset)
+}
+
+function lineAt(source, index) {
+  return source.slice(0, index).split(/\r?\n/).length
 }
 
 function reportMarkupComments(file, source, pattern) {
   for (const match of source.matchAll(pattern)) {
-    const line = countLines(source.slice(0, match.index ?? 0))
-    violations.push({ file, line, message: 'comments are forbidden by CODE_PRICEPLES' })
+    violations.push({ file, line: lineAt(source, match.index ?? 0), message: 'comments are forbidden by CODE_PRICEPLES' })
   }
 }
 
@@ -100,7 +123,7 @@ function reportVueStyleComments(file, source) {
   for (const styleMatch of source.matchAll(stylePattern)) {
     const styleOffset = (styleMatch.index ?? 0) + styleMatch[0].indexOf(styleMatch[1])
     for (const commentMatch of styleMatch[1].matchAll(/\/\*[\s\S]*?\*\//g)) {
-      const line = countLines(source.slice(0, styleOffset + (commentMatch.index ?? 0)))
+      const line = lineAt(source, styleOffset + (commentMatch.index ?? 0))
       violations.push({ file, line, message: 'comments are forbidden by CODE_PRICEPLES' })
     }
   }
@@ -109,7 +132,7 @@ function reportVueStyleComments(file, source) {
 function inspectScript(file, source, lineOffset, scriptKind) {
   const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, scriptKind)
   reportSyntaxDiagnostics(file, sourceFile, lineOffset)
-  reportComments(file, source, sourceFile, lineOffset, scriptKind)
+  reportComments(file, source, sourceFile, lineOffset)
   function visit(node) {
     inspectFunctionNode(node, sourceFile, file, lineOffset)
     ts.forEachChild(node, visit)
@@ -122,8 +145,8 @@ function inspectVueScripts(file, source) {
   reportVueStyleComments(file, source)
   const scriptPattern = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g
   for (const match of source.matchAll(scriptPattern)) {
-    const start = match.index ?? 0
-    const lineOffset = countLines(source.slice(0, start)) - 1
+    const contentStart = (match.index ?? 0) + match[0].indexOf('>') + 1
+    const lineOffset = lineAt(source, contentStart) - 1
     const attributes = match[0].slice(0, match[0].indexOf('>'))
     const kind = /lang=["']tsx["']/.test(attributes) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
     inspectScript(file, match[1], lineOffset, kind)

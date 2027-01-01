@@ -88,36 +88,48 @@ const getProductAttrCateList = async () => {
   }
 }
 
-onMounted(async () => {
-  if (props.isEdit) {
-    const id = cateId.value
-    if (!id) {
-      ElMessage.error(t('message.operationFailed'))
-      router.back()
-      return
-    }
-    try {
-      const [categoryResponse, attrResponse] = await Promise.all([
-        getProductCategoryByIdAPI(id),
-        getProductAttrInfoByCateIdAPI(id)
-      ])
-      if (disposed) return
-      productCate.value = categoryResponse.data
-      filterProductAttrList.value = attrResponse.data.map((item, index) => ({
-        key: Date.now() + index,
-        value: [item.attributeCategoryId, item.attributeId]
-      }))
-    } catch (error: unknown) {
-      if (!disposed) {
-        console.error('Failed to load product category detail:', error)
-        ElMessage.error(t('message.operationFailed'))
-        router.back()
-      }
-      return
-    }
-  } else {
+const loadCategoryDetail = async (id: number) => {
+  const [categoryResponse, attrResponse] = await Promise.all([
+    getProductCategoryByIdAPI(id),
+    getProductAttrInfoByCateIdAPI(id)
+  ])
+  if (disposed) return
+  productCate.value = categoryResponse.data
+  filterProductAttrList.value = attrResponse.data.map((item, index) => ({
+    key: Date.now() + index,
+    value: [item.attributeCategoryId, item.attributeId]
+  }))
+}
+
+const handleCategoryLoadError = (error: unknown) => {
+  if (disposed) return
+  console.error('Failed to load product category detail:', error)
+  ElMessage.error(t('message.operationFailed'))
+  router.back()
+}
+
+const loadInitialCategory = async () => {
+  if (!props.isEdit) {
     productCate.value = { ...defaultProductCate }
+    return true
   }
+  const id = cateId.value
+  if (!id) {
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+    return false
+  }
+  try {
+    await loadCategoryDetail(id)
+    return true
+  } catch (error: unknown) {
+    handleCategoryLoadError(error)
+    return false
+  }
+}
+
+onMounted(async () => {
+  if (!(await loadInitialCategory())) return
   await Promise.all([getSelectProductCateList(), getProductAttrCateList()])
 })
 

@@ -1,4 +1,4 @@
-import { computed, ref, onMounted, reactive, type TabPaneName } from 'vue'
+import { computed, ref, onMounted, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   getKYCListAPI,
@@ -16,6 +16,8 @@ import {
 } from '@/apis/payment'
 import { MESSAGE_DURATION_SHORT, DEFAULT_PAGE_SIZE } from '@/constants'
 import { t } from '@/locales'
+
+type TabPaneName = string | number
 
 function createPaymentViewState() {
   return { loading: ref(false), activeTab: ref('kyc'), statistics: ref<PaymentStatistics>({
@@ -55,7 +57,7 @@ function createPaymentReviewState() {
   }
 }
 
-function createPaymentOptions() {
+function createKycOptions() {
   return {
     kycLevelOptions: computed(() => [
       { label: t('paymentMessages.kycLevelL0'), value: 'L0' },
@@ -68,7 +70,12 @@ function createPaymentOptions() {
       { label: t('paymentMessages.kycStatusApproved'), value: 'APPROVED' },
       { label: t('paymentMessages.kycStatusRejected'), value: 'REJECTED' },
       { label: t('paymentMessages.kycStatusExpired'), value: 'EXPIRED' }
-    ]),
+    ])
+  }
+}
+
+function createOrderOptions() {
+  return {
     orderStatusOptions: computed(() => [
       { label: t('paymentMessages.orderStatusPending'), value: 'PENDING' },
       { label: t('paymentMessages.orderStatusPaid'), value: 'PAID' },
@@ -83,6 +90,10 @@ function createPaymentOptions() {
       { label: t('paymentMessages.orderTypeSellCrypto'), value: 'SELL_CRYPTO' }
     ])
   }
+}
+
+function createPaymentOptions() {
+  return { ...createKycOptions(), ...createOrderOptions() }
 }
 
 function createPaymentState() {

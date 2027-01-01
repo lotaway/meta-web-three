@@ -46,37 +46,36 @@ const handleStatus = (error: ApiError) => {
   if (error.status >= 500) handleServerError()
 }
 
+const attachAuthHeader = async (config: RequestInit): Promise<RequestInit> => {
+  const token = await getToken()
+  if (!token) return config
+  const headers = new Headers(config.headers)
+  headers.set('Authorization', `Bearer ${token}`)
+  config.headers = headers
+  return config
+}
+
+const logJsonWarning = async (response: Response): Promise<Response> => {
+  if (response.headers.get('content-type')?.includes('application/json')) {
+    const data = await response.clone().json()
+    if (data.code && data.code !== '0000') {
+      console.warn(`[API Warning] ${data.code}: ${data.message}`)
+    }
+  }
+  return response
+}
+
+const handleClientError = async (error: ApiError): Promise<ApiError> => {
+  console.error(`[API Error] ${error.code}: ${error.message}`)
+  await handleTokenExpiration(error)
+  await handleStatus(error)
+  return error
+}
+
 export function initializeApiInterceptors() {
   if (initialized) return
   initialized = true
-
-  apiClient.addRequestInterceptor(async (config) => {
-    const token = await getToken()
-    if (token) {
-      const headers = new Headers(config.headers)
-      headers.set('Authorization', `Bearer ${token}`)
-      config.headers = headers
-    }
-
-    return config
-  })
-
-  apiClient.addResponseInterceptor(async (response) => {
-    if (response.headers.get('content-type')?.includes('application/json')) {
-      const data = await response.clone().json()
-
-      if (data.code && data.code !== '0000') {
-        console.warn(`[API Warning] ${data.code}: ${data.message}`)
-      }
-    }
-
-    return response
-  })
-
-  apiClient.addErrorInterceptor(async (error) => {
-    console.error(`[API Error] ${error.code}: ${error.message}`)
-    await handleTokenExpiration(error)
-    await handleStatus(error)
-    return error
-  })
+  apiClient.addRequestInterceptor(attachAuthHeader)
+  apiClient.addResponseInterceptor(logJsonWarning)
+  apiClient.addErrorInterceptor(handleClientError)
 }

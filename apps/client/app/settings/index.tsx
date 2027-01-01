@@ -110,17 +110,11 @@ function MenuRow({ icon, color, label, colors, onPress, showBorder, right }: Men
       {right ?? (onPress ? <IconSymbol name="chevron.right" size={16} color={colors.textSecondary} /> : null)}
     </>
   )
-  return onPress ? (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={style}
-      onPress={onPress}
-    >
+  if (!onPress) return <View style={style}>{content}</View>
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} style={style} onPress={onPress}>
       {content}
     </TouchableOpacity>
-  ) : (
-    <View style={style}>{content}</View>
   )
 }
 

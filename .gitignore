@@ -133,3 +133,5 @@ docker-compose.override.yml
 *.swp
 *.swo
 *~
+# Test coverage output
+apps/client/coverage/

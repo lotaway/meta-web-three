@@ -51,108 +51,108 @@ function isPresent<T>(value: T | null): value is T {
   return value !== null
 }
 
-export function HomeContainer({ children }: HomeContainerProps) {
-  const { userId: authUserId } = useAuth()
-  const userId = authUserId
-  const [mallHomeData, setMallHomeData] = useState<MallHomeContent | null>(null)
-  const [isDataLoaded, setIsDataLoaded] = useState(false)
-  const requestIdRef = useRef(0)
-
-  const fetchProductCategoryList = async (parentId: number): Promise<{ data: CategoryItem[] }> => {
-    const response = await categoryApi.viewChildren({ parentId })
-    return { data: (response.data ?? []).map(toCategoryItem).filter(isPresent) }
+async function loadFallbackRecommendations(error: unknown): Promise<ProductItem[]> {
+  console.warn('Personalized recommendations unavailable:', error)
+  try {
+    const fallbackRes = await productApi.listProducts({ keyword: 'hot' })
+    return (fallbackRes.data ?? []).map(toProductItem).filter(isPresent)
+  } catch (fallbackError: unknown) {
+    console.error('Failed to load fallback recommendations:', fallbackError)
+    return []
   }
+}
 
+async function loadRecommendedProducts(userId: number | null): Promise<ProductItem[]> {
+  try {
+    if (!userId) throw new Error('Authentication required for personalized recommendations')
+    const recData = await recommendationHooks.generateRecommendation(userId, 'home', 'HYBRID', 10)
+    const items = recData.generateRecommendation?.items ?? []
+    const products = items.filter((item): item is GeneratedRecommendationItem => item !== null).map(toRecommendationProductItem).filter(isPresent)
+    recommendationHooks.recordBehavior(userId, 'home', 'VIEW').catch((error: unknown) => {
+      console.warn('Failed to record home recommendation view:', error)
+    })
+    return products
+  } catch (error: unknown) {
+    return loadFallbackRecommendations(error)
+  }
+}
+
+async function loadFlashPromotion(): Promise<FlashPromotion | null> {
+  try {
+    const flashResponse = await fetch(`${API_BASE_URL}/mall-trade-service/flash/current`)
+    if (!flashResponse.ok) return null
+    const payload: unknown = await flashResponse.json()
+    if (typeof payload !== 'object' || payload === null || !('data' in payload)) return null
+    return toFlashPromotion(payload.data)
+  } catch (error: unknown) {
+    console.warn('Failed to load flash promotion:', error)
+    return null
+  }
+}
+
+function emptyMallHomeContent(): MallHomeContent {
+  return { advertiseList: [], brandList: [], homeFlashPromotion: null, newProductList: [], hotProductList: [], recommendedProductList: [], subjectList: [] }
+}
+
+async function loadMallHomeContent(userId: number | null): Promise<MallHomeContent> {
+  const [advertiseRes, brandRes, newRes, hotRes] = await Promise.all([
+    advertiseApi.listAvailable(),
+    brandApi.list(),
+    productApi.listProducts({ keyword: 'new' }),
+    productApi.listProducts({ keyword: 'hot' }),
+  ])
+  const recommendedProductList = await loadRecommendedProducts(userId)
+  const flashPromotion = await loadFlashPromotion()
+  return {
+    advertiseList: (advertiseRes.data ?? []).map(toAdvertiseItem).filter(isPresent),
+    brandList: (brandRes.data ?? []).map(toBrandItem).filter(isPresent),
+    homeFlashPromotion: flashPromotion,
+    newProductList: (newRes.data ?? []).map(toProductItem).filter(isPresent),
+    hotProductList: (hotRes.data ?? []).map(toProductItem).filter(isPresent),
+    recommendedProductList,
+    subjectList: [],
+  }
+}
+
+async function loadMallHomeContentSafely(userId: number | null): Promise<MallHomeContent> {
+  try {
+    return await loadMallHomeContent(userId)
+  } catch (error: unknown) {
+    console.error('Failed to load home content:', error)
+    return emptyMallHomeContent()
+  }
+}
+
+function useMallHomeContent(userId: number | null, requestIdRef: { current: number }, setMallHomeData: (value: MallHomeContent | null) => void, setIsDataLoaded: (value: boolean) => void) {
   useEffect(() => {
     const requestId = ++requestIdRef.current
     const isCurrent = () => requestId === requestIdRef.current
     setMallHomeData(null)
     setIsDataLoaded(false)
-    const loadMallContent = async () => {
-      try {
-        const [advertiseRes, brandRes, newRes, hotRes] = await Promise.all([
-          advertiseApi.listAvailable(),
-          brandApi.list(),
-          productApi.listProducts({ keyword: 'new' }),
-          productApi.listProducts({ keyword: 'hot' }),
-        ])
-
-        let recommendedProductList: ProductItem[] = []
-        try {
-          if (!userId) throw new Error('Authentication required for personalized recommendations')
-          const recData = await recommendationHooks.generateRecommendation(userId, 'home', 'HYBRID', 10)
-          const items = recData.generateRecommendation?.items ?? []
-          recommendedProductList = items
-            .filter((item): item is GeneratedRecommendationItem => item !== null)
-            .map(toRecommendationProductItem)
-            .filter(isPresent)
-          recommendationHooks.recordBehavior(userId, 'home', 'VIEW').catch((error: unknown) => {
-            console.warn('Failed to record home recommendation view:', error)
-          })
-        } catch (error: unknown) {
-          console.warn('Personalized recommendations unavailable:', error)
-          try {
-            const fallbackRes = await productApi.listProducts({ keyword: 'hot' })
-            recommendedProductList = (fallbackRes.data ?? []).map(toProductItem).filter(isPresent)
-          } catch (fallbackError: unknown) {
-            console.error('Failed to load fallback recommendations:', fallbackError)
-            recommendedProductList = []
-          }
-        }
-
-        let flashPromotion: FlashPromotion | null = null
-        try {
-          const flashResponse = await fetch(`${API_BASE_URL}/mall-trade-service/flash/current`)
-          if (flashResponse.ok) {
-            const payload: unknown = await flashResponse.json()
-            if (typeof payload === 'object' && payload !== null && 'data' in payload) {
-              flashPromotion = toFlashPromotion(payload.data)
-            }
-          }
-        } catch (error: unknown) {
-          console.warn('Failed to load flash promotion:', error)
-          flashPromotion = null
-        }
-
-        if (!isCurrent()) return
-        setMallHomeData({
-          advertiseList: (advertiseRes.data ?? []).map(toAdvertiseItem).filter(isPresent),
-          brandList: (brandRes.data ?? []).map(toBrandItem).filter(isPresent),
-          homeFlashPromotion: flashPromotion,
-          newProductList: (newRes.data ?? []).map(toProductItem).filter(isPresent),
-          hotProductList: (hotRes.data ?? []).map(toProductItem).filter(isPresent),
-          recommendedProductList,
-          subjectList: [],
-        })
-      } catch (error: unknown) {
-        if (!isCurrent()) return
-        console.error('Failed to load home content:', error)
-        setMallHomeData({
-          advertiseList: [],
-          brandList: [],
-          homeFlashPromotion: null,
-          newProductList: [],
-          hotProductList: [],
-          recommendedProductList: [],
-          subjectList: [],
-        })
-      } finally {
-        if (isCurrent()) setIsDataLoaded(true)
-      }
-    }
-
-    void loadMallContent()
-    return () => {
-      requestIdRef.current += 1
-    }
+    void loadMallHomeContentSafely(userId).then(content => {
+      if (!isCurrent()) return
+      setMallHomeData(content)
+      setIsDataLoaded(true)
+    })
+    return () => { requestIdRef.current += 1 }
   }, [userId])
+}
 
+export function HomeContainer({ children }: HomeContainerProps) {
+  const { userId } = useAuth()
+  const [mallHomeData, setMallHomeData] = useState<MallHomeContent | null>(null)
+  const [isDataLoaded, setIsDataLoaded] = useState(false)
+  const requestIdRef = useRef(0)
+  const fetchProductCategoryList = async (parentId: number): Promise<{ data: CategoryItem[] }> => {
+    const response = await categoryApi.viewChildren({ parentId })
+    return { data: (response.data ?? []).map(toCategoryItem).filter(isPresent) }
+  }
+  useMallHomeContent(userId, requestIdRef, setMallHomeData, setIsDataLoaded)
   const onRecommendProductPress = useCallback((productId: number) => {
     if (userId) recommendationHooks.recordBehavior(userId, String(productId), 'CLICK').catch((error: unknown) => {
       console.warn('Failed to record recommendation click:', error)
     })
     router.push({ pathname: '/product/[id]', params: { id: productId } })
   }, [userId])
-
   return <>{children({ mallHomeData, isDataLoaded, fetchProductCategoryList, onRecommendProductPress })}</>
 }

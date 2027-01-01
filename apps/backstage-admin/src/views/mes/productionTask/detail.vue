@@ -166,6 +166,13 @@ const getProductionTaskId = () => {
   return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
+const isLoadCurrent = (requestId: number) => !disposed && requestId === loadRequestId
+
+const reportTaskLoadError = (error: unknown) => {
+  console.error('Failed to load production task:', error)
+  ElMessage.error(t('mes.productionTask.loadFailed'))
+}
+
 const loadTask = async () => {
   const id = getProductionTaskId()
   if (!id) {
@@ -177,14 +184,11 @@ const loadTask = async () => {
   loading.value = true
   try {
     const response = await getTaskByIdAPI(id)
-    if (!disposed && requestId === loadRequestId) task.value = response.data
+    if (isLoadCurrent(requestId)) task.value = response.data
   } catch (error: unknown) {
-    if (!disposed && requestId === loadRequestId) {
-      console.error('Failed to load production task:', error)
-      ElMessage.error(t('mes.productionTask.loadFailed'))
-    }
+    if (isLoadCurrent(requestId)) reportTaskLoadError(error)
   } finally {
-    if (!disposed && requestId === loadRequestId) loading.value = false
+    if (isLoadCurrent(requestId)) loading.value = false
   }
 }
 

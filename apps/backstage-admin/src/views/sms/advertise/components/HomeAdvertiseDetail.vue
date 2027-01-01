@@ -63,6 +63,18 @@ const rules = reactive<FormRules<SmsHomeAdvertise>>({
   ]
 })
 
+const loadHomeAdvertise = async (id: number) => {
+  try {
+    const res = await getHomeAdvertiseByIdAPI(id)
+    if (!disposed) homeAdvertise.value = res.data
+  } catch (error: unknown) {
+    if (disposed) return
+    console.error('Failed to load home advertisement:', error)
+    ElMessage.error(t('message.operationFailed'))
+    router.back()
+  }
+}
+
 onMounted(async () => {
   if (!props.isEdit) {
     homeAdvertise.value = { ...defaultHomeAdvertise }
@@ -74,16 +86,7 @@ onMounted(async () => {
     router.back()
     return
   }
-  try {
-    const res = await getHomeAdvertiseByIdAPI(id)
-    if (!disposed) homeAdvertise.value = res.data
-  } catch (error: unknown) {
-    if (!disposed) {
-      console.error('Failed to load home advertisement:', error)
-      ElMessage.error(t('message.operationFailed'))
-      router.back()
-    }
-  }
+  await loadHomeAdvertise(id)
 })
 
 onBeforeUnmount(() => {

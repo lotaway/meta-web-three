@@ -50,28 +50,15 @@ function PasskeyBetaAction({ label, status, onPress }: {
   )
 }
 
-export default function PasskeyAuthBeta({
-  label,
-  onAuthorized,
-  onError,
-}: Props) {
+export default function PasskeyAuthBeta({ label, onAuthorized, onError }: Props) {
   const { t } = useTranslation()
   const { status, errorMessage, token, loginWithPasskey, reset } = usePasskey()
-
-  useEffect(() => {
-    return applyPasskeyStateChange(status, token, errorMessage, onAuthorized, onError, reset)
-  }, [errorMessage, onAuthorized, onError, reset, status, token])
-
-  if (!FEATURE_PASSKEY_ENABLED) {
-    return null
-  }
-
+  useEffect(() => applyPasskeyStateChange(status, token, errorMessage, onAuthorized, onError, reset), [errorMessage, onAuthorized, onError, reset, status, token])
+  if (!FEATURE_PASSKEY_ENABLED) return null
   return (
     <View>
       <PasskeyBetaAction label={label ?? t('passkey.beta_default_label')} status={status} onPress={loginWithPasskey} />
-      {status === 'error' && errorMessage ? (
-        <Text style={passkeyStyles.errorHint}>{errorMessage}</Text>
-      ) : null}
+      {status === 'error' && errorMessage ? <Text style={passkeyStyles.errorHint}>{errorMessage}</Text> : null}
     </View>
   )
 }

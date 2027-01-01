@@ -95,29 +95,43 @@ const submitBrandCreate = async () => {
   brand.value = Object.assign({}, defaultBrand)
   ElMessage.success(t('pms.brand.createSuccess'))
 }
-const handleBrandSubmit = async () => {
-  if (submitLoading.value || !brandFromRef.value) return
+const validateBrandForm = async () => {
+  if (!brandFromRef.value) return false
   try {
     await brandFromRef.value.validate()
+    return true
   } catch {
     showValidationError()
-    return
+    return false
   }
+}
+
+const confirmBrandSubmitSafely = async () => {
   try {
     await confirmBrandSubmit()
+    return true
   } catch (error: unknown) {
-    if (error === 'cancel' || error === 'close') return
+    if (error === 'cancel' || error === 'close') return false
     console.error('Failed to confirm brand submission:', error)
     ElMessage.error(t('message.operationFailed'))
+    return false
+  }
+}
+
+const saveBrand = async () => {
+  if (props.isEdit) {
+    await submitBrandUpdate()
     return
   }
+  await submitBrandCreate()
+}
+
+const handleBrandSubmit = async () => {
+  if (submitLoading.value || !(await validateBrandForm())) return
+  if (!(await confirmBrandSubmitSafely())) return
   submitLoading.value = true
   try {
-    if (props.isEdit) {
-      await submitBrandUpdate()
-    } else {
-      await submitBrandCreate()
-    }
+    await saveBrand()
   } catch (error: unknown) {
     console.error('Failed to save brand:', error)
     ElMessage.error(t('message.operationFailed'))

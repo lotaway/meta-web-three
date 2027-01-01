@@ -34,7 +34,7 @@ const registerForm = reactive({
   emailCode: '',
 })
 
-const registerRules = computed<FormRules<typeof registerForm>>(() => ({
+const buildProfileRules = (): FormRules<typeof registerForm> => ({
   name: [
     { required: true, trigger: 'blur', message: t('register.nameRequired') },
     { min: 2, max: 128, trigger: 'blur', message: t('register.nameLength') },
@@ -49,6 +49,9 @@ const registerRules = computed<FormRules<typeof registerForm>>(() => ({
   description: [
     { max: 1000, trigger: 'blur', message: t('register.descriptionTooLong') },
   ],
+})
+
+const buildVerificationRules = (): FormRules<typeof registerForm> => ({
   captchaAnswer: [
     { required: true, trigger: 'blur', message: t('register.captchaRequired') },
     { max: 8, trigger: 'blur', message: t('register.captchaTooLong') },
@@ -57,6 +60,11 @@ const registerRules = computed<FormRules<typeof registerForm>>(() => ({
     { required: true, trigger: 'blur', message: t('register.emailCodeRequired') },
     { len: 6, trigger: 'blur', message: t('register.emailCodeLength') },
   ],
+})
+
+const registerRules = computed<FormRules<typeof registerForm>>(() => ({
+  ...buildProfileRules(),
+  ...buildVerificationRules(),
 }))
 
 onMounted(() => {

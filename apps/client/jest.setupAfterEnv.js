@@ -76,58 +76,41 @@ jest.mock('expo-router', () => ({
   useRootLayout: () => ({ width: 375, height: 812 }),
 }))
 
-jest.mock('@react-native-async-storage/async-storage', () => {
+function mockCreateMemoryStorage() {
   const memory = new Map()
+  const setEntries = (entries) => { entries.forEach(([key, value]) => memory.set(key, value)); return Promise.resolve() }
+  const removeKeys = (keys) => { keys.forEach((key) => memory.delete(key)); return Promise.resolve() }
   const storage = {
     getItem: jest.fn((key) => Promise.resolve(memory.has(key) ? memory.get(key) : null)),
-    setItem: jest.fn((key, value) => {
-      memory.set(key, value)
-      return Promise.resolve()
-    }),
-    removeItem: jest.fn((key) => {
-      memory.delete(key)
-      return Promise.resolve()
-    }),
-    clear: jest.fn(() => {
-      memory.clear()
-      return Promise.resolve()
-    }),
+    setItem: jest.fn((key, value) => { memory.set(key, value); return Promise.resolve() }),
+    removeItem: jest.fn((key) => { memory.delete(key); return Promise.resolve() }),
+    clear: jest.fn(() => { memory.clear(); return Promise.resolve() }),
     getAllKeys: jest.fn(() => Promise.resolve([...memory.keys()])),
     multiGet: jest.fn((keys) => Promise.resolve(keys.map((key) => [key, memory.has(key) ? memory.get(key) : null]))),
-    multiSet: jest.fn((entries) => {
-      entries.forEach(([key, value]) => memory.set(key, value))
-      return Promise.resolve()
-    }),
-    multiRemove: jest.fn((keys) => {
-      keys.forEach((key) => memory.delete(key))
-      return Promise.resolve()
-    }),
+    multiSet: jest.fn(setEntries),
+    multiRemove: jest.fn(removeKeys),
   }
   return { __esModule: true, default: storage }
-})
+}
 
-jest.mock('@tanstack/react-query', () => {
+jest.mock('@react-native-async-storage/async-storage', () => mockCreateMemoryStorage())
+
+function mockCreateReactQueryModule() {
   const originalModule = jest.requireActual('@tanstack/react-query')
+  const queryClientHook = { invalidateQueries: jest.fn(), setQueryData: jest.fn(), getQueryData: jest.fn(), clear: jest.fn() }
+  const queryClient = { setDefaultOptions: jest.fn(), getDefaultOptions: jest.fn(), clear: jest.fn(), invalidateQueries: jest.fn() }
   return {
     ...originalModule,
     useQuery: jest.fn(),
     useMutation: jest.fn(),
-    useQueryClient: jest.fn(() => ({
-      invalidateQueries: jest.fn(),
-      setQueryData: jest.fn(),
-      getQueryData: jest.fn(),
-      clear: jest.fn(),
-    })),
-    QueryClient: jest.fn().mockImplementation(() => ({
-      setDefaultOptions: jest.fn(),
-      getDefaultOptions: jest.fn(),
-      clear: jest.fn(),
-      invalidateQueries: jest.fn(),
-    })),
+    useQueryClient: jest.fn(() => queryClientHook),
+    QueryClient: jest.fn().mockImplementation(() => queryClient),
     useInfiniteQuery: jest.fn(),
     useQueries: jest.fn(),
   }
-})
+}
+
+jest.mock('@tanstack/react-query', () => mockCreateReactQueryModule())
 
 jest.mock('@stripe/stripe-react-native', () => ({
   init: jest.fn(),
@@ -155,40 +138,14 @@ jest.mock('react-native-reanimated', () => {
   return Reanimated
 })
 
-jest.mock('react-native-gesture-handler', () => {
+function mockCreateGestureHandlerModule() {
   const View = require('react-native').View
-  return {
-    Swipeable: View,
-    DrawerLayout: View,
-    State: {},
-    ScrollView: View,
-    Slider: View,
-    Switch: View,
-    TextInput: View,
-    ToolbarAndroid: View,
-    ViewPagerAndroid: View,
-    DrawerLayoutAndroid: View,
-    WebView: View,
-    NativeViewGestureHandler: View,
-    TapGestureHandler: View,
-    FlingGestureHandler: View,
-    ForceTouchGestureHandler: View,
-    LongPressGestureHandler: View,
-    PanGestureHandler: View,
-    PinchGestureHandler: View,
-    RotationGestureHandler: View,
-    RawButton: View,
-    BaseButton: View,
-    RectButton: View,
-    BorderlessButton: View,
-    FlatList: View,
-    gestureHandlerRootHOC: jest.fn(),
-    Directions: {},
-    Gesture: {},
-    GestureDetector: ({ children }) => children,
-    GestureHandlerRootView: View,
-  }
-})
+  const viewComponentNames = ['Swipeable', 'DrawerLayout', 'ScrollView', 'Slider', 'Switch', 'TextInput', 'ToolbarAndroid', 'ViewPagerAndroid', 'DrawerLayoutAndroid', 'WebView', 'NativeViewGestureHandler', 'TapGestureHandler', 'FlingGestureHandler', 'ForceTouchGestureHandler', 'LongPressGestureHandler', 'PanGestureHandler', 'PinchGestureHandler', 'RotationGestureHandler', 'RawButton', 'BaseButton', 'RectButton', 'BorderlessButton', 'FlatList']
+  const components = Object.fromEntries(viewComponentNames.map(name => [name, View]))
+  return { ...components, State: {}, gestureHandlerRootHOC: jest.fn(), Directions: {}, Gesture: {}, GestureDetector: ({ children }) => children, GestureHandlerRootView: View }
+}
+
+jest.mock('react-native-gesture-handler', () => mockCreateGestureHandlerModule())
 
 jest.mock('expo-font', () => ({
   isLoaded: jest.fn(() => true),

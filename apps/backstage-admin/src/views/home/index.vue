@@ -127,35 +127,35 @@ const shortcuts = computed(() => [
 
 const handleDatePickerRangeChange = () => loadSalesTrend()
 
-const chartOption = computed(() => ({
+const buildChartSeries = () => [
+  {
+    name: t('home.todayOrders'),
+    type: 'line',
+    smooth: true,
+    data: lineChartData.value.map(item => item.orderCount)
+  },
+  {
+    name: t('home.todaySales'),
+    type: 'line',
+    yAxisIndex: 1,
+    smooth: true,
+    data: lineChartData.value.map(item => item.totalAmount)
+  }
+]
+
+const buildChartOption = () => ({
   tooltip: { trigger: 'axis' },
   legend: { data: [t('home.todayOrders'), t('home.todaySales')] },
   grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-  xAxis: {
-    type: 'category',
-    boundaryGap: false,
-    data: lineChartData.value.map(item => item.date)
-  },
+  xAxis: { type: 'category', boundaryGap: false, data: lineChartData.value.map(item => item.date) },
   yAxis: [
     { type: 'value', name: t('home.todayOrders') },
     { type: 'value', name: t('home.todaySales'), position: 'right' }
   ],
-  series: [
-    {
-      name: t('home.todayOrders'),
-      type: 'line',
-      smooth: true,
-      data: lineChartData.value.map(item => item.orderCount)
-    },
-    {
-      name: t('home.todaySales'),
-      type: 'line',
-      yAxisIndex: 1,
-      smooth: true,
-      data: lineChartData.value.map(item => item.totalAmount)
-    }
-  ]
-}))
+  series: buildChartSeries()
+})
+
+const chartOption = computed(buildChartOption)
 
 onMounted(() => {
   loadDashboard()

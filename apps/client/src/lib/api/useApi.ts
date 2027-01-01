@@ -59,6 +59,26 @@ function applyApiFailure<T>(
   }
 }
 
+async function runApiRequest<T>(
+  apiCall: (...args: unknown[]) => Promise<T>,
+  options: UseApiOptions<T>,
+  setState: Dispatch<SetStateAction<UseApiState<T>>>,
+  requestId: MutableRefObject<number>,
+  args: unknown[]
+): Promise<T | null> {
+  const currentRequestId = ++requestId.current
+  const isCurrent = () => currentRequestId === requestId.current
+  setState((prev) => ({ ...prev, loading: true, error: null }))
+  try {
+    const result = await apiCall(...args)
+    if (isCurrent()) applyApiSuccess<T>(setState, options, result)
+    return result
+  } catch (error: unknown) {
+    if (isCurrent()) applyApiFailure(setState, options, error)
+    return null
+  }
+}
+
 function useApiExecute<T>(
   apiCall: (...args: unknown[]) => Promise<T>,
   options: UseApiOptions<T>,
@@ -66,19 +86,7 @@ function useApiExecute<T>(
   requestId: MutableRefObject<number>
 ) {
   return useCallback(
-    async (...args: unknown[]): Promise<T | null> => {
-      const currentRequestId = ++requestId.current
-      const isCurrent = () => currentRequestId === requestId.current
-      setState((prev) => ({ ...prev, loading: true, error: null }))
-      try {
-        const result = await apiCall(...args)
-        if (isCurrent()) applyApiSuccess<T>(setState, options, result)
-        return result
-      } catch (error: unknown) {
-        if (isCurrent()) applyApiFailure(setState, options, error)
-        return null
-      }
-    },
+    (...args: unknown[]) => runApiRequest(apiCall, options, setState, requestId, args),
     [apiCall, options, requestId]
   )
 }

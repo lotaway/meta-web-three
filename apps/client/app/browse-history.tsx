@@ -101,25 +101,23 @@ async function clearBrowseHistoryData(setProducts: BrowseHistoryState['setProduc
   }
 }
 
+function syncHistoryUser(state: BrowseHistoryState, userId: number | null) {
+  if (state.activeUserIdRef.current === userId) return
+  state.setProducts([])
+  state.activeUserIdRef.current = userId
+}
+
 function useBrowseHistoryLoader(authLoading: boolean, userId: number | null, state: BrowseHistoryState, t: Translate) {
   const loadHistory = useCallback(async () => {
     if (authLoading) return
-    if (state.activeUserIdRef.current !== userId) {
-      state.setProducts([])
-      state.activeUserIdRef.current = userId
-    }
+    syncHistoryUser(state, userId)
     if (!userId) {
       state.setProducts([])
       state.setLoading(false)
       return
     }
     const requestId = ++state.requestIdRef.current
-    await loadHistoryData(
-      state.setProducts,
-      state.setLoading,
-      t,
-      () => requestId === state.requestIdRef.current
-    )
+    await loadHistoryData(state.setProducts, state.setLoading, t, () => requestId === state.requestIdRef.current)
   }, [authLoading, state.setProducts, state.setLoading, state.requestIdRef, state.activeUserIdRef, t, userId])
   useFocusEffect(useCallback(() => {
     void loadHistory()
@@ -161,30 +159,27 @@ function useBrowseHistoryController() {
 
 type HistoryController = ReturnType<typeof useBrowseHistoryController>
 
+function ClearHistoryButton({ colors, onPress, label }: { colors: HistoryController['colors']; onPress: () => void; label: string }) {
+  return (
+    <TouchableOpacity
+      style={styles.clearBtn}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Text style={{ color: colors.tint }}>{label}</Text>
+    </TouchableOpacity>
+  )
+}
+
 function HistoryHeader({ colors, handleBack, handleClear, showClear, t }: Pick<HistoryController, 'colors' | 'handleBack' | 'handleClear' | 't'> & { showClear: boolean }) {
   return (
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
-      <TouchableOpacity
-        style={styles.backBtn}
-        onPress={handleBack}
-        accessibilityRole="button"
-        accessibilityLabel={t('browseHistory.back')}
-      >
+      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityRole="button" accessibilityLabel={t('browseHistory.back')}>
         <IconSymbol name="chevron.left" size={24} color={colors.text} />
       </TouchableOpacity>
       <Text style={[styles.headerTitle, { color: colors.text }]}>{t('browseHistory.title')}</Text>
-      {showClear ? (
-        <TouchableOpacity
-          style={styles.clearBtn}
-          onPress={handleClear}
-          accessibilityRole="button"
-          accessibilityLabel={t('browseHistory.clear')}
-        >
-          <Text style={{ color: colors.tint }}>{t('browseHistory.clear')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <View style={styles.headerRight} />
-      )}
+      {showClear ? <ClearHistoryButton colors={colors} onPress={handleClear} label={t('browseHistory.clear')} /> : <View style={styles.headerRight} />}
     </View>
   )
 }
@@ -212,23 +207,13 @@ function EmptyHistory({ colors, t }: Pick<HistoryController, 'colors' | 't'>) {
 function ProductItem({ item, colors, handleProductPress, handleDelete, t }: Pick<HistoryController, 'colors' | 'handleProductPress' | 'handleDelete' | 't'> & { item: ReadHistoryItem }) {
   return (
     <View style={[styles.productItem, { backgroundColor: colors.card }]}>
-      <TouchableOpacity
-        style={styles.productPressable}
-        onPress={() => item.productId != null && handleProductPress(item.productId)}
-        accessibilityRole="button"
-        accessibilityLabel={t('browseHistory.openProduct', { name: item.productName })}
-      >
+      <TouchableOpacity style={styles.productPressable} onPress={() => item.productId != null && handleProductPress(item.productId)} accessibilityRole="button" accessibilityLabel={t('browseHistory.openProduct', { name: item.productName })}>
         <Image accessible={false} source={{ uri: item.productPic || 'https://via.placeholder.com/90' }} style={styles.productImage} />
         <View style={styles.productInfo}>
           <Text numberOfLines={2} style={[styles.productName, { color: colors.text }]}>{item.productName}</Text>
-          </View>
+        </View>
       </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.deleteBtn}
-        onPress={() => item.productId != null && handleDelete(item.productId)}
-        accessibilityRole="button"
-        accessibilityLabel={t('browseHistory.deleteProduct', { name: item.productName })}
-      >
+      <TouchableOpacity style={styles.deleteBtn} onPress={() => item.productId != null && handleDelete(item.productId)} accessibilityRole="button" accessibilityLabel={t('browseHistory.deleteProduct', { name: item.productName })}>
         <IconSymbol name="xmark.circle.fill" size={20} color="#FF3B30" />
       </TouchableOpacity>
     </View>

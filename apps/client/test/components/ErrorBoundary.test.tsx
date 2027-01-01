@@ -38,11 +38,9 @@ describe('components/ErrorBoundary', () => {
         <MaybeBoom />
       </ErrorBoundary>,
     )
-    expect(screen.getByText('Something went wrong')).toBeTruthy()
-    expect(
-      screen.getByText('The app hit an unexpected error. Please try again.'),
-    ).toBeTruthy()
-    expect(screen.UNSAFE_getByProps({ accessibilityRole: 'alert' })).toBeTruthy()
+    expect(screen.getByText('errors.unexpected.title')).toBeTruthy()
+    expect(screen.getByText('errors.unexpected.message')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'errors.unexpected.retry' })).toBeTruthy()
   })
 
   it('retry clears the error state and re-renders children', () => {
@@ -52,7 +50,7 @@ describe('components/ErrorBoundary', () => {
       </ErrorBoundary>,
     )
     shouldThrow = false
-    fireEvent.press(screen.getByText('Try again'))
+    fireEvent.press(screen.getByRole('button', { name: 'errors.unexpected.retry' }))
     expect(screen.getByText('recovered')).toBeTruthy()
   })
 })

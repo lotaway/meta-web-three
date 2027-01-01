@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { ssoApi, userApi } from '@/api/generated';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import i18n from '@/i18n';
 
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn().mockResolvedValue(null),
@@ -76,7 +77,8 @@ describe('AuthContext auth flows', () => {
     renderAuth();
     await waitFor(() => expect(auth.isLoading).toBe(false));
 
-    await expect(auth.loginWithPhone('13800000000', '123456')).rejects.toThrow('Invalid phone login response');
+    await expect(auth.loginWithPhone('13800000000', '123456'))
+      .rejects.toThrow(i18n.t('auth.invalid_phone_login_response'));
     expect(auth.isAuthenticated).toBe(false);
   });
 

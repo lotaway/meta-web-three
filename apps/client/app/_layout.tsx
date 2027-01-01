@@ -1,28 +1,15 @@
-import type { ReactNode } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StripeProvider } from '@stripe/stripe-react-native';
 import 'react-native-reanimated';
 import './../i18n';
 
-import { STRIPE_PUBLISHABLE_KEY } from '@/api/generated';
 import { useColorScheme } from '../hooks/useColorScheme';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { initializeApiInterceptors } from '@/lib/api';
 import ErrorBoundary from '../components/ErrorBoundary';
-
-function PaymentProviders({ children }: { children: ReactNode }) {
-  if (!STRIPE_PUBLISHABLE_KEY) {
-    return <>{children}</>;
-  }
-  return (
-    <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY}>
-      {children}
-    </StripeProvider>
-  );
-}
+import { StripePaymentProvider } from '../components/StripePaymentProvider';
 
 function NavigationStack() {
   return (
@@ -47,11 +34,11 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <PaymentProviders>
+        <StripePaymentProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
             <NavigationStack />
           </ThemeProvider>
-        </PaymentProviders>
+        </StripePaymentProvider>
       </AuthProvider>
     </ErrorBoundary>
   );

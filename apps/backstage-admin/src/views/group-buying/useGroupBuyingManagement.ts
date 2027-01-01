@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import {
   getGroupBuyActivityListAPI,
   getGroupBuyStatisticsAPI,
@@ -28,83 +29,6 @@ import {
   toActivityFormData
 } from './groupBuying.utils'
 
-export const useGroupBuyingManagement = () => {
-const { t } = useI18n()
-const loading = ref(false)
-const statisticsLoading = ref(false)
-const dialogLoading = ref(false)
-const actionLoadingId = ref<number | null>(null)
-const activeTab = ref('activities')
-const statistics = ref<GroupBuyStatistics>({
-  totalActivities: 0,
-  activeActivities: 0,
-  totalTeams: 0,
-  successTeams: 0,
-  totalOrders: 0
-})
-const query = reactive<GroupBuyActivityQueryParams>({
-  pageNum: 1,
-  pageSize: DEFAULT_PAGE_SIZE,
-  activityName: '',
-  productId: undefined,
-  status: undefined
-})
-const activityList = ref<GroupBuyActivity[]>([])
-const activityTotal = ref(0)
-const teamQuery = reactive<GroupBuyTeamQueryParams>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE })
-const teamList = ref<GroupBuyTeam[]>([])
-const teamTotal = ref(0)
-const teamLoading = ref(false)
-const orderQuery = reactive<GroupBuyOrderQueryParams>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE })
-const orderList = ref<GroupBuyOrder[]>([])
-const orderTotal = ref(0)
-const orderLoading = ref(false)
-const dialogVisible = ref(false)
-const dialogTitle = ref('')
-const activityForm = reactive<CreateGroupBuyActivityParams>({
-  activityName: '',
-  productId: 0,
-  productName: '',
-  singlePrice: 0,
-  groupPrice: 0,
-  requiredQuantity: 2,
-  validityHours: 24,
-  startTime: '',
-  endTime: '',
-  status: 1
-})
-const activityFormRef = ref<FormInstance>()
-const editingId = ref<number | null>(null)
-const statusOptions = computed(() => [
-  { label: t('groupBuying.statusActive'), value: 1 },
-  { label: t('groupBuying.statusInactive'), value: 0 }
-])
-const activityRules = computed<FormRules>(() => ({
-  activityName: [{ required: true, message: t('groupBuying.activityNameRequired'), trigger: 'blur' }],
-  productId: [{ required: true, message: t('groupBuying.productIdRequired'), trigger: 'blur' }],
-  productName: [{ required: true, message: t('groupBuying.productNameRequired'), trigger: 'blur' }],
-  singlePrice: [{ required: true, message: t('groupBuying.singlePriceRequired'), trigger: 'blur' }],
-  groupPrice: [{ required: true, message: t('groupBuying.groupPriceRequired'), trigger: 'blur' }],
-  requiredQuantity: [{ required: true, message: t('groupBuying.requiredQuantityRequired'), trigger: 'blur' }],
-  validityHours: [{ required: true, message: t('groupBuying.validityHoursRequired'), trigger: 'blur' }],
-  startTime: [{ required: true, message: t('groupBuying.startTimeRequired'), trigger: 'change' }],
-  endTime: [{ required: true, message: t('groupBuying.endTimeRequired'), trigger: 'change' }]
-}))
-
-let disposed = false
-let listRequestId = 0
-let statisticsRequestId = 0
-let teamRequestId = 0
-let orderRequestId = 0
-
-onBeforeUnmount(() => {
-  disposed = true
-  listRequestId += 1
-  statisticsRequestId += 1
-  teamRequestId += 1
-  orderRequestId += 1
-})
-
 const isValidId = (id: unknown): id is number =>
   typeof id === 'number' && Number.isSafeInteger(id) && id > 0
 
@@ -121,122 +45,46 @@ const parseLocalDateTime = (value: string) => {
   return Number.isNaN(date.getTime()) ? '' : formatLocalDateTime(date)
 }
 
-const loadStatistics = async () => {
-  const requestId = ++statisticsRequestId
-  statisticsLoading.value = true
-  try {
-    const response = await getGroupBuyStatisticsAPI()
-    if (disposed || requestId !== statisticsRequestId) return
-    statistics.value = response.data
-  } catch (error: unknown) {
-    if (disposed || requestId !== statisticsRequestId) return
-    console.error('Failed to load group-buy statistics:', error)
-    ElMessage.error(t('groupBuying.loadStatisticsFailed'))
-  } finally {
-    if (!disposed && requestId === statisticsRequestId) statisticsLoading.value = false
-  }
-}
+class GroupBuyingController {
+  private t: (key: string) => string
+  private disposed = false
+  private listRequestId = 0
+  private statisticsRequestId = 0
+  private teamRequestId = 0
+  private orderRequestId = 0
 
-const getActivityList = async () => {
-  const requestId = ++listRequestId
-  const params = { ...query }
-  loading.value = true
-  try {
-    const response = await getGroupBuyActivityListAPI(params)
-    if (disposed || requestId !== listRequestId) return
-    activityList.value = response.data.list ?? []
-    activityTotal.value = response.data.total ?? 0
-  } catch (error: unknown) {
-    if (disposed || requestId !== listRequestId) return
-    console.error('Failed to load group-buy activities:', error)
-    ElMessage.error(t('groupBuying.loadActivitiesFailed'))
-  } finally {
-    if (!disposed && requestId === listRequestId) loading.value = false
-  }
-}
-
-const getTeamList = async () => {
-  const requestId = ++teamRequestId
-  teamLoading.value = true
-  try {
-    const response = await getGroupBuyTeamListAPI({ ...teamQuery })
-    if (disposed || requestId !== teamRequestId) return
-    teamList.value = response.data.list ?? []
-    teamTotal.value = response.data.total ?? 0
-  } catch (error: unknown) {
-    if (disposed || requestId !== teamRequestId) return
-    console.error('Failed to load group-buy teams:', error)
-    ElMessage.error(t('groupBuying.loadTeamsFailed'))
-  } finally {
-    if (!disposed && requestId === teamRequestId) teamLoading.value = false
-  }
-}
-
-const getOrderList = async () => {
-  const requestId = ++orderRequestId
-  orderLoading.value = true
-  try {
-    const response = await getGroupBuyOrderListAPI({ ...orderQuery })
-    if (disposed || requestId !== orderRequestId) return
-    orderList.value = response.data.list ?? []
-    orderTotal.value = response.data.total ?? 0
-  } catch (error: unknown) {
-    if (disposed || requestId !== orderRequestId) return
-    console.error('Failed to load group-buy orders:', error)
-    ElMessage.error(t('groupBuying.loadOrdersFailed'))
-  } finally {
-    if (!disposed && requestId === orderRequestId) orderLoading.value = false
-  }
-}
-
-const handleTeamPageChange = (page: number) => {
-  teamQuery.pageNum = page
-  getTeamList()
-}
-
-const handleTeamSizeChange = (size: number) => {
-  teamQuery.pageNum = 1
-  teamQuery.pageSize = size
-  getTeamList()
-}
-
-const handleOrderPageChange = (page: number) => {
-  orderQuery.pageNum = page
-  getOrderList()
-}
-
-const handleOrderSizeChange = (size: number) => {
-  orderQuery.pageNum = 1
-  orderQuery.pageSize = size
-  getOrderList()
-}
-
-const handleSearch = () => {
-  query.pageNum = 1
-  getActivityList()
-}
-
-const handleReset = () => {
-  query.activityName = ''
-  query.productId = undefined
-  query.status = undefined
-  query.pageNum = 1
-  getActivityList()
-}
-
-const handlePageChange = (page: number) => {
-  query.pageNum = page
-  getActivityList()
-}
-
-const handleSizeChange = (size: number) => {
-  query.pageNum = 1
-  query.pageSize = size
-  getActivityList()
-}
-
-const resetActivityForm = () => {
-  Object.assign(activityForm, {
+  loading = ref(false)
+  statisticsLoading = ref(false)
+  dialogLoading = ref(false)
+  actionLoadingId = ref<number | null>(null)
+  activeTab = ref('activities')
+  statistics = ref<GroupBuyStatistics>({
+    totalActivities: 0,
+    activeActivities: 0,
+    totalTeams: 0,
+    successTeams: 0,
+    totalOrders: 0
+  })
+  query = reactive<GroupBuyActivityQueryParams>({
+    pageNum: 1,
+    pageSize: DEFAULT_PAGE_SIZE,
+    activityName: '',
+    productId: undefined,
+    status: undefined
+  })
+  activityList = ref<GroupBuyActivity[]>([])
+  activityTotal = ref(0)
+  teamQuery = reactive<GroupBuyTeamQueryParams>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE })
+  teamList = ref<GroupBuyTeam[]>([])
+  teamTotal = ref(0)
+  teamLoading = ref(false)
+  orderQuery = reactive<GroupBuyOrderQueryParams>({ pageNum: 1, pageSize: DEFAULT_PAGE_SIZE })
+  orderList = ref<GroupBuyOrder[]>([])
+  orderTotal = ref(0)
+  orderLoading = ref(false)
+  dialogVisible = ref(false)
+  dialogTitle = ref('')
+  activityForm = reactive<CreateGroupBuyActivityParams>({
     activityName: '',
     productId: 0,
     productName: '',
@@ -244,182 +92,376 @@ const resetActivityForm = () => {
     groupPrice: 0,
     requiredQuantity: 2,
     validityHours: 24,
-    startTime: formatLocalDateTime(new Date()),
-    endTime: formatLocalDateTime(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
+    startTime: '',
+    endTime: '',
     status: 1
   })
-}
+  activityFormRef = ref<FormInstance>()
+  editingId = ref<number | null>(null)
+  statusOptions = computed(() => [
+    { label: this.t('groupBuying.statusActive'), value: 1 },
+    { label: this.t('groupBuying.statusInactive'), value: 0 }
+  ])
+  activityRules = computed<FormRules>(() => ({
+    activityName: [{ required: true, message: this.t('groupBuying.activityNameRequired'), trigger: 'blur' }],
+    productId: [{ required: true, message: this.t('groupBuying.productIdRequired'), trigger: 'blur' }],
+    productName: [{ required: true, message: this.t('groupBuying.productNameRequired'), trigger: 'blur' }],
+    singlePrice: [{ required: true, message: this.t('groupBuying.singlePriceRequired'), trigger: 'blur' }],
+    groupPrice: [{ required: true, message: this.t('groupBuying.groupPriceRequired'), trigger: 'blur' }],
+    requiredQuantity: [{ required: true, message: this.t('groupBuying.requiredQuantityRequired'), trigger: 'blur' }],
+    validityHours: [{ required: true, message: this.t('groupBuying.validityHoursRequired'), trigger: 'blur' }],
+    startTime: [{ required: true, message: this.t('groupBuying.startTimeRequired'), trigger: 'change' }],
+    endTime: [{ required: true, message: this.t('groupBuying.endTimeRequired'), trigger: 'change' }]
+  }))
 
-const handleAdd = () => {
-  dialogTitle.value = t('groupBuying.addActivity')
-  editingId.value = null
-  resetActivityForm()
-  dialogVisible.value = true
-}
-
-const handleEdit = (row: GroupBuyActivity) => {
-  if (!isValidId(row.id)) return ElMessage.warning(t('groupBuying.invalidActivityId'))
-  dialogTitle.value = t('groupBuying.editActivity')
-  editingId.value = row.id
-  Object.assign(activityForm, toActivityFormData(row, parseLocalDateTime))
-  dialogVisible.value = true
-}
-
-const validateActivityForm = () => {
-  const errorKey = getActivityFormValidationError(activityForm)
-  if (errorKey) ElMessage.warning(t(errorKey))
-  return errorKey === null
-}
-
-const buildActivityPayload = (): CreateGroupBuyActivityParams => ({
-  ...activityForm,
-  activityName: activityForm.activityName.trim(),
-  productName: activityForm.productName.trim()
-})
-
-const saveActivity = async (data: CreateGroupBuyActivityParams) => {
-  if (editingId.value !== null) {
-    if (!isValidId(editingId.value)) throw new Error('Invalid group-buy activity ID')
-    await updateGroupBuyActivityAPI(editingId.value, data)
-    return t('groupBuying.updateSuccess')
+  constructor(t: (key: string) => string) {
+    this.t = t
   }
-  await createGroupBuyActivityAPI(data)
-  return t('groupBuying.createSuccess')
-}
 
-const refreshActivityData = () => Promise.all([getActivityList(), loadStatistics()])
+  registerLifecycle() {
+    onMounted(() => {
+      this.getActivityList()
+      this.loadStatistics()
+    })
+    onBeforeUnmount(() => {
+      this.disposed = true
+      this.listRequestId += 1
+      this.statisticsRequestId += 1
+      this.teamRequestId += 1
+      this.orderRequestId += 1
+    })
+  }
 
-const validateActivityFormRef = async () => {
-  if (!activityFormRef.value) return false
-  try {
-    await activityFormRef.value.validate()
-    return true
-  } catch {
-    return false
+  async loadStatistics() {
+    const requestId = ++this.statisticsRequestId
+    this.statisticsLoading.value = true
+    try {
+      const response = await getGroupBuyStatisticsAPI()
+      if (this.disposed || requestId !== this.statisticsRequestId) return
+      this.statistics.value = response.data
+    } catch (error: unknown) {
+      if (this.disposed || requestId !== this.statisticsRequestId) return
+      console.error('Failed to load group-buy statistics:', error)
+      ElMessage.error(this.t('groupBuying.loadStatisticsFailed'))
+    } finally {
+      if (!this.disposed && requestId === this.statisticsRequestId) this.statisticsLoading.value = false
+    }
+  }
+
+  async getActivityList() {
+    const requestId = ++this.listRequestId
+    const params = { ...this.query }
+    this.loading.value = true
+    try {
+      const response = await getGroupBuyActivityListAPI(params)
+      if (this.disposed || requestId !== this.listRequestId) return
+      this.activityList.value = response.data.list ?? []
+      this.activityTotal.value = response.data.total ?? 0
+    } catch (error: unknown) {
+      if (this.disposed || requestId !== this.listRequestId) return
+      console.error('Failed to load group-buy activities:', error)
+      ElMessage.error(this.t('groupBuying.loadActivitiesFailed'))
+    } finally {
+      if (!this.disposed && requestId === this.listRequestId) this.loading.value = false
+    }
+  }
+
+  async getTeamList() {
+    const requestId = ++this.teamRequestId
+    this.teamLoading.value = true
+    try {
+      const response = await getGroupBuyTeamListAPI({ ...this.teamQuery })
+      if (this.disposed || requestId !== this.teamRequestId) return
+      this.teamList.value = response.data.list ?? []
+      this.teamTotal.value = response.data.total ?? 0
+    } catch (error: unknown) {
+      if (this.disposed || requestId !== this.teamRequestId) return
+      console.error('Failed to load group-buy teams:', error)
+      ElMessage.error(this.t('groupBuying.loadTeamsFailed'))
+    } finally {
+      if (!this.disposed && requestId === this.teamRequestId) this.teamLoading.value = false
+    }
+  }
+
+  async getOrderList() {
+    const requestId = ++this.orderRequestId
+    this.orderLoading.value = true
+    try {
+      const response = await getGroupBuyOrderListAPI({ ...this.orderQuery })
+      if (this.disposed || requestId !== this.orderRequestId) return
+      this.orderList.value = response.data.list ?? []
+      this.orderTotal.value = response.data.total ?? 0
+    } catch (error: unknown) {
+      if (this.disposed || requestId !== this.orderRequestId) return
+      console.error('Failed to load group-buy orders:', error)
+      ElMessage.error(this.t('groupBuying.loadOrdersFailed'))
+    } finally {
+      if (!this.disposed && requestId === this.orderRequestId) this.orderLoading.value = false
+    }
+  }
+
+  handleTeamPageChange(page: number) {
+    this.teamQuery.pageNum = page
+    this.getTeamList()
+  }
+
+  handleTeamSizeChange(size: number) {
+    this.teamQuery.pageNum = 1
+    this.teamQuery.pageSize = size
+    this.getTeamList()
+  }
+
+  handleOrderPageChange(page: number) {
+    this.orderQuery.pageNum = page
+    this.getOrderList()
+  }
+
+  handleOrderSizeChange(size: number) {
+    this.orderQuery.pageNum = 1
+    this.orderQuery.pageSize = size
+    this.getOrderList()
+  }
+
+  handleSearch() {
+    this.query.pageNum = 1
+    this.getActivityList()
+  }
+
+  handleReset() {
+    this.query.activityName = ''
+    this.query.productId = undefined
+    this.query.status = undefined
+    this.query.pageNum = 1
+    this.getActivityList()
+  }
+
+  handlePageChange(page: number) {
+    this.query.pageNum = page
+    this.getActivityList()
+  }
+
+  handleSizeChange(size: number) {
+    this.query.pageNum = 1
+    this.query.pageSize = size
+    this.getActivityList()
+  }
+
+  resetActivityForm() {
+    Object.assign(this.activityForm, {
+      activityName: '',
+      productId: 0,
+      productName: '',
+      singlePrice: 0,
+      groupPrice: 0,
+      requiredQuantity: 2,
+      validityHours: 24,
+      startTime: formatLocalDateTime(new Date()),
+      endTime: formatLocalDateTime(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
+      status: 1
+    })
+  }
+
+  handleAdd() {
+    this.dialogTitle.value = this.t('groupBuying.addActivity')
+    this.editingId.value = null
+    this.resetActivityForm()
+    this.dialogVisible.value = true
+  }
+
+  handleEdit(row: GroupBuyActivity) {
+    if (!isValidId(row.id)) return ElMessage.warning(this.t('groupBuying.invalidActivityId'))
+    this.dialogTitle.value = this.t('groupBuying.editActivity')
+    this.editingId.value = row.id
+    Object.assign(this.activityForm, toActivityFormData(row, parseLocalDateTime))
+    this.dialogVisible.value = true
+  }
+
+  validateActivityForm() {
+    const errorKey = getActivityFormValidationError(this.activityForm)
+    if (errorKey) ElMessage.warning(this.t(errorKey))
+    return errorKey === null
+  }
+
+  buildActivityPayload(): CreateGroupBuyActivityParams {
+    return {
+      ...this.activityForm,
+      activityName: this.activityForm.activityName.trim(),
+      productName: this.activityForm.productName.trim()
+    }
+  }
+
+  async saveActivity(data: CreateGroupBuyActivityParams) {
+    if (this.editingId.value !== null) {
+      if (!isValidId(this.editingId.value)) throw new Error('Invalid group-buy activity ID')
+      await updateGroupBuyActivityAPI(this.editingId.value, data)
+      return this.t('groupBuying.updateSuccess')
+    }
+    await createGroupBuyActivityAPI(data)
+    return this.t('groupBuying.createSuccess')
+  }
+
+  refreshActivityData() {
+    return Promise.all([this.getActivityList(), this.loadStatistics()])
+  }
+
+  async validateActivityFormRef() {
+    if (!this.activityFormRef.value) return false
+    try {
+      await this.activityFormRef.value.validate()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  reportSaveFailure(error: unknown) {
+    console.error('Failed to save group-buy activity:', error)
+    ElMessage.error(this.t('groupBuying.saveFailed'))
+  }
+
+  async handleSubmit() {
+    if (this.dialogLoading.value || !await this.validateActivityFormRef() || !this.validateActivityForm()) return
+    this.dialogLoading.value = true
+    try {
+      const successMessage = await this.saveActivity(this.buildActivityPayload())
+      if (this.disposed) return
+      ElMessage.success(successMessage)
+      this.dialogVisible.value = false
+      await this.refreshActivityData()
+    } catch (error: unknown) {
+      if (!this.disposed) this.reportSaveFailure(error)
+    } finally {
+      if (!this.disposed) this.dialogLoading.value = false
+    }
+  }
+
+  confirmDelete() {
+    return ElMessageBox.confirm(this.t('groupBuying.confirmDelete'), this.t('common.warning'), {
+      confirmButtonText: this.t('common.confirm'),
+      cancelButtonText: this.t('common.cancel'),
+      type: 'warning'
+    })
+  }
+
+  reportDeleteFailure(error: unknown) {
+    if (isDismissed(error)) return
+    console.error('Failed to delete group-buy activity:', error)
+    ElMessage.error(this.t('groupBuying.deleteFailed'))
+  }
+
+  async handleDelete(row: GroupBuyActivity) {
+    if (!isValidId(row.id) || this.actionLoadingId.value !== null) {
+      if (!isValidId(row.id)) ElMessage.warning(this.t('groupBuying.invalidActivityId'))
+      return
+    }
+    this.actionLoadingId.value = row.id
+    try {
+      await this.confirmDelete()
+      await deleteGroupBuyActivityAPI(row.id)
+      if (this.disposed) return
+      ElMessage.success(this.t('groupBuying.deleteSuccess'))
+      await this.refreshActivityData()
+    } catch (error: unknown) {
+      if (!this.disposed) this.reportDeleteFailure(error)
+    } finally {
+      if (!this.disposed) this.actionLoadingId.value = null
+    }
+  }
+
+  handleRefresh() {
+    if (this.activeTab.value === 'teams') return this.getTeamList()
+    if (this.activeTab.value === 'orders') return this.getOrderList()
+    return this.refreshActivityData()
+  }
+
+  handleTabChange(tab: string | number) {
+    this.activeTab.value = String(tab)
+    if (this.activeTab.value === 'teams') this.getTeamList()
+    else if (this.activeTab.value === 'orders') this.getOrderList()
+    else this.getActivityList()
+  }
+
+  getStatusTagType(status: number): 'success' | 'info' | 'danger' | 'warning' {
+    return status === 1 ? 'success' : 'info'
+  }
+
+  getStatusText(status: number) {
+    return this.statusOptions.value.find(item => item.value === status)?.label ?? this.t('groupBuying.statusUnknown')
+  }
+
+  exposeStateLeft() {
+    return {
+      loading: this.loading,
+      statisticsLoading: this.statisticsLoading,
+      dialogLoading: this.dialogLoading,
+      actionLoadingId: this.actionLoadingId,
+      activeTab: this.activeTab,
+      statistics: this.statistics,
+      query: this.query,
+      activityList: this.activityList,
+      activityTotal: this.activityTotal,
+      teamQuery: this.teamQuery,
+      teamList: this.teamList,
+      teamTotal: this.teamTotal,
+    }
+  }
+
+  exposeStateRight() {
+    return {
+      teamLoading: this.teamLoading,
+      orderQuery: this.orderQuery,
+      orderList: this.orderList,
+      orderTotal: this.orderTotal,
+      orderLoading: this.orderLoading,
+      dialogVisible: this.dialogVisible,
+      dialogTitle: this.dialogTitle,
+      activityForm: this.activityForm,
+      activityFormRef: this.activityFormRef,
+      statusOptions: this.statusOptions,
+      activityRules: this.activityRules,
+    }
+  }
+
+  exposeActions() {
+    return {
+      handleSearch: () => this.handleSearch(),
+      handleReset: () => this.handleReset(),
+      handlePageChange: (page: number) => this.handlePageChange(page),
+      handleSizeChange: (size: number) => this.handleSizeChange(size),
+      handleAdd: () => this.handleAdd(),
+      handleEdit: (row: GroupBuyActivity) => this.handleEdit(row),
+      handleSubmit: () => this.handleSubmit(),
+      handleDelete: (row: GroupBuyActivity) => this.handleDelete(row),
+      handleRefresh: () => this.handleRefresh(),
+      handleTabChange: (tab: string | number) => this.handleTabChange(tab),
+      handleTeamPageChange: (page: number) => this.handleTeamPageChange(page),
+      handleTeamSizeChange: (size: number) => this.handleTeamSizeChange(size),
+      handleOrderPageChange: (page: number) => this.handleOrderPageChange(page),
+      handleOrderSizeChange: (size: number) => this.handleOrderSizeChange(size),
+    }
+  }
+
+  exposeFormatters() {
+    return {
+      getStatusTagType: (status: number) => this.getStatusTagType(status),
+      getStatusText: (status: number) => this.getStatusText(status),
+      getTeamStatusTagType,
+      getOrderStatusTagType,
+      getTeamStatusText: (status: string) => getTeamStatusText(status, this.t),
+      getOrderStatusText: (status: string) => getOrderStatusText(status, this.t)
+    }
   }
 }
 
-const reportSaveFailure = (error: unknown) => {
-  console.error('Failed to save group-buy activity:', error)
-  ElMessage.error(t('groupBuying.saveFailed'))
-}
-
-const handleSubmit = async () => {
-  if (dialogLoading.value || !await validateActivityFormRef() || !validateActivityForm()) return
-  dialogLoading.value = true
-  try {
-    const successMessage = await saveActivity(buildActivityPayload())
-    if (disposed) return
-    ElMessage.success(successMessage)
-    dialogVisible.value = false
-    await refreshActivityData()
-  } catch (error: unknown) {
-    if (!disposed) reportSaveFailure(error)
-  } finally {
-    if (!disposed) dialogLoading.value = false
-  }
-}
-
-const confirmDelete = () => ElMessageBox.confirm(t('groupBuying.confirmDelete'), t('common.warning'), {
-  confirmButtonText: t('common.confirm'),
-  cancelButtonText: t('common.cancel'),
-  type: 'warning'
-})
-
-const reportDeleteFailure = (error: unknown) => {
-  if (isDismissed(error)) return
-  console.error('Failed to delete group-buy activity:', error)
-  ElMessage.error(t('groupBuying.deleteFailed'))
-}
-
-const handleDelete = async (row: GroupBuyActivity) => {
-  if (!isValidId(row.id) || actionLoadingId.value !== null) {
-    if (!isValidId(row.id)) ElMessage.warning(t('groupBuying.invalidActivityId'))
-    return
-  }
-  actionLoadingId.value = row.id
-  try {
-    await confirmDelete()
-    await deleteGroupBuyActivityAPI(row.id)
-    if (disposed) return
-    ElMessage.success(t('groupBuying.deleteSuccess'))
-    await refreshActivityData()
-  } catch (error: unknown) {
-    if (!disposed) reportDeleteFailure(error)
-  } finally {
-    if (!disposed) actionLoadingId.value = null
-  }
-}
-
-const handleRefresh = () => {
-  if (activeTab.value === 'teams') return getTeamList()
-  if (activeTab.value === 'orders') return getOrderList()
-  return refreshActivityData()
-}
-
-const handleTabChange = (tab: string | number) => {
-  activeTab.value = String(tab)
-  if (activeTab.value === 'teams') getTeamList()
-  else if (activeTab.value === 'orders') getOrderList()
-  else getActivityList()
-}
-
-const getStatusTagType = (status: number): 'success' | 'info' | 'danger' | 'warning' =>
-  status === 1 ? 'success' : 'info'
-
-const getStatusText = (status: number) =>
-  statusOptions.value.find(item => item.value === status)?.label ?? t('groupBuying.statusUnknown')
-
-onMounted(() => {
-  getActivityList()
-  loadStatistics()
-})
-
+export const useGroupBuyingManagement = () => {
+  const { t } = useI18n()
+  const controller = new GroupBuyingController(key => t(key))
+  controller.registerLifecycle()
   return {
     t,
-    loading,
-    statisticsLoading,
-    dialogLoading,
-    actionLoadingId,
-    activeTab,
-    statistics,
-    query,
-    activityList,
-    activityTotal,
-    teamQuery,
-    teamList,
-    teamTotal,
-    teamLoading,
-    orderQuery,
-    orderList,
-    orderTotal,
-    orderLoading,
-    dialogVisible,
-    dialogTitle,
-    activityForm,
-    activityFormRef,
-    statusOptions,
-    activityRules,
-    handleSearch,
-    handleReset,
-    handlePageChange,
-    handleSizeChange,
-    handleAdd,
-    handleEdit,
-    handleSubmit,
-    handleDelete,
-    handleRefresh,
-    handleTabChange,
-    handleTeamPageChange,
-    handleTeamSizeChange,
-    handleOrderPageChange,
-    handleOrderSizeChange,
-    getStatusTagType,
-    getStatusText,
-    getTeamStatusTagType,
-    getOrderStatusTagType,
-    getTeamStatusText: (status: string) => getTeamStatusText(status, t),
-    getOrderStatusText: (status: string) => getOrderStatusText(status, t)
+    ...controller.exposeStateLeft(),
+    ...controller.exposeStateRight(),
+    ...controller.exposeActions(),
+    ...controller.exposeFormatters(),
   }
-
 }

@@ -191,6 +191,14 @@ const showOperationError = (context: string, error: unknown) => {
   ElMessage.error(t('message.operationFailed'))
 }
 
+const confirmActionDialog = async (confirmMessage: string) => {
+  await ElMessageBox.confirm(confirmMessage, t('dialog.title'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning'
+  })
+}
+
 const executeConfirmedAction = async (
   loading: Ref<boolean>,
   confirmMessage: string,
@@ -201,11 +209,7 @@ const executeConfirmedAction = async (
   if (loading.value || disposed) return
   loading.value = true
   try {
-    await ElMessageBox.confirm(confirmMessage, t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmActionDialog(confirmMessage)
     await action()
     if (!disposed) ElMessage.success(successMessage)
   } catch (error: unknown) {

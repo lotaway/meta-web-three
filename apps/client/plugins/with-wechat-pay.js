@@ -1,46 +1,8 @@
-const {
-  withInfoPlist,
-  withAndroidManifest,
-  withDangerousMod
-} = require('@expo/config-plugins')
+const { withInfoPlist, withAndroidManifest, withDangerousMod } = require('@expo/config-plugins')
 const fs = require('fs')
 const path = require('path')
 
-module.exports = (config, { appId }) => {
-  config = withInfoPlist(config, c => {
-    c.modResults.CFBundleURLTypes = c.modResults.CFBundleURLTypes || []
-    c.modResults.CFBundleURLTypes.push({
-      CFBundleURLSchemes: [`wx${appId}`]
-    })
-    return c
-  })
-
-  config = withAndroidManifest(config, c => {
-    const app = c.modResults.manifest.application[0]
-    app.activity = app.activity || []
-    app.activity.push({
-      $: {
-        'android:name': '.wxapi.WXPayEntryActivity',
-        'android:exported': 'true'
-      }
-    })
-    return c
-  })
-
-  config = withDangerousMod(config, ['android', async c => {
-    const pkg = c.android.package
-    const dir = path.join(
-      c.modRequest.platformProjectRoot,
-      'app/src/main/java',
-      pkg.replace(/\./g, '/'),
-      'wxapi'
-    )
-
-    fs.mkdirSync(dir, { recursive: true })
-
-    fs.writeFileSync(
-      path.join(dir, 'WXPayEntryActivity.java'),
-      `package ${pkg}.wxapi;
+const WECHAT_PAY_ACTIVITY_SOURCE = `package __PACKAGE__.wxapi;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -78,10 +40,34 @@ public class WXPayEntryActivity extends Activity implements WXPayEntry {
         finish();
     }
 }`
-    )
 
+function applyWechatInfoPlist(config, appId) {
+  return withInfoPlist(config, c => {
+    c.modResults.CFBundleURLTypes = c.modResults.CFBundleURLTypes || []
+    c.modResults.CFBundleURLTypes.push({ CFBundleURLSchemes: [`wx${appId}`] })
     return c
-  }])
+  })
+}
 
-  return config
+function applyWechatManifest(config) {
+  return withAndroidManifest(config, c => {
+    const app = c.modResults.manifest.application[0]
+    app.activity = app.activity || []
+    app.activity.push({ $: { 'android:name': '.wxapi.WXPayEntryActivity', 'android:exported': 'true' } })
+    return c
+  })
+}
+
+async function writeWechatPayActivity(c) {
+  const pkg = c.android.package
+  const dir = path.join(c.modRequest.platformProjectRoot, 'app/src/main/java', pkg.replace(/\./g, '/'), 'wxapi')
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'WXPayEntryActivity.java'), WECHAT_PAY_ACTIVITY_SOURCE.replaceAll('__PACKAGE__', pkg))
+  return c
+}
+
+module.exports = (config, { appId }) => {
+  config = applyWechatInfoPlist(config, appId)
+  config = applyWechatManifest(config)
+  return withDangerousMod(config, ['android', writeWechatPayActivity])
 }

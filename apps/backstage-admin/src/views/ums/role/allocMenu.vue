@@ -73,16 +73,20 @@ const collectMenuIds = () => {
   return Array.from(checkedMenuIds).join(',')
 }
 
+const confirmAllocMenu = async () => {
+  await ElMessageBox.confirm(t('dialog.confirmAssignMenu'), t('dialog.title'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning'
+  })
+}
+
 const handleSave = async () => {
   const currentRoleId = roleId.value
   if (saving.value || !isValidId(currentRoleId)) return
   saving.value = true
   try {
-    await ElMessageBox.confirm(t('dialog.confirmAssignMenu'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    })
+    await confirmAllocMenu()
     await roleAllocMenuAPI({ roleId: currentRoleId, menuIds: collectMenuIds() })
     ElMessage.success(t('message.operationSuccess'))
     router.back()

@@ -5,7 +5,7 @@ import type { AxiosRequestConfig } from 'axios'
 // deterministically without a live axios adapter.
 const h = vi.hoisted(() => ({
   reqFulfilled: undefined as ((config: AxiosRequestConfig) => AxiosRequestConfig) | undefined,
-  resFulfilled: undefined as ((response: { data: unknown }) => unknown) | undefined,
+  resFulfilled: undefined as ((response: { config: AxiosRequestConfig; data: unknown }) => unknown) | undefined,
   resRejected: undefined as ((error: unknown) => unknown) | undefined,
   createConfig: undefined as AxiosRequestConfig | undefined,
   rawRequest: vi.fn(),
@@ -64,7 +64,7 @@ function applyRequest(config: AxiosRequestConfig): AxiosRequestConfig {
 }
 
 function respondWith(code: string, data: unknown = null, message = 'error'): Promise<unknown> {
-  h.rawRequest.mockResolvedValueOnce({ data: { code, data, message } })
+  h.rawRequest.mockResolvedValueOnce({ config: {}, data: { code, data, message } })
   return http({ url: '/tenant' })
 }
 
@@ -100,7 +100,7 @@ describe('gateway service prefix mapping', () => {
   })
 
   it('leaves an unmapped path untouched', () => {
-    expect(applyRequest({ url: 'product/list' }).url).toBe('product/list')
+    expect(applyRequest({ url: 'unmapped/path' }).url).toBe('unmapped/path')
     expect(applyRequest({ url: 'https://third.party/api' }).url).toBe('https://third.party/api')
   })
 
@@ -146,7 +146,7 @@ describe('http response handling', () => {
 describe('http convenience methods', () => {
   beforeEach(() => {
     h.rawRequest.mockReset()
-    h.rawRequest.mockResolvedValue({ data: { code: '0000', data: null } })
+    h.rawRequest.mockResolvedValue({ config: {}, data: { code: '0000', data: null } })
   })
 
   it.each([

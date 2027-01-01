@@ -1,49 +1,49 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 
-export const useCsStore = defineStore('cs', () => {
-  const wsConnected = ref(false)
-  const ws = ref<WebSocket | null>(null)
-  let heartbeatTimer: ReturnType<typeof setInterval> | null = null
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-  let activeAgentId: number | null = null
-  let activeToken: string | null = null
-  let socketAgentId: number | null = null
-  let socketToken: string | null = null
-  let active = false
+class CsSocketClient {
+  wsConnected = ref(false)
+  ws = shallowRef<WebSocket | null>(null)
+  heartbeatTimer: ReturnType<typeof setInterval> | null = null
+  reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  activeAgentId: number | null = null
+  activeToken: string | null = null
+  socketAgentId: number | null = null
+  socketToken: string | null = null
+  active = false
 
-  function buildWsUrl(agentId: number, token: string) {
+  buildWsUrl(agentId: number, token: string) {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const host = import.meta.env.VITE_WS_HOST || window.location.hostname
     const port = import.meta.env.VITE_WS_PORT || '10081'
     return `${protocol}//${host}:${port}/platform-service/ws/cs/agent-${agentId}?token=${encodeURIComponent(token)}`
   }
 
-  function clearHeartbeat() {
-    if (!heartbeatTimer) return
-    clearInterval(heartbeatTimer)
-    heartbeatTimer = null
+  clearHeartbeat() {
+    if (!this.heartbeatTimer) return
+    clearInterval(this.heartbeatTimer)
+    this.heartbeatTimer = null
   }
 
-  function clearReconnect() {
-    if (!reconnectTimer) return
-    clearTimeout(reconnectTimer)
-    reconnectTimer = null
+  clearReconnect() {
+    if (!this.reconnectTimer) return
+    clearTimeout(this.reconnectTimer)
+    this.reconnectTimer = null
   }
 
-  function scheduleReconnect(agentId: number) {
-    if (!active || activeAgentId !== agentId || reconnectTimer) return
-    reconnectTimer = setTimeout(() => {
-      reconnectTimer = null
-      if (active && activeAgentId === agentId && activeToken) connect(agentId, activeToken)
+  scheduleReconnect(agentId: number) {
+    if (!this.active || this.activeAgentId !== agentId || this.reconnectTimer) return
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null
+      if (this.active && this.activeAgentId === agentId && this.activeToken) this.connect(agentId, this.activeToken)
     }, 3000)
   }
 
-  function startHeartbeat(socket: WebSocket) {
-    clearHeartbeat()
-    heartbeatTimer = setInterval(() => {
-      if (ws.value !== socket || socket.readyState !== WebSocket.OPEN) {
-        clearHeartbeat()
+  startHeartbeat(socket: WebSocket) {
+    this.clearHeartbeat()
+    this.heartbeatTimer = setInterval(() => {
+      if (this.ws.value !== socket || socket.readyState !== WebSocket.OPEN) {
+        this.clearHeartbeat()
         return
       }
       try {
@@ -54,80 +54,87 @@ export const useCsStore = defineStore('cs', () => {
     }, 30000)
   }
 
-  function handleSocketOpen(socket: WebSocket, agentId: number) {
-    if (!active || activeAgentId !== agentId || ws.value !== socket) {
+  handleSocketOpen(socket: WebSocket, agentId: number) {
+    if (!this.active || this.activeAgentId !== agentId || this.ws.value !== socket) {
       socket.close()
       return
     }
-    wsConnected.value = true
+    this.wsConnected.value = true
     socket.send(JSON.stringify({ type: 'REGISTER_AGENT', agentId }))
-    startHeartbeat(socket)
+    this.startHeartbeat(socket)
   }
 
-  function handleSocketClose(socket: WebSocket, agentId: number) {
-    if (ws.value !== socket) return
-    clearHeartbeat()
-    ws.value = null
-    socketAgentId = null
-    socketToken = null
-    wsConnected.value = false
-    scheduleReconnect(agentId)
+  handleSocketClose(socket: WebSocket, agentId: number) {
+    if (this.ws.value !== socket) return
+    this.clearHeartbeat()
+    this.ws.value = null
+    this.socketAgentId = null
+    this.socketToken = null
+    this.wsConnected.value = false
+    this.scheduleReconnect(agentId)
   }
 
-  function handleSocketError(socket: WebSocket) {
-    if (ws.value === socket) wsConnected.value = false
+  handleSocketError(socket: WebSocket) {
+    if (this.ws.value === socket) this.wsConnected.value = false
   }
 
-  function bindSocketEvents(socket: WebSocket, agentId: number) {
-    socket.onopen = () => handleSocketOpen(socket, agentId)
-    socket.onclose = () => handleSocketClose(socket, agentId)
-    socket.onerror = () => handleSocketError(socket)
+  bindSocketEvents(socket: WebSocket, agentId: number) {
+    socket.onopen = () => this.handleSocketOpen(socket, agentId)
+    socket.onclose = () => this.handleSocketClose(socket, agentId)
+    socket.onerror = () => this.handleSocketError(socket)
   }
 
-  function isCurrentSocket(agentId: number, token: string) {
-    return socketAgentId === agentId && socketToken === token && ws.value !== null
-      && [WebSocket.CONNECTING, WebSocket.OPEN].includes(ws.value.readyState)
+  isCurrentSocket(agentId: number, token: string) {
+    return this.socketAgentId === agentId && this.socketToken === token && this.ws.value !== null
+      && ([WebSocket.CONNECTING, WebSocket.OPEN] as number[]).includes(this.ws.value.readyState)
   }
 
-  function replaceSocket(agentId: number, token: string) {
-    clearReconnect()
-    clearHeartbeat()
-    const previousSocket = ws.value
-    ws.value = null
-    socketAgentId = null
-    socketToken = null
-    wsConnected.value = false
+  replaceSocket(agentId: number, token: string) {
+    this.clearReconnect()
+    this.clearHeartbeat()
+    const previousSocket = this.ws.value
+    this.ws.value = null
+    this.socketAgentId = null
+    this.socketToken = null
+    this.wsConnected.value = false
     previousSocket?.close()
-    const socket = new WebSocket(buildWsUrl(agentId, token))
-    ws.value = socket
-    socketAgentId = agentId
-    socketToken = token
-    bindSocketEvents(socket, agentId)
+    const socket = new WebSocket(this.buildWsUrl(agentId, token))
+    this.ws.value = socket
+    this.socketAgentId = agentId
+    this.socketToken = token
+    this.bindSocketEvents(socket, agentId)
   }
 
-  function connect(agentId: number, token: string) {
+  connect(agentId: number, token: string) {
     if (!Number.isSafeInteger(agentId) || agentId <= 0) throw new Error('agentId must be a positive safe integer')
     if (!token.trim()) throw new Error('Authentication token is required')
-    active = true
-    activeAgentId = agentId
-    activeToken = token
-    if (isCurrentSocket(agentId, token)) return
-    replaceSocket(agentId, token)
+    this.active = true
+    this.activeAgentId = agentId
+    this.activeToken = token
+    if (this.isCurrentSocket(agentId, token)) return
+    this.replaceSocket(agentId, token)
   }
 
-  function disconnect() {
-    active = false
-    activeAgentId = null
-    activeToken = null
-    clearReconnect()
-    clearHeartbeat()
-    const socket = ws.value
-    ws.value = null
-    socketAgentId = null
-    socketToken = null
-    wsConnected.value = false
+  disconnect() {
+    this.active = false
+    this.activeAgentId = null
+    this.activeToken = null
+    this.clearReconnect()
+    this.clearHeartbeat()
+    const socket = this.ws.value
+    this.ws.value = null
+    this.socketAgentId = null
+    this.socketToken = null
+    this.wsConnected.value = false
     socket?.close()
   }
+}
 
-  return { wsConnected, connect, disconnect }
+export const useCsStore = defineStore('cs', () => {
+  const client = new CsSocketClient()
+  return {
+    wsConnected: client.wsConnected,
+    connect: (agentId: number, token: string) => client.connect(agentId, token),
+    disconnect: () => client.disconnect(),
+  }
 })

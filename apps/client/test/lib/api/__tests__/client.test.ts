@@ -3,6 +3,17 @@ import { ApiError } from '../../../../src/lib/api/errors'
 
 const mockFetch = jest.fn()
 
+function jsonResponse(ok: boolean, status: number, body: unknown) {
+  const text = JSON.stringify(body)
+  return {
+    ok,
+    status,
+    text: () => Promise.resolve(text),
+    json: () => Promise.resolve(body),
+    headers: new Headers({ 'content-type': 'application/json' }),
+  }
+}
+
 jest.spyOn(global, 'fetch').mockImplementation(mockFetch)
 
 describe('api/client', () => {
@@ -57,12 +68,7 @@ describe('api/client', () => {
 
   describe('request methods', () => {
     beforeEach(() => {
-      mockFetch.mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: () => Promise.resolve({ code: '0000', data: 'test' }),
-        headers: new Headers({ 'content-type': 'application/json' }),
-      })
+      mockFetch.mockResolvedValue(jsonResponse(true, 200, { code: '0000', data: 'test' }))
     })
 
     it('should make GET request', async () => {
@@ -120,34 +126,19 @@ describe('api/client', () => {
 
   describe('error handling', () => {
     it('should throw ApiError for 400 response', async () => {
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 400,
-        json: () => Promise.resolve({ code: '1000', message: '参数错误' }),
-        headers: new Headers({ 'content-type': 'application/json' }),
-      })
+      mockFetch.mockResolvedValue(jsonResponse(false, 400, { code: '1000', message: '参数错误' }))
 
       await expect(client.get('/test')).rejects.toThrow(ApiError)
     })
 
     it('should throw ApiError for 404 response', async () => {
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 404,
-        json: () => Promise.resolve({ code: '1005', message: '资源不存在' }),
-        headers: new Headers({ 'content-type': 'application/json' }),
-      })
+      mockFetch.mockResolvedValue(jsonResponse(false, 404, { code: '1005', message: '资源不存在' }))
 
       await expect(client.get('/test')).rejects.toThrow(ApiError)
     })
 
     it('should throw ApiError for 500 response', async () => {
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 500,
-        json: () => Promise.resolve({ code: '9999', message: '系统错误' }),
-        headers: new Headers({ 'content-type': 'application/json' }),
-      })
+      mockFetch.mockResolvedValue(jsonResponse(false, 500, { code: '9999', message: '系统错误' }))
 
       await expect(client.get('/test')).rejects.toThrow(ApiError)
     })
@@ -163,24 +154,14 @@ describe('api/client', () => {
     it('should retry on network error', async () => {
       mockFetch
         .mockRejectedValueOnce(new Error('Network error'))
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve({ code: '0000', data: 'success' }),
-          headers: new Headers({ 'content-type': 'application/json' }),
-        })
+        .mockResolvedValueOnce(jsonResponse(true, 200, { code: '0000', data: 'success' }))
 
       const result = await client.get('/test')
       expect(result).toEqual({ code: '0000', data: 'success' })
     })
 
     it('should not retry on 4xx errors', async () => {
-      mockFetch.mockResolvedValue({
-        ok: false,
-        status: 400,
-        json: () => Promise.resolve({ code: '1000', message: 'Bad request' }),
-        headers: new Headers({ 'content-type': 'application/json' }),
-      })
+      mockFetch.mockResolvedValue(jsonResponse(false, 400, { code: '1000', message: 'Bad request' }))
 
       await expect(client.get('/test')).rejects.toThrow()
       expect(mockFetch).toHaveBeenCalledTimes(1)

@@ -5,44 +5,26 @@ const BUILD_CONFIG_FIELDS = [
   { type: 'boolean', name: 'USE_HERMES', value: 'true' },
 ]
 
-const withAppBuildConfig = config => {
-  return withAppBuildGradle(config, config => {
-    const contents = config.modResults.contents
-
-    const buildTypesRegex = /buildTypes\s*{[\s\S]*?}/gm
-    const match = contents.match(buildTypesRegex)
-    if (!match) return config
-
-    const injection = BUILD_CONFIG_FIELDS.map(
-      f => `        buildConfigField "${f.type}", "${f.name}", "${f.value}"`
-    ).join('\n')
-
-    config.modResults.contents = contents.replace(
-      buildTypesRegex,
-      matchStr => {
-        if (matchStr.includes('buildConfigField')) return matchStr
-        return matchStr.replace(/}/, `${injection}\n    }`)
-      }
-    )
-
-    return config
-  })
+function injectBuildConfigFields(contents) {
+  const buildTypesRegex = /buildTypes\s*{[\s\S]*?}/gm
+  const match = contents.match(buildTypesRegex)
+  if (!match) return contents
+  const injection = BUILD_CONFIG_FIELDS.map(f => `        buildConfigField "${f.type}", "${f.name}", "${f.value}"`).join('\n')
+  return contents.replace(buildTypesRegex, matchStr => matchStr.includes('buildConfigField') ? matchStr : matchStr.replace(/}/, `${injection}\n    }`))
 }
 
-const withProjectBuildSettings = config => {
-  return withProjectBuildGradle(config, config => {
-    const contents = config.modResults.contents
+const withAppBuildConfig = config => withAppBuildGradle(config, c => {
+  c.modResults.contents = injectBuildConfigFields(c.modResults.contents)
+  return c
+})
 
-    return config
-  })
-}
+const withProjectBuildSettings = config => withProjectBuildGradle(config, c => c)
 
 const withNativeBuildConfig = config => {
   if (process.env.SKIP_NATIVE_INJECT === '1') {
     console.log('🔧 Skipping native config injection (SKIP_NATIVE_INJECT=1)')
     return config
   }
-
   config = withAppBuildConfig(config)
   config = withProjectBuildSettings(config)
   return config

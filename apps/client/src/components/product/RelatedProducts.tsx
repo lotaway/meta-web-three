@@ -46,17 +46,23 @@ interface CardContentProps {
   colors: AppColors
 }
 
+function RecommendationPlaceholder({ productIdNum, cardWidth, colors }: { productIdNum: number; cardWidth: number; colors: AppColors }) {
+  return (
+    <View style={[styles.imagePlaceholder, { width: cardWidth, height: cardWidth, backgroundColor: colors.primary + '15' }]}>
+      <Text style={[styles.imagePlaceholderText, { color: colors.primary }]}>
+        #{productIdNum}
+      </Text>
+    </View>
+  );
+}
+
 function CardContent({ item, productIdNum, colors }: CardContentProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const cardWidth = getRecommendationCardWidth(width);
   return (
     <>
-      <View style={[styles.imagePlaceholder, { width: cardWidth, height: cardWidth, backgroundColor: colors.primary + '15' }]}>
-        <Text style={[styles.imagePlaceholderText, { color: colors.primary }]}>
-          #{productIdNum}
-        </Text>
-      </View>
+      <RecommendationPlaceholder productIdNum={productIdNum} cardWidth={cardWidth} colors={colors} />
       <View style={styles.cardInfo}>
         <Text numberOfLines={2} style={[styles.cardReason, { color: colors.fontColorDark }]}>
           {item?.reason || t('home.product.related.fallback_reason', { id: productIdNum })}
@@ -115,6 +121,26 @@ function RecommendationList({ items, colors }: { items: RecommendationItem[]; co
   );
 }
 
+async function loadSceneRecommendations(
+  userId: number,
+  scene: string,
+  setRecommendations: React.Dispatch<React.SetStateAction<RecommendationItem[]>>,
+  setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+  isMounted: () => boolean
+) {
+  try {
+    const data = await recommendationHooks.getRecommendationsByScene(userId, scene, 10)
+    const items = (data.recommendationsByScene ?? []).filter((item): item is RecommendationItem => item !== null)
+    if (isMounted()) setRecommendations(items)
+  } catch (error: unknown) {
+    if (!isMounted()) return
+    console.error('Failed to load related product recommendations:', error)
+    setRecommendations([])
+  } finally {
+    if (isMounted()) setLoading(false)
+  }
+}
+
 function useRecommendationLoader(
   userId: number | null,
   scene: string,
@@ -128,18 +154,9 @@ function useRecommendationLoader(
       return
     }
     let mounted = true
+    const isMounted = () => mounted
     setLoading(true)
-    recommendationHooks.getRecommendationsByScene(userId, scene, 10)
-      .then(data => {
-        const items = (data.recommendationsByScene ?? []).filter((item): item is RecommendationItem => item !== null)
-        if (mounted) setRecommendations(items)
-      })
-      .catch((error: unknown) => {
-        if (!mounted) return
-        console.error('Failed to load related product recommendations:', error)
-        setRecommendations([])
-      })
-      .finally(() => { if (mounted) setLoading(false) })
+    loadSceneRecommendations(userId, scene, setRecommendations, setLoading, isMounted)
     return () => { mounted = false }
   }, [userId, scene, setRecommendations, setLoading])
 }

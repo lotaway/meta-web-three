@@ -80,6 +80,24 @@ const getProductCateList = async () => {
   }
 }
 
+const loadCouponDetail = async (id: number) => {
+  const response = await getCouponByIdAPI(id)
+  if (disposed) return
+  coupon.value = {
+    ...defaultCoupon,
+    ...response.data,
+    productRelationList: response.data.productRelationList ?? [],
+    productCategoryRelationList: response.data.productCategoryRelationList ?? []
+  }
+}
+
+const handleCouponLoadError = (error: unknown) => {
+  if (disposed) return
+  console.error('Failed to load coupon detail:', error)
+  ElMessage.error(t('message.operationFailed'))
+  router.back()
+}
+
 onMounted(async () => {
   if (props.isEdit) {
     const id = couponId.value
@@ -89,20 +107,9 @@ onMounted(async () => {
       return
     }
     try {
-      const response = await getCouponByIdAPI(id)
-      if (disposed) return
-      coupon.value = {
-        ...defaultCoupon,
-        ...response.data,
-        productRelationList: response.data.productRelationList ?? [],
-        productCategoryRelationList: response.data.productCategoryRelationList ?? []
-      }
+      await loadCouponDetail(id)
     } catch (error: unknown) {
-      if (!disposed) {
-        console.error('Failed to load coupon detail:', error)
-        ElMessage.error(t('message.operationFailed'))
-        router.back()
-      }
+      handleCouponLoadError(error)
       return
     }
   }

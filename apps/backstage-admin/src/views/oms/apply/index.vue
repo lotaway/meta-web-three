@@ -98,16 +98,20 @@ const getSelectedReturnApplyIds = () => {
   return null
 }
 
+const deleteReturnApplyByIds = async (ids: number[]) => {
+  await ElMessageBox.confirm(t('dialog.confirmDelete'), t('dialog.title'), {
+    confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+  })
+  await returnApplyDeleteByIdsAPI({ ids: ids.join(',') })
+}
+
 const batchDeleteReturnApply = async () => {
   if (deleteLoading.value) return
   const ids = getSelectedReturnApplyIds()
   if (!ids) return
   deleteLoading.value = true
   try {
-    await ElMessageBox.confirm(t('dialog.confirmDelete'), t('dialog.title'), {
-      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
-    })
-    await returnApplyDeleteByIdsAPI({ ids: ids.join(',') })
+    await deleteReturnApplyByIds(ids)
     if (disposed) return
     multipleSelection.value = []
     ElMessage.success(t('returnApplyList.deleteSuccess'))

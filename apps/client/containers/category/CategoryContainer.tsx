@@ -23,15 +23,63 @@ interface CategoryContainerProps {
   children: (state: CategoryContainerState) => ReactNode;
 }
 
+type Translate = ReturnType<typeof useTranslation>['t']
+
+type CategorySetters = {
+  setPrimaryCategories: (value: CategoryVM[]) => void;
+  setSecondaryCategories: (value: CategoryVM[]) => void;
+  setSelectedMainCategoryId: (value: number | null) => void;
+}
+
 function toCategoryVM(pc: ProductCategory): CategoryVM | null {
   const id = pc.id
   if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return null
-  return {
-    id,
-    name: pc.name ?? '',
-    icon: pc.icon ?? undefined,
-    parentId: pc.parentId ?? 0,
-  };
+  return { id, name: pc.name ?? '', icon: pc.icon ?? undefined, parentId: pc.parentId ?? 0 };
+}
+
+async function fetchChildren(parentId: number) {
+  const response = await categoryApi.viewChildren({ parentId });
+  return (response.data ?? []).map(toCategoryVM).filter((item): item is CategoryVM => item !== null);
+}
+
+async function selectMainCategory(categoryId: number, requestIdRef: { current: number }, setSecondaryCategories: (value: CategoryVM[]) => void, t: Translate) {
+  const requestId = ++requestIdRef.current
+  try {
+    const categories = await fetchChildren(categoryId)
+    if (requestId === requestIdRef.current) setSecondaryCategories(categories)
+  } catch (error: unknown) {
+    if (requestId !== requestIdRef.current) return
+    console.error('Failed to load secondary categories:', error)
+    setSecondaryCategories([])
+    Alert.alert(t('common.error'), t('category.load_failed'))
+  }
+}
+
+function handleInitializeError(error: unknown, requestId: number, requestIdRef: { current: number }, setters: CategorySetters, tRef: { current: Translate }) {
+  if (requestId !== requestIdRef.current) return
+  console.error('Failed to initialize categories:', error)
+  setters.setPrimaryCategories([])
+  setters.setSecondaryCategories([])
+  setters.setSelectedMainCategoryId(null)
+  Alert.alert(tRef.current('common.error'), tRef.current('category.load_failed'))
+}
+
+async function initializeCategories(rootCategoryId: number, requestId: number, requestIdRef: { current: number }, setters: CategorySetters, tRef: { current: Translate }) {
+  try {
+    const root = await fetchChildren(rootCategoryId)
+    if (requestId !== requestIdRef.current) return
+    setters.setPrimaryCategories(root)
+    if (root.length === 0) {
+      setters.setSelectedMainCategoryId(null)
+      setters.setSecondaryCategories([])
+      return
+    }
+    setters.setSelectedMainCategoryId(root[0].id)
+    const second = await fetchChildren(root[0].id)
+    if (requestId === requestIdRef.current) setters.setSecondaryCategories(second)
+  } catch (error: unknown) {
+    handleInitializeError(error, requestId, requestIdRef, setters, tRef)
+  }
 }
 
 export function CategoryContainer({ rootCategoryId = 0, children }: CategoryContainerProps) {
@@ -42,57 +90,14 @@ export function CategoryContainer({ rootCategoryId = 0, children }: CategoryCont
   const { t } = useTranslation()
   const translateRef = useRef(t)
   translateRef.current = t
-
-  const fetchChildren = useCallback(async (parentId: number) => {
-    const response = await categoryApi.viewChildren({ parentId });
-    return (response.data ?? []).map(toCategoryVM).filter((item): item is CategoryVM => item !== null);
-  }, [])
-
   const onMainCategorySelect = useCallback((categoryId: number) => {
-    setSelectedMainCategoryId(categoryId);
-    const requestId = ++requestIdRef.current
-    void fetchChildren(categoryId)
-      .then(categories => {
-        if (requestId === requestIdRef.current) setSecondaryCategories(categories)
-      })
-      .catch((error: unknown) => {
-        if (requestId !== requestIdRef.current) return
-        console.error('Failed to load secondary categories:', error)
-        setSecondaryCategories([])
-        Alert.alert(t('common.error'), t('category.load_failed'))
-      });
-  }, [fetchChildren, t]);
-
+    setSelectedMainCategoryId(categoryId)
+    void selectMainCategory(categoryId, requestIdRef, setSecondaryCategories, t)
+  }, [t])
   useEffect(() => {
     const requestId = ++requestIdRef.current
-    const init = async () => {
-      try {
-        const root = await fetchChildren(rootCategoryId)
-        if (requestId !== requestIdRef.current) return
-        setPrimaryCategories(root)
-        if (root.length === 0) {
-          setSelectedMainCategoryId(null)
-          setSecondaryCategories([])
-          return
-        }
-        const firstId = root[0].id
-        setSelectedMainCategoryId(firstId)
-        const second = await fetchChildren(firstId)
-        if (requestId === requestIdRef.current) setSecondaryCategories(second)
-      } catch (error: unknown) {
-        if (requestId !== requestIdRef.current) return
-        console.error('Failed to initialize categories:', error)
-        setPrimaryCategories([])
-        setSecondaryCategories([])
-        setSelectedMainCategoryId(null)
-        Alert.alert(translateRef.current('common.error'), translateRef.current('category.load_failed'))
-      }
-    }
-    void init()
-    return () => {
-      requestIdRef.current += 1
-    }
-  }, [fetchChildren, rootCategoryId])
-
+    void initializeCategories(rootCategoryId, requestId, requestIdRef, { setPrimaryCategories, setSecondaryCategories, setSelectedMainCategoryId }, translateRef)
+    return () => { requestIdRef.current += 1 }
+  }, [rootCategoryId])
   return <>{children({ primaryCategories, secondaryCategories, selectedMainCategoryId, onMainCategorySelect })}</>;
 }

@@ -13,51 +13,39 @@ interface ProductDetailContainerProps {
   children: (state: ProductDetailContainerState) => ReactNode;
 }
 
+type LoadResult = Pick<ProductDetailContainerState, 'productDetails' | 'loadError'>
+
+function isValidProductId(productId: number | null): productId is number {
+  return productId !== null && Number.isSafeInteger(productId) && productId > 0
+}
+
+async function fetchProductDetail(productId: number | null): Promise<LoadResult> {
+  if (!isValidProductId(productId)) return { productDetails: null, loadError: 'not-found' }
+  try {
+    const response = await productApi.getProduct({ id: productId });
+    return { productDetails: response.data ? toProductDetailVM(response.data) : null, loadError: response.data ? null : 'not-found' }
+  } catch (error: unknown) {
+    console.error('Failed to load product detail:', error)
+    return { productDetails: null, loadError: 'load-failed' }
+  }
+}
+
 export function ProductDetailContainer({ productId, children }: ProductDetailContainerProps) {
   const [productDetails, setProductDetails] = useState<ProductDetailVM | null>(null);
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [loadError, setLoadError] = useState<'not-found' | 'load-failed' | null>(null);
-
   useEffect(() => {
     let mounted = true;
-
-    const load = async () => {
-      if (productId === null || !Number.isSafeInteger(productId) || productId <= 0) {
-        if (mounted) {
-          setProductDetails(null);
-          setLoadError('not-found');
-          setIsPageLoading(false);
-        }
-        return;
-      }
-      try {
-        const response = await productApi.getProduct({ id: productId });
-        if (mounted) {
-          setProductDetails(response.data ? toProductDetailVM(response.data) : null);
-          setLoadError(response.data ? null : 'not-found');
-        }
-      } catch (error: unknown) {
-        if (mounted) {
-          console.error('Failed to load product detail:', error);
-          setProductDetails(null);
-          setLoadError('load-failed');
-        }
-      } finally {
-        if (mounted) {
-          setIsPageLoading(false);
-        }
-      }
-    };
-
     setIsPageLoading(true);
     setProductDetails(null);
     setLoadError(null);
-    void load();
-
-    return () => {
-      mounted = false;
-    };
+    void fetchProductDetail(productId).then(result => {
+      if (!mounted) return
+      setProductDetails(result.productDetails)
+      setLoadError(result.loadError)
+      setIsPageLoading(false)
+    })
+    return () => { mounted = false };
   }, [productId]);
-
   return <>{children({ productDetails, isPageLoading, loadError })}</>;
 }

@@ -77,29 +77,38 @@ async function load(id: number) {
     }
   }
 }
+function getOperatorId() {
+  const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
+  const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
+  return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+async function persistOperator(): Promise<boolean> {
+  if (!isEdit.value) {
+    await createOperatorAPI(form.value)
+    ElMessage.success(t('mes.labor.createSuccess'))
+    return true
+  }
+  const id = getOperatorId()
+  if (!id) {
+    ElMessage.error(t('mes.labor.loadFailed'))
+    return false
+  }
+  await updateOperatorAPI(id, {
+    operatorName: form.value.operatorName,
+    department: form.value.department,
+    shiftGroup: form.value.shiftGroup
+  })
+  ElMessage.success(t('common.updateSuccess'))
+  return true
+}
+
 async function handleSubmit() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
   submitting.value = true
   try {
-    const routeId = Array.isArray(route.query.id) ? route.query.id[0] : route.query.id
-    const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN
-    if (isEdit.value) {
-      if (!Number.isSafeInteger(id) || id <= 0) {
-        ElMessage.error(t('mes.labor.loadFailed'))
-        return
-      }
-      await updateOperatorAPI(id, {
-        operatorName: form.value.operatorName,
-        department: form.value.department,
-        shiftGroup: form.value.shiftGroup
-      })
-      ElMessage.success(t('common.updateSuccess'))
-    } else {
-      await createOperatorAPI(form.value)
-      ElMessage.success(t('mes.labor.createSuccess'))
-    }
-    router.push({ name: 'labor' })
+    if (await persistOperator()) router.push({ name: 'labor' })
   } catch (error: unknown) {
     console.error('Failed to save operator:', error)
     ElMessage.error(t('mes.labor.submitFailed'))
